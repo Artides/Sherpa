@@ -18,7 +18,8 @@ export function asDraft(yaml: string): string {
 
 export function sampleCopy(options: { packs?: boolean; ir?: boolean; real?: boolean } = {}): string {
   const root = mkdtempSync(join(tmpdir(), "sherpa-"));
-  cpSync(EXAMPLE, root, { recursive: true });
+  // Not the per-machine cache, which holds build products, nor what Xcode leaves beside a package.
+  cpSync(EXAMPLE, root, { recursive: true, filter: (from) => !/\/(\.sherpa\/cache|\.swiftpm|\.build)$/.test(from) });
   for (const made of ["views", "runs", "cache", "briefs", "approvals", "findings", "tests", "reports"]) rmSync(join(root, ".sherpa", made), { recursive: true, force: true });
   rmSync(join(root, ".sherpa", "ir", "frozen"), { recursive: true, force: true });
   for (const name of readdirSync(join(root, ".sherpa", "ir"))) {
