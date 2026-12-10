@@ -2,19 +2,46 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "sherpa://schemas/0.1/pack.schema.json",
   "title": "Sherpa platform pack manifest",
-  "description": "The manifest of a platform pack, `pack.yaml` in `.sherpa/packs/<target>/`. See docs/m0/pack-format.md.",
+  "description": "The manifest of a platform pack, `pack.yaml` in `.sherpa/packs/<target>/`. See docs/packs.md.",
   "type": "object",
-  "required": ["sherpa", "target", "version", "title", "platform", "units", "lowering", "adapter", "dependencies", "names", "rules", "skills"],
+  "required": [
+    "sherpa",
+    "target",
+    "version",
+    "title",
+    "platform",
+    "units",
+    "lowering",
+    "adapter",
+    "dependencies",
+    "names",
+    "rules",
+    "skills"
+  ],
   "properties": {
-    "sherpa": { "const": "0.1" },
-    "target": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
-    "version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
-    "title": { "type": "string", "minLength": 1 },
+    "sherpa": {
+      "const": "0.1"
+    },
+    "target": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
     "platform": {
       "description": "The pinned versions. A change re-fetches the documentation sources and re-verifies the assertions that cite them.",
       "type": "object",
       "minProperties": 1,
-      "additionalProperties": { "type": "string", "minLength": 1 }
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
     },
     "units": {
       "description": "How IR elements map to generation units.",
@@ -22,18 +49,116 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["id", "from", "path", "writer"],
+        "required": [
+          "id",
+          "from",
+          "path",
+          "writer"
+        ],
         "properties": {
-          "id": { "type": "string", "pattern": "^[a-z][A-Za-z0-9-]*$" },
-          "from": { "description": "The kind of IR element one unit is made from.", "enum": ["type", "error", "stateMachine", "useCase", "screen.viewState", "screen.view", "navigation", "strings", "operation-set", "composition", "profile-input"] },
-          "path": { "description": "Path of the unit's file under `generated/<target>/`, with `{ir}`, `{id}` and `{Id}` placeholders.", "type": "string", "minLength": 1 },
-          "writer": { "description": "template: a program writes it. model: the implementer writes it.", "enum": ["template", "model"] },
-          "template": { "description": "For a template: its path under the pack.", "type": "string" },
-          "tests": { "description": "The test templates that turn scenarios and vectors into native tests for this unit.", "type": "array", "items": { "type": "string" } }
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9-]*$"
+          },
+          "kind": {
+            "description": "The kind of IR the unit is made from. Absent for a unit of the whole project.",
+            "enum": [
+              "domain",
+              "feature",
+              "port",
+              "composition"
+            ]
+          },
+          "from": {
+            "description": "What one unit is made from: the project, an IR file, or each element of a kind in it.",
+            "enum": [
+              "workspace",
+              "ir",
+              "type",
+              "type.invariants",
+              "error",
+              "stateMachine",
+              "useCase",
+              "screen",
+              "strings.language"
+            ]
+          },
+          "path": {
+            "description": "Path of the unit's file under the root, with {Module}, {Port}, {Id}, {id} and {language}.",
+            "type": "string",
+            "minLength": 1
+          },
+          "writer": {
+            "description": "template: a program renders it. data: the engine writes data it computed. model: the implementer writes it, starting from a stub.",
+            "enum": [
+              "template",
+              "data",
+              "model"
+            ]
+          },
+          "template": {
+            "type": "string"
+          },
+          "stub": {
+            "description": "For a model unit: the template of the declarations the unit must keep, which compiles and does nothing.",
+            "type": "string"
+          },
+          "data": {
+            "description": "For a data unit: what the engine writes.",
+            "enum": [
+              "vectors"
+            ]
+          },
+          "test": {
+            "description": "The unit is a test or its data: read-only for every model.",
+            "type": "boolean"
+          }
         },
         "additionalProperties": false,
-        "if": { "properties": { "writer": { "const": "template" } } },
-        "then": { "required": ["template"] }
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "writer": {
+                  "const": "template"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "template"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "writer": {
+                  "const": "model"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "stub"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "writer": {
+                  "const": "data"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "data"
+              ]
+            }
+          }
+        ]
       }
     },
     "lowering": {
@@ -41,22 +166,58 @@
       "type": "object",
       "additionalProperties": {
         "type": "object",
-        "required": ["template"],
-        "properties": { "template": { "type": "string", "minLength": 1 }, "marks": { "description": "Path of the JSON Schema of the L3 marks the rule accepts.", "type": "string" } },
+        "required": [
+          "template"
+        ],
+        "properties": {
+          "template": {
+            "type": "string",
+            "minLength": 1
+          },
+          "marks": {
+            "description": "Path of the JSON Schema of the L3 marks the rule accepts.",
+            "type": "string"
+          },
+          "path": {
+            "description": "When the rule makes a file of its own: its path under the root.",
+            "type": "string"
+          }
+        },
         "additionalProperties": false
       }
     },
-    "marks": { "description": "Path of the JSON Schema of the L3 marks this target accepts on core elements.", "type": "string" },
+    "marks": {
+      "description": "Path of the JSON Schema of the L3 marks this target accepts on core elements.",
+      "type": "string"
+    },
     "adapter": {
       "description": "The commands the engine runs. Only the adapter reads secrets.",
       "type": "object",
-      "required": ["build", "test", "lint", "format"],
+      "required": [
+        "build",
+        "test",
+        "lint",
+        "format"
+      ],
       "properties": {
-        "build": { "$ref": "#/$defs/command" },
-        "test": { "$ref": "#/$defs/command" },
-        "lint": { "$ref": "#/$defs/command" },
-        "format": { "$ref": "#/$defs/command" },
-        "analyze": { "$ref": "#/$defs/command" }
+        "build": {
+          "$ref": "#/$defs/command"
+        },
+        "test": {
+          "$ref": "#/$defs/command"
+        },
+        "lint": {
+          "$ref": "#/$defs/command"
+        },
+        "format": {
+          "$ref": "#/$defs/command"
+        },
+        "analyze": {
+          "$ref": "#/$defs/command"
+        },
+        "contract": {
+          "$ref": "#/$defs/command"
+        }
       },
       "additionalProperties": false
     },
@@ -65,29 +226,105 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["name", "version"],
-        "properties": { "name": { "type": "string", "minLength": 1 }, "version": { "type": "string", "minLength": 1 } },
+        "required": [
+          "name",
+          "version"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
         "additionalProperties": false
       }
     },
     "names": {
       "description": "Names of this platform's APIs, as regular expressions. G2 refuses an L0 element that contains one.",
       "type": "array",
-      "items": { "type": "string", "minLength": 1 }
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
     },
-    "architecture": { "description": "Path of the architecture rules checked at G3.", "type": "string" },
-    "rules": { "description": "Folder of the pack's rules: atomic, each with an ID.", "type": "string", "minLength": 1 },
-    "skills": { "description": "Folder of the pack's skills, each an atomic checklist for the verifier.", "type": "string", "minLength": 1 }
+    "architecture": {
+      "description": "Path of the architecture rules checked at G3.",
+      "type": "string"
+    },
+    "rules": {
+      "description": "Folder of the pack's rules: atomic, each with an ID.",
+      "type": "string",
+      "minLength": 1
+    },
+    "skills": {
+      "description": "Folder of the pack's skills, each an atomic checklist for the verifier.",
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "description": "The language of the target; it names the comment and string syntax the engine uses.",
+      "type": "string"
+    },
+    "root": {
+      "description": "Where the generated code lives, from the repository root.",
+      "type": "string",
+      "minLength": 1
+    },
+    "header": {
+      "description": "The first line of every generated source file; {stamp} is where the engine writes IR, unit, input hash and pack version.",
+      "type": "string",
+      "pattern": "\\{stamp\\}"
+    },
+    "types": {
+      "description": "How the types of the IR are written: one entry per primitive, unit, list ({0}) and map ({0}, {1}).",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "reserved": {
+      "description": "Words an identifier cannot be.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "escape": {
+      "description": "How a reserved word is written as an identifier; {0} is the word.",
+      "type": "string"
+    },
+    "placeholder": {
+      "description": "How a placeholder of a text is written in a string table; {n} is its position from 1, {name} its name.",
+      "type": "string"
+    }
   },
   "additionalProperties": false,
   "$defs": {
     "command": {
       "type": "object",
-      "required": ["run"],
+      "required": [
+        "run"
+      ],
       "properties": {
-        "run": { "description": "The program and its arguments; no shell.", "type": "array", "items": { "type": "string" }, "minItems": 1 },
-        "cwd": { "type": "string" },
-        "timeoutSeconds": { "type": "integer", "minimum": 1 }
+        "run": {
+          "description": "The program and its arguments; no shell.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 1
+        }
       },
       "additionalProperties": false
     }

@@ -3,6 +3,7 @@ import { isIgnored, isTerminal, statesOf } from "../ir/scopes.js";
 import { asArray, type Obj } from "../util.js";
 import type { IrFile, Workspace } from "../workspace.js";
 import { runScenarios, type StepRecord } from "./run.js";
+import { contractCases, invariantVectors, type ContractCase, type InvariantVector } from "./samples.js";
 
 export interface MachineVector {
   machine: string;
@@ -20,6 +21,12 @@ export interface Vectors {
   scenarios: { id: string; records: StepRecord[] }[];
   /** For a domain or a port: every pair of state and event of every machine. */
   machines: MachineVector[];
+  /** For a domain: a valid value of every entity and value type. */
+  samples?: Obj;
+  /** For a domain: values on both sides of each invariant. */
+  invariants?: InvariantVector[];
+  /** For a port: the calls its contract is checked with. */
+  cases?: ContractCase[];
 }
 
 function machineVectors(machine: Obj): MachineVector[] {
@@ -51,10 +58,18 @@ export function buildVectors(ws: Workspace, file: IrFile): Vectors {
           return { id: result.id, records: result.records };
         })
       : [];
-  return { ir: file.id, version: file.version, irHash: irHash(file.data), scenarios, machines: machines.flatMap(machineVectors) };
+  return {
+    ir: file.id,
+    version: file.version,
+    irHash: irHash(file.data),
+    scenarios,
+    machines: machines.flatMap(machineVectors),
+    ...(file.kind === "domain" ? invariantVectors(ws, file) : {}),
+    ...(file.kind === "port" ? { cases: contractCases(ws, file) } : {}),
+  };
 }
 
 /** What a patch version must leave untouched: every vector, whatever the version and hash say. */
 export function vectorOutputs(vectors: Vectors): Obj {
-  return { scenarios: vectors.scenarios, machines: vectors.machines };
+  return { scenarios: vectors.scenarios, machines: vectors.machines, invariants: vectors.invariants ?? [], cases: vectors.cases ?? [] };
 }

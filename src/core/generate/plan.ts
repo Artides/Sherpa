@@ -1,0 +1,227 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { stringify } from "yaml";
+import { Paths } from "../store.js";
+import { asArray, hashOf, sha256, type Obj } from "../util.js";
+import { prompt } from "../prompts.js";
+import { rulesFor, type IrFile, type Pack, type Workspace } from "../workspace.js";
+import { codeRules } from "./static.js";
+import { render } from "./template.js";
+import { irView, moduleOf, portName } from "./view.js";
+
+export type Writer = "template" | "data" | "model";
+
+/** One file of generated code: what it is made from, where it goes and who writes it. */
+export interface Unit {
+  /** `notes.feature/useCase/createNote`; a unit of the whole project has no IR. */
+  id: string;
+  kind: string;
+  ir?: string;
+  version?: string;
+  element?: string;
+  /** Under the root of the pack. */
+  path: string;
+  writer: Writer;
+  test: boolean;
+  /** What the unit depends on, hashed. The same key means the same bytes. */
+  key: string;
+  header: string;
+  /** For a template or data unit: the file. For a model unit: the stub, which compiles and does nothing. */
+  content: string;
+  /** For a model unit: the part of the IR the implementer is given. */
+  slice?: Obj;
+  /** For a model unit: the IDs that must each mark a place in the code. */
+  trace?: string[];
+}
+
+export interface Plan {
+  target: string;
+  pack: Pack;
+  /** From the repository root. */
+  root: string;
+  files: IrFile[];
+  units: Unit[];
+}
+
+export const NOT_GENERATED = "sherpa: not generated";
+
+function fill(pattern: string, values: Record<string, string>): string {
+  return pattern.replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole);
+}
+
+function packText(pack: Pack, path: string): string {
+  const full = join(pack.dir, path);
+  if (!existsSync(full)) throw new Error(`the pack ${pack.target} has no file ${path}`);
+  return readFileSync(full, "utf8");
+}
+
+/** The frozen IR files a target is generated from, each after the ones it requires. */
+export function generable(ws: Workspace, pack: Pack): IrFile[] {
+  const kinds = new Set(asArray<Obj>(pack.manifest["units"]).map((u) => u["kind"]));
+  const frozen = ws.files.filter((f) => f.data["status"] === "frozen" && kinds.has(f.kind));
+  const done: IrFile[] = [];
+  const visit = (file: IrFile): void => {
+    if (done.includes(file)) return;
+    for (const r of asArray<Obj>(file.data["requires"])) {
+      const provider = frozen.find((f) => f.id === r["ir"]);
+      if (provider) visit(provider);
+    }
+    done.push(file);
+  };
+  for (const file of [...frozen].sort((a, b) => a.id.localeCompare(b.id))) visit(file);
+  return done;
+}
+
+function vectorsOf(ws: Workspace, file: IrFile): string {
+  const path = join(new Paths(ws.root).tests(file.id, file.version), "vectors.json");
+  if (!existsSync(path)) throw new Error(`${file.id} ${file.version} is frozen and has no vectors at ${path}`);
+  return readFileSync(path, "utf8");
+}
+
+/** The elements one unit definition makes units from, and what a model must trace in each. */
+function elementsOf(def: Obj, view: Obj): { element?: string; scope: Obj; slice?: Obj; trace?: string[] }[] {
+  const ids = (list: unknown): string[] => asArray<Obj>(list).map((x) => x["id"] as string);
+  // A slice is what the IR file says, untouched: never the element as the templates see it.
+  const raw = (section: string, element: Obj): Obj => asArray<Obj>(view["$data"][section]).find((x) => x["id"] === element["id"])!;
+  const signature = (useCase: Obj): Obj => ({ id: useCase["id"], description: useCase["description"], input: asArray<Obj>(useCase["input"]).map((i) => ({ id: i["id"], type: i["type"] })), output: useCase["output"], errors: useCase["errors"] });
+  switch (def["from"] as string) {
+    case "ir":
+      return [{ scope: { machines: view["stateMachines"] ?? [], checked: asArray<Obj>(view["types"]).filter((t) => asArray(t["invariants"]).length > 0) } }];
+    case "type":
+      return asArray<Obj>(view["types"]).map((t) => ({ element: t["id"], scope: t }));
+    case "error":
+      return asArray<Obj>(view["errors"]).map((e) => ({ element: e["id"], scope: { ...e, isError: true, fields: e["fields"] ?? [] } }));
+    case "type.invariants":
+      return asArray<Obj>(view["types"])
+        .filter((t) => asArray(t["invariants"]).length > 0)
+        .map((t) => ({ element: t["id"], scope: t, slice: { type: raw("types", t) }, trace: ids(t["invariants"]) }));
+    case "stateMachine":
+      return asArray<Obj>(view["stateMachines"]).map((m) => ({
+        element: m["id"],
+        scope: m,
+        slice: { stateMachine: raw("stateMachines", m), subject: asArray<Obj>(view["$data"]["types"]).find((t) => t["id"] === m["subject"]?.["type"]) },
+        trace: ids(m["transitions"]),
+      }));
+    case "useCase":
+      return asArray<Obj>(view["useCases"]).map((u) => ({ element: u["id"], scope: u, slice: { useCase: raw("useCases", u), errors: view["$data"]["errors"], requires: view["$requires"] }, trace: ids(u["steps"]) }));
+    case "screen":
+      return asArray<Obj>(view["screens"]).map((s) => {
+        const raw = asArray<Obj>(view["$screens"]).find((x) => x["id"] === s["id"])!;
+        const routes = asArray<Obj>(view["$routes"]).filter((r) => r["from"] === s["id"]);
+        if (def["id"] === "screenView") {
+          return { element: s["id"], scope: s, slice: { screen: { ...raw, viewState: { ...raw["viewState"], transitions: undefined, ignored: undefined } }, strings: view["$strings"] }, trace: asArray<Obj>(s["nodes"]).map((n) => n["id"] as string) };
+        }
+        return { element: s["id"], scope: s, slice: { screen: raw, routes, useCases: asArray<Obj>(view["useCases"]).map(signature), errors: ids(view["errors"]) }, trace: ids(raw["viewState"]["transitions"]) };
+      });
+    case "strings.language":
+      return asArray<Obj>(view["strings"]?.["languages"]).map((l) => ({ element: l["language"], scope: l }));
+    default:
+      throw new Error(`a unit is made from ${def["from"]}, which the engine does not know`);
+  }
+}
+
+function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: string): Unit[] {
+  const base = irView(ws, pack, file);
+  const snapshots = asArray<Obj>(file.data["requires"]).map((r) => ({ as: r["as"], ir: r["ir"], elements: asArray<Obj>(r["snapshot"]?.["elements"]).map((e) => e["signature"] ?? e) }));
+  const view: Obj = {
+    ...base,
+    $requires: snapshots,
+    $data: file.data,
+    $screens: file.data["screens"],
+    $routes: file.data["navigation"]?.["routes"],
+    $strings: asArray<Obj>(file.data["strings"]?.["keys"]).map((k) => ({ id: k["id"], args: k["args"] })),
+  };
+  const names = { Module: moduleOf(file.id), Port: portName(file.id) };
+  const vectors = pack.manifest["units"].some((u: Obj) => u["kind"] === file.kind && (u["writer"] === "data" || u["id"] === "contract")) ? vectorsOf(ws, file) : "";
+  if (file.kind === "port") view["contractCases"] = JSON.stringify((JSON.parse(vectors) as Obj)["cases"] ?? []);
+  const version = pack.manifest["version"] as string;
+  const units: Unit[] = [];
+
+  const add = (def: Obj, element: string | undefined, scope: Obj, body: { template?: string; data?: string }, slice?: Obj, trace?: string[]): void => {
+    const path = fill(def["path"], { ...names, Id: element ? element[0]!.toUpperCase() + element.slice(1) : "", id: element ?? "", language: element ?? "" });
+    const id = [file.id, def["id"], ...(element ? [element] : [])].join("/");
+    const writer = (def["writer"] ?? "template") as Writer;
+    const source = body.template !== undefined ? packText(pack, body.template) : "";
+    const key =
+      writer === "data"
+        ? sha256(body.data!)
+        : writer === "model"
+          ? hashOf({ slice, stub: source, pack: version, path, implementer })
+          : hashOf({ template: source, scope: plainScope({ ...view, ...scope }), pack: version, path });
+    const stamp = `ir ${file.id}@${file.version} unit ${def["id"]}${element ? `/${element}` : ""} input ${key.slice(7, 19)} pack ${pack.target}@${version}`;
+    const header = (pack.manifest["header"] as string).replace("{stamp}", stamp);
+    const content = writer === "data" ? body.data! : render(source, { ...view, ...scope, header, headerText: header.replace(/^\W+/, "") }, body.template);
+    units.push({ id, kind: def["id"], ir: file.id, version: file.version, ...(element ? { element } : {}), path, writer, test: def["test"] === true, key, header, content, ...(slice ? { slice } : {}), ...(trace ? { trace } : {}) });
+  };
+
+  for (const def of asArray<Obj>(pack.manifest["units"])) {
+    if (def["kind"] !== file.kind) continue;
+    for (const item of elementsOf(def, view)) {
+      if (def["writer"] === "data") add(def, item.element, item.scope, { data: vectors });
+      else add(def, item.element, item.scope, { template: def["writer"] === "model" ? def["stub"] : def["template"] }, item.slice, item.trace);
+    }
+  }
+  for (const [rule, lowering] of Object.entries((pack.manifest["lowering"] ?? {}) as Record<string, Obj>)) {
+    const profile = rule.split(".")[0]!;
+    if (!lowering["path"] || !asArray<Obj>(file.data["profiles"]).some((p) => p["id"] === profile)) continue;
+    add({ id: `lowering-${rule.replace(".", "-")}`, path: lowering["path"], writer: "template" }, undefined, {}, { template: lowering["template"] });
+  }
+  return units;
+}
+
+/** A scope as a key sees it: without the texts that only say where the file came from. */
+function plainScope(scope: Obj): unknown {
+  const { header: _h, headerText: _t, ...rest } = scope;
+  return JSON.parse(JSON.stringify(rest));
+}
+
+/** What a model unit depends on besides the IR: the model, its instructions and the rules it must follow. */
+export function implementerKey(ws: Workspace, pack: Pack): string {
+  const guide = join(pack.dir, (pack.manifest["skills"] as string | undefined) ?? "skills", "implementer.md");
+  return hashOf({
+    model: (ws.config?.["roles"] as Obj | undefined)?.["implementer"]?.["model"],
+    prompt: prompt("implementer"),
+    guide: existsSync(guide) ? readFileSync(guide, "utf8") : "",
+    rules: codeRules(pack),
+    team: rulesFor(ws.rules, "code", "", pack.target).map((r) => [r.id, r.statement]),
+  });
+}
+
+/** Everything a target is made of, from the frozen IR files and the pack. Nothing is written. */
+export function planTarget(ws: Workspace, target: string): Plan {
+  const pack = ws.packs.get(target);
+  if (!pack) throw new Error(`there is no pack for the target ${target} in .sherpa/packs`);
+  if (!pack.manifest["root"] || !pack.manifest["types"]) throw new Error(`the pack ${target} is a stub: it cannot generate code`);
+  const files = generable(ws, pack);
+  const implementer = implementerKey(ws, pack);
+  const units = files.flatMap((file) => unitsOfFile(ws, pack, file, implementer));
+  const sourceLanguage = (files.find((f) => f.data["strings"])?.data["strings"] as Obj | undefined)?.["language"] ?? "en";
+  const modules = files.map((file) => {
+    const mine = units.filter((u) => u.ir === file.id);
+    return {
+      Module: moduleOf(file.id),
+      ir: file.id,
+      deps: asArray<Obj>(file.data["requires"]).filter((r) => files.some((f) => f.id === r["ir"])).map((r) => moduleOf(r["ir"])),
+      hasResources: mine.some((u) => u.path.includes("/Resources/")),
+      hasTests: mine.some((u) => u.test),
+    };
+  });
+  for (const def of asArray<Obj>(pack.manifest["units"]).filter((u) => u["from"] === "workspace")) {
+    const source = packText(pack, def["template"]);
+    const scope = { packageName: "SherpaGenerated", sourceLanguage, modules, dependencies: pack.manifest["dependencies"] };
+    const key = hashOf({ template: source, scope, pack: pack.manifest["version"] });
+    const header = (pack.manifest["header"] as string).replace("{stamp}", `unit ${def["id"]} input ${key.slice(7, 19)} pack ${target}@${pack.manifest["version"]}`);
+    units.unshift({ id: `workspace/${def["id"]}`, kind: def["id"], path: def["path"], writer: "template", test: false, key, header, content: render(source, { ...scope, header }, def["template"]) });
+  }
+  const paths = new Map<string, string>();
+  for (const unit of units) {
+    if (paths.has(unit.path)) throw new Error(`the units ${paths.get(unit.path)} and ${unit.id} both write ${unit.path}`);
+    paths.set(unit.path, unit.id);
+  }
+  return { target, pack, root: pack.manifest["root"], files, units };
+}
+
+/** The slice of a model unit as the implementer reads it. */
+export function sliceText(unit: Unit): string {
+  return stringify(unit.slice, { lineWidth: 0 });
+}

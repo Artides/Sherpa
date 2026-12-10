@@ -37,7 +37,7 @@ async function verify(ctx: GateContext, brief: Brief): Promise<Flag[]> {
   const flags: Flag[] = [];
   const open = openQuestions(ctx.root, brief);
 
-  const listed = all.map((s) => `${s.id}: ${s.statement}${s.criterion ? ` (${s.criterion["metric"]} ${s.criterion["operator"]} ${s.criterion["value"]} ${s.criterion["unit"]})` : ""}`).join("\n");
+  const listed = all.map((s) => `${s.id}: ${s.section === "outOfScope" ? "Out of scope, not to be built: " : ""}${s.statement}${s.criterion ? ` (${s.criterion["metric"]} ${s.criterion["operator"]} ${s.criterion["value"]} ${s.criterion["unit"]})` : ""}`).join("\n");
   const found = await runner.call<{ contradictions: Obj[] }>({
     role: "verifier",
     label: `g1.contradictions:${brief.id}`,
@@ -71,7 +71,7 @@ async function verify(ctx: GateContext, brief: Brief): Promise<Flag[]> {
       label: `g1.trace:${brief.id}:${s.id}`,
       gate: "G1",
       system: [{ text: `${prompt("verify-trace")}\n\n${DATA_RULE}`, cache: true }],
-      messages: [{ role: "user", content: `The statement:\n\n${quoted(`brief ${brief.id}#${s.id}`, s.statement)}\n\nThe source, turns ${s.turns.join(", ")} of the interview:\n\n${quoted(`interview ${brief.id}`, source)}` }],
+      messages: [{ role: "user", content: `${s.section === "outOfScope" ? "The brief lists this statement as out of scope. It is supported when the source says that this is excluded, postponed or not wanted.\n\n" : ""}The statement:\n\n${quoted(`brief ${brief.id}#${s.id}`, s.statement)}\n\nThe source, turns ${s.turns.join(", ")} of the interview:\n\n${quoted(`interview ${brief.id}`, source)}` }],
       output: { schema: TRACE_SCHEMA },
     });
     if (traced.output.supported && containsQuote(source, traced.output.quote)) continue;

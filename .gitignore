@@ -5,3 +5,7 @@ dist/
 
 # Per-machine cache of model calls; the run logs in .sherpa/runs are kept.
 .sherpa/cache/
+
+# What Xcode and SwiftPM leave beside a Swift package.
+.swiftpm/
+.build/

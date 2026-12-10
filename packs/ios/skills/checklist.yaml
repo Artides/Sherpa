@@ -1,0 +1,9 @@
+# What the verifier checks on a unit a model wrote, one item per call. An item is a statement that is true of good code.
+items:
+  - {id: IOS-S1, topic: accessibility, units: [screenView], statement: "Every node of the screen that the user can act on or that reports a state carries .accessibilityIdentifier with the raw value of its case of the node enum."}
+  - {id: IOS-S2, topic: accessibility, units: [screenView], statement: "A node whose IR element has accessibility.label uses the string of that key as its accessibility label, with its labelArgs."}
+  - {id: IOS-S3, topic: accessibility, units: [screenView], statement: "A control is disabled exactly when the state holder's isEnabled says so, and shown exactly when isVisible says so; the view holds no condition of its own on the phase."}
+  - {id: IOS-S4, topic: localization, units: [screenView], statement: "No text the user can read or hear is written in the view; each comes from Strings."}
+  - {id: IOS-S5, topic: idioms, units: [screenView], statement: "The view holds no state of the feature: it reads the state holder and sends events; it starts a Task only to send an event."}
+  - {id: IOS-S6, topic: idioms, units: [screenModel], statement: "The state holder changes its phase and fields only inside send and start, and every use case result comes back as the event the IR names."}
+  - {id: IOS-S7, topic: idioms, units: [useCase], statement: "The use case throws only the feature's error type, and maps each port error as the IR's call step says."}

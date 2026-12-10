@@ -14,6 +14,7 @@ import { asArray } from "../util.js";
 import { Workspace } from "../workspace.js";
 import { recordApproval, type Approval } from "./approvals.js";
 import { runG1 } from "./g1.js";
+import { runG3 } from "./g3.js";
 import { runG2 } from "./g2.js";
 import type { GateContext, GateResult } from "./gate.js";
 
@@ -22,7 +23,12 @@ const YAML_OUT = { lineWidth: 0, flowCollectionPadding: false } as const;
 export function runGate(ctx: GateContext, gate: string, artifact: string): Promise<GateResult> {
   if (gate === "G1") return runG1(ctx, artifact, 2);
   if (gate === "G2") return runG2(ctx, artifact);
-  throw new Error(`the gate ${gate} is not built in this version; G1 and G2 are`);
+  if (gate === "G3") {
+    const [ir, target] = artifact.split("@");
+    if (!ir || !target) throw new Error(`G3 runs on an IR and a target, written <ir>@<target>; got ${artifact}`);
+    return runG3(ctx, ir, target);
+  }
+  throw new Error(`the gate ${gate} is not built in this version; G1, G2 and G3 are`);
 }
 
 /**

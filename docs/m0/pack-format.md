@@ -1,5 +1,7 @@
 # Platform pack format (proposal, M0)
 
+> Superseded where it differs by `docs/packs.md`, which describes the pack format as built at M2.
+
 A pack is what turns a frozen IR into the code of one target. It lives in the app's repository at `.sherpa/packs/<target>/`, is written by people and changes only through G0. The engine ships two, `ios` (SwiftUI) and `android` (Jetpack Compose), which `sherpa init` copies into a project.
 
 ```

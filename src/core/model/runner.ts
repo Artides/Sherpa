@@ -32,13 +32,16 @@ export interface CallResult<T = unknown> {
 export interface RunnerOptions {
   root: string;
   config: Obj;
-  provider: Provider;
+  /** One provider for every role, or the provider of a name from the configuration. */
+  provider: Provider | ((name: string) => Provider | Promise<Provider>);
   runId: string;
   now?: () => Date;
   sleep?: (ms: number) => Promise<void>;
 }
 
-export type ToolHandler = (input: unknown) => string | Promise<string>;
+/** A tool of the engine. `end` stops the loop after this answer: the engine has what it wanted. */
+export type ToolAnswer = string | { content: string; end: true };
+export type ToolHandler = (input: unknown) => ToolAnswer | Promise<ToolAnswer>;
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 
@@ -109,8 +112,9 @@ export class ModelRunner {
   }
 
   async call<T = unknown>(request: CallRequest): Promise<CallResult<T>> {
-    const { config, provider } = this.options;
+    const { config } = this.options;
     const role = (config["roles"] as Obj)[request.role] as Obj;
+    const provider = typeof this.options.provider === "function" ? await this.options.provider((role["provider"] ?? config["provider"]) as string) : this.options.provider;
     const model = role["model"] as string;
     const prices = (config["models"] as Obj)[model] as Obj | undefined;
     const call: ProviderCall = {
@@ -207,16 +211,20 @@ export class ModelRunner {
       if (result.toolCalls.length === 0) return result;
       messages.push({ role: "assistant", content: result.blocks, raw: result.raw });
       const answers: Block[] = [];
+      let ended = false;
       for (const use of result.toolCalls) {
         const handler = handlers[use.name];
         try {
           if (!handler) throw new Error(`there is no tool ${use.name}`);
-          answers.push({ type: "tool_result", toolUseId: use.id, content: await handler(use.input) });
+          const answer = await handler(use.input);
+          answers.push({ type: "tool_result", toolUseId: use.id, content: typeof answer === "string" ? answer : answer.content });
+          if (typeof answer !== "string") ended = true;
         } catch (error) {
           answers.push({ type: "tool_result", toolUseId: use.id, content: error instanceof Error ? error.message : String(error), isError: true });
         }
         this.log({ event: "tool", label: request.label, tool: use.name, error: answers.at(-1)!.type === "tool_result" && (answers.at(-1) as { isError?: boolean }).isError === true });
       }
+      if (ended) return result;
       messages.push({ role: "user", content: answers });
     }
     throw new RunStop("iterations", `the loop ${request.label} did not end in ${maxIterations} turns`, false);

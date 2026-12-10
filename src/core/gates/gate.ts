@@ -1,4 +1,5 @@
 import type { Diagnostic } from "../diagnostics.js";
+import type { Exec } from "../generate/adapter.js";
 import type { ModelRunner } from "../model/runner.js";
 import type { Obj } from "../util.js";
 import type { Finding } from "./findings.js";
@@ -32,6 +33,8 @@ export interface GateContext {
   /** Absent when only the deterministic layers can run. */
   runner?: ModelRunner;
   now: () => Date;
+  /** Runs the build and test programs of a pack. Replaced in tests. */
+  exec?: Exec;
 }
 
 export function gateOf(gate: string, artifact: string, artifactHash: string, layers: LayerResult[], packet?: Obj, approval?: string): GateResult {

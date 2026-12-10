@@ -27,11 +27,9 @@
       "uniqueItems": true
     },
     "provider": {
-      "description": "The provider adapter every role uses.",
-      "enum": [
-        "anthropic",
-        "recorded"
-      ]
+      "description": "The provider adapter every role uses unless the role names another. anthropic: the Claude API, with an API key or a login of the ant command. claude-code: the Claude Code command line with the login it has (a subscription), no API key. recorded: recorded answers. Another adapter is a class that implements Provider, registered under its name.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
     },
     "models": {
       "description": "The pinned models: the only IDs a role may name, with their prices in US dollars per million tokens.",
@@ -180,6 +178,21 @@
           "description": "How many questions the interviewer may ask before it writes the brief with what it has.",
           "type": "integer",
           "minimum": 1
+        },
+        "implementerAttempts": {
+          "description": "Failed checks the implementer may have on one IR and target before the escalation implementer takes over.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "escalationAttempts": {
+          "description": "Failed checks the escalation implementer may have before a person takes over.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "implementerTurns": {
+          "description": "Tool calls in one repair loop.",
+          "type": "integer",
+          "minimum": 1
         }
       },
       "additionalProperties": false
@@ -199,6 +212,43 @@
         }
       },
       "additionalProperties": false
+    },
+    "providers": {
+      "description": "Settings of provider adapters, by name.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "command": {
+            "description": "claude-code: the program to run.",
+            "type": "string"
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "minimum": 1000
+          },
+          "baseUrl": {
+            "description": "For an adapter that talks to a server, such as one of local models.",
+            "type": "string"
+          },
+          "apiKeyEnv": {
+            "description": "The name of the environment variable that holds the key. Never the key.",
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]*$"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "adapters": {
+      "description": "Values the commands of a pack need on this project, by target: for ios, `destination`, the simulator to build and test on.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string"
+        }
+      }
     }
   },
   "additionalProperties": false,
@@ -224,6 +274,11 @@
             "medium",
             "high"
           ]
+        },
+        "provider": {
+          "description": "The provider of this role, when it is not the default one.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
         }
       },
       "additionalProperties": false

@@ -1,0 +1,96 @@
+# Writing a platform pack
+
+A pack turns frozen IR files into the code of one target. The engine knows no target language: everything it knows about Swift is in `packs/ios`. This page says what a pack is made of, as built at M2. It replaces the proposal in `docs/m0/pack-format.md` where the two differ.
+
+A project gets a pack with `sherpa pack install <target>`, which copies it to `.sherpa/packs/<target>/`. From then on the project owns it. No model role can write to it.
+
+```
+packs/ios/
+  pack.yaml            the manifest (schemas/pack.schema.json)
+  templates/           what a program writes
+  templates/stubs/     the declarations of what a model writes
+  architecture.yaml    what each kind of unit may import
+  rules/code.yaml      forbidden patterns, checked by a program
+  skills/implementer.md   the guide the implementer reads
+  skills/checklist.yaml   the statements the verifier checks at G3, one per call
+  swift-format.json    the formatter's configuration
+```
+
+## The manifest
+
+| Field | Says |
+| --- | --- |
+| `target`, `version` | The name used by `--target`, and the pack's version, part of every unit key. |
+| `root` | Where the code goes, `generated/<target>`. |
+| `header` | The first line of every source file. `{stamp}` is replaced by the IR ID and version, the unit, the first 12 digits of the unit key and the pack version. |
+| `types` | The target's name for each type of the core, with `{0}` and `{1}` for the parameters of lists and maps. |
+| `reserved`, `escape` | Words an IR ID must not become as it is, and how to escape one. |
+| `placeholder` | How argument `n` of a text is written in a string table. |
+| `units` | The files to write. See below. |
+| `lowering` | Per profile rule, the template that implements it. An IR may use a profile only if the packs of all its targets list every rule it uses. |
+| `adapter` | The commands `format`, `lint`, `build`, `test` and, for ports, `contract`: a program and its arguments, no shell. |
+| `dependencies` | The allowlist of packages the generated manifest may name. |
+| `names` | Regular expressions of the platform's API names. G2 refuses an L0 element that contains one. |
+
+## Units
+
+A unit is one file. Each entry of `units` says what it is made from (`from`), where it goes (`path`) and who writes it (`writer`).
+
+| `from` | One unit per |
+| --- | --- |
+| `workspace` | project |
+| `ir` | IR file of the `kind` named |
+| `type`, `error`, `type.invariants`, `stateMachine`, `useCase`, `screen` | element of that kind in the IR file |
+| `strings.language` | language of the string catalog |
+
+| `writer` | The file is |
+| --- | --- |
+| `template` | the template, rendered by the engine |
+| `data` | data of the engine, copied: `vectors` is the frozen vectors of the IR |
+| `model` | written by the implementer, starting from the stub named by `stub` |
+
+In `path`, `{Module}` is the module of the IR, `{Port}` the port's name, `{Id}` the element's ID in Pascal case and `{language}` the language.
+
+**Rule of thumb.** A template writes anything that holds no CEL expression. A model writes what holds one. The engine has no translator from CEL to a target language (decision 0019).
+
+A unit with `test: true` is a test. No model role can write it.
+
+## Templates
+
+A template is the target's text with tags:
+
+- `{{path}}` prints a value. It is looked up in the current item first, then outwards. A missing value is an error.
+- `{{#each list sep=", "}}…{{/each}}` repeats for each item. Inside, `this` is the item and `@first`, `@last`, `@index` say where it is.
+- `{{#if value}}…{{else}}…{{/if}}` and `{{#unless value}}…{{/unless}}`.
+- The subject of `#each`, `#if` and `#unless` is looked up in the current item only. An item that lacks an optional field must not pick up a field of the same name from the screen or file around it. `@root.` names the outermost scope.
+- A block tag alone on its line leaves no empty line.
+
+The data a template sees is the IR element with a few additions: `Id` (Pascal case), `camel`, `name` (the ID, escaped if reserved), `typeNative`, `outputNative`, `is<Kind>`; on a file, `ir.Module`, `requires` and `ports`; on a screen, `fields`, `derived`, `states`, `events`, `nodes` and `routes`. `src/core/generate/view.ts` is the full list.
+
+## Stubs
+
+A stub is a template that renders the declarations of a model unit with no behavior. It must compile. Mark every body that is not written yet with the text `sherpa: not generated`; the engine refuses a file that still has it.
+
+The stub is a contract in two directions:
+
+- Templates and tests are written against its declarations.
+- A program checks that the model's file declares exactly the public names of the stub.
+
+## Tests
+
+Tests are templates. They replay the frozen vectors: after each step of each scenario they compare the state, the fields, the derived values, the visible nodes, the calls made to ports and the navigation stack with what the reference interpreter recorded. Write one test function per scenario, named `test_<scenarioId>`: G3 looks for that name in the test run.
+
+For a port, write a contract unit that runs the calls of `contractCases` on an implementation and prints one line per call, `SHERPA-CONTRACT ` followed by JSON: `{case, call, operation, args, result}` or `{…, error}`. The module people own calls it from a test of its own. The engine reads the lines and checks the postconditions of the IR.
+
+## The adapter
+
+Commands may use `{root}` (the generated code), `{work}` (a build folder outside git), `{pack}`, `{files}` (the files to format or lint, one argument each), `{module}` (the module of the IR under test), and any key of `adapters.<target>` in the project's configuration. For iOS that is `destination`, the simulator.
+
+The engine reads the output of the tools with three patterns (`src/core/generate/adapter.ts`): `path:line: error: message` for findings, XCTest's `Test Case '-[Suite test]' passed|failed` for tests, and the contract lines. A pack for another toolchain needs its tools to print those shapes, or the readers to learn the toolchain's own; that is work for M3.
+
+## Rules and skills
+
+- `rules/code.yaml`: each rule has an ID, a statement and a regular expression that must not match. Limit a rule to kinds of units with `units`. The implementer is given the statements; a program checks the patterns before any build.
+- `architecture.yaml`: per kind of unit, the modules it may import besides those of the IRs its own IR requires.
+- `skills/implementer.md`: how to write the target language for this pack. It goes into the implementer's prompt, so every sentence costs tokens on every call. Give patterns for what the stubs and the IR's semantics require, not a style guide.
+- `skills/checklist.yaml`: statements that are true of good code, each checked by the verifier against one file per call. Write statements a quote from the file can disprove.

@@ -1,5 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
+import { ENGINE_ROOT } from "./ir/validate.js";
 import { parse } from "yaml";
 import { hasErrors, type Diagnostic } from "./diagnostics.js";
 import { findApproval, loadApprovals } from "./gates/approvals.js";
@@ -12,6 +13,11 @@ import { irHash } from "./ir/link.js";
 import { writeLinks } from "./ir/link-write.js";
 import type { Level } from "./ir/version.js";
 import { ModelRunner } from "./model/runner.js";
+import type { Exec } from "./generate/adapter.js";
+import { generate } from "./generate/implement.js";
+import { planTarget } from "./generate/plan.js";
+import { readLock, summaryOf } from "./generate/write.js";
+import { providerResolver } from "./model/providers.js";
 import { ScriptedProvider } from "./model/scripted.js";
 import type { Provider } from "./model/types.js";
 import { graphProblems, ladderCount, projectDependencies, projectFile } from "./projections/graph.js";
@@ -36,6 +42,8 @@ export interface Session {
   runId?: string;
   now?: () => Date;
   sleep?: (ms: number) => Promise<void>;
+  /** Replaces the programs a pack's adapter runs. For tests. */
+  exec?: Exec;
 }
 
 function stamp(date: Date): string {
@@ -53,15 +61,15 @@ export async function contextOf(session: Session): Promise<GateContext> {
   // Two mandatory rules in conflict block every run until a person fixes the rules.
   const conflicts = ws.diagnostics.filter((d) => d.ruleId === "rules/mandatory-conflict");
   if (conflicts.length > 0) throw new Error(`no run starts while mandatory rules conflict: ${conflicts.map((d) => d.message).join("; ")}`);
-  let provider = session.provider;
+  let provider: Provider | ((name: string) => Promise<Provider>) | undefined = session.provider;
   if (!provider) {
     const recording = process.env["SHERPA_RECORDING"];
     if (recording) provider = ScriptedProvider.fromFile(isAbsolute(recording) ? recording : join(session.root, recording));
-    else if (ws.config["provider"] === "anthropic") provider = new (await import("./model/anthropic.js")).AnthropicProvider();
-    else throw new Error("the configuration names the recorded provider; set SHERPA_RECORDING to the recording to replay");
+    else if (ws.config["provider"] === "recorded") throw new Error("the configuration names the recorded provider; set SHERPA_RECORDING to the recording to replay");
+    else provider = providerResolver(ws.config);
   }
   const runner = new ModelRunner({ root: session.root, config: ws.config, provider, runId: session.runId ?? `run-${stamp(now())}`, now, ...(session.sleep ? { sleep: session.sleep } : {}) });
-  return { root: session.root, runner, now };
+  return { root: session.root, runner, now, ...(session.exec ? { exec: session.exec } : {}) };
 }
 
 export function irCheck(root: string): { files: string[]; diagnostics: Diagnostic[]; ok: boolean } {
@@ -206,4 +214,30 @@ export function status(root: string): Obj {
       costUsd: Number(calls.reduce((sum, c) => sum + (c["costUsd"] as number), 0).toFixed(6)),
     },
   };
+}
+export { registerProvider } from "./model/providers.js";
+
+/** Generates the code of a target from the frozen IR files. */
+export async function generateRun(session: Session, target: string, only?: string, exec?: Exec) {
+  return generate(await contextOf(session), target, only, exec ?? session.exec);
+}
+
+/** Copies a pack that comes with the engine into the project, where people own it from then on. */
+export function packInstall(root: string, target: string, force = false): { path: string; files: number } {
+  const from = join(ENGINE_ROOT, "packs", target);
+  if (!existsSync(join(from, "pack.yaml"))) throw new Error(`the engine has no pack for ${target}; it has: ${readdirSync(join(ENGINE_ROOT, "packs")).join(", ")}`);
+  const to = join(root, ".sherpa", "packs", target);
+  if (existsSync(to) && !force) throw new Error(`.sherpa/packs/${target} exists; it is the project's own. Pass --force to replace it with the engine's`);
+  rmSync(to, { recursive: true, force: true });
+  cpSync(from, to, { recursive: true });
+  const count = (dir: string): number => readdirSync(dir, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(join(dir, e.name)) : 1), 0);
+  return { path: `.sherpa/packs/${target}`, files: count(to) };
+}
+
+/** What generating a target would write, and where every unit stands. Calls no model. */
+export function generatePlan(root: string, target: string) {
+  const ws = Workspace.load(root);
+  const plan = planTarget(ws, target);
+  const lock = readLock(ws, plan);
+  return { target, root: plan.root, units: summaryOf(ws, plan, lock) };
 }

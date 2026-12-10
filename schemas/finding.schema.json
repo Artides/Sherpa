@@ -6,7 +6,7 @@
   "type": "object",
   "required": ["gate", "artifact", "findings"],
   "properties": {
-    "gate": { "enum": ["G1", "G2"] },
+    "gate": { "enum": ["G1", "G2", "G3"] },
     "artifact": { "type": "string", "minLength": 1 },
     "discarded": { "description": "How many findings were dropped because they carried no evidence.", "type": "integer", "minimum": 0 },
     "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } }

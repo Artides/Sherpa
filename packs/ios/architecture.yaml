@@ -1,0 +1,9 @@
+# What a unit may import, besides the modules of the IRs its own IR requires.
+imports:
+  type: []
+  error: []
+  invariants: [Foundation]
+  machine: [Foundation]
+  useCase: [Foundation]
+  screenModel: [Foundation, Observation]
+  screenView: [SwiftUI]

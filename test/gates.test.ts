@@ -382,3 +382,17 @@ describe("G2, the gate that freezes an IR file", () => {
     expect(paid).toBeGreaterThan(0);
   });
 });
+
+describe("G1 and what the brief leaves out", () => {
+  it("tells the verifier that an out-of-scope statement is an exclusion, in the trace check and in the contradiction check", async () => {
+    const { briefed } = await import("./support/stand-in.js");
+    const session = await briefed();
+    const trace = session.provider.calls.filter((c) => c.label.startsWith("g1.trace:notes:X-"));
+    expect(trace.length).toBeGreaterThan(0);
+    for (const call of trace) expect(call.messages[0]!.content).toMatch(/^The brief lists this statement as out of scope\. It is supported when the source says that this is excluded, postponed or not wanted\./);
+    const other = session.provider.calls.find((c) => c.label.startsWith("g1.trace:notes:R-"))!;
+    expect(other.messages[0]!.content).toMatch(/^The statement:/);
+    const listed = session.provider.calls.find((c) => c.label === "g1.contradictions:notes")!.messages[0]!.content as string;
+    expect(listed).toMatch(/X-1: Out of scope, not to be built: /);
+  });
+});

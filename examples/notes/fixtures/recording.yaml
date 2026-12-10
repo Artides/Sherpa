@@ -339,7 +339,7 @@ answers:
 
             app:
               name: Notes
-              targets: [ios, android]
+              targets: [ios]
 
             features:
               - id: notesFeature

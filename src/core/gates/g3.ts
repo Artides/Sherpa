@@ -1,0 +1,222 @@
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import type { Diagnostic } from "../diagnostics.js";
+import { linesWith, type Problem } from "../generate/adapter.js";
+import { Implementer } from "../generate/implement.js";
+import { sliceText, type Unit } from "../generate/plan.js";
+import { skillItems } from "../generate/static.js";
+import { moduleOf } from "../generate/view.js";
+import { read, stateOf, readLock } from "../generate/write.js";
+import { checkObservation } from "../interpreter/samples.js";
+import { DATA_RULE, containsQuote, quoted } from "../model/quote.js";
+import { prompt } from "../prompts.js";
+import { Paths, writeYaml } from "../store.js";
+import { asArray, hashOf, sha256, type Obj } from "../util.js";
+import { rulesFor } from "../workspace.js";
+import { findApproval } from "./approvals.js";
+import { advisory, blocking, escalated, mergeFindings, settle, summary, type Finding, type Flag } from "./findings.js";
+import { gateOf, type GateContext, type GateResult, type LayerResult } from "./gate.js";
+
+const SKILL_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["holds", "quote", "reason"],
+  properties: { holds: { type: "boolean" }, quote: { type: "string" }, reason: { type: "string" } },
+};
+
+function diagnostic(file: string, ruleId: string, message: string, line = 1): Diagnostic {
+  const at = { line: Math.max(0, line - 1), character: 0 };
+  return { file, range: { start: at, end: at }, severity: "error", ruleId, message };
+}
+
+function fromProblems(root: string, stage: string, problems: readonly Problem[]): Diagnostic[] {
+  return problems.map((p) => diagnostic(p.file ? (p.file.startsWith("/") ? p.file : `${root}/${p.file}`) : root, `g3/${stage}`, p.message, p.line));
+}
+
+/** The hash of a folder people own: what the approval of a port's implementation is bound to. */
+function folderHash(dir: string): string {
+  const entries: [string, string][] = [];
+  const walk = (at: string, rel: string): void => {
+    for (const name of readdirSync(at).sort()) {
+      if (name.startsWith(".")) continue;
+      const full = join(at, name);
+      if (statSync(full).isDirectory()) walk(full, `${rel}${name}/`);
+      else entries.push([`${rel}${name}`, sha256(readFileSync(full))]);
+    }
+  };
+  walk(dir, "");
+  return hashOf(entries);
+}
+
+function statusOf(findings: readonly Finding[]): "pass" | "fail" | "needs-human" {
+  return blocking(findings).length > 0 ? "fail" : escalated(findings).length > 0 ? "needs-human" : "pass";
+}
+
+/**
+ * G3, the gate of the code of one IR on one target: deterministic checks (headers and hashes, rules, architecture,
+ * origin of public symbols, traceability, linter, build, tests, port contract), the verifier on the pack's
+ * checklist, the risk-based review (a stub in this version) and the review of a person.
+ */
+export async function runG3(ctx: GateContext, irId: string, target: string): Promise<GateResult> {
+  const artifact = `${irId}@${target}`;
+  const implementer = new Implementer(ctx, target, ctx.exec);
+  const { ws, plan } = implementer;
+  const file = plan.files.find((f) => f.id === irId);
+  if (!file) {
+    const known = ws.file(irId);
+    const why = !known ? `there is no IR ${irId}` : known.data["status"] !== "frozen" ? `${irId} is not frozen; code is generated from frozen IR files only` : `the pack ${target} generates nothing from a ${known.kind} IR`;
+    return gateOf("G3", artifact, "", [{ layer: 1, name: "deterministic", status: "fail", diagnostics: [diagnostic(known?.path ?? ".sherpa/ir", "g3/frozen", why)], findings: [] }]);
+  }
+  const lock = readLock(ws, plan);
+  implementer.lock = lock;
+  const units = [...plan.units.filter((u) => !u.ir), ...implementer.unitsOf(irId)];
+  const at = (unit: Unit): string => `${plan.root}/${unit.path}`;
+  const diagnostics: Diagnostic[] = [];
+
+  // Every file is the one the engine wrote for the frozen inputs: no stub, no stale file, no edit by hand.
+  const say: Record<string, string> = {
+    missing: "the file is not generated yet; run sherpa generate",
+    stub: "the file is still a stub; run sherpa generate",
+    stale: "the file was generated from other inputs than the frozen ones; run sherpa generate",
+    edited: "the file is not what the engine wrote: generated code is never edited by hand; run sherpa generate to restore it and change the IR instead",
+  };
+  for (const unit of units) {
+    const state = stateOf(ws, plan, lock, unit);
+    if (state !== "current") diagnostics.push(diagnostic(at(unit), `generated/${state}`, say[state]!));
+    else if (unit.path.endsWith(".swift") && !(read(ws, plan, unit) ?? "").split("\n").slice(0, 2).includes(unit.header)) diagnostics.push(diagnostic(at(unit), "generated/header", `the file does not carry its header "${unit.header}"`));
+  }
+
+  // Dependencies come from the allowlist of the pack only.
+  const manifest = units.find((u) => u.kind === "package");
+  const allowed = new Set(asArray<Obj>(plan.pack.manifest["dependencies"]).map((d) => d["name"] as string));
+  for (const m of (manifest ? (read(ws, plan, manifest) ?? "") : "").matchAll(/\.package\(\s*(?:name:\s*"([^"]+)"|url:\s*"([^"]+)"|path:\s*"([^"]+)")/g)) {
+    const name = m[1] ?? m[2] ?? m[3]!;
+    if (!allowed.has(name)) diagnostics.push(diagnostic(at(manifest!), "deps/allowlist", `the dependency ${name} is not on the allowlist of the pack ${target}`));
+  }
+
+  // Every scenario maps to a test.
+  const tests = units.find((u) => u.kind === "scenarioTests");
+  const scenarios = asArray<Obj>(file.data["scenarios"]).map((s) => s["id"] as string);
+  for (const id of scenarios) {
+    if (!tests || !new RegExp(`\\btest_${id}\\b`).test(read(ws, plan, tests) ?? "")) diagnostics.push(diagnostic(tests ? at(tests) : file.path, "trace/scenario", `the scenario ${id} has no test`));
+  }
+
+  let passed: string[] = [];
+  let contract: Obj | undefined;
+  if (diagnostics.length === 0) {
+    const check = await implementer.check(irId);
+    passed = check.tests.filter((t) => t.passed).map((t) => t.name);
+    if (!check.ok) diagnostics.push(...fromProblems(plan.root, check.stage!, check.problems));
+    for (const id of scenarios) if (check.ok && !passed.includes(`test_${id}`)) diagnostics.push(diagnostic(at(tests!), "trace/scenario", `the test of the scenario ${id} did not run`));
+
+    // A port: the module people own passes the contract on what it really does.
+    if (check.ok && file.kind === "port") {
+      const module = (file.data["implementations"] as Obj | undefined)?.[target]?.["module"] as string | undefined;
+      const dir = module ? join(ws.root, module) : undefined;
+      if (!dir || !existsSync(dir)) diagnostics.push(diagnostic(file.path, "contract/module", `the port names ${module ?? "no module"} for ${target} and it does not exist; its owner ${file.data["owner"]} writes it against the generated interface`));
+      else if (!implementer.adapter.has("contract")) diagnostics.push(diagnostic(file.path, "contract/adapter", `the pack ${target} has no contract command`));
+      else {
+        const ran = await implementer.adapter.run("contract", { native: dir, nativeScheme: module!.split("/").at(-1)! });
+        const seen = linesWith(ran.output, "SHERPA-CONTRACT ").flatMap((line) => {
+          try {
+            return [JSON.parse(line) as Obj];
+          } catch {
+            return [];
+          }
+        });
+        const cases = (JSON.parse(readFileSync(join(new Paths(ws.root).tests(file.id, file.version), "vectors.json"), "utf8")) as Obj)["cases"] as Obj[];
+        let checked = 0;
+        for (const item of cases) {
+          for (const [index, call] of asArray<Obj>(item["calls"]).entries()) {
+            const observation = seen.find((o) => o["case"] === item["id"] && o["call"] === index);
+            const problem = !observation ? "the module gave no observation: its contract test did not run the case" : checkObservation(ws, file, observation);
+            if (problem) diagnostics.push(diagnostic(module!, "contract/broken", `case ${item["id"]}, call ${index} (${call["operation"]}): ${problem}`));
+            else checked++;
+          }
+        }
+        if (ran.code !== 0 && diagnostics.length === 0) diagnostics.push(diagnostic(module!, "contract/tests", `the tests of the module fail: ${ran.output.slice(-600)}`));
+        contract = { module, owner: file.data["owner"], hash: folderHash(dir), calls: checked };
+      }
+    }
+  }
+
+  const codeHash = hashOf({ files: units.map((u) => [u.path, lock.files[u.path]?.content ?? ""]), ...(contract ? { native: contract["hash"] } : {}) });
+  const layers: LayerResult[] = [{ layer: 1, name: "deterministic", status: diagnostics.length > 0 ? "fail" : "pass", diagnostics, findings: [] }];
+  if (diagnostics.length > 0) return gateOf("G3", artifact, codeHash, layers);
+  if (!ctx.runner) throw new Error("G3 needs a model for its verifier layer");
+
+  // The verifier: one statement of the checklist against one file, per call.
+  const flags: Flag[] = [];
+  const team = rulesFor(ws.rules, "code", irId, target).map((r) => ({ id: r.id, topic: r.topic, statement: r.statement, units: undefined as string[] | undefined }));
+  for (const unit of units.filter((u) => u.writer === "model")) {
+    const content = read(ws, plan, unit) ?? "";
+    for (const item of [...skillItems(plan.pack), ...team]) {
+      if (item.units && !item.units.includes(unit.kind)) continue;
+      const result = await ctx.runner.call<{ holds: boolean; quote: string; reason: string }>({
+        role: "verifier",
+        label: `g3.skill:${artifact}:${unit.path}:${item.id}`,
+        ir: irId,
+        gate: "G3",
+        system: [{ text: `${prompt("verify-skill")}\n\n${DATA_RULE}`, cache: true }, { text: `The file:\n\n${quoted(at(unit), content)}\n\nWhat it implements:\n\n${quoted(`ir ${irId}#${unit.element}`, sliceText(unit))}`, cache: true }],
+        messages: [{ role: "user", content: `The statement ${item.id}:\n\n${quoted(`checklist ${item.id}`, item.statement)}` }],
+        output: { schema: SKILL_SCHEMA },
+      });
+      if (result.output.holds) continue;
+      flags.push({
+        id: `g3.skill:${item.id}:${unit.path}`,
+        check: "g3.skill",
+        layer: "verifier",
+        element: unit.id,
+        message: `${unit.path} does not satisfy ${item.id} (${item.statement}): ${result.output.reason}`,
+        evidence: { kind: "quote", quote: result.output.quote, source: at(unit) },
+        blocks: true,
+        verified: containsQuote(content, result.output.quote),
+      });
+    }
+  }
+  const rounds = ((ws.config?.["limits"] as Obj | undefined)?.["findingRounds"] as number | undefined) ?? 2;
+  const findings = mergeFindings(ctx.root, "G3", artifact, codeHash, settle(flags), ["verifier"], rounds, ctx.now());
+  layers.push({ layer: 2, name: "verifier", status: statusOf(findings), diagnostics: [], findings });
+  if (statusOf(findings) !== "pass") return gateOf("G3", artifact, codeHash, layers);
+
+  const risk = file.data["risk"] as Obj;
+  const high = risk["level"] === "high";
+  layers.push({ layer: 3, name: "risk-based review", status: "stub", diagnostics: [], findings: [], note: high ? "this IR is high risk and the high-risk review is not built yet; the reviewer is told" : "not built yet; this IR is not high risk" });
+
+  // The traceability report: where each element of the IR is in the code, and which test covers each scenario.
+  const trace = units
+    .filter((u) => u.trace)
+    .flatMap((u) => {
+      const lines = (read(ws, plan, u) ?? "").split("\n");
+      return u.trace!.map((id) => ({ element: id, unit: u.id, file: at(u), line: lines.findIndex((l) => new RegExp(`//\\s*sherpa:${id}(?![\\w-])`).test(l)) + 1 }));
+    });
+  const report = {
+    ir: irId,
+    version: file.version,
+    target,
+    code: codeHash,
+    files: units.map((u) => ({ path: at(u), unit: u.id, writer: u.writer, ...(lock.files[u.path]?.model ? { model: lock.files[u.path]!.model } : {}) })),
+    elements: trace,
+    scenarios: scenarios.map((id) => ({ scenario: id, test: `${moduleOf(irId)}Tests/ScenarioTests/test_${id}`, passed: passed.includes(`test_${id}`) })),
+    tests: passed,
+    ...(contract ? { contract } : {}),
+  };
+  const reportPath = join(new Paths(ctx.root).dir, "reports", `trace-${irId}-${target}.yaml`);
+  writeYaml(reportPath, JSON.parse(JSON.stringify(report)), "Where each element of the IR is in the generated code. Written by the engine at G3.");
+
+  const packet: Obj = {
+    ir: irId,
+    version: file.version,
+    target,
+    code: codeHash,
+    report: ws.rel(reportPath),
+    files: { program: units.filter((u) => u.writer !== "model").length, model: units.filter((u) => u.writer === "model").map((u) => ({ path: at(u), model: lock.files[u.path]?.model })) },
+    traced: { elements: trace.length, scenarios: scenarios.length, tests: passed.length },
+    findings: advisory(findings).map(summary),
+    ...(contract ? { contract } : {}),
+    risk: { level: risk["level"], review: high ? "not run: the high-risk review is a stub in this version" : "not required" },
+  };
+  const approval = findApproval(ctx.root, "G3", artifact, codeHash, packet);
+  layers.push({ layer: 4, name: "human", status: approval ? "pass" : "needs-human", diagnostics: [], findings: [], ...(approval ? {} : { note: 'a person reviews the code with the traceability report and the findings, and approves with "sherpa approve G3"' }) });
+  return gateOf("G3", artifact, codeHash, layers, packet, approval?.id);
+}

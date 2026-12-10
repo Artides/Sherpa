@@ -2,29 +2,49 @@
 
 A headless engine for spec-driven development of native mobile apps. It turns a developer interview into a versioned intermediate representation (IR), and the IR into SwiftUI and Jetpack Compose code, through gates that programs enforce.
 
-This is a restart from zero. Milestones M0 and M1 are in the repository: the spec side. An interview becomes a brief, the brief passes gate G1, a model writes the IR files, each passes gate G2 and is frozen with its scenarios and test vectors, and every IR has a Markdown view with Mermaid diagrams. Nothing generates code yet (M2, M3).
+This is a restart from zero. Milestones M0 to M2 are in the repository:
 
-- `docs/m1/report.md`: what M1 contains, how it was verified, what is open.
-- `docs/m0/report.md`: the IR schema and the choices behind it.
+- **The spec side (M0, M1).** An interview becomes a brief, the brief passes gate G1, a model writes the IR files, each passes gate G2 and is frozen with its scenarios and test vectors, and every IR has a Markdown view with Mermaid diagrams.
+- **The iOS slice (M2).** The SwiftUI pack turns frozen IR files into a Swift package: programs write what holds no expression, an implementer model writes the rest, and the tests replay the frozen vectors. Gate G3 checks the result. Android (M3) and the app shell (M4) are not built.
+
+Where to read more:
+
+- `docs/m2/report.md`: what M2 contains, how it was verified, what is open. `docs/m1/report.md` and `docs/m0/report.md` do the same for the earlier milestones.
+- `docs/packs.md`: how to write a platform pack.
 - `docs/decisions/`: one entry per choice that is not obvious.
 - `docs/prior-state.md`: the earlier implementation, kept outside this repository.
 
 ## Try it
 
-Node.js 20 or later. No command below calls a model.
+Node.js 20 or later. No command in this block calls a model or needs Xcode.
 
 ```sh
 npm install
-npm test                 # 162 tests
+npm test                 # TESTCOUNT tests
 npm run typecheck
-./scripts/demo-m1.sh     # the notes sample, from the interview to four frozen IR files, on a temporary copy
-npm run sherpa -- ir graph notes.domain --root examples/notes
+./scripts/demo-m1.sh     # the spec side on a temporary copy of the sample, with recorded answers
 npm run sherpa -- ir check --root examples/notes
+npm run sherpa -- generate --target ios --plan --root examples/notes   # every generated file and where it stands
 ```
 
-The last command reports two `ladder/lowering` errors: the sample uses the motion profile and no platform pack exists yet (see `docs/decisions/0017-m1-limits.md`).
+The sample in `examples/notes` is frozen and its iOS code is generated and committed under `examples/notes/generated/ios`. To build and test it, and to run G3, you need Xcode with the simulator named in `examples/notes/.sherpa/config.yaml` (`adapters.ios.destination`) and a model provider:
 
-With `provider: anthropic` in `.sherpa/config.yaml` and credentials in the environment, the same commands call the models the configuration pins. With `SHERPA_RECORDING=<file>` they replay recorded answers instead.
+```sh
+npm run sherpa -- generate --target ios --root examples/notes          # nothing to do: every unit is current
+npm run sherpa -- gate run G3 notes.feature --target ios --root examples/notes
+```
+
+## Models
+
+`.sherpa/config.yaml` names a provider and pins a model per role. Providers:
+
+| `provider` | Calls | Needs |
+| --- | --- | --- |
+| `claude-code` | the `claude` command, once per call, headless | a Claude Code login (a subscription); no API key |
+| `anthropic` | the Claude API | `ANTHROPIC_API_KEY`, or a login of the `ant` command |
+| any other name | an adapter registered with `registerProvider(name, factory)` | its settings under `providers.<name>` |
+
+A role can use another provider than the rest (`roles.<role>.provider`), which is how a local model would take one role. No adapter for local models is built yet. With `SHERPA_RECORDING=<file>` every command replays recorded answers instead of calling a model.
 
 ## Commands
 
@@ -33,7 +53,7 @@ Every command takes `--root <dir>` (the repository that holds `.sherpa/`) and `-
 | Command | Does |
 | --- | --- |
 | `sherpa interview <brief> [--request <text>] [--fixture <file>]` | Asks one question at a time, then writes the brief |
-| `sherpa gate run G1 <brief>` · `sherpa gate run G2 <ir>` | Runs the layers of a gate up to the first that does not pass |
+| `sherpa gate run G1 <brief>` · `sherpa gate run G2 <ir>` · `sherpa gate run G3 <ir> --target <target>` | Runs the layers of a gate up to the first that does not pass |
 | `sherpa approve <gate> <artifact> --by <who>` | Records the approval of a person, bound to what they were shown |
 | `sherpa finding list\|accept\|reject\|uphold\|dismiss` | The author answers a reviewer's finding; after two rounds a person decides |
 | `sherpa question close <brief> <id> --by <who> [--answer <text>]` | Closes an open question with an answer or its default |
@@ -41,6 +61,8 @@ Every command takes `--root <dir>` (the repository that holds `.sherpa/`) and `-
 | `sherpa ir write <brief>` | The IR writer, from a brief that passed G1 |
 | `sherpa ir check` · `link` · `view` · `graph [ir]` · `vectors <ir>` | Deterministic checks, snapshots, Markdown views, Mermaid, test vectors |
 | `sherpa ir freeze <ir>` · `sherpa ir bump <ir> patch\|minor\|major` | Freezes after G2; opens the next version with an impact report |
+| `sherpa pack install <target> [--force]` | Copies a pack of the engine into `.sherpa/packs/` |
+| `sherpa generate [<ir>] --target <target> [--plan]` | Generates code from the frozen IR files; `--plan` only lists the files and where each stands |
 | `sherpa status` | Briefs, IR files, approvals, open findings, cost |
 
 Exit codes: 0 done, 1 a check failed, 2 wrong usage, 3 a person must act, 4 the run paused (budget, provider), 5 a call was refused (redaction).
@@ -52,9 +74,10 @@ Exit codes: 0 done, 1 a check failed, 2 wrong usage, 3 a person must act, 4 the 
 | `schemas/` | JSON Schemas: the four IR kinds, brief, interview, decision log, rules, configuration, finding, approval, pack, profile |
 | `prompts/` | The system prompt of each model role |
 | `profiles/motion/` | The `motion` profile (L1) |
+| `packs/ios/` | The SwiftUI pack |
 | `src/core/` | The library. `api.ts` is its surface; no module assumes a terminal |
 | `src/cli/` | The `sherpa` command |
-| `examples/notes/` | The sample app's repository: `.sherpa/` with configuration, rules, decisions, IR, strings, tokens, views; `fixtures/` with the interview and the recorded answers |
+| `examples/notes/` | The sample app's repository: `.sherpa/` with configuration, rules, decisions, the frozen IR, strings, tokens, views, tests and approvals; `generated/ios/` written by the engine; `native/ios/NoteStore` written by people; `fixtures/` with the interview and the recorded answers |
 | `scripts/demo-m1.sh` | The spec side end to end on a temporary copy of the sample |
 | `test/` | Tests; `test/support/stand-in.ts` stands in for the models |
 

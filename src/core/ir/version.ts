@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Diagnostic } from "../diagnostics.js";
-import { buildVectors, vectorOutputs } from "../interpreter/vectors.js";
+import { buildVectors, vectorOutputs, type Vectors } from "../interpreter/vectors.js";
 import { Paths } from "../store.js";
 import { asArray, compareVersions, hashOf, satisfies, type Obj } from "../util.js";
 import type { IrFile, Workspace } from "../workspace.js";
@@ -60,7 +60,7 @@ export function checkVersion(ws: Workspace, file: IrFile): Diagnostic[] {
     return void add("version/patch", `the vectors of this version cannot be computed: ${error instanceof Error ? error.message : String(error)}`), out;
   }
   const then = JSON.parse(readFileSync(stored, "utf8")) as Obj;
-  if (hashOf(now) !== hashOf({ scenarios: then["scenarios"], machines: then["machines"] })) {
+  if (hashOf(now) !== hashOf(vectorOutputs(then as unknown as Vectors))) {
     add("version/patch", `a patch version changes no behavior, and the vectors differ from those of ${previous.version}; this is a minor or a major version`);
   }
   return out;

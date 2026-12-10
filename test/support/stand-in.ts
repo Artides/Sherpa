@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runScenarios } from "../../src/core/interpreter/run.js";
@@ -11,10 +11,34 @@ export const REPO = join(__dirname, "..", "..");
 export const EXAMPLE = join(REPO, "examples", "notes");
 
 /** A copy of the notes sample in a temporary folder, with the stub packs unless told otherwise. */
-export function sampleCopy(options: { packs?: boolean; ir?: boolean } = {}): string {
+/** An IR file of the sample as it was before it was frozen: the sample in the repository is frozen, with its generated code. */
+export function asDraft(yaml: string): string {
+  return yaml.replace(/^status: frozen$/m, "status: draft").replace(/^frozen:\n(?:  .*\n)+/m, "");
+}
+
+export function sampleCopy(options: { packs?: boolean; ir?: boolean; real?: boolean } = {}): string {
   const root = mkdtempSync(join(tmpdir(), "sherpa-"));
   cpSync(EXAMPLE, root, { recursive: true });
   for (const made of ["views", "runs", "cache", "briefs", "approvals", "findings", "tests", "reports"]) rmSync(join(root, ".sherpa", made), { recursive: true, force: true });
+  rmSync(join(root, ".sherpa", "ir", "frozen"), { recursive: true, force: true });
+  for (const name of readdirSync(join(root, ".sherpa", "ir"))) {
+    const path = join(root, ".sherpa", "ir", name);
+    writeFileSync(path, asDraft(readFileSync(path, "utf8")));
+  }
+  // The tests of the code side run on the sample as it is: the real iOS pack and one target. Nothing generated yet.
+  if (options.real) {
+    rmSync(join(root, "generated"), { recursive: true, force: true });
+    rmSync(join(root, ".sherpa", "packs"), { recursive: true, force: true });
+    cpSync(join(REPO, "packs"), join(root, ".sherpa", "packs"), { recursive: true });
+    return root;
+  }
+  // The tests of the spec side run on two targets with stub packs; the sample itself has the real iOS pack and one target.
+  for (const real of [".sherpa/packs", "generated", "native"]) rmSync(join(root, real), { recursive: true, force: true });
+  for (const path of [".sherpa/config.yaml", ".sherpa/ir/app.composition.yaml"]) {
+    const text = readFileSync(join(root, path), "utf8");
+    if (!text.includes("targets: [ios]")) throw new Error(`${path} of the sample no longer says targets: [ios]`);
+    writeFileSync(join(root, path), text.replace("targets: [ios]", "targets: [ios, android]"));
+  }
   if (options.packs !== false) cpSync(join(REPO, "test", "fixtures", "packs"), join(root, ".sherpa", "packs"), { recursive: true });
   if (options.ir === false) rmSync(join(root, ".sherpa", "ir"), { recursive: true, force: true });
   return root;
@@ -32,7 +56,7 @@ export function sampleIrFiles(): { name: string; yaml: string }[] {
   return readdirSync(dir)
     .filter((name) => name.endsWith(".yaml"))
     .sort()
-    .map((name) => ({ name, yaml: readFileSync(join(dir, name), "utf8") }));
+    .map((name) => ({ name, yaml: asDraft(readFileSync(join(dir, name), "utf8")) }));
 }
 
 export type Override = (call: ProviderCall) => ScriptedAnswer | undefined;
@@ -107,7 +131,7 @@ export function rulesOf(root: string): string[] {
 }
 
 /** A sample copy with the brief written and approved at G1. */
-export async function briefed(override?: Override, options: { packs?: boolean } = {}): Promise<api.Session & { provider: ScriptedProvider }> {
+export async function briefed(override?: Override, options: { packs?: boolean; real?: boolean } = {}): Promise<api.Session & { provider: ScriptedProvider }> {
   const root = sampleCopy(options);
   const provider = standIn(root, override);
   const session = { root, provider, runId: "test", now: NOW };

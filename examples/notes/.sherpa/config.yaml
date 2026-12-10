@@ -1,7 +1,7 @@
 # Sherpa configuration of the notes sample. Written by people; model IDs change only through G0.
 sherpa: "0.1"
-targets: [ios, android]
-provider: anthropic
+targets: [ios]
+provider: claude-code
 
 # The pinned models and their prices in US dollars per million tokens (Anthropic price list, read 2026-12-10).
 models:
@@ -32,6 +32,13 @@ limits:
   findingRounds: 2
   providerRetries: 3
   interviewQuestions: 20
+  implementerAttempts: 3
+  escalationAttempts: 2
+  implementerTurns: 30
+
+adapters:
+  ios:
+    destination: "platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.1"
 
 risk:
   high: [authentication, payments, personal-data, offline-sync, concurrency, native-port]
