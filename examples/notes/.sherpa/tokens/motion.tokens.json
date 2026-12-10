@@ -1,0 +1,23 @@
+{
+  "motion": {
+    "duration": {
+      "$type": "duration",
+      "standard": { "$value": { "value": 300, "unit": "ms" } }
+    },
+    "easing": {
+      "$type": "cubicBezier",
+      "standard": { "$value": [0.2, 0, 0, 1] }
+    },
+    "transition": {
+      "$type": "transition",
+      "listToEdit": {
+        "$description": "The move from the list of notes to the editor.",
+        "$value": {
+          "duration": { "value": 300, "unit": "ms" },
+          "delay": { "value": 0, "unit": "ms" },
+          "timingFunction": [0.2, 0, 0, 1]
+        }
+      }
+    }
+  }
+}

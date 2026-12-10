@@ -1,0 +1,53 @@
+# Decision log of the notes sample. Append-only: an entry is never edited, only superseded.
+# Hand-written for M0 as the source the sample IRs point to; its schema comes with M1.
+log: notes
+entries:
+  - id: D-001
+    date: 2026-12-10
+    decision: The sample feature keeps short text notes on the device. A user lists, creates, edits and archives notes. No deletion, search, sharing or sync.
+    source: brief
+  - id: D-002
+    date: 2026-12-10
+    decision: A note has an ID, a title and a body. The title has at least one character that is not white space and at most 120 characters. The body has at most 10,000 characters and may be empty.
+    source: brief
+  - id: D-003
+    date: 2026-12-10
+    decision: A note is a draft until it is first stored, then saved, then archived. Archived is final. The list shows saved notes only.
+    source: brief
+  - id: D-004
+    date: 2026-12-10
+    decision: Notes are stored through a native port, NoteStore, implemented by a human-owned module per target.
+    rejected:
+      - L0. The core IR describes behavior and performs no input or output.
+      - L1. No profile for local storage exists, and one feature does not justify a profile.
+      - L2. Storage is not an asset authored in a tool.
+      - L3. A mark chooses how a declared behavior is realized and cannot add one.
+    source: brief
+  - id: D-005
+    date: 2026-12-10
+    decision: The store gives a note its ID when it stores it for the first time. A draft has an empty ID.
+    source: spec
+  - id: D-006
+    date: 2026-12-10
+    decision: A note that breaks a rule of D-002 is reported beside the title field and the user corrects it. A note that can no longer be changed is reported as a notice the user acknowledges. A storage failure while saving or archiving is reported as a notice and the user may retry. A storage failure while loading the list replaces the list with a message and a retry action.
+    source: brief
+  - id: D-007
+    date: 2026-12-10
+    decision: The move from the list to the editor uses the motion token motion.transition.listToEdit.
+    source: brief
+  - id: D-008
+    date: 2026-12-10
+    decision: The app has this one feature and starts at the list.
+    source: brief
+  - id: D-009
+    date: 2026-12-10
+    decision: The list is shown within 300 ms of opening the screen with 1,000 saved notes, at the 95th percentile. A store operation that takes more than 5 seconds counts as a failure.
+    source: brief
+  - id: D-010
+    date: 2026-12-10
+    decision: The source language of the texts is English.
+    source: brief
+  - id: D-011
+    date: 2026-12-10
+    decision: Layout, spacing and the visual form of each semantic node are left to the implementer within the rules of the target's pack.
+    source: spec

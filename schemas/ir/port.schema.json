@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/ir/0.1/port.schema.json",
+  "title": "Sherpa IR: port",
+  "description": "A capability a feature needs from the platform (L4). The engine generates the platform interface, a fake and contract tests; a human-owned module in `native/<target>/` implements it.",
+  "allOf": [{ "$ref": "common.schema.json#/$defs/header" }],
+  "required": ["owner", "implementations", "approval", "operations", "errors", "stateMachine"],
+  "properties": {
+    "kind": { "const": "port" },
+    "owner": { "description": "Who owns the native modules: a person or a team.", "type": "string", "minLength": 1 },
+    "approval": {
+      "description": "Every port needs a human approval at G2.",
+      "type": "object",
+      "required": ["request"],
+      "properties": {
+        "request": { "description": "The decision log entry that asks for the port and says why each higher rung failed.", "type": "string", "minLength": 1 },
+        "record": { "description": "The approval record, once given.", "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "implementations": {
+      "description": "One native module per target. A target without one fails the build.",
+      "type": "object",
+      "propertyNames": { "$ref": "common.schema.json#/$defs/target" },
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["module"],
+        "properties": {
+          "module": { "description": "Path of the module under `native/<target>/`.", "type": "string", "pattern": "^native/" },
+          "hash": { "description": "Content hash of the module, recorded by the engine.", "$ref": "common.schema.json#/$defs/hash" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "types": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/typeDef" } },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
+        "required": ["input", "output", "errors", "timing"],
+        "properties": {
+          "input": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/field" } },
+          "output": { "description": "The type of the result; `unit` when there is none.", "$ref": "common.schema.json#/$defs/typeRef" },
+          "errors": { "description": "The errors this operation can end with.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/localId" }, "uniqueItems": true },
+          "preconditions": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/constraint" } },
+          "postconditions": { "description": "Over the input fields and `result`.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/constraint" } },
+          "timing": {
+            "type": "object",
+            "required": ["mode", "timeoutMs"],
+            "properties": {
+              "mode": { "description": "suspending: the caller waits without blocking a thread.", "enum": ["suspending", "immediate"] },
+              "timeoutMs": { "description": "After this the operation ends with the error named by `onTimeout`.", "type": "integer", "minimum": 1 },
+              "onTimeout": { "$ref": "common.schema.json#/$defs/localId" }
+            },
+            "additionalProperties": false
+          },
+          "threading": {
+            "description": "Where the operation may be called and where its result is delivered.",
+            "type": "object",
+            "required": ["call", "completion"],
+            "properties": {
+              "call": { "enum": ["any", "main"] },
+              "completion": { "enum": ["caller", "main"] }
+            },
+            "additionalProperties": false
+          }
+        },
+        "unevaluatedProperties": false
+      }
+    },
+    "errors": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/errorDef" } },
+    "events": {
+      "description": "What the port pushes to its users.",
+      "type": "array",
+      "items": {
+        "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
+        "properties": { "fields": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/field" } } },
+        "unevaluatedProperties": false
+      }
+    },
+    "stateMachine": {
+      "description": "The states of the port. Its events are the port's operations and events: a transition says in which states an operation may be called.",
+      "allOf": [
+        { "$ref": "common.schema.json#/$defs/sourcedElement" },
+        { "$ref": "common.schema.json#/$defs/machineBody" }
+      ],
+      "unevaluatedProperties": false
+    }
+  },
+  "unevaluatedProperties": false
+}

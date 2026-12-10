@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/ir/0.1/domain.schema.json",
+  "title": "Sherpa IR: domain",
+  "description": "Shared business concepts: entities, value objects, enums, invariants, domain state machines, domain errors and events. A domain IR names no screen, no port and no platform.",
+  "allOf": [{ "$ref": "common.schema.json#/$defs/header" }],
+  "required": ["types"],
+  "properties": {
+    "kind": { "const": "domain" },
+    "types": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/typeDef" }, "minItems": 1 },
+    "stateMachines": {
+      "type": "array",
+      "items": {
+        "description": "The life of an entity: the machine's states are the values of one enum field of its subject.",
+        "allOf": [
+          { "$ref": "common.schema.json#/$defs/sourcedElement" },
+          { "$ref": "common.schema.json#/$defs/machineBody" }
+        ],
+        "required": ["subject"],
+        "properties": {
+          "subject": {
+            "type": "object",
+            "required": ["type", "field"],
+            "properties": {
+              "type": { "$ref": "common.schema.json#/$defs/localId" },
+              "field": { "$ref": "common.schema.json#/$defs/localId" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "unevaluatedProperties": false
+      }
+    },
+    "errors": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/errorDef" } },
+    "events": {
+      "type": "array",
+      "items": {
+        "description": "A domain event: something that happened to an entity.",
+        "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
+        "properties": {
+          "fields": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/field" } }
+        },
+        "unevaluatedProperties": false
+      }
+    }
+  },
+  "unevaluatedProperties": false
+}

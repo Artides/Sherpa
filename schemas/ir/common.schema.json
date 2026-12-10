@@ -1,0 +1,458 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/ir/0.1/common.schema.json",
+  "title": "Sherpa IR: shared definitions",
+  "description": "Definitions shared by the four IR kinds (domain, feature, port, composition).",
+  "$defs": {
+    "localId": {
+      "description": "Stable ID of an element, unique among the elements of its collection (the types of a file, the states of a machine, the nodes of a view). Never reused for another meaning.",
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+    },
+    "irId": {
+      "description": "Stable ID of an IR file: lowercase segments separated by dots.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$"
+    },
+    "ref": {
+      "description": "Reference to an element: a local ID, or `alias.ID` for an element of a required IR (the alias is declared in `requires`).",
+      "type": "string",
+      "pattern": "^([a-z][A-Za-z0-9]*\\.)?[A-Za-z][A-Za-z0-9]*$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "versionRange": {
+      "description": "A semantic version range: an exact version, `^x.y.z` or `~x.y.z`.",
+      "type": "string",
+      "pattern": "^[~^]?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "cel": {
+      "description": "A CEL expression. Type-checked and evaluated by the core; never free text.",
+      "type": "string",
+      "minLength": 1
+    },
+    "celMap": {
+      "description": "Named CEL expressions, for arguments and assignments.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/localId" },
+      "additionalProperties": { "$ref": "#/$defs/cel" }
+    },
+    "typeRef": {
+      "description": "A type: `string`, `int`, `double`, `bool`, `bytes`, `timestamp`, `duration`, a named type (`Note`, `domain.Note`), `list<T>` or `map<K, V>`.",
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9.]*(<.+>)?$"
+    },
+    "target": {
+      "description": "A target platform, as named by its pack.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "origin": {
+      "description": "Where an element comes from. The type is also the type of the assertion the element makes.",
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "enum": ["decision", "rule", "documentation", "inference", "assumption"],
+          "description": "decision: a developer decision in the decision log. rule: a team rule. documentation: a documented fact with a citation. inference: derived from the premises listed. assumption: unverified, approved or rejected by a human at G2."
+        },
+        "ref": {
+          "description": "The decision log entry, the rule ID, the citation ID or the assumption ID.",
+          "type": "string",
+          "minLength": 1
+        },
+        "premises": {
+          "description": "For an inference: the elements, decisions, rules or citations it follows from.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false,
+      "if": { "properties": { "type": { "const": "inference" } } },
+      "then": { "required": ["premises"] },
+      "else": { "required": ["ref"] }
+    },
+    "annotations": {
+      "description": "Ladder annotations on an element. They never change L0 behavior.",
+      "type": "object",
+      "properties": {
+        "profiles": {
+          "description": "L1: one entry per profile used on this element, validated by the profile's own schema.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/target" },
+          "additionalProperties": { "type": "object" }
+        },
+        "marks": {
+          "description": "L3: per-target marks, validated by the target pack's schema. They choose how, never what.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/target" },
+          "additionalProperties": { "type": "object" }
+        },
+        "assets": {
+          "description": "L2: bindings from this element to assets declared in the file's `assets`.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["asset", "bindings"],
+            "properties": {
+              "asset": { "$ref": "#/$defs/localId" },
+              "bindings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["input", "from"],
+                  "properties": {
+                    "input": { "type": "string", "minLength": 1 },
+                    "from": { "$ref": "#/$defs/cel" }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "element": {
+      "description": "What every element has: a stable ID, a human title and a one-line description. An element without `origin` has the origin of the element that contains it.",
+      "type": "object",
+      "required": ["id", "title", "description"],
+      "properties": {
+        "id": { "$ref": "#/$defs/localId" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[^\\n]*$" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 240, "pattern": "^[^\\n]*$" },
+        "rationale": { "description": "Why it is so. The only other place for prose.", "type": "string", "minLength": 1 },
+        "origin": { "$ref": "#/$defs/origin" },
+        "annotations": { "$ref": "#/$defs/annotations" }
+      }
+    },
+    "sourcedElement": {
+      "description": "An element that must state its own origin.",
+      "allOf": [{ "$ref": "#/$defs/element" }],
+      "required": ["origin"]
+    },
+    "field": {
+      "description": "A named, typed value.",
+      "allOf": [{ "$ref": "#/$defs/element" }],
+      "required": ["type"],
+      "properties": {
+        "type": { "$ref": "#/$defs/typeRef" }
+      },
+      "unevaluatedProperties": false
+    },
+    "constraint": {
+      "description": "A CEL expression of type bool that must hold: an invariant, a precondition or a postcondition.",
+      "allOf": [{ "$ref": "#/$defs/element" }],
+      "required": ["expr"],
+      "properties": {
+        "expr": { "$ref": "#/$defs/cel" }
+      },
+      "unevaluatedProperties": false
+    },
+    "typeDef": {
+      "description": "A named type. An entity has an identity field; a value has none; an enum is a closed set of names, a string in CEL.",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["entity", "value", "enum"] },
+        "identity": { "description": "For an entity: the field that identifies it.", "$ref": "#/$defs/localId" },
+        "fields": { "type": "array", "items": { "$ref": "#/$defs/field" }, "minItems": 1 },
+        "values": {
+          "description": "For an enum: its values.",
+          "type": "array",
+          "items": { "allOf": [{ "$ref": "#/$defs/element" }], "unevaluatedProperties": false },
+          "minItems": 1
+        },
+        "invariants": { "type": "array", "items": { "$ref": "#/$defs/constraint" } }
+      },
+      "unevaluatedProperties": false,
+      "allOf": [
+        { "$ref": "#/$defs/sourcedElement" },
+        {
+          "if": { "properties": { "kind": { "const": "entity" } } },
+          "then": { "required": ["identity", "fields"], "properties": { "values": false } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "value" } } },
+          "then": { "required": ["fields"], "properties": { "values": false, "identity": false } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "enum" } } },
+          "then": { "required": ["values"], "properties": { "fields": false, "identity": false, "invariants": false } }
+        }
+      ]
+    },
+    "errorDef": {
+      "description": "A named error, with the data it carries.",
+      "allOf": [{ "$ref": "#/$defs/sourcedElement" }],
+      "properties": {
+        "fields": { "type": "array", "items": { "$ref": "#/$defs/field" } }
+      },
+      "unevaluatedProperties": false
+    },
+    "eventDef": {
+      "description": "A named event, with its parameters.",
+      "allOf": [{ "$ref": "#/$defs/element" }],
+      "properties": {
+        "params": { "type": "array", "items": { "$ref": "#/$defs/field" } }
+      },
+      "unevaluatedProperties": false
+    },
+    "effect": {
+      "description": "What a transition or the entry of a state asks for. A machine is pure: effects are returned, never performed by it.",
+      "type": "object",
+      "oneOf": [
+        {
+          "required": ["run"],
+          "properties": {
+            "run": { "description": "The use case to run.", "$ref": "#/$defs/localId" },
+            "with": { "$ref": "#/$defs/celMap" },
+            "onSuccess": { "description": "The event sent with the output as parameter `result`.", "$ref": "#/$defs/localId" },
+            "onFailure": { "description": "The event sent with the feature error ID as parameter `error`.", "$ref": "#/$defs/localId" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "required": ["navigate"],
+          "properties": {
+            "navigate": { "description": "The route to follow.", "$ref": "#/$defs/localId" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "state": {
+      "allOf": [{ "$ref": "#/$defs/element" }],
+      "properties": {
+        "terminal": { "description": "No transition leaves a terminal state; every event is ignored in it without being listed.", "type": "boolean" },
+        "entry": { "description": "Effects asked for when the state is entered.", "type": "array", "items": { "$ref": "#/$defs/effect" } }
+      },
+      "unevaluatedProperties": false
+    },
+    "transition": {
+      "description": "Transitions with the same state and event are tried in document order; the last of such a group has no guard.",
+      "allOf": [{ "$ref": "#/$defs/element" }],
+      "required": ["from", "event", "to"],
+      "properties": {
+        "from": {
+          "description": "One state, or several that handle the event the same way.",
+          "oneOf": [
+            { "$ref": "#/$defs/localId" },
+            { "type": "array", "items": { "$ref": "#/$defs/localId" }, "minItems": 1, "uniqueItems": true }
+          ]
+        },
+        "event": { "$ref": "#/$defs/localId" },
+        "to": { "$ref": "#/$defs/localId" },
+        "guard": { "$ref": "#/$defs/cel" },
+        "assign": { "description": "New values of view-state fields, computed from the values before the transition.", "$ref": "#/$defs/celMap" },
+        "effects": { "type": "array", "items": { "$ref": "#/$defs/effect" } }
+      },
+      "unevaluatedProperties": false
+    },
+    "ignored": {
+      "description": "State and event pairs that are explicitly ignored. With the transitions they must cover every pair of non-terminal state and event.",
+      "type": "object",
+      "required": ["states", "events", "rationale"],
+      "properties": {
+        "states": { "type": "array", "items": { "$ref": "#/$defs/localId" }, "minItems": 1, "uniqueItems": true },
+        "events": { "type": "array", "items": { "$ref": "#/$defs/localId" }, "minItems": 1, "uniqueItems": true },
+        "rationale": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "machineBody": {
+      "description": "The parts of a total state machine.",
+      "type": "object",
+      "required": ["states", "initial", "events", "transitions"],
+      "properties": {
+        "states": { "type": "array", "items": { "$ref": "#/$defs/state" }, "minItems": 1 },
+        "initial": { "$ref": "#/$defs/localId" },
+        "events": { "type": "array", "items": { "$ref": "#/$defs/eventDef" }, "minItems": 1 },
+        "transitions": { "type": "array", "items": { "$ref": "#/$defs/transition" }, "minItems": 1 },
+        "ignored": { "type": "array", "items": { "$ref": "#/$defs/ignored" } }
+      }
+    },
+    "citation": {
+      "description": "A quoted piece of official documentation, stored as a snapshot in `.sherpa/sources/`.",
+      "type": "object",
+      "required": ["id", "url", "version", "excerpt", "retrieved"],
+      "properties": {
+        "id": { "$ref": "#/$defs/localId" },
+        "url": { "type": "string", "pattern": "^https://" },
+        "version": { "description": "The version of the platform, SDK or specification the page describes.", "type": "string", "minLength": 1 },
+        "excerpt": { "type": "string", "minLength": 1 },
+        "retrieved": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "snapshot": { "description": "Path of the stored snapshot and its hash.", "type": "object", "required": ["path", "hash"], "properties": { "path": { "type": "string" }, "hash": { "$ref": "#/$defs/hash" } }, "additionalProperties": false }
+      },
+      "additionalProperties": false
+    },
+    "assumption": {
+      "type": "object",
+      "required": ["id", "statement"],
+      "properties": {
+        "id": { "$ref": "#/$defs/localId" },
+        "statement": { "type": "string", "minLength": 1 },
+        "approval": { "description": "The approval record, once a human has approved it at G2.", "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "requirement": {
+      "description": "A dependency on another IR file. The snapshot is copied by the engine from the frozen provider and checked by the linker; a model never writes it.",
+      "type": "object",
+      "required": ["ir", "version", "as", "uses"],
+      "properties": {
+        "ir": { "$ref": "#/$defs/irId" },
+        "version": { "$ref": "#/$defs/versionRange" },
+        "as": { "description": "The alias used in references to its elements.", "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+        "uses": { "description": "The provided elements this file uses.", "type": "array", "items": { "$ref": "#/$defs/localId" }, "uniqueItems": true },
+        "snapshot": {
+          "type": "object",
+          "required": ["version", "hash", "elements"],
+          "properties": {
+            "version": { "$ref": "#/$defs/semver" },
+            "hash": { "$ref": "#/$defs/hash" },
+            "elements": {
+              "description": "The exact definition of each element in `uses`, as the provider declares it.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "kind", "signature"],
+                "properties": {
+                  "id": { "$ref": "#/$defs/localId" },
+                  "kind": { "$ref": "#/$defs/providedKind" },
+                  "signature": { "type": "object" }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "providedKind": {
+      "enum": ["type", "error", "event", "stateMachine", "operation", "useCase", "screen", "entry", "exit"]
+    },
+    "provided": {
+      "type": "object",
+      "required": ["element", "kind"],
+      "properties": {
+        "element": { "$ref": "#/$defs/localId" },
+        "kind": { "$ref": "#/$defs/providedKind" }
+      },
+      "additionalProperties": false
+    },
+    "asset": {
+      "description": "L2: an asset authored in a specialist tool, with the interface its sidecar manifest declares.",
+      "type": "object",
+      "required": ["id", "title", "description", "path", "format", "formatVersion", "hash"],
+      "properties": {
+        "id": { "$ref": "#/$defs/localId" },
+        "title": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "path": { "type": "string", "minLength": 1 },
+        "format": { "enum": ["rive", "lottie", "dtcg", "strings", "vector"] },
+        "formatVersion": { "type": "string", "minLength": 1 },
+        "hash": { "$ref": "#/$defs/hash" },
+        "manifest": { "description": "Path of the sidecar manifest that declares the asset's inputs.", "type": "string" },
+        "origin": { "$ref": "#/$defs/origin" }
+      },
+      "additionalProperties": false
+    },
+    "variance": {
+      "description": "A declared behavioral difference between targets. Parity tests account for it.",
+      "allOf": [{ "$ref": "#/$defs/sourcedElement" }],
+      "required": ["element", "targets", "reason"],
+      "properties": {
+        "element": { "$ref": "#/$defs/ref" },
+        "targets": { "type": "object", "propertyNames": { "$ref": "#/$defs/target" }, "additionalProperties": { "type": "string", "minLength": 1 }, "minProperties": 2 },
+        "reason": { "type": "string", "minLength": 1 }
+      },
+      "unevaluatedProperties": false
+    },
+    "ladderEntry": {
+      "description": "Why an element sits below L0: one reason for each higher rung that failed.",
+      "type": "object",
+      "required": ["element", "rung", "decision", "rejected"],
+      "properties": {
+        "element": { "$ref": "#/$defs/localId" },
+        "rung": { "enum": ["L1", "L2", "L3", "L4"] },
+        "decision": { "description": "The decision log entry.", "type": "string", "minLength": 1 },
+        "rejected": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["rung", "reason"],
+            "properties": { "rung": { "enum": ["L0", "L1", "L2", "L3"] }, "reason": { "type": "string", "minLength": 1 } },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "risk": {
+      "type": "object",
+      "required": ["level"],
+      "properties": {
+        "level": { "enum": ["low", "medium", "high"] },
+        "reasons": { "description": "The classification rules that apply, or the developer's reason for raising the level.", "type": "array", "items": { "type": "string", "minLength": 1 } }
+      },
+      "additionalProperties": false
+    },
+    "header": {
+      "description": "What every IR file starts with.",
+      "type": "object",
+      "required": ["sherpa", "kind", "id", "version", "status", "title", "description", "origin", "provides", "requires", "risk"],
+      "properties": {
+        "sherpa": { "description": "The version of the IR format.", "const": "0.1" },
+        "kind": { "enum": ["domain", "feature", "port", "composition"] },
+        "id": { "$ref": "#/$defs/irId" },
+        "version": { "$ref": "#/$defs/semver" },
+        "status": { "enum": ["draft", "frozen"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 240, "pattern": "^[^\\n]*$" },
+        "rationale": { "type": "string", "minLength": 1 },
+        "origin": { "$ref": "#/$defs/origin" },
+        "provides": { "type": "array", "items": { "$ref": "#/$defs/provided" } },
+        "requires": { "type": "array", "items": { "$ref": "#/$defs/requirement" } },
+        "profiles": {
+          "description": "L1: the profiles this file uses.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "version"],
+            "properties": { "id": { "$ref": "#/$defs/target" }, "version": { "$ref": "#/$defs/versionRange" } },
+            "additionalProperties": false
+          }
+        },
+        "assets": { "type": "array", "items": { "$ref": "#/$defs/asset" } },
+        "variances": { "type": "array", "items": { "$ref": "#/$defs/variance" } },
+        "ladder": { "type": "array", "items": { "$ref": "#/$defs/ladderEntry" } },
+        "risk": { "$ref": "#/$defs/risk" },
+        "citations": { "type": "array", "items": { "$ref": "#/$defs/citation" } },
+        "assumptions": { "type": "array", "items": { "$ref": "#/$defs/assumption" } },
+        "frozen": {
+          "description": "Written by the engine at freeze. A frozen file never changes.",
+          "type": "object",
+          "required": ["hash", "approval", "at"],
+          "properties": {
+            "hash": { "$ref": "#/$defs/hash" },
+            "approval": { "type": "string", "minLength": 1 },
+            "at": { "type": "string", "format": "date-time" }
+          },
+          "additionalProperties": false
+        }
+      }
+    }
+  }
+}

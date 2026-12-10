@@ -1,0 +1,60 @@
+sherpa: "0.1"
+kind: composition
+id: notes.app
+version: 0.1.0
+status: draft
+title: Notes app
+description: An app with the notes feature alone.
+origin: { type: decision, ref: D-008 }
+risk: { level: low }
+
+provides: []
+requires:
+  - ir: notes.feature
+    version: ^0.1.0
+    as: notes
+    uses: [main]
+    snapshot:
+      version: 0.1.0
+      hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+      elements:
+        - id: main
+          kind: entry
+          signature: { screen: NoteList, params: {} }
+  - ir: notes.note-store
+    version: ^0.1.0
+    as: store
+    uses: []
+    snapshot:
+      version: 0.1.0
+      hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+      elements: []
+
+app:
+  name: Notes
+  targets: [ios, android]
+
+features:
+  - id: notesFeature
+    feature: notes
+    title: Notes
+    description: The list of notes and the editor.
+    origin: { type: decision, ref: D-008 }
+
+entry:
+  id: start
+  title: Start
+  description: The app opens on the list of notes.
+  origin: { type: decision, ref: D-008 }
+  to: notes.main
+
+wiring:
+  - id: noteStoreForNotes
+    title: Note store for notes
+    description: The notes feature gets the one note store of the app.
+    origin: { type: decision, ref: D-004 }
+    port: store
+    consumers: [notes]
+    scope: app
+
+navigation: []

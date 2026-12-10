@@ -1,0 +1,26 @@
+{
+  "name": "@artides/sherpa",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Headless engine for spec-driven development of native mobile apps: interview, IR, SwiftUI and Jetpack Compose.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "bin": { "sherpa": "dist/cli/main.js" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "sherpa": "tsx src/cli/main.ts"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

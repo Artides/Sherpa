@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://profiles/motion/0.1/annotation.schema.json",
+  "title": "Motion annotation",
+  "description": "What `annotations.profiles.motion` holds on a route or a transition. It says which token drives the change; it never says what changes.",
+  "type": "object",
+  "required": ["transition"],
+  "properties": {
+    "transition": {
+      "description": "Path of a token of type `transition` in the project's token file, with dots between group and token names.",
+      "type": "string",
+      "pattern": "^[^{}.$][^{}.]*(\\.[^{}.$][^{}.]*)+$"
+    }
+  },
+  "additionalProperties": false
+}

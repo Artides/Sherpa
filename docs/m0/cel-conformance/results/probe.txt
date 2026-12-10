@@ -1,0 +1,143 @@
+=== @bufbuild/cel
+  public export named check?
+      false
+  (a) internal check(OK)
+      THROWS Error: Unsupported expression kind: callExpr
+  (a) internal check(BAD)
+      THROWS Error: Unsupported expression kind: callExpr
+  (a) internal check('n')  [ident only]
+      'int'
+  (a) internal check('n + 1')
+      THROWS Error: Unsupported expression kind: callExpr
+  (a) plan(BAD) at plan time
+      'function'
+  (a) BAD evaluated -> runtime error value
+      { isCelError: true, message: "found no matching overload for '_+_' applied to '(string, int)'", exprId: 4n }
+      position of that exprId via parse().sourceInfo.positions
+      { exprId: 4n, offset: 11 }
+  (b) OK with plain object
+      true
+  (b) OK with Map
+      true
+  (b) nested plain objects/arrays
+      true
+  (c) 1 + 1
+      2n
+  (c) 1.5 + 1.0
+      2.5
+  (c) 2u
+      Uint { _value: 2n, Symbol(@bufbuild/cel/uint): {} }
+  (c) x + 1 with x = 1 (JS number)
+      "CelError: found no matching overload for '_+_' applied to '(double, int)'"
+  (c) x + 1 with x = 1n
+      2n
+  (c) [1,2].map(x, x*2)
+      ConcatList {
+        _lists: [
+          ConcatList {
+            _lists: [ ArrayList { _array: [], Symbol(@bufbuild/cel/list): {} }, ArrayList { _array: [Array], Symbol(@bufbuild/cel/list): {} } ],
+            _size: 1,
+            Symbol(@bufbuild/cel/list): {}
+  (c) {'a': 1}
+      NativeMap { _map: Map(1) { 'a' => 1n }, Symbol(@bufbuild/cel/map): {} }
+  (c) timestamp/duration
+      [
+        ReflectMessageImpl {
+          lists: Map(0) {},
+          maps: Map(0) {},
+          check: true,
+          desc: <ref *1> {
+  (d) custom function
+      42n
+  (d) same input twice equal
+      true
+      parse error
+      THROWS ParseSyntaxError: <input>:1:3: found + but expecting end of input
+      unknown variable (no declarations)
+      'CelError: unresolved attribute'
+      undeclared variable with declared env, at plan time
+      'function'
+
+=== @marcbachmann/cel-js
+  (a) check(OK), schema
+      { valid: true, type: 'bool' }
+  (a) check(BAD), schema
+      {
+        valid: false,
+        name: 'TypeError',
+        code: 'no_such_overload',
+        summary: 'no such overload: string + int',
+        range: { start: 0, end: 14 }
+  (a) check(OK), map<string,string>
+      { valid: true, type: 'bool' }
+  (a) check(BAD), map<string,string>
+      { valid: false, code: 'no_such_overload', summary: 'no such overload: string + int', range: { start: 0, end: 14 } }
+  (a) unknown field note.titel, schema
+      { valid: false, type: undefined, code: 'no_such_key', summary: 'No such key: titel', range: { start: 5, end: 10 } }
+  (a) undeclared variable
+      { valid: false, code: 'unknown_variable', summary: 'Unknown variable: other', range: { start: 0, end: 5 } }
+  (a) result types
+      [ 'string', 'int', 'list<string>', 'map<string, double>', 'uint', 'google.protobuf.Timestamp' ]
+  (b) OK with plain object
+      true
+  (b) wrong runtime type for declared field
+      THROWS EvaluationError: Field 'title' is not of type 'string', got 'double' | code=field_type_mismatch range={"start":30,"end":35}
+  (b) nested plain objects/arrays (undeclared = dyn)
+      true
+  (c) 1 + 1
+      2n
+  (c) 1.5 + 1.0
+      2.5
+  (c) 2u
+      UnsignedInteger { value: 2 }
+  (c) x + 1 with x = 1 (JS number, dyn)
+      THROWS EvaluationError: no such overload: dyn<double> + int | code=no_such_overload range={"start":0,"end":5}
+  (c) x + 1 with x = 1 (JS number, declared int)
+      THROWS EvaluationError: Variable 'x' is not of type 'int', got 'double' | code=variable_type_mismatch range={"start":0,"end":1}
+  (c) x + 1 with x = 1n
+      2n
+  (c) [1,2].map(x, x*2)
+      [ 2n, 4n ]
+  (c) {'a': 1}
+      { a: 1n }
+  (c) {1: 'a'} (int keys)
+      { '1': 'a' }
+  (c) timestamp/duration
+      [ 2024-01-01T00:00:00.000Z, google.protobuf.Duration { seconds: 90, nanos: 0 } ]
+  (c) [1, 'a'] default options
+      THROWS EvaluationError: List elements must have the same type, expected type 'int' but found 'string' | code=heterogeneous_list_element range={"start":4,"end":7}
+  (d) custom function
+      42n
+  (d) custom function, check result type
+      { valid: true, type: 'bool' }
+  (d) same input twice equal
+      true
+      parse error
+      THROWS ParseError: Unexpected token: PLUS | code=unexpected_token range={"start":4,"end":5}
+      runtime error
+      THROWS EvaluationError: division by zero | code=division_by_zero range={"start":0,"end":5}
+
+=== cel-js (ChromeGG)
+  (a) type checker
+      'none: the package exports only parse and evaluate'
+  (a) BAD evaluated
+      THROWS CelTypeError: CelTypeError: addition operation cannot be applied to (string, uint)
+  (b) OK with plain object
+      THROWS CelEvaluationError: Unknown method: size
+  (c) 1 + 1
+      2
+  (c) 1.5 + 1.0
+      2.5
+  (c) 2u
+      2
+  (c) 9007199254740993 (above 2^53)
+      9007199254740992
+  (d) custom function
+      42
+      parse error
+      {
+        isSuccess: false,
+        errors: [
+          'Expecting: one of these possible Token sequences:\n' +
+            '  1. [OpenParenthesis]\n' +
+            '  2. [BooleanLiteral]\n' +

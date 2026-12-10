@@ -1,0 +1,120 @@
+sherpa: "0.1"
+kind: port
+id: notes.note-store
+version: 0.1.0
+status: draft
+title: Note store
+description: Keeps notes on the device and gives them back.
+origin: { type: decision, ref: D-004 }
+risk:
+  level: high
+  reasons: [l4-port]
+
+owner: notes-platform-team
+approval: { request: D-004 }
+implementations:
+  ios: { module: native/ios/NoteStore }
+  android: { module: native/android/notestore }
+
+ladder:
+  - element: NoteStore
+    rung: L4
+    decision: D-004
+    rejected:
+      - { rung: L0, reason: The core IR describes behavior and performs no input or output. }
+      - { rung: L1, reason: No profile for local storage exists and one feature does not justify one. }
+      - { rung: L2, reason: Storage is not an asset authored in a tool. }
+      - { rung: L3, reason: A mark chooses how a declared behavior is realized and cannot add one. }
+
+provides:
+  - { element: list, kind: operation }
+  - { element: save, kind: operation }
+  - { element: Unavailable, kind: error }
+requires:
+  - ir: notes.domain
+    version: ^0.1.0
+    as: domain
+    uses: [Note, NoteStatus]
+    snapshot:
+      version: 0.1.0
+      hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+      elements:
+        - id: NoteStatus
+          kind: type
+          signature: { kind: enum, values: [draft, saved, archived] }
+        - id: Note
+          kind: type
+          signature:
+            kind: entity
+            identity: id
+            fields: { id: string, title: string, body: string, status: NoteStatus }
+            invariants:
+              titleNotBlank: note.title.matches("\\S")
+              titleLength: size(note.title) <= 120
+              bodyLength: size(note.body) <= 10000
+
+operations:
+  - id: list
+    title: List notes
+    description: Gives every stored note, saved and archived, most recently stored first.
+    origin: { type: decision, ref: D-004 }
+    input: []
+    output: list<domain.Note>
+    errors: [Unavailable]
+    postconditions:
+      - id: noDrafts
+        title: No drafts
+        description: Every note given back has been stored.
+        expr: result.all(n, n.status != "draft" && n.id != "")
+    timing: { mode: suspending, timeoutMs: 5000, onTimeout: Unavailable }
+    threading: { call: any, completion: caller }
+
+  - id: save
+    title: Save a note
+    description: Stores a note. A note with an empty ID is new and gets one; otherwise the stored note with that ID is replaced.
+    origin: { type: decision, ref: D-005 }
+    input:
+      - { id: note, type: domain.Note, title: Note, description: "The note to store, with the status it must have once stored." }
+    output: domain.Note
+    errors: [Unavailable]
+    preconditions:
+      - id: notDraft
+        title: Not a draft
+        description: The note carries the status saved or archived.
+        expr: note.status != "draft"
+    postconditions:
+      - id: hasId
+        title: Has an ID
+        description: The stored note has an ID.
+        expr: result.id != ""
+      - id: keepsId
+        title: Keeps its ID
+        description: A note that had an ID keeps it.
+        expr: note.id == "" || result.id == note.id
+      - id: sameContent
+        title: Same content
+        description: Title, body and status are stored as given.
+        expr: result.title == note.title && result.body == note.body && result.status == note.status
+    timing: { mode: suspending, timeoutMs: 5000, onTimeout: Unavailable }
+    threading: { call: any, completion: caller }
+
+errors:
+  - id: Unavailable
+    title: Storage unavailable
+    description: The store could not read or write, or took longer than the timeout.
+    origin: { type: decision, ref: D-009 }
+
+stateMachine:
+  id: NoteStore
+  title: Note store states
+  description: The store is always ready; an operation that fails leaves it ready.
+  origin: { type: inference, premises: [D-004, D-009] }
+  initial: ready
+  states:
+    - { id: ready, title: Ready, description: Every operation may be called. }
+  events:
+    - { id: list, title: list is called, description: The operation list is called. }
+    - { id: save, title: save is called, description: The operation save is called. }
+  transitions:
+    - { id: listWhenReady, from: ready, event: list, to: ready, title: List, description: list runs and the store stays ready. }
+    - { id: saveWhenReady, from: ready, event: save, to: ready, title: Save, description: save runs and the store stays ready. }

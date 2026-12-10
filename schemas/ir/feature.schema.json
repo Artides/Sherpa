@@ -1,0 +1,454 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/ir/0.1/feature.schema.json",
+  "title": "Sherpa IR: feature",
+  "description": "One vertical feature: use cases, a view-state contract and a semantic view per screen, the navigation graph, error handling, acceptance scenarios and non-functional requirements. It names no platform API, no layout and no style.",
+  "allOf": [{ "$ref": "common.schema.json#/$defs/header" }],
+  "required": ["useCases", "errors", "screens", "navigation", "strings", "scenarios", "nonFunctional", "discretion"],
+  "properties": {
+    "kind": { "const": "feature" },
+    "useCases": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/useCase" }
+    },
+    "errors": {
+      "description": "The errors a user of this feature can meet. Each has one handling and one outcome the user sees.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/featureError" }
+    },
+    "screens": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/screen" }
+    },
+    "navigation": { "$ref": "#/$defs/navigation" },
+    "strings": {
+      "description": "Every text the user reads, in the source language. A view refers to a text by its ID.",
+      "type": "object",
+      "required": ["language", "texts"],
+      "properties": {
+        "language": { "description": "BCP 47 tag of the source language.", "type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]+)*$" },
+        "texts": {
+          "type": "array",
+          "items": {
+            "description": "A text. `{name}` is a placeholder filled by the node that shows it.",
+            "type": "object",
+            "required": ["id", "text", "description"],
+            "properties": {
+              "id": { "$ref": "common.schema.json#/$defs/localId" },
+              "text": { "type": "string", "minLength": 1 },
+              "description": { "description": "Where the text appears, for a translator.", "type": "string", "minLength": 1 },
+              "origin": { "$ref": "common.schema.json#/$defs/origin" }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/scenario" }
+    },
+    "nonFunctional": {
+      "type": "array",
+      "items": {
+        "description": "A non-functional requirement with a measurable criterion.",
+        "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
+        "required": ["criterion"],
+        "properties": {
+          "criterion": {
+            "type": "object",
+            "required": ["metric", "operator", "value", "unit"],
+            "properties": {
+              "metric": { "type": "string", "minLength": 1 },
+              "operator": { "enum": ["<", "<=", "==", ">=", ">"] },
+              "value": { "type": "number" },
+              "unit": { "type": "string", "minLength": 1 },
+              "appliesTo": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/localId" } }
+            },
+            "additionalProperties": false
+          }
+        },
+        "unevaluatedProperties": false
+      }
+    },
+    "discretion": {
+      "description": "The declared zones where the implementer may choose. Anywhere else a missing detail is a spec gap.",
+      "type": "array",
+      "items": {
+        "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
+        "required": ["scope", "bounds"],
+        "properties": {
+          "scope": { "description": "The elements the zone covers.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/localId" }, "minItems": 1 },
+          "bounds": { "description": "What bounds the choice: the pack's rules, a team rule ID.", "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 }
+        },
+        "unevaluatedProperties": false
+      }
+    }
+  },
+  "unevaluatedProperties": false,
+  "$defs": {
+    "useCase": {
+      "description": "One thing the feature does for the user, as a flow of steps.",
+      "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
+      "required": ["input", "output", "errors", "steps"],
+      "properties": {
+        "input": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/field" } },
+        "output": { "description": "The type of the result; `unit` when there is none.", "$ref": "common.schema.json#/$defs/typeRef" },
+        "errors": { "description": "The feature errors this use case can end with.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/localId" }, "uniqueItems": true },
+        "preconditions": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/constraint" } },
+        "postconditions": { "description": "Over the input fields and `result`.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/constraint" } },
+        "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } }
+      },
+      "unevaluatedProperties": false
+    },
+    "step": {
+      "description": "A step of a use case. Steps run in order; names bound by earlier steps are visible to later ones. Exactly one of `check`, `let`, `call`, `apply`, `return`.",
+      "allOf": [{ "$ref": "common.schema.json#/$defs/element" }],
+      "properties": {
+        "check": {
+          "description": "Ends the use case with an error unless the expression holds, or unless the value satisfies every invariant of its type.",
+          "type": "object",
+          "required": ["else"],
+          "properties": {
+            "expr": { "$ref": "common.schema.json#/$defs/cel" },
+            "value": { "$ref": "common.schema.json#/$defs/cel" },
+            "type": { "$ref": "common.schema.json#/$defs/typeRef" },
+            "else": { "$ref": "common.schema.json#/$defs/localId" }
+          },
+          "oneOf": [
+            { "required": ["expr"], "properties": { "value": false, "type": false } },
+            { "required": ["value", "type"], "properties": { "expr": false } }
+          ],
+          "additionalProperties": false
+        },
+        "let": {
+          "description": "Binds a name to a value.",
+          "type": "object",
+          "required": ["name", "type", "value"],
+          "properties": {
+            "name": { "$ref": "common.schema.json#/$defs/localId" },
+            "type": { "$ref": "common.schema.json#/$defs/typeRef" },
+            "value": { "$ref": "common.schema.json#/$defs/cel" }
+          },
+          "additionalProperties": false
+        },
+        "call": {
+          "description": "Calls an operation of a port. Every error of the operation is mapped to a feature error.",
+          "type": "object",
+          "required": ["operation", "errors"],
+          "properties": {
+            "operation": { "description": "As `alias.operation`.", "$ref": "common.schema.json#/$defs/ref" },
+            "with": { "$ref": "common.schema.json#/$defs/celMap" },
+            "as": { "description": "The name bound to the result.", "$ref": "common.schema.json#/$defs/localId" },
+            "errors": {
+              "type": "object",
+              "propertyNames": { "$ref": "common.schema.json#/$defs/localId" },
+              "additionalProperties": { "$ref": "common.schema.json#/$defs/localId" }
+            }
+          },
+          "additionalProperties": false
+        },
+        "apply": {
+          "description": "Sends an event to a domain state machine for one entity. When the machine ignores the event in the entity's state, the use case ends with the error.",
+          "type": "object",
+          "required": ["machine", "event", "to", "as", "else"],
+          "properties": {
+            "machine": { "description": "As `alias.Machine`.", "$ref": "common.schema.json#/$defs/ref" },
+            "event": { "$ref": "common.schema.json#/$defs/localId" },
+            "to": { "description": "The entity.", "$ref": "common.schema.json#/$defs/cel" },
+            "as": { "description": "The name bound to the entity after the transition.", "$ref": "common.schema.json#/$defs/localId" },
+            "else": { "$ref": "common.schema.json#/$defs/localId" }
+          },
+          "additionalProperties": false
+        },
+        "return": { "description": "Ends the use case with this result.", "$ref": "common.schema.json#/$defs/cel" }
+      },
+      "oneOf": [
+        { "required": ["check"] },
+        { "required": ["let"] },
+        { "required": ["call"] },
+        { "required": ["apply"] },
+        { "required": ["return"] }
+      ],
+      "unevaluatedProperties": false
+    },
+    "featureError": {
+      "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
+      "required": ["handling", "outcome"],
+      "properties": {
+        "fields": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/field" } },
+        "handling": {
+          "description": "What the feature does: the user corrects the input, may retry the same action, or can only acknowledge.",
+          "enum": ["correct", "retry", "acknowledge"]
+        },
+        "outcome": {
+          "description": "What the user sees.",
+          "type": "object",
+          "required": ["surface", "message"],
+          "properties": {
+            "surface": { "description": "field: beside the input at fault. notice: a message that does not block the screen. blocking: the screen shows the message in place of its content.", "enum": ["field", "notice", "blocking"] },
+            "message": { "description": "The ID of a text.", "$ref": "common.schema.json#/$defs/localId" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "screen": {
+      "description": "A screen: its parameters, its view-state contract (fields, derived fields and a total state machine) and its semantic view.",
+      "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
+      "required": ["params", "viewState", "view"],
+      "properties": {
+        "params": { "description": "What the screen is opened with.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/field" } },
+        "viewState": {
+          "allOf": [{ "$ref": "common.schema.json#/$defs/machineBody" }],
+          "required": ["fields"],
+          "properties": {
+            "fields": {
+              "type": "array",
+              "items": {
+                "allOf": [{ "$ref": "common.schema.json#/$defs/element" }],
+                "required": ["type", "initial"],
+                "properties": {
+                  "type": { "$ref": "common.schema.json#/$defs/typeRef" },
+                  "initial": { "description": "Over the screen's parameters.", "$ref": "common.schema.json#/$defs/cel" }
+                },
+                "unevaluatedProperties": false
+              }
+            },
+            "derived": {
+              "type": "array",
+              "items": {
+                "allOf": [{ "$ref": "common.schema.json#/$defs/element" }],
+                "required": ["type", "expr"],
+                "properties": {
+                  "type": { "$ref": "common.schema.json#/$defs/typeRef" },
+                  "expr": { "description": "Over `state`, the parameters and the fields.", "$ref": "common.schema.json#/$defs/cel" }
+                },
+                "unevaluatedProperties": false
+              }
+            }
+          },
+          "unevaluatedProperties": false
+        },
+        "view": {
+          "description": "The semantic content of the screen, top to bottom in reading order.",
+          "type": "object",
+          "required": ["title", "nodes"],
+          "properties": {
+            "title": { "description": "The ID of the text that names the screen.", "$ref": "common.schema.json#/$defs/localId" },
+            "nodes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/node" } }
+          },
+          "additionalProperties": false
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "node": {
+      "description": "A semantic element of a view. Its expressions read `state`, the parameters, the fields, the derived fields and the item variables of the lists around it.",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "description": "text: a text the user reads. input: a text the user edits. action: something the user triggers. list: one group of children per item. group: children that belong together. progress: work in progress with no known end. message: a text that reports a condition.",
+          "enum": ["text", "input", "action", "list", "group", "progress", "message"]
+        },
+        "text": { "description": "The ID of the text shown: the content of a text or message, the label of an action or input.", "$ref": "common.schema.json#/$defs/localId" },
+        "args": { "description": "Values of the text's placeholders.", "$ref": "common.schema.json#/$defs/celMap" },
+        "value": { "description": "For a text: the value shown in place of a fixed text. For an input: the value edited.", "$ref": "common.schema.json#/$defs/cel" },
+        "lines": { "description": "For an input.", "enum": ["single", "multiple"] },
+        "error": {
+          "description": "For an input: the message shown beside it while the condition holds.",
+          "type": "object",
+          "required": ["when", "text"],
+          "properties": {
+            "when": { "$ref": "common.schema.json#/$defs/cel" },
+            "text": { "$ref": "common.schema.json#/$defs/localId" }
+          },
+          "additionalProperties": false
+        },
+        "role": { "description": "For an action: primary is the main action of the screen; destructive removes something.", "enum": ["primary", "secondary", "destructive", "navigation"] },
+        "severity": { "description": "For a message.", "enum": ["info", "error"] },
+        "visibleWhen": { "$ref": "common.schema.json#/$defs/cel" },
+        "enabledWhen": { "$ref": "common.schema.json#/$defs/cel" },
+        "send": {
+          "description": "The event sent to the screen's machine: by a tap on an action, or by each change of an input with the new text as `value`.",
+          "type": "object",
+          "required": ["event"],
+          "properties": {
+            "event": { "$ref": "common.schema.json#/$defs/localId" },
+            "with": { "$ref": "common.schema.json#/$defs/celMap" }
+          },
+          "additionalProperties": false
+        },
+        "items": {
+          "description": "For a list.",
+          "type": "object",
+          "required": ["in", "as", "key"],
+          "properties": {
+            "in": { "$ref": "common.schema.json#/$defs/cel" },
+            "as": { "description": "The item variable.", "$ref": "common.schema.json#/$defs/localId" },
+            "key": { "description": "A value that identifies an item, over the item variable.", "$ref": "common.schema.json#/$defs/cel" }
+          },
+          "additionalProperties": false
+        },
+        "accessibility": {
+          "description": "What assistive technology says. An action or input whose label is not its visible text must have one.",
+          "type": "object",
+          "properties": {
+            "label": { "$ref": "common.schema.json#/$defs/localId" },
+            "labelArgs": { "$ref": "common.schema.json#/$defs/celMap" },
+            "hint": { "$ref": "common.schema.json#/$defs/localId" },
+            "announce": { "description": "The message is announced when it appears.", "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "children": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/node" } }
+      },
+      "allOf": [
+        { "$ref": "common.schema.json#/$defs/element" },
+        { "if": { "properties": { "kind": { "const": "text" } } }, "then": { "oneOf": [{ "required": ["text"] }, { "required": ["value"] }], "properties": { "children": false, "send": false, "items": false } } },
+        { "if": { "properties": { "kind": { "const": "input" } } }, "then": { "required": ["text", "value", "send", "lines"], "properties": { "children": false, "items": false } } },
+        { "if": { "properties": { "kind": { "const": "action" } } }, "then": { "required": ["text", "send", "role"], "properties": { "children": false, "items": false, "value": false } } },
+        { "if": { "properties": { "kind": { "const": "list" } } }, "then": { "required": ["items", "children"], "properties": { "send": false, "value": false } } },
+        { "if": { "properties": { "kind": { "const": "group" } } }, "then": { "required": ["children"], "properties": { "send": false, "items": false, "value": false } } },
+        { "if": { "properties": { "kind": { "const": "progress" } } }, "then": { "required": ["accessibility"], "properties": { "children": false, "send": false, "items": false, "value": false } } },
+        { "if": { "properties": { "kind": { "const": "message" } } }, "then": { "required": ["text", "severity"], "properties": { "send": false, "items": false, "value": false } } }
+      ],
+      "unevaluatedProperties": false
+    },
+    "navigation": {
+      "description": "The navigation graph of the feature: where it can be entered, the routes between its screens and where it can be left.",
+      "type": "object",
+      "required": ["entries", "routes", "exits"],
+      "properties": {
+        "entries": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
+            "required": ["screen"],
+            "properties": {
+              "screen": { "$ref": "common.schema.json#/$defs/localId" },
+              "params": { "description": "What a composition must supply.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/field" } }
+            },
+            "unevaluatedProperties": false
+          }
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "description": "A move from one screen to another, asked for by a `navigate` effect.",
+            "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
+            "required": ["from", "to", "kind"],
+            "properties": {
+              "from": { "$ref": "common.schema.json#/$defs/localId" },
+              "to": { "$ref": "common.schema.json#/$defs/localId" },
+              "kind": { "description": "push: the new screen goes on top and the user can go back. back: the top screen is removed and the one below shows again.", "enum": ["push", "back"] },
+              "params": { "description": "For a push: the parameters of the screen opened, over the state of the screen left and the parameters of the event whose transition asks for the route.", "$ref": "common.schema.json#/$defs/celMap" },
+              "onArrive": {
+                "description": "For a back: the event sent to the screen that shows again.",
+                "type": "object",
+                "required": ["event"],
+                "properties": {
+                  "event": { "$ref": "common.schema.json#/$defs/localId" },
+                  "with": { "$ref": "common.schema.json#/$defs/celMap" }
+                },
+                "additionalProperties": false
+              }
+            },
+            "unevaluatedProperties": false
+          }
+        },
+        "exits": {
+          "description": "Points where the feature hands over to another one. A composition says where each leads.",
+          "type": "array",
+          "items": {
+            "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
+            "required": ["from"],
+            "properties": {
+              "from": { "$ref": "common.schema.json#/$defs/localId" },
+              "params": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/field" } }
+            },
+            "unevaluatedProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "scenario": {
+      "description": "An acceptance scenario, run by the core on the reference semantics. At freeze its steps become test vectors: after each step the engine records the screen, the state and the view-state it computed.",
+      "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
+      "required": ["covers", "start", "ports", "steps"],
+      "properties": {
+        "covers": { "description": "The use cases and errors the scenario exercises.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/localId" }, "minItems": 1, "uniqueItems": true },
+        "start": {
+          "type": "object",
+          "required": ["entry"],
+          "properties": {
+            "entry": { "$ref": "common.schema.json#/$defs/localId" },
+            "with": { "$ref": "common.schema.json#/$defs/celMap" }
+          },
+          "additionalProperties": false
+        },
+        "ports": {
+          "description": "The answers of the fake ports, in the order the calls happen. A call with no answer left fails the scenario; an answer never used fails it too.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["operation"],
+            "properties": {
+              "operation": { "description": "As `alias.operation`.", "$ref": "common.schema.json#/$defs/ref" },
+              "expect": { "description": "What the arguments must satisfy.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/cel" } },
+              "returns": { "$ref": "common.schema.json#/$defs/cel" },
+              "fails": { "$ref": "common.schema.json#/$defs/localId" }
+            },
+            "oneOf": [{ "required": ["returns"] }, { "required": ["fails"] }],
+            "additionalProperties": false
+          }
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "oneOf": [
+              {
+                "description": "The user or the platform sends an event to the screen on top.",
+                "required": ["send"],
+                "properties": {
+                  "send": { "$ref": "common.schema.json#/$defs/localId" },
+                  "with": { "$ref": "common.schema.json#/$defs/celMap" }
+                },
+                "additionalProperties": false
+              },
+              {
+                "description": "What must hold now.",
+                "required": ["expect"],
+                "properties": {
+                  "expect": {
+                    "type": "object",
+                    "required": ["screen", "state"],
+                    "properties": {
+                      "screen": { "$ref": "common.schema.json#/$defs/localId" },
+                      "state": { "$ref": "common.schema.json#/$defs/localId" },
+                      "where": { "description": "Over the fields and derived fields of the screen on top.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/cel" } },
+                      "visible": { "description": "Nodes that must be visible.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/localId" } },
+                      "hidden": { "description": "Nodes that must not be visible.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/localId" } }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  }
+}

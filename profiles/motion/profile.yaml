@@ -1,0 +1,19 @@
+sherpa: "0.1"
+id: motion
+version: 0.1.0
+title: Motion
+description: Binds a change the core IR declares, such as a move between screens, to a motion token.
+appliesTo: [route, transition]
+annotation: annotation.schema.json
+inputs:
+  - { id: tokens, path: .sherpa/tokens/motion.tokens.json, format: dtcg-2025.10 }
+constraints:
+  - id: tokenExists
+    description: The token named exists in the token file and has the type transition.
+    expr: annotation.transition in tokens.transitions
+lowering:
+  - { id: motion.tokens, description: "Turns every duration, cubicBezier and transition token into a constant of the target." }
+  - { id: motion.route, description: Applies a transition token to a push route. }
+  - { id: motion.transition, description: Applies a transition token to the change of view-state a transition makes. }
+badge: motion
+conformance: conformance
