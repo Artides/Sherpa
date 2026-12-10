@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/0.1/approval.schema.json",
+  "title": "Sherpa approval record",
+  "description": "`.sherpa/approvals/<gate>-<artifact>-<hash>.yaml`: a person approved what a gate showed them. The record is bound to the hash of the artifact and to the hash of the packet shown; either change voids it.",
+  "type": "object",
+  "required": [
+    "id",
+    "gate",
+    "artifact",
+    "artifactHash",
+    "packetHash",
+    "by",
+    "at",
+    "packet"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "gate": {
+      "enum": [
+        "G1",
+        "G2"
+      ]
+    },
+    "artifact": {
+      "type": "string",
+      "minLength": 1
+    },
+    "artifactHash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "packetHash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "at": {
+      "type": "string"
+    },
+    "packet": {
+      "description": "What the approver was shown: the diff, the assumptions, the findings and the ladder justifications. Never the whole artifact.",
+      "type": "object"
+    },
+    "decisions": {
+      "description": "For G2: the length and the hash of the decision log when the approval was given.",
+      "type": "object",
+      "required": [
+        "log",
+        "count",
+        "hash"
+      ],
+      "properties": {
+        "log": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hash": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

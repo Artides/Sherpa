@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/0.1/config.schema.json",
+  "title": "Sherpa configuration",
+  "description": "`.sherpa/config.yaml`: targets, the model of each role, budgets and the risk policy. Written by people; model IDs change only through G0.",
+  "type": "object",
+  "required": [
+    "sherpa",
+    "targets",
+    "provider",
+    "models",
+    "roles",
+    "budgets",
+    "limits",
+    "risk"
+  ],
+  "properties": {
+    "sherpa": {
+      "const": "0.1"
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "uniqueItems": true
+    },
+    "provider": {
+      "description": "The provider adapter every role uses.",
+      "enum": [
+        "anthropic",
+        "recorded"
+      ]
+    },
+    "models": {
+      "description": "The pinned models: the only IDs a role may name, with their prices in US dollars per million tokens.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "inputPerMTok",
+          "outputPerMTok"
+        ],
+        "properties": {
+          "inputPerMTok": {
+            "type": "number",
+            "minimum": 0
+          },
+          "outputPerMTok": {
+            "type": "number",
+            "minimum": 0
+          },
+          "cacheReadPerMTok": {
+            "type": "number",
+            "minimum": 0
+          },
+          "cacheWritePerMTok": {
+            "type": "number",
+            "minimum": 0
+          },
+          "longPrompt": {
+            "description": "A second price list for a prompt longer than a number of tokens.",
+            "type": "object",
+            "required": [
+              "aboveTokens",
+              "inputPerMTok",
+              "outputPerMTok"
+            ],
+            "properties": {
+              "aboveTokens": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "inputPerMTok": {
+                "type": "number",
+                "minimum": 0
+              },
+              "outputPerMTok": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "roles": {
+      "type": "object",
+      "required": [
+        "interviewer",
+        "irWriter",
+        "verifier",
+        "implementerProxy",
+        "implementer",
+        "escalationImplementer",
+        "highRiskReviewer"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "interviewer": {
+          "$ref": "#/$defs/role"
+        },
+        "irWriter": {
+          "$ref": "#/$defs/role"
+        },
+        "verifier": {
+          "$ref": "#/$defs/role"
+        },
+        "implementerProxy": {
+          "$ref": "#/$defs/role"
+        },
+        "implementer": {
+          "$ref": "#/$defs/role"
+        },
+        "escalationImplementer": {
+          "$ref": "#/$defs/role"
+        },
+        "highRiskReviewer": {
+          "$ref": "#/$defs/role"
+        }
+      }
+    },
+    "budgets": {
+      "description": "Cost ceilings in US dollars. A call that would pass one is refused and the run pauses.",
+      "type": "object",
+      "required": [
+        "run",
+        "ir",
+        "gate"
+      ],
+      "properties": {
+        "run": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "ir": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "gate": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "limits": {
+      "type": "object",
+      "required": [
+        "implementerContextTokens",
+        "writerAttempts",
+        "findingRounds"
+      ],
+      "properties": {
+        "implementerContextTokens": {
+          "description": "An IR with the snapshots it requires must fit in this; above it the IR must be split. Estimated as characters divided by four.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "writerAttempts": {
+          "description": "How many times the IR writer may correct a file the deterministic checks refuse.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "findingRounds": {
+          "description": "Rounds between author and reviewer before a human decides.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "providerRetries": {
+          "description": "How many times a call is tried again, with a growing wait, when the provider is down or limits the rate. Then the run pauses.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "interviewQuestions": {
+          "description": "How many questions the interviewer may ask before it writes the brief with what it has.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "risk": {
+      "type": "object",
+      "required": [
+        "high"
+      ],
+      "properties": {
+        "high": {
+          "description": "The reasons that classify an IR as high risk.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "role": {
+      "type": "object",
+      "required": [
+        "model",
+        "maxTokens"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxTokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "effort": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -5,8 +5,12 @@
   "description": "Headless engine for spec-driven development of native mobile apps: interview, IR, SwiftUI and Jetpack Compose.",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=20" },
-  "bin": { "sherpa": "dist/cli/main.js" },
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "sherpa": "dist/cli/main.js"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
@@ -14,6 +18,8 @@
     "sherpa": "tsx src/cli/main.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.19.0",
+    "@marcbachmann/cel-js": "8.0.0",
     "ajv": "^8.20.0",
     "yaml": "^2.9.1"
   },

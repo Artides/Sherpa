@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/0.1/brief.schema.json",
+  "title": "Sherpa brief",
+  "description": "`.sherpa/briefs/<id>.brief.yaml`: what the developer asked for, written by the interviewer from the interview and approved by the developer at G1. Every statement names the interview turns it comes from.",
+  "type": "object",
+  "required": ["sherpa", "kind", "id", "title", "interview", "domain", "expectedResult", "guardrails", "outOfScope", "nonFunctional", "openQuestions"],
+  "properties": {
+    "sherpa": { "const": "0.1" },
+    "kind": { "const": "brief" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "interview": {
+      "description": "The transcript the brief was written from. The engine writes the hash.",
+      "type": "object",
+      "required": ["path", "hash"],
+      "properties": { "path": { "type": "string", "minLength": 1 }, "hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" } },
+      "additionalProperties": false
+    },
+    "domain": {
+      "type": "object",
+      "required": ["summary", "terms"],
+      "properties": {
+        "summary": { "type": "string", "minLength": 1 },
+        "terms": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["term", "definition", "turns"],
+            "properties": { "term": { "type": "string", "minLength": 1 }, "definition": { "type": "string", "minLength": 1 }, "turns": { "$ref": "#/$defs/turns" } },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "expectedResult": { "description": "What the feature must do: one requirement per entry.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/statement" } },
+    "guardrails": { "description": "Limits the result must stay inside, each with a criterion a program can measure.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/measured" } },
+    "outOfScope": { "description": "What the feature does not do. Stated, never implied.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/statement" } },
+    "nonFunctional": { "type": "array", "items": { "$ref": "#/$defs/measured" } },
+    "openQuestions": {
+      "description": "What the interview left open. An empty list says that nothing is open.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "question", "owner", "closesAt", "default", "turns"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^Q-[0-9]+$" },
+          "question": { "type": "string", "minLength": 1 },
+          "owner": { "description": "Who answers it.", "type": "string", "minLength": 1 },
+          "closesAt": { "description": "The gate at which it must be closed. That gate fails while it is open.", "enum": ["G1", "G2", "G3", "G4"] },
+          "default": { "description": "The answer taken if the owner chooses the default.", "type": "string", "minLength": 1 },
+          "highRisk": { "description": "A high-risk question is never closed with its default.", "type": "boolean" },
+          "about": { "description": "The statements the question is about. A contradiction between two statements is deferred by a question about both.", "type": "array", "items": { "$ref": "#/$defs/statementId" } },
+          "turns": { "$ref": "#/$defs/turns" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "statementId": { "type": "string", "pattern": "^(R|G|X|N)-[0-9]+$" },
+    "turns": { "description": "The numbers of the interview turns this comes from.", "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 1 }, "uniqueItems": true },
+    "statement": {
+      "type": "object",
+      "required": ["id", "statement", "turns"],
+      "properties": { "id": { "$ref": "#/$defs/statementId" }, "statement": { "type": "string", "minLength": 1 }, "turns": { "$ref": "#/$defs/turns" } },
+      "additionalProperties": false
+    },
+    "measured": {
+      "type": "object",
+      "required": ["id", "statement", "criterion", "turns"],
+      "properties": {
+        "id": { "$ref": "#/$defs/statementId" },
+        "statement": { "type": "string", "minLength": 1 },
+        "criterion": {
+          "description": "What a program measures to say the statement holds.",
+          "type": "object",
+          "required": ["metric", "operator", "value", "unit"],
+          "properties": {
+            "metric": { "type": "string", "minLength": 1 },
+            "operator": { "enum": ["<", "<=", "==", ">=", ">"] },
+            "value": { "type": "number" },
+            "unit": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": false
+        },
+        "turns": { "$ref": "#/$defs/turns" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

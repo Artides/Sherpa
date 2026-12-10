@@ -1,0 +1,20 @@
+key,en,it
+listTitle,Notes,Note
+editorTitle,Note,Nota
+loading,Loading notes,Caricamento delle note
+savingNote,Saving the note,Salvataggio della nota
+noNotes,No notes yet,Ancora nessuna nota
+loadFailed,The notes could not be loaded.,Non è stato possibile caricare le note.
+storageFailed,The note could not be saved. Try again.,Non è stato possibile salvare la nota. Riprova.
+notEditable,This note can no longer be changed.,Questa nota non può più essere modificata.
+noteInvalid,"Give the note a title of up to 120 characters. The body can have up to 10,000.",Dai alla nota un titolo di al massimo 120 caratteri. Il testo può averne fino a 10.000.
+retry,Try again,Riprova
+dismiss,Dismiss,Chiudi
+newNote,New note,Nuova nota
+noteRow,{title},{title}
+archive,Archive,Archivia
+archiveNamed,Archive {title},Archivia {title}
+titleLabel,Title,Titolo
+bodyLabel,Body,Testo
+save,Save,Salva
+cancel,Cancel,Annulla

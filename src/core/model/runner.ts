@@ -1,0 +1,228 @@
+import { existsSync, readFileSync } from "node:fs";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import { Paths, appendLine, readLines, writeText } from "../store.js";
+import { hashOf, type Obj } from "../util.js";
+import { findLeaks } from "./redact.js";
+import { ProviderUnavailable, RunStop, type Block, type Message, type Part, type Provider, type ProviderCall, type ProviderResult, type RoleName, type ToolSpec, type Usage } from "./types.js";
+
+export interface CallRequest {
+  role: RoleName;
+  label: string;
+  system: Part[];
+  messages: Message[];
+  tools?: ToolSpec[];
+  output?: { schema: object };
+  /** What the cost counts against. */
+  ir?: string;
+  gate?: string;
+}
+
+export interface CallResult<T = unknown> {
+  text: string;
+  /** The structured answer, valid against the schema asked for. */
+  output: T;
+  toolCalls: { id: string; name: string; input: unknown }[];
+  blocks: Block[];
+  raw?: unknown;
+  usage: Usage;
+  costUsd: number;
+  cached: boolean;
+}
+
+export interface RunnerOptions {
+  root: string;
+  config: Obj;
+  provider: Provider;
+  runId: string;
+  now?: () => Date;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+export type ToolHandler = (input: unknown) => string | Promise<string>;
+
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+
+function tokensOf(texts: readonly string[]): number {
+  return Math.ceil(texts.reduce((sum, t) => sum + t.length, 0) / 4);
+}
+
+function textsOf(call: Pick<ProviderCall, "system" | "messages" | "tools">): string[] {
+  const texts = call.system.map((p) => p.text);
+  for (const message of call.messages) {
+    if (typeof message.content === "string") texts.push(message.content);
+    else for (const block of message.content) texts.push(block.type === "text" ? block.text : block.type === "tool_result" ? block.content : JSON.stringify(block.input));
+  }
+  for (const tool of call.tools ?? []) texts.push(tool.description);
+  return texts;
+}
+
+/** The price of a call in US dollars, from the price list pinned in the configuration. */
+export function costOf(prices: Obj, usage: Usage): number {
+  const promptTokens = usage.input + usage.cacheRead + usage.cacheWrite;
+  const long = prices["longPrompt"] as Obj | undefined;
+  const list = long && promptTokens > long["aboveTokens"] ? long : prices;
+  const input = list["inputPerMTok"] as number;
+  const output = list["outputPerMTok"] as number;
+  const read = list === prices && prices["cacheReadPerMTok"] !== undefined ? (prices["cacheReadPerMTok"] as number) : input * 0.1;
+  const write = list === prices && prices["cacheWritePerMTok"] !== undefined ? (prices["cacheWritePerMTok"] as number) : input * 1.25;
+  return (usage.input * input + usage.output * output + usage.cacheRead * read + usage.cacheWrite * write) / 1_000_000;
+}
+
+/**
+ * The only way the engine calls a model. Before a call it checks that the model is pinned,
+ * that the prompt carries no secret and that the budgets allow it; after it, it writes the run log.
+ */
+export class ModelRunner {
+  private readonly paths: Paths;
+  private readonly now: () => Date;
+  private readonly sleep: (ms: number) => Promise<void>;
+  private readonly spent = { run: 0, ir: new Map<string, number>(), gate: new Map<string, number>() };
+
+  constructor(private readonly options: RunnerOptions) {
+    this.paths = new Paths(options.root);
+    this.now = options.now ?? (() => new Date());
+    this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+    for (const entry of readLines(this.logPath)) if (typeof entry["costUsd"] === "number") this.count(entry["costUsd"], entry["ir"], entry["gate"]);
+  }
+
+  get logPath(): string {
+    return this.paths.run(this.options.runId);
+  }
+
+  get runCost(): number {
+    return this.spent.run;
+  }
+
+  private count(cost: number, ir?: string, gate?: string): void {
+    this.spent.run += cost;
+    if (ir) this.spent.ir.set(ir, (this.spent.ir.get(ir) ?? 0) + cost);
+    if (gate) this.spent.gate.set(`${gate}:${ir ?? ""}`, (this.spent.gate.get(`${gate}:${ir ?? ""}`) ?? 0) + cost);
+  }
+
+  private log(record: Obj): void {
+    appendLine(this.logPath, { at: this.now().toISOString(), run: this.options.runId, ...record });
+  }
+
+  private stop(base: Obj, code: RunStop["code"], message: string, pause: boolean, extra: Obj = {}): never {
+    this.log({ ...base, event: pause ? "paused" : "refused", reason: code, message, ...extra });
+    throw new RunStop(code, message, pause);
+  }
+
+  async call<T = unknown>(request: CallRequest): Promise<CallResult<T>> {
+    const { config, provider } = this.options;
+    const role = (config["roles"] as Obj)[request.role] as Obj;
+    const model = role["model"] as string;
+    const prices = (config["models"] as Obj)[model] as Obj | undefined;
+    const call: ProviderCall = {
+      label: request.label,
+      model,
+      maxTokens: role["maxTokens"],
+      ...(role["effort"] ? { effort: role["effort"] } : {}),
+      system: request.system,
+      messages: request.messages,
+      ...(request.tools ? { tools: request.tools } : {}),
+      ...(request.output ? { output: request.output } : {}),
+    };
+    const promptHash = hashOf({ system: call.system, messages: call.messages.map((m) => ({ role: m.role, content: m.content })), tools: call.tools, output: call.output, maxTokens: call.maxTokens, effort: call.effort });
+    const base: Obj = { label: request.label, role: request.role, model, provider: provider.id, promptHash, ...(request.ir ? { ir: request.ir } : {}), ...(request.gate ? { gate: request.gate } : {}) };
+
+    if (!prices) this.stop(base, "unpinned-model", `the model ${model} of the role ${request.role} is not one of the pinned models`, false);
+    if (request.output && !provider.capabilities.structuredOutput) this.stop(base, "capability", `the provider ${provider.id} has no structured output`, false);
+    if (request.tools && !provider.capabilities.tools) this.stop(base, "capability", `the provider ${provider.id} has no tools`, false);
+
+    const texts = textsOf(call);
+    const leaks = findLeaks(texts);
+    if (leaks.length > 0) {
+      const kinds = [...new Set(leaks.map((l) => l.kind))];
+      this.stop(base, "redaction", `the prompt holds ${kinds.join(", ")}; the call was not made`, false, { leaks });
+    }
+
+    const key = hashOf({ model, label: request.label, promptHash }).slice(7);
+    const cachePath = this.paths.callCache(key);
+    if (existsSync(cachePath)) {
+      const result = JSON.parse(readFileSync(cachePath, "utf8")) as ProviderResult;
+      this.log({ ...base, event: "call", cached: true, usage: result.usage, costUsd: 0, latencyMs: 0, toolCalls: toolNames(result.blocks), stop: result.stop });
+      return this.finish<T>(request, base, result, 0, true);
+    }
+
+    const budgets = config["budgets"] as Obj;
+    const worst = costOf(prices!, { input: tokensOf(texts), output: call.maxTokens, cacheRead: 0, cacheWrite: 0 });
+    const over = (
+      [
+        ["run", this.spent.run, budgets["run"]],
+        ["ir", request.ir ? (this.spent.ir.get(request.ir) ?? 0) : 0, budgets["ir"]],
+        ["gate", request.gate ? (this.spent.gate.get(`${request.gate}:${request.ir ?? ""}`) ?? 0) : 0, budgets["gate"]],
+      ] as [string, number, number][]
+    ).find(([scope, spent, limit]) => (scope === "run" || (scope === "ir" ? request.ir : request.gate)) && spent + worst > limit);
+    if (over) this.stop(base, "budget", `the call could cost up to $${worst.toFixed(4)} and the ${over[0]} budget has $${(over[2] - over[1]).toFixed(4)} left of $${over[2]}`, true);
+
+    const retries = ((config["limits"] as Obj)["providerRetries"] as number | undefined) ?? 3;
+    let result: ProviderResult | undefined;
+    const started = this.now().getTime();
+    for (let attempt = 0; result === undefined; attempt++) {
+      try {
+        result = await provider.call(call);
+      } catch (error) {
+        if (!(error instanceof ProviderUnavailable)) throw error;
+        if (attempt >= retries) this.stop(base, "provider-unavailable", `the provider ${provider.id} is unavailable after ${attempt + 1} tries: ${error.message}`, true);
+        const wait = error.retryAfterMs ?? 1000 * 2 ** attempt;
+        this.log({ ...base, event: "retry", attempt: attempt + 1, waitMs: wait, message: error.message });
+        await this.sleep(wait);
+      }
+    }
+    const costUsd = costOf(prices!, result.usage);
+    this.count(costUsd, request.ir, request.gate);
+    this.log({ ...base, event: "call", cached: false, usage: result.usage, costUsd, latencyMs: this.now().getTime() - started, toolCalls: toolNames(result.blocks), stop: result.stop });
+    const done = this.finish<T>(request, base, result, costUsd, false);
+    writeText(cachePath, JSON.stringify(result));
+    return done;
+  }
+
+  private finish<T>(request: CallRequest, base: Obj, result: ProviderResult, costUsd: number, cached: boolean): CallResult<T> {
+    if (result.stop === "refusal") this.stop(base, "refusal", `the model refused the call ${request.label}`, false);
+    if (result.stop === "max_tokens") this.stop(base, "truncated", `the answer to ${request.label} was cut at the token limit of the role`, false);
+    const text = result.blocks.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+    const toolCalls = result.blocks.flatMap((b) => (b.type === "tool_use" ? [{ id: b.id, name: b.name, input: b.input }] : []));
+    let output: unknown;
+    if (request.output && result.stop === "end") {
+      try {
+        output = JSON.parse(text);
+      } catch {
+        this.stop(base, "output", `the answer to ${request.label} is not JSON`, false);
+      }
+      const validate = ajv.compile(request.output.schema);
+      if (!validate(output)) this.stop(base, "output", `the answer to ${request.label} does not follow its schema: ${ajv.errorsText(validate.errors)}`, false);
+    }
+    return { text, output: output as T, toolCalls, blocks: result.blocks, raw: result.raw, usage: result.usage, costUsd, cached };
+  }
+
+  /**
+   * The agent loop of the engine: the model asks for tools, the engine runs them and answers, until the model ends.
+   * A tool is an engine function; what it refuses, it refuses whatever the prompt says.
+   */
+  async loop<T = unknown>(request: CallRequest, handlers: Record<string, ToolHandler>, maxIterations: number): Promise<CallResult<T>> {
+    const messages = [...request.messages];
+    for (let i = 0; i < maxIterations; i++) {
+      const result = await this.call<T>({ ...request, label: `${request.label}#${i + 1}`, messages });
+      if (result.toolCalls.length === 0) return result;
+      messages.push({ role: "assistant", content: result.blocks, raw: result.raw });
+      const answers: Block[] = [];
+      for (const use of result.toolCalls) {
+        const handler = handlers[use.name];
+        try {
+          if (!handler) throw new Error(`there is no tool ${use.name}`);
+          answers.push({ type: "tool_result", toolUseId: use.id, content: await handler(use.input) });
+        } catch (error) {
+          answers.push({ type: "tool_result", toolUseId: use.id, content: error instanceof Error ? error.message : String(error), isError: true });
+        }
+        this.log({ event: "tool", label: request.label, tool: use.name, error: answers.at(-1)!.type === "tool_result" && (answers.at(-1) as { isError?: boolean }).isError === true });
+      }
+      messages.push({ role: "user", content: answers });
+    }
+    throw new RunStop("iterations", `the loop ${request.label} did not end in ${maxIterations} turns`, false);
+  }
+}
+
+function toolNames(blocks: readonly Block[]): string[] {
+  return blocks.flatMap((b) => (b.type === "tool_use" ? [b.name] : []));
+}

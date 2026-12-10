@@ -1,6 +1,6 @@
 # Decision log of the notes sample. Append-only: an entry is never edited, only superseded.
-# Hand-written for M0 as the source the sample IRs point to; its schema comes with M1.
 log: notes
+brief: notes
 entries:
   - id: D-001
     date: 2026-12-10
@@ -45,7 +45,7 @@ entries:
     source: brief
   - id: D-010
     date: 2026-12-10
-    decision: The source language of the texts is English.
+    decision: The texts are kept in a catalog of translations, .sherpa/strings/notes.csv. The source language is English; Italian is translated.
     source: brief
   - id: D-011
     date: 2026-12-10

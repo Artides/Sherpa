@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/0.1/finding.schema.json",
+  "title": "Sherpa review findings",
+  "description": "`.sherpa/findings/<gate>-<artifact>.yaml`: what the reviewers of a gate flagged on one artifact. A reviewer flags and never rewrites.",
+  "type": "object",
+  "required": ["gate", "artifact", "findings"],
+  "properties": {
+    "gate": { "enum": ["G1", "G2"] },
+    "artifact": { "type": "string", "minLength": 1 },
+    "discarded": { "description": "How many findings were dropped because they carried no evidence.", "type": "integer", "minimum": 0 },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "required": ["id", "check", "layer", "severity", "element", "message", "evidence", "status", "artifactHash", "rounds"],
+      "properties": {
+        "id": { "description": "Stable across runs: the check and what it is about.", "type": "string", "minLength": 1 },
+        "check": { "description": "The fixed check that produced it.", "type": "string", "minLength": 1 },
+        "layer": { "enum": ["verifier", "probe", "risk"] },
+        "severity": { "description": "blocking: its evidence was checked again by a program, and the gate fails while it is open. advisory: it goes to the person who approves.", "enum": ["blocking", "advisory"] },
+        "element": { "description": "The element of the artifact it is about.", "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 },
+        "evidence": {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": { "description": "quote: words found in the source named. check: a check a program ran and that failed.", "enum": ["quote", "check"] },
+            "quote": { "type": "string" },
+            "source": { "description": "Where the quote is.", "type": "string" },
+            "detail": { "type": "string" },
+            "verified": { "description": "Whether a program found the quote in the source, or ran the check.", "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "status": { "description": "open: waits for the author. accepted: the author will fix it. rejected: the author rejected it with evidence. escalated: a person must decide. upheld, dismissed: a person decided.", "enum": ["open", "accepted", "rejected", "escalated", "upheld", "dismissed"] },
+        "artifactHash": { "description": "The hash of the artifact when the finding was last produced.", "type": "string" },
+        "rounds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["by", "action", "date"],
+            "properties": {
+              "by": { "enum": ["reviewer", "author", "human"] },
+              "action": { "enum": ["flag", "accept", "reject", "uphold", "dismiss"] },
+              "evidence": { "type": "string" },
+              "decision": { "description": "For a person's decision: its entry in the decision log.", "type": "string" },
+              "date": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

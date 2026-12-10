@@ -5,14 +5,15 @@ version: 0.1.0
 status: draft
 title: Notes domain
 description: A note and its life from draft to saved to archived.
-origin: { type: decision, ref: D-001 }
-risk: { level: low }
+origin: {type: decision, ref: D-001}
+log: notes
+risk: {level: low}
 
 provides:
-  - { element: Note, kind: type }
-  - { element: NoteStatus, kind: type }
-  - { element: NoteLifecycle, kind: stateMachine }
-  - { element: InvalidNote, kind: error }
+  - {element: Note, kind: type}
+  - {element: NoteStatus, kind: type}
+  - {element: NoteLifecycle, kind: stateMachine}
+  - {element: InvalidNote, kind: error}
 requires: []
 
 types:
@@ -20,31 +21,31 @@ types:
     kind: enum
     title: Note status
     description: Where a note is in its life.
-    origin: { type: decision, ref: D-003 }
+    origin: {type: decision, ref: D-003}
     values:
-      - { id: draft, title: Draft, description: Being written and never stored. }
-      - { id: saved, title: Saved, description: Stored and shown in the list. }
-      - { id: archived, title: Archived, description: Stored and no longer shown. }
+      - {id: draft, title: Draft, description: Being written and never stored.}
+      - {id: saved, title: Saved, description: Stored and shown in the list.}
+      - {id: archived, title: Archived, description: Stored and no longer shown.}
 
   - id: Note
     kind: entity
     title: Note
     description: A short text the user keeps.
-    origin: { type: decision, ref: D-002 }
+    origin: {type: decision, ref: D-002}
     identity: id
     fields:
       - id: id
         type: string
         title: ID
         description: Given by the store at the first save; empty for a draft.
-        origin: { type: decision, ref: D-005 }
-      - { id: title, type: string, title: Title, description: The line that names the note in the list. }
-      - { id: body, type: string, title: Body, description: The text of the note; may be empty. }
+        origin: {type: decision, ref: D-005}
+      - {id: title, type: string, title: Title, description: The line that names the note in the list.}
+      - {id: body, type: string, title: Body, description: The text of the note; may be empty.}
       - id: status
         type: NoteStatus
         title: Status
         description: The state of the note in NoteLifecycle.
-        origin: { type: decision, ref: D-003 }
+        origin: {type: decision, ref: D-003}
     invariants:
       - id: titleNotBlank
         title: Title is not blank
@@ -63,20 +64,20 @@ stateMachines:
   - id: NoteLifecycle
     title: Note lifecycle
     description: The life of a note, kept in its status.
-    origin: { type: decision, ref: D-003 }
-    subject: { type: Note, field: status }
+    origin: {type: decision, ref: D-003}
+    subject: {type: Note, field: status}
     initial: draft
     states:
-      - { id: draft, title: Draft, description: Being written and never stored. }
-      - { id: saved, title: Saved, description: Stored and shown in the list. }
-      - { id: archived, title: Archived, description: Stored and no longer shown., terminal: true }
+      - {id: draft, title: Draft, description: Being written and never stored.}
+      - {id: saved, title: Saved, description: Stored and shown in the list.}
+      - {id: archived, title: Archived, description: Stored and no longer shown., terminal: true}
     events:
-      - { id: save, title: Save, description: The note is stored with its current title and body. }
-      - { id: archive, title: Archive, description: The note is put away. }
+      - {id: save, title: Save, description: The note is stored with its current title and body.}
+      - {id: archive, title: Archive, description: The note is put away.}
     transitions:
-      - { id: firstSave, from: draft, event: save, to: saved, title: First save, description: A draft becomes a saved note. }
-      - { id: saveAgain, from: saved, event: save, to: saved, title: Save again, description: A saved note is stored with new content. }
-      - { id: putAway, from: saved, event: archive, to: archived, title: Put away, description: A saved note becomes archived. }
+      - {id: firstSave, from: draft, event: save, to: saved, title: First save, description: A draft becomes a saved note.}
+      - {id: saveAgain, from: saved, event: save, to: saved, title: Save again, description: A saved note is stored with new content.}
+      - {id: putAway, from: saved, event: archive, to: archived, title: Put away, description: A saved note becomes archived.}
     ignored:
       - states: [draft]
         events: [archive]
@@ -86,6 +87,6 @@ errors:
   - id: InvalidNote
     title: Invalid note
     description: A note breaks an invariant.
-    origin: { type: decision, ref: D-002 }
+    origin: {type: decision, ref: D-002}
     fields:
-      - { id: invariant, type: string, title: Invariant, description: The ID of the invariant that does not hold. }
+      - {id: invariant, type: string, title: Invariant, description: The ID of the invariant that does not hold.}

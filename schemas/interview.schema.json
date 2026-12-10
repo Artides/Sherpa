@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/0.1/interview.schema.json",
+  "title": "Sherpa interview transcript",
+  "description": "`.sherpa/briefs/<id>.interview.yaml`: the turns of the interview, numbered from 1. Append-only.",
+  "type": "object",
+  "required": ["sherpa", "kind", "id", "turns"],
+  "properties": {
+    "sherpa": { "const": "0.1" },
+    "kind": { "const": "interview" },
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "request": { "description": "What the developer asked for when the interview began.", "type": "string" },
+    "turns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["n", "by", "text"],
+        "properties": { "n": { "type": "integer", "minimum": 1 }, "by": { "enum": ["interviewer", "developer"] }, "text": { "type": "string", "minLength": 1 } },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

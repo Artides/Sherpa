@@ -24,21 +24,21 @@
     },
     "navigation": { "$ref": "#/$defs/navigation" },
     "strings": {
-      "description": "Every text the user reads, in the source language. A view refers to a text by its ID.",
+      "description": "The keys of the texts the user reads. The texts themselves are in a catalog: a file of translations bound as an asset, with one column per language. A view refers to a text by its key.",
       "type": "object",
-      "required": ["language", "texts"],
+      "required": ["language", "catalog", "keys"],
       "properties": {
-        "language": { "description": "BCP 47 tag of the source language.", "type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]+)*$" },
-        "texts": {
+        "language": { "description": "BCP 47 tag of the source language. Every key has a text in it.", "type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]+)*$" },
+        "catalog": { "description": "The ID of an asset of format `strings`.", "$ref": "common.schema.json#/$defs/localId" },
+        "keys": {
           "type": "array",
           "items": {
-            "description": "A text. `{name}` is a placeholder filled by the node that shows it.",
             "type": "object",
-            "required": ["id", "text", "description"],
+            "required": ["id", "description"],
             "properties": {
               "id": { "$ref": "common.schema.json#/$defs/localId" },
-              "text": { "type": "string", "minLength": 1 },
               "description": { "description": "Where the text appears, for a translator.", "type": "string", "minLength": 1 },
+              "args": { "description": "The placeholders of the text, written `{name}` in the catalog.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/localId" }, "uniqueItems": true },
               "origin": { "$ref": "common.schema.json#/$defs/origin" }
             },
             "additionalProperties": false
@@ -386,12 +386,14 @@
       "properties": {
         "covers": { "description": "The use cases and errors the scenario exercises.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/localId" }, "minItems": 1, "uniqueItems": true },
         "start": {
+          "description": "Where the scenario starts: at an entry of the feature, or directly on a screen with the parameters given.",
           "type": "object",
-          "required": ["entry"],
           "properties": {
             "entry": { "$ref": "common.schema.json#/$defs/localId" },
+            "screen": { "$ref": "common.schema.json#/$defs/localId" },
             "with": { "$ref": "common.schema.json#/$defs/celMap" }
           },
+          "oneOf": [{ "required": ["entry"] }, { "required": ["screen"] }],
           "additionalProperties": false
         },
         "ports": {

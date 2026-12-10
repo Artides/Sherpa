@@ -1,0 +1,22 @@
+# A stub pack for tests. It declares lowering rules so that an IR using the motion profile can pass G2;
+# it has no templates and no working adapter. The real packs come with M2 (iOS) and M3 (Android).
+sherpa: "0.1"
+target: android
+version: 0.0.1
+title: Stub pack for android
+platform: {stub: "0"}
+units:
+  - {id: screenState, from: screen.viewState, path: "{ir}/{Id}State.txt", writer: model}
+lowering:
+  motion.tokens: {template: lowering/motion-tokens.txt}
+  motion.route: {template: lowering/motion-route.txt}
+  motion.transition: {template: lowering/motion-transition.txt}
+adapter:
+  build: {run: ["true"]}
+  test: {run: ["true"]}
+  lint: {run: ["true"]}
+  format: {run: ["true"]}
+dependencies: []
+names: []
+rules: rules
+skills: skills

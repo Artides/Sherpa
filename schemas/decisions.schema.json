@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/0.1/decisions.schema.json",
+  "title": "Sherpa decision log",
+  "description": "`.sherpa/decisions/<log>.yaml`: the decisions an IR may name as an origin. Append-only: an entry is never edited, only superseded by a later one.",
+  "type": "object",
+  "required": ["log", "entries"],
+  "properties": {
+    "log": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "brief": { "description": "The brief this log continues.", "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "date", "decision", "source"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^D-[0-9]+$" },
+          "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+          "decision": { "type": "string", "minLength": 1 },
+          "source": { "description": "brief: stated in the approved brief. spec: taken with the developer while the spec was written. gate: taken by a person at a gate.", "enum": ["brief", "spec", "gate"] },
+          "requirements": { "description": "The statements of the brief the decision serves.", "type": "array", "items": { "type": "string", "pattern": "^(R|G|X|N)-[0-9]+$" } },
+          "rejected": { "description": "The alternatives rejected, each with its reason. For a move down the ladder: one per higher rung.", "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "closes": { "description": "The open question of the brief, or the finding, this decision closes.", "type": "string", "minLength": 1 },
+          "supersedes": { "type": "string", "pattern": "^D-[0-9]+$" },
+          "by": { "description": "For a decision taken at a gate: who took it.", "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

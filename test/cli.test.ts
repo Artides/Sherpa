@@ -1,0 +1,126 @@
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { stringify } from "yaml";
+import * as api from "../src/core/api.js";
+import { EXAMPLE, NOW, REPO, edit, sampleCopy, standIn } from "./support/stand-in.js";
+
+const RECORDING = join(EXAMPLE, "fixtures", "recording.yaml");
+const IDS = ["notes.domain", "notes.note-store", "notes.feature", "notes.app"];
+
+function sherpa(root: string, args: string[], env: Record<string, string> = {}) {
+  const run = spawnSync(process.execPath, [join(REPO, "node_modules", "tsx", "dist", "cli.mjs"), join(REPO, "src", "cli", "main.ts"), ...args, "--root", root], { encoding: "utf8", env: { ...process.env, ...env } });
+  return { code: run.status, out: run.stdout, err: run.stderr, json: () => JSON.parse(run.stdout) };
+}
+
+describe("the recording of the sample", () => {
+  it("is what the stand-in for the models answers along the whole flow", async () => {
+    const root = sampleCopy({ ir: false });
+    const provider = standIn(root);
+    const session = { root, provider, runId: "record", now: NOW };
+    await api.interviewRun(session, "notes", api.interviewFixture(join(root, "fixtures", "interview.yaml")));
+    await api.gateApprove(session, "G1", "notes", "sample developer");
+    await api.irWrite(session, "notes");
+    for (const id of IDS) {
+      await api.gateApprove(session, "G2", id, "sample developer");
+      await api.irFreeze(session, id);
+    }
+    const text =
+      "# Answers of a stand-in for the models on the notes sample, by the label of the call. Not the output of a model:\n" +
+      "# test/support/stand-in.ts wrote them. Replay with SHERPA_RECORDING. Regenerate with UPDATE_FIXTURES=1 npm test.\n" +
+      stringify({ answers: provider.served }, { lineWidth: 0 });
+    if (process.env["UPDATE_FIXTURES"]) writeFileSync(RECORDING, text);
+    expect(readFileSync(RECORDING, "utf8")).toBe(text);
+    expect(new Set(provider.served.map((a) => a.label)).size).toBe(provider.served.length);
+  }, 60000);
+});
+
+describe("the command line", () => {
+  const env = { SHERPA_RECORDING: "fixtures/recording.yaml" };
+
+  it("takes the sample from the interview fixture to four frozen IR files, with no model", () => {
+    const root = sampleCopy({ ir: false });
+    const interview = sherpa(root, ["interview", "notes", "--fixture", join(root, "fixtures", "interview.yaml"), "--json"], env);
+    expect(interview.code, interview.err + interview.out).toBe(0);
+    expect(interview.json()).toMatchObject({ turns: 17, brief: ".sherpa/briefs/notes.brief.yaml", diagnostics: [] });
+
+    const g1 = sherpa(root, ["gate", "run", "G1", "notes", "--json"], env);
+    expect(g1.code).toBe(3);
+    expect(g1.json().status).toBe("needs-human");
+    expect(sherpa(root, ["approve", "G1", "notes", "--by", "sample developer"], env).code).toBe(0);
+    expect(sherpa(root, ["gate", "run", "G1", "notes"], env).out).toContain("G1 notes: pass (approval G1-notes-");
+
+    const write = sherpa(root, ["ir", "write", "notes", "--json"], env);
+    expect(write.code, write.out).toBe(0);
+    for (const name of ["app.composition", "note-store.port", "notes.domain", "notes.feature"]) {
+      expect(readFileSync(join(root, ".sherpa", "ir", `${name}.yaml`), "utf8"), name).toBe(readFileSync(join(EXAMPLE, ".sherpa", "ir", `${name}.yaml`), "utf8"));
+    }
+    for (const id of IDS) {
+      expect(sherpa(root, ["ir", "freeze", id], env).code, id).toBe(3);
+      expect(sherpa(root, ["approve", "G2", id, "--by", "sample developer"], env).code, id).toBe(0);
+      const freeze = sherpa(root, ["ir", "freeze", id, "--json"], env);
+      expect(freeze.code, freeze.out).toBe(0);
+      expect(freeze.json().frozen).toMatchObject({ ir: id, version: "0.1.0" });
+    }
+    expect(sherpa(root, ["ir", "check"]).out).toContain("4 file(s), 0 finding(s)");
+    const status = sherpa(root, ["status", "--json"]).json();
+    expect(status.irs.map((i: any) => [i.id, i.status])).toEqual([["notes.app", "frozen"], ["notes.note-store", "frozen"], ["notes.domain", "frozen"], ["notes.feature", "frozen"]]);
+    expect(status.models.calls).toBeGreaterThan(100);
+    expect(status.briefs[0].openQuestions).toEqual([{ id: "Q-1", closesAt: "G4", owner: "the product owner" }]);
+
+    const bump = sherpa(root, ["ir", "bump", "notes.feature", "patch", "--json"]);
+    expect(bump.json()).toMatchObject({ version: "0.1.1", report: ".sherpa/reports/impact-notes.feature-0.1.1.yaml" });
+    expect(sherpa(root, ["question", "close", "notes", "Q-1", "--by", "the product owner"]).out).toMatch(/closed by D-012/);
+    expect(sherpa(root, ["decision", "add", "notes", "The list is sorted by title.", "--json"]).json()).toEqual({ id: "D-013" });
+  }, 120000);
+
+  it("prints findings one per line, or as JSON, and exits 1 when a check fails", () => {
+    const root = sampleCopy();
+    edit(root, ".sherpa/ir/notes.domain.yaml", (d) => (d.stateMachines[0].ignored = []));
+    const text = sherpa(root, ["ir", "check"]);
+    expect(text.code).toBe(1);
+    expect(text.out).toMatch(/^\.sherpa\/ir\/notes\.domain\.yaml:\d+:\d+ error machine\/total /m);
+    const json = sherpa(root, ["ir", "check", "--json"]).json();
+    expect(json.ok).toBe(false);
+    expect(json.diagnostics[0]).toMatchObject({ file: ".sherpa/ir/notes.domain.yaml", severity: "error", ruleId: "machine/total", range: { start: { line: expect.any(Number), character: expect.any(Number) } } });
+  });
+
+  it("links, draws and computes without a model", () => {
+    const root = sampleCopy();
+    expect(sherpa(root, ["ir", "link", "--json"]).json()).toEqual({ changed: [] });
+    expect(sherpa(root, ["ir", "graph", "notes.domain"]).out).toContain("stateDiagram-v2");
+    expect(sherpa(root, ["ir", "graph", "--json"]).json()).toMatchObject({ ok: true, problems: [] });
+    expect(sherpa(root, ["ir", "view", "--json"]).json().written.length).toBe(5);
+    expect(JSON.parse(sherpa(root, ["ir", "vectors", "notes.feature"]).out).scenarios.length).toBe(11);
+  });
+
+  it("exits 2 on a command it does not know, 4 when a run pauses and 5 when a call is refused", () => {
+    const root = sampleCopy();
+    expect(sherpa(root, ["ir", "explode"]).code).toBe(2);
+    expect(sherpa(root, ["approve", "G1", "notes"]).err).toContain("--by is required");
+    const fixture = ["interview", "notes", "--fixture", join(root, "fixtures", "interview.yaml"), "--json"];
+    edit(root, ".sherpa/config.yaml", (c) => (c.budgets.run = 0.000001));
+    const paused = sherpa(root, fixture, env);
+    expect(paused.code).toBe(4);
+    expect(paused.json()).toMatchObject({ status: "paused", reason: "budget" });
+    edit(root, ".sherpa/config.yaml", (c) => (c.budgets.run = 5));
+    rmSync(join(root, ".sherpa", "briefs"), { recursive: true, force: true });
+    edit(root, "fixtures/interview.yaml", (f) => (f.request = `${f.request} Write to jane.doe@example.com.`));
+    const refused = sherpa(root, fixture, env);
+    expect(refused.code).toBe(5);
+    expect(refused.json()).toMatchObject({ status: "refused", reason: "redaction" });
+    const logs = readdirSync(join(root, ".sherpa", "runs")).map((name) => readFileSync(join(root, ".sherpa", "runs", name), "utf8")).join("");
+    expect(logs).toContain('"reason":"redaction"');
+    expect(logs).not.toContain("jane.doe");
+  }, 60000);
+
+  it("refuses to run a model role on a model that is not pinned", () => {
+    const root = sampleCopy();
+    edit(root, ".sherpa/config.yaml", (c) => (c.roles.interviewer.model = "claude-opus-9"));
+    const run = sherpa(root, ["interview", "notes", "--request", "Notes."], env);
+    expect(run.code).toBe(1);
+    expect(run.err).toMatch(/config\/unknown-model/);
+    expect(existsSync(join(root, ".sherpa", "runs"))).toBe(false);
+  });
+});

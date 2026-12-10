@@ -1,0 +1,440 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { stringify } from "yaml";
+import { hasErrors, type Diagnostic } from "../diagnostics.js";
+import { runScenarios } from "../interpreter/run.js";
+import { checkFile } from "../ir/checks.js";
+import { irHash } from "../ir/link.js";
+import { elementIds, originText, sourcedElements } from "../ir/provenance.js";
+import { DATA_RULE, containsQuote, quoted } from "../model/quote.js";
+import { prompt } from "../prompts.js";
+import { loadBrief, overdueQuestions, statements, type Brief } from "../spec/brief.js";
+import { loadLog, logKept, type DecisionLog } from "../spec/decisions.js";
+import { asArray, hashOf, type Obj } from "../util.js";
+import { rulesFor, Workspace, type IrFile } from "../workspace.js";
+import { findApproval, loadApprovals } from "./approvals.js";
+import { TRACE_SCHEMA } from "./g1.js";
+import { advisory, blocking, escalated, mergeFindings, settle, summary, type Finding, type Flag } from "./findings.js";
+import { gateOf, type GateContext, type GateResult, type LayerResult } from "./gate.js";
+
+const RULE_SCHEMA = {
+  type: "object",
+  required: ["violations"],
+  properties: {
+    violations: {
+      type: "array",
+      items: { type: "object", required: ["element", "quote", "reason"], properties: { element: { type: "string" }, quote: { type: "string" }, reason: { type: "string" } }, additionalProperties: false },
+    },
+  },
+  additionalProperties: false,
+};
+
+const FACT_SCHEMA = {
+  type: "object",
+  required: ["verdict", "quote", "reason"],
+  properties: { verdict: { type: "string", enum: ["supported", "partial", "not_supported"] }, quote: { type: "string" }, reason: { type: "string" } },
+  additionalProperties: false,
+};
+
+const COVERAGE_SCHEMA = {
+  type: "object",
+  required: ["covered", "elements", "reason"],
+  properties: { covered: { type: "boolean" }, elements: { type: "array", items: { type: "string" } }, reason: { type: "string" } },
+  additionalProperties: false,
+};
+
+const PROBE_SCHEMA = {
+  type: "object",
+  required: ["guesses", "predictions"],
+  properties: {
+    guesses: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["element", "question", "blocking"],
+        properties: { element: { type: "string" }, question: { type: "string" }, blocking: { type: "boolean" } },
+        additionalProperties: false,
+      },
+    },
+    predictions: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["scenario", "steps"],
+        properties: {
+          scenario: { type: "string" },
+          steps: { type: "array", items: { type: "object", required: ["screen", "state"], properties: { screen: { type: "string" }, state: { type: "string" } }, additionalProperties: false } },
+        },
+        additionalProperties: false,
+      },
+    },
+  },
+  additionalProperties: false,
+};
+
+interface Subject {
+  ws: Workspace;
+  file: IrFile;
+  hash: string;
+  log?: DecisionLog;
+  brief?: Brief;
+  /** The file and what it requires, as the texts a reviewer reads. */
+  texts: { source: string; text: string }[];
+  ids: Set<string>;
+}
+
+function keyOf(file: IrFile, path: (string | number)[]): string {
+  const parts: string[] = [];
+  let at: unknown = file.data;
+  for (const segment of path) {
+    at = (at as Obj)[segment as string];
+    parts.push(typeof segment === "number" ? String((at as Obj)?.["id"] ?? segment) : segment);
+  }
+  return parts.join(".") || file.id;
+}
+
+function claim(element: Obj): string {
+  const scalars = Object.entries(element).filter(([key, value]) => key !== "id" && (typeof value === "string" || typeof value === "number" || typeof value === "boolean"));
+  return stringify({ id: element["id"], ...Object.fromEntries(scalars) }, { lineWidth: 0 }).trim();
+}
+
+function subjectOf(ws: Workspace, file: IrFile): Subject {
+  const log = file.data["log"] ? loadLog(ws.root, file.data["log"]) : undefined;
+  const brief = log?.brief ? loadBrief(ws.root, log.brief) : undefined;
+  const texts = [{ source: file.path, text: file.source.text }];
+  const ids = elementIds(file);
+  ids.add(file.id);
+  // A frozen file and its frozen copy are the same version: read once.
+  const seen = new Set([`${file.id}@${file.version}`]);
+  const visit = (of: IrFile): void => {
+    for (const requirement of asArray<Obj>(of.data["requires"])) {
+      const provider = ws.providerOf(of, requirement);
+      if (!provider || seen.has(`${provider.id}@${provider.version}`)) continue;
+      seen.add(`${provider.id}@${provider.version}`);
+      texts.push({ source: provider.path, text: provider.source.text });
+      for (const id of elementIds(provider)) ids.add(id);
+      visit(provider);
+    }
+  };
+  visit(file);
+  return { ws, file, hash: irHash(file.data), ...(log ? { log } : {}), ...(brief ? { brief } : {}), texts, ids };
+}
+
+/** What must hold before the reviewers of G2 look at a file, beyond the checks of the file itself. */
+function preconditions(ctx: GateContext, s: Subject): Diagnostic[] {
+  const { ws, file } = s;
+  const out: Diagnostic[] = [];
+  const add = (path: (string | number)[], rule: string, message: string) => out.push(file.source.finding(path, rule, message));
+  if (!s.log) add(["log"], "gate/brief", "the file names no decision log, so it has no brief that passed G1");
+  else if (!s.log.brief) add(["log"], "gate/brief", `the decision log ${s.log.log} names no brief`);
+  else if (!s.brief) add(["log"], "gate/brief", `there is no brief ${s.log.brief}`);
+  else {
+    out.push(...s.brief.diagnostics);
+    if (s.brief.diagnostics.length === 0) {
+      if (!findApproval(ws.root, "G1", s.brief.id, s.brief.hash)) add(["log"], "gate/g1", `the brief ${s.brief.id} has not passed G1 as it is now; nothing downstream starts before that`);
+      out.push(...overdueQuestions(ws.root, s.brief, "G2"));
+    }
+  }
+  if (s.log) {
+    for (const approval of loadApprovals(ws.root)) {
+      const mark = approval.decisions;
+      if (mark?.log === s.log.log && !logKept(s.log, mark)) add(["log"], "decisions/rewritten", `an entry of the decision log ${s.log.log} that the approval ${approval.id} saw was edited or removed; the log is append-only`);
+    }
+  }
+  asArray<Obj>(file.data["requires"]).forEach((requirement, i) => {
+    const provider = ws.providerOf(file, requirement);
+    if (provider && provider.data["status"] !== "frozen") add(["requires", i, "ir"], "freeze/provider", `${provider.id} ${provider.version} is not frozen; an IR is frozen after what it requires`);
+  });
+  return out;
+}
+
+async function verify(ctx: GateContext, s: Subject, downgraded: Obj[]): Promise<Flag[]> {
+  const runner = ctx.runner!;
+  const { ws, file } = s;
+  const flags: Flag[] = [];
+  const scope = { gate: "G2", ir: file.id } as const;
+  const whole = s.texts.map((t) => quoted(t.source, t.text)).join("\n\n");
+
+  // Each documented fact against its excerpt.
+  for (const sourced of sourcedElements(file).filter((e) => e.origin["type"] === "documentation")) {
+    const citation = asArray<Obj>(file.data["citations"]).find((c) => c["id"] === sourced.origin["ref"]);
+    if (!citation) continue;
+    const key = keyOf(file, sourced.path);
+    const result = await runner.call<{ verdict: string; quote: string; reason: string }>({
+      role: "verifier",
+      label: `g2.fact:${file.id}:${key}`,
+      ...scope,
+      system: [{ text: `${prompt("verify-fact")}\n\n${DATA_RULE}`, cache: true }],
+      messages: [{ role: "user", content: `The assertion:\n\n${quoted(`${file.path}#${key}`, claim(sourced.element))}\n\nThe excerpt, from ${citation["url"]} (${citation["version"]}):\n\n${quoted(`citation ${citation["id"]}`, citation["excerpt"])}` }],
+      output: { schema: FACT_SCHEMA },
+    });
+    if (result.output.verdict === "supported" && containsQuote(citation["excerpt"], result.output.quote)) continue;
+    // Not supported by its source: no longer a documented fact, but an assumption a person approves or rejects.
+    downgraded.push({ element: key, statement: sourced.element["description"] ?? sourced.element["title"], was: `documented fact, citation ${citation["id"]}`, verdict: result.output.verdict, reason: result.output.reason });
+    flags.push({
+      id: `g2.unsupported:${key}`,
+      check: "g2.fact",
+      layer: "verifier",
+      element: sourced.id,
+      message: `the excerpt of ${citation["id"]} does not support ${key} (${result.output.verdict}): ${result.output.reason} It is downgraded to an assumption.`,
+      evidence: { kind: "check", detail: `no words of the excerpt of ${citation["id"]} were found that support the assertion` },
+      blocks: false,
+      verified: true,
+    });
+  }
+
+  // Each spec-side team rule in its own call. What the brief puts out of scope is checked the same way.
+  const rules = rulesFor(ws.rules, "spec", file.id).map((r) => ({ id: r.id, statement: r.statement }));
+  const excluded = s.brief ? statements(s.brief.data).filter((x) => x.section === "outOfScope").map((x) => ({ id: x.id, statement: `The specification must not provide this, which the brief puts out of scope: ${x.statement}` })) : [];
+  for (const rule of [...rules, ...excluded]) {
+    const result = await runner.call<{ violations: Obj[] }>({
+      role: "verifier",
+      label: `g2.rule:${file.id}:${rule.id}`,
+      ...scope,
+      system: [{ text: `${prompt("verify-rule")}\n\n${DATA_RULE}`, cache: true }, { text: `The file:\n\n${quoted(file.path, file.source.text)}`, cache: true }],
+      messages: [{ role: "user", content: `The rule ${rule.id}:\n\n${quoted(`rule ${rule.id}`, rule.statement)}` }],
+      output: { schema: RULE_SCHEMA },
+    });
+    for (const v of result.output.violations) {
+      flags.push({
+        id: `g2.rule:${rule.id}:${v["element"]}`,
+        check: "g2.rule",
+        layer: "verifier",
+        element: v["element"],
+        message: `${v["element"]} breaks ${rule.id}: ${v["reason"]}`,
+        evidence: { kind: "quote", quote: v["quote"], source: file.path },
+        blocks: true,
+        verified: elementIds(file).has(v["element"]) && containsQuote(file.source.text, v["quote"]),
+      });
+    }
+  }
+
+  // Coverage from the brief to the IR: asked of a feature, with everything it requires.
+  if (file.kind === "feature" && s.brief) {
+    for (const requirement of statements(s.brief.data).filter((x) => x.section !== "outOfScope")) {
+      const result = await runner.call<{ covered: boolean; elements: string[]; reason: string }>({
+        role: "verifier",
+        label: `g2.coverage:${file.id}:${requirement.id}`,
+        ...scope,
+        system: [{ text: `${prompt("verify-coverage")}\n\n${DATA_RULE}`, cache: true }, { text: `The files:\n\n${whole}`, cache: true }],
+        messages: [{ role: "user", content: `The requirement ${requirement.id}:\n\n${quoted(`brief ${s.brief.id}#${requirement.id}`, requirement.statement)}` }],
+        output: { schema: COVERAGE_SCHEMA },
+      });
+      const { covered, elements, reason } = result.output;
+      if (covered && elements.length > 0 && elements.every((e) => s.ids.has(e))) continue;
+      flags.push({
+        id: `g2.uncovered:${requirement.id}`,
+        check: "g2.coverage",
+        layer: "verifier",
+        element: file.id,
+        message: `${requirement.id} of the brief is not shown to be covered: ${covered ? `the elements named (${elements.join(", ") || "none"}) are not all in the files` : reason}`,
+        evidence: { kind: "check", detail: `no existing elements were named that cover ${requirement.id}` },
+        blocks: false,
+        verified: true,
+      });
+    }
+  }
+
+  // Coverage from the IR back to its sources: each element against the text its origin names.
+  for (const sourced of sourcedElements(file)) {
+    if (sourced.origin["type"] === "documentation" || sourced.origin["type"] === "assumption") continue;
+    const source = originText(ws, file, s.log, sourced.origin);
+    if (source === undefined) continue;
+    const key = keyOf(file, sourced.path);
+    const named = sourced.origin["ref"] ?? asArray(sourced.origin["premises"]).join(", ");
+    const result = await runner.call<{ supported: boolean; quote: string; reason: string }>({
+      role: "verifier",
+      label: `g2.trace:${file.id}:${key}`,
+      ...scope,
+      system: [{ text: `${prompt("verify-trace")}\n\n${DATA_RULE}`, cache: true }],
+      messages: [{ role: "user", content: `The statement, an element of a specification:\n\n${quoted(`${file.path}#${key}`, claim(sourced.element))}\n\nThe source, ${sourced.origin["type"]} ${named}:\n\n${quoted(`${sourced.origin["type"]} ${named}`, source)}` }],
+      output: { schema: TRACE_SCHEMA },
+    });
+    if (result.output.supported && containsQuote(source, result.output.quote)) continue;
+    flags.push({
+      id: `g2.untraced:${key}`,
+      check: "g2.trace",
+      layer: "verifier",
+      element: sourced.id,
+      message: `${key} is not shown to follow from ${sourced.origin["type"]} ${named}: ${result.output.supported ? "the quote given is not in the source" : result.output.reason}`,
+      evidence: { kind: "check", detail: `no words of ${sourced.origin["type"]} ${named} were found that support the element` },
+      blocks: false,
+      verified: true,
+    });
+  }
+  return flags;
+}
+
+function probeInputs(file: IrFile): Obj[] {
+  return asArray<Obj>(file.data["scenarios"]).map((scenario) => ({
+    scenario: scenario["id"],
+    start: scenario["start"],
+    ports: asArray<Obj>(scenario["ports"]).map(({ expect: _expect, ...answer }) => answer),
+    events: asArray<Obj>(scenario["steps"]).filter((step) => step["send"] !== undefined).map((step) => ({ send: step["send"], ...(step["with"] ? { with: step["with"] } : {}) })),
+  }));
+}
+
+/**
+ * The implementer-proxy probe: the implementer's model reads the file with each target's pack, lists what it
+ * would have to guess and predicts every scenario. It runs twice. Two runs that predict differently show an
+ * ambiguity; a prediction the core does not compute shows a reading the IR allows and should not.
+ */
+async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; diagnostics: Diagnostic[] }> {
+  const runner = ctx.runner!;
+  const { ws, file } = s;
+  const flags: Flag[] = [];
+  const diagnostics: Diagnostic[] = [];
+  const targets = asArray<string>(ws.config?.["targets"]);
+  const inputs = probeInputs(file);
+  const computed = new Map(
+    (file.kind === "feature" ? runScenarios(ws, file) : []).map((r) => [r.id, r.records.filter((rec) => rec.action.kind !== "expect").map((rec) => `${rec.screen}/${rec.state}`)]),
+  );
+  const guesses = new Map<string, { questions: Set<string>; blocking: boolean; by: Set<string> }>();
+
+  for (const target of targets) {
+    const pack = ws.packs.get(target);
+    if (!pack) {
+      diagnostics.push(file.source.finding([], "probe/pack", `the target ${target} has no pack, so the probe cannot read the file as its implementer will`));
+      continue;
+    }
+    const packText = quoted(`pack ${target}`, readFileSync(join(pack.dir, "pack.yaml"), "utf8"));
+    const runs: Map<string, string[]>[] = [];
+    for (const run of [1, 2]) {
+      const result = await runner.call<{ guesses: Obj[]; predictions: Obj[] }>({
+        role: "implementerProxy",
+        label: `g2.probe:${file.id}:${target}:${run}`,
+        gate: "G2",
+        ir: file.id,
+        system: [
+          { text: `${prompt("probe")}\n\n${DATA_RULE}`, cache: true },
+          { text: `The pack of the target ${target}:\n\n${packText}\n\nThe specification:\n\n${s.texts.map((t) => quoted(t.source, t.text)).join("\n\n")}`, cache: true },
+        ],
+        messages: [{ role: "user", content: `Reading ${run} of 2. The scenarios to work out:\n\n${quoted(`scenarios of ${file.id}`, stringify(inputs, { lineWidth: 0 }))}` }],
+        output: { schema: PROBE_SCHEMA },
+      });
+      for (const g of result.output.guesses) {
+        const entry = guesses.get(g["element"]) ?? { questions: new Set<string>(), blocking: false, by: new Set<string>() };
+        entry.questions.add(g["question"]);
+        entry.blocking ||= g["blocking"] === true;
+        entry.by.add(`${target} reading ${run}`);
+        guesses.set(g["element"], entry);
+      }
+      runs.push(new Map(result.output.predictions.map((p) => [p["scenario"] as string, asArray<Obj>(p["steps"]).map((st) => `${st["screen"]}/${st["state"]}`)])));
+    }
+    for (const [scenario, expected] of computed) {
+      const [first, second] = [runs[0]!.get(scenario) ?? [], runs[1]!.get(scenario) ?? []];
+      const show = (steps: string[]) => steps.join(" > ") || "nothing";
+      if (hashOf(first) !== hashOf(second)) {
+        flags.push({
+          id: `g2.ambiguous:${target}:${scenario}`,
+          check: "g2.probe",
+          layer: "probe",
+          element: scenario,
+          message: `two readings of the file for ${target} predict the scenario ${scenario} differently, so the file is ambiguous there`,
+          evidence: { kind: "check", detail: `reading 1: ${show(first)}; reading 2: ${show(second)}; the core computes: ${show(expected)}` },
+          blocks: true,
+          verified: true,
+        });
+      } else if (hashOf(first) !== hashOf(expected)) {
+        flags.push({
+          id: `g2.misread:${target}:${scenario}`,
+          check: "g2.probe",
+          layer: "probe",
+          element: scenario,
+          message: `the implementer's model reads the scenario ${scenario} for ${target} differently from the reference semantics`,
+          evidence: { kind: "check", detail: `the probe predicts: ${show(first)}; the core computes: ${show(expected)}` },
+          blocks: true,
+          verified: true,
+        });
+      }
+    }
+  }
+  // Every guess is a question to the spec. It blocks when the element it names exists.
+  for (const [element, guess] of guesses) {
+    flags.push({
+      id: `g2.guess:${element}`,
+      check: "g2.probe",
+      layer: "probe",
+      element,
+      message: `the implementer would have to guess at ${element}: ${[...guess.questions].join(" ")}`,
+      evidence: { kind: "check", detail: `asked by ${[...guess.by].join(", ")}; ${s.ids.has(element) ? "the element is in the files" : "no element of that ID is in the files"}` },
+      blocks: guess.blocking,
+      verified: s.ids.has(element),
+    });
+  }
+  return { flags, diagnostics };
+}
+
+/** What changed since the last frozen version, by element: what the approver reads instead of the whole file. */
+export function diffOf(ws: Workspace, file: IrFile): Obj {
+  const previous = ws.previousFrozen(file.id, file.version);
+  if (!previous) return { since: null, note: "first version: everything is new" };
+  const index = (of: IrFile) => new Map(sourcedElements(of).filter((e) => e.path.length > 0).map((e) => [keyOf(of, e.path), hashOf(e.element)]));
+  const [before, after] = [index(previous), index(file)];
+  return {
+    since: previous.version,
+    added: [...after.keys()].filter((k) => !before.has(k)),
+    removed: [...before.keys()].filter((k) => !after.has(k)),
+    changed: [...after.keys()].filter((k) => before.has(k) && before.get(k) !== after.get(k)),
+  };
+}
+
+function statusOf(findings: readonly Finding[]): "pass" | "fail" | "needs-human" {
+  return blocking(findings).length > 0 ? "fail" : escalated(findings).length > 0 ? "needs-human" : "pass";
+}
+
+/**
+ * G2, the gate that freezes an IR file: deterministic checks, the verifier, the implementer-proxy probe,
+ * the risk-based review (a stub in this version) and the approval of a person.
+ */
+export async function runG2(ctx: GateContext, irId: string): Promise<GateResult> {
+  const ws = Workspace.load(ctx.root);
+  const file = ws.file(irId);
+  if (!file) {
+    if (hasErrors(ws.diagnostics)) return gateOf("G2", irId, "", [{ layer: 1, name: "deterministic", status: "fail", diagnostics: ws.diagnostics, findings: [] }]);
+    throw new Error(`there is no IR ${irId}`);
+  }
+  const s = subjectOf(ws, file);
+  const layers: LayerResult[] = [];
+  const rounds = ((ws.config?.["limits"] as Obj | undefined)?.["findingRounds"] as number | undefined) ?? 2;
+
+  // Another IR file that is broken does not stop this one, unless this one requires it. Anything else that is broken stops every gate.
+  const foreign = (d: Diagnostic) => d.file.startsWith(".sherpa/ir/") && !s.texts.some((t) => t.source === d.file);
+  const diagnostics = [...ws.diagnostics.filter((d) => d.severity === "error" && !foreign(d)), ...checkFile(ws, file), ...preconditions(ctx, s)];
+  layers.push({ layer: 1, name: "deterministic", status: hasErrors(diagnostics) ? "fail" : "pass", diagnostics, findings: [] });
+  if (hasErrors(diagnostics)) return gateOf("G2", irId, s.hash, layers);
+  if (!ctx.runner) throw new Error("G2 needs a model for its verifier and probe layers");
+
+  const downgraded: Obj[] = [];
+  let findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(await verify(ctx, s, downgraded)), ["verifier"], rounds, ctx.now());
+  const verifier = findings.filter((f) => f.layer === "verifier");
+  layers.push({ layer: 2, name: "verifier", status: statusOf(verifier), diagnostics: [], findings: verifier });
+  if (statusOf(verifier) !== "pass") return gateOf("G2", irId, s.hash, layers);
+
+  const probed = await probe(ctx, s);
+  findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(probed.flags), ["probe"], rounds, ctx.now());
+  const guesses = findings.filter((f) => f.layer === "probe");
+  const probeStatus = hasErrors(probed.diagnostics) ? "fail" : statusOf(guesses);
+  layers.push({ layer: 3, name: "implementer-proxy probe", status: probeStatus, diagnostics: probed.diagnostics, findings: guesses });
+  if (probeStatus !== "pass") return gateOf("G2", irId, s.hash, layers);
+
+  const risk = file.data["risk"] as Obj;
+  const high = risk["level"] === "high";
+  layers.push({ layer: 4, name: "risk-based review", status: "stub", diagnostics: [], findings: [], note: high ? "this file is high risk and the high-risk review is not built yet; the approver is told" : "not built yet; this file is not high risk" });
+
+  const packet: Obj = {
+    ir: irId,
+    kind: file.kind,
+    version: file.version,
+    hash: s.hash,
+    diff: diffOf(ws, file),
+    assumptions: [...asArray<Obj>(file.data["assumptions"]).map((a) => ({ id: a["id"], statement: a["statement"] })), ...downgraded],
+    findings: advisory(findings).map(summary),
+    ladder: asArray<Obj>(file.data["ladder"]).map((l) => ({ element: l["element"], rung: l["rung"], decision: l["decision"], why: s.log?.entries.find((e) => e["id"] === l["decision"])?.["decision"], rejected: l["rejected"] })),
+    ...(file.kind === "port" ? { port: { owner: file.data["owner"], approval: file.data["approval"], rung: "L4" } } : {}),
+    risk: { level: risk["level"], reasons: asArray(risk["reasons"]), review: high ? "not run: the high-risk review is a stub in this version" : "not required" },
+  };
+  const approval = findApproval(ctx.root, "G2", irId, s.hash, packet);
+  layers.push({ layer: 5, name: "human", status: approval ? "pass" : "needs-human", diagnostics: [], findings: [], ...(approval ? {} : { note: "a person approves the diff, the assumptions, the findings and the ladder with \"sherpa approve G2\"" }) });
+  return gateOf("G2", irId, s.hash, layers, packet, approval?.id);
+}

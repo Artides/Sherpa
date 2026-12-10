@@ -1,0 +1,44 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { asArray, hashOf, sha256, type Obj } from "../util.js";
+import { Workspace } from "../workspace.js";
+import { dependencyOrder, providedKind, snapshotOf } from "./link.js";
+
+/**
+ * Writes what only the engine may write into draft IR files: the interface snapshot of every
+ * requirement, copied from the provider, and the hash of every bound asset.
+ * A frozen file is never touched. Returns the files changed.
+ */
+export function writeLinks(root: string): string[] {
+  const changed: string[] = [];
+  // Providers first, so that a dependent copies what was just written.
+  const order = dependencyOrder(Workspace.load(root)).map((f) => f.id);
+  for (const id of order) {
+    const ws = Workspace.load(root);
+    const file = ws.file(id);
+    if (!file || file.data["status"] === "frozen") continue;
+    const doc = file.source.doc;
+    let dirty = false;
+    asArray<Obj>(file.data["requires"]).forEach((requirement, i) => {
+      const provider = ws.providerOf(file, requirement);
+      const uses = asArray<string>(requirement["uses"]);
+      if (!provider || !uses.every((u) => providedKind(provider, u))) return;
+      const expected = snapshotOf(provider, uses);
+      if (requirement["snapshot"] && hashOf(requirement["snapshot"]) === hashOf(expected)) return;
+      doc.setIn(["requires", i, "snapshot"], doc.createNode(expected));
+      dirty = true;
+    });
+    asArray<Obj>(file.data["assets"]).forEach((asset, i) => {
+      const path = join(root, asset["path"]);
+      if (!existsSync(path)) return;
+      const hash = sha256(readFileSync(path));
+      if (hash === asset["hash"]) return;
+      doc.setIn(["assets", i, "hash"], hash);
+      dirty = true;
+    });
+    if (!dirty) continue;
+    writeFileSync(join(root, file.path), doc.toString({ lineWidth: 0, flowCollectionPadding: false }));
+    changed.push(file.path);
+  }
+  return changed;
+}

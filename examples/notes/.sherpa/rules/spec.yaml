@@ -1,0 +1,17 @@
+# Team rules of the notes sample for specifications. Atomic, with IDs; changed only through G0.
+rules:
+  - id: TR-1
+    side: spec
+    topic: texts
+    mandatory: true
+    statement: Every text a user reads comes from a key of the strings catalog. No element of a view holds the text itself.
+  - id: TR-2
+    side: spec
+    topic: failures
+    mandatory: false
+    statement: Every failure a user can see offers a way forward - a retry, a correction or an acknowledgement.
+  - id: TR-3
+    side: code
+    topic: naming
+    mandatory: false
+    statement: A generated type is named after the ID of the IR element it comes from.

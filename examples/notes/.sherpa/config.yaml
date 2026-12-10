@@ -1,0 +1,37 @@
+# Sherpa configuration of the notes sample. Written by people; model IDs change only through G0.
+sherpa: "0.1"
+targets: [ios, android]
+provider: anthropic
+
+# The pinned models and their prices in US dollars per million tokens (Anthropic price list, read 2026-12-10).
+models:
+  claude-opus-5-5: {inputPerMTok: 4, outputPerMTok: 20, cacheReadPerMTok: 0.2, cacheWritePerMTok: 5}
+  claude-sonnet-5-5: {inputPerMTok: 2, outputPerMTok: 10, cacheReadPerMTok: 0.1, cacheWritePerMTok: 2.5}
+  claude-haiku-5-5:
+    inputPerMTok: 0.1
+    outputPerMTok: 0.5
+    cacheReadPerMTok: 0.01
+    cacheWritePerMTok: 0.125
+    longPrompt: {aboveTokens: 100000, inputPerMTok: 0.5, outputPerMTok: 2.5}
+  claude-fable-5-2: {inputPerMTok: 8, outputPerMTok: 40, cacheReadPerMTok: 0.2, cacheWritePerMTok: 10}
+
+roles:
+  interviewer: {model: claude-opus-5-5, maxTokens: 8000, effort: medium}
+  irWriter: {model: claude-opus-5-5, maxTokens: 48000, effort: high}
+  verifier: {model: claude-haiku-5-5, maxTokens: 2000, effort: low}
+  implementerProxy: {model: claude-haiku-5-5, maxTokens: 8000, effort: medium}
+  implementer: {model: claude-haiku-5-5, maxTokens: 16000, effort: medium}
+  escalationImplementer: {model: claude-sonnet-5-5, maxTokens: 16000, effort: medium}
+  highRiskReviewer: {model: claude-fable-5-2, maxTokens: 8000, effort: high}
+
+budgets: {run: 5, ir: 2, gate: 1.5}
+
+limits:
+  implementerContextTokens: 40000
+  writerAttempts: 3
+  findingRounds: 2
+  providerRetries: 3
+  interviewQuestions: 20
+
+risk:
+  high: [authentication, payments, personal-data, offline-sync, concurrency, native-port]

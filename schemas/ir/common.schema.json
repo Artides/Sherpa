@@ -423,6 +423,7 @@
         "description": { "type": "string", "minLength": 1, "maxLength": 240, "pattern": "^[^\\n]*$" },
         "rationale": { "type": "string", "minLength": 1 },
         "origin": { "$ref": "#/$defs/origin" },
+        "log": { "description": "The decision log the decision origins of this file point into.", "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
         "provides": { "type": "array", "items": { "$ref": "#/$defs/provided" } },
         "requires": { "type": "array", "items": { "$ref": "#/$defs/requirement" } },
         "profiles": {

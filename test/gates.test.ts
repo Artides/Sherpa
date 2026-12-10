@@ -1,0 +1,384 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import * as api from "../src/core/api.js";
+import { loadApprovals } from "../src/core/gates/approvals.js";
+import { settle } from "../src/core/gates/findings.js";
+import { loadLog } from "../src/core/spec/decisions.js";
+import { IR, NOW, briefed, dataOf, edit, freeze, sampleCopy, standIn, type Override } from "./support/stand-in.js";
+
+const BRIEF = ".sherpa/briefs/notes.brief.yaml";
+const layer = (result: { layers: { name: string; status: string }[] }) => `${result.layers.at(-1)!.name}: ${result.layers.at(-1)!.status}`;
+const ids = (result: { layers: { findings: { id: string }[] }[] }) => result.layers.flatMap((l) => l.findings.map((f) => f.id));
+
+async function interviewed(override?: Override) {
+  const root = sampleCopy();
+  const session = { root, provider: standIn(root, override), runId: "test", now: NOW };
+  await api.interviewRun(session, "notes", api.interviewFixture(join(root, "fixtures", "interview.yaml")));
+  return session;
+}
+
+describe("G1, the gate of the brief", () => {
+  it("layer 1 fails a brief whose template is incomplete", async () => {
+    const session = await interviewed();
+    edit(session.root, BRIEF, (b) => {
+      delete b.guardrails[0].criterion;
+      b.outOfScope = [];
+      delete b.openQuestions[0].owner;
+      delete b.openQuestions[0].default;
+    });
+    const result = await api.gateRun(session, "G1", "notes");
+    expect(result.status).toBe("fail");
+    expect(layer(result)).toBe("deterministic: fail");
+    const where = result.layers[0]!.diagnostics.map((d) => d.message).join("\n");
+    expect(where).toMatch(/criterion/);
+    expect(where).toMatch(/owner/);
+    expect(where).toMatch(/default/);
+    expect(where).toMatch(/outOfScope/);
+  });
+
+  it("layer 1 fails a statement that names a turn the interview does not have, and a transcript that changed", async () => {
+    const session = await interviewed();
+    edit(session.root, BRIEF, (b) => (b.expectedResult[0].turns = [99]));
+    expect((await api.gateRun(session, "G1", "notes")).layers[0]!.diagnostics.map((d) => d.ruleId)).toEqual(["brief/turn"]);
+    const again = await interviewed();
+    edit(again.root, ".sherpa/briefs/notes.interview.yaml", (t) => (t.turns[2].text = "They can also delete notes."));
+    expect((await api.gateRun(again, "G1", "notes")).layers[0]!.diagnostics.map((d) => d.ruleId)).toEqual(["brief/interview-hash"]);
+  });
+
+  it("layer 1 fails while a question that closes at G1 is open; a high-risk question never takes its default", async () => {
+    const session = await interviewed();
+    edit(session.root, BRIEF, (b) => Object.assign(b.openQuestions[0], { closesAt: "G1", highRisk: true }));
+    const result = await api.gateRun(session, "G1", "notes");
+    expect(result.status).toBe("fail");
+    expect(result.layers[0]!.diagnostics.map((d) => d.ruleId)).toEqual(["question/overdue"]);
+    expect(() => api.questionClose(session.root, "notes", "Q-1", { by: "the product owner" }, NOW())).toThrow(/high risk/);
+    const closed = api.questionClose(session.root, "notes", "Q-1", { by: "the product owner", answer: "No." }, NOW());
+    expect(loadLog(session.root, "notes")!.entries.at(-1)).toMatchObject({ id: closed.decision, closes: "Q-1", source: "gate", by: "the product owner" });
+    expect((await api.gateRun(session, "G1", "notes")).layers[0]!.status).toBe("pass");
+  });
+
+  const contradiction = (quoteA: string): Override => (call) =>
+    call.label.startsWith("g1.contradictions") ? { label: call.label, output: { contradictions: [{ a: "R-4", b: "X-1", quoteA, quoteB: "Deleting a note", reason: "Leaving the list for good is deletion." }] } } : undefined;
+
+  it("layer 2 fails on a contradiction whose quotes are in the statements, and lists it", async () => {
+    const session = await interviewed(contradiction("leaves the list for good"));
+    const result = await api.gateRun(session, "G1", "notes");
+    expect(result.status).toBe("fail");
+    expect(layer(result)).toBe("verifier: fail");
+    expect(result.layers[1]!.findings[0]).toMatchObject({ id: "g1.contradiction:R-4~X-1", severity: "blocking", status: "open", evidence: { kind: "quote", verified: true } });
+    expect(api.findingList(session.root, "G1", "notes").findings.length).toBe(1);
+  });
+
+  it("a contradiction whose quote is not in the statement does not block: it goes to the developer", async () => {
+    const session = await interviewed(contradiction("is deleted for good"));
+    const result = await api.gateRun(session, "G1", "notes");
+    expect(result.status).toBe("needs-human");
+    expect((result.packet!["findings"] as any[])[0]).toMatchObject({ id: "g1.contradiction:R-4~X-1", severity: "advisory" });
+  });
+
+  it("a contradiction deferred by a question with owner, stage and default does not block", async () => {
+    const session = await interviewed(contradiction("leaves the list for good"));
+    edit(session.root, BRIEF, (b) => (b.openQuestions[0].about = ["R-4", "X-1"]));
+    const result = await api.gateRun(session, "G1", "notes");
+    expect(result.status).toBe("needs-human");
+    expect((result.packet!["findings"] as any[])[0].message).toMatch(/Deferred by Q-1, owned by the product owner, to close by G4/);
+  });
+
+  it("a statement the verifier cannot trace to its turns is shown to the developer", async () => {
+    const session = await interviewed((call) => (call.label === "g1.trace:notes:R-2" ? { label: call.label, output: { supported: true, quote: "the user adds as many notes as they like", reason: "" } } : undefined));
+    const result = await api.gateRun(session, "G1", "notes");
+    expect(result.status).toBe("needs-human");
+    expect((result.packet!["findings"] as any[]).map((f) => f.id)).toEqual(["g1.untraced:R-2"]);
+  });
+
+  it("the verifier gets one statement and its turns per call, as quoted data", async () => {
+    const session = await interviewed();
+    await api.gateRun(session, "G1", "notes");
+    const call = session.provider.calls.find((c) => c.label === "g1.trace:notes:G-1")!;
+    expect(dataOf(call).map((d) => d.source)).toEqual(["brief notes#G-1", "interview notes"]);
+    expect(dataOf(call)[1]!.text).toBe("[5] developer: A note has a title and a body. The title is required. It has at least one character that is not white space and at most 120 characters. The body may be empty and has at most 10,000 characters.");
+    expect(call.model).toBe("claude-haiku-5-5");
+  });
+
+  it("layer 3 waits for the developer; the approval is bound to the brief's hash and a change voids it", async () => {
+    const session = await interviewed();
+    expect(layer(await api.gateRun(session, "G1", "notes"))).toBe("human: needs-human");
+    const { approval } = await api.gateApprove(session, "G1", "notes", "sample developer");
+    expect(approval).toMatchObject({ gate: "G1", artifact: "notes", by: "sample developer" });
+    expect((await api.gateRun(session, "G1", "notes")).status).toBe("pass");
+    edit(session.root, BRIEF, (b) => (b.guardrails[0].criterion.value = 200));
+    const after = await api.gateRun(session, "G1", "notes");
+    expect(after.status).not.toBe("pass");
+    expect(after.approval).toBeUndefined();
+  });
+
+  it("an approval is not given before the gate reaches its human layer", async () => {
+    const session = await interviewed();
+    edit(session.root, BRIEF, (b) => (b.outOfScope = []));
+    const { result, approval } = await api.gateApprove(session, "G1", "notes", "sample developer");
+    expect(result.status).toBe("fail");
+    expect(approval).toBeUndefined();
+    expect(loadApprovals(session.root)).toEqual([]);
+  });
+});
+
+describe("review findings", () => {
+  it("a finding without evidence is discarded", () => {
+    const flag = { check: "c", layer: "verifier" as const, element: "e", message: "m", blocks: true, verified: true };
+    const out = settle([
+      { ...flag, id: "a" },
+      { ...flag, id: "b", evidence: { kind: "quote", quote: "  " } },
+      { ...flag, id: "c", evidence: { kind: "quote", quote: "words" } },
+      { ...flag, id: "d", evidence: { kind: "quote", quote: "words" }, verified: false },
+    ]);
+    expect(out.discarded).toBe(2);
+    expect(out.kept.map((f) => [f.id, f.severity])).toEqual([["c", "blocking"], ["d", "advisory"]]);
+  });
+
+  it("author and reviewer get two rounds, then a person decides and the decision is logged", async () => {
+    const violation: Override = (call) =>
+      call.label === "g2.rule:notes.domain:TR-2" ? { label: call.label, output: { violations: [{ element: "NoteLifecycle", quote: "Archived is final", reason: "No way forward." }] } } : undefined;
+    const session = await briefed(violation);
+    edit(session.root, IR("notes.domain"), (d) => (d.stateMachines[0].description = "The life of a note. Archived is final."));
+    const id = "g2.rule:TR-2:NoteLifecycle";
+    const run = () => api.gateRun(session, "G2", "notes.domain");
+    expect((await run()).status).toBe("fail");
+    expect(() => api.findingAnswer(session.root, "G2", "notes.domain", id, "reject", "", NOW())).toThrow(/only with evidence/);
+    expect(() => api.findingDecide(session.root, "G2", "notes.domain", id, "dismiss", "the developer", "No.", NOW())).toThrow(/only after the rounds/);
+    api.findingAnswer(session.root, "G2", "notes.domain", id, "reject", "TR-2 is about failures; archiving is not a failure.", NOW());
+    expect((await run()).status).toBe("fail");
+    api.findingAnswer(session.root, "G2", "notes.domain", id, "reject", "D-003 decides that archived is final.", NOW());
+    const escalated = await run();
+    expect(escalated.status).toBe("needs-human");
+    expect(escalated.layers.at(-1)!.findings[0]).toMatchObject({ id, status: "escalated" });
+    const decided = api.findingDecide(session.root, "G2", "notes.domain", id, "dismiss", "the developer", "Archiving is not a failure.", NOW());
+    expect(decided.status).toBe("dismissed");
+    const entry = loadLog(session.root, "notes")!.entries.at(-1)!;
+    expect(entry).toMatchObject({ source: "gate", closes: id, by: "the developer" });
+    expect(decided.rounds.at(-1)).toMatchObject({ by: "human", action: "dismiss", decision: entry["id"] });
+    expect(decided.rounds.map((r) => r.action)).toEqual(["flag", "reject", "flag", "reject", "flag", "dismiss"]);
+    expect((await run()).layers.map((l) => l.status)).toEqual(["pass", "pass", "pass", "stub", "needs-human"]);
+  });
+
+  it("an accepted finding keeps the gate closed until the artifact no longer has it", async () => {
+    let fixed = false;
+    const session = await briefed((call) =>
+      !fixed && call.label === "g2.rule:notes.domain:TR-2" ? { label: call.label, output: { violations: [{ element: "NoteLifecycle", quote: "The life of a note", reason: "r" }] } } : undefined,
+    );
+    expect((await api.gateRun(session, "G2", "notes.domain")).status).toBe("fail");
+    api.findingAnswer(session.root, "G2", "notes.domain", "g2.rule:TR-2:NoteLifecycle", "accept", undefined, NOW());
+    expect((await api.gateRun(session, "G2", "notes.domain")).status).toBe("fail");
+    fixed = true;
+    edit(session.root, IR("notes.domain"), (d) => (d.stateMachines[0].description = "The states a note goes through."));
+    const after = await api.gateRun(session, "G2", "notes.domain");
+    expect(after.status).toBe("needs-human");
+    expect(api.findingList(session.root, "G2", "notes.domain").findings).toEqual([]);
+  });
+});
+
+describe("G2, the gate that freezes an IR file", () => {
+  it("layer 1 fails a state machine that is not total", async () => {
+    const session = await briefed();
+    edit(session.root, IR("notes.domain"), (d) => (d.stateMachines[0].ignored = []));
+    const result = await api.gateRun(session, "G2", "notes.domain");
+    expect(result.status).toBe("fail");
+    expect(result.layers.map((l) => l.name)).toEqual(["deterministic"]);
+    expect(result.layers[0]!.diagnostics.map((d) => d.ruleId)).toContain("machine/total");
+    expect(session.provider.calls.filter((c) => c.label.startsWith("g2.")).length).toBe(0);
+  });
+
+  it("layer 1 fails when the brief has not passed G1, or changed after it did", async () => {
+    const root = sampleCopy();
+    const session = { root, provider: standIn(root), runId: "test", now: NOW };
+    expect((await api.gateRun(session, "G2", "notes.domain")).layers[0]!.diagnostics.map((d) => d.ruleId)).toEqual(["gate/brief"]);
+    await api.interviewRun(session, "notes", api.interviewFixture(join(root, "fixtures", "interview.yaml")));
+    expect((await api.gateRun(session, "G2", "notes.domain")).layers[0]!.diagnostics.map((d) => d.ruleId)).toEqual(["gate/g1"]);
+    await api.gateApprove(session, "G1", "notes", "sample developer");
+    expect((await api.gateRun(session, "G2", "notes.domain")).layers[0]!.status).toBe("pass");
+    edit(root, BRIEF, (b) => (b.title = "Notes, changed"));
+    expect((await api.gateRun(session, "G2", "notes.domain")).layers[0]!.diagnostics.map((d) => d.ruleId)).toEqual(["gate/g1"]);
+  });
+
+  it("layer 1 fails an IR whose provider is not frozen, and a question overdue at G2", async () => {
+    const session = await briefed();
+    expect((await api.gateRun(session, "G2", "notes.feature")).layers[0]!.diagnostics.map((d) => d.ruleId)).toEqual(["freeze/provider", "freeze/provider"]);
+    const late = await interviewedThenApproved((b) => (b.openQuestions[0].closesAt = "G2"));
+    expect((await api.gateRun(late, "G2", "notes.domain")).layers[0]!.diagnostics.map((d) => d.ruleId)).toEqual(["question/overdue"]);
+    api.questionClose(late.root, "notes", "Q-1", { by: "the product owner" }, NOW());
+    expect((await api.gateRun(late, "G2", "notes.domain")).layers[0]!.status).toBe("pass");
+  });
+
+  async function interviewedThenApproved(change: (brief: any) => void) {
+    const session = await interviewed();
+    edit(session.root, BRIEF, change);
+    await api.gateApprove(session, "G1", "notes", "sample developer");
+    return session;
+  }
+
+  it("layer 1 fails when an entry of the decision log an approval saw is edited", async () => {
+    const session = await briefed();
+    await freeze(session, "notes.domain");
+    edit(session.root, ".sherpa/decisions/notes.yaml", (log) => (log.entries[1].decision = "A note has only a title."));
+    const result = await api.gateRun(session, "G2", "notes.note-store");
+    expect(result.layers[0]!.diagnostics.map((d) => d.ruleId)).toContain("decisions/rewritten");
+  });
+
+  it("layer 2 fails on a rule violation with evidence; each rule gets its own call", async () => {
+    const session = await briefed((call) =>
+      call.label === "g2.rule:notes.domain:TR-1" ? { label: call.label, output: { violations: [{ element: "Note", quote: "A short text the user keeps.", reason: "A text in the file." }] } } : undefined,
+    );
+    const result = await api.gateRun(session, "G2", "notes.domain");
+    expect(result.status).toBe("fail");
+    expect(layer(result)).toBe("verifier: fail");
+    expect(ids(result)).toEqual(["g2.rule:TR-1:Note"]);
+    const labels = session.provider.calls.map((c) => c.label).filter((l) => l.startsWith("g2.rule:"));
+    expect(labels).toEqual(["TR-1", "TR-2", "X-1", "X-2", "X-3", "X-4"].map((r) => `g2.rule:notes.domain:${r}`));
+    const call = session.provider.calls.find((c) => c.label === "g2.rule:notes.domain:TR-2")!;
+    expect(dataOf(call).map((d) => d.source)).toEqual([IR("notes.domain"), "rule TR-2"]);
+    expect(call.messages[0]!.content).not.toContain("TR-1");
+  });
+
+  it("a rule violation whose quote is not in the file, or whose element does not exist, does not block", async () => {
+    const session = await briefed((call) =>
+      call.label === "g2.rule:notes.domain:TR-1"
+        ? { label: call.label, output: { violations: [{ element: "Note", quote: "words that are not there", reason: "r" }, { element: "Notebook", quote: "A short text the user keeps.", reason: "r" }, { element: "Note", quote: "", reason: "r" }] } }
+        : undefined,
+    );
+    const result = await api.gateRun(session, "G2", "notes.domain");
+    expect(result.status).toBe("needs-human");
+    expect((result.packet!["findings"] as any[]).map((f) => [f.id, f.severity])).toEqual([["g2.rule:TR-1:Note", "advisory"], ["g2.rule:TR-1:Notebook", "advisory"]]);
+  });
+
+  it("an assertion its excerpt does not support becomes an assumption a person approves", async () => {
+    const session = await briefed((call) => (call.label.startsWith("g2.fact:") ? { label: call.label, output: { verdict: "not_supported", quote: "", reason: "The excerpt gives no limit for the body." } } : undefined));
+    writeFileSync(join(session.root, "page.txt"), "A title has at most 120 characters.");
+    edit(session.root, IR("notes.domain"), (d) => {
+      d.citations = [{ id: "cite1", url: "https://example.org/doc", version: "1", excerpt: "A title has at most 120 characters.", retrieved: "2026-12-10", snapshot: api.sourceHash(session.root, "page.txt") }];
+      d.types[1].invariants[2].origin = { type: "documentation", ref: "cite1" };
+    });
+    const result = await api.gateRun(session, "G2", "notes.domain");
+    expect(result.status).toBe("needs-human");
+    expect(result.packet!["assumptions"]).toEqual([
+      { element: "types.Note.invariants.bodyLength", statement: "The body has at most 10,000 characters.", was: "documented fact, citation cite1", verdict: "not_supported", reason: "The excerpt gives no limit for the body." },
+    ]);
+    const call = session.provider.calls.find((c) => c.label.startsWith("g2.fact:"))!;
+    expect(dataOf(call).map((d) => d.source)).toEqual([`${IR("notes.domain")}#types.Note.invariants.bodyLength`, "citation cite1"]);
+  });
+
+  it("a requirement of the brief the IR is not shown to cover, and an element not shown to follow from its origin, go to the approver", async () => {
+    const session = await briefed((call) => {
+      if (call.label === "g2.coverage:notes.feature:R-9") return { label: call.label, output: { covered: true, elements: ["retryEverything"], reason: "" } };
+      if (call.label === "g2.trace:notes.feature:useCases.archiveNote") return { label: call.label, output: { supported: false, quote: "", reason: "The decision does not mention archiving." } };
+      return undefined;
+    });
+    await freeze(session, "notes.domain", "notes.note-store");
+    const result = await api.gateRun(session, "G2", "notes.feature");
+    expect(result.status).toBe("needs-human");
+    expect((result.packet!["findings"] as any[]).map((f) => f.id)).toEqual(["g2.uncovered:R-9", "g2.untraced:useCases.archiveNote"]);
+    const coverage = session.provider.calls.filter((c) => c.label.startsWith("g2.coverage:"));
+    expect(coverage.length).toBe(18);
+    expect(dataOf(coverage[0]!).map((d) => d.source)).toEqual([IR("notes.feature"), IR("notes.domain"), IR("note-store.port"), "brief notes#R-1"]);
+  });
+
+  const probeAnswer = (change: (run: number, output: any) => void): Override => {
+    let inner: ReturnType<typeof standIn> | undefined;
+    return (call) => {
+      if (!call.label.startsWith("g2.probe:notes.feature:")) return undefined;
+      const root = rootOf.root!;
+      inner ??= standIn(root);
+      const output = JSON.parse(JSON.stringify((inner as any).respond(call).output));
+      change(Number(call.label.split(":").at(-1)), output);
+      return { label: call.label, output };
+    };
+  };
+  const rootOf: { root?: string } = {};
+
+  async function featureReady(override: Override) {
+    const session = await briefed(override);
+    rootOf.root = session.root;
+    await freeze(session, "notes.domain", "notes.note-store");
+    return session;
+  }
+
+  it("layer 3 catches an ambiguity: two readings of the same file that predict a scenario differently", async () => {
+    const session = await featureReady(probeAnswer((run, output) => run === 2 && (output.predictions.find((p: any) => p.scenario === "saveFailsThenSucceeds").steps.at(-1).state = "editing")));
+    const result = await api.gateRun(session, "G2", "notes.feature");
+    expect(result.status).toBe("fail");
+    expect(layer(result)).toBe("implementer-proxy probe: fail");
+    expect(ids(result).filter((i) => i.startsWith("g2.ambiguous"))).toEqual(["g2.ambiguous:ios:saveFailsThenSucceeds", "g2.ambiguous:android:saveFailsThenSucceeds"]);
+    expect(result.layers.at(-1)!.findings[0]!.evidence.detail).toMatch(/reading 1: .*; reading 2: .*; the core computes: /);
+    expect(session.provider.calls.filter((c) => c.label.startsWith("g2.probe:notes.feature:")).map((c) => c.label)).toEqual(["ios:1", "ios:2", "android:1", "android:2"].map((s) => `g2.probe:notes.feature:${s}`));
+  });
+
+  it("layer 3 fails when both readings agree and differ from the reference semantics", async () => {
+    const session = await featureReady(probeAnswer((_run, output) => (output.predictions[0].steps[0].state = "loading")));
+    const result = await api.gateRun(session, "G2", "notes.feature");
+    expect(result.status).toBe("fail");
+    expect(ids(result)).toContain("g2.misread:ios:listShowsSavedNotes");
+  });
+
+  it("layer 3 turns every guess into a question; a blocking guess on an element that exists blocks the freeze", async () => {
+    const session = await featureReady(
+      probeAnswer((run, output) => {
+        output.guesses.push({ element: "saveNote", question: "No element has this ID.", blocking: true });
+        output.guesses.push({ element: "NoteEdit", question: "Where does the focus go when the editor opens?", blocking: false });
+        if (run === 1) output.guesses.push({ element: "archiveNote", question: "May the user archive while a save is running?", blocking: true });
+      }),
+    );
+    const result = await api.gateRun(session, "G2", "notes.feature");
+    expect(result.status).toBe("fail");
+    const found = Object.fromEntries(result.layers.at(-1)!.findings.map((f) => [f.id, f.severity]));
+    expect(found).toEqual({ "g2.guess:saveNote": "advisory", "g2.guess:NoteEdit": "advisory", "g2.guess:archiveNote": "blocking" });
+    const { frozen } = await api.irFreeze(session, "notes.feature");
+    expect(frozen).toBeUndefined();
+  });
+
+  it("layer 3 fails when a target has no pack to read the file with", async () => {
+    const session = await briefed(undefined, { packs: false });
+    const result = await api.gateRun(session, "G2", "notes.domain");
+    expect(layer(result)).toBe("implementer-proxy probe: fail");
+    expect(result.layers.at(-1)!.diagnostics.map((d) => d.ruleId)).toEqual(["probe/pack", "probe/pack"]);
+  });
+
+  it("layer 4 is a stub and says so; for a high-risk file the approver is told the review did not run", async () => {
+    const session = await briefed();
+    await freeze(session, "notes.domain");
+    const result = await api.gateRun(session, "G2", "notes.note-store");
+    expect(result.layers[3]).toMatchObject({ name: "risk-based review", status: "stub" });
+    expect(result.layers[3]!.note).toMatch(/high risk and the high-risk review is not built yet/);
+    expect(result.packet!["risk"]).toMatchObject({ level: "high", review: "not run: the high-risk review is a stub in this version" });
+    expect(result.packet!["port"]).toMatchObject({ rung: "L4", owner: expect.any(String) });
+  });
+
+  it("layer 5 shows the approver the diff, the assumptions, the findings and the ladder, not the whole file", async () => {
+    const session = await briefed();
+    await freeze(session, "notes.domain", "notes.note-store");
+    const result = await api.gateRun(session, "G2", "notes.feature");
+    expect(layer(result)).toBe("human: needs-human");
+    expect(Object.keys(result.packet!).sort()).toEqual(["assumptions", "diff", "findings", "hash", "ir", "kind", "ladder", "risk", "version"]);
+    expect((result.packet!["ladder"] as any[])[0]).toMatchObject({ element: "newNote", rung: "L1", decision: "D-007", why: expect.stringContaining("motion token") });
+    expect(JSON.stringify(result.packet).length).toBeLessThan(readFileSync(join(session.root, IR("notes.feature")), "utf8").length / 5);
+  });
+
+  it("an approval is bound to the file's hash: a change voids it, and nothing freezes without it", async () => {
+    const session = await briefed();
+    expect((await api.irFreeze(session, "notes.domain")).frozen).toBeUndefined();
+    await api.gateApprove(session, "G2", "notes.domain", "sample developer");
+    expect((await api.gateRun(session, "G2", "notes.domain")).status).toBe("pass");
+    edit(session.root, IR("notes.domain"), (d) => (d.types[1].invariants[1].expr = "size(note.title) <= 200"));
+    const after = await api.irFreeze(session, "notes.domain");
+    expect(after.result.status).toBe("needs-human");
+    expect(after.frozen).toBeUndefined();
+  });
+
+  it("a run that stopped resumes from what is on disk without paying again", async () => {
+    const session = await briefed();
+    await api.gateRun(session, "G2", "notes.domain");
+    const paid = session.provider.calls.length;
+    const again = { ...session, provider: standIn(session.root), runId: "second" };
+    expect((await api.gateRun(again, "G2", "notes.domain")).status).toBe("needs-human");
+    expect(again.provider.calls.length).toBe(0);
+    expect(paid).toBeGreaterThan(0);
+  });
+});
