@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { stringify } from "yaml";
 import * as api from "../src/core/api.js";
-import { EXAMPLE, NOW, REPO, edit, sampleCopy, standIn } from "./support/stand-in.js";
+import { EXAMPLE, NOW, REPO, asDraft, edit, sampleCopy, standIn } from "./support/stand-in.js";
 
 const RECORDING = join(EXAMPLE, "fixtures", "recording.yaml");
 const IDS = ["notes.domain", "notes.note-store", "notes.feature", "notes.app"];
@@ -54,7 +54,7 @@ describe("the command line", () => {
     const write = sherpa(root, ["ir", "write", "notes", "--json"], env);
     expect(write.code, write.out).toBe(0);
     for (const name of ["app.composition", "note-store.port", "notes.domain", "notes.feature"]) {
-      expect(readFileSync(join(root, ".sherpa", "ir", `${name}.yaml`), "utf8"), name).toBe(readFileSync(join(EXAMPLE, ".sherpa", "ir", `${name}.yaml`), "utf8"));
+      expect(readFileSync(join(root, ".sherpa", "ir", `${name}.yaml`), "utf8"), name).toBe(asDraft(readFileSync(join(EXAMPLE, ".sherpa", "ir", `${name}.yaml`), "utf8")));
     }
     for (const id of IDS) {
       expect(sherpa(root, ["ir", "freeze", id], env).code, id).toBe(3);

@@ -2,7 +2,7 @@ sherpa: "0.1"
 kind: feature
 id: notes.feature
 version: 0.1.0
-status: draft
+status: frozen
 title: Notes
 description: The user lists, creates, edits and archives short text notes.
 origin: {type: decision, ref: D-001}
@@ -928,3 +928,7 @@ discretion:
     origin: {type: decision, ref: D-011}
     scope: [NoteList, NoteEdit]
     bounds: [the rules and skills of the target's pack]
+frozen:
+  hash: sha256:a91d808ad4945b8edadcba581ee0969095b57610bcae32e1f6abe7fd1125fcb2
+  approval: G2-notes.feature-2ce9cea18374
+  at: 2026-12-10T16:20:32.888Z

@@ -1,0 +1,98 @@
+# What sherpa generate last did. Written by the engine.
+at: 2026-12-10T16:30:22.537Z
+target: ios
+root: generated/ios
+written: []
+removed: []
+irs:
+  - ir: notes.domain
+    status: done
+    units:
+      - unit: notes.domain/invariants/Note
+        path: Sources/NotesDomain/NoteInvariants.swift
+        how: current
+        model: claude-haiku-5-5
+      - unit: notes.domain/machine/NoteLifecycle
+        path: Sources/NotesDomain/NoteLifecycle.swift
+        how: current
+        model: claude-haiku-5-5
+    attempts: []
+    check:
+      ok: true
+      problems: []
+      tests:
+        - name: test_invariants_Note
+          passed: true
+        - name: test_machine_NoteLifecycle
+          passed: true
+  - ir: notes.note-store
+    status: done
+    units: []
+    attempts: []
+    check:
+      ok: true
+      problems: []
+      tests: []
+  - ir: notes.feature
+    status: done
+    units:
+      - unit: notes.feature/useCase/listNotes
+        path: Sources/NotesFeature/ListNotes.swift
+        how: current
+        model: claude-haiku-5-5
+      - unit: notes.feature/useCase/createNote
+        path: Sources/NotesFeature/CreateNote.swift
+        how: current
+        model: claude-haiku-5-5
+      - unit: notes.feature/useCase/editNote
+        path: Sources/NotesFeature/EditNote.swift
+        how: current
+        model: claude-haiku-5-5
+      - unit: notes.feature/useCase/archiveNote
+        path: Sources/NotesFeature/ArchiveNote.swift
+        how: current
+        model: claude-haiku-5-5
+      - unit: notes.feature/screenModel/NoteList
+        path: Sources/NotesFeature/NoteListModel.swift
+        how: current
+        model: claude-haiku-5-5
+      - unit: notes.feature/screenModel/NoteEdit
+        path: Sources/NotesFeature/NoteEditModel.swift
+        how: current
+        model: claude-haiku-5-5
+      - unit: notes.feature/screenView/NoteList
+        path: Sources/NotesFeature/NoteListView.swift
+        how: current
+        model: claude-haiku-5-5
+      - unit: notes.feature/screenView/NoteEdit
+        path: Sources/NotesFeature/NoteEditView.swift
+        how: current
+        model: claude-haiku-5-5
+    attempts: []
+    check:
+      ok: true
+      problems: []
+      tests:
+        - name: test_archiveANote
+          passed: true
+        - name: test_archivedNoteCannotBeEdited
+          passed: true
+        - name: test_archiveFails
+          passed: true
+        - name: test_blankTitleIsRejected
+          passed: true
+        - name: test_cancelKeepsTheNote
+          passed: true
+        - name: test_createANote
+          passed: true
+        - name: test_editANote
+          passed: true
+        - name: test_emptyListSaysSo
+          passed: true
+        - name: test_listShowsSavedNotes
+          passed: true
+        - name: test_loadFailsThenRetry
+          passed: true
+        - name: test_saveFailsThenSucceeds
+          passed: true
+ok: true

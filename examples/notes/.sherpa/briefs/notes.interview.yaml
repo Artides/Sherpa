@@ -1,0 +1,56 @@
+# Interview transcript. Append-only.
+sherpa: "0.1"
+kind: interview
+id: notes
+turns:
+  - n: 1
+    by: developer
+    text: I want a small notes feature for our app. People keep short text notes on the device.
+  - n: 2
+    by: interviewer
+    text: What can a user do with a note, from start to finish, and where does the app start?
+  - n: 3
+    by: developer
+    text: They see the list of their notes, add a note, change a note, and archive a note they no longer need. The list shows only saved notes; an archived note leaves the list for good. The app has this one feature and starts at the list.
+  - n: 4
+    by: interviewer
+    text: What is a note made of, and which limits apply to each part?
+  - n: 5
+    by: developer
+    text: A note has a title and a body. The title is required. It has at least one character that is not white space and at most 120 characters. The body may be empty and has at most 10,000 characters.
+  - n: 6
+    by: interviewer
+    text: Which states does a note go through, and which changes are final?
+  - n: 7
+    by: developer
+    text: A note is a draft until it is stored for the first time, then it is saved, and when the user archives it, it is archived. Archived is final. It cannot be edited or brought back.
+  - n: 8
+    by: interviewer
+    text: Where are notes kept, and who owns the code that keeps them?
+  - n: 9
+    by: developer
+    text: On the device only. We already have native storage code on each platform, so notes are stored through a native module that our platform teams own. The store gives a note its ID when it stores it for the first time.
+  - n: 10
+    by: interviewer
+    text: What does the user see when something fails? Take each failure you expect in turn.
+  - n: 11
+    by: developer
+    text: If the title breaks a rule, say so beside the title field and let the user correct it. If storage fails while saving or archiving, show a notice and let the user try again. If the list cannot be loaded, show a message in place of the list with a retry action. If someone tries to change a note that can no longer be changed, show a notice the user acknowledges.
+  - n: 12
+    by: interviewer
+    text: What does this feature not do?
+  - n: 13
+    by: developer
+    text: No deletion, no search, no sharing and no sync between devices.
+  - n: 14
+    by: interviewer
+    text: Which requirements are there on speed, languages and motion?
+  - n: 15
+    by: developer
+    text: The list is shown within 300 ms of opening the screen with 1,000 saved notes, at the 95th percentile. A store operation that takes more than 5 seconds counts as a failure. The texts are in English with an Italian translation, kept in a catalog of translations. The move from the list to the editor uses our motion token motion.transition.listToEdit.
+  - n: 16
+    by: interviewer
+    text: Is anything still open? For each open point, who decides, by which gate, and what is the default?
+  - n: 17
+    by: developer
+    text: One thing is open, whether archived notes can be looked at somewhere later. The product owner decides by G4. The default is no, archived notes are not shown anywhere.

@@ -1,0 +1,26 @@
+# Where each element of the IR is in the generated code. Written by the engine at G3.
+ir: notes.note-store
+version: 0.1.0
+target: ios
+code: sha256:991f8e616ad8f772bb7c356fe85c93a73696d2b84811ae1655ed6fe22a9eb71b
+files:
+  - path: generated/ios/Package.swift
+    unit: workspace/package
+    writer: template
+  - path: generated/ios/Sources/NotesNoteStore/NoteStore.swift
+    unit: notes.note-store/port
+    writer: template
+  - path: generated/ios/Sources/NotesNoteStore/FakeNoteStore.swift
+    unit: notes.note-store/fake
+    writer: template
+  - path: generated/ios/Sources/NotesNoteStore/NoteStoreContract.swift
+    unit: notes.note-store/contract
+    writer: template
+elements: []
+scenarios: []
+tests: []
+contract:
+  module: native/ios/NoteStore
+  owner: notes-platform-team
+  hash: sha256:fcb785786bddbed59940fd0869da4e67873ea176d21509db490e0b3d37e2b13d
+  calls: 17

@@ -6,7 +6,7 @@ The user lists, creates, edits and archives short text notes.
 
 | Kind | ID | Version | Status | Risk | Origin |
 | --- | --- | --- | --- | --- | --- |
-| feature | `notes.feature` | 0.1.0 | draft | low | decision D-001 |
+| feature | `notes.feature` | 0.1.0 | frozen | low | decision D-001 |
 
 ## Requires
 

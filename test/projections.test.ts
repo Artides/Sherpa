@@ -1,3 +1,5 @@
+import { cpSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -67,7 +69,9 @@ describe("projections", () => {
   });
 
   it("writes a Markdown view of every file, and the views in the repository are up to date", () => {
-    const root = sampleCopy({ packs: false });
+    // The sample as it is in the repository: frozen.
+    const root = mkdtempSync(join(tmpdir(), "sherpa-"));
+    cpSync(EXAMPLE, root, { recursive: true });
     const out = api.irView(root);
     expect(out.problems).toEqual([]);
     expect(out.written).toEqual([".sherpa/views/app.composition.md", ".sherpa/views/note-store.port.md", ".sherpa/views/notes.domain.md", ".sherpa/views/notes.feature.md", ".sherpa/views/dependencies.md"]);

@@ -6,7 +6,7 @@ A note and its life from draft to saved to archived.
 
 | Kind | ID | Version | Status | Risk | Origin |
 | --- | --- | --- | --- | --- | --- |
-| domain | `notes.domain` | 0.1.0 | draft | low | decision D-001 |
+| domain | `notes.domain` | 0.1.0 | frozen | low | decision D-001 |
 
 ## Provides
 

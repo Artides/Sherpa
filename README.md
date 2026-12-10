@@ -20,7 +20,7 @@ Node.js 20 or later. No command in this block calls a model or needs Xcode.
 
 ```sh
 npm install
-npm test                 # TESTCOUNT tests
+npm test                 # 205 tests
 npm run typecheck
 ./scripts/demo-m1.sh     # the spec side on a temporary copy of the sample, with recorded answers
 npm run sherpa -- ir check --root examples/notes

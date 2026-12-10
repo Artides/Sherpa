@@ -1,0 +1,61 @@
+# Where each element of the IR is in the generated code. Written by the engine at G3.
+ir: notes.domain
+version: 0.1.0
+target: ios
+code: sha256:4bfbbe3701e771a7f07cb745591344995a96afd0f7c7a991247c2b2194feeadf
+files:
+  - path: generated/ios/Package.swift
+    unit: workspace/package
+    writer: template
+  - path: generated/ios/Sources/NotesDomain/NoteStatus.swift
+    unit: notes.domain/type/NoteStatus
+    writer: template
+  - path: generated/ios/Sources/NotesDomain/Note.swift
+    unit: notes.domain/type/Note
+    writer: template
+  - path: generated/ios/Sources/NotesDomain/InvalidNote.swift
+    unit: notes.domain/error/InvalidNote
+    writer: template
+  - path: generated/ios/Sources/NotesDomain/NoteInvariants.swift
+    unit: notes.domain/invariants/Note
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/ios/Sources/NotesDomain/NoteLifecycle.swift
+    unit: notes.domain/machine/NoteLifecycle
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/ios/Tests/NotesDomainTests/DomainTests.swift
+    unit: notes.domain/domainTests
+    writer: template
+  - path: generated/ios/Tests/NotesDomainTests/vectors.json
+    unit: notes.domain/domainVectors
+    writer: data
+elements:
+  - element: titleNotBlank
+    unit: notes.domain/invariants/Note
+    file: generated/ios/Sources/NotesDomain/NoteInvariants.swift
+    line: 7
+  - element: titleLength
+    unit: notes.domain/invariants/Note
+    file: generated/ios/Sources/NotesDomain/NoteInvariants.swift
+    line: 11
+  - element: bodyLength
+    unit: notes.domain/invariants/Note
+    file: generated/ios/Sources/NotesDomain/NoteInvariants.swift
+    line: 15
+  - element: firstSave
+    unit: notes.domain/machine/NoteLifecycle
+    file: generated/ios/Sources/NotesDomain/NoteLifecycle.swift
+    line: 19
+  - element: saveAgain
+    unit: notes.domain/machine/NoteLifecycle
+    file: generated/ios/Sources/NotesDomain/NoteLifecycle.swift
+    line: 23
+  - element: putAway
+    unit: notes.domain/machine/NoteLifecycle
+    file: generated/ios/Sources/NotesDomain/NoteLifecycle.swift
+    line: 27
+scenarios: []
+tests:
+  - test_invariants_Note
+  - test_machine_NoteLifecycle

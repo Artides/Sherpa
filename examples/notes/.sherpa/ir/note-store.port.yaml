@@ -2,7 +2,7 @@ sherpa: "0.1"
 kind: port
 id: notes.note-store
 version: 0.1.0
-status: draft
+status: frozen
 title: Note store
 description: Keeps notes on the device and gives them back.
 origin: {type: decision, ref: D-004}
@@ -137,3 +137,7 @@ stateMachine:
   transitions:
     - {id: listWhenReady, from: ready, event: list, to: ready, title: List, description: list runs and the store stays ready.}
     - {id: saveWhenReady, from: ready, event: save, to: ready, title: Save, description: save runs and the store stays ready.}
+frozen:
+  hash: sha256:f5743acbe4ec93d0a47a7f68de3ccbae124b531c2588aa091d4276d196f5f023
+  approval: G2-notes.note-store-d657ef1c498d
+  at: 2026-12-10T16:20:31.862Z

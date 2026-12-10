@@ -1,0 +1,934 @@
+sherpa: "0.1"
+kind: feature
+id: notes.feature
+version: 0.1.0
+status: frozen
+title: Notes
+description: The user lists, creates, edits and archives short text notes.
+origin: {type: decision, ref: D-001}
+log: notes
+risk: {level: low}
+
+profiles:
+  - {id: motion, version: ^0.1.0}
+
+assets:
+  - id: notesStrings
+    title: Texts of the notes feature
+    description: The catalog of the texts, one column per language.
+    path: .sherpa/strings/notes.csv
+    format: strings
+    formatVersion: csv-1
+    hash: sha256:1ee6e2ac1d4045177a4224ded823c5da2adb07c2de4b8c264289ca40f71c19a3
+    origin: {type: decision, ref: D-010}
+
+ladder:
+  - element: newNote
+    rung: L1
+    decision: D-007
+    rejected:
+      - {rung: L0, reason: The core IR says that a screen opens and has no vocabulary for how the move is animated.}
+  - element: existingNote
+    rung: L1
+    decision: D-007
+    rejected:
+      - {rung: L0, reason: The core IR says that a screen opens and has no vocabulary for how the move is animated.}
+
+provides:
+  - {element: main, kind: entry}
+requires:
+  - ir: notes.domain
+    version: ^0.1.0
+    as: domain
+    uses: [Note, NoteStatus, NoteLifecycle]
+    snapshot:
+      version: 0.1.0
+      hash: sha256:ec911f2fae1511cf412b9725c64549f4b9a906dade77f684c5bb3aa9c78c9510
+      elements:
+        - id: Note
+          kind: type
+          signature:
+            id: Note
+            kind: entity
+            identity: id
+            fields:
+              - id: id
+                type: string
+              - id: title
+                type: string
+              - id: body
+                type: string
+              - id: status
+                type: NoteStatus
+            invariants:
+              - id: titleNotBlank
+                expr: note.title.matches("\\S")
+              - id: titleLength
+                expr: size(note.title) <= 120
+              - id: bodyLength
+                expr: size(note.body) <= 10000
+        - id: NoteStatus
+          kind: type
+          signature:
+            id: NoteStatus
+            kind: enum
+            values:
+              - id: draft
+              - id: saved
+              - id: archived
+        - id: NoteLifecycle
+          kind: stateMachine
+          signature:
+            id: NoteLifecycle
+            subject:
+              type: Note
+              field: status
+            initial: draft
+            states:
+              - id: draft
+              - id: saved
+              - id: archived
+                terminal: true
+            events:
+              - id: save
+              - id: archive
+            transitions:
+              - id: firstSave
+                from: draft
+                event: save
+                to: saved
+              - id: saveAgain
+                from: saved
+                event: save
+                to: saved
+              - id: putAway
+                from: saved
+                event: archive
+                to: archived
+            ignored:
+              - states:
+                  - draft
+                events:
+                  - archive
+  - ir: notes.note-store
+    version: ^0.1.0
+    as: store
+    uses: [list, save, Unavailable]
+    snapshot:
+      version: 0.1.0
+      hash: sha256:d5aba358501fd439c2b27c5d7fe540142cbf08a23cf93fa0be122fa1e685c08e
+      elements:
+        - id: list
+          kind: operation
+          signature:
+            id: list
+            input: []
+            output: list<domain.Note>
+            errors:
+              - Unavailable
+            postconditions:
+              - id: noDrafts
+                expr: result.all(n, n.status != "draft" && n.id != "")
+            timing:
+              mode: suspending
+              timeoutMs: 5000
+              onTimeout: Unavailable
+            threading:
+              call: any
+              completion: caller
+        - id: save
+          kind: operation
+          signature:
+            id: save
+            input:
+              - id: note
+                type: domain.Note
+            output: domain.Note
+            errors:
+              - Unavailable
+            preconditions:
+              - id: notDraft
+                expr: note.status != "draft"
+            postconditions:
+              - id: hasId
+                expr: result.id != ""
+              - id: keepsId
+                expr: note.id == "" || result.id == note.id
+              - id: sameContent
+                expr: result.title == note.title && result.body == note.body && result.status == note.status
+            timing:
+              mode: suspending
+              timeoutMs: 5000
+              onTimeout: Unavailable
+            threading:
+              call: any
+              completion: caller
+        - id: Unavailable
+          kind: error
+          signature:
+            id: Unavailable
+
+useCases:
+  - id: listNotes
+    title: List notes
+    description: Gives the saved notes, most recently stored first.
+    origin: {type: decision, ref: D-003}
+    input: []
+    output: list<domain.Note>
+    errors: [LoadFailed]
+    postconditions:
+      - id: onlySaved
+        title: Only saved notes
+        description: Every note in the result is saved.
+        expr: result.all(n, n.status == "saved")
+    steps:
+      - id: readAll
+        title: Read every stored note
+        description: Asks the store for every stored note.
+        call: {operation: store.list, as: stored, errors: {Unavailable: LoadFailed}}
+      - id: keepSaved
+        title: Keep the saved ones
+        description: Leaves out the archived notes and keeps the order.
+        return: stored.filter(n, n.status == "saved")
+
+  - id: createNote
+    title: Create a note
+    description: Stores a new note with the title and body given.
+    origin: {type: decision, ref: D-001}
+    input:
+      - {id: title, type: string, title: Title, description: The title the user wrote.}
+      - {id: body, type: string, title: Body, description: The body the user wrote.}
+    output: domain.Note
+    errors: [ValidationFailed, NotEditable, StorageFailed]
+    postconditions:
+      - id: stored
+        title: Stored as written
+        description: The result is a saved note with an ID and the content given.
+        expr: result.id != "" && result.status == "saved" && result.title == title && result.body == body
+    steps:
+      - id: draftIt
+        title: Make a draft
+        description: Builds a draft from the input.
+        let: {name: draft, type: domain.Note, value: '{"id": "", "title": title, "body": body, "status": "draft"}'}
+      - id: validateDraft
+        title: Check the note
+        description: The draft satisfies every invariant of Note.
+        check: {value: draft, type: domain.Note, else: ValidationFailed}
+      - id: markSaved
+        title: Mark as saved
+        description: Sends save to the lifecycle of the draft.
+        apply: {machine: domain.NoteLifecycle, event: save, to: draft, as: toStore, else: NotEditable}
+      - id: storeIt
+        title: Store the note
+        description: Asks the store to keep the note, which gives it an ID.
+        call: {operation: store.save, with: {note: toStore}, as: stored, errors: {Unavailable: StorageFailed}}
+      - id: giveStored
+        title: Give the stored note
+        description: The result is the note as the store kept it.
+        return: stored
+
+  - id: editNote
+    title: Edit a note
+    description: Stores a saved note with a new title and body.
+    origin: {type: decision, ref: D-001}
+    input:
+      - {id: note, type: domain.Note, title: Note, description: The note as it was when the editor opened.}
+      - {id: title, type: string, title: Title, description: The title the user wrote.}
+      - {id: body, type: string, title: Body, description: The body the user wrote.}
+    output: domain.Note
+    errors: [ValidationFailed, NotEditable, StorageFailed]
+    preconditions:
+      - id: wasStored
+        title: Was stored
+        description: The note has an ID.
+        expr: note.id != ""
+    postconditions:
+      - id: sameNote
+        title: Same note, new content
+        description: The result has the ID of the note and the content given.
+        expr: result.id == note.id && result.title == title && result.body == body
+    steps:
+      - id: changeIt
+        title: Apply the changes
+        description: Builds the note with the new title and body.
+        let: {name: changed, type: domain.Note, value: '{"id": note.id, "title": title, "body": body, "status": note.status}'}
+      - id: validateChanged
+        title: Check the note
+        description: The changed note satisfies every invariant of Note.
+        check: {value: changed, type: domain.Note, else: ValidationFailed}
+      - id: markSavedAgain
+        title: Mark as saved
+        description: Sends save to the lifecycle of the note; an archived note ignores it.
+        apply: {machine: domain.NoteLifecycle, event: save, to: changed, as: toStore, else: NotEditable}
+      - id: storeChanged
+        title: Store the note
+        description: Asks the store to replace the note.
+        call: {operation: store.save, with: {note: toStore}, as: stored, errors: {Unavailable: StorageFailed}}
+      - id: giveChanged
+        title: Give the stored note
+        description: The result is the note as the store kept it.
+        return: stored
+
+  - id: archiveNote
+    title: Archive a note
+    description: Puts a saved note away so that the list no longer shows it.
+    origin: {type: decision, ref: D-003}
+    input:
+      - {id: note, type: domain.Note, title: Note, description: The note to archive.}
+    output: domain.Note
+    errors: [NotEditable, StorageFailed]
+    postconditions:
+      - id: isArchived
+        title: Archived
+        description: The result is the same note, archived.
+        expr: result.id == note.id && result.status == "archived"
+    steps:
+      - id: markArchived
+        title: Mark as archived
+        description: Sends archive to the lifecycle of the note; a draft or an archived note ignores it.
+        apply: {machine: domain.NoteLifecycle, event: archive, to: note, as: toStore, else: NotEditable}
+      - id: storeArchived
+        title: Store the note
+        description: Asks the store to replace the note.
+        call: {operation: store.save, with: {note: toStore}, as: stored, errors: {Unavailable: StorageFailed}}
+      - id: giveArchived
+        title: Give the stored note
+        description: The result is the note as the store kept it.
+        return: stored
+
+errors:
+  - id: ValidationFailed
+    title: Validation failed
+    description: The note breaks a rule on its title or body.
+    origin: {type: decision, ref: D-006}
+    handling: correct
+    outcome: {surface: field, message: noteInvalid}
+  - id: StorageFailed
+    title: Storage failed
+    description: The store could not keep a change.
+    origin: {type: decision, ref: D-006}
+    handling: retry
+    outcome: {surface: notice, message: storageFailed}
+  - id: LoadFailed
+    title: Load failed
+    description: The store could not give the notes.
+    origin: {type: decision, ref: D-006}
+    handling: retry
+    outcome: {surface: blocking, message: loadFailed}
+  - id: NotEditable
+    title: Not editable
+    description: The note is in a state that does not accept the change.
+    origin: {type: decision, ref: D-006}
+    handling: acknowledge
+    outcome: {surface: notice, message: notEditable}
+
+screens:
+  - id: NoteList
+    title: Note list
+    description: The saved notes, with a way to add, open and archive one.
+    origin: {type: decision, ref: D-001}
+    params: []
+    viewState:
+      fields:
+        - {id: notes, type: list<domain.Note>, initial: "[]", title: Notes, description: The saved notes as last loaded.}
+        - {id: failure, type: string, initial: '""', title: Failure, description: The ID of the error to report as a notice; empty when there is none.}
+      derived:
+        - {id: isEmpty, type: bool, expr: state == "loaded" && size(notes) == 0, title: Is empty, description: The notes are loaded and there is none.}
+        - {id: isBusy, type: bool, expr: state == "loading" || state == "archiving", title: Is busy, description: The screen waits for the store.}
+      initial: loading
+      states:
+        - id: loading
+          title: Loading
+          description: The notes are being read.
+          entry:
+            - {run: listNotes, onSuccess: notesLoaded, onFailure: loadFailed}
+        - {id: loaded, title: Loaded, description: The notes are shown.}
+        - {id: failed, title: Failed, description: The notes could not be read.}
+        - {id: archiving, title: Archiving, description: A note is being archived.}
+      events:
+        - id: notesLoaded
+          title: Notes loaded
+          description: listNotes ended with its result.
+          params: [{id: result, type: list<domain.Note>, title: Result, description: The saved notes.}]
+        - id: loadFailed
+          title: Load failed
+          description: listNotes ended with an error.
+          params: [{id: error, type: string, title: Error, description: The ID of the feature error.}]
+        - {id: retryTapped, title: Retry tapped, description: The user asks to read the notes again.}
+        - {id: addTapped, title: Add tapped, description: The user asks for a new note.}
+        - id: noteTapped
+          title: Note tapped
+          description: The user opens a note.
+          params: [{id: note, type: domain.Note, title: Note, description: The note of the row.}]
+        - id: archiveTapped
+          title: Archive tapped
+          description: The user archives a note.
+          params: [{id: note, type: domain.Note, title: Note, description: The note of the row.}]
+        - id: noteArchived
+          title: Note archived
+          description: archiveNote ended with its result.
+          params: [{id: result, type: domain.Note, title: Result, description: The archived note.}]
+        - id: archiveFailed
+          title: Archive failed
+          description: archiveNote ended with an error.
+          params: [{id: error, type: string, title: Error, description: The ID of the feature error.}]
+        - {id: editorClosed, title: Editor closed, description: The editor was left and the list shows again.}
+        - {id: noticeDismissed, title: Notice dismissed, description: The user closes the notice.}
+      transitions:
+        - id: showNotes
+          from: loading
+          event: notesLoaded
+          to: loaded
+          title: Show the notes
+          description: The loaded notes replace the ones shown.
+          assign: {notes: result}
+        - {id: showLoadFailure, from: loading, event: loadFailed, to: failed, title: Show the load failure, description: The list gives way to the failure message.}
+        - {id: retryLoad, from: failed, event: retryTapped, to: loading, title: Read again, description: The notes are read again.}
+        - id: openNew
+          from: loaded
+          event: addTapped
+          to: loaded
+          title: Open a new note
+          description: The editor opens on an empty draft.
+          effects: [{navigate: newNote}]
+        - id: openExisting
+          from: loaded
+          event: noteTapped
+          to: loaded
+          title: Open the note
+          description: The editor opens on the note tapped.
+          effects: [{navigate: existingNote}]
+        - id: startArchive
+          from: loaded
+          event: archiveTapped
+          to: archiving
+          title: Archive the note
+          description: The note tapped is archived and any notice is cleared.
+          assign: {failure: '""'}
+          effects: [{run: archiveNote, with: {note: note}, onSuccess: noteArchived, onFailure: archiveFailed}]
+        - {id: reloadAfterArchive, from: archiving, event: noteArchived, to: loading, title: Read again after archiving, description: The notes are read again.}
+        - id: reportArchiveFailure
+          from: archiving
+          event: archiveFailed
+          to: loaded
+          title: Report the archive failure
+          description: The notes stay as they were and a notice reports the error.
+          assign: {failure: error}
+        - {id: reloadAfterEdit, from: loaded, event: editorClosed, to: loading, title: Read again after editing, description: The notes are read again.}
+        - id: dismissNotice
+          from: loaded
+          event: noticeDismissed
+          to: loaded
+          title: Close the notice
+          description: The notice goes away.
+          assign: {failure: '""'}
+      ignored:
+        - states: [loading]
+          events: [retryTapped, addTapped, noteTapped, archiveTapped, noteArchived, archiveFailed, editorClosed, noticeDismissed]
+          rationale: While loading no action is offered, no archive is running and the editor is not open.
+        - states: [loaded]
+          events: [notesLoaded, loadFailed, retryTapped, noteArchived, archiveFailed]
+          rationale: No use case is running and retry is offered only after a failed load.
+        - states: [failed]
+          events: [notesLoaded, loadFailed, addTapped, noteTapped, archiveTapped, noteArchived, archiveFailed, editorClosed, noticeDismissed]
+          rationale: After a failed load only retry is offered.
+        - states: [archiving]
+          events: [notesLoaded, loadFailed, retryTapped, addTapped, noteTapped, archiveTapped, editorClosed, noticeDismissed]
+          rationale: While a note is being archived no action is offered.
+    view:
+      title: listTitle
+      nodes:
+        - id: busy
+          kind: progress
+          title: Busy indicator
+          description: Shown while the screen waits for the store.
+          visibleWhen: isBusy
+          accessibility: {label: loading}
+        - id: loadError
+          kind: message
+          severity: error
+          text: loadFailed
+          title: Load failure
+          description: Takes the place of the list when the notes could not be read.
+          visibleWhen: state == "failed"
+          accessibility: {announce: true}
+          children:
+            - {id: retry, kind: action, role: primary, text: retry, send: {event: retryTapped}, title: Retry, description: Reads the notes again.}
+        - id: storageNotice
+          kind: message
+          severity: error
+          text: storageFailed
+          title: Storage notice
+          description: Reports that a note could not be archived.
+          visibleWhen: failure == "StorageFailed"
+          accessibility: {announce: true}
+          children:
+            - {id: dismissStorageNotice, kind: action, role: secondary, text: dismiss, send: {event: noticeDismissed}, title: Dismiss, description: Closes the notice.}
+        - id: notEditableNotice
+          kind: message
+          severity: error
+          text: notEditable
+          title: Not editable notice
+          description: Reports that the note does not accept the change.
+          visibleWhen: failure == "NotEditable"
+          accessibility: {announce: true}
+          children:
+            - {id: dismissNotEditableNotice, kind: action, role: secondary, text: dismiss, send: {event: noticeDismissed}, title: Dismiss, description: Closes the notice.}
+        - id: emptyList
+          kind: message
+          severity: info
+          text: noNotes
+          title: Empty list
+          description: Says that there are no notes yet.
+          visibleWhen: isEmpty
+        - id: noteRows
+          kind: list
+          title: Notes
+          description: One row per saved note.
+          visibleWhen: state == "loaded" || state == "archiving"
+          items: {in: notes, as: note, key: note.id}
+          children:
+            - id: openNote
+              kind: action
+              role: navigation
+              text: noteRow
+              args: {title: note.title}
+              send: {event: noteTapped, with: {note: note}}
+              enabledWhen: state == "loaded"
+              title: Open the note
+              description: Shows the title of the note and opens it in the editor.
+            - id: archiveRow
+              kind: action
+              role: destructive
+              text: archive
+              send: {event: archiveTapped, with: {note: note}}
+              enabledWhen: state == "loaded"
+              accessibility: {label: archiveNamed, labelArgs: {title: note.title}}
+              title: Archive the note
+              description: Archives the note of the row.
+        - id: addNote
+          kind: action
+          role: primary
+          text: newNote
+          send: {event: addTapped}
+          visibleWhen: state != "failed"
+          enabledWhen: state == "loaded"
+          title: New note
+          description: Opens the editor on a new note.
+
+  - id: NoteEdit
+    title: Note editor
+    description: The title and body of one note, with a way to save or leave.
+    origin: {type: decision, ref: D-001}
+    params:
+      - {id: note, type: domain.Note, title: Note, description: The note to edit; a draft with an empty ID for a new one.}
+    viewState:
+      fields:
+        - {id: title, type: string, initial: note.title, title: Title, description: The title as the user has it now.}
+        - {id: body, type: string, initial: note.body, title: Body, description: The body as the user has it now.}
+        - {id: failure, type: string, initial: '""', title: Failure, description: The ID of the error to report; empty when there is none.}
+      derived:
+        - {id: isNew, type: bool, expr: note.status == "draft", title: Is new, description: The editor was opened on a draft.}
+      initial: editing
+      states:
+        - {id: editing, title: Editing, description: The user changes the title and body.}
+        - {id: saving, title: Saving, description: The note is being stored.}
+        - {id: closed, title: Closed, description: The editor was left., terminal: true}
+      events:
+        - id: titleChanged
+          title: Title changed
+          description: The user changed the title.
+          params: [{id: value, type: string, title: Value, description: The new title.}]
+        - id: bodyChanged
+          title: Body changed
+          description: The user changed the body.
+          params: [{id: value, type: string, title: Value, description: The new body.}]
+        - {id: saveTapped, title: Save tapped, description: The user asks to store the note.}
+        - id: noteSaved
+          title: Note saved
+          description: createNote or editNote ended with its result.
+          params: [{id: result, type: domain.Note, title: Result, description: The stored note.}]
+        - id: saveFailed
+          title: Save failed
+          description: createNote or editNote ended with an error.
+          params: [{id: error, type: string, title: Error, description: The ID of the feature error.}]
+        - {id: cancelTapped, title: Cancel tapped, description: The user leaves without storing.}
+      transitions:
+        - id: editTitle
+          from: editing
+          event: titleChanged
+          to: editing
+          title: Change the title
+          description: The title takes the new text and a validation message goes away.
+          assign: {title: value, failure: 'failure == "ValidationFailed" ? "" : failure'}
+        - id: editBody
+          from: editing
+          event: bodyChanged
+          to: editing
+          title: Change the body
+          description: The body takes the new text and a validation message goes away.
+          assign: {body: value, failure: 'failure == "ValidationFailed" ? "" : failure'}
+        - id: saveNew
+          from: editing
+          event: saveTapped
+          to: saving
+          guard: isNew
+          title: Store the new note
+          description: A draft is stored with createNote.
+          assign: {failure: '""'}
+          effects: [{run: createNote, with: {title: title, body: body}, onSuccess: noteSaved, onFailure: saveFailed}]
+        - id: saveExisting
+          from: editing
+          event: saveTapped
+          to: saving
+          title: Store the changed note
+          description: A stored note is stored again with editNote.
+          assign: {failure: '""'}
+          effects: [{run: editNote, with: {note: note, title: title, body: body}, onSuccess: noteSaved, onFailure: saveFailed}]
+        - id: leaveAfterSave
+          from: saving
+          event: noteSaved
+          to: closed
+          title: Leave after saving
+          description: The editor closes and the list shows again.
+          effects: [{navigate: closeEditor}]
+        - id: reportSaveFailure
+          from: saving
+          event: saveFailed
+          to: editing
+          title: Report the failure
+          description: The user is back in the editor and the error is reported.
+          assign: {failure: error}
+        - id: leaveWithoutSaving
+          from: editing
+          event: cancelTapped
+          to: closed
+          title: Leave without saving
+          description: The editor closes and what was typed is lost.
+          effects: [{navigate: closeEditor}]
+      ignored:
+        - states: [editing]
+          events: [noteSaved, saveFailed]
+          rationale: No use case is running while the user edits.
+        - states: [saving]
+          events: [titleChanged, bodyChanged, saveTapped, cancelTapped]
+          rationale: While the note is being stored the inputs and actions are disabled.
+    view:
+      title: editorTitle
+      nodes:
+        - id: titleInput
+          kind: input
+          lines: single
+          text: titleLabel
+          value: title
+          send: {event: titleChanged}
+          enabledWhen: state == "editing"
+          error: {when: failure == "ValidationFailed", text: noteInvalid}
+          title: Title input
+          description: Where the user writes the title.
+        - id: bodyInput
+          kind: input
+          lines: multiple
+          text: bodyLabel
+          value: body
+          send: {event: bodyChanged}
+          enabledWhen: state == "editing"
+          title: Body input
+          description: Where the user writes the body.
+        - id: saving
+          kind: progress
+          title: Saving indicator
+          description: Shown while the note is being stored.
+          visibleWhen: state == "saving"
+          accessibility: {label: savingNote}
+        - id: saveNotice
+          kind: message
+          severity: error
+          text: storageFailed
+          title: Storage notice
+          description: Reports that the note could not be stored; the user may save again.
+          visibleWhen: failure == "StorageFailed"
+          accessibility: {announce: true}
+        - id: lockedNotice
+          kind: message
+          severity: error
+          text: notEditable
+          title: Not editable notice
+          description: Reports that the note does not accept the change.
+          visibleWhen: failure == "NotEditable"
+          accessibility: {announce: true}
+        - id: save
+          kind: action
+          role: primary
+          text: save
+          send: {event: saveTapped}
+          enabledWhen: state == "editing"
+          title: Save
+          description: Stores the note and leaves the editor.
+        - id: cancel
+          kind: action
+          role: secondary
+          text: cancel
+          send: {event: cancelTapped}
+          enabledWhen: state == "editing"
+          title: Cancel
+          description: Leaves the editor without storing.
+
+navigation:
+  entries:
+    - id: main
+      screen: NoteList
+      title: Main entry
+      description: The feature opens on the list.
+      origin: {type: decision, ref: D-008}
+  routes:
+    - id: newNote
+      from: NoteList
+      to: NoteEdit
+      kind: push
+      params: {note: '{"id": "", "title": "", "body": "", "status": "draft"}'}
+      title: To the editor, new note
+      description: Opens the editor on an empty draft.
+      origin: {type: decision, ref: D-001}
+      annotations:
+        profiles:
+          motion: {transition: motion.transition.listToEdit}
+    - id: existingNote
+      from: NoteList
+      to: NoteEdit
+      kind: push
+      params: {note: note}
+      title: To the editor, existing note
+      description: Opens the editor on the note of the event noteTapped.
+      origin: {type: decision, ref: D-001}
+      annotations:
+        profiles:
+          motion: {transition: motion.transition.listToEdit}
+    - id: closeEditor
+      from: NoteEdit
+      to: NoteList
+      kind: back
+      onArrive: {event: editorClosed}
+      title: Back to the list
+      description: Closes the editor; the list reads the notes again.
+      origin: {type: decision, ref: D-001}
+  exits: []
+
+strings:
+  language: en
+  catalog: notesStrings
+  keys:
+    - {id: listTitle, description: Title of the list screen.}
+    - {id: editorTitle, description: Title of the editor screen.}
+    - {id: loading, description: Spoken by assistive technology while the list waits.}
+    - {id: savingNote, description: Spoken by assistive technology while the note is stored.}
+    - {id: noNotes, description: Shown in the list when there is no saved note.}
+    - {id: loadFailed, description: Shown in place of the list after a failed load.}
+    - {id: storageFailed, description: Notice after a failed save or archive.}
+    - {id: notEditable, description: Notice when a note does not accept a change.}
+    - {id: noteInvalid, description: Shown beside the title input when the note breaks a rule.}
+    - {id: retry, description: Action that reads the notes again.}
+    - {id: dismiss, description: Action that closes a notice.}
+    - {id: newNote, description: Action that opens the editor on a new note.}
+    - {id: noteRow, description: A row of the list; the title of the note., args: [title]}
+    - {id: archive, description: Action that archives the note of a row.}
+    - {id: archiveNamed, description: Spoken label of the archive action of a row., args: [title]}
+    - {id: titleLabel, description: Label of the title input.}
+    - {id: bodyLabel, description: Label of the body input.}
+    - {id: save, description: Action that stores the note.}
+    - {id: cancel, description: Action that leaves the editor without storing.}
+
+scenarios:
+  - id: listShowsSavedNotes
+    title: The list shows the saved notes
+    description: Archived notes are left out.
+    origin: {type: decision, ref: D-003}
+    covers: [listNotes]
+    start: {entry: main}
+    ports:
+      - operation: store.list
+        returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}, {"id": "n2", "title": "Old", "body": "", "status": "archived"}]'
+    steps:
+      - expect:
+          screen: NoteList
+          state: loaded
+          where: ['size(notes) == 1', 'notes[0].id == "n1"', '!isEmpty']
+          visible: [noteRows, addNote]
+          hidden: [emptyList, loadError, busy]
+
+  - id: emptyListSaysSo
+    title: An empty list says so
+    description: With no saved note the list shows a message.
+    origin: {type: decision, ref: D-001}
+    covers: [listNotes]
+    start: {entry: main}
+    ports:
+      - {operation: store.list, returns: "[]"}
+    steps:
+      - expect: {screen: NoteList, state: loaded, where: [isEmpty], visible: [emptyList]}
+
+  - id: loadFailsThenRetry
+    title: A failed load can be retried
+    description: The failure message replaces the list and retry reads again.
+    origin: {type: decision, ref: D-006}
+    covers: [listNotes, LoadFailed]
+    start: {entry: main}
+    ports:
+      - {operation: store.list, fails: Unavailable}
+      - {operation: store.list, returns: "[]"}
+    steps:
+      - expect: {screen: NoteList, state: failed, visible: [loadError, retry], hidden: [noteRows, addNote]}
+      - send: retryTapped
+      - expect: {screen: NoteList, state: loaded, hidden: [loadError]}
+
+  - id: createANote
+    title: Create a note
+    description: A new note is stored and appears in the list.
+    origin: {type: decision, ref: D-001}
+    covers: [createNote, listNotes]
+    start: {entry: main}
+    ports:
+      - {operation: store.list, returns: "[]"}
+      - operation: store.save
+        expect: ['note.id == ""', 'note.status == "saved"', 'note.title == "Milk"', 'note.body == "2 litres"']
+        returns: '{"id": "n1", "title": "Milk", "body": "2 litres", "status": "saved"}'
+      - {operation: store.list, returns: '[{"id": "n1", "title": "Milk", "body": "2 litres", "status": "saved"}]'}
+    steps:
+      - send: addTapped
+      - expect: {screen: NoteEdit, state: editing, where: [isNew, 'title == ""']}
+      - {send: titleChanged, with: {value: '"Milk"'}}
+      - {send: bodyChanged, with: {value: '"2 litres"'}}
+      - send: saveTapped
+      - expect: {screen: NoteList, state: loaded, where: ['size(notes) == 1', 'notes[0].title == "Milk"']}
+
+  - id: blankTitleIsRejected
+    title: A blank title is rejected
+    description: A title of white space is reported beside the title input and nothing is stored.
+    origin: {type: decision, ref: D-002}
+    covers: [createNote, ValidationFailed]
+    start: {entry: main}
+    ports:
+      - {operation: store.list, returns: "[]"}
+    steps:
+      - send: addTapped
+      - {send: titleChanged, with: {value: '"   "'}}
+      - send: saveTapped
+      - expect: {screen: NoteEdit, state: editing, where: ['failure == "ValidationFailed"']}
+      - {send: titleChanged, with: {value: '"Milk"'}}
+      - expect: {screen: NoteEdit, state: editing, where: ['failure == ""']}
+
+  - id: editANote
+    title: Edit a note
+    description: A saved note is stored with a new title and keeps its ID.
+    origin: {type: decision, ref: D-001}
+    covers: [editNote, listNotes]
+    start: {entry: main}
+    ports:
+      - {operation: store.list, returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]'}
+      - operation: store.save
+        expect: ['note.id == "n1"', 'note.title == "Oat milk"', 'note.status == "saved"']
+        returns: '{"id": "n1", "title": "Oat milk", "body": "", "status": "saved"}'
+      - {operation: store.list, returns: '[{"id": "n1", "title": "Oat milk", "body": "", "status": "saved"}]'}
+    steps:
+      - {send: noteTapped, with: {note: "notes[0]"}}
+      - expect: {screen: NoteEdit, state: editing, where: ['!isNew', 'title == "Milk"']}
+      - {send: titleChanged, with: {value: '"Oat milk"'}}
+      - send: saveTapped
+      - expect: {screen: NoteList, state: loaded, where: ['notes[0].title == "Oat milk"', 'notes[0].id == "n1"']}
+
+  - id: saveFailsThenSucceeds
+    title: A failed save can be retried
+    description: The editor stays open with a notice and a second save goes through.
+    origin: {type: decision, ref: D-006}
+    covers: [editNote, StorageFailed]
+    start: {entry: main}
+    ports:
+      - {operation: store.list, returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]'}
+      - {operation: store.save, fails: Unavailable}
+      - {operation: store.save, returns: '{"id": "n1", "title": "Milk", "body": "today", "status": "saved"}'}
+      - {operation: store.list, returns: '[{"id": "n1", "title": "Milk", "body": "today", "status": "saved"}]'}
+    steps:
+      - {send: noteTapped, with: {note: "notes[0]"}}
+      - {send: bodyChanged, with: {value: '"today"'}}
+      - send: saveTapped
+      - expect: {screen: NoteEdit, state: editing, where: ['failure == "StorageFailed"', 'body == "today"'], visible: [saveNotice]}
+      - send: saveTapped
+      - expect: {screen: NoteList, state: loaded, where: ['notes[0].body == "today"']}
+
+  - id: archiveANote
+    title: Archive a note
+    description: An archived note leaves the list.
+    origin: {type: decision, ref: D-003}
+    covers: [archiveNote, listNotes]
+    start: {entry: main}
+    ports:
+      - {operation: store.list, returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]'}
+      - operation: store.save
+        expect: ['note.id == "n1"', 'note.status == "archived"']
+        returns: '{"id": "n1", "title": "Milk", "body": "", "status": "archived"}'
+      - {operation: store.list, returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "archived"}]'}
+    steps:
+      - {send: archiveTapped, with: {note: "notes[0]"}}
+      - expect: {screen: NoteList, state: loaded, where: [isEmpty], visible: [emptyList]}
+
+  - id: archiveFails
+    title: A failed archive is reported
+    description: The note stays in the list and a notice reports the failure until dismissed.
+    origin: {type: decision, ref: D-006}
+    covers: [archiveNote, StorageFailed]
+    start: {entry: main}
+    ports:
+      - {operation: store.list, returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]'}
+      - {operation: store.save, fails: Unavailable}
+    steps:
+      - {send: archiveTapped, with: {note: "notes[0]"}}
+      - expect: {screen: NoteList, state: loaded, where: ['failure == "StorageFailed"', 'size(notes) == 1'], visible: [storageNotice]}
+      - send: noticeDismissed
+      - expect: {screen: NoteList, state: loaded, where: ['failure == ""'], hidden: [storageNotice]}
+
+  - id: cancelKeepsTheNote
+    title: Cancel stores nothing
+    description: Leaving the editor with cancel calls no save and the list reads the notes again.
+    origin: {type: decision, ref: D-001}
+    covers: [listNotes]
+    start: {entry: main}
+    ports:
+      - {operation: store.list, returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]'}
+      - {operation: store.list, returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]'}
+    steps:
+      - {send: noteTapped, with: {note: "notes[0]"}}
+      - {send: titleChanged, with: {value: '"Changed"'}}
+      - send: cancelTapped
+      - expect: {screen: NoteList, state: loaded, where: ['notes[0].title == "Milk"']}
+
+  - id: archivedNoteCannotBeEdited
+    title: An archived note cannot be edited
+    description: Saving in an editor opened on an archived note is refused and reported.
+    origin: {type: decision, ref: D-003}
+    covers: [editNote, NotEditable]
+    start:
+      screen: NoteEdit
+      with: {note: '{"id": "n2", "title": "Old", "body": "", "status": "archived"}'}
+    ports: []
+    steps:
+      - send: saveTapped
+      - expect: {screen: NoteEdit, state: editing, where: ['failure == "NotEditable"'], visible: [lockedNotice]}
+
+nonFunctional:
+  - id: listLoadTime
+    title: The list loads quickly
+    description: Time from opening the list to the state loaded, with 1,000 saved notes, at the 95th percentile.
+    origin: {type: decision, ref: D-009}
+    criterion: {metric: time-to-loaded-p95, operator: "<=", value: 300, unit: ms, appliesTo: [NoteList]}
+
+discretion:
+  - id: layout
+    title: Layout and visual form
+    description: Placement, spacing and the visual form of each node of the two views.
+    origin: {type: decision, ref: D-011}
+    scope: [NoteList, NoteEdit]
+    bounds: [the rules and skills of the target's pack]
+frozen:
+  hash: sha256:a91d808ad4945b8edadcba581ee0969095b57610bcae32e1f6abe7fd1125fcb2
+  approval: G2-notes.feature-2ce9cea18374
+  at: 2026-12-10T16:20:32.888Z

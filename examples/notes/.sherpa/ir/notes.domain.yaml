@@ -2,7 +2,7 @@ sherpa: "0.1"
 kind: domain
 id: notes.domain
 version: 0.1.0
-status: draft
+status: frozen
 title: Notes domain
 description: A note and its life from draft to saved to archived.
 origin: {type: decision, ref: D-001}
@@ -90,3 +90,7 @@ errors:
     origin: {type: decision, ref: D-002}
     fields:
       - {id: invariant, type: string, title: Invariant, description: The ID of the invariant that does not hold.}
+frozen:
+  hash: sha256:fee9f91fed3953ccd2d6fe101d13d490d02383a99dbe3eaf94d4ab072f5634bd
+  approval: G2-notes.domain-a7d80409ada7
+  at: 2026-12-10T16:20:30.978Z

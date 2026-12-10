@@ -6,7 +6,7 @@ Keeps notes on the device and gives them back.
 
 | Kind | ID | Version | Status | Risk | Origin |
 | --- | --- | --- | --- | --- | --- |
-| port | `notes.note-store` | 0.1.0 | draft | high (l4-port) | decision D-004 |
+| port | `notes.note-store` | 0.1.0 | frozen | high (l4-port) | decision D-004 |
 
 ## Requires
 
