@@ -1,3 +1,6 @@
+import { loadApprovers, personOfKey } from "../approvers.js";
+import { loadRatification } from "../gates/approvals.js";
+import { NAMESPACES, canonical, fingerprintOf, sign, verify } from "../signing.js";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, relative, resolve } from "node:path";
@@ -85,7 +88,30 @@ export function changedSince(root: string, baseline: Obj | undefined = loadBasel
 }
 
 /** The models the accepted baseline was measured with, by role. */
+/**
+ * Why the baseline does not count, or nothing when it does: signed by an owner of the trusted approvers file, or made before
+ * M6a and ratified by an owner with the hash of its text.
+ */
+export function baselineProblem(root: string): string | undefined {
+  const baseline = loadBaseline(root);
+  if (!baseline) return undefined;
+  const approvers = loadApprovers(root);
+  if (baseline["signature"] === undefined) {
+    const ratified = loadRatification(root, approvers);
+    return ratified?.baseline === sha256(readFileSync(baselinePath(root), "utf8")) ? undefined : "the baseline is not signed, and no owner ratified it";
+  }
+  if (approvers.problems.length > 0) return `the approvers file is not trusted: ${approvers.problems[0]}`;
+  const person = approvers.people.find((p) => p.id === baseline["acceptedBy"]);
+  if (!person || !person.roles.includes("owner")) return `${baseline["acceptedBy"]} is not an owner in the approvers file`;
+  const { signature, signer, ...body } = baseline;
+  if (fingerprintOf(person.key) !== signer || !verify(canonical(body), signature as string, NAMESPACES.baseline, person.key)) return "the signature of the baseline does not hold";
+  return undefined;
+}
+
+/** The models G0 measured, from a baseline that counts. A baseline that does not count stops every real run. */
 export function acceptedModels(root: string): Record<string, string> | undefined {
+  const problem = baselineProblem(root);
+  if (problem) throw new Error(`G0: ${problem}. An owner accepts the baseline again ("sherpa eval --accept --key <file>") or ratifies the one made before M6a ("sherpa approvals ratify")`);
   return loadBaseline(root)?.["models"] as Record<string, string> | undefined;
 }
 
@@ -257,13 +283,17 @@ export async function runEval(root: string, engine: EvalEngine, options: EvalOpt
 }
 
 /** Records a result as the baseline later runs are compared with. A person accepts it; a failed or partial run is not accepted. */
-export function acceptEval(root: string, result: Obj, by: string, now: Date): string {
-  if (by.trim() === "") throw new Error("a baseline names who accepts it");
+export function acceptEval(root: string, result: Obj, key: string, now: Date): string {
+  const approvers = loadApprovers(root);
+  if (approvers.problems.length > 0) throw new Error(`nobody can accept a baseline while the approvers file is not trusted: ${approvers.problems.join("; ")}`);
+  const person = personOfKey(approvers, key);
+  if (!person || !person.roles.includes("owner")) throw new Error("only an owner accepts the baseline of G0, and your key is not one");
   if (result["partial"]) throw new Error("a part of the suite cannot be accepted as the baseline; run every case");
   if (result["status"] !== "pass") throw new Error(`the eval suite did not pass, so there is nothing to accept: ${[...asArray<string>(result["failed"]), ...asArray<string>(result["regressed"])].join("; ")}`);
   const path = baselinePath(root);
-  const body = { acceptedBy: by, acceptedAt: now.toISOString(), fingerprint: result["fingerprint"], models: result["models"], summary: result["summary"], cases: asArray<Obj>(result["cases"]).map((c) => ({ id: c["id"], kind: c["kind"], metrics: c["metrics"], costUsd: c["costUsd"] })) };
+  const unsigned = { acceptedBy: person.id, acceptedAt: now.toISOString(), fingerprint: result["fingerprint"], models: result["models"], summary: result["summary"], cases: asArray<Obj>(result["cases"]).map((c) => ({ id: c["id"], kind: c["kind"], metrics: c["metrics"], costUsd: c["costUsd"] })) };
+  const body = { ...unsigned, signer: fingerprintOf(person.key), signature: sign(canonical(unsigned), NAMESPACES.baseline, key) };
   mkdirSync(join(root, ".sherpa", "evals"), { recursive: true });
-  writeFileSync(path, `# The accepted baseline of G0. Written by "sherpa eval --accept"; a change to what its fingerprint covers needs a new one.\n${stringify(body, { lineWidth: 0 })}`);
+  writeFileSync(path, `# The accepted baseline of G0, signed by an owner. Written by "sherpa eval --accept"; a change to what its fingerprint covers needs a new one.\n${stringify(body, { lineWidth: 0 })}`);
   return relative(root, path) || basename(path);
 }

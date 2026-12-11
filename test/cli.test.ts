@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import { stringify } from "yaml";
 import * as api from "../src/core/api.js";
 import { EXAMPLE, NOW, REPO, asDraft, edit, sampleCopy, standIn } from "./support/stand-in.js";
+import { approveAs } from "./support/signers.js";
+import { OWNER, STRANGER } from "./support/signers.js";
 
 const RECORDING = join(EXAMPLE, "fixtures", "recording.yaml");
 const IDS = ["notes.domain", "notes.note-store", "notes.feature", "notes.app"];
@@ -26,10 +28,10 @@ describe("the recording of the sample", () => {
     const provider = standIn(root);
     const session = { root, provider, runId: "record", now: NOW };
     await api.interviewRun(session, "notes", api.interviewFixture(join(root, "fixtures", "interview.yaml")));
-    await api.gateApprove(session, "G1", "notes", "sample developer");
+    await approveAs(session, "G1", "notes");
     await api.irWrite(session, "notes");
     for (const id of IDS) {
-      await api.gateApprove(session, "G2", id, "sample developer");
+      await approveAs(session, "G2", id);
       await api.irFreeze(session, id);
     }
     const text =
@@ -55,7 +57,11 @@ describe("the command line", () => {
     const g1 = sherpa(root, ["gate", "run", "G1", "notes", "--json"], env);
     expect(g1.code).toBe(3);
     expect(g1.json().status).toBe("needs-human");
-    expect(sherpa(root, ["approve", "G1", "notes", "--by", "sample developer"], env).code).toBe(0);
+    const packet = sherpa(root, ["gate", "packet", "G1", "notes", "--json"], env).json().packetHash;
+    expect(packet).toMatch(/^sha256:/);
+    expect(sherpa(root, ["gate", "approve", "G1", "notes", "--packet", "sha256:0000", "--key", OWNER], env).err).toContain("what you were shown is not what the gate shows now");
+    expect(sherpa(root, ["gate", "approve", "G1", "notes", "--packet", packet, "--key", STRANGER], env).err).toContain("is not in the approvers file");
+    expect(sherpa(root, ["gate", "approve", "G1", "notes", "--packet", packet, "--key", OWNER], env).code).toBe(0);
     expect(sherpa(root, ["gate", "run", "G1", "notes"], env).out).toContain("G1 notes: pass (approval G1-notes-");
 
     const write = sherpa(root, ["ir", "write", "notes", "--json"], env);
@@ -65,7 +71,8 @@ describe("the command line", () => {
     }
     for (const id of IDS) {
       expect(sherpa(root, ["ir", "freeze", id], env).code, id).toBe(3);
-      expect(sherpa(root, ["approve", "G2", id, "--by", "sample developer"], env).code, id).toBe(0);
+      const hash = sherpa(root, ["gate", "packet", "G2", id, "--json"], env).json().packetHash;
+      expect(sherpa(root, ["gate", "approve", "G2", id, "--packet", hash, "--key", OWNER], env).code, id).toBe(0);
       const freeze = sherpa(root, ["ir", "freeze", id, "--json"], env);
       expect(freeze.code, freeze.out).toBe(0);
       expect(freeze.json().frozen).toMatchObject({ ir: id, version: "0.1.0" });
@@ -105,7 +112,8 @@ describe("the command line", () => {
   it("exits 2 on a command it does not know, 4 when a run pauses and 5 when a call is refused", () => {
     const root = sampleCopy();
     expect(sherpa(root, ["ir", "explode"]).code).toBe(2);
-    expect(sherpa(root, ["approve", "G1", "notes"]).err).toContain("--by is required");
+    expect(sherpa(root, ["gate", "approve", "G1", "notes"]).err).toContain("--packet is required");
+    expect(sherpa(root, ["gate", "approve", "G1", "notes", "--by", "someone"]).err).toContain("--by is gone");
     const fixture = ["interview", "notes", "--fixture", join(root, "fixtures", "interview.yaml"), "--json"];
     edit(root, ".sherpa/config.yaml", (c) => (c.budgets.run = 0.000001));
     const paused = sherpa(root, fixture, env);
@@ -151,7 +159,7 @@ describe("the command line", () => {
     expect(metrics.json()).toMatchObject({ runs: 0, total: { calls: 0, costUsd: 0 } });
     const check = sherpa(root, ["eval", "--check", "--json"]);
     expect(check.json().cases).toEqual(["notes-generate", "notes-probe-seeded", "notes-verifier-labels"]);
-    const unknown = sherpa(root, ["eval", "--keep", "--accept", "--by", "someone", "--case", "nothing", "--json"]);
+    const unknown = sherpa(root, ["eval", "--keep", "--accept", "--key", OWNER, "--case", "nothing", "--json"]);
     expect(unknown.code).toBe(1);
     expect(unknown.json().message).toMatch(/there is no eval case nothing/);
   }, 120000);

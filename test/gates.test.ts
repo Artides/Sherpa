@@ -8,6 +8,7 @@ import { mutantsOf, mutationReport } from "../src/core/interpreter/mutate.js";
 import { loadLog } from "../src/core/spec/decisions.js";
 import { Workspace } from "../src/core/workspace.js";
 import { IR, NOW, briefed, dataOf, edit, freeze, sampleCopy, standIn, type Override } from "./support/stand-in.js";
+import { approveAs } from "./support/signers.js";
 
 const BRIEF = ".sherpa/briefs/notes.brief.yaml";
 const layer = (result: { layers: { name: string; status: string }[] }) => `${result.layers.at(-1)!.name}: ${result.layers.at(-1)!.status}`;
@@ -106,8 +107,8 @@ describe("G1, the gate of the brief", () => {
   it("layer 3 waits for the developer; the approval is bound to the brief's hash and a change voids it", async () => {
     const session = await interviewed();
     expect(layer(await api.gateRun(session, "G1", "notes"))).toBe("human: needs-human");
-    const { approval } = await api.gateApprove(session, "G1", "notes", "sample developer");
-    expect(approval).toMatchObject({ gate: "G1", artifact: "notes", by: "sample developer" });
+    const { approval } = await approveAs(session, "G1", "notes");
+    expect(approval).toMatchObject({ gate: "G1", artifact: "notes", by: "sample-developer" });
     expect((await api.gateRun(session, "G1", "notes")).status).toBe("pass");
     edit(session.root, BRIEF, (b) => (b.guardrails[0].criterion.value = 200));
     const after = await api.gateRun(session, "G1", "notes");
@@ -118,7 +119,7 @@ describe("G1, the gate of the brief", () => {
   it("an approval is not given before the gate reaches its human layer", async () => {
     const session = await interviewed();
     edit(session.root, BRIEF, (b) => (b.outOfScope = []));
-    const { result, approval } = await api.gateApprove(session, "G1", "notes", "sample developer");
+    const { result, approval } = await approveAs(session, "G1", "notes");
     expect(result.status).toBe("fail");
     expect(approval).toBeUndefined();
     expect(loadApprovals(session.root)).toEqual([]);
@@ -196,7 +197,7 @@ describe("G2, the gate that freezes an IR file", () => {
     expect((await api.gateRun(session, "G2", "notes.domain")).layers[0]!.diagnostics.map((d) => d.ruleId)).toEqual(["gate/brief"]);
     await api.interviewRun(session, "notes", api.interviewFixture(join(root, "fixtures", "interview.yaml")));
     expect((await api.gateRun(session, "G2", "notes.domain")).layers[0]!.diagnostics.map((d) => d.ruleId)).toEqual(["gate/g1"]);
-    await api.gateApprove(session, "G1", "notes", "sample developer");
+    await approveAs(session, "G1", "notes");
     expect((await api.gateRun(session, "G2", "notes.domain")).layers[0]!.status).toBe("pass");
     edit(root, BRIEF, (b) => (b.title = "Notes, changed"));
     expect((await api.gateRun(session, "G2", "notes.domain")).layers[0]!.diagnostics.map((d) => d.ruleId)).toEqual(["gate/g1"]);
@@ -214,7 +215,7 @@ describe("G2, the gate that freezes an IR file", () => {
   async function interviewedThenApproved(change: (brief: any) => void) {
     const session = await interviewed();
     edit(session.root, BRIEF, change);
-    await api.gateApprove(session, "G1", "notes", "sample developer");
+    await approveAs(session, "G1", "notes");
     return session;
   }
 
@@ -465,7 +466,7 @@ describe("G2, the gate that freezes an IR file", () => {
   it("an approval is bound to the file's hash: a change voids it, and nothing freezes without it", async () => {
     const session = await briefed();
     expect((await api.irFreeze(session, "notes.domain")).frozen).toBeUndefined();
-    await api.gateApprove(session, "G2", "notes.domain", "sample developer");
+    await approveAs(session, "G2", "notes.domain");
     expect((await api.gateRun(session, "G2", "notes.domain")).status).toBe("pass");
     edit(session.root, IR("notes.domain"), (d) => (d.types[1].invariants[1].expr = "size(note.title) <= 200"));
     const after = await api.irFreeze(session, "notes.domain");

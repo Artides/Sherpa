@@ -8,7 +8,7 @@
 # for the models, which also passes the reviews of the code at G3. The code side takes the files models wrote from the generated trees of the repository, by the
 # hash of their inputs, and everything else is written by programs. The build and the tests are real: Xcode with
 # an iOS simulator, a JDK and Gradle, as examples/notes/.sherpa/config.yaml names them under adapters.
-# The approvals are recorded in the copy under the name you give: running this script is you approving there.
+# The approvals are signed in the copy with a key made for this run, listed under the name you give.
 set -e
 BY=""; WORK=""
 while [ $# -gt 0 ]; do
@@ -28,16 +28,33 @@ rm -rf "$WORK/generated"
 SHERPA="${SHERPA:-node $REPO/node_modules/tsx/dist/cli.mjs $REPO/src/cli/main.ts}"
 sherpa() { echo; echo "\$ sherpa $*"; $SHERPA "$@" --root "$WORK"; }
 IRS="notes.domain notes.note-store notes.feature notes.app"
+PERSON="$BY"
+# Approvals are signed with SSH keys (decision 0046). The demo makes a throwaway key for this run, lists it as the owner and
+# platform expert of both targets in the copy's approvers file, trusts that file in a settings folder of this run (never
+# yours), and ratifies the G0 baseline the sample holds from before M6a. Your own keys and settings are not touched.
+KEYS=$(mktemp -d)
+export SHERPA_HOME="$KEYS/home"
+KEY="$KEYS/demo"
+ssh-keygen -q -t ed25519 -N "" -C "sherpa demo" -f "$KEY"
+printf -- '- id: demo\n  name: "%s"\n  key: "%s"\n  roles: [owner, "platform-expert:ios", "platform-expert:android"]\n' "$PERSON" "$(cat "$KEY.pub")" > "$KEYS/people.yaml"
+sherpa approvers sign "$KEYS/people.yaml" --key "$KEY"
+sherpa approvers trust
+sherpa approvals ratify --key "$KEY"
+# Approving is two steps: read the packet the gate shows, then approve that packet by its hash.
+approve() {
+  H=$($SHERPA gate packet "$@" --root "$WORK" --json | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>console.log(JSON.parse(s).packetHash))') || true
+  sherpa gate approve "$@" --packet "$H" --key "$KEY"
+}
 
 # Spec side: interview, brief, G1, IR files, G2 and freeze.
 export SHERPA_RECORDING=fixtures/recording.yaml
 sherpa interview notes --fixture "$WORK/fixtures/interview.yaml"
 sherpa gate run G1 notes || [ $? -eq 3 ]
-sherpa approve G1 notes --by "$BY"
+approve G1 notes
 sherpa ir write notes
 for ir in $IRS; do
   sherpa gate run G2 $ir || [ $? -eq 3 ]
-  sherpa approve G2 $ir --by "$BY"
+  approve G2 $ir
   sherpa ir freeze $ir
 done
 
@@ -46,7 +63,7 @@ for target in ios android; do
   sherpa generate --target $target --reuse "$REPO/examples/notes/generated/$target"
   for ir in $IRS; do
     sherpa gate run G3 $ir --target $target || [ $? -eq 3 ]
-    sherpa approve G3 $ir --target $target --by "$BY"
+    approve G3 $ir --target $target
   done
 done
 sherpa gate run G4 notes.app

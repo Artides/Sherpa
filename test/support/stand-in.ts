@@ -25,7 +25,14 @@ export function asDraft(yaml: string): string {
     .replace(/^(?<lead>      version: )0\.2\.0$/gm, "$<lead>0.1.0");
 }
 
-export function sampleCopy(options: { packs?: boolean; ir?: boolean; real?: boolean } = {}): string {
+/** A copy of the sample, with the approvers file of the test people signed and trusted, and its baseline from before M6a ratified. */
+export function sampleCopy(options: { packs?: boolean; ir?: boolean; real?: boolean; unsigned?: boolean } = {}): string {
+  const root = bareCopy(options);
+  if (!options.unsigned) ratifiedProject(root);
+  return root;
+}
+
+function bareCopy(options: { packs?: boolean; ir?: boolean; real?: boolean } = {}): string {
   const root = mkdtempSync(join(tmpdir(), "sherpa-"));
   // Not the per-machine cache, which holds build products, nor what Xcode leaves beside a package.
   cpSync(EXAMPLE, root, { recursive: true, filter: (from) => !/\/(\.sherpa\/cache|\.swiftpm|\.build)$/.test(from) });
@@ -126,6 +133,7 @@ export const NOW = () => new Date("2026-12-10T10:00:00.000Z");
 import { readFileSync as read, writeFileSync as write } from "node:fs";
 import { parse, stringify } from "yaml";
 import * as api from "../../src/core/api.js";
+import { approveAs, ratifiedProject } from "./signers.js";
 
 /** Changes a YAML file of a sample copy through its parsed form. */
 export function edit(root: string, path: string, change: (data: any) => void): void {
@@ -148,14 +156,14 @@ export async function briefed(override?: Override, options: { packs?: boolean; r
   const provider = standIn(root, override);
   const session = { root, provider, runId: "test", now: NOW };
   await api.interviewRun(session, "notes", api.interviewFixture(join(root, "fixtures", "interview.yaml")));
-  await api.gateApprove(session, "G1", "notes", "sample developer");
+  await approveAs(session, "G1", "notes");
   return session;
 }
 
 /** Approves and freezes the IR files named, in order. */
 export async function freeze(session: api.Session, ...ids: string[]): Promise<void> {
   for (const id of ids) {
-    await api.gateApprove(session, "G2", id, "sample developer");
+    await approveAs(session, "G2", id);
     const { result } = await api.irFreeze(session, id);
     if (result.status !== "pass") throw new Error(`${id} did not freeze: ${JSON.stringify(result.layers.at(-1))}`);
   }

@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { METHODS, RpcServer } from "../src/server/rpc.js";
 import { serveStdio, serveWebSocket } from "../src/server/serve.js";
 import { NOW, REPO, briefed, sampleCopy } from "./support/stand-in.js";
+import { OWNER } from "./support/signers.js";
 
 const call = (id: number | string, method: string, params?: unknown) => JSON.stringify({ jsonrpc: "2.0", id, method, ...(params !== undefined ? { params } : {}) });
 
@@ -33,7 +34,6 @@ describe("the JSON-RPC server", () => {
       if (words[0] === "serve") return [];
       if (words[0] === "status" || words[0] === "metrics") return [words[0]];
       if (words[0] === "interview") return ["interview.run"];
-      if (words[0] === "approve") return ["gate.approve"];
       if (words[0] === "generate") return ["generate.run", "generate.plan", "generate.reuse"];
       if (words[0] === "drift") return ["drift.check", "drift.restore"];
       if (words[0] === "eval") return command.includes("--check") ? ["eval.check"] : ["eval.run"];
@@ -100,9 +100,11 @@ describe("the JSON-RPC server", () => {
     expect(second).toEqual(events);
 
     events.length = 0;
-    const approved = await ask("gate.approve", { gate: "G2", artifact: "notes.domain", by: "sample developer" });
+    const shown = await ask("gate.packet", { gate: "G2", artifact: "notes.domain" });
+    events.length = 0;
+    const approved = await ask("gate.approve", { gate: "G2", artifact: "notes.domain", packet: shown.result.packetHash, key: OWNER });
     expect(approved.result.approval).toMatch(/^G2-notes.domain-/);
-    expect(events.find((e) => e.type === "approval")).toMatchObject({ gate: "G2", artifact: "notes.domain", approval: approved.result.approval, by: "sample developer" });
+    expect(events.find((e) => e.type === "approval")).toMatchObject({ gate: "G2", artifact: "notes.domain", approval: approved.result.approval, by: "sample-developer" });
     expect(events.at(-1)).toMatchObject({ type: "stage", phase: "finished", status: "pass" });
 
     // A call that only reads starts no stage.

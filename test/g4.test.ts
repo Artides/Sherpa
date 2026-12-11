@@ -6,6 +6,7 @@ import { parse } from "yaml";
 import * as api from "../src/core/api.js";
 import { frozenSample } from "./support/code-side.js";
 import { edit, freeze, IR } from "./support/stand-in.js";
+import { approveAs } from "./support/signers.js";
 
 const rules = (result: { layers: { diagnostics: { ruleId: string }[] }[] }, layer: number) => result.layers[layer - 1]?.diagnostics.map((d) => d.ruleId) ?? [];
 const layers = (result: { layers: { name: string; status: string }[] }) => result.layers.map((l) => [l.name, l.status]);
@@ -82,7 +83,7 @@ describe("G4, the gate of an app", () => {
     const session = await app();
     for (const target of ["ios", "android"]) {
       for (const ir of ["notes.domain", "notes.note-store", "notes.feature", "notes.app"]) {
-        const { approval } = await api.gateApprove(session, "G3", `${ir}@${target}`, "sample developer");
+        const { approval } = await approveAs(session, "G3", `${ir}@${target}`);
         expect(approval, `${ir}@${target}`).toBeDefined();
       }
     }
@@ -309,7 +310,7 @@ describe("what the engine says about a project", () => {
     expect(Object.keys(status.targets).sort()).toEqual(["android", "ios"]);
     expect(status.targets.ios).toMatchObject({ states: { current: status.targets.ios.units.total }, drift: 0, g3: { "notes.domain": null, "notes.app": null } });
     expect(status.g4).toEqual({ "notes.app": null });
-    await api.gateApprove(session, "G3", "notes.domain@ios", "sample developer");
+    await approveAs(session, "G3", "notes.domain@ios");
     await api.gateRun(session, "G4", "notes.app");
     writeFileSync(join(session.root, "generated/android/notes-domain/src/main/kotlin/generated/notes/domain/Note.kt"), "// by hand\n");
     status = api.status(session.root) as any;

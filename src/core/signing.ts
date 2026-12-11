@@ -1,0 +1,89 @@
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+import { parse, stringify } from "yaml";
+
+/**
+ * Signatures of people, with their SSH keys and nothing else: `ssh-keygen -Y sign` on their machine, `ssh-keygen -Y verify`
+ * against the keys the project lists. The engine never holds a private key; it names the file, or the agent holds it.
+ *
+ * The limit, as the brief states it: a key with no passphrase and no hardware confirmation can be used by any program that
+ * runs as the person on the same machine, an agent included. A signature proves the key, not the hand.
+ */
+
+export const NAMESPACES = { approval: "sherpa-approval", approvers: "sherpa-approvers", ratification: "sherpa-ratification", baseline: "sherpa-baseline" } as const;
+export type Namespace = (typeof NAMESPACES)[keyof typeof NAMESPACES];
+
+/** What is signed: the JSON of the value with its keys in order, so two programs sign the same bytes. */
+export function canonical(value: unknown): string {
+  const sort = (v: unknown): unknown => (Array.isArray(v) ? v.map(sort) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, sort((v as Record<string, unknown>)[k])])) : v);
+  return JSON.stringify(sort(value));
+}
+
+/** `SHA256:<base64>` of a public key line, as `ssh-keygen -l` prints it. */
+export function fingerprintOf(publicKey: string): string {
+  const blob = publicKey.trim().split(/\s+/)[1];
+  if (!blob) throw new Error(`not an SSH public key: ${publicKey.slice(0, 40)}`);
+  return `SHA256:${createHash("sha256").update(Buffer.from(blob, "base64")).digest("base64").replace(/=+$/, "")}`;
+}
+
+/** Signs on the person's machine. `key` is the private key file, or the public key of a key the SSH agent holds. */
+export function sign(data: string, namespace: Namespace, key: string): string {
+  if (!existsSync(key)) throw new Error(`there is no key file ${key}`);
+  const run = spawnSync("ssh-keygen", ["-Y", "sign", "-f", key, "-n", namespace], { input: data, encoding: "utf8" });
+  if (run.error) throw new Error(`ssh-keygen could not start: ${run.error.message}`);
+  if (run.status !== 0 || !run.stdout.includes("BEGIN SSH SIGNATURE")) throw new Error(`ssh-keygen did not sign: ${(run.stderr || run.stdout).trim().slice(0, 300)}`);
+  return run.stdout.trim();
+}
+
+/** Whether the signature is of these bytes, in this namespace, by this public key. */
+export function verify(data: string, signature: string, namespace: Namespace, publicKey: string): boolean {
+  const dir = mkdtempSync(join(tmpdir(), "sherpa-verify-"));
+  try {
+    const [type, blob] = publicKey.trim().split(/\s+/);
+    writeFileSync(join(dir, "allowed"), `signer namespaces="${namespace}" ${type} ${blob}\n`);
+    writeFileSync(join(dir, "sig"), `${signature.trim()}\n`);
+    const run = spawnSync("ssh-keygen", ["-Y", "verify", "-f", join(dir, "allowed"), "-I", "signer", "-n", namespace, "-s", join(dir, "sig")], { input: data, encoding: "utf8" });
+    return run.status === 0;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * The person's settings, outside every repository: which key signs, and which roots of the approvers file the person trusts.
+ * A file in the repository can never set them. `SHERPA_HOME` moves the folder (tests, CI); `SHERPA_TRUSTED_ROOTS` adds roots (CI).
+ */
+export interface UserSettings {
+  key?: string;
+  trustedRoots?: string[];
+}
+
+export function settingsDir(): string {
+  return process.env["SHERPA_HOME"] ?? join(homedir(), ".config", "sherpa");
+}
+
+export function loadSettings(): UserSettings {
+  const path = join(settingsDir(), "settings.yaml");
+  const data = existsSync(path) ? ((parse(readFileSync(path, "utf8")) ?? {}) as UserSettings) : {};
+  const extra = (process.env["SHERPA_TRUSTED_ROOTS"] ?? "").split(/[\s,]+/).filter(Boolean);
+  return { ...data, trustedRoots: [...(data.trustedRoots ?? []), ...extra] };
+}
+
+export function saveSettings(settings: UserSettings): string {
+  const path = join(settingsDir(), "settings.yaml");
+  const own = existsSync(path) ? ((parse(readFileSync(path, "utf8")) ?? {}) as UserSettings) : {};
+  const merged = { ...own, ...settings };
+  mkdirSync(settingsDir(), { recursive: true });
+  writeFileSync(path, `# sherpa: this person's settings. Never in a repository.\n${stringify(merged)}`);
+  return path;
+}
+
+/** The key that signs: the one given, else the one in the settings, else the usual SSH key. */
+export function signingKey(given?: string): string {
+  const key = given ?? loadSettings().key ?? join(homedir(), ".ssh", "id_ed25519");
+  if (!existsSync(key)) throw new Error(`no key to sign with: ${key} does not exist; pass --key <file> or set key in ${join(settingsDir(), "settings.yaml")}`);
+  return key;
+}

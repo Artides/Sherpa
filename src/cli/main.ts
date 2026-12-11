@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { stringify } from "yaml";
 import * as api from "../core/api.js";
 import type { Diagnostic } from "../core/diagnostics.js";
 import type { GateResult } from "../core/gates/gate.js";
@@ -13,8 +14,12 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   interview <brief> [--request <text>] [--answer <text>] [--fixture <file>]   interview the developer and write the brief
   gate run <G1|G2> <brief or IR>                            run a gate
   gate run G3 <IR> --target <target>                        run the gate of the generated code of an IR
-  approve <G1|G2> <brief or IR> --by <name>                 approve what the gate shows
-  approve G3 <IR> --target <target> --by <name>             approve the generated code of an IR
+  gate packet <G1|G2|G3> <artifact> [--target <target>]     show what a person approves at a gate, and its hash
+  gate approve <G1|G2|G3> <artifact> [--target <target>] --packet <hash> [--key <file>]  approve that packet, signed with your SSH key
+  approvers list                                            who may approve, and whether the approvers file holds and is trusted here
+  approvers sign <people.yaml> [--key <file>]               sign the next version of the approvers file (an owner's key)
+  approvers trust                                           trust, in your settings, the first version of this project's approvers file
+  approvals ratify [--key <file>]                           accept once, as an owner, the approvals and the G0 baseline made before M6a
   question close <brief> <Q-n> --by <name> [--answer <text>]  close an open question (its default without --answer)
   decision add <log> <text> [--supersedes <D-n>]            append to a decision log
   finding list <G1|G2|G3> <artifact>
@@ -35,7 +40,7 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   drift [--target <target>] [--restore]                     say where generated code is not what the engine wrote
   hook install                                              refuse commits of generated code edited by hand
   metrics [--run <run>]                                     what the pipeline cost and where it stands
-  eval [--case <id,...>] [--keep] [--accept --by <name>]    G0: run the golden cases against the accepted baseline
+  eval [--case <id,...>] [--keep] [--accept [--key <file>]]  G0: run the golden cases against the accepted baseline; --accept signs a passing result as the new one
   eval --check                                              say whether anything G0 watches changed since the baseline
   serve [--port <port> [--host <host>] [--token <token>]]   the same use cases over JSON-RPC 2.0: stdio, or WebSocket on a port
   status
@@ -118,8 +123,18 @@ async function main(argv: string[]): Promise<number> {
     out(result, () => printGate(result));
     return GATE_EXIT[result.status];
   }
-  if (words[0] === "approve") {
-    const { result, approval } = await api.gateApprove(session, word(1, "the gate"), artifactOf(word(1, "the gate"), word(2, "the artifact")), need("by"));
+  if (command === "gate packet") {
+    const { result, packet, packetHash } = await api.gatePacket(session, word(2, "the gate"), artifactOf(word(2, "the gate"), word(3, "the artifact")));
+    out({ result, packet: packet ?? null, packetHash: packetHash ?? null }, () => {
+      printGate(result);
+      if (packet) console.log(`${stringify(packet, { lineWidth: 0 })}\npacket ${packetHash}\nto approve it: sherpa gate approve ${result.gate} ${word(3, "the artifact")}${flags.has("target") ? ` --target ${flags.get("target")}` : ""} --packet ${packetHash}`);
+      else console.log("no packet: the gate has not reached its human layer, or needs no person");
+    });
+    return GATE_EXIT[result.status];
+  }
+  if (command === "gate approve") {
+    if (flags.has("by")) throw new Error("--by is gone: an approval is signed with your SSH key (--key <file>, or key in your sherpa settings), and names the packet you were shown (--packet <hash>)");
+    const { result, approval } = await api.gateApprove(session, word(2, "the gate"), artifactOf(word(2, "the gate"), word(3, "the artifact")), need("packet"), flags.get("key"));
     out({ result, approval: approval?.id ?? null }, () => {
       printGate(result);
       console.log(approval ? `approval recorded: ${approval.id}` : "nothing was approved: the gate has not reached its human layer, or was already approved");
@@ -179,7 +194,7 @@ async function main(argv: string[]): Promise<number> {
       out(result, () => console.log(result.ok ? `nothing G0 watches changed since the baseline ${result.baseline?.["acceptedBy"]} accepted at ${result.baseline?.["acceptedAt"]}` : `G0: changed since the accepted baseline: ${result.changed.join(", ")}. Run "sherpa eval" and accept its result`));
       return result.ok ? 0 : 1;
     }
-    const result = (await api.evalRun(session, { ...(flags.has("case") ? { cases: flags.get("case")!.split(",") } : {}), keep: flags.has("keep"), ...(flags.has("accept") ? { accept: need("by") } : {}) })) as any;
+    const result = (await api.evalRun(session, { ...(flags.has("case") ? { cases: flags.get("case")!.split(",") } : {}), keep: flags.has("keep"), ...(flags.has("accept") ? { accept: flags.get("key") ?? "" } : {}) })) as any;
     out(result, () => {
       for (const c of result.cases) {
         console.log(`${c.id} (${c.kind}): ${c.failed.length > 0 ? "fail" : "pass"}  ${JSON.stringify(c.metrics ?? {})}  $${(c.costUsd ?? 0).toFixed(4)}, ${c.calls ?? 0} call(s)${c.workspace ? `  ${c.workspace}` : ""}`);
@@ -232,6 +247,29 @@ async function main(argv: string[]): Promise<number> {
     });
     // An input that changed is no drift: the code waits to be generated again. A commit is refused only for a change nobody declared.
     return drifted.length > 0 ? 1 : 0;
+  }
+  if (command === "approvers list") {
+    const result = api.approversList(root);
+    out(result, () => {
+      result.people.forEach((p) => console.log(`${p.id.padEnd(16)} ${p.name}  ${p.roles.join(", ")}`));
+      console.log(result.ok ? `${result.versions} version(s); the chain holds and its root is trusted here` : `nobody can approve: ${result.problems.join("; ")}`);
+    });
+    return result.ok ? 0 : 1;
+  }
+  if (command === "approvers sign") {
+    const result = api.approversSign(root, word(2, "the file of people"), flags.get("key"));
+    out(result, () => console.log(`${result.path} written, version ${result.version}${result.root ? `; its root is ${result.root}: run "sherpa approvers trust" on every machine that approves` : ""}`));
+    return 0;
+  }
+  if (command === "approvers trust") {
+    const result = api.approversTrust(root);
+    out(result, () => console.log(`trusted ${result.root} in ${result.settings}`));
+    return 0;
+  }
+  if (command === "approvals ratify") {
+    const result = api.approvalsRatify(root, flags.get("key"));
+    out(result, () => console.log(`ratified ${result.records} approval record(s)${result.baseline ? " and the G0 baseline" : ""}`));
+    return 0;
   }
   if (command === "lock migrate") {
     const result = api.lockMigrate(root, flags.get("target"));

@@ -5,6 +5,7 @@ import { parse } from "yaml";
 import * as api from "../src/core/api.js";
 import { FROZEN, frozenSample, writtenFrom } from "./support/code-side.js";
 import { edit, freeze, IR, type Override } from "./support/stand-in.js";
+import { approveAs } from "./support/signers.js";
 
 const GEN = "generated/ios";
 const rules = (result: { layers: { diagnostics: { ruleId: string }[] }[] }) => result.layers[0]!.diagnostics.map((d) => d.ruleId);
@@ -234,7 +235,7 @@ describe("the same frozen IR on Android, with the Jetpack Compose pack", () => {
     const port = await api.gateRun(session, "G3", "notes.note-store@android");
     expect(port.packet!["contract"]).toMatchObject({ module: "native/android/notestore", calls: 19 });
     // The approval of one target says nothing about the other.
-    const approved = await api.gateApprove(session, "G3", "notes.domain@android", "a reviewer");
+    const approved = await approveAs(session, "G3", "notes.domain@android");
     expect(approved.result.status).toBe("pass");
     expect((await api.gateRun(session, "G3", "notes.domain@ios")).status).not.toBe("pass");
   }, 60_000);

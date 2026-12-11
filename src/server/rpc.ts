@@ -78,10 +78,15 @@ export const METHODS: Record<string, Method> = {
   "gate.approve": {
     artifact: artifactOf,
     run: async (p, s) => {
-      const { result, approval } = await api.gateApprove(s, text(p, "gate"), artifactOf(p), text(p, "by"));
+      const { result, approval } = await api.gateApprove(s, text(p, "gate"), artifactOf(p), text(p, "packet"), optional(p, "key"));
       return { result, approval: approval?.id ?? null };
     },
   },
+  "gate.packet": { artifact: artifactOf, run: (p, s) => api.gatePacket(s, text(p, "gate"), artifactOf(p)) },
+  "approvers.list": { reads: true, run: (_p, s) => api.approversList(s.root) },
+  "approvers.sign": { run: (p, s) => api.approversSign(s.root, text(p, "people"), optional(p, "key")) },
+  "approvers.trust": { run: (_p, s) => api.approversTrust(s.root) },
+  "approvals.ratify": { run: (p, s) => api.approvalsRatify(s.root, optional(p, "key")) },
   "finding.list": { reads: true, run: (p, s) => api.findingList(s.root, text(p, "gate"), artifactOf(p)) },
   "finding.answer": { artifact: artifactOf, run: (p, s) => api.findingAnswer(s.root, text(p, "gate"), artifactOf(p), text(p, "id"), oneOf(p, "action", ["accept", "reject"] as const), optional(p, "evidence")) },
   "finding.decide": { artifact: artifactOf, run: (p, s) => api.findingDecide(s.root, text(p, "gate"), artifactOf(p), text(p, "id"), oneOf(p, "action", ["uphold", "dismiss"] as const), text(p, "by"), text(p, "reason")) },
@@ -95,7 +100,7 @@ export const METHODS: Record<string, Method> = {
   "hook.install": { run: (_p, s) => api.hookInstall(s.root) },
   "eval.check": { reads: true, run: (_p, s) => api.evalCheck(s.root) },
   "eval.run": {
-    run: (p, s) => api.evalRun(s, { ...(Array.isArray(p["cases"]) ? { cases: p["cases"] as string[] } : {}), keep: p["keep"] === true, ...(optional(p, "accept") ? { accept: optional(p, "accept")! } : {}) }),
+    run: (p, s) => api.evalRun(s, { ...(Array.isArray(p["cases"]) ? { cases: p["cases"] as string[] } : {}), keep: p["keep"] === true, ...(p["accept"] === true ? { accept: optional(p, "key") ?? "" } : {}) }),
   },
 };
 

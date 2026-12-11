@@ -10,7 +10,7 @@ import { toMermaid } from "../projections/mermaid.js";
 import { loadLog, logMark } from "../spec/decisions.js";
 import { loadBrief } from "../spec/brief.js";
 import { Paths, writeText, writeYaml } from "../store.js";
-import { asArray } from "../util.js";
+import { asArray, hashOf, type Obj } from "../util.js";
 import { Workspace } from "../workspace.js";
 import { recordApproval, type Approval } from "./approvals.js";
 import { runG1 } from "./g1.js";
@@ -33,22 +33,29 @@ export function runGate(ctx: GateContext, gate: string, artifact: string): Promi
   throw new Error(`there is no gate ${gate} to run on an artifact; G1, G2, G3 and G4 are. G0 runs with sherpa eval`);
 }
 
-/**
- * Records a person's approval at a gate. It is given only when the gate has reached its human layer,
- * and it names the hashes of the artifact and of the packet the person was shown.
- */
-export async function approve(ctx: GateContext, gate: string, artifact: string, by: string): Promise<{ result: GateResult; approval?: Approval }> {
+/** What a person is shown before approving: the packet of the gate's human layer and its hash, or nothing when the gate is not there. */
+export async function packetOf(ctx: GateContext, gate: string, artifact: string): Promise<{ result: GateResult; packet?: Obj; packetHash?: string }> {
   const result = await runGate(ctx, gate, artifact);
   const last = result.layers.at(-1)!;
-  if (result.status === "pass") return { result };
-  if (last.name !== "human" || !result.packet) return { result };
+  if (result.status === "pass" || last.name !== "human" || !result.packet) return { result };
+  return { result, packet: result.packet, packetHash: hashOf(result.packet) };
+}
+
+/**
+ * Records a person's approval at a gate, signed with their key. It is given only when the gate has reached its human layer,
+ * and only of the packet the person was shown: the gate runs again, and a packet with another hash is refused.
+ */
+export async function approve(ctx: GateContext, gate: string, artifact: string, packetHash: string, key: string): Promise<{ result: GateResult; approval?: Approval }> {
+  const { result, packet, packetHash: now } = await packetOf(ctx, gate, artifact);
+  if (!packet) return { result };
+  if (now !== packetHash) throw new Error(`the packet of ${gate} on ${artifact} is ${now}, not ${packetHash}: what you were shown is not what the gate shows now. Run "sherpa gate packet" again`);
   let decisions: Approval["decisions"];
   if (gate === "G2") {
     const file = Workspace.load(ctx.root).file(artifact);
     const log = file?.data["log"] ? loadLog(ctx.root, file.data["log"]) : undefined;
     if (log) decisions = logMark(log);
   }
-  const approval = recordApproval(ctx.root, gate, artifact, result.artifactHash, result.packet, by, ctx.now(), decisions);
+  const approval = recordApproval(ctx.root, gate, artifact, result.artifactHash, packet, key, ctx.now(), decisions);
   return { result: await runGate(ctx, gate, artifact), approval };
 }
 

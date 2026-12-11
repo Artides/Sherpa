@@ -52,7 +52,7 @@ One command takes the sample from the recorded interview to G4 complete on both 
 ./scripts/demo.sh --by "<your name>"        # add --keep <folder> to choose where the copy goes
 ```
 
-It works on a copy of `examples/notes` that it takes back to the beginning (no brief, no IR file, no approval, no generated code), and it calls no model. The spec side replays `examples/notes/fixtures/recording.yaml`, the answers of a stand-in for the models. The code side takes the files models wrote from the generated trees of the repository, by the hash of their inputs (`generate --reuse`), and programs write the rest. The build and the tests are real: Xcode with the iOS simulator, a JDK and Gradle, as `examples/notes/.sherpa/config.yaml` names them under `adapters`. The approvals of G1, G2 and G3 are recorded in the copy under the name given: running the script is that person approving there.
+It works on a copy of `examples/notes` that it takes back to the beginning (no brief, no IR file, no approval, no generated code), and it calls no model. The spec side replays `examples/notes/fixtures/recording.yaml`, the answers of a stand-in for the models. The code side takes the files models wrote from the generated trees of the repository, by the hash of their inputs (`generate --reuse`), and programs write the rest. The build and the tests are real: Xcode with the iOS simulator, a JDK and Gradle, as `examples/notes/.sherpa/config.yaml` names them under `adapters`. The approvals of G1, G2 and G3 are signed in the copy with an SSH key the script makes for the run and lists, under the name given, in the copy's approvers file; your own keys and settings are not touched.
 
 The script is this sequence, which is also how a project is worked by hand:
 
@@ -61,25 +61,25 @@ S="npm run sherpa --"; R="--root <project>"
 
 # Spec side: interview, brief, G1, IR files, G2, freeze.
 $S interview notes --fixture fixtures/interview.yaml $R     # or --request "<what to build>" with a model
-$S gate run G1 notes $R            && $S approve G1 notes --by "<you>" $R
+$S gate run G1 notes $R            # then: $S gate packet G1 notes $R, and $S gate approve G1 notes --packet <hash> $R
 $S ir write notes $R
 for ir in notes.domain notes.note-store notes.feature notes.app; do
   $S gate run G2 $ir $R            # answer what it finds: sherpa finding list|accept|reject
-  $S approve G2 $ir --by "<you>" $R && $S ir freeze $ir $R
+  $S gate packet G2 $ir $R && $S gate approve G2 $ir --packet <hash> $R && $S ir freeze $ir $R
 done
 
 # Code side: generate, G3 per IR and target, then G4 on the composition.
 for target in ios android; do
   $S generate --target $target $R  # nothing to do while every unit is current
   for ir in notes.domain notes.note-store notes.feature notes.app; do
-    $S gate run G3 $ir --target $target $R && $S approve G3 $ir --target $target --by "<you>" $R
+    $S gate packet G3 $ir --target $target $R && $S gate approve G3 $ir --target $target --packet <hash> $R
   done
 done
 $S gate run G4 notes.app $R        # drift, integrated build, parity; complete with every G3 approval
 $S metrics $R                      # what it cost
 ```
 
-The sample is committed frozen, with its code generated under `examples/notes/generated/ios` and `examples/notes/generated/android`. Its eight G3 approvals were given on hashes of whole files; since M6a the code of G3 is hashed without header lines (decision 0045), so they no longer match and `sherpa gate run G4 notes.app --root examples/notes` reports them open. They are given again once, signed, at the end of M6b.
+The sample is committed frozen, with its code generated under `examples/notes/generated/ios` and `examples/notes/generated/android`. Its eight G3 approvals were given on hashes of whole files; since M6a the code of G3 is hashed without header lines (decision 0045), so they no longer match and `sherpa gate run G4 notes.app --root examples/notes` reports them open. They are given again once, signed, at the end of M6b. The sample also has no approvers file yet: its G0 baseline, accepted before M6a, counts once an owner signs `.sherpa/approvers/0001.yaml` and runs `sherpa approvals ratify`; until then a run that calls a real model on the sample stops at G0. The demo scripts do both in their copy, with a throwaway key.
 
 ### The sample as an app
 
@@ -132,7 +132,9 @@ Every command takes `--root <dir>` (the repository that holds `.sherpa/`) and `-
 | --- | --- |
 | `sherpa interview <brief> [--request <text>] [--answer <text>] [--fixture <file>]` | Asks one question at a time, then writes the brief. Without a terminal it prints the open question and exits with 3; `--answer` answers it and goes on |
 | `sherpa gate run G1 <brief>` · `sherpa gate run G2 <ir>` · `sherpa gate run G3 <ir> --target <target>` · `sherpa gate run G4 <composition>` | Runs the layers of a gate up to the first that does not pass |
-| `sherpa approve <gate> <artifact> --by <who>` | Records the approval of a person, bound to what they were shown |
+| `sherpa gate packet <gate> <artifact>` · `sherpa gate approve <gate> <artifact> --packet <hash> [--key <file>]` | Shows what a person approves and its hash; then records their approval of that packet, signed with their SSH key. A packet that changed in between is refused |
+| `sherpa approvers list` · `sign <people.yaml> [--key <file>]` · `trust` | Who may approve and as what (`.sherpa/approvers/`, a chain of versions each signed by an owner of the one before); `trust` records the first version as a root in your settings, outside the repository |
+| `sherpa approvals ratify [--key <file>]` | An owner accepts once the approvals and the G0 baseline made before M6a, by the hash of their text |
 | `sherpa finding list\|accept\|reject\|uphold\|dismiss` | The author answers a reviewer's finding; after two rounds a person decides |
 | `sherpa question close <brief> <id> --by <who> [--answer <text>]` | Closes an open question with an answer or its default |
 | `sherpa decision add <log> <text>` | Appends to a decision log |
@@ -144,7 +146,7 @@ Every command takes `--root <dir>` (the repository that holds `.sherpa/`) and `-
 | `sherpa lock migrate [--target <target>]` | Rewrites a lock made before M6a: hashes of the body without the header line, each file validated under the key it was written under. Refuses, and writes nothing, while a file is not what its lock says |
 | `sherpa drift [--target <target>] [--restore]` | Says where generated code is not what the engine wrote; `--restore` puts back what needs no model |
 | `sherpa hook install` | A git pre-commit hook that refuses a commit while generated code is edited by hand |
-| `sherpa eval [--case <id,…>] [--keep] [--accept --by <who>]` · `sherpa eval --check` | G0: runs the golden cases and compares with the accepted baseline; `--check` says what changed since |
+| `sherpa eval [--case <id,…>] [--keep] [--accept [--key <file>]]` · `sherpa eval --check` | G0: runs the golden cases and compares with the accepted baseline; `--accept` signs a passing result as the new baseline, with an owner's key; `--check` says what changed since |
 | `sherpa metrics [--run <run>]` | Cost by role, model and gate, first-pass and test rates, what each gate decided, the state of each target |
 | `sherpa serve [--port <port> [--host <host>] [--token <token>]]` | The same use cases over JSON-RPC 2.0 |
 | `sherpa status` | Briefs, IR files, approvals, open findings, each target, the last G4, cost |

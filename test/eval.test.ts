@@ -5,6 +5,7 @@ import { parse, stringify } from "yaml";
 import * as api from "../src/core/api.js";
 import { frozenSample, writtenFrom } from "./support/code-side.js";
 import { standIn, type Override } from "./support/stand-in.js";
+import { OWNER, REVIEWER, STRANGER } from "./support/signers.js";
 
 /** What the stand-in answers differently, set by each test as it goes. */
 interface Mode {
@@ -101,7 +102,7 @@ describe("G0, the eval suite", () => {
     expect(result.failed).toEqual(["probe: recall is 0 and the case asks for at least 1", "verifier: agreement is 0.5 and the case asks for at least 1"]);
     expect(result.cases.find((c: any) => c.id === "verifier").labels.map((l: any) => l.agrees)).toEqual([false, true]);
     expect(() => api.evalCheck(session.root)).not.toThrow();
-    await expect(run(session, { accept: "sample developer" })).rejects.toThrow(/did not pass, so there is nothing to accept/);
+    await expect(run(session, { accept: OWNER })).rejects.toThrow(/did not pass, so there is nothing to accept/);
   });
 
   it("counts a finding the labels say is not there as a false alarm", async () => {
@@ -119,24 +120,25 @@ describe("G0, the eval suite", () => {
     // The sample is committed with the baseline a person accepted; this project starts without one.
     rmSync(join(session.root, ".sherpa", "evals", "baseline.yaml"), { force: true });
     expect(api.evalCheck(session.root)).toMatchObject({ ok: false, changed: ["no baseline"], baseline: null, cases: expect.arrayContaining(["generate", "probe", "verifier"]) });
-    await expect(run(session, { cases: ["probe"], accept: "sample developer" })).rejects.toThrow(/a part of the suite cannot be accepted/);
-    await expect(run(session, { accept: " " })).rejects.toThrow(/names who accepts it/);
-    const result = await run(session, { accept: "sample developer" });
+    await expect(run(session, { cases: ["probe"], accept: OWNER })).rejects.toThrow(/a part of the suite cannot be accepted/);
+    await expect(run(session, { accept: STRANGER })).rejects.toThrow(/only an owner accepts the baseline of G0/);
+    await expect(run(session, { accept: REVIEWER })).rejects.toThrow(/only an owner accepts the baseline of G0/);
+    const result = await run(session, { accept: OWNER });
     expect(result.accepted).toBe(".sherpa/evals/baseline.yaml");
     const baseline = parse(readFileSync(join(session.root, result.accepted), "utf8"));
-    expect(baseline).toMatchObject({ acceptedBy: "sample developer", summary: result.summary, models: { implementer: "claude-haiku-5-5", irWriter: "claude-opus-5-5" } });
+    expect(baseline).toMatchObject({ acceptedBy: "sample-developer", summary: result.summary, models: { implementer: "claude-haiku-5-5", irWriter: "claude-opus-5-5" } });
     expect(Object.keys(baseline.fingerprint).sort()).toEqual(["cases", "models", "packs", "profiles", "prompts", "rules", "schemas"]);
     expect(api.evalCheck(session.root)).toMatchObject({ ok: true, changed: [] });
     // The next run is compared with it.
     const again = await run(session);
-    expect(again.baseline).toMatchObject({ acceptedBy: "sample developer", changed: [] });
+    expect(again.baseline).toMatchObject({ acceptedBy: "sample-developer", changed: [] });
     expect(again.regressed).toEqual([]);
   });
 
   it("says which of the things G0 watches changed since the baseline: a rule, a pack, a model", async () => {
     const { session, mode } = await suite();
     Object.assign(mode, seeded);
-    await run(session, { accept: "sample developer" });
+    await run(session, { accept: OWNER });
     const rules = join(session.root, ".sherpa/rules/spec.yaml");
     const original = readFileSync(rules, "utf8");
     writeFileSync(rules, original.replace("offers a way forward", "offers a clear way forward"));
@@ -153,7 +155,7 @@ describe("G0, the eval suite", () => {
   it("a model the accepted baseline did not measure is not used for real until G0 ran with it", async () => {
     const { session, mode } = await suite();
     Object.assign(mode, seeded);
-    await run(session, { accept: "sample developer" });
+    await run(session, { accept: OWNER });
     // Without a stand-in, a session takes the provider the configuration names.
     await expect(api.contextOf({ root: session.root })).resolves.toBeDefined();
     const config = join(session.root, ".sherpa/config.yaml");
@@ -166,7 +168,7 @@ describe("G0, the eval suite", () => {
   it("a regression against the accepted baseline fails G0 and cannot be accepted", async () => {
     const { session, mode } = await suite();
     Object.assign(mode, seeded);
-    await run(session, { accept: "sample developer" });
+    await run(session, { accept: OWNER });
     // The verifier no longer finds the seeded defect. The case sets no floor of its own now: only the baseline can say it got worse.
     const path = join(session.root, ".sherpa/evals/cases/verifier.yaml");
     const { expect: _floor, ...withoutFloor } = parse(readFileSync(path, "utf8"));
@@ -177,7 +179,7 @@ describe("G0, the eval suite", () => {
     expect(worse.summary.verifierAgreement).toBe(0.5);
     expect(worse.status).toBe("fail");
     expect(worse.regressed).toEqual(["verifierAgreement fell from 1 to 0.5 (more than 0.15 below the accepted baseline)"]);
-    await expect(run(session, { accept: "sample developer" })).rejects.toThrow(/verifierAgreement fell/);
+    await expect(run(session, { accept: OWNER })).rejects.toThrow(/verifierAgreement fell/);
     // The baseline is still the one that was accepted.
     expect(parse(readFileSync(join(session.root, ".sherpa/evals/baseline.yaml"), "utf8")).summary.verifierAgreement).toBe(1);
   });

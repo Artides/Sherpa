@@ -4,9 +4,11 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from "node:pat
 import { ENGINE_ROOT } from "./ir/validate.js";
 import { parse } from "yaml";
 import { hasErrors, type Diagnostic } from "./diagnostics.js";
-import { findApproval, loadApprovals } from "./gates/approvals.js";
+import { POLICY, findApproval, loadApprovals, ratify } from "./gates/approvals.js";
 import { answerFinding, decideFinding, loadFindings, type Finding } from "./gates/findings.js";
-import { approve, bumpIr, freezeIr, runGate, writeViews } from "./gates/freeze.js";
+import { approve, bumpIr, freezeIr, packetOf, runGate, writeViews } from "./gates/freeze.js";
+import { loadSettings, saveSettings, signingKey } from "./signing.js";
+import { approversDir, loadApprovers, signApprovers, type Person } from "./approvers.js";
 import type { GateContext, GateResult } from "./gates/gate.js";
 import { buildVectors } from "./interpreter/vectors.js";
 import { checkWorkspace } from "./ir/checks.js";
@@ -158,11 +160,24 @@ export async function gateRun(session: Session, gate: string, artifact: string) 
   return result;
 }
 
-export async function gateApprove(session: Session, gate: string, artifact: string, by: string) {
+/** Runs a gate and gives what a person would approve: its packet and the packet's hash. */
+export async function gatePacket(session: Session, gate: string, artifact: string) {
   const ctx = await contextOf(session);
-  const out = await approve(ctx, gate, artifact, by);
+  const out = await packetOf(ctx, gate, artifact);
   ctx.runner!.record(gateRecord(out.result));
-  if (out.approval) ctx.runner!.record({ event: "approval", gate, artifact, ir: artifact.split("@")[0], approval: out.approval.id, by });
+  return out;
+}
+
+/**
+ * Approves the packet a person was shown, by its hash, signed with their key (`key`, else the key of their settings).
+ * A policy never approves through here: its record is written by freeze alone.
+ */
+export async function gateApprove(session: Session, gate: string, artifact: string, packetHash: string, key?: string) {
+  if (POLICY.test(key ?? "")) throw new Error("a policy does not approve: only freeze writes its record");
+  const ctx = await contextOf(session);
+  const out = await approve(ctx, gate, artifact, packetHash, signingKey(key));
+  ctx.runner!.record(gateRecord(out.result));
+  if (out.approval) ctx.runner!.record({ event: "approval", gate, artifact, ir: artifact.split("@")[0], approval: out.approval.id, by: out.approval.by });
   return out;
 }
 
@@ -437,8 +452,46 @@ export async function evalRun(session: Session, options: EvalOptions & { accept?
   const result = await runEval(session.root, engine, options);
   const report = join(new Paths(session.root).dir, "reports", "eval.yaml");
   writeYaml(report, JSON.parse(JSON.stringify({ at: now().toISOString(), ...result })), "What the eval suite of G0 last measured. Written by the engine.");
-  const accepted = options.accept !== undefined ? acceptEval(session.root, result, options.accept, now()) : undefined;
+  // `accept` is the key that signs: the one given, else the key of the person's settings.
+  const accepted = options.accept !== undefined ? acceptEval(session.root, result, signingKey(options.accept || undefined), now()) : undefined;
   return { ...result, report: relative(session.root, report), ...(accepted ? { accepted } : {}) };
+}
+
+/** Who may approve, and whether the chain of the approvers file holds and is trusted here. Calls no model. */
+export function approversList(root: string): { ok: boolean; people: Person[]; root: string | null; versions: number; problems: string[] } {
+  const a = loadApprovers(root);
+  // A chain that is not trusted still shows who it lists, so the person can decide whether to trust it.
+  const files = listFiles(approversDir(root), ".yaml");
+  const listed = a.problems.length === 0 ? a.people : files.length > 0 ? (((parse(readFileSync(files.at(-1)!, "utf8")) ?? {}) as { people?: Person[] }).people ?? []) : [];
+  return { ok: a.problems.length === 0, people: listed, root: a.root ?? null, versions: a.versions, problems: a.problems };
+}
+
+/**
+ * Signs the next version of the approvers file from a proposal (a YAML list of people: id, name, key, roles), with the key of
+ * an owner of the current version, or, for the first version, of an owner it lists.
+ */
+export function approversSign(root: string, proposal: string, key?: string): { path: string; version: number; root?: string } {
+  const people = parse(readFileSync(isAbsolute(proposal) ? proposal : join(root, proposal), "utf8")) as Person[] | { people: Person[] };
+  const result = signApprovers(root, Array.isArray(people) ? people : people.people, signingKey(key));
+  return { ...result, path: relative(root, result.path) };
+}
+
+/** Trusts, in this person's settings and never in the repository, the first version of this project's approvers file. */
+export function approversTrust(root: string): { root: string; settings: string } {
+  const first = join(approversDir(root), "0001.yaml");
+  if (!existsSync(first)) throw new Error("there is no approvers file to trust: .sherpa/approvers/0001.yaml");
+  const hash = sha256(readFileSync(first, "utf8"));
+  const settings = loadSettings();
+  const own = (settings.trustedRoots ?? []).filter((r) => !(process.env["SHERPA_TRUSTED_ROOTS"] ?? "").includes(r));
+  return { root: hash, settings: saveSettings({ trustedRoots: [...new Set([...own, hash])] }) };
+}
+
+/** Accepts once, signed by an owner, the approvals and the G0 baseline made before M6a, by the hash of their text. */
+export function approvalsRatify(root: string, key?: string, now = new Date()): { records: number; baseline: boolean } {
+  const baseline = loadBaseline(root);
+  const text = baseline && baseline["signature"] === undefined ? readFileSync(join(root, ".sherpa", "evals", "baseline.yaml"), "utf8") : undefined;
+  const r = ratify(root, signingKey(key), now, text);
+  return { records: r.records.length, baseline: r.baseline !== undefined };
 }
 
 /** Whether anything G0 watches changed since the baseline was accepted. Calls no model. */
