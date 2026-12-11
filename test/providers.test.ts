@@ -58,7 +58,7 @@ describe("the provider registry", () => {
     const resolve = providerResolver({ providers: { "local-test": { baseUrl: "http://localhost:11434" } } });
     expect(await resolve("local-test")).toBe(local);
     expect(settings).toEqual({ baseUrl: "http://localhost:11434" });
-    expect(() => providerResolver({})("nowhere")).toThrow(/no adapter is registered under that name \(known: anthropic, claude-code, local-test\)/);
+    expect(() => providerResolver({})("nowhere")).toThrow(/no adapter is registered under that name \(known: anthropic, claude-code, openai-compatible, local-test\)/);
   });
 
   it("the configuration accepts any provider name and settings, and a provider per role", () => {

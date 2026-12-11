@@ -2,6 +2,7 @@ import { mutationReport } from "../interpreter/mutate.js";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { stringify } from "yaml";
+import { usesWire } from "../generate/view.js";
 import { hasErrors, type Diagnostic } from "../diagnostics.js";
 import { runScenarios } from "../interpreter/run.js";
 import { checkFile } from "../ir/checks.js";
@@ -17,14 +18,20 @@ import { findApproval, loadApprovals } from "./approvals.js";
 import { TRACE_SCHEMA } from "./g1.js";
 import { advisory, blocking, escalated, mergeFindings, settle, summary, type Finding, type Flag } from "./findings.js";
 import { gateOf, type GateContext, type GateResult, type LayerResult } from "./gate.js";
+import { riskReview } from "./risk.js";
 
 const RULE_SCHEMA = {
   type: "object",
-  required: ["violations"],
+  required: ["subjects"],
   properties: {
-    violations: {
+    subjects: {
       type: "array",
-      items: { type: "object", required: ["element", "quote", "reason"], properties: { element: { type: "string" }, quote: { type: "string" }, reason: { type: "string" } }, additionalProperties: false },
+      items: {
+        type: "object",
+        required: ["element", "verdict", "quote", "reason"],
+        properties: { element: { type: "string" }, verdict: { type: "string", enum: ["complies", "breaks"] }, quote: { type: "string" }, reason: { type: "string" } },
+        additionalProperties: false,
+      },
     },
   },
   additionalProperties: false,
@@ -215,7 +222,7 @@ async function verify(ctx: GateContext, s: Subject, downgraded: Obj[]): Promise<
   const rules = rulesFor(ws.rules, "spec", file.id).map((r) => ({ id: r.id, statement: r.statement }));
   const excluded = s.brief ? statements(s.brief.data).filter((x) => x.section === "outOfScope").map((x) => ({ id: x.id, statement: `The specification must not provide this, which the brief puts out of scope: ${x.statement}` })) : [];
   for (const rule of [...rules, ...excluded]) {
-    const result = await runner.call<{ violations: Obj[] }>({
+    const result = await runner.call<{ subjects: Obj[] }>({
       role: "verifier",
       label: `g2.rule:${file.id}:${rule.id}`,
       ...scope,
@@ -223,7 +230,11 @@ async function verify(ctx: GateContext, s: Subject, downgraded: Obj[]): Promise<
       messages: [{ role: "user", content: `The rule ${rule.id}:\n\n${quoted(`rule ${rule.id}`, rule.statement)}` }],
       output: { schema: RULE_SCHEMA },
     });
-    for (const v of result.output.violations) {
+    const known = elementIds(file);
+    for (const subject of result.output.subjects.filter((x) => x["verdict"] === "breaks")) {
+      // A reader may write the id with the screen before it, as in `NoteList.loadError`.
+      const last = String(subject["element"]).split(/[.#/]/).at(-1)!;
+      const v: Obj = { ...subject, element: known.has(subject["element"]) || !known.has(last) ? subject["element"] : last };
       flags.push({
         id: `g2.rule:${rule.id}:${v["element"]}`,
         check: "g2.rule",
@@ -232,7 +243,7 @@ async function verify(ctx: GateContext, s: Subject, downgraded: Obj[]): Promise<
         message: `${v["element"]} breaks ${rule.id}: ${v["reason"]}`,
         evidence: { kind: "quote", quote: v["quote"], source: file.path },
         blocks: true,
-        verified: elementIds(file).has(v["element"]) && containsQuote(file.source.text, v["quote"]),
+        verified: known.has(v["element"]) && containsQuote(file.source.text, v["quote"]),
       });
     }
   }
@@ -333,7 +344,7 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
     }
     // The probe stands in for the implementer. A composition has no behavior of its own, and where the pack turns it
     // into code with programs alone no model will read it to write code: there is nobody to stand in for.
-    const written = asArray<Obj>(pack.manifest["units"]).filter((u) => u["kind"] === file.kind);
+    const written = asArray<Obj>(pack.manifest["units"]).filter((u) => u["kind"] === file.kind && (u["when"] !== "usesWire" || usesWire(ws, file)));
     if (file.kind === "composition" && written.length > 0 && !written.some((u) => u["writer"] === "model")) {
       diagnostics.push({ ...file.source.finding([], "probe/programs", `the pack of ${target} writes the code of a composition with programs alone (${written.length} unit(s), none by a model), so no implementer reads this file and it is not probed for ${target}`), severity: "information" });
       continue;
@@ -460,7 +471,7 @@ function statusOf(findings: readonly Finding[]): "pass" | "fail" | "needs-human"
 
 /**
  * G2, the gate that freezes an IR file: deterministic checks, the verifier, the implementer-proxy probe,
- * the risk-based review (a stub in this version) and the approval of a person.
+ * the risk-based review of a high-risk file and the approval of a person.
  */
 export async function runG2(ctx: GateContext, irId: string): Promise<GateResult> {
   const ws = Workspace.load(ctx.root);
@@ -502,9 +513,22 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
   layers.push({ layer: 3, name: "implementer-proxy probe", status: probeStatus, diagnostics: probed.diagnostics, findings: guesses });
   if (probeStatus !== "pass") return gateOf("G2", irId, s.hash, layers);
 
+  // The risk-based review: the high-risk reviewer reads a file classified high risk, with what it requires.
+  // A developer may raise a level. A lowered level is shown to the person who approves, and a file that was high
+  // risk in its last frozen version is still reviewed as high risk: lowering does not skip the review it would remove.
   const risk = file.data["risk"] as Obj;
-  const high = risk["level"] === "high";
-  layers.push({ layer: 4, name: "risk-based review", status: "stub", diagnostics: [], findings: [], note: high ? "this file is high risk and the high-risk review is not built yet; the approver is told" : "not built yet; this file is not high risk" });
+  const ranks = ["low", "medium", "high"];
+  const before = (ws.previousFrozen(file.id, file.version)?.data["risk"] as Obj | undefined)?.["level"] as string | undefined;
+  const lowered = before !== undefined && ranks.indexOf(before) > ranks.indexOf(risk["level"]);
+  const high = risk["level"] === "high" || (lowered && before === "high");
+  let reviewed: Finding[] = [];
+  if (high) {
+    const flags = await riskReview(ctx, { gate: "G2", ir: irId, artifact: irId, reasons: lowered ? [`high risk in version ${ws.previousFrozen(file.id, file.version)!.version}, lowered to ${risk["level"]} in this one`] : asArray<string>(risk["reasons"]), review: "review-risk-spec", sources: s.texts, known: elementIds(file) });
+    findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(flags), ["risk"], rounds, ctx.now());
+    reviewed = findings.filter((f) => f.layer === "risk");
+  }
+  layers.push({ layer: 4, name: "risk-based review", status: statusOf(reviewed), diagnostics: [], findings: reviewed, ...(high ? {} : { note: "not required: this file is not high risk" }) });
+  if (statusOf(reviewed) !== "pass") return gateOf("G2", irId, s.hash, layers);
 
   const packet: Obj = {
     ir: irId,
@@ -517,7 +541,7 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
     ladder: asArray<Obj>(file.data["ladder"]).map((l) => ({ element: l["element"], rung: l["rung"], decision: l["decision"], why: s.log?.entries.find((e) => e["id"] === l["decision"])?.["decision"], rejected: l["rejected"] })),
     ...(file.kind === "port" ? { port: { owner: file.data["owner"], approval: file.data["approval"], rung: "L4" } } : {}),
     ...(mutation ? { mutation: { score: Number(mutation.score.toFixed(3)), changes: mutation.total, caught: mutation.caught, invalid: mutation.invalid, unnoticed: mutation.survivors.map((m) => m.change) } } : {}),
-    risk: { level: risk["level"], reasons: asArray(risk["reasons"]), review: high ? "not run: the high-risk review is a stub in this version" : "not required" },
+    risk: { level: risk["level"], reasons: asArray(risk["reasons"]), review: high ? `run by the high-risk reviewer: ${reviewed.length} finding(s), none blocking` : "not required", ...(lowered ? { lowered: { from: before, to: risk["level"] } } : {}) },
   };
   const approval = findApproval(ctx.root, "G2", irId, s.hash, packet);
   layers.push({ layer: 5, name: "human", status: approval ? "pass" : "needs-human", diagnostics: [], findings: [], ...(approval ? {} : { note: "a person approves the diff, the assumptions, the findings and the ladder with \"sherpa approve G2\"" }) });

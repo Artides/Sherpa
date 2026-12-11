@@ -1,8 +1,16 @@
 # What sherpa generate last did. Written by the engine.
-at: 2026-12-11T11:18:16.392Z
+at: 2026-12-11T14:03:17.719Z
 target: android
 root: generated/android
-written: []
+written:
+  - .editorconfig
+  - gradle.properties
+  - build.gradle.kts
+  - settings.gradle.kts
+  - notes-domain/build.gradle.kts
+  - notes-note-store/build.gradle.kts
+  - notes-feature/build.gradle.kts
+  - notes-app/build.gradle.kts
 removed: []
 irs:
   - ir: notes.domain
@@ -49,7 +57,7 @@ irs:
 
         > Task :notes-domain:sherpaTest
 
-        BUILD SUCCESSFUL in 601ms
+        BUILD SUCCESSFUL in 633ms
         5 actionable tasks: 1 executed, 4 up-to-date
   - ir: notes.note-store
     status: done
@@ -147,15 +155,15 @@ irs:
         > Task :notes-feature:compileDebugKotlin UP-TO-DATE
         > Task :notes-feature:javaPreCompileDebug UP-TO-DATE
         > Task :notes-feature:compileDebugJavaWithJavac NO-SOURCE
+        > Task :notes-feature:bundleLibRuntimeToJarDebug UP-TO-DATE
         > Task :notes-feature:bundleLibCompileToJarDebug UP-TO-DATE
         > Task :notes-feature:preDebugUnitTestBuild UP-TO-DATE
         > Task :notes-feature:generateDebugUnitTestStubRFile UP-TO-DATE
-        > Task :notes-feature:bundleLibRuntimeToJarDebug
         > Task :notes-feature:compileDebugUnitTestKotlin UP-TO-DATE
         > Task :notes-feature:javaPreCompileDebugUnitTest UP-TO-DATE
         > Task :notes-feature:compileDebugUnitTestJavaWithJavac NO-SOURCE
         > Task :notes-feature:processDebugJavaRes UP-TO-DATE
-        > Task :notes-feature:processDebugUnitTestJavaRes
+        > Task :notes-feature:processDebugUnitTestJavaRes UP-TO-DATE
 
         > Task :notes-feature:testDebugUnitTest
 
@@ -265,8 +273,8 @@ irs:
 
         > Task :notes-feature:sherpaTest
 
-        BUILD SUCCESSFUL in 736ms
-        20 actionable tasks: 3 executed, 17 up-to-date
+        BUILD SUCCESSFUL in 806ms
+        20 actionable tasks: 1 executed, 19 up-to-date
   - ir: notes.app
     status: done
     units: []
@@ -335,15 +343,15 @@ irs:
         > Task :notes-app:compileDebugKotlin UP-TO-DATE
         > Task :notes-app:javaPreCompileDebug UP-TO-DATE
         > Task :notes-app:compileDebugJavaWithJavac NO-SOURCE
+        > Task :notes-app:bundleLibRuntimeToJarDebug UP-TO-DATE
         > Task :notes-app:bundleLibCompileToJarDebug UP-TO-DATE
         > Task :notes-app:preDebugUnitTestBuild UP-TO-DATE
-        > Task :notes-app:bundleLibRuntimeToJarDebug
         > Task :notes-app:generateDebugUnitTestStubRFile UP-TO-DATE
         > Task :notes-app:compileDebugUnitTestKotlin UP-TO-DATE
-        > Task :notes-app:javaPreCompileDebugUnitTest
-        > Task :notes-app:processDebugJavaRes
+        > Task :notes-app:javaPreCompileDebugUnitTest UP-TO-DATE
         > Task :notes-app:compileDebugUnitTestJavaWithJavac NO-SOURCE
-        > Task :notes-app:processDebugUnitTestJavaRes
+        > Task :notes-app:processDebugJavaRes UP-TO-DATE
+        > Task :notes-app:processDebugUnitTestJavaRes UP-TO-DATE
         > Task :notes-feature:bundleLibRuntimeToJarDebug UP-TO-DATE
         > Task :notes-feature:processDebugJavaRes UP-TO-DATE
 
@@ -455,7 +463,7 @@ irs:
 
         > Task :notes-app:sherpaTest
 
-        BUILD SUCCESSFUL in 859ms
-        30 actionable tasks: 5 executed, 25 up-to-date
+        BUILD SUCCESSFUL in 749ms
+        30 actionable tasks: 1 executed, 29 up-to-date
 waiting: []
 ok: true

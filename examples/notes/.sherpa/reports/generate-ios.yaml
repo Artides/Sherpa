@@ -1,8 +1,9 @@
 # What sherpa generate last did. Written by the engine.
-at: 2026-12-11T11:18:02.281Z
+at: 2026-12-11T14:03:03.763Z
 target: ios
 root: generated/ios
-written: []
+written:
+  - Package.swift
 removed: []
 irs:
   - ir: notes.domain
@@ -30,34 +31,34 @@ irs:
             /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -scheme SherpaGenerated-Package -destination "platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.1" -derivedDataPath /Users/clapis/code/Sherpa/examples/notes/.sherpa/cache/build/ios/derived "-only-testing:NotesDomainTests"
 
         Resolve Package Graph
-        2026-12-11 12:17:23.062 xcodebuild[91246:13111248] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+        2026-12-11 15:02:24.445 xcodebuild[11752:13363905] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
 
 
         Resolved source packages:
           SherpaGenerated: /Users/clapis/code/Sherpa/examples/notes/generated/ios
 
-        2026-12-11 12:17:25.445 xcodebuild[91246:13111248] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
-        Test Suite 'All tests' started at 2026-12-11 12:17:33.356.
-        Test Suite 'NotesDomainTests.xctest' started at 2026-12-11 12:17:33.358.
-        Test Suite 'DomainTests' started at 2026-12-11 12:17:33.359.
+        2026-12-11 15:02:25.812 xcodebuild[11752:13363905] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+        Test Suite 'All tests' started at 2026-12-11 15:02:30.642.
+        Test Suite 'NotesDomainTests.xctest' started at 2026-12-11 15:02:30.642.
+        Test Suite 'DomainTests' started at 2026-12-11 15:02:30.642.
         Test Case '-[NotesDomainTests.DomainTests test_invariants_Note]' started.
-        Test Case '-[NotesDomainTests.DomainTests test_invariants_Note]' passed (0.015 seconds).
+        Test Case '-[NotesDomainTests.DomainTests test_invariants_Note]' passed (0.005 seconds).
         Test Case '-[NotesDomainTests.DomainTests test_machine_NoteLifecycle]' started.
         Test Case '-[NotesDomainTests.DomainTests test_machine_NoteLifecycle]' passed (0.001 seconds).
-        Test Suite 'DomainTests' passed at 2026-12-11 12:17:33.375.
-        	 Executed 2 tests, with 0 failures (0 unexpected) in 0.015 (0.016) seconds
-        Test Suite 'NotesDomainTests.xctest' passed at 2026-12-11 12:17:33.375.
-        	 Executed 2 tests, with 0 failures (0 unexpected) in 0.015 (0.016) seconds
-        Test Suite 'All tests' passed at 2026-12-11 12:17:33.375.
-        	 Executed 2 tests, with 0 failures (0 unexpected) in 0.015 (0.019) seconds
-        2026-12-11 12:17:33.398 xcodebuild[91246:13111248] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
-        2026-12-11 12:17:33.399 xcodebuild[91246:13111248] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
-        2026-12-11 12:17:33.696 xcodebuild[91246:13111248] [MT] IDETestOperationsObserverDebug: 10.541 elapsed -- Testing started completed.
-        2026-12-11 12:17:33.696 xcodebuild[91246:13111248] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
-        2026-12-11 12:17:33.696 xcodebuild[91246:13111248] [MT] IDETestOperationsObserverDebug: 10.541 sec, +10.541 sec -- end
+        Test Suite 'DomainTests' passed at 2026-12-11 15:02:30.649.
+        	 Executed 2 tests, with 0 failures (0 unexpected) in 0.006 (0.007) seconds
+        Test Suite 'NotesDomainTests.xctest' passed at 2026-12-11 15:02:30.649.
+        	 Executed 2 tests, with 0 failures (0 unexpected) in 0.006 (0.007) seconds
+        Test Suite 'All tests' passed at 2026-12-11 15:02:30.650.
+        	 Executed 2 tests, with 0 failures (0 unexpected) in 0.006 (0.008) seconds
+        2026-12-11 15:02:30.676 xcodebuild[11752:13363905] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+        2026-12-11 15:02:30.676 xcodebuild[11752:13363905] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+        2026-12-11 15:02:30.953 xcodebuild[11752:13363905] [MT] IDETestOperationsObserverDebug: 6.407 elapsed -- Testing started completed.
+        2026-12-11 15:02:30.953 xcodebuild[11752:13363905] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+        2026-12-11 15:02:30.953 xcodebuild[11752:13363905] [MT] IDETestOperationsObserverDebug: 6.407 sec, +6.407 sec -- end
 
         Test session results, code coverage, and logs:
-        	/Users/clapis/code/Sherpa/examples/notes/.sherpa/cache/build/ios/derived/Logs/Test/Test-SherpaGenerated-Package-2026.12.11_12-17-23-+0100.xcresult
+        	/Users/clapis/code/Sherpa/examples/notes/.sherpa/cache/build/ios/derived/Logs/Test/Test-SherpaGenerated-Package-2026.12.11_15-02-24-+0100.xcresult
 
         ** TEST EXECUTE SUCCEEDED **
 
@@ -139,33 +140,33 @@ irs:
             /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -scheme SherpaGenerated-Package -destination "platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.1" -derivedDataPath /Users/clapis/code/Sherpa/examples/notes/.sherpa/cache/build/ios/derived "-only-testing:NotesFeatureTests"
 
         Resolve Package Graph
-        2026-12-11 12:17:40.788 xcodebuild[91552:13114439] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+        2026-12-11 15:02:37.775 xcodebuild[12021:13366398] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
 
 
         Resolved source packages:
           SherpaGenerated: /Users/clapis/code/Sherpa/examples/notes/generated/ios
 
-        2026-12-11 12:17:41.926 xcodebuild[91552:13114439] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
-        Test Suite 'All tests' started at 2026-12-11 12:17:45.487.
-        Test Suite 'NotesFeatureTests.xctest' started at 2026-12-11 12:17:45.488.
-        Test Suite 'ScenarioTests' started at 2026-12-11 12:17:45.488.
+        2026-12-11 15:02:39.386 xcodebuild[12021:13366398] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+        Test Suite 'All tests' started at 2026-12-11 15:02:45.834.
+        Test Suite 'NotesFeatureTests.xctest' started at 2026-12-11 15:02:45.835.
+        Test Suite 'ScenarioTests' started at 2026-12-11 15:02:45.835.
         Test Case '-[NotesFeatureTests.ScenarioTests test_archiveANote]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"archiveANote","step":0,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{"note":{"body":"","id":"n1","status":"archived","title":"Milk"}},"operation":"store.save"},{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":true},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[]},"visible":["emptyList","noteRows","addNote"]},"scenario":"archiveANote","step":1,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":true},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[]},"visible":["emptyList","noteRows","addNote"]},"scenario":"archiveANote","step":2,"suite":"notes.feature"}
-        Test Case '-[NotesFeatureTests.ScenarioTests test_archiveANote]' passed (0.007 seconds).
+        Test Case '-[NotesFeatureTests.ScenarioTests test_archiveANote]' passed (0.019 seconds).
         Test Case '-[NotesFeatureTests.ScenarioTests test_archivedNoteCannotBeEdited]' started.
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":"Old"},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"archivedNoteCannotBeEdited","step":0,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteEdit"],"state":"editing","viewState":{"body":"","failure":"NotEditable","title":"Old"},"visible":["titleInput","bodyInput","lockedNotice","leaveLocked","save","cancel"]},"scenario":"archivedNoteCannotBeEdited","step":1,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteEdit"],"state":"editing","viewState":{"body":"","failure":"NotEditable","title":"Old"},"visible":["titleInput","bodyInput","lockedNotice","leaveLocked","save","cancel"]},"scenario":"archivedNoteCannotBeEdited","step":2,"suite":"notes.feature"}
-        Test Case '-[NotesFeatureTests.ScenarioTests test_archivedNoteCannotBeEdited]' passed (0.002 seconds).
+        Test Case '-[NotesFeatureTests.ScenarioTests test_archivedNoteCannotBeEdited]' passed (0.005 seconds).
         Test Case '-[NotesFeatureTests.ScenarioTests test_archiveFails]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"archiveFails","step":0,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{"note":{"body":"","id":"n1","status":"archived","title":"Milk"}},"operation":"store.save"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"StorageFailed","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["storageNotice","dismissStorageNotice","noteRows","openNote","archiveRow","addNote"]},"scenario":"archiveFails","step":1,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"StorageFailed","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["storageNotice","dismissStorageNotice","noteRows","openNote","archiveRow","addNote"]},"scenario":"archiveFails","step":2,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"archiveFails","step":3,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"archiveFails","step":4,"suite":"notes.feature"}
-        Test Case '-[NotesFeatureTests.ScenarioTests test_archiveFails]' passed (0.002 seconds).
+        Test Case '-[NotesFeatureTests.ScenarioTests test_archiveFails]' passed (0.003 seconds).
         Test Case '-[NotesFeatureTests.ScenarioTests test_blankTitleIsRejected]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":true},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[]},"visible":["emptyList","noteRows","addNote"]},"scenario":"blankTitleIsRejected","step":0,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":true},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":""},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"blankTitleIsRejected","step":1,"suite":"notes.feature"}
@@ -181,7 +182,7 @@ irs:
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":"Changed"},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"cancelKeepsTheNote","step":2,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"cancelKeepsTheNote","step":3,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"cancelKeepsTheNote","step":4,"suite":"notes.feature"}
-        Test Case '-[NotesFeatureTests.ScenarioTests test_cancelKeepsTheNote]' passed (0.002 seconds).
+        Test Case '-[NotesFeatureTests.ScenarioTests test_cancelKeepsTheNote]' passed (0.006 seconds).
         Test Case '-[NotesFeatureTests.ScenarioTests test_createANote]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":true},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[]},"visible":["emptyList","noteRows","addNote"]},"scenario":"createANote","step":0,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":true},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":""},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"createANote","step":1,"suite":"notes.feature"}
@@ -190,7 +191,7 @@ irs:
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":true},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"2 litres","failure":"","title":"Milk"},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"createANote","step":4,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{"note":{"body":"2 litres","id":"","status":"saved","title":"Milk"}},"operation":"store.save"},{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"2 litres","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"createANote","step":5,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"2 litres","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"createANote","step":6,"suite":"notes.feature"}
-        Test Case '-[NotesFeatureTests.ScenarioTests test_createANote]' passed (0.002 seconds).
+        Test Case '-[NotesFeatureTests.ScenarioTests test_createANote]' passed (0.004 seconds).
         Test Case '-[NotesFeatureTests.ScenarioTests test_editANote]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"editANote","step":0,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":"Milk"},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"editANote","step":1,"suite":"notes.feature"}
@@ -198,22 +199,22 @@ irs:
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":"Oat milk"},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"editANote","step":3,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{"note":{"body":"","id":"n1","status":"saved","title":"Oat milk"}},"operation":"store.save"},{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Oat milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"editANote","step":4,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Oat milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"editANote","step":5,"suite":"notes.feature"}
-        Test Case '-[NotesFeatureTests.ScenarioTests test_editANote]' passed (0.002 seconds).
+        Test Case '-[NotesFeatureTests.ScenarioTests test_editANote]' passed (0.005 seconds).
         Test Case '-[NotesFeatureTests.ScenarioTests test_emptyListSaysSo]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":true},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[]},"visible":["emptyList","noteRows","addNote"]},"scenario":"emptyListSaysSo","step":0,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":true},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[]},"visible":["emptyList","noteRows","addNote"]},"scenario":"emptyListSaysSo","step":1,"suite":"notes.feature"}
-        Test Case '-[NotesFeatureTests.ScenarioTests test_emptyListSaysSo]' passed (0.001 seconds).
+        Test Case '-[NotesFeatureTests.ScenarioTests test_emptyListSaysSo]' passed (0.007 seconds).
         Test Case '-[NotesFeatureTests.ScenarioTests test_invalidEditIsRejected]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"invalidEditIsRejected","step":0,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":"Milk"},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"invalidEditIsRejected","step":1,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":"   "},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"invalidEditIsRejected","step":2,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"ValidationFailed","title":"   "},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"invalidEditIsRejected","step":3,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"ValidationFailed","title":"   "},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"invalidEditIsRejected","step":4,"suite":"notes.feature"}
-        Test Case '-[NotesFeatureTests.ScenarioTests test_invalidEditIsRejected]' passed (0.002 seconds).
+        Test Case '-[NotesFeatureTests.ScenarioTests test_invalidEditIsRejected]' passed (0.003 seconds).
         Test Case '-[NotesFeatureTests.ScenarioTests test_listShowsSavedNotes]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"listShowsSavedNotes","step":0,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"listShowsSavedNotes","step":1,"suite":"notes.feature"}
-        Test Case '-[NotesFeatureTests.ScenarioTests test_listShowsSavedNotes]' passed (0.001 seconds).
+        Test Case '-[NotesFeatureTests.ScenarioTests test_listShowsSavedNotes]' passed (0.002 seconds).
         Test Case '-[NotesFeatureTests.ScenarioTests test_loadFailsThenRetry]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"failed","viewState":{"failure":"","notes":[]},"visible":["loadError","retry"]},"scenario":"loadFailsThenRetry","step":0,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"failed","viewState":{"failure":"","notes":[]},"visible":["loadError","retry"]},"scenario":"loadFailsThenRetry","step":1,"suite":"notes.feature"}
@@ -228,21 +229,21 @@ irs:
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"today","failure":"StorageFailed","title":"Milk"},"visible":["titleInput","bodyInput","saveNotice","retrySave","save","cancel"]},"scenario":"saveFailsThenSucceeds","step":4,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{"note":{"body":"today","id":"n1","status":"saved","title":"Milk"}},"operation":"store.save"},{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"today","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"saveFailsThenSucceeds","step":5,"suite":"notes.feature"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"today","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"saveFailsThenSucceeds","step":6,"suite":"notes.feature"}
-        Test Case '-[NotesFeatureTests.ScenarioTests test_saveFailsThenSucceeds]' passed (0.003 seconds).
-        Test Suite 'ScenarioTests' passed at 2026-12-11 12:17:45.521.
-        	 Executed 12 tests, with 0 failures (0 unexpected) in 0.030 (0.033) seconds
-        Test Suite 'NotesFeatureTests.xctest' passed at 2026-12-11 12:17:45.521.
-        	 Executed 12 tests, with 0 failures (0 unexpected) in 0.030 (0.033) seconds
-        Test Suite 'All tests' passed at 2026-12-11 12:17:45.521.
-        	 Executed 12 tests, with 0 failures (0 unexpected) in 0.030 (0.034) seconds
-        2026-12-11 12:17:45.533 xcodebuild[91552:13114439] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
-        2026-12-11 12:17:45.533 xcodebuild[91552:13114439] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
-        2026-12-11 12:17:45.863 xcodebuild[91552:13114439] [MT] IDETestOperationsObserverDebug: 4.985 elapsed -- Testing started completed.
-        2026-12-11 12:17:45.863 xcodebuild[91552:13114439] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
-        2026-12-11 12:17:45.863 xcodebuild[91552:13114439] [MT] IDETestOperationsObserverDebug: 4.985 sec, +4.985 sec -- end
+        Test Case '-[NotesFeatureTests.ScenarioTests test_saveFailsThenSucceeds]' passed (0.006 seconds).
+        Test Suite 'ScenarioTests' passed at 2026-12-11 15:02:45.904.
+        	 Executed 12 tests, with 0 failures (0 unexpected) in 0.065 (0.069) seconds
+        Test Suite 'NotesFeatureTests.xctest' passed at 2026-12-11 15:02:45.905.
+        	 Executed 12 tests, with 0 failures (0 unexpected) in 0.065 (0.069) seconds
+        Test Suite 'All tests' passed at 2026-12-11 15:02:45.905.
+        	 Executed 12 tests, with 0 failures (0 unexpected) in 0.065 (0.071) seconds
+        2026-12-11 15:02:45.919 xcodebuild[12021:13366398] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+        2026-12-11 15:02:45.919 xcodebuild[12021:13366398] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+        2026-12-11 15:02:46.204 xcodebuild[12021:13366398] [MT] IDETestOperationsObserverDebug: 8.262 elapsed -- Testing started completed.
+        2026-12-11 15:02:46.205 xcodebuild[12021:13366398] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+        2026-12-11 15:02:46.205 xcodebuild[12021:13366398] [MT] IDETestOperationsObserverDebug: 8.262 sec, +8.262 sec -- end
 
         Test session results, code coverage, and logs:
-        	/Users/clapis/code/Sherpa/examples/notes/.sherpa/cache/build/ios/derived/Logs/Test/Test-SherpaGenerated-Package-2026.12.11_12-17-40-+0100.xcresult
+        	/Users/clapis/code/Sherpa/examples/notes/.sherpa/cache/build/ios/derived/Logs/Test/Test-SherpaGenerated-Package-2026.12.11_15-02-37-+0100.xcresult
 
         ** TEST EXECUTE SUCCEEDED **
 
@@ -284,33 +285,33 @@ irs:
             /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild test-without-building -scheme SherpaGenerated-Package -destination "platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.1" -derivedDataPath /Users/clapis/code/Sherpa/examples/notes/.sherpa/cache/build/ios/derived "-only-testing:NotesAppTests"
 
         Resolve Package Graph
-        2026-12-11 12:17:51.305 xcodebuild[91765:13116580] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+        2026-12-11 15:02:51.971 xcodebuild[12257:13369394] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
 
 
         Resolved source packages:
           SherpaGenerated: /Users/clapis/code/Sherpa/examples/notes/generated/ios
 
-        2026-12-11 12:17:52.970 xcodebuild[91765:13116580] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
-        Test Suite 'All tests' started at 2026-12-11 12:17:58.656.
-        Test Suite 'NotesAppTests.xctest' started at 2026-12-11 12:17:58.656.
-        Test Suite 'EndToEndNotesTests' started at 2026-12-11 12:17:58.656.
+        2026-12-11 15:02:53.413 xcodebuild[12257:13369394] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+        Test Suite 'All tests' started at 2026-12-11 15:03:00.095.
+        Test Suite 'NotesAppTests.xctest' started at 2026-12-11 15:03:00.096.
+        Test Suite 'EndToEndNotesTests' started at 2026-12-11 15:03:00.096.
         Test Case '-[NotesAppTests.EndToEndNotesTests test_archiveANote]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"archiveANote","step":0,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{"note":{"body":"","id":"n1","status":"archived","title":"Milk"}},"operation":"store.save"},{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":true},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[]},"visible":["emptyList","noteRows","addNote"]},"scenario":"archiveANote","step":1,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":true},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[]},"visible":["emptyList","noteRows","addNote"]},"scenario":"archiveANote","step":2,"suite":"e2e:notes"}
-        Test Case '-[NotesAppTests.EndToEndNotesTests test_archiveANote]' passed (0.011 seconds).
+        Test Case '-[NotesAppTests.EndToEndNotesTests test_archiveANote]' passed (0.025 seconds).
         Test Case '-[NotesAppTests.EndToEndNotesTests test_archivedNoteCannotBeEdited]' started.
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":"Old"},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"archivedNoteCannotBeEdited","step":0,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteEdit"],"state":"editing","viewState":{"body":"","failure":"NotEditable","title":"Old"},"visible":["titleInput","bodyInput","lockedNotice","leaveLocked","save","cancel"]},"scenario":"archivedNoteCannotBeEdited","step":1,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteEdit"],"state":"editing","viewState":{"body":"","failure":"NotEditable","title":"Old"},"visible":["titleInput","bodyInput","lockedNotice","leaveLocked","save","cancel"]},"scenario":"archivedNoteCannotBeEdited","step":2,"suite":"e2e:notes"}
-        Test Case '-[NotesAppTests.EndToEndNotesTests test_archivedNoteCannotBeEdited]' passed (0.003 seconds).
+        Test Case '-[NotesAppTests.EndToEndNotesTests test_archivedNoteCannotBeEdited]' passed (0.004 seconds).
         Test Case '-[NotesAppTests.EndToEndNotesTests test_archiveFails]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"archiveFails","step":0,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{"note":{"body":"","id":"n1","status":"archived","title":"Milk"}},"operation":"store.save"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"StorageFailed","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["storageNotice","dismissStorageNotice","noteRows","openNote","archiveRow","addNote"]},"scenario":"archiveFails","step":1,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"StorageFailed","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["storageNotice","dismissStorageNotice","noteRows","openNote","archiveRow","addNote"]},"scenario":"archiveFails","step":2,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"archiveFails","step":3,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"archiveFails","step":4,"suite":"e2e:notes"}
-        Test Case '-[NotesAppTests.EndToEndNotesTests test_archiveFails]' passed (0.004 seconds).
+        Test Case '-[NotesAppTests.EndToEndNotesTests test_archiveFails]' passed (0.005 seconds).
         Test Case '-[NotesAppTests.EndToEndNotesTests test_blankTitleIsRejected]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":true},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[]},"visible":["emptyList","noteRows","addNote"]},"scenario":"blankTitleIsRejected","step":0,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":true},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":""},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"blankTitleIsRejected","step":1,"suite":"e2e:notes"}
@@ -319,14 +320,14 @@ irs:
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":true},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"ValidationFailed","title":"   "},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"blankTitleIsRejected","step":4,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":true},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":"Milk"},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"blankTitleIsRejected","step":5,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":true},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":"Milk"},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"blankTitleIsRejected","step":6,"suite":"e2e:notes"}
-        Test Case '-[NotesAppTests.EndToEndNotesTests test_blankTitleIsRejected]' passed (0.005 seconds).
+        Test Case '-[NotesAppTests.EndToEndNotesTests test_blankTitleIsRejected]' passed (0.004 seconds).
         Test Case '-[NotesAppTests.EndToEndNotesTests test_cancelKeepsTheNote]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"cancelKeepsTheNote","step":0,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":"Milk"},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"cancelKeepsTheNote","step":1,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":"Changed"},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"cancelKeepsTheNote","step":2,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"cancelKeepsTheNote","step":3,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"cancelKeepsTheNote","step":4,"suite":"e2e:notes"}
-        Test Case '-[NotesAppTests.EndToEndNotesTests test_cancelKeepsTheNote]' passed (0.010 seconds).
+        Test Case '-[NotesAppTests.EndToEndNotesTests test_cancelKeepsTheNote]' passed (0.002 seconds).
         Test Case '-[NotesAppTests.EndToEndNotesTests test_createANote]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":true},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[]},"visible":["emptyList","noteRows","addNote"]},"scenario":"createANote","step":0,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":true},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":""},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"createANote","step":1,"suite":"e2e:notes"}
@@ -343,28 +344,28 @@ irs:
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":"Oat milk"},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"editANote","step":3,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{"note":{"body":"","id":"n1","status":"saved","title":"Oat milk"}},"operation":"store.save"},{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Oat milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"editANote","step":4,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Oat milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"editANote","step":5,"suite":"e2e:notes"}
-        Test Case '-[NotesAppTests.EndToEndNotesTests test_editANote]' passed (0.008 seconds).
+        Test Case '-[NotesAppTests.EndToEndNotesTests test_editANote]' passed (0.003 seconds).
         Test Case '-[NotesAppTests.EndToEndNotesTests test_emptyListSaysSo]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":true},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[]},"visible":["emptyList","noteRows","addNote"]},"scenario":"emptyListSaysSo","step":0,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":true},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[]},"visible":["emptyList","noteRows","addNote"]},"scenario":"emptyListSaysSo","step":1,"suite":"e2e:notes"}
-        Test Case '-[NotesAppTests.EndToEndNotesTests test_emptyListSaysSo]' passed (0.002 seconds).
+        Test Case '-[NotesAppTests.EndToEndNotesTests test_emptyListSaysSo]' passed (0.007 seconds).
         Test Case '-[NotesAppTests.EndToEndNotesTests test_invalidEditIsRejected]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"invalidEditIsRejected","step":0,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":"Milk"},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"invalidEditIsRejected","step":1,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":"   "},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"invalidEditIsRejected","step":2,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"ValidationFailed","title":"   "},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"invalidEditIsRejected","step":3,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"ValidationFailed","title":"   "},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"invalidEditIsRejected","step":4,"suite":"e2e:notes"}
-        Test Case '-[NotesAppTests.EndToEndNotesTests test_invalidEditIsRejected]' passed (0.004 seconds).
+        Test Case '-[NotesAppTests.EndToEndNotesTests test_invalidEditIsRejected]' passed (0.005 seconds).
         Test Case '-[NotesAppTests.EndToEndNotesTests test_listShowsSavedNotes]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"listShowsSavedNotes","step":0,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"listShowsSavedNotes","step":1,"suite":"e2e:notes"}
-        Test Case '-[NotesAppTests.EndToEndNotesTests test_listShowsSavedNotes]' passed (0.003 seconds).
+        Test Case '-[NotesAppTests.EndToEndNotesTests test_listShowsSavedNotes]' passed (0.004 seconds).
         Test Case '-[NotesAppTests.EndToEndNotesTests test_loadFailsThenRetry]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"failed","viewState":{"failure":"","notes":[]},"visible":["loadError","retry"]},"scenario":"loadFailsThenRetry","step":0,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"failed","viewState":{"failure":"","notes":[]},"visible":["loadError","retry"]},"scenario":"loadFailsThenRetry","step":1,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":true},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[]},"visible":["emptyList","noteRows","addNote"]},"scenario":"loadFailsThenRetry","step":2,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":true},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[]},"visible":["emptyList","noteRows","addNote"]},"scenario":"loadFailsThenRetry","step":3,"suite":"e2e:notes"}
-        Test Case '-[NotesAppTests.EndToEndNotesTests test_loadFailsThenRetry]' passed (0.002 seconds).
+        Test Case '-[NotesAppTests.EndToEndNotesTests test_loadFailsThenRetry]' passed (0.005 seconds).
         Test Case '-[NotesAppTests.EndToEndNotesTests test_saveFailsThenSucceeds]' started.
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"saveFailsThenSucceeds","step":0,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"","failure":"","title":"Milk"},"visible":["titleInput","bodyInput","save","cancel"]},"scenario":"saveFailsThenSucceeds","step":1,"suite":"e2e:notes"}
@@ -373,21 +374,21 @@ irs:
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isNew":false},"screen":"NoteEdit","stack":["NoteList","NoteEdit"],"state":"editing","viewState":{"body":"today","failure":"StorageFailed","title":"Milk"},"visible":["titleInput","bodyInput","saveNotice","retrySave","save","cancel"]},"scenario":"saveFailsThenSucceeds","step":4,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[{"args":{"note":{"body":"today","id":"n1","status":"saved","title":"Milk"}},"operation":"store.save"},{"args":{},"operation":"store.list"}],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"today","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"saveFailsThenSucceeds","step":5,"suite":"e2e:notes"}
         SHERPA-OBSERVED {"observed":{"calls":[],"derived":{"isBusy":false,"isEmpty":false},"screen":"NoteList","stack":["NoteList"],"state":"loaded","viewState":{"failure":"","notes":[{"body":"today","id":"n1","status":"saved","title":"Milk"}]},"visible":["noteRows","openNote","archiveRow","addNote"]},"scenario":"saveFailsThenSucceeds","step":6,"suite":"e2e:notes"}
-        Test Case '-[NotesAppTests.EndToEndNotesTests test_saveFailsThenSucceeds]' passed (0.003 seconds).
-        Test Suite 'EndToEndNotesTests' passed at 2026-12-11 12:17:58.721.
-        	 Executed 12 tests, with 0 failures (0 unexpected) in 0.060 (0.064) seconds
-        Test Suite 'NotesAppTests.xctest' passed at 2026-12-11 12:17:58.721.
-        	 Executed 12 tests, with 0 failures (0 unexpected) in 0.060 (0.065) seconds
-        Test Suite 'All tests' passed at 2026-12-11 12:17:58.721.
-        	 Executed 12 tests, with 0 failures (0 unexpected) in 0.060 (0.066) seconds
-        2026-12-11 12:17:58.735 xcodebuild[91765:13116580] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
-        2026-12-11 12:17:58.735 xcodebuild[91765:13116580] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
-        2026-12-11 12:17:59.013 xcodebuild[91765:13116580] [MT] IDETestOperationsObserverDebug: 7.627 elapsed -- Testing started completed.
-        2026-12-11 12:17:59.013 xcodebuild[91765:13116580] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
-        2026-12-11 12:17:59.013 xcodebuild[91765:13116580] [MT] IDETestOperationsObserverDebug: 7.627 sec, +7.627 sec -- end
+        Test Case '-[NotesAppTests.EndToEndNotesTests test_saveFailsThenSucceeds]' passed (0.007 seconds).
+        Test Suite 'EndToEndNotesTests' passed at 2026-12-11 15:03:00.178.
+        	 Executed 12 tests, with 0 failures (0 unexpected) in 0.078 (0.082) seconds
+        Test Suite 'NotesAppTests.xctest' passed at 2026-12-11 15:03:00.178.
+        	 Executed 12 tests, with 0 failures (0 unexpected) in 0.078 (0.082) seconds
+        Test Suite 'All tests' passed at 2026-12-11 15:03:00.178.
+        	 Executed 12 tests, with 0 failures (0 unexpected) in 0.078 (0.083) seconds
+        2026-12-11 15:03:00.192 xcodebuild[12257:13369394] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+        2026-12-11 15:03:00.193 xcodebuild[12257:13369394] [MT] IDESchemeActionSDKRecord: operatingSystemBuild = <DVTBuildVersion 24A94232>, error = invalidDigitCount(94232).
+        2026-12-11 15:03:00.472 xcodebuild[12257:13369394] [MT] IDETestOperationsObserverDebug: 8.409 elapsed -- Testing started completed.
+        2026-12-11 15:03:00.472 xcodebuild[12257:13369394] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+        2026-12-11 15:03:00.472 xcodebuild[12257:13369394] [MT] IDETestOperationsObserverDebug: 8.409 sec, +8.409 sec -- end
 
         Test session results, code coverage, and logs:
-        	/Users/clapis/code/Sherpa/examples/notes/.sherpa/cache/build/ios/derived/Logs/Test/Test-SherpaGenerated-Package-2026.12.11_12-17-51-+0100.xcresult
+        	/Users/clapis/code/Sherpa/examples/notes/.sherpa/cache/build/ios/derived/Logs/Test/Test-SherpaGenerated-Package-2026.12.11_15-02-52-+0100.xcresult
 
         ** TEST EXECUTE SUCCEEDED **
 

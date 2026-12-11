@@ -88,6 +88,7 @@ export const METHODS: Record<string, Method> = {
   "pack.install": { run: (p, s) => api.packInstall(s.root, text(p, "target"), p["force"] === true) },
   "generate.plan": { reads: true, run: (p, s) => api.generatePlan(s.root, text(p, "target")) },
   "generate.run": { artifact: (p) => `${optional(p, "ir") ?? "*"}@${optional(p, "target") ?? ""}`, run: (p, s) => api.generateRun(s, text(p, "target"), optional(p, "ir")) },
+  "generate.reuse": { run: (p, s) => api.generateReuse(s.root, text(p, "from")) },
   "drift.check": { reads: true, run: (p, s) => api.driftCheck(s.root, optional(p, "target")) },
   "drift.restore": { run: (p, s) => api.driftRestore(s.root, optional(p, "target")) },
   "hook.install": { run: (_p, s) => api.hookInstall(s.root) },

@@ -17,6 +17,7 @@ import { rulesFor } from "../workspace.js";
 import { findApproval } from "./approvals.js";
 import { advisory, blocking, escalated, mergeFindings, settle, summary, type Finding, type Flag } from "./findings.js";
 import { gateOf, type GateContext, type GateResult, type LayerResult } from "./gate.js";
+import { riskReview } from "./risk.js";
 
 const SKILL_SCHEMA = {
   type: "object",
@@ -57,6 +58,19 @@ export function codeHashOf(root: string, units: readonly Unit[], lock: Lock, fil
   return hashOf({ files: units.map((u) => [u.path, lock.files[u.path]?.content ?? ""]), ...(dir && existsSync(dir) ? { native: folderHash(dir) } : {}) });
 }
 
+/** The source files of a module people wrote, without what a build leaves behind. */
+function sourceFiles(dir: string, sources: RegExp, under = ""): { path: string; text: string }[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((e) => !e.name.startsWith(".") && !["build", "DerivedData", "node_modules"].includes(e.name))
+    .sort((x, y) => x.name.localeCompare(y.name))
+    .flatMap((e) => {
+      const path = under ? `${under}/${e.name}` : e.name;
+      if (e.isDirectory()) return sourceFiles(join(dir, e.name), sources, path);
+      return sources.test(path) ? [{ path, text: readFileSync(join(dir, e.name), "utf8") }] : [];
+    });
+}
+
 function statusOf(findings: readonly Finding[]): "pass" | "fail" | "needs-human" {
   return blocking(findings).length > 0 ? "fail" : escalated(findings).length > 0 ? "needs-human" : "pass";
 }
@@ -64,7 +78,7 @@ function statusOf(findings: readonly Finding[]): "pass" | "fail" | "needs-human"
 /**
  * G3, the gate of the code of one IR on one target: deterministic checks (headers and hashes, rules, architecture,
  * origin of public symbols, traceability, linter, build, tests, port contract), the verifier on the pack's
- * checklist, the risk-based review (a stub in this version) and the review of a person.
+ * checklist, the risk-based review of a high-risk IR and the review of a person.
  */
 export async function runG3(ctx: GateContext, irId: string, target: string): Promise<GateResult> {
   const artifact = `${irId}@${target}`;
@@ -190,13 +204,28 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     }
   }
   const rounds = ((ws.config?.["limits"] as Obj | undefined)?.["findingRounds"] as number | undefined) ?? 2;
-  const findings = mergeFindings(ctx.root, "G3", artifact, codeHash, settle(flags), ["verifier"], rounds, ctx.now());
+  // Only the verifier's own findings decide this layer: one of the risk-based review, accepted and fixed, must not
+  // stop the gate before that review reads the code again.
+  const findings = mergeFindings(ctx.root, "G3", artifact, codeHash, settle(flags), ["verifier"], rounds, ctx.now()).filter((f) => f.layer === "verifier");
   layers.push({ layer: 2, name: "verifier", status: statusOf(findings), diagnostics: [], findings });
   if (statusOf(findings) !== "pass") return gateOf("G3", artifact, codeHash, layers);
 
+  // The risk-based review: the high-risk reviewer reads the code of an IR classified high risk, and for a port the module people wrote.
   const risk = file.data["risk"] as Obj;
   const high = risk["level"] === "high";
-  layers.push({ layer: 3, name: "risk-based review", status: "stub", diagnostics: [], findings: [], note: high ? "this IR is high risk and the high-risk review is not built yet; the reviewer is told" : "not built yet; this IR is not high risk" });
+  let reviewed: Finding[] = [];
+  if (high) {
+    const native = (file.data["implementations"] as Obj | undefined)?.[target]?.["module"] as string | undefined;
+    const sources = [
+      { source: file.path, text: file.source.text },
+      ...units.filter((u) => implementer.reading.sources.test(u.path)).map((u) => ({ source: at(u), text: read(ws, plan, u) ?? "" })),
+      ...(native ? sourceFiles(resolve(ws.root, native), implementer.reading.sources).map((f) => ({ source: `${native}/${f.path}`, text: f.text })) : []),
+    ];
+    const flags = await riskReview(ctx, { gate: "G3", ir: irId, artifact, reasons: asArray<string>(risk["reasons"]), review: "review-risk-code", sources });
+    reviewed = mergeFindings(ctx.root, "G3", artifact, codeHash, settle(flags), ["risk"], rounds, ctx.now()).filter((f) => f.layer === "risk");
+  }
+  layers.push({ layer: 3, name: "risk-based review", status: statusOf(reviewed), diagnostics: [], findings: reviewed, ...(high ? {} : { note: "not required: this IR is not high risk" }) });
+  if (statusOf(reviewed) !== "pass") return gateOf("G3", artifact, codeHash, layers);
 
   // The traceability report: where each element of the IR is in the code, and which test covers each scenario.
   const trace = units
@@ -227,9 +256,9 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     report: ws.rel(reportPath),
     files: { program: units.filter((u) => u.writer !== "model").length, model: units.filter((u) => u.writer === "model").map((u) => ({ path: at(u), model: lock.files[u.path]?.model })) },
     traced: { elements: trace.length, scenarios: scenarios.length, tests: passed.length },
-    findings: advisory(findings).map(summary),
+    findings: advisory([...findings, ...reviewed]).map(summary),
     ...(contract ? { contract } : {}),
-    risk: { level: risk["level"], review: high ? "not run: the high-risk review is a stub in this version" : "not required" },
+    risk: { level: risk["level"], review: high ? `run by the high-risk reviewer: ${reviewed.length} finding(s), none blocking` : "not required" },
   };
   const approval = findApproval(ctx.root, "G3", artifact, codeHash, packet);
   layers.push({ layer: 4, name: "human", status: approval ? "pass" : "needs-human", diagnostics: [], findings: [], ...(approval ? {} : { note: 'a person reviews the code with the traceability report and the findings, and approves with "sherpa approve G3"' }) });

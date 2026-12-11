@@ -2,7 +2,7 @@
 ir: notes.app
 version: 0.2.0
 target: ios
-code: sha256:a1237fbdba5386cddd1c773d650e30a75083f17184a0b4a171941b40ac99537f
+code: sha256:5a958e0696c5f6413a066e4967efafbd59e2e2943d1e0a254e80e804b65b8e77
 files:
   - path: generated/ios/Package.swift
     unit: workspace/package

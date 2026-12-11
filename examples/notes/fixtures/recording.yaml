@@ -1,5 +1,6 @@
 # Answers of a stand-in for the models on the notes sample, by the label of the call. Not the output of a model:
 # test/support/stand-in.ts wrote them. Replay with SHERPA_RECORDING. Regenerate with UPDATE_FIXTURES=1 npm test.
+# The last two answer the reviewers of the code at G3, whatever the file: the checklist holds, the high-risk review finds nothing.
 answers:
   - label: interview.turn:notes:2
     output:
@@ -1552,22 +1553,22 @@ answers:
                 bounds: [the rules and skills of the target's pack]
   - label: g2.rule:notes.domain:TR-1
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.domain:TR-2
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.domain:X-1
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.domain:X-2
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.domain:X-3
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.domain:X-4
     output:
-      violations: []
+      subjects: []
   - label: g2.trace:notes.domain:notes.domain
     output:
       supported: true
@@ -1621,22 +1622,22 @@ answers:
       predictions: []
   - label: g2.rule:notes.note-store:TR-1
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.note-store:TR-2
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.note-store:X-1
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.note-store:X-2
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.note-store:X-3
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.note-store:X-4
     output:
-      violations: []
+      subjects: []
   - label: g2.trace:notes.note-store:notes.note-store
     output:
       supported: true
@@ -1678,24 +1679,27 @@ answers:
     output:
       guesses: []
       predictions: []
+  - label: g2.risk:notes.note-store
+    output:
+      findings: []
   - label: g2.rule:notes.feature:TR-1
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.feature:TR-2
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.feature:X-1
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.feature:X-2
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.feature:X-3
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.feature:X-4
     output:
-      violations: []
+      subjects: []
   - label: g2.coverage:notes.feature:R-1
     output:
       covered: true
@@ -2524,22 +2528,22 @@ answers:
               state: editing
   - label: g2.rule:notes.app:TR-1
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.app:TR-2
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.app:X-1
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.app:X-2
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.app:X-3
     output:
-      violations: []
+      subjects: []
   - label: g2.rule:notes.app:X-4
     output:
-      violations: []
+      subjects: []
   - label: g2.trace:notes.app:notes.app
     output:
       supported: true
@@ -2576,3 +2580,13 @@ answers:
     output:
       guesses: []
       predictions: []
+  - label: g3.skill:*
+    output:
+      holds: true
+      quote: ""
+      reason: The file does what the statement asks.
+    repeat: true
+  - label: g3.risk:*
+    output:
+      findings: []
+    repeat: true

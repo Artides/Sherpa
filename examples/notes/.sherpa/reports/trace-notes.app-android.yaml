@@ -2,7 +2,7 @@
 ir: notes.app
 version: 0.2.0
 target: android
-code: sha256:c43293cbf27a81e5352d5e6fac741c6bf4b61c8fbc146b564541c9d55897a931
+code: sha256:e5dcbc75b41d5f04ada38db1177aef5064f1aeb99552040e548e6c0be2415fe6
 files:
   - path: generated/android/.editorconfig
     unit: workspace/editorconfig

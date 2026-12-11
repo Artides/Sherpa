@@ -99,7 +99,10 @@ export function standIn(root: string, override?: Override): ScriptedProvider {
       case "g2.fact":
         return { label, output: { verdict: "supported", quote: data.at(-1)!.text.slice(0, 60), reason: "The excerpt says it." } };
       case "g2.rule":
-        return { label, output: { violations: [] } };
+        return { label, output: { subjects: [] } };
+      case "g2.risk":
+      case "g3.risk":
+        return { label, output: { findings: [] } };
       case "g2.coverage":
         return { label, output: { covered: true, elements: [rest[0]!], reason: "The file specifies it." } };
       case "g2.probe": {

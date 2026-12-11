@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { hasErrors, type Diagnostic } from "../diagnostics.js";
@@ -24,8 +24,8 @@ const FILES_SCHEMA = {
         type: "object",
         required: ["name", "yaml"],
         properties: {
-          name: { type: "string", description: "The file name, such as notes.feature.yaml. No folders." },
-          yaml: { type: "string", description: "The complete YAML text of the file." },
+          name: { type: "string", description: "The file name, such as notes.feature.yaml; for a catalog of texts, strings/<name>.csv." },
+          yaml: { type: "string", description: "The complete text of the file: YAML for an IR file, CSV for a catalog." },
         },
         additionalProperties: false,
       },
@@ -35,7 +35,20 @@ const FILES_SCHEMA = {
 };
 
 const NAME = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)*\.(domain|feature|port|composition)\.yaml$/;
+/** A catalog of texts is the one asset the writer may write: its keys are the IR's, and nobody else knows them yet. */
+const CATALOG = /^strings\/[a-z][a-z0-9-]*\.csv$/;
 const SCHEMAS = ["common", "domain", "feature", "port", "composition"];
+
+/** The asset files the project already has, which an IR binds by path: catalogs of texts and design tokens. */
+function assetFiles(root: string): string {
+  const found: string[] = [];
+  for (const folder of ["strings", "tokens"]) {
+    const dir = join(root, ".sherpa", folder);
+    if (!existsSync(dir)) continue;
+    for (const name of readdirSync(dir).sort()) found.push(quoted(`.sherpa/${folder}/${name}`, readFileSync(join(dir, name), "utf8")));
+  }
+  return found.join("\n\n");
+}
 
 export interface WriteResult {
   ok: boolean;
@@ -74,7 +87,8 @@ export async function writeIr(runner: ModelRunner, root: string, briefId: string
   ];
   const sources =
     `The approved brief:\n\n${quoted(brief.loaded.source.file, brief.loaded.source.text)}\n\n` +
-    `The decision log:\n\n${logs.map((log) => quoted(log.loaded.source.file, log.loaded.source.text)).join("\n\n") || "none"}`;
+    `The decision log:\n\n${logs.map((log) => quoted(log.loaded.source.file, log.loaded.source.text)).join("\n\n") || "none"}\n\n` +
+    `The asset files the project has:\n\n${assetFiles(root) || "none"}`;
 
   let feedback = "";
   let written: string[] = [];
@@ -91,9 +105,14 @@ export async function writeIr(runner: ModelRunner, root: string, briefId: string
     const refuse = (name: string, ruleId: string, message: string) => diagnostics.push({ file: name, range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }, severity: "error", ruleId, message });
     const now: string[] = [];
     for (const file of result.output.files) {
+      if (CATALOG.test(file.name)) {
+        // Not an IR file: it is kept between attempts, and the checks of the IR that binds it read it.
+        writeText(join(paths.dir, file.name), file.yaml.endsWith("\n") ? file.yaml : `${file.yaml}\n`);
+        continue;
+      }
       const target = join(paths.dir, "ir", file.name);
       // The path allowlist of the writer: IR files directly under .sherpa/ir, and never a frozen one.
-      if (!NAME.test(file.name)) refuse(file.name, "writer/path", `${file.name} is not the name of an IR file; the writer writes only <id>.<kind>.yaml under .sherpa/ir`);
+      if (!NAME.test(file.name)) refuse(file.name, "writer/path", `${file.name} is not the name of an IR file; the writer writes only <id>.<kind>.yaml under .sherpa/ir, and a catalog of texts as strings/<name>.csv`);
       else if (isFrozen(target)) refuse(file.name, "writer/frozen", `${file.name} is frozen; a change needs a new version`);
       else {
         writeText(target, file.yaml.endsWith("\n") ? file.yaml : `${file.yaml}\n`);
@@ -102,7 +121,7 @@ export async function writeIr(runner: ModelRunner, root: string, briefId: string
     }
     for (const stale of written.filter((p) => !now.includes(p))) rmSync(stale, { force: true });
     written = now;
-    if (result.output.files.length === 0) refuse(".sherpa/ir", "writer/empty", "the writer returned no file");
+    if (result.output.files.every((f) => CATALOG.test(f.name))) refuse(".sherpa/ir", "writer/empty", "the writer returned no file");
     if (diagnostics.length === 0) {
       writeLinks(root);
       const ws = Workspace.load(root);

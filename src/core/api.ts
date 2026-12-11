@@ -18,7 +18,7 @@ import type { Exec } from "./generate/adapter.js";
 import { acceptEval, acceptedModels, changedSince, loadBaseline, loadCases, runEval, type EvalEngine, type EvalOptions } from "./eval/run.js";
 import { inspectG2 } from "./gates/g2.js";
 import { driftOf, restoreDrift, type DriftEntry } from "./generate/drift.js";
-import { generate } from "./generate/implement.js";
+import { cachePath, generate } from "./generate/implement.js";
 import { planTarget } from "./generate/plan.js";
 import { readLock, summaryOf } from "./generate/write.js";
 import { providerResolver } from "./model/providers.js";
@@ -30,7 +30,7 @@ import { closeQuestion, loadBrief, openQuestions } from "./spec/brief.js";
 import { appendDecision } from "./spec/decisions.js";
 import { interview } from "./spec/interview.js";
 import { writeIr } from "./spec/writer.js";
-import { Paths, listFiles, readLines, writeYaml } from "./store.js";
+import { Paths, listFiles, readLines, writeText, writeYaml } from "./store.js";
 import { sha256, type Obj } from "./util.js";
 import { Workspace } from "./workspace.js";
 
@@ -194,8 +194,9 @@ export function findingAnswer(root: string, gate: string, artifact: string, id: 
   return answerFinding(root, gate, artifact, id, action, evidence, now);
 }
 
+/** The decision of a person on a finding, recorded in the decision log of the IR; at G3 the artifact is `<ir>@<target>`. */
 export function findingDecide(root: string, gate: string, artifact: string, id: string, action: "uphold" | "dismiss", by: string, reason: string, now = new Date()) {
-  const log = gate === "G1" ? artifact : ((Workspace.load(root).file(artifact)?.data["log"] as string | undefined) ?? fail(`${artifact} names no decision log to record the decision in`));
+  const log = gate === "G1" ? artifact : ((Workspace.load(root).file(artifact.split("@")[0]!)?.data["log"] as string | undefined) ?? fail(`${artifact} names no decision log to record the decision in`));
   return decideFinding(root, gate, artifact, id, action, by, reason, log, now);
 }
 
@@ -296,6 +297,31 @@ export async function generateRun(session: Session, target: string, only?: strin
     });
   }
   return result;
+}
+
+/**
+ * Takes what models wrote in another generated tree into the unit cache of this project, by unit key: the same
+ * inputs then give the same file with no model call. A file that is not what its lock says is left out.
+ */
+export function generateReuse(root: string, from: string): { taken: number; skipped: string[] } {
+  const dir = isAbsolute(from) ? from : join(root, from);
+  const lockPath = join(dir, "sherpa.lock.json");
+  if (!existsSync(lockPath)) throw new Error(`${from} has no sherpa.lock.json: it is not a tree sherpa generated`);
+  const lock = JSON.parse(readFileSync(lockPath, "utf8")) as { files: Record<string, { writer: string; input: string; content: string; model?: string }> };
+  const skipped: string[] = [];
+  let taken = 0;
+  for (const [path, entry] of Object.entries(lock.files)) {
+    if (entry.writer !== "model" || entry.input === "stub") continue;
+    const file = join(dir, path);
+    const content = existsSync(file) ? readFileSync(file, "utf8") : undefined;
+    if (content === undefined || sha256(content) !== entry.content) {
+      skipped.push(path);
+      continue;
+    }
+    writeText(cachePath(root, entry.input), JSON.stringify({ content, model: entry.model ?? "unknown" }));
+    taken++;
+  }
+  return { taken, skipped };
 }
 
 /** Copies a pack that comes with the engine into the project, where people own it from then on. */

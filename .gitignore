@@ -3,8 +3,9 @@ dist/
 *.tsbuildinfo
 .DS_Store
 
-# Per-machine cache of model calls; the run logs in .sherpa/runs are kept.
+# Per machine: the cache of model calls and built units, and the logs of the runs made here.
 **/.sherpa/cache/
+**/.sherpa/runs/
 
 # What Xcode and SwiftPM leave beside a Swift package.
 .swiftpm/

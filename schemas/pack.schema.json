@@ -84,6 +84,10 @@
               "composition.feature"
             ]
           },
+          "when": {
+            "description": "The unit exists only when this holds. usesWire: the IR, or one it needs, declares a timestamp, a duration or bytes; for a unit of the project, when any IR does.",
+            "enum": ["usesWire"]
+          },
           "path": {
             "description": "Path of the unit's file under the root, with {Module}, {Port}, {Id}, {id} and {language}.",
             "type": "string",

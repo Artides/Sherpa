@@ -10,7 +10,7 @@ import { serveStdio, serveWebSocket } from "../server/serve.js";
 
 const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
 
-  interview <brief> [--request <text>] [--fixture <file>]   interview the developer and write the brief
+  interview <brief> [--request <text>] [--answer <text>] [--fixture <file>]   interview the developer and write the brief
   gate run <G1|G2> <brief or IR>                            run a gate
   gate run G3 <IR> --target <target>                        run the gate of the generated code of an IR
   approve <G1|G2> <brief or IR> --by <name>                 approve what the gate shows
@@ -96,8 +96,8 @@ async function main(argv: string[]): Promise<number> {
   }
   if (words[0] === "interview") {
     const id = word(1, "the brief");
-    const input: api.InterviewInput = flags.has("fixture") ? api.interviewFixture(flags.get("fixture")!) : { ...(flags.has("request") ? { request: flags.get("request")! } : {}) };
-    if (!flags.has("fixture") && process.stdin.isTTY && !json) {
+    const input: api.InterviewInput = flags.has("fixture") ? api.interviewFixture(flags.get("fixture")!) : { ...(flags.has("request") ? { request: flags.get("request")! } : {}), ...(flags.has("answer") ? { answers: [flags.get("answer")!] } : {}) };
+    if (!flags.has("fixture") && !flags.has("answer") && process.stdin.isTTY && !json) {
       const terminal = createInterface({ input: process.stdin, output: process.stdout });
       input.ask = (question) => terminal.question(`\n${question}\n> `);
       try {
@@ -251,6 +251,10 @@ async function main(argv: string[]): Promise<number> {
         result.waiting.forEach((w) => console.log(`${w.ir}: waits; ${w.why}`));
       });
       return 0;
+    }
+    if (flags.has("reuse")) {
+      const reused = api.generateReuse(root, resolve(flags.get("reuse")!));
+      if (!flags.has("json")) console.log(`${reused.taken} file(s) models wrote taken from ${flags.get("reuse")}${reused.skipped.length ? `; left out, not what their lock says: ${reused.skipped.join(", ")}` : ""}`);
     }
     const result = await api.generateRun(session, target, words[1]);
     out(result, () => {

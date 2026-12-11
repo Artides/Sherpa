@@ -101,7 +101,83 @@ describe("what the engine reads from Kotlin and Gradle, as the Android pack decl
   });
 });
 
+describe("timestamps, durations and bytes in generated code", () => {
+  const reminder = (root: string) =>
+    edit(root, IR("notes.domain"), (d) => {
+      d.types.push({
+        id: "Reminder",
+        kind: "value",
+        title: "Reminder",
+        description: "When a note comes back to the user.",
+        origin: { type: "decision", ref: "D-002" },
+        fields: [
+          { id: "at", type: "timestamp", title: "At", description: "The instant of the reminder." },
+          { id: "snooze", type: "duration", title: "Snooze", description: "How long a snooze lasts." },
+          { id: "token", type: "bytes", title: "Token", description: "What the notification service gave." },
+          { id: "history", type: "list<timestamp>", title: "History", description: "When it rang before." },
+        ],
+        invariants: [
+          { id: "snoozeShort", title: "Snooze is short", description: "A snooze lasts at most an hour.", expr: 'reminder.snooze <= duration("1h")' },
+          { id: "tokenSmall", title: "Token is small", description: "The token has at most 4 bytes.", expr: "size(reminder.token) <= 4" },
+        ],
+      });
+      d.provides.push({ element: "Reminder", kind: "type" });
+    });
+  const paths = (root: string, target: string) => api.generatePlan(root, target).units.map((u) => u["path"] as string);
+
+  it("a project that uses none has no runtime for them, and its implementer is not told about them", async () => {
+    const session = await frozenSample();
+    expect(paths(session.root, "ios").filter((p) => /Runtime|Wire/.test(p))).toEqual([]);
+    expect(paths(session.root, "android").filter((p) => /runtime|Wire/.test(p))).toEqual([]);
+    await api.generateRun(session, "ios");
+    expect(text(session.root, `${GEN}/Package.swift`)).not.toContain("SherpaRuntime");
+    expect(session.provider.calls.some((c) => JSON.stringify(c.messages).includes("how this pack writes timestamps"))).toBe(false);
+  });
+
+  it("an IR that uses them brings the runtime to its module and to every module that needs it, with the vectors in the wire form", async () => {
+    const session = await frozenSample(undefined, reminder);
+    const vectors = JSON.parse(text(session.root, ".sherpa/tests/notes.domain/0.1.0/vectors.json"));
+    expect(vectors.samples.Reminder).toEqual({ at: "2026-01-02T03:04:05Z", snooze: "90s", token: "AQID", history: [] });
+    // One hour and a millisecond to either side of it; four bytes and five.
+    const tried = vectors.invariants.filter((v: any) => v.type === "Reminder").map((v: any) => [v.value.snooze, v.value.token, v.broken]);
+    expect(tried).toEqual(expect.arrayContaining([["3600s", "AQID", null], ["3600.001s", "AQID", "snoozeShort"], ["90s", "YWFhYWE=", "tokenSmall"]]));
+
+    expect(paths(session.root, "ios").filter((p) => /Runtime|Wire/.test(p)).sort()).toEqual(["Sources/NotesDomain/Wire.swift", "Sources/NotesFeature/Wire.swift", "Sources/NotesNoteStore/Wire.swift", "Sources/SherpaRuntime/Wire.swift"]);
+    expect((await api.generateRun(session, "ios")).ok).toBe(true);
+    const manifest = text(session.root, `${GEN}/Package.swift`);
+    expect(manifest).toContain('.target(name: "SherpaRuntime"),');
+    expect(manifest).toContain('.target(name: "NotesDomain", dependencies: ["SherpaRuntime"])');
+    expect(manifest).toContain('.target(name: "NotesFeature", dependencies: ["SherpaRuntime", "NotesDomain", "NotesNoteStore"]');
+    expect(text(session.root, `${GEN}/Sources/NotesDomain/Reminder.swift`)).toMatch(/public var at: Timestamp\n[^]*public var snooze: TimeSpan\n[^]*public var token: Bytes\n[^]*public var history: \[Timestamp\]/);
+    const told = session.provider.calls.filter((c) => JSON.stringify(c.messages).includes("how this pack writes timestamps")).map((c) => c.label.split(":")[1]);
+    expect(told).toEqual(expect.arrayContaining(["notes.domain/invariants/Reminder", "notes.feature/useCase/createNote"]));
+
+    expect(paths(session.root, "android").filter((p) => /runtime|Wire/.test(p)).sort()).toEqual(["sherpa-runtime/build.gradle.kts", "sherpa-runtime/src/main/kotlin/generated/sherpa/Wire.kt"]);
+    expect((await api.generateRun(session, "android")).ok).toBe(true);
+    const AND = "generated/android";
+    expect(text(session.root, `${AND}/settings.gradle.kts`)).toContain('include(":sherpa-runtime")');
+    expect(text(session.root, `${AND}/notes-domain/build.gradle.kts`)).toContain('api(project(":sherpa-runtime"))');
+    expect(text(session.root, `${AND}/notes-domain/src/main/kotlin/generated/notes/domain/Reminder.kt`)).toMatch(/val at: generated\.sherpa\.Timestamp,[^]*val snooze: generated\.sherpa\.TimeSpan,[^]*val token: generated\.sherpa\.Bytes,[^]*val history: List<generated\.sherpa\.Timestamp>,/);
+  });
+});
+
 describe("sherpa generate", () => {
+  it("takes what models wrote in another generated tree, by the hash of its inputs, and leaves out a file that is not what its lock says", async () => {
+    const first = await frozenSample();
+    expect((await api.generateRun(first, "ios")).ok).toBe(true);
+    const from = join(first.root, GEN);
+    const edited = "Sources/NotesFeature/CreateNote.swift";
+    writeFileSync(join(from, edited), `${text(first.root, `${GEN}/${edited}`)}// by hand\n`);
+
+    const second = await frozenSample();
+    expect(api.generateReuse(second.root, from)).toEqual({ taken: 9, skipped: [edited] });
+    const result = await api.generateRun(second, "ios");
+    expect(result.ok).toBe(true);
+    expect(result.irs.flatMap((o) => o.units).filter((u) => u.how === "cache").length).toBe(9);
+    expect(labels(second, "implement:").length).toBe(1);
+    expect(() => api.generateReuse(second.root, join(second.root, "nowhere"))).toThrow(/has no sherpa.lock.json/);
+  });
+
   it("writes with programs first: templates, data and a stub for every unit a model writes, each under its header and in the lock", async () => {
     const session = await frozenSample();
     const plan = api.generatePlan(session.root, "ios");

@@ -1,5 +1,6 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isMap, isSeq, parseDocument } from "yaml";
 import { asArray, hashOf, sha256, type Obj } from "../util.js";
 import { Workspace } from "../workspace.js";
 import { dependencyOrder, providedKind, snapshotOf } from "./link.js";
@@ -10,7 +11,7 @@ import { dependencyOrder, providedKind, snapshotOf } from "./link.js";
  * A frozen file is never touched. Returns the files changed.
  */
 export function writeLinks(root: string): string[] {
-  const changed: string[] = [];
+  const changed: string[] = fillMissingHashes(root);
   // Providers first, so that a dependent copies what was just written.
   const order = dependencyOrder(Workspace.load(root)).map((f) => f.id);
   for (const id of order) {
@@ -38,7 +39,36 @@ export function writeLinks(root: string): string[] {
     });
     if (!dirty) continue;
     writeFileSync(join(root, file.path), doc.toString({ lineWidth: 0, flowCollectionPadding: false }));
-    changed.push(file.path);
+    if (!changed.includes(file.path)) changed.push(file.path);
+  }
+  return changed;
+}
+
+/**
+ * The schema requires the hash of an asset, and nobody but the engine may write it: a draft that binds an asset
+ * without one fails its schema and is not part of the workspace, so the pass above never sees it. This pass reads
+ * the YAML alone and gives such an asset its hash.
+ */
+function fillMissingHashes(root: string): string[] {
+  const dir = join(root, ".sherpa", "ir");
+  if (!existsSync(dir)) return [];
+  const changed: string[] = [];
+  for (const name of readdirSync(dir).filter((n) => n.endsWith(".yaml")).sort()) {
+    const doc = parseDocument(readFileSync(join(dir, name), "utf8"));
+    if (doc.errors.length > 0 || !isMap(doc.contents) || doc.get("status") === "frozen") continue;
+    const assets = doc.get("assets");
+    if (!isSeq(assets)) continue;
+    let dirty = false;
+    assets.items.forEach((asset, i) => {
+      if (!isMap(asset) || asset.has("hash") || typeof asset.get("path") !== "string") return;
+      const path = join(root, asset.get("path") as string);
+      if (!existsSync(path)) return;
+      doc.setIn(["assets", i, "hash"], sha256(readFileSync(path)));
+      dirty = true;
+    });
+    if (!dirty) continue;
+    writeFileSync(join(dir, name), doc.toString({ lineWidth: 0, flowCollectionPadding: false }));
+    changed.push(join(".sherpa", "ir", name));
   }
   return changed;
 }

@@ -57,3 +57,9 @@ entries:
     source: gate
     closes: g2.guess:reloadAfterEdit
     by: sample developer
+  - id: D-013
+    date: 2026-12-11
+    decision: "The finding g3.skill:TR-3:notes-domain/src/main/kotlin/generated/notes/domain/NoteLifecycle.kt on notes.domain@android is dismissed: The type is nested in NoteLifecycle, the element it comes from, and carries that ID as its qualifier: NoteLifecycle.Event. The same structure passed on iOS."
+    source: gate
+    closes: g3.skill:TR-3:notes-domain/src/main/kotlin/generated/notes/domain/NoteLifecycle.kt
+    by: Claudio Pisanu

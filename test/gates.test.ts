@@ -140,7 +140,7 @@ describe("review findings", () => {
 
   it("author and reviewer get two rounds, then a person decides and the decision is logged", async () => {
     const violation: Override = (call) =>
-      call.label === "g2.rule:notes.domain:TR-2" ? { label: call.label, output: { violations: [{ element: "NoteLifecycle", quote: "Archived is final", reason: "No way forward." }] } } : undefined;
+      call.label === "g2.rule:notes.domain:TR-2" ? { label: call.label, output: { subjects: [{ verdict: "breaks", element: "NoteLifecycle", quote: "Archived is final", reason: "No way forward." }] } } : undefined;
     const session = await briefed(violation);
     edit(session.root, IR("notes.domain"), (d) => (d.stateMachines[0].description = "The life of a note. Archived is final."));
     const id = "g2.rule:TR-2:NoteLifecycle";
@@ -160,13 +160,13 @@ describe("review findings", () => {
     expect(entry).toMatchObject({ source: "gate", closes: id, by: "the developer" });
     expect(decided.rounds.at(-1)).toMatchObject({ by: "human", action: "dismiss", decision: entry["id"] });
     expect(decided.rounds.map((r) => r.action)).toEqual(["flag", "reject", "flag", "reject", "flag", "dismiss"]);
-    expect((await run()).layers.map((l) => l.status)).toEqual(["pass", "pass", "pass", "stub", "needs-human"]);
+    expect((await run()).layers.map((l) => l.status)).toEqual(["pass", "pass", "pass", "pass", "needs-human"]);
   });
 
   it("an accepted finding keeps the gate closed until the artifact no longer has it", async () => {
     let fixed = false;
     const session = await briefed((call) =>
-      !fixed && call.label === "g2.rule:notes.domain:TR-2" ? { label: call.label, output: { violations: [{ element: "NoteLifecycle", quote: "The life of a note", reason: "r" }] } } : undefined,
+      !fixed && call.label === "g2.rule:notes.domain:TR-2" ? { label: call.label, output: { subjects: [{ verdict: "breaks", element: "NoteLifecycle", quote: "The life of a note", reason: "r" }] } } : undefined,
     );
     expect((await api.gateRun(session, "G2", "notes.domain")).status).toBe("fail");
     api.findingAnswer(session.root, "G2", "notes.domain", "g2.rule:TR-2:NoteLifecycle", "accept", undefined, NOW());
@@ -228,7 +228,7 @@ describe("G2, the gate that freezes an IR file", () => {
 
   it("layer 2 fails on a rule violation with evidence; each rule gets its own call", async () => {
     const session = await briefed((call) =>
-      call.label === "g2.rule:notes.domain:TR-1" ? { label: call.label, output: { violations: [{ element: "Note", quote: "A short text the user keeps.", reason: "A text in the file." }] } } : undefined,
+      call.label === "g2.rule:notes.domain:TR-1" ? { label: call.label, output: { subjects: [{ verdict: "breaks", element: "Note", quote: "A short text the user keeps.", reason: "A text in the file." }] } } : undefined,
     );
     const result = await api.gateRun(session, "G2", "notes.domain");
     expect(result.status).toBe("fail");
@@ -244,7 +244,7 @@ describe("G2, the gate that freezes an IR file", () => {
   it("a rule violation whose quote is not in the file, or whose element does not exist, does not block", async () => {
     const session = await briefed((call) =>
       call.label === "g2.rule:notes.domain:TR-1"
-        ? { label: call.label, output: { violations: [{ element: "Note", quote: "words that are not there", reason: "r" }, { element: "Notebook", quote: "A short text the user keeps.", reason: "r" }, { element: "Note", quote: "", reason: "r" }] } }
+        ? { label: call.label, output: { subjects: [{ verdict: "breaks", element: "Note", quote: "words that are not there", reason: "r" }, { verdict: "breaks", element: "Notebook", quote: "A short text the user keeps.", reason: "r" }, { verdict: "breaks", element: "Note", quote: "", reason: "r" }] } }
         : undefined,
     );
     const result = await api.gateRun(session, "G2", "notes.domain");
@@ -410,13 +410,45 @@ describe("G2, the gate that freezes an IR file", () => {
     expect(mutantsOf(ws.file("notes.feature")!).map((m) => m.id)).toContain("negateGuard:NoteEdit.saveNew");
   });
 
-  it("layer 4 is a stub and says so; for a high-risk file the approver is told the review did not run", async () => {
+  it("layer 4: the high-risk reviewer reads a high-risk file and no other; a finding blocks only with words a program finds in the file", async () => {
+    const finding = (quote: string, blocking: boolean) => ({ element: "save", area: "data", source: ".sherpa/ir/note-store.port.yaml", quote, blocking, reason: "A crash between two writes loses the note." });
+    let answer: unknown[] = [];
+    const session = await briefed((call) => (call.label === "g2.risk:notes.note-store" ? { label: call.label, output: { findings: answer } } : undefined));
+    const calls = () => session.provider.calls.filter((c) => c.label.startsWith("g2.risk:")).map((c) => c.label);
+    await api.gateRun(session, "G2", "notes.domain");
+    expect(calls()).toEqual([]);
+    expect((await api.gateRun(session, "G2", "notes.domain")).layers[3]).toMatchObject({ name: "risk-based review", status: "pass", note: "not required: this file is not high risk" });
+    await freeze(session, "notes.domain");
+
+    // Two findings the reviewer calls blocking. One quotes words that are in the file and blocks; the other quotes
+    // words that are not there and is advice for the approver.
+    answer = [finding("Stores a note.", true), { ...finding("words that are not there", true), element: "list" }];
+    const result = await api.gateRun(session, "G2", "notes.note-store");
+    expect(calls()).toEqual(["g2.risk:notes.note-store"]);
+    expect(session.provider.calls.find((c) => c.label === "g2.risk:notes.note-store")!.model).toBe("claude-fable-5-2");
+    expect(result.layers.map((l) => l.status)).toEqual(["pass", "pass", "pass", "fail"]);
+    expect(result.layers[3]!.findings.map((f) => [f.id, f.layer, f.severity])).toEqual([["g2.risk:data:save", "risk", "blocking"], ["g2.risk:data:list", "risk", "advisory"]]);
+  });
+
+  it("a lowered risk level is shown to the approver, and the file is still reviewed as high risk", async () => {
+    const session = await briefed();
+    edit(session.root, IR("notes.domain"), (d) => (d.risk = { level: "high", reasons: ["concurrency"] }));
+    await api.gateRun(session, "G2", "notes.domain");
+    await freeze(session, "notes.domain");
+    api.irBump(session.root, "notes.domain", "patch");
+    edit(session.root, IR("notes.domain"), (d) => (d.risk = { level: "low" }));
+    const before = session.provider.calls.filter((c) => c.label === "g2.risk:notes.domain").length;
+    const result = await api.gateRun(session, "G2", "notes.domain");
+    expect(session.provider.calls.filter((c) => c.label === "g2.risk:notes.domain").length).toBe(before + 1);
+    expect(result.packet!["risk"]).toMatchObject({ level: "low", lowered: { from: "high", to: "low" }, review: expect.stringMatching(/^run by the high-risk reviewer/) });
+  });
+
+  it("a high-risk file the reviewer has nothing to say about goes on to the person, who is told the review ran", async () => {
     const session = await briefed();
     await freeze(session, "notes.domain");
     const result = await api.gateRun(session, "G2", "notes.note-store");
-    expect(result.layers[3]).toMatchObject({ name: "risk-based review", status: "stub" });
-    expect(result.layers[3]!.note).toMatch(/high risk and the high-risk review is not built yet/);
-    expect(result.packet!["risk"]).toMatchObject({ level: "high", review: "not run: the high-risk review is a stub in this version" });
+    expect(result.layers.map((l) => l.status)).toEqual(["pass", "pass", "pass", "pass", "needs-human"]);
+    expect(result.packet!["risk"]).toMatchObject({ level: "high", review: "run by the high-risk reviewer: 0 finding(s), none blocking" });
     expect(result.packet!["port"]).toMatchObject({ rung: "L4", owner: expect.any(String) });
   });
 

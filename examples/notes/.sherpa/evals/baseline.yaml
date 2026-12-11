@@ -1,0 +1,53 @@
+# The accepted baseline of G0. Written by "sherpa eval --accept"; a change to what its fingerprint covers needs a new one.
+acceptedBy: Claudio Pisanu
+acceptedAt: 2026-12-11T15:45:19.036Z
+fingerprint:
+  prompts: sha256:ec41c48cc0257295bf25a2adb9816402c2fdf443bf0ee1f02cb78da57c267d02
+  schemas: sha256:f11121aacc7a7eff58b2c1308cdf27035a7420e36387f07a3331393770f8d401
+  profiles: sha256:a4ce7fe0cadf615cd441d39a33f7e6ef2e3c795f80bdd2e83ab65799df578764
+  cases: sha256:206e5a01dc2d2a4fdf84a3f873de94e4ef7ee30da1ade40ec44d567a4e0a39e9
+  rules: sha256:26847a2060f64d9b19e0a274ea21f1483d7cc2241efceeadca98b8148b99d381
+  packs: sha256:8be389bd6e1dc2ff323721b39b2c7295a5f03a3bdf9f1fc26ac9f61bc1ff8b0a
+  models: sha256:97affd27216b2aaa66717b24a8512be3b4ddc593d07701951abb65873ee9baac
+models:
+  interviewer: claude-opus-5-5
+  irWriter: claude-opus-5-5
+  verifier: claude-haiku-5-5
+  implementerProxy: claude-haiku-5-5
+  implementer: claude-haiku-5-5
+  escalationImplementer: claude-sonnet-5-5
+  highRiskReviewer: claude-fable-5-2
+summary:
+  firstPassBuildRate: 1
+  testPassRate: 1
+  specGapsPerIr: 0
+  verifierAgreement: 1
+  probeRecall: 1
+  costPerIr: 0.027
+  costUsd: 0.137774
+cases:
+  - id: notes-generate
+    kind: generate
+    metrics:
+      firstPassBuildRate: 1
+      testPassRate: 1
+      specGapsPerIr: 0
+      doneRate: 1
+      costPerIr: 0.008196
+    costUsd: 0.065566
+  - id: notes-probe-seeded
+    kind: probe
+    metrics:
+      agreement: 1
+      recall: 1
+      falseAlarms: 0
+      costPerIr: 0.047125
+    costUsd: 0.047125
+  - id: notes-verifier-labels
+    kind: verifier
+    metrics:
+      agreement: 1
+      recall: 1
+      falseAlarms: 0
+      costPerIr: 0.025083
+    costUsd: 0.025083

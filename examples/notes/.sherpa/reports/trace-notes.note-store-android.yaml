@@ -2,7 +2,7 @@
 ir: notes.note-store
 version: 0.1.0
 target: android
-code: sha256:13eaef47f42b07885f0b151cf94b49cac969b9947b544582fb255dd36ef96241
+code: sha256:b92030214a2653aa0d95b900ec78a37c4e55b5b433f115bf7c30a24639505f11
 files:
   - path: generated/android/.editorconfig
     unit: workspace/editorconfig
@@ -37,5 +37,5 @@ tests: []
 contract:
   module: native/android/notestore
   owner: notes-platform-team
-  hash: sha256:1d254d797c1d48e643067163c8396c5e2b25dfb34598e125af6c46e9642a10ea
+  hash: sha256:c7fd6f44d02b3ede79dfa9cc408dbde6e894787d88d5a29b548f4a38be4e5d09
   calls: 17

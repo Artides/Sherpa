@@ -13,9 +13,10 @@ types:
   int: Int
   double: Double
   bool: Bool
-  bytes: Data
-  timestamp: Date
-  duration: Duration
+  # The wire types are in the module SherpaRuntime, which is part of the package only when an IR uses one.
+  bytes: Bytes
+  timestamp: Timestamp
+  duration: TimeSpan
   unit: Void
   list: "[{0}]"
   map: "[{0}: {1}]"
@@ -25,7 +26,9 @@ placeholder: "%{n}$@"
 
 units:
   - {id: package, from: workspace, path: Package.swift, writer: template, template: templates/Package.swift.tpl}
+  - {id: runtime, from: workspace, when: usesWire, path: Sources/SherpaRuntime/Wire.swift, writer: template, template: templates/Runtime.swift.tpl}
 
+  - {id: domainWire, kind: domain, from: ir, when: usesWire, path: "Sources/{Module}/Wire.swift", writer: template, template: templates/Wire.swift.tpl}
   - {id: type, kind: domain, from: type, path: "Sources/{Module}/{Id}.swift", writer: template, template: templates/type.swift.tpl}
   - {id: error, kind: domain, from: error, path: "Sources/{Module}/{Id}.swift", writer: template, template: templates/type.swift.tpl}
   - {id: invariants, kind: domain, from: type.invariants, path: "Sources/{Module}/{Id}Invariants.swift", writer: model, stub: templates/stubs/invariants.swift.tpl}
@@ -33,10 +36,12 @@ units:
   - {id: domainTests, kind: domain, from: ir, path: "Tests/{Module}Tests/DomainTests.swift", writer: template, template: templates/DomainTests.swift.tpl, test: true}
   - {id: domainVectors, kind: domain, from: ir, path: "Tests/{Module}Tests/vectors.json", writer: data, data: vectors, test: true}
 
+  - {id: portWire, kind: port, from: ir, when: usesWire, path: "Sources/{Module}/Wire.swift", writer: template, template: templates/Wire.swift.tpl}
   - {id: port, kind: port, from: ir, path: "Sources/{Module}/{Port}.swift", writer: template, template: templates/Port.swift.tpl}
   - {id: fake, kind: port, from: ir, path: "Sources/{Module}/Fake{Port}.swift", writer: template, template: templates/Fake.swift.tpl}
   - {id: contract, kind: port, from: ir, path: "Sources/{Module}/{Port}Contract.swift", writer: template, template: templates/Contract.swift.tpl}
 
+  - {id: featureWire, kind: feature, from: ir, when: usesWire, path: "Sources/{Module}/Wire.swift", writer: template, template: templates/Wire.swift.tpl}
   - {id: errors, kind: feature, from: ir, path: "Sources/{Module}/Errors.swift", writer: template, template: templates/Errors.swift.tpl}
   - {id: strings, kind: feature, from: ir, path: "Sources/{Module}/Strings.swift", writer: template, template: templates/Strings.swift.tpl}
   - {id: stringTable, kind: feature, from: strings.language, path: "Sources/{Module}/Resources/{language}.lproj/Localizable.strings", writer: template, template: templates/Localizable.strings.tpl}
@@ -48,6 +53,7 @@ units:
   - {id: scenarioTests, kind: feature, from: ir, path: "Tests/{Module}Tests/ScenarioTests.swift", writer: template, template: templates/ScenarioTests.swift.tpl, test: true}
   - {id: featureVectors, kind: feature, from: ir, path: "Tests/{Module}Tests/vectors.json", writer: data, data: vectors, test: true}
 
+  - {id: compositionWire, kind: composition, from: ir, when: usesWire, path: "Sources/{Module}/Wire.swift", writer: template, template: templates/Wire.swift.tpl}
   - {id: root, kind: composition, from: ir, path: "Sources/{Module}/{Module}Root.swift", writer: template, template: templates/Root.swift.tpl}
   - {id: endToEndTests, kind: composition, from: composition.feature, path: "Tests/{Module}Tests/EndToEnd{Id}Tests.swift", writer: template, template: templates/ScenarioTests.swift.tpl, test: true}
   - {id: endToEndVectors, kind: composition, from: composition.feature, path: "Tests/{Module}Tests/vectors-{id}.json", writer: data, data: featureVectors, test: true}

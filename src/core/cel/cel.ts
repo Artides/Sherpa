@@ -10,6 +10,51 @@ export class CelError extends Error {}
 
 type Declaration = string | { schema: Record<string, string> };
 
+/**
+ * How the three wire types are written in JSON, in an IR, a vector and on every target:
+ * a timestamp as RFC 3339 in UTC with at most milliseconds (`2026-01-02T03:04:05.250Z`), a duration as seconds
+ * with an `s` (`90s`, `0.25s`, `-3.5s`), bytes as base64 with padding.
+ */
+export const WIRE = {
+  timestamp: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/,
+  duration: /^-?\d+(\.\d{1,9})?s$/,
+  bytes: /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/,
+} as const;
+
+/** Says why a string is not the wire form of the type, or nothing when it is. */
+export function wireProblem(name: "timestamp" | "duration" | "bytes", value: string): string | undefined {
+  if (!WIRE[name].test(value)) return `is not a ${name} as it is written on the wire (${name === "timestamp" ? "2026-01-02T03:04:05Z" : name === "duration" ? "90s" : "base64"})`;
+  if (name === "timestamp" && Number.isNaN(new Date(value).getTime())) return "is not a date that exists";
+  return undefined;
+}
+
+const durations = new Environment().registerVariable("s", "string");
+
+function wireToCel(name: string, value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  if (name === "timestamp") return new Date(value);
+  if (name === "duration") return durations.evaluate("duration(s)", { s: value });
+  if (name === "bytes") return new Uint8Array(Buffer.from(value, "base64"));
+  return value;
+}
+
+/** A duration literal of CEL (`"1h30m"`, `"90s"`) moved by some milliseconds, in the wire form. */
+export function durationNear(literal: string, ms: number): string {
+  return fromCel(durations.evaluate(`duration(s) + duration("${ms / 1000}s")`, { s: literal })) as string;
+}
+
+function isDuration(value: object): value is { seconds: bigint; nanos: number } {
+  return value.constructor?.name === "Duration" && typeof (value as { seconds?: unknown }).seconds === "bigint";
+}
+
+/** A duration of the library as seconds with an `s`, exact to the nanosecond. */
+function durationText(value: { seconds: bigint; nanos: number }): string {
+  const total = value.seconds * 1_000_000_000n + BigInt(value.nanos);
+  const abs = total < 0n ? -total : total;
+  const fraction = (abs % 1_000_000_000n).toString().padStart(9, "0").replace(/0+$/, "");
+  return `${total < 0n ? "-" : ""}${abs / 1_000_000_000n}${fraction ? `.${fraction}` : ""}s`;
+}
+
 function firstLine(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);
   return text.split("\n")[0] ?? text;
@@ -134,9 +179,12 @@ export class Cel {
   private toCel(value: unknown, type: TypeExpr): unknown {
     switch (type.kind) {
       case "prim":
+        if (type.name === "timestamp" || type.name === "duration" || type.name === "bytes") return wireToCel(type.name, value);
         return type.name === "int" && typeof value === "number" && Number.isInteger(value) ? BigInt(value) : value;
       case "list":
         return Array.isArray(value) ? value.map((item) => this.toCel(item, type.item)) : value;
+      case "map":
+        return typeof value === "object" && value !== null && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).map(([k, item]) => [k, this.toCel(item, type.value)])) : value;
       case "named": {
         const def = this.resolve(type);
         if (!def?.fields || typeof value !== "object" || value === null) return value;
@@ -167,10 +215,14 @@ export class Cel {
       case "prim":
         switch (type.name) {
           case "string":
+            return typeof value === "string" ? undefined : `${where} is not a string`;
           case "bytes":
           case "timestamp":
-          case "duration":
-            return typeof value === "string" ? undefined : `${where} is not a ${type.name}`;
+          case "duration": {
+            if (typeof value !== "string") return `${where} is not a ${type.name}`;
+            const problem = wireProblem(type.name, value);
+            return problem ? `${where} ${problem}` : undefined;
+          }
           case "bool":
             return typeof value === "boolean" ? undefined : `${where} is not a bool`;
           case "int":
@@ -231,7 +283,10 @@ export function fromCel(value: unknown): unknown {
     }
     return Number(value);
   }
-  if (value instanceof Date) return value.toISOString();
+  // Whole seconds are written without a fraction, so that one instant has one spelling.
+  if (value instanceof Date) return value.toISOString().replace(".000Z", "Z");
+  if (value instanceof Uint8Array) return Buffer.from(value).toString("base64");
+  if (value !== null && typeof value === "object" && isDuration(value)) return durationText(value);
   if (Array.isArray(value)) return value.map(fromCel);
   if (value instanceof Map) {
     const out: Record<string, unknown> = {};

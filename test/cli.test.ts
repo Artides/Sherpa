@@ -15,6 +15,11 @@ function sherpa(root: string, args: string[], env: Record<string, string> = {}) 
   return { code: run.status, out: run.stdout, err: run.stderr, json: () => JSON.parse(run.stdout) };
 }
 
+const CODE_REVIEWERS = [
+  { label: "g3.skill:*", output: { holds: true, quote: "", reason: "The file does what the statement asks." }, repeat: true },
+  { label: "g3.risk:*", output: { findings: [] }, repeat: true },
+];
+
 describe("the recording of the sample", () => {
   it("is what the stand-in for the models answers along the whole flow", async () => {
     const root = sampleCopy({ ir: false });
@@ -30,7 +35,8 @@ describe("the recording of the sample", () => {
     const text =
       "# Answers of a stand-in for the models on the notes sample, by the label of the call. Not the output of a model:\n" +
       "# test/support/stand-in.ts wrote them. Replay with SHERPA_RECORDING. Regenerate with UPDATE_FIXTURES=1 npm test.\n" +
-      stringify({ answers: provider.served }, { lineWidth: 0 });
+      "# The last two answer the reviewers of the code at G3, whatever the file: the checklist holds, the high-risk review finds nothing.\n" +
+      stringify({ answers: [...provider.served, ...CODE_REVIEWERS] }, { lineWidth: 0 });
     if (process.env["UPDATE_FIXTURES"]) writeFileSync(RECORDING, text);
     expect(readFileSync(RECORDING, "utf8")).toBe(text);
     expect(new Set(provider.served.map((a) => a.label)).size).toBe(provider.served.length);
@@ -72,8 +78,8 @@ describe("the command line", () => {
 
     const bump = sherpa(root, ["ir", "bump", "notes.feature", "patch", "--json"]);
     expect(bump.json()).toMatchObject({ version: "0.1.1", report: ".sherpa/reports/impact-notes.feature-0.1.1.yaml" });
-    expect(sherpa(root, ["question", "close", "notes", "Q-1", "--by", "the product owner"]).out).toMatch(/closed by D-013/);
-    expect(sherpa(root, ["decision", "add", "notes", "The list is sorted by title.", "--json"]).json()).toEqual({ id: "D-014" });
+    expect(sherpa(root, ["question", "close", "notes", "Q-1", "--by", "the product owner"]).out).toMatch(/closed by D-014/);
+    expect(sherpa(root, ["decision", "add", "notes", "The list is sorted by title.", "--json"]).json()).toEqual({ id: "D-015" });
   }, 120000);
 
   it("prints findings one per line, or as JSON, and exits 1 when a check fails", () => {

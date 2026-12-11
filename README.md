@@ -2,7 +2,7 @@
 
 A headless engine for spec-driven development of native mobile apps. It turns a developer interview into a versioned intermediate representation (IR), and the IR into SwiftUI and Jetpack Compose code, through gates that programs enforce.
 
-This is a restart from zero. All five milestones of the first pass, M0 to M4, are in the repository. What each contains, how it was verified and what is open is in its report: `docs/m4/report.md`, `docs/m3/report.md`, `docs/m2/report.md`, `docs/m1/report.md`, `docs/m0/report.md`.
+This is a restart from zero. All five milestones of the first pass, M0 to M4, are in the repository, and a closing pass after them. What each contains, how it was verified and what is open is in its report: `docs/m5/report.md`, `docs/m4/report.md`, `docs/m3/report.md`, `docs/m2/report.md`, `docs/m1/report.md`, `docs/m0/report.md`.
 
 ## Architecture
 
@@ -30,7 +30,7 @@ Where to read more:
 
 ## Try it
 
-Node.js 20 or later. No command in this block calls a model or needs Xcode or Gradle.
+Node.js 22 or later; `.nvmrc` names the LTS release the CI runs on. No command in this block calls a model or needs Xcode or Gradle.
 
 ```sh
 npm install
@@ -46,13 +46,21 @@ npm run sherpa -- eval --check --root examples/notes                        # di
 
 ## From an interview to G4
 
-The whole flow on the sample, `examples/notes`. The spec side replays a recorded interview and recorded model answers. The code side needs a model provider (see Models) and the tools `examples/notes/.sherpa/config.yaml` names under `adapters`: for iOS, Xcode with the simulator `destination`; for Android, a JDK 17 or later, the Android SDK (`sdk`) and Gradle 8.11 (`gradle`; the generated project has no Gradle wrapper). Android tests run on the JVM, without an emulator.
+One command takes the sample from the recorded interview to G4 complete on both targets:
 
 ```sh
-S="npm run sherpa --"; R="--root examples/notes"
+./scripts/demo.sh --by "<your name>"        # add --keep <folder> to choose where the copy goes
+```
+
+It works on a copy of `examples/notes` that it takes back to the beginning (no brief, no IR file, no approval, no generated code), and it calls no model. The spec side replays `examples/notes/fixtures/recording.yaml`, the answers of a stand-in for the models. The code side takes the files models wrote from the generated trees of the repository, by the hash of their inputs (`generate --reuse`), and programs write the rest. The build and the tests are real: Xcode with the iOS simulator, a JDK and Gradle, as `examples/notes/.sherpa/config.yaml` names them under `adapters`. The approvals of G1, G2 and G3 are recorded in the copy under the name given: running the script is that person approving there.
+
+The script is this sequence, which is also how a project is worked by hand:
+
+```sh
+S="npm run sherpa --"; R="--root <project>"
 
 # Spec side: interview, brief, G1, IR files, G2, freeze.
-$S interview notes --fixture examples/notes/fixtures/interview.yaml $R
+$S interview notes --fixture fixtures/interview.yaml $R     # or --request "<what to build>" with a model
 $S gate run G1 notes $R            && $S approve G1 notes --by "<you>" $R
 $S ir write notes $R
 for ir in notes.domain notes.note-store notes.feature notes.app; do
@@ -71,7 +79,24 @@ $S gate run G4 notes.app $R        # drift, integrated build, parity; complete w
 $S metrics $R                      # what it cost
 ```
 
-The sample is committed frozen, with its code generated under `examples/notes/generated/ios` and `examples/notes/generated/android`, so the code side can be run alone. The approvals of G3 are a person's and are not in the repository: without them G4 passes its first three layers and waits.
+The sample is committed frozen, with its code generated under `examples/notes/generated/ios` and `examples/notes/generated/android` and the approvals of G3 recorded, so `sherpa gate run G4 notes.app --root examples/notes` passes as it is.
+
+### The sample as an app
+
+The generated code is libraries. The app that hosts them is written by people, like the store: it makes the modules people own and hands them to the generated composition root. The sample has both hosts:
+
+```sh
+# iOS: build for the simulator, then install and launch.
+xcodebuild -project examples/notes/app/ios/NotesHost.xcodeproj -scheme NotesHost \
+  -destination "platform=iOS Simulator,name=iPhone 17 Pro Max" -derivedDataPath /tmp/notes-host build
+xcrun simctl install booted /tmp/notes-host/Build/Products/Debug-iphonesimulator/Notes.app
+xcrun simctl launch booted dev.sherpa.sample.notes
+
+# Android: build the debug APK, then install and launch on a running emulator or device.
+(cd examples/notes/app/android && ANDROID_HOME=~/Library/Android/sdk gradle assembleDebug)
+adb install -r examples/notes/app/android/build/outputs/apk/debug/notes-host-debug.apk
+adb shell am start -n dev.sherpa.sample.notes/notes.host.MainActivity
+```
 
 ## Models
 
@@ -81,9 +106,21 @@ The sample is committed frozen, with its code generated under `examples/notes/ge
 | --- | --- | --- |
 | `claude-code` | the `claude` command, once per call, headless | a Claude Code login (a subscription); no API key |
 | `anthropic` | the Claude API | `ANTHROPIC_API_KEY`, or a login of the `ant` command |
+| `openai-compatible` | any server that speaks the chat-completions protocol of OpenAI: Ollama, LM Studio, llama.cpp, vLLM, hosted services | `providers.<name>.baseUrl`; `apiKeyEnv` when the server wants a key |
 | any other name | an adapter registered with `registerProvider(name, factory)` | its settings under `providers.<name>` |
 
-A role can use another provider than the rest (`roles.<role>.provider`), which is how a local model would take one role. No adapter for local models is built yet. With `SHERPA_RECORDING=<file>` every command replays recorded answers instead of calling a model.
+A role can use another provider than the rest (`roles.<role>.provider`), which is how a local model takes one role:
+
+```yaml
+models:
+  qwen2.5-coder:32b: {inputPerMTok: 0, outputPerMTok: 0}
+providers:
+  ollama: {adapter: openai-compatible, baseUrl: "http://localhost:11434/v1"}
+roles:
+  implementer: {model: "qwen2.5-coder:32b", provider: ollama, maxTokens: 16000}
+```
+
+`structuredOutput: json_object` is for a server that promises JSON but takes no schema; the engine checks every structured answer against its schema itself, whatever the server promises. A key is never in a file: `apiKeyEnv` names the environment variable that holds it. With `SHERPA_RECORDING=<file>` every command replays recorded answers instead of calling a model.
 
 A model ID is pinned, and there is no fallback model. Once a baseline of the eval suite is accepted (`sherpa eval --accept --by <who>`), a run refuses a role whose model is not the one the baseline measured: run `sherpa eval` with the new model first.
 
@@ -93,17 +130,17 @@ Every command takes `--root <dir>` (the repository that holds `.sherpa/`) and `-
 
 | Command | Does |
 | --- | --- |
-| `sherpa interview <brief> [--request <text>] [--fixture <file>]` | Asks one question at a time, then writes the brief |
+| `sherpa interview <brief> [--request <text>] [--answer <text>] [--fixture <file>]` | Asks one question at a time, then writes the brief. Without a terminal it prints the open question and exits with 3; `--answer` answers it and goes on |
 | `sherpa gate run G1 <brief>` · `sherpa gate run G2 <ir>` · `sherpa gate run G3 <ir> --target <target>` · `sherpa gate run G4 <composition>` | Runs the layers of a gate up to the first that does not pass |
 | `sherpa approve <gate> <artifact> --by <who>` | Records the approval of a person, bound to what they were shown |
 | `sherpa finding list\|accept\|reject\|uphold\|dismiss` | The author answers a reviewer's finding; after two rounds a person decides |
 | `sherpa question close <brief> <id> --by <who> [--answer <text>]` | Closes an open question with an answer or its default |
 | `sherpa decision add <log> <text>` | Appends to a decision log |
-| `sherpa ir write <brief>` | The IR writer, from a brief that passed G1 |
+| `sherpa ir write <brief>` | The IR writer, from a brief that passed G1: the IR files, and the catalog of the texts they name |
 | `sherpa ir check` · `link` · `view` · `graph [ir]` · `vectors <ir>` | Deterministic checks, snapshots, Markdown views, Mermaid, test vectors |
 | `sherpa ir freeze <ir>` · `sherpa ir bump <ir> patch\|minor\|major` | Freezes after G2; opens the next version with an impact report |
 | `sherpa pack install <target> [--force]` | Copies a pack of the engine into `.sherpa/packs/` |
-| `sherpa generate [<ir>] --target <target> [--plan]` | Generates code from the frozen IR files; `--plan` only lists the files and where each stands |
+| `sherpa generate [<ir>] --target <target> [--plan] [--reuse <tree>]` | Generates code from the frozen IR files; `--plan` only lists the files and where each stands; `--reuse` first takes the files models wrote in another generated tree, by the hash of their inputs |
 | `sherpa drift [--target <target>] [--restore]` | Says where generated code is not what the engine wrote; `--restore` puts back what needs no model |
 | `sherpa hook install` | A git pre-commit hook that refuses a commit while generated code is edited by hand |
 | `sherpa eval [--case <id,…>] [--keep] [--accept --by <who>]` · `sherpa eval --check` | G0: runs the golden cases and compares with the accepted baseline; `--check` says what changed since |
@@ -144,7 +181,7 @@ Calls that change the project run one at a time, in order; calls that only read 
 | `src/cli/` | The `sherpa` command |
 | `src/server/` | The JSON-RPC server: `rpc.ts` the methods and events, `serve.ts` stdio and WebSocket |
 | `examples/notes/` | The sample app's repository: `.sherpa/` with configuration, rules, decisions, the frozen IR, strings, tokens, views, tests and approvals; `generated/ios/` and `generated/android/` written by the engine; `native/ios/NoteStore` and `native/android/notestore` written by people; `fixtures/` with the interview and the recorded answers |
-| `scripts/` | `demo-m1.sh`, the spec side end to end on a temporary copy of the sample; `schema-reference.ts`, the generator of the IR reference |
+| `scripts/` | `demo.sh`, the sample from the recorded interview to G4 on a temporary copy; `demo-m1.sh`, its spec side alone, which needs no platform tool; `schema-reference.ts`, the generator of the IR reference |
 | `test/` | Tests; `test/support/stand-in.ts` stands in for the models, `test/support/code-side.ts` for the build tools |
 
 ## License

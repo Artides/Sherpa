@@ -122,6 +122,7 @@ export class Implementer {
       `Write the file ${this.plan.root}/${unit.path}.`,
       quoted(`ir ${unit.ir}@${unit.version}#${unit.element}`, sliceText(unit)),
       quoted("stub", unit.content),
+      ...(unit.wire ? [quoted("how this pack writes timestamps, durations and bytes", unit.wire)] : []),
       ...this.contextOf(unit),
       `Trace: ${(unit.trace ?? []).join(", ") || "nothing"}`,
     ];

@@ -7,7 +7,7 @@ import { prompt } from "../prompts.js";
 import { rulesFor, type IrFile, type Pack, type Workspace } from "../workspace.js";
 import { codeRules } from "./static.js";
 import { render } from "./template.js";
-import { closureOf, irView, moduleOf, namesOf } from "./view.js";
+import { closureOf, irView, moduleOf, namesOf, usesWire } from "./view.js";
 
 export type Writer = "template" | "data" | "model";
 
@@ -32,6 +32,8 @@ export interface Unit {
   slice?: Obj;
   /** For a model unit: the IDs that must each mark a place in the code. */
   trace?: string[];
+  /** For a model unit of an IR that uses a timestamp, a duration or bytes: how the pack writes them. */
+  wire?: string;
 }
 
 export interface Plan {
@@ -171,6 +173,9 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
   if (file.kind === "port") view["contractCases"] = JSON.stringify((JSON.parse(vectors) as Obj)["cases"] ?? []);
   const version = pack.manifest["version"] as string;
   const units: Unit[] = [];
+  // How the pack writes the wire types: given to the implementer, and part of what its units depend on, only where they are used.
+  const wireGuide = join(pack.dir, (pack.manifest["skills"] as string | undefined) ?? "skills", "wire.md");
+  const wire = view["usesWire"] === true && existsSync(wireGuide) ? readFileSync(wireGuide, "utf8") : undefined;
 
   const add = (def: Obj, element: string | undefined, scope: Obj, body: { template?: string; data?: string }, slice?: Obj, trace?: string[]): void => {
     const path = fill(def["path"], { ...names, Id: element ? element[0]!.toUpperCase() + element.slice(1) : "", id: element ?? "", language: element ?? "", qualifier: (scope["qualifier"] as string | undefined) ?? "" });
@@ -181,17 +186,18 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
       writer === "data"
         ? sha256(body.data!)
         : writer === "model"
-          ? hashOf({ slice, stub: source, pack: version, path, implementer })
+          ? hashOf({ slice, stub: source, pack: version, path, implementer, ...(wire ? { wire } : {}) })
           : hashOf({ template: source, scope: plainScope({ ...view, ...scope }), pack: version, path });
     // A data unit's key is its content; a template unit's key must not carry the vectors of another IR.
     const stamp = `ir ${file.id}@${file.version} unit ${def["id"]}${element ? `/${element}` : ""} input ${key.slice(7, 19)} pack ${pack.target}@${version}`;
     const header = (pack.manifest["header"] as string).replace("{stamp}", stamp);
     const content = writer === "data" ? body.data! : render(source, { ...view, ...scope, header, headerText: header.replace(/^\W+/, "") }, body.template);
-    units.push({ id, kind: def["id"], ir: file.id, version: file.version, ...(element ? { element } : {}), path, writer, test: def["test"] === true, key, header, content, ...(slice ? { slice } : {}), ...(trace ? { trace } : {}) });
+    units.push({ id, kind: def["id"], ir: file.id, version: file.version, ...(element ? { element } : {}), path, writer, test: def["test"] === true, key, header, content, ...(slice ? { slice } : {}), ...(trace ? { trace } : {}), ...(writer === "model" && wire ? { wire } : {}) });
   };
 
   for (const def of asArray<Obj>(pack.manifest["units"])) {
     if (def["kind"] !== file.kind) continue;
+    if (def["when"] !== undefined && view[def["when"]] !== true) continue;
     for (const item of elementsOf(def, view)) {
       if (def["writer"] === "data") add(def, item.element, item.scope, { data: def["data"] === "contractCases" ? `${view["contractCases"]}\n` : def["data"] === "featureVectors" ? (item.scope["$vectors"] as string) : vectors });
       else add(def, item.element, item.scope, { template: def["writer"] === "model" ? def["stub"] : def["template"] }, item.slice, item.trace);
@@ -251,11 +257,15 @@ export function planTarget(ws: Workspace, target: string): Plan {
       hasTests: mine.some((u) => u.test),
       // The data files beside the tests, by name.
       testData: mine.filter((u) => u.test && u.writer === "data").map((u) => u.path.split("/").at(-1)!),
+      // Always said: inside a list a template that finds no value looks at what surrounds the item.
+      usesWire: usesWire(ws, file),
     };
   });
+  const wire = modules.some((m) => m.usesWire);
   for (const def of asArray<Obj>(pack.manifest["units"]).filter((u) => u["from"] === "workspace")) {
+    if (def["when"] !== undefined && !(def["when"] === "usesWire" && wire)) continue;
     const source = packText(pack, def["template"]);
-    const scope = { packageName: "SherpaGenerated", sourceLanguage, modules, dependencies: pack.manifest["dependencies"], platform: pack.manifest["platform"] };
+    const scope = { packageName: "SherpaGenerated", sourceLanguage, modules, dependencies: pack.manifest["dependencies"], platform: pack.manifest["platform"], ...(wire ? { usesWire: true } : {}) };
     const key = hashOf({ template: source, scope, pack: pack.manifest["version"] });
     const header = (pack.manifest["header"] as string).replace("{stamp}", `unit ${def["id"]} input ${key.slice(7, 19)} pack ${target}@${pack.manifest["version"]}`);
     units.unshift({ id: `workspace/${def["id"]}`, kind: def["id"], path: def["path"], writer: "template", test: false, key, header, content: render(source, { ...scope, header, headerText: header.replace(/^\W+/, "") }, def["template"]) });

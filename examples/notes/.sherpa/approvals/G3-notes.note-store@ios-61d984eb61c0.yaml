@@ -1,0 +1,70 @@
+# Approval record. Bound to the hashes it names; a change to the artifact or to what was shown voids it.
+id: G3-notes.note-store@ios-61d984eb61c0
+gate: G3
+artifact: notes.note-store@ios
+artifactHash: sha256:98b55806f5a574520b7ae4e75268850f2f9e292f0fa4c700e17cf2b3ac068565
+packetHash: sha256:61d984eb61c0b86000d35c4bfc397a52d481d01d5999be1eea7fea96a21e8379
+by: Claudio Pisanu
+at: 2026-12-11T14:57:35.609Z
+packet:
+  ir: notes.note-store
+  version: 0.1.0
+  target: ios
+  code: sha256:98b55806f5a574520b7ae4e75268850f2f9e292f0fa4c700e17cf2b3ac068565
+  report: .sherpa/reports/trace-notes.note-store-ios.yaml
+  files:
+    program: 4
+    model: []
+  traced:
+    elements: 0
+    scenarios: 0
+    tests: 0
+  findings:
+    - id: g3.risk:contract:save
+      severity: advisory
+      status: open
+      element: save
+      message: "contract: The port promises Unavailable after 5000 ms, but list and save do synchronous file I/O on the actor with no timeout and no cancellation check. Every save re-reads and rewrites the whole file, so a slow disk or a large store holds a cooperative-pool thread and queues all later calls with no bound."
+      evidence:
+        kind: quote
+        quote: var notes = try read()
+        source: native/ios/NoteStore/Sources/NoteStore/JSONFileNoteStore.swift
+        verified: true
+    - id: g3.risk:data:list
+      severity: advisory
+      status: open
+      element: list
+      message: "data: A transient read failure and an undecodable file are both collapsed into Unavailable and the cause is discarded, with nothing logged. Because save reads first, one unreadable or undecodable notes.json makes both list and save fail permanently, with no recovery or quarantine path; the file itself is left untouched."
+      evidence:
+        kind: quote
+        quote: "return try JSONDecoder().decode([Note].self, from: Data(contentsOf: file))"
+        source: native/ios/NoteStore/Sources/NoteStore/JSONFileNoteStore.swift
+        verified: true
+    - id: g3.risk:data:save
+      severity: advisory
+      status: open
+      element: save
+      message: "data: fileExists also returns false when existence cannot be determined, and that case is treated as an empty store. A save that follows would then atomically replace the real file with a single note; reading directly and mapping only a no-such-file error to an empty list would close this."
+      evidence:
+        kind: quote
+        quote: "guard FileManager.default.fileExists(atPath: file.path) else { return [] }"
+        source: native/ios/NoteStore/Sources/NoteStore/JSONFileNoteStore.swift
+        verified: true
+    - id: g3.risk:security:save
+      severity: advisory
+      status: open
+      element: save
+      message: "security: Note titles and bodies are user text written as plain JSON with no explicit data-protection option, so the file gets only the default class (readable after first unlock). It also sits in Application Support, which is included in backups; the reviewer should confirm that is intended, or add .completeFileProtection."
+      evidence:
+        kind: quote
+        quote: "try JSONEncoder().encode(notes).write(to: file, options: .atomic)"
+        source: native/ios/NoteStore/Sources/NoteStore/JSONFileNoteStore.swift
+        verified: true
+  contract:
+    module: native/ios/NoteStore
+    owner: notes-platform-team
+    hash: sha256:fcb785786bddbed59940fd0869da4e67873ea176d21509db490e0b3d37e2b13d
+    calls: 17
+  risk:
+    level: high
+    review: "run by the high-risk reviewer: 4 finding(s), none blocking"

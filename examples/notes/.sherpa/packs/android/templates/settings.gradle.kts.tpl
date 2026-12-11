@@ -16,6 +16,9 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "sherpa-generated"
+{{#if usesWire}}
+include(":sherpa-runtime")
+{{/if}}
 {{#each modules}}
 include(":{{slug}}")
 {{/each}}

@@ -58,6 +58,15 @@ In `path`, the IR is named as the target needs it: for `notes.note-store`, `{Mod
 
 A unit with `test: true` is a test. No model role can write it.
 
+A unit with `when: usesWire` exists only when its IR, or an IR it needs, declares a `timestamp`, a `duration` or `bytes`; a unit of the project, when any IR does. That is how a pack carries a runtime for those types without adding it to a project that uses none.
+
+## Timestamps, durations and bytes
+
+These three types have one form in JSON, the same in an IR, in a vector and on every target: a timestamp is RFC 3339 in UTC with at most milliseconds (`2026-01-02T03:04:05.250Z`), a duration is seconds with an `s` (`90s`, `0.25s`), bytes are base64. The reference interpreter reads and writes that form, so the vectors hold it, and the types a pack names in `types` must decode and encode exactly that. The platforms' own types do not (a Swift `Date` is a number in JSON by default; a Kotlin `ByteArray` is equal only to itself), so both packs of the engine bring a small runtime, written by a template, with types that do: `Timestamp`, `TimeSpan` and `Bytes`.
+
+- Make the runtime a unit of the project with `when: usesWire`, and let the build files name it under the same condition (`{{#if usesWire}}` at the top of a template of an IR; in the list of modules of a project template every module has `usesWire`).
+- Say in `skills/wire.md` how the implementer writes them: comparison, arithmetic, the CEL literals `timestamp("…")` and `duration("…")`, `size()` of bytes. The engine gives that page to the implementer only for an IR that uses the types, and it is part of what those units depend on, so a project that uses none is not generated again when the page changes.
+
 ## Templates
 
 A template is the target's text with tags:

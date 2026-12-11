@@ -1,0 +1,41 @@
+# Approval record. Bound to the hashes it names; a change to the artifact or to what was shown voids it.
+id: G3-notes.feature@ios-08216fe507aa
+gate: G3
+artifact: notes.feature@ios
+artifactHash: sha256:3bd4ba14e8257e21c0c9eee2079ccd81d049c734dc535a463c5b5b192ba90476
+packetHash: sha256:08216fe507aa8c4963382b0c93543f436b68d1f7676a1887fb0c0defa043dc97
+by: Claudio Pisanu
+at: 2026-12-11T14:58:17.745Z
+packet:
+  ir: notes.feature
+  version: 0.2.0
+  target: ios
+  code: sha256:3bd4ba14e8257e21c0c9eee2079ccd81d049c734dc535a463c5b5b192ba90476
+  report: .sherpa/reports/trace-notes.feature-ios.yaml
+  files:
+    program: 10
+    model:
+      - path: generated/ios/Sources/NotesFeature/ListNotes.swift
+        model: claude-haiku-5-5
+      - path: generated/ios/Sources/NotesFeature/CreateNote.swift
+        model: claude-haiku-5-5
+      - path: generated/ios/Sources/NotesFeature/EditNote.swift
+        model: claude-haiku-5-5
+      - path: generated/ios/Sources/NotesFeature/ArchiveNote.swift
+        model: claude-haiku-5-5
+      - path: generated/ios/Sources/NotesFeature/NoteListModel.swift
+        model: claude-haiku-5-5
+      - path: generated/ios/Sources/NotesFeature/NoteEditModel.swift
+        model: claude-haiku-5-5
+      - path: generated/ios/Sources/NotesFeature/NoteListView.swift
+        model: claude-haiku-5-5
+      - path: generated/ios/Sources/NotesFeature/NoteEditView.swift
+        model: claude-haiku-5-5
+  traced:
+    elements: 53
+    scenarios: 12
+    tests: 12
+  findings: []
+  risk:
+    level: low
+    review: not required

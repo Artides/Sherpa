@@ -4,6 +4,7 @@ items:
   - {id: AND-S2, topic: accessibility, units: [screenView], statement: "A node whose IR element has accessibility.label uses the string resource of that key as its content description, with its labelArgs."}
   - {id: AND-S3, topic: accessibility, units: [screenView], statement: "A control is enabled exactly when the state's enabled set contains its node, and shown exactly when the visible set contains it; the view holds no condition of its own on the phase or the fields for that."}
   - {id: AND-S4, topic: localization, units: [screenView], statement: "No text the user can read or hear is written in the view; each comes from stringResource."}
+  - {id: AND-S8, topic: idioms, units: [screenView], statement: "No control is out of reach on a small screen: either the content of the screen scrolls vertically and is padded for the keyboard (imePadding), or its rows are a lazy list that takes the height the other controls leave (weight)."}
   - {id: AND-S5, topic: idioms, units: [screenView], statement: "The composable holds no state of the feature: it collects the state holder's state and sends events; it launches a coroutine only to send an event."}
   - {id: AND-S6, topic: idioms, units: [screenModel], statement: "The state holder changes its state only inside start and send, and every use case result comes back as the event the IR names."}
   - {id: AND-S7, topic: idioms, units: [useCase], statement: "The use case returns a Failure only with the feature's error type, and maps each port error as the IR's call step says."}

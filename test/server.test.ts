@@ -34,7 +34,7 @@ describe("the JSON-RPC server", () => {
       if (words[0] === "status" || words[0] === "metrics") return [words[0]];
       if (words[0] === "interview") return ["interview.run"];
       if (words[0] === "approve") return ["gate.approve"];
-      if (words[0] === "generate") return ["generate.run", "generate.plan"];
+      if (words[0] === "generate") return ["generate.run", "generate.plan", "generate.reuse"];
       if (words[0] === "drift") return ["drift.check", "drift.restore"];
       if (words[0] === "eval") return command.includes("--check") ? ["eval.check"] : ["eval.run"];
       if (words[0] === "finding" && words[1] === "accept|reject") return ["finding.answer"];
@@ -112,7 +112,7 @@ describe("the JSON-RPC server", () => {
   });
 
   it("tells a finding when a gate finds it and when a person answers it, and a failed call as a failed stage", async () => {
-    const session = await briefed((c) => (c.label === "g2.rule:notes.domain:TR-1" ? { label: c.label, output: { violations: [{ element: "Note", quote: "id: Note", reason: "seeded for the test" }] } } : undefined));
+    const session = await briefed((c) => (c.label === "g2.rule:notes.domain:TR-1" ? { label: c.label, output: { subjects: [{ verdict: "breaks", element: "Note", quote: "id: Note", reason: "seeded for the test" }] } } : undefined));
     const rpc = new RpcServer(session.root, { provider: session.provider, runId: "test", now: NOW });
     const events: any[] = [];
     rpc.attach({ send: (m) => events.push((m as any).params) });

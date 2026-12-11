@@ -36,6 +36,9 @@ kotlin {
 }
 
 dependencies {
+{{#if usesWire}}
+    api(project(":sherpa-runtime"))
+{{/if}}
 {{#each requires}}
     api(project(":{{slug}}"))
 {{/each}}

@@ -57,6 +57,9 @@ their work, to the end, in the coroutine of the caller. That is what makes a sce
   other condition on phase or fields for that.
 - Every text comes from `stringResource(R.string.<key>, args…)`; a node with `accessibility.label` sets
   `Modifier.semantics { contentDescription = … }` from the string resource of that key.
+- The content of a screen scrolls: put it in a `Column` with `Modifier.verticalScroll(rememberScrollState())` and
+  `Modifier.imePadding()`, or in a `LazyColumn` when the screen is one list, so that every control can be reached on a
+  small screen and with the keyboard open. A list inside a scrolling column is a plain `Column` of its rows.
 - To send an event, launch on a `rememberCoroutineScope()`: `scope.launch { model.send(<Screen>Event.<Event>) }`.
 - A node with `accessibility.announce` is a live region: `Modifier.semantics { liveRegion = LiveRegionMode.Polite }`.
 - An action's `role` picks the component: `primary` a `Button`, `secondary` an `OutlinedButton`, `navigation` a

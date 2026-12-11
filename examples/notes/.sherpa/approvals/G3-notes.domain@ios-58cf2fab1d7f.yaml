@@ -1,0 +1,29 @@
+# Approval record. Bound to the hashes it names; a change to the artifact or to what was shown voids it.
+id: G3-notes.domain@ios-58cf2fab1d7f
+gate: G3
+artifact: notes.domain@ios
+artifactHash: sha256:313e892b0b2ea23ffe39095a64ee5166a56fd93a5e5bf6e6989328e99244250c
+packetHash: sha256:58cf2fab1d7fc0031e5d8fd85b229a34c4c8327a9ea4a01c7729de4d40753c22
+by: Claudio Pisanu
+at: 2026-12-11T14:56:58.759Z
+packet:
+  ir: notes.domain
+  version: 0.1.0
+  target: ios
+  code: sha256:313e892b0b2ea23ffe39095a64ee5166a56fd93a5e5bf6e6989328e99244250c
+  report: .sherpa/reports/trace-notes.domain-ios.yaml
+  files:
+    program: 6
+    model:
+      - path: generated/ios/Sources/NotesDomain/NoteInvariants.swift
+        model: claude-haiku-5-5
+      - path: generated/ios/Sources/NotesDomain/NoteLifecycle.swift
+        model: claude-haiku-5-5
+  traced:
+    elements: 6
+    scenarios: 0
+    tests: 2
+  findings: []
+  risk:
+    level: low
+    review: not required

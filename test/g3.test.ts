@@ -20,7 +20,7 @@ describe("G3 layer 1, deterministic", () => {
   it("passes the generated sample and hands a traceability report to the person", async () => {
     const session = await generated();
     const gate = await api.gateRun(session, "G3", "notes.feature@ios");
-    expect(gate.layers.map((l) => [l.name, l.status])).toEqual([["deterministic", "pass"], ["verifier", "pass"], ["risk-based review", "stub"], ["human", "needs-human"]]);
+    expect(gate.layers.map((l) => [l.name, l.status])).toEqual([["deterministic", "pass"], ["verifier", "pass"], ["risk-based review", "pass"], ["human", "needs-human"]]);
     expect(gate.status).toBe("needs-human");
     const report = parse(readFileSync(join(session.root, ".sherpa/reports/trace-notes.feature-ios.yaml"), "utf8"));
     expect(report.scenarios.length).toBe(12);
@@ -145,32 +145,39 @@ describe("G3 layer 2, verifier", () => {
 });
 
 describe("G3 layers 3 and 4", () => {
-  it("layer 3 is a stub and says so; for a high-risk IR the reviewer is told the review did not run", async () => {
-    const session = await generated();
-    const gate = await api.gateRun(session, "G3", "notes.domain@ios");
-    expect(gate.layers[2]).toMatchObject({ name: "risk-based review", status: "stub", note: expect.stringMatching(/not built yet/) });
-  });
+  it("layer 3: the high-risk reviewer reads the code of a high-risk IR with the module people wrote; a finding blocks only with words a program finds", async () => {
+    let answer: unknown[] = [];
+    const session = await generated((call) => (call.label === "g3.risk:notes.note-store@ios" ? { label: call.label, output: { findings: answer } } : undefined));
+    const low = await api.gateRun(session, "G3", "notes.domain@ios");
+    expect(low.layers[2]).toMatchObject({ name: "risk-based review", status: "pass", note: "not required: this IR is not high risk" });
+    expect(session.provider.calls.some((c) => c.label.startsWith("g3.risk:"))).toBe(false);
 
-  it("a person approves with the report in hand; the approval is bound to the code and to the module people own", async () => {
-    const session = await generated();
-    const first = await api.gateApprove(session, "G3", "notes.note-store@ios", "sample reviewer");
-    expect(first.approval).toMatchObject({ gate: "G3", artifact: "notes.note-store@ios", by: "sample reviewer" });
-    expect(first.result.status).toBe("pass");
-    expect((await api.gateRun(session, "G3", "notes.note-store@ios")).status).toBe("pass");
+    const store = "native/ios/NoteStore/Sources/NoteStore/JSONFileNoteStore.swift";
+    const quote = readFileSync(join(session.root, store), "utf8").split("\n").find((l) => l.trim().length > 20)!.trim();
+    answer = [
+      { element: "native/ios/NoteStore", area: "data", source: store, quote, blocking: true, reason: "The write is not atomic." },
+      { element: "NoteStore", area: "concurrency", source: store, quote: "words that are not there", blocking: true, reason: "r" },
+    ];
+    const gate = await api.gateRun(session, "G3", "notes.note-store@ios");
+    expect(gate.layers.map((l) => l.status)).toEqual(["pass", "pass", "fail"]);
+    expect(gate.layers[2]!.findings.map((f) => [f.id, f.severity])).toEqual([["g3.risk:data:native/ios/NoteStore", "blocking"], ["g3.risk:concurrency:NoteStore", "advisory"]]);
+    const call = session.provider.calls.find((c) => c.label === "g3.risk:notes.note-store@ios")!;
+    expect(call.model).toBe("claude-fable-5-2");
+    const given = call.messages.map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content))).join("\n");
+    expect(given).toContain(store);
+    expect(given).toMatch(/generated\/ios\//);
 
-    const store = join(session.root, "native/ios/NoteStore/Sources/NoteStore/JSONFileNoteStore.swift");
-    writeFileSync(store, `${readFileSync(store, "utf8")}\n// changed after the approval\n`);
-    const after = await api.gateRun(session, "G3", "notes.note-store@ios");
-    expect(after.status).toBe("needs-human");
-    expect(after.artifactHash).not.toBe(first.result.artifactHash);
-  });
+    // A person's decision on a finding of G3, whose artifact names a target, finds the decision log of the IR.
+    // It gets as far as the rule of the rounds, which is past the log.
+    expect(() => api.findingDecide(session.root, "G3", "notes.note-store@ios", "g3.risk:concurrency:NoteStore", "dismiss", "A Person", "Not a finding.")).toThrow(/a person decides only after the rounds/);
 
-  it("no approval is recorded while a lower layer fails", async () => {
-    const session = await generated();
-    session.tools.build = { code: 65, output: "error: build failed" };
-    const { result, approval } = await api.gateApprove(session, "G3", "notes.domain@ios", "sample reviewer");
-    expect(approval).toBeUndefined();
-    expect(result.status).toBe("fail");
+    // The author accepts and the people who own the module fix it: the review reads the new code, and finds nothing.
+    api.findingAnswer(session.root, "G3", "notes.note-store@ios", "g3.risk:data:native/ios/NoteStore", "accept");
+    writeFileSync(join(session.root, store), readFileSync(join(session.root, store), "utf8") + "\n// The write is atomic now.\n");
+    answer = [];
+    const again = await api.gateRun(session, "G3", "notes.note-store@ios");
+    expect(again.layers.map((l) => l.status)).toEqual(["pass", "pass", "pass", "needs-human"]);
+    expect(session.provider.calls.filter((c) => c.label === "g3.risk:notes.note-store@ios").length).toBe(2);
   });
 });
 
@@ -219,7 +226,7 @@ describe("the same frozen IR on Android, with the Jetpack Compose pack", () => {
     expect(result.ok).toBe(true);
     for (const id of FROZEN) {
       const gate = await api.gateRun(session, "G3", `${id}@android`);
-      expect([id, ...gate.layers.map((l) => l.status)]).toEqual([id, "pass", "pass", "stub", "needs-human"]);
+      expect([id, ...gate.layers.map((l) => l.status)]).toEqual([id, "pass", "pass", "pass", "needs-human"]);
     }
     const report = parse(read(session.root, ".sherpa/reports/trace-notes.feature-android.yaml"));
     expect(report.scenarios.length).toBe(12);

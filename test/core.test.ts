@@ -113,3 +113,35 @@ describe("the strings catalog", () => {
     expect(placeholders("Hello {name}, you have {count} notes")).toEqual(["count", "name"]);
   });
 });
+
+describe("timestamps, durations and bytes", () => {
+  const cel = new Cel(() => undefined);
+  const scope = { at: "timestamp", until: "timestamp", ttl: "duration", key: "bytes", marks: "list<timestamp>", spans: "map<string, duration>" };
+  const values = { at: "2026-01-02T03:04:05.250Z", until: "2026-01-02T03:04:10Z", ttl: "90s", key: "AQID", marks: ["2026-01-02T03:04:05Z"], spans: { short: "0.25s" } };
+
+  it("go into an expression from their wire form and come out in it", () => {
+    expect(cel.evaluate("at < until", scope, values)).toBe(true);
+    expect(cel.evaluate("until - at", scope, values)).toBe("4.75s");
+    expect(cel.evaluate("at + ttl", scope, values)).toBe("2026-01-02T03:05:35.250Z");
+    expect(cel.evaluate('until + duration("1h")', scope, values)).toBe("2026-01-02T04:04:10Z");
+    expect(cel.evaluate('ttl >= duration("1m30s") && ttl - duration("2m") == duration("-30s")', scope, values)).toBe(true);
+    expect(cel.evaluate('ttl - duration("2m")', scope, values)).toBe("-30s");
+    expect(cel.evaluate("size(key)", scope, values)).toBe(3);
+    expect(cel.evaluate("key", scope, values)).toBe("AQID");
+    expect(cel.evaluate("marks[0] < at && spans.short < ttl", scope, values)).toBe(true);
+    expect(cel.check("at + ttl", scope)).toMatchObject({ ok: true });
+    expect(cel.check("at + key", scope)).toMatchObject({ ok: false });
+  });
+
+  it("a value that is not in the wire form is refused with the reason", () => {
+    expect(cel.conforms("2026-01-02T03:04:05Z", "timestamp")).toBeUndefined();
+    expect(cel.conforms("2026-01-02 03:04:05", "timestamp")).toMatch(/is not a timestamp as it is written on the wire/);
+    expect(cel.conforms("2026-01-02T03:04:05+01:00", "timestamp")).toMatch(/is not a timestamp/);
+    expect(cel.conforms("2026-13-41T03:04:05Z", "timestamp")).toMatch(/is not a date that exists/);
+    expect(cel.conforms("0.25s", "duration")).toBeUndefined();
+    expect(cel.conforms("1h", "duration")).toMatch(/is not a duration as it is written on the wire \(90s\)/);
+    expect(cel.conforms("AQID", "bytes")).toBeUndefined();
+    expect(cel.conforms("not base64!", "bytes")).toMatch(/is not a bytes/);
+    expect(cel.conforms(["2026-01-02T03:04:05Z", 5], "list<timestamp>")).toMatch(/\[1\] is not a timestamp/);
+  });
+});

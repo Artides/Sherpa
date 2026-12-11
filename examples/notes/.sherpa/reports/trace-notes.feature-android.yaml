@@ -2,7 +2,7 @@
 ir: notes.feature
 version: 0.2.0
 target: android
-code: sha256:36080d1d1625b1c1b460fea2e85eee720f841ef5af917762739b5f8cb87da3fd
+code: sha256:e84c0157525ed6003239b395c6ef114b50c549b04ff3a3a0800e26af6cde36a4
 files:
   - path: generated/android/.editorconfig
     unit: workspace/editorconfig
@@ -255,39 +255,39 @@ elements:
   - element: titleInput
     unit: notes.feature/screenView/NoteEdit
     file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
-    line: 43
+    line: 49
   - element: bodyInput
     unit: notes.feature/screenView/NoteEdit
     file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
-    line: 60
+    line: 66
   - element: saving
     unit: notes.feature/screenView/NoteEdit
     file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
-    line: 71
+    line: 77
   - element: saveNotice
     unit: notes.feature/screenView/NoteEdit
     file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
-    line: 80
+    line: 86
   - element: retrySave
     unit: notes.feature/screenView/NoteEdit
     file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
-    line: 90
+    line: 96
   - element: lockedNotice
     unit: notes.feature/screenView/NoteEdit
     file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
-    line: 100
+    line: 106
   - element: leaveLocked
     unit: notes.feature/screenView/NoteEdit
     file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
-    line: 110
+    line: 116
   - element: save
     unit: notes.feature/screenView/NoteEdit
     file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
-    line: 120
+    line: 126
   - element: cancel
     unit: notes.feature/screenView/NoteEdit
     file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
-    line: 130
+    line: 136
 scenarios:
   - scenario: listShowsSavedNotes
     test: generated/android/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt#test_listShowsSavedNotes

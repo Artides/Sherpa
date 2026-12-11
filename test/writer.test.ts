@@ -28,6 +28,27 @@ async function ready(override: Override) {
 }
 
 describe("the IR writer", () => {
+  it("writes the catalog of texts beside the IR, and an asset it binds without a hash gets one from the engine", async () => {
+    // As a model returns them: the feature binds the catalog and, as it is told, writes no hash; the catalog has a text more.
+    const files = sampleIrFiles().map((file) => {
+      if (file.name !== "notes.feature.yaml") return file;
+      const data = parse(file.yaml);
+      for (const asset of data.assets) delete asset.hash;
+      return { name: file.name, yaml: stringify(data, { lineWidth: 0 }) };
+    });
+    const catalog = readFileSync(join(sampleCopy(), ".sherpa", "strings", "notes.csv"), "utf8") + "unused,Unused,Inutilizzato\n";
+    const session = await ready(answering([...files, { name: "strings/notes.csv", yaml: catalog }]));
+    const result = await api.irWrite(session, "notes");
+    expect(result).toMatchObject({ ok: true, attempts: 1 });
+    expect(result.files.sort()).toEqual(sampleIrFiles().map((f) => `.sherpa/ir/${f.name}`).sort());
+    expect(readFileSync(join(session.root, ".sherpa", "strings", "notes.csv"), "utf8")).toBe(catalog);
+    const feature = parse(readFileSync(join(session.root, ".sherpa", "ir", "notes.feature.yaml"), "utf8"));
+    expect(feature.assets.every((a: any) => /^sha256:[0-9a-f]{64}$/.test(a.hash))).toBe(true);
+    // Anything else outside .sherpa/ir is refused.
+    const other = await ready(answering([...files, { name: "strings/../config.yaml", yaml: "x: 1" }], files));
+    expect((await api.irWrite(other, "notes")).attempts).toBe(2);
+  });
+
   it("writes only from a brief that passed G1", async () => {
     const root = sampleCopy();
     const session = { root, provider: standIn(root), runId: "test", now: NOW };
@@ -43,11 +64,12 @@ describe("the IR writer", () => {
     const call = session.provider.calls.find((c) => c.label === "ir.write:notes:1")!;
     expect(call.model).toBe("claude-opus-5-5");
     const sources = dataOf(call).map((d) => d.source);
-    expect(sources).toEqual(["schemas/ir/common.schema.json", "schemas/ir/domain.schema.json", "schemas/ir/feature.schema.json", "schemas/ir/port.schema.json", "schemas/ir/composition.schema.json", "profile motion 0.1.0", "rules", ".sherpa/briefs/notes.brief.yaml", ".sherpa/decisions/notes.yaml"]);
+    expect(sources).toEqual(["schemas/ir/common.schema.json", "schemas/ir/domain.schema.json", "schemas/ir/feature.schema.json", "schemas/ir/port.schema.json", "schemas/ir/composition.schema.json", "profile motion 0.1.0", "rules", ".sherpa/briefs/notes.brief.yaml", ".sherpa/decisions/notes.yaml", ".sherpa/strings/notes.csv", ".sherpa/tokens/motion.tokens.json"]);
     const prompt = JSON.stringify([call.system, call.messages]);
     expect(prompt).not.toContain("We already have native storage code");
     expect(prompt).toContain("TR-1 (mandatory)");
-    expect(prompt).not.toContain("TR-3");
+    // The rules of the code side are not the writer's: TR-3 is one. (The decision log may name it, where a person decided a finding on it.)
+    expect(dataOf(call).find((d) => d.source === "rules")!.text).not.toContain("TR-3");
     expect(call.system.every((part) => part.cache)).toBe(true);
   });
 

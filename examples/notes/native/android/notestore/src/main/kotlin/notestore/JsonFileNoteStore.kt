@@ -5,6 +5,7 @@ import generated.notes.notestore.NoteStore
 import generated.notes.notestore.NoteStoreError
 import generated.notes.notestore.NoteStoreResult
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -54,11 +55,17 @@ public class JsonFileNoteStore(directory: File) : NoteStore {
         }
     }
 
-    /** Replaces the file in one move, so a reader never sees half of it. */
+    /**
+     * Replaces the file in one move, so a reader never sees half of it. The new bytes are on the disk before the
+     * move: without that, a power loss just after a save could leave the file empty, and with it every note.
+     */
     private fun write(all: List<Note>): Boolean = try {
         file.parentFile?.mkdirs()
         val draft = File(file.parentFile, "${file.name}.tmp")
-        draft.writeText(Json.encodeToString(notes, all))
+        FileOutputStream(draft).use { out ->
+            out.write(Json.encodeToString(notes, all).toByteArray(Charsets.UTF_8))
+            out.fd.sync()
+        }
         Files.move(draft.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         true
     } catch (_: IOException) {

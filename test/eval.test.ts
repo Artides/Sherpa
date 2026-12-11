@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse, stringify } from "yaml";
@@ -20,7 +20,7 @@ async function suite() {
   let inner: ReturnType<typeof standIn> | undefined;
   const at: { root?: string } = {};
   const override: Override = (call) => {
-    if (mode.ruleViolation && call.label === `g2.rule:notes.feature:${mode.ruleViolation.rule}`) return { label: call.label, output: { violations: [{ element: mode.ruleViolation.element, quote: mode.ruleViolation.quote, reason: "seeded" }] } };
+    if (mode.ruleViolation && call.label === `g2.rule:notes.feature:${mode.ruleViolation.rule}`) return { label: call.label, output: { subjects: [{ verdict: "breaks", element: mode.ruleViolation.element, quote: mode.ruleViolation.quote, reason: "seeded" }] } };
     if (mode.guess && call.label.startsWith("g2.probe:notes.feature:")) {
       inner ??= standIn(at.root!);
       const output = JSON.parse(JSON.stringify((inner as any).respond(call).output));
@@ -116,6 +116,8 @@ describe("G0, the eval suite", () => {
   it("a person accepts a passing result as the baseline; a part of the suite cannot be accepted", async () => {
     const { session, mode } = await suite();
     Object.assign(mode, seeded);
+    // The sample is committed with the baseline a person accepted; this project starts without one.
+    rmSync(join(session.root, ".sherpa", "evals", "baseline.yaml"), { force: true });
     expect(api.evalCheck(session.root)).toMatchObject({ ok: false, changed: ["no baseline"], baseline: null, cases: expect.arrayContaining(["generate", "probe", "verifier"]) });
     await expect(run(session, { cases: ["probe"], accept: "sample developer" })).rejects.toThrow(/a part of the suite cannot be accepted/);
     await expect(run(session, { accept: " " })).rejects.toThrow(/names who accepts it/);

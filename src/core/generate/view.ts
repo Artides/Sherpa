@@ -124,7 +124,25 @@ export function irView(ws: Workspace, pack: Pack, file: IrFile): Obj {
   };
   if (file.kind === "feature") featureView(ws, pack, file, view);
   if (file.kind === "composition") compositionView(ws, pack, file, view);
+  // Said only when it is so: the runtime with the wire types is part of a project only when something uses them.
+  if (usesWire(ws, file)) view["usesWire"] = true;
   return view;
+}
+
+const WIRE_TYPES = new Set(["timestamp", "duration", "bytes"]);
+
+/** Whether a file, or a file it needs, declares something of the type timestamp, duration or bytes. */
+export function usesWire(ws: Workspace, file: IrFile): boolean {
+  const inType = (t: TypeExpr | undefined): boolean =>
+    !t ? false : t.kind === "prim" ? WIRE_TYPES.has(t.name) : t.kind === "list" ? inType(t.item) : t.kind === "map" ? inType(t.key) || inType(t.value) : false;
+  const visit = (v: unknown): boolean => {
+    if (Array.isArray(v)) return v.some(visit);
+    if (v === null || typeof v !== "object") return false;
+    const o = v as Obj;
+    if (typeof o["id"] === "string" && ["type", "output"].some((key) => typeof o[key] === "string" && inType(parseType(o[key])))) return true;
+    return Object.values(o).some(visit);
+  };
+  return [file, ...closureOf(ws, file)].some((f) => visit(f.data));
 }
 
 /** Every IR a file needs, directly or not, providers first. */

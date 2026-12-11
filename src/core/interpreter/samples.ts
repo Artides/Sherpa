@@ -1,4 +1,4 @@
-import { Cel } from "../cel/cel.js";
+import { Cel, durationNear } from "../cel/cel.js";
 import { parseType, type TypeDef, type TypeExpr, type TypeResolver } from "../ir/types.js";
 import { fieldScope, subjectName } from "../ir/scopes.js";
 import { asArray, type Obj } from "../util.js";
@@ -26,8 +26,32 @@ function boundaries(exprs: readonly string[]): number[] {
   return [...found].sort((a, b) => a - b);
 }
 
+/** The instants and the durations written in a list of expressions, each with the values one millisecond to either side. */
+function moments(exprs: readonly string[]): { timestamps: string[]; durations: string[] } {
+  const near = <T>(list: T[], around: (x: T) => string[]): string[] => [...new Set(list.flatMap(around))];
+  const stamp = (ms: number) => new Date(ms).toISOString().replace(".000Z", "Z");
+  const found = (name: string) => exprs.flatMap((e) => [...e.matchAll(new RegExp(`\\b${name}\\(\\s*"([^"]+)"\\s*\\)`, "g"))].map((m) => m[1]!));
+  return {
+    timestamps: near(found("timestamp").map((t) => new Date(t).getTime()).filter((t) => !Number.isNaN(t)), (t) => [stamp(t), stamp(t - 1), stamp(t + 1)]),
+    durations: near(found("duration"), (d) => {
+      try {
+        return [durationNear(d, 0), durationNear(d, -1), durationNear(d, 1)];
+      } catch {
+        return [];
+      }
+    }),
+  };
+}
+
+interface Limits {
+  numbers: readonly number[];
+  timestamps: readonly string[];
+  durations: readonly string[];
+}
+
 /** Values of a type worth trying, the plainest first. Deterministic. */
-function candidates(type: TypeExpr | undefined, resolve: TypeResolver, limits: readonly number[]): unknown[] {
+function candidates(type: TypeExpr | undefined, resolve: TypeResolver, all: Limits): unknown[] {
+  const limits = all.numbers;
   if (!type) return [];
   switch (type.kind) {
     case "prim":
@@ -37,11 +61,16 @@ function candidates(type: TypeExpr | undefined, resolve: TypeResolver, limits: r
       if (type.name === "int") return [...new Set([1, 0, -1, ...limits.flatMap((n) => [n - 1, n, n + 1])])];
       if (type.name === "double") return [1.5, 0, -1.5];
       if (type.name === "bool") return [true, false];
+      // The wire forms: an instant with and without a fraction and the first one there is; a span that is zero, negative
+      // and less than a second; bytes at the sizes the expressions mention.
+      if (type.name === "timestamp") return [...new Set(["2026-01-02T03:04:05Z", "1970-01-01T00:00:00Z", "2026-01-02T03:04:05.250Z", ...all.timestamps])];
+      if (type.name === "duration") return [...new Set(["90s", "0s", "-1s", "0.25s", ...all.durations])];
+      if (type.name === "bytes") return ["AQID", "", ...limits.filter((n) => n > 0 && n <= 100000).flatMap((n) => [Buffer.alloc(n, 97).toString("base64"), Buffer.alloc(n + 1, 97).toString("base64")])];
       return [];
     case "unit":
       return [null];
     case "list": {
-      const item = candidates(type.item, resolve, limits)[0];
+      const item = candidates(type.item, resolve, all)[0];
       return item === undefined ? [[]] : [[], [item]];
     }
     case "map":
@@ -66,7 +95,8 @@ function broken(def: TypeDef, value: unknown): string | null {
 }
 
 function fieldChoices(def: TypeDef): [string, unknown[]][] {
-  const limits = boundaries(asArray<Obj>(def.invariants).map((i) => i["expr"] as string));
+  const exprs = asArray<Obj>(def.invariants).map((i) => i["expr"] as string);
+  const limits = { numbers: boundaries(exprs), ...moments(exprs) };
   return asArray<Obj>(def.fields).map((f) => [f["id"] as string, candidates(parseType(f["type"]), def.resolve, limits)]);
 }
 
@@ -122,7 +152,7 @@ export function contractCases(ws: Workspace, file: IrFile): ContractCase[] {
     const inputs = asArray<Obj>(operation["input"]);
     const scope = fieldScope(inputs);
     const conditions = [...asArray<Obj>(operation["preconditions"]), ...asArray<Obj>(operation["postconditions"])].map((c) => c["expr"] as string);
-    const limits = boundaries(conditions);
+    const limits = { numbers: boundaries(conditions), ...moments(conditions) };
     // An argument of an entity type is tried in every valid combination of short values of its fields.
     const choices: [string, unknown[]][] = inputs.map((input) => {
       const type = parseType(input["type"]);

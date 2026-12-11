@@ -5,8 +5,8 @@
     "Package.swift": {
       "unit": "workspace/package",
       "writer": "template",
-      "input": "sha256:5d17972de58f88ac19f015660fbe2a7df2296d3dcdfebc18c817a339c5e56fa9",
-      "content": "sha256:ea4561b053f62b6a2ccee01feb9cc595d411bfedf9373c66b19c7b8016c60b17"
+      "input": "sha256:2553240719e90284a293de35d8d569479490aa130a1ba2e551ac807d9179cc98",
+      "content": "sha256:a62543fc15fa679d921dae842f7b2b1ff17885c1745b7650c4c7d12fa16ccc6d"
     },
     "Sources/NotesApp/NotesAppRoot.swift": {
       "unit": "notes.app/root",

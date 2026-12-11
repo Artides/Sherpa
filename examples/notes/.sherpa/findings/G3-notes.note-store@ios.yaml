@@ -2,4 +2,72 @@
 gate: G3
 artifact: notes.note-store@ios
 discarded: 0
-findings: []
+findings:
+  - id: g3.risk:contract:save
+    check: g3.risk
+    layer: risk
+    severity: advisory
+    element: save
+    message: "contract: The port promises Unavailable after 5000 ms, but list and save do synchronous file I/O on the actor with no timeout and no cancellation check. Every save re-reads and rewrites the whole file, so a slow disk or a large store holds a cooperative-pool thread and queues all later calls with no bound."
+    evidence:
+      kind: quote
+      quote: var notes = try read()
+      source: native/ios/NoteStore/Sources/NoteStore/JSONFileNoteStore.swift
+      verified: true
+    status: open
+    artifactHash: sha256:98b55806f5a574520b7ae4e75268850f2f9e292f0fa4c700e17cf2b3ac068565
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T14:21:06.356Z
+  - id: g3.risk:data:list
+    check: g3.risk
+    layer: risk
+    severity: advisory
+    element: list
+    message: "data: A transient read failure and an undecodable file are both collapsed into Unavailable and the cause is discarded, with nothing logged. Because save reads first, one unreadable or undecodable notes.json makes both list and save fail permanently, with no recovery or quarantine path; the file itself is left untouched."
+    evidence:
+      kind: quote
+      quote: "return try JSONDecoder().decode([Note].self, from: Data(contentsOf: file))"
+      source: native/ios/NoteStore/Sources/NoteStore/JSONFileNoteStore.swift
+      verified: true
+    status: open
+    artifactHash: sha256:98b55806f5a574520b7ae4e75268850f2f9e292f0fa4c700e17cf2b3ac068565
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T14:21:06.356Z
+  - id: g3.risk:data:save
+    check: g3.risk
+    layer: risk
+    severity: advisory
+    element: save
+    message: "data: fileExists also returns false when existence cannot be determined, and that case is treated as an empty store. A save that follows would then atomically replace the real file with a single note; reading directly and mapping only a no-such-file error to an empty list would close this."
+    evidence:
+      kind: quote
+      quote: "guard FileManager.default.fileExists(atPath: file.path) else { return [] }"
+      source: native/ios/NoteStore/Sources/NoteStore/JSONFileNoteStore.swift
+      verified: true
+    status: open
+    artifactHash: sha256:98b55806f5a574520b7ae4e75268850f2f9e292f0fa4c700e17cf2b3ac068565
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T14:21:06.356Z
+  - id: g3.risk:security:save
+    check: g3.risk
+    layer: risk
+    severity: advisory
+    element: save
+    message: "security: Note titles and bodies are user text written as plain JSON with no explicit data-protection option, so the file gets only the default class (readable after first unlock). It also sits in Application Support, which is included in backups; the reviewer should confirm that is intended, or add .completeFileProtection."
+    evidence:
+      kind: quote
+      quote: "try JSONEncoder().encode(notes).write(to: file, options: .atomic)"
+      source: native/ios/NoteStore/Sources/NoteStore/JSONFileNoteStore.swift
+      verified: true
+    status: open
+    artifactHash: sha256:98b55806f5a574520b7ae4e75268850f2f9e292f0fa4c700e17cf2b3ac068565
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T14:21:06.356Z

@@ -2,4 +2,40 @@
 gate: G3
 artifact: notes.domain@android
 discarded: 0
-findings: []
+findings:
+  - id: g3.skill:TR-3:notes-domain/src/main/kotlin/generated/notes/domain/NoteLifecycle.kt
+    check: g3.skill
+    layer: verifier
+    severity: blocking
+    element: notes.domain/machine/NoteLifecycle
+    message: "notes-domain/src/main/kotlin/generated/notes/domain/NoteLifecycle.kt does not satisfy TR-3 (A generated type is named after the ID of the IR element it comes from.): The enum type `Event` is generated from the IR's events, but its name is the generic kind \"Event\", not the ID of any IR element (the event IDs are \"save\" and \"archive\"), so the statement is broken. The other generated type, `NoteLifecycle`, is named after the state machine ID as the statement requires."
+    evidence:
+      kind: quote
+      quote: "public enum class Event(public val id: String) {"
+      source: generated/android/notes-domain/src/main/kotlin/generated/notes/domain/NoteLifecycle.kt
+      verified: true
+    status: dismissed
+    artifactHash: sha256:4cd6671b3d437967838ffa7e33b28bef63628d47e7f56cde707b7066dd8fa860
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T14:23:23.761Z
+      - by: author
+        action: reject
+        evidence: "public enum class Event(public val id: String) {"
+        date: 2026-12-11T14:28:01.924Z
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T14:29:28.092Z
+      - by: author
+        action: reject
+        evidence: public object NoteLifecycle {
+        date: 2026-12-11T14:31:04.104Z
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T14:31:07.677Z
+      - by: human
+        action: dismiss
+        evidence: "The type is nested in NoteLifecycle, the element it comes from, and carries that ID as its qualifier: NoteLifecycle.Event. The same structure passed on iOS."
+        decision: D-013
+        date: 2026-12-11T14:34:02.707Z

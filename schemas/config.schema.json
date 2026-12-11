@@ -27,7 +27,7 @@
       "uniqueItems": true
     },
     "provider": {
-      "description": "The provider adapter every role uses unless the role names another. anthropic: the Claude API, with an API key or a login of the ant command. claude-code: the Claude Code command line with the login it has (a subscription), no API key. recorded: recorded answers. Another adapter is a class that implements Provider, registered under its name.",
+      "description": "The provider adapter every role uses unless the role names another. anthropic: the Claude API, with an API key or a login of the ant command. claude-code: the Claude Code command line with the login it has (a subscription), no API key. openai-compatible: any server that speaks the chat-completions protocol of OpenAI, local or hosted, at `providers.<name>.baseUrl`. recorded: recorded answers. Another adapter is a class that implements Provider, registered under its name.",
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*$"
     },
@@ -236,6 +236,15 @@
           "baseUrl": {
             "description": "For an adapter that talks to a server, such as one of local models.",
             "type": "string"
+          },
+          "adapter": {
+            "description": "The adapter these settings are for, when the name is not the adapter's own: `ollama: {adapter: openai-compatible, baseUrl: …}` lets a project name two servers of the same kind.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "structuredOutput": {
+            "description": "openai-compatible: how the server is asked for JSON. json_schema: with the schema (default). json_object: JSON only, the schema is given in words. none: the server cannot; roles that need structured answers are refused.",
+            "enum": ["json_schema", "json_object", "none"]
           },
           "apiKeyEnv": {
             "description": "The name of the environment variable that holds the key. Never the key.",
