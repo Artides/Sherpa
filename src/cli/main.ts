@@ -29,7 +29,8 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   ir freeze <IR>                                            run G2 and freeze
   ir bump <IR> <patch|minor|major>                          open a new version of a frozen IR
   pack install <target> [--force]                           copy a pack of the engine into .sherpa/packs
-  generate [<IR>] --target <target> [--plan]                generate code from the frozen IR files
+  generate [<IR>] --target <target> [--plan] [--cold]       generate code from the frozen IR files; --cold writes every model unit again in a copy, with no cache
+  lock migrate [--target <target>]                          rewrite the generated trees' locks made before M6a
   gate run G4 <composition IR>                              run the gate of an app: drift, integrated build, parity
   drift [--target <target>] [--restore]                     say where generated code is not what the engine wrote
   hook install                                              refuse commits of generated code edited by hand
@@ -47,7 +48,7 @@ interface Args {
 }
 
 /** The flags that take no value. Every other flag takes the word after it. */
-const SWITCHES = new Set(["json", "plan", "force", "restore", "check", "keep", "accept"]);
+const SWITCHES = new Set(["json", "plan", "force", "restore", "check", "keep", "accept", "cold"]);
 
 function parseArgs(argv: string[]): Args {
   const words: string[] = [];
@@ -232,6 +233,13 @@ async function main(argv: string[]): Promise<number> {
     // An input that changed is no drift: the code waits to be generated again. A commit is refused only for a change nobody declared.
     return drifted.length > 0 ? 1 : 0;
   }
+  if (command === "lock migrate") {
+    const result = api.lockMigrate(root, flags.get("target"));
+    out(result, () => {
+      for (const t of result.targets) console.log(t.already ? `${t.target}: already in the current format` : t.refused.length > 0 ? `${t.target}: not migrated; these files are not what the lock says: ${t.refused.join(", ")}` : `${t.target}: ${t.files} file(s) migrated`);
+    });
+    return result.ok ? 0 : 1;
+  }
   if (command === "hook install") {
     const result = api.hookInstall(root);
     out(result, () => console.log(`pre-commit hook written: ${result.path}`));
@@ -256,7 +264,7 @@ async function main(argv: string[]): Promise<number> {
       const reused = api.generateReuse(root, resolve(flags.get("reuse")!));
       if (!flags.has("json")) console.log(`${reused.taken} file(s) models wrote taken from ${flags.get("reuse")}${reused.skipped.length ? `; left out, not what their lock says: ${reused.skipped.join(", ")}` : ""}`);
     }
-    const result = await api.generateRun(session, target, words[1]);
+    const result = flags.has("cold") ? await api.generateCold(session, target, words[1]) : await api.generateRun(session, target, words[1]);
     out(result, () => {
       console.log(`${result.written.length} file(s) written by programs under ${result.root}`);
       for (const ir of result.irs) {

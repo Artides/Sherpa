@@ -39,6 +39,8 @@ export interface RunnerOptions {
   sleep?: (ms: number) => Promise<void>;
   /** Told every entry of the run log as it is written. */
   onEvent?: (entry: Obj) => void;
+  /** A cold run: no answer is taken from the call cache, and none is put there. */
+  cold?: boolean;
 }
 
 /** A tool of the engine. `end` stops the loop after this answer: the engine has what it wanted. */
@@ -152,7 +154,7 @@ export class ModelRunner {
 
     const key = hashOf({ model, label: request.label, promptHash }).slice(7);
     const cachePath = this.paths.callCache(key);
-    if (existsSync(cachePath)) {
+    if (!this.options.cold && existsSync(cachePath)) {
       const result = JSON.parse(readFileSync(cachePath, "utf8")) as ProviderResult;
       this.log({ ...base, event: "call", cached: true, usage: result.usage, costUsd: 0, latencyMs: 0, toolCalls: toolNames(result.blocks), stop: result.stop });
       return this.finish<T>(request, base, result, 0, true);
@@ -187,7 +189,7 @@ export class ModelRunner {
     this.count(costUsd, request.ir, request.gate);
     this.log({ ...base, event: "call", cached: false, usage: result.usage, costUsd, latencyMs: this.now().getTime() - started, toolCalls: toolNames(result.blocks), stop: result.stop });
     const done = this.finish<T>(request, base, result, costUsd, false);
-    writeText(cachePath, JSON.stringify(result));
+    if (!this.options.cold) writeText(cachePath, JSON.stringify(result));
     return done;
   }
 

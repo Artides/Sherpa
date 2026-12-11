@@ -81,7 +81,7 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
   for (const [target, implementer] of implementers) {
     const entries = driftOfPlan(ws, implementer.plan);
     status[target]!["drift"] = entries.length;
-    for (const e of entries) drift.push(diagnostic(e.path, e.state === "stale" || e.state === "stub" ? `g4/${e.state}` : "g4/drift", e.state === "stale" || e.state === "stub" ? e.message : `${e.message}${e.restorable ? "; sherpa drift --restore puts the engine's file back" : ""}`));
+    for (const e of entries) drift.push(diagnostic(e.path, e.state === "stale" || e.state === "stub" || e.state === "revalidate" ? `g4/${e.state}` : "g4/drift", e.state === "stale" || e.state === "stub" || e.state === "revalidate" ? e.message : `${e.message}${e.restorable ? "; sherpa drift --restore puts the engine's file back" : ""}`));
   }
   layers.push({ layer: 1, name: "drift", status: drift.length > 0 ? "fail" : "pass", diagnostics: drift, findings: [] });
   if (drift.length > 0) return done({ targets: status, complete: false });

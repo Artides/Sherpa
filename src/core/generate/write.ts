@@ -14,16 +14,54 @@ export interface LockEntry {
   writer: string;
   /** The key of the unit when the file was written. */
   input: string;
-  /** The hash of the file as the engine left it. */
+  /** The key under which the checks last passed on these bytes. A unit is current when this is the key of the plan. */
+  validatedUnder?: string;
+  /** For a model unit: the half of the key that says what the file is about (slice, stub, path, wire). */
+  inputs?: string;
+  /** For a model unit: the half of the key that says how it is written (the implementer's model, prompts, guide and rules, the pack's version). */
+  process?: string;
+  /** The hash of the file as the engine left it, without its header line (format 2); of the whole file in a lock of format 1. */
   content: string;
   /** For a unit a model wrote: the model. */
   model?: string;
 }
 
 export interface Lock {
+  /** 2: content hashes are of the body, and entries say what they were validated under. Absent: the format before M6a. */
+  format?: number;
   target: string;
   pack: string;
   files: Record<string, LockEntry>;
+}
+
+export const LOCK_FORMAT = 2;
+
+/** The text that starts every header a pack writes, whatever comment syntax the file uses. */
+export function headerMark(plan: Plan): string {
+  return (plan.pack.manifest["header"] as string).replace(/^\W+/, "").split("{stamp}")[0]!.trim();
+}
+
+/**
+ * The file without its header line: what the header says (the version of the IR, the key, the pack) is where the file came from,
+ * not what it is, so a new version of an IR that leaves the code alone leaves this hash alone.
+ */
+export function bodyOf(content: string, mark: string): string {
+  const lines = content.split("\n");
+  const at = lines.findIndex((line) => line.includes(mark));
+  if (at >= 0) return [...lines.slice(0, at), ...lines.slice(at + 1)].join("\n");
+  // A data file has no comment to hold a header: the version and the hash of the IR it was computed from say where it came from, as a header does.
+  if (lines[0] === "{" && lines.some((line) => line.startsWith('  "irHash": '))) return lines.filter((line) => !/^ {2}"(version|irHash)": /.test(line)).join("\n");
+  return content;
+}
+
+/** The hash a lock of this format keeps for a file. */
+export function contentHash(lock: Lock, plan: Plan, content: string): string {
+  return lock.format === LOCK_FORMAT ? sha256(bodyOf(content, headerMark(plan))) : sha256(content);
+}
+
+/** A lock written before M6a is read as it is, and written only after `sherpa lock migrate`. */
+function writable(ws: Workspace, plan: Plan, lock: Lock): void {
+  if (lock.format !== LOCK_FORMAT && Object.keys(lock.files).length > 0) throw new Error(`the lock of ${plan.target} (${ws.rel(lockPath(ws, plan))}) is in the format before M6a: run "sherpa lock migrate" first`);
 }
 
 export function lockPath(ws: Workspace, plan: Plan): string {
@@ -32,13 +70,14 @@ export function lockPath(ws: Workspace, plan: Plan): string {
 
 export function readLock(ws: Workspace, plan: Plan): Lock {
   const path = lockPath(ws, plan);
-  if (!existsSync(path)) return { target: plan.target, pack: `${plan.target}@${plan.pack.manifest["version"]}`, files: {} };
+  if (!existsSync(path)) return { format: LOCK_FORMAT, target: plan.target, pack: `${plan.target}@${plan.pack.manifest["version"]}`, files: {} };
   return JSON.parse(readFileSync(path, "utf8")) as Lock;
 }
 
 export function writeLock(ws: Workspace, plan: Plan, lock: Lock): void {
+  writable(ws, plan, lock);
   const files = Object.fromEntries(Object.entries(lock.files).sort(([a], [b]) => a.localeCompare(b)));
-  writeText(lockPath(ws, plan), `${JSON.stringify({ target: plan.target, pack: `${plan.target}@${plan.pack.manifest["version"]}`, files }, null, 2)}\n`);
+  writeText(lockPath(ws, plan), `${JSON.stringify({ format: LOCK_FORMAT, target: plan.target, pack: `${plan.target}@${plan.pack.manifest["version"]}`, files }, null, 2)}\n`);
 }
 
 export function fileOf(ws: Workspace, plan: Plan, unit: Unit): string {
@@ -50,24 +89,38 @@ export function read(ws: Workspace, plan: Plan, unit: Unit): string | undefined 
   return existsSync(path) ? readFileSync(path, "utf8") : undefined;
 }
 
-export function entryOf(unit: Unit, content: string, model?: string): LockEntry {
-  return { unit: unit.id, ...(unit.ir ? { ir: unit.ir, version: unit.version! } : {}), writer: unit.writer, input: unit.key, content: sha256(content), ...(model ? { model } : {}) };
+/** The lock entry of a file the engine has just written or checked: validated under the key of the plan. `input` stays the key it was generated under when given. */
+export function entryOf(plan: Plan, unit: Unit, content: string, model?: string, input?: string): LockEntry {
+  return {
+    unit: unit.id,
+    ...(unit.ir ? { ir: unit.ir, version: unit.version! } : {}),
+    writer: unit.writer,
+    input: input ?? unit.key,
+    validatedUnder: unit.key,
+    ...(unit.inputs ? { inputs: unit.inputs, process: unit.process! } : {}),
+    content: sha256(bodyOf(content, headerMark(plan))),
+    ...(model ? { model } : {}),
+  };
 }
 
-export type UnitState = "current" | "stale" | "stub" | "missing" | "edited";
+export type UnitState = "current" | "revalidate" | "stale" | "stub" | "missing" | "edited";
 
 /**
- * Where a unit stands on disk. current: the file is what the engine wrote for this key.
- * stale: it was written for another key. stub: a model has not written it yet. edited: someone changed it by hand.
+ * Where a unit stands on disk. current: the file is what the engine wrote, and its checks passed under this key.
+ * revalidate: a model wrote it, and only how it is written changed (model, prompts, guide, rules, pack version), not what it is
+ * about: its bytes are checked again before anyone writes them again. stale: what it is about changed.
+ * stub: a model has not written it yet. edited: someone changed it by hand.
  */
 export function stateOf(ws: Workspace, plan: Plan, lock: Lock, unit: Unit): UnitState {
   const content = read(ws, plan, unit);
   const entry = lock.files[unit.path];
   if (content === undefined) return "missing";
   if (!entry) return "edited";
-  if (entry.content !== sha256(content)) return "edited";
+  if (entry.content !== contentHash(lock, plan, content)) return "edited";
   if (unit.writer === "model" && content.includes(NOT_GENERATED)) return "stub";
-  return entry.input === unit.key ? "current" : "stale";
+  if ((entry.validatedUnder ?? entry.input) === unit.key) return "current";
+  if (unit.writer === "model" && entry.inputs !== undefined && entry.inputs === unit.inputs) return "revalidate";
+  return "stale";
 }
 
 /** Where the file a model wrote for other inputs is kept while its stub stands in for it: what the implementer starts from. */
@@ -86,19 +139,19 @@ export function previousPath(root: string, target: string, path: string): string
  */
 export function materialize(ws: Workspace, plan: Plan): { lock: Lock; changed: string[]; removed: string[] } {
   const lock = readLock(ws, plan);
+  writable(ws, plan, lock);
   const changed: string[] = [];
   for (const unit of plan.units) {
     const current = read(ws, plan, unit);
     if (unit.writer === "model") {
       const entry = lock.files[unit.path];
       if (current !== undefined && entry) {
-        // Left alone: what was written for these inputs, a stub, and a file someone changed by hand (that is drift, and is reported).
-        const superseded = entry.input !== unit.key && entry.input !== "stub" && entry.content === sha256(current) && !current.includes(NOT_GENERATED);
-        if (!superseded) continue;
+        // Left alone: what was validated for this key, what only waits to be checked again, a stub, and a file someone changed by hand (that is drift, and is reported).
+        if (stateOf(ws, plan, lock, unit) !== "stale" || entry.input === "stub") continue;
         writeText(previousPath(ws.root, plan.target, unit.path), current);
       }
       writeText(fileOf(ws, plan, unit), unit.content);
-      lock.files[unit.path] = { ...entryOf(unit, unit.content), input: "stub" };
+      lock.files[unit.path] = { ...entryOf(plan, unit, unit.content), input: "stub", validatedUnder: "stub" };
       changed.push(unit.path);
       continue;
     }
@@ -106,7 +159,7 @@ export function materialize(ws: Workspace, plan: Plan): { lock: Lock; changed: s
       writeText(fileOf(ws, plan, unit), unit.content);
       changed.push(unit.path);
     }
-    lock.files[unit.path] = entryOf(unit, unit.content);
+    lock.files[unit.path] = entryOf(plan, unit, unit.content);
   }
   const planned = new Set(plan.units.map((u) => u.path));
   const removed = Object.keys(lock.files).filter((path) => !planned.has(path));
@@ -119,10 +172,45 @@ export function materialize(ws: Workspace, plan: Plan): { lock: Lock; changed: s
 }
 
 /** Records a file a model wrote, after the formatter ran on it. */
-export function recordModelUnit(ws: Workspace, plan: Plan, lock: Lock, unit: Unit, model: string): void {
-  lock.files[unit.path] = entryOf(unit, read(ws, plan, unit) ?? "", model);
+export function recordModelUnit(ws: Workspace, plan: Plan, lock: Lock, unit: Unit, model: string, input?: string): void {
+  lock.files[unit.path] = entryOf(plan, unit, read(ws, plan, unit) ?? "", model, input);
 }
 
 export function summaryOf(ws: Workspace, plan: Plan, lock: Lock): Obj[] {
   return plan.units.map((unit) => ({ unit: unit.id, path: unit.path, writer: unit.writer, state: stateOf(ws, plan, lock, unit) }));
+}
+
+export interface Migration {
+  target: string;
+  /** The lock was already in the current format. */
+  already: boolean;
+  files: number;
+  /** Files whose bytes are not what the old lock says: nothing is written while there is one. */
+  refused: string[];
+}
+
+/**
+ * Rewrites a lock of the format before M6a: content hashes of the body, and each entry validated under the key it was
+ * written under. A file that is not what the old lock says is not blessed by the migration: the lock is left as it was.
+ */
+export function migrateLock(ws: Workspace, plan: Plan): Migration {
+  const lock = readLock(ws, plan);
+  if (lock.format === LOCK_FORMAT) return { target: plan.target, already: true, files: Object.keys(lock.files).length, refused: [] };
+  const units = new Map(plan.units.map((u) => [u.path, u]));
+  const refused: string[] = [];
+  const files: Record<string, LockEntry> = {};
+  for (const [path, entry] of Object.entries(lock.files)) {
+    const full = join(ws.root, plan.root, path);
+    const content = existsSync(full) ? readFileSync(full, "utf8") : undefined;
+    if (content === undefined || sha256(content) !== entry.content) {
+      refused.push(path);
+      continue;
+    }
+    const unit = units.get(path);
+    // The halves of the key are known only when the file was written under the key the plan gives now.
+    const halves = unit?.inputs && unit.key === entry.input ? { inputs: unit.inputs, process: unit.process! } : {};
+    files[path] = { ...entry, validatedUnder: entry.input, ...halves, content: sha256(bodyOf(content, headerMark(plan))) };
+  }
+  if (refused.length === 0) writeLock(ws, plan, { ...lock, format: LOCK_FORMAT, files });
+  return { target: plan.target, already: false, files: Object.keys(files).length, refused };
 }

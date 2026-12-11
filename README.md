@@ -79,7 +79,7 @@ $S gate run G4 notes.app $R        # drift, integrated build, parity; complete w
 $S metrics $R                      # what it cost
 ```
 
-The sample is committed frozen, with its code generated under `examples/notes/generated/ios` and `examples/notes/generated/android` and the approvals of G3 recorded, so `sherpa gate run G4 notes.app --root examples/notes` passes as it is.
+The sample is committed frozen, with its code generated under `examples/notes/generated/ios` and `examples/notes/generated/android`. Its eight G3 approvals were given on hashes of whole files; since M6a the code of G3 is hashed without header lines (decision 0045), so they no longer match and `sherpa gate run G4 notes.app --root examples/notes` reports them open. They are given again once, signed, at the end of M6b.
 
 ### The sample as an app
 
@@ -140,7 +140,8 @@ Every command takes `--root <dir>` (the repository that holds `.sherpa/`) and `-
 | `sherpa ir check` · `link` · `view` · `graph [ir]` · `vectors <ir>` | Deterministic checks, snapshots, Markdown views, Mermaid, test vectors |
 | `sherpa ir freeze <ir>` · `sherpa ir bump <ir> patch\|minor\|major` | Freezes after G2; opens the next version with an impact report |
 | `sherpa pack install <target> [--force]` | Copies a pack of the engine into `.sherpa/packs/` |
-| `sherpa generate [<ir>] --target <target> [--plan] [--reuse <tree>]` | Generates code from the frozen IR files; `--plan` only lists the files and where each stands; `--reuse` first takes the files models wrote in another generated tree, by the hash of their inputs |
+| `sherpa generate [<ir>] --target <target> [--plan] [--reuse <tree>] [--cold]` | Generates code from the frozen IR files; `--plan` only lists the files and where each stands; `--reuse` first takes the files models wrote in another generated tree, by the hash of their inputs; `--cold` writes every model unit again from the IR alone, in a copy that is thrown away, with no cache: it proves the IR suffices and changes nothing in the project |
+| `sherpa lock migrate [--target <target>]` | Rewrites a lock made before M6a: hashes of the body without the header line, each file validated under the key it was written under. Refuses, and writes nothing, while a file is not what its lock says |
 | `sherpa drift [--target <target>] [--restore]` | Says where generated code is not what the engine wrote; `--restore` puts back what needs no model |
 | `sherpa hook install` | A git pre-commit hook that refuses a commit while generated code is edited by hand |
 | `sherpa eval [--case <id,…>] [--keep] [--accept --by <who>]` · `sherpa eval --check` | G0: runs the golden cases and compares with the accepted baseline; `--check` says what changed since |

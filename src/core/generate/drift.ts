@@ -5,7 +5,7 @@ import { sha256 } from "../util.js";
 import { Workspace } from "../workspace.js";
 import { cachePath } from "./implement.js";
 import { planTarget, type Plan, type Unit } from "./plan.js";
-import { LOCK, fileOf, read, readLock, stateOf, type Lock, type UnitState } from "./write.js";
+import { LOCK, contentHash, fileOf, read, readLock, stateOf, type Lock, type UnitState } from "./write.js";
 
 /**
  * One way the generated tree of a target is not what the engine would write from the frozen inputs.
@@ -42,17 +42,18 @@ const SAY: Record<DriftEntry["state"], string> = {
   missing: "the file the engine wrote is gone",
   unknown: "the engine did not write this file: nothing is added to the generated tree by hand",
   stale: "an input of the file changed since it was generated; run sherpa generate",
+  revalidate: "only how the file is written changed (model, prompts, guide, rules, pack version): sherpa generate checks its bytes again before anyone writes it again",
   stub: "a model has not written the file yet; run sherpa generate",
 };
 
 /** What the engine would write for a unit without a model, if it can say. */
-function engineContent(root: string, unit: Unit, lock: Lock): string | undefined {
+function engineContent(root: string, plan: Plan, unit: Unit, lock: Lock): string | undefined {
   if (unit.writer !== "model") return unit.content;
   const cached = cachePath(root, unit.key);
   if (!existsSync(cached)) return undefined;
   const content = (JSON.parse(readFileSync(cached, "utf8")) as { content: string }).content;
   // The cache holds the file before its header was restamped; it is the engine's only if the lock agrees.
-  return sha256(content) === lock.files[unit.path]?.content ? content : undefined;
+  return contentHash(lock, plan, content) === lock.files[unit.path]?.content ? content : undefined;
 }
 
 export function driftOfPlan(ws: Workspace, plan: Plan, lock: Lock = readLock(ws, plan)): DriftEntry[] {
@@ -69,14 +70,14 @@ export function driftOfPlan(ws: Workspace, plan: Plan, lock: Lock = readLock(ws,
       continue;
     }
     const drifted = state === "edited" || state === "missing";
-    out.push({ target: plan.target, path: at(unit.path), unit: unit.id, state, restorable: drifted && lock.files[unit.path]?.input === unit.key && engineContent(ws.root, unit, lock) !== undefined, message: SAY[state] });
+    out.push({ target: plan.target, path: at(unit.path), unit: unit.id, state, restorable: drifted && (lock.files[unit.path]?.validatedUnder ?? lock.files[unit.path]?.input) === unit.key && engineContent(ws.root, plan, unit, lock) !== undefined, message: SAY[state] });
   }
   const planned = new Set(plan.units.map((u) => u.path));
   for (const path of filesUnder(join(ws.root, plan.root))) {
     if (path === LOCK || planned.has(path)) continue;
     // A file the engine wrote for an IR that is being revised: it stays as it was written until the new version is frozen and generated.
     const entry = lock.files[path];
-    if (entry && entry.content === sha256(readFileSync(join(ws.root, plan.root, path), "utf8"))) {
+    if (entry && entry.content === contentHash(lock, plan, readFileSync(join(ws.root, plan.root, path), "utf8"))) {
       out.push({ target: plan.target, path: at(path), unit: entry.unit, state: "stale", restorable: false, message: "the file was generated from an IR that is not frozen at that version now; sherpa generate settles it once the IR is frozen" });
       continue;
     }
@@ -111,13 +112,13 @@ export function restoreDrift(root: string, target?: string): { restored: string[
     const lock = readLock(ws, plan);
     for (const entry of driftOfPlan(ws, plan, lock)) {
       const unit = plan.units.find((u) => u.id === entry.unit);
-      const content = unit && entry.restorable ? engineContent(ws.root, unit, lock) : undefined;
+      const content = unit && entry.restorable ? engineContent(ws.root, plan, unit, lock) : undefined;
       if (!unit || content === undefined) {
         left.push(entry);
         continue;
       }
       writeText(fileOf(ws, plan, unit), content);
-      if (sha256(read(ws, plan, unit) ?? "") === lock.files[unit.path]?.content) restored.push(entry.path);
+      if (contentHash(lock, plan, read(ws, plan, unit) ?? "") === lock.files[unit.path]?.content) restored.push(entry.path);
       else left.push(entry);
     }
   }

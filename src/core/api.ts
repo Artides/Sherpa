@@ -1,4 +1,5 @@
-import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { ENGINE_ROOT } from "./ir/validate.js";
 import { parse } from "yaml";
@@ -17,10 +18,10 @@ import { ModelRunner } from "./model/runner.js";
 import type { Exec } from "./generate/adapter.js";
 import { acceptEval, acceptedModels, changedSince, loadBaseline, loadCases, runEval, type EvalEngine, type EvalOptions } from "./eval/run.js";
 import { inspectG2 } from "./gates/g2.js";
-import { driftOf, restoreDrift, type DriftEntry } from "./generate/drift.js";
-import { cachePath, generate } from "./generate/implement.js";
+import { driftOf, restoreDrift, targetsOf, type DriftEntry } from "./generate/drift.js";
+import { cachePath, generate, type GenerateResult } from "./generate/implement.js";
 import { planTarget } from "./generate/plan.js";
-import { readLock, summaryOf } from "./generate/write.js";
+import { LOCK_FORMAT, bodyOf, migrateLock, readLock, summaryOf, type Lock, type Migration } from "./generate/write.js";
 import { providerResolver } from "./model/providers.js";
 import { ScriptedProvider } from "./model/scripted.js";
 import type { Provider } from "./model/types.js";
@@ -52,6 +53,8 @@ export interface Session {
   onEvent?: (entry: Obj) => void;
   /** Set by the eval suite: the models are being measured, so the accepted baseline does not bind them yet. */
   evaluating?: boolean;
+  /** A cold run: the call cache is neither read nor written. */
+  cold?: boolean;
 }
 
 function stamp(date: Date): string {
@@ -82,7 +85,7 @@ export async function contextOf(session: Session): Promise<GateContext> {
       provider = providerResolver(ws.config);
     }
   }
-  const runner = new ModelRunner({ root: session.root, config: ws.config, provider, runId: session.runId ?? `run-${stamp(now())}`, now, ...(session.sleep ? { sleep: session.sleep } : {}), ...(session.onEvent ? { onEvent: session.onEvent } : {}) });
+  const runner = new ModelRunner({ root: session.root, config: ws.config, provider, runId: session.runId ?? `run-${stamp(now())}`, now, ...(session.sleep ? { sleep: session.sleep } : {}), ...(session.onEvent ? { onEvent: session.onEvent } : {}), ...(session.cold ? { cold: true } : {}) });
   return { root: session.root, runner, now, ...(session.exec ? { exec: session.exec } : {}) };
 }
 
@@ -276,6 +279,24 @@ export function status(root: string): Obj {
 export { registerProvider } from "./model/providers.js";
 
 /** Generates the code of a target from the frozen IR files. */
+/**
+ * Generates a target cold, in a copy of the project that is thrown away: every model unit is written again from the IR alone,
+ * with no cache of units or calls and no previous file. Nothing in the project changes but the run log, which counts the cost.
+ * It answers one question: does the IR suffice to write this code again.
+ */
+export async function generateCold(session: Session, target: string, only?: string, exec?: Exec): Promise<GenerateResult & { cold: true }> {
+  const copy = mkdtempSync(join(tmpdir(), "sherpa-cold-"));
+  try {
+    cpSync(session.root, copy, { recursive: true, filter: (from) => !/\/(\.git|\.sherpa\/cache|\.sherpa\/runs|\.swiftpm|\.build|build|\.gradle|DerivedData)$/.test(from) });
+    const ctx = await contextOf({ ...session, cold: true });
+    const result = await generate({ ...ctx, root: copy }, target, only, exec ?? session.exec, { cold: true });
+    for (const o of result.irs) ctx.runner!.record({ event: "generate", cold: true, target, ir: o.ir, status: o.status, firstPass: o.status === "done" && o.attempts.reduce((n, a) => n + a.checks, 0) === 0, failedChecks: o.attempts.reduce((n, a) => n + a.checks, 0) });
+    return { ...result, cold: true };
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
+}
+
 export async function generateRun(session: Session, target: string, only?: string, exec?: Exec) {
   const ctx = await contextOf(session);
   const result = await generate(ctx, target, only, exec ?? session.exec);
@@ -286,7 +307,7 @@ export async function generateRun(session: Session, target: string, only?: strin
       target,
       ir: o.ir,
       status: o.status,
-      units: Object.fromEntries(["current", "cache", "model", "repair"].map((how) => [how, o.units.filter((u) => u.how === how).length])),
+      units: Object.fromEntries(["current", "revalidated", "cache", "model", "repair"].map((how) => [how, o.units.filter((u) => u.how === how).length])),
       // The first check after the first writing passed: nothing had to be repaired.
       firstPass: o.status === "done" && failed === 0,
       failedChecks: failed,
@@ -307,18 +328,22 @@ export function generateReuse(root: string, from: string): { taken: number; skip
   const dir = isAbsolute(from) ? from : join(root, from);
   const lockPath = join(dir, "sherpa.lock.json");
   if (!existsSync(lockPath)) throw new Error(`${from} has no sherpa.lock.json: it is not a tree sherpa generated`);
-  const lock = JSON.parse(readFileSync(lockPath, "utf8")) as { files: Record<string, { writer: string; input: string; content: string; model?: string }> };
+  const lock = JSON.parse(readFileSync(lockPath, "utf8")) as Lock;
+  const pack = Workspace.load(root).packs.get(lock.target);
+  if (lock.format === LOCK_FORMAT && !pack) throw new Error(`${from} was generated for ${lock.target}, and this project has no pack for it`);
+  const hashOfFile = (content: string): string => (lock.format === LOCK_FORMAT ? sha256(bodyOf(content, (pack!.manifest["header"] as string).replace(/^\W+/, "").split("{stamp}")[0]!.trim())) : sha256(content));
   const skipped: string[] = [];
   let taken = 0;
   for (const [path, entry] of Object.entries(lock.files)) {
     if (entry.writer !== "model" || entry.input === "stub") continue;
     const file = join(dir, path);
     const content = existsSync(file) ? readFileSync(file, "utf8") : undefined;
-    if (content === undefined || sha256(content) !== entry.content) {
+    if (content === undefined || hashOfFile(content) !== entry.content) {
       skipped.push(path);
       continue;
     }
-    writeText(cachePath(root, entry.input), JSON.stringify({ content, model: entry.model ?? "unknown" }));
+    // The key the bytes were last validated under is the key that gives them.
+    writeText(cachePath(root, entry.validatedUnder ?? entry.input), JSON.stringify({ content, model: entry.model ?? "unknown" }));
     taken++;
   }
   return { taken, skipped };
@@ -337,6 +362,13 @@ export function packInstall(root: string, target: string, force = false): { path
 }
 
 /** What generating a target would write, and where every unit stands. Calls no model. */
+/** Rewrites the locks of the format before M6a. Refuses, and writes nothing for that target, when a file is not what its lock says. */
+export function lockMigrate(root: string, target?: string): { ok: boolean; targets: Migration[] } {
+  const ws = Workspace.load(root);
+  const targets = (target ? [target] : targetsOf(ws)).map((t) => migrateLock(ws, planTarget(ws, t)));
+  return { ok: targets.every((t) => t.refused.length === 0), targets };
+}
+
 export function generatePlan(root: string, target: string) {
   const ws = Workspace.load(root);
   const plan = planTarget(ws, target);

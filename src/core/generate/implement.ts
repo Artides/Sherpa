@@ -28,7 +28,7 @@ export interface IrOutcome {
   ir: string;
   status: "done" | "gap" | "test-defect" | "needs-human" | "skipped";
   /** Units by how they came to be: reused as they were, taken from the cache, or written by a model. */
-  units: { unit: string; path: string; how: "current" | "cache" | "model" | "repair"; model?: string }[];
+  units: { unit: string; path: string; how: "current" | "revalidated" | "cache" | "model" | "repair"; model?: string }[];
   attempts: { role: RoleName; checks: number }[];
   check?: CheckResult;
   gap?: { element: string; question: string };
@@ -78,6 +78,8 @@ export class Implementer {
     private readonly ctx: GateContext,
     target: string,
     exec?: Exec,
+    /** cold: every model unit is written again from nothing, with no cache of units and no previous file. */
+    private readonly options: { cold?: boolean } = {},
   ) {
     this.ws = Workspace.load(ctx.root);
     this.plan = planTarget(this.ws, target);
@@ -281,16 +283,24 @@ export class Implementer {
     const models = this.unitsOf(ir).filter((u) => u.writer === "model");
     const previous = new Map<string, string>();
     let fresh = 0;
+    // Units whose bytes stay and are checked again: only how they are written changed, not what they are about.
+    const revalidating = new Set<string>();
     for (const unit of models) {
       const state = stateOf(this.ws, this.plan, this.lock, unit);
-      if (state === "current") {
+      if (state === "revalidate" && !this.options.cold) {
+        this.restamp(unit);
+        revalidating.add(unit.id);
+        outcome.units.push({ unit: unit.id, path: unit.path, how: "revalidated", ...(this.lock.files[unit.path]?.model ? { model: this.lock.files[unit.path]!.model! } : {}) });
+        continue;
+      }
+      if (state === "current" && !this.options.cold) {
         // The inputs of the unit are the same; a new version of the IR changes only the header.
         if (this.restamp(unit)) recordModelUnit(this.ws, this.plan, this.lock, unit, this.lock.files[unit.path]?.model ?? this.modelOf("implementer"));
         outcome.units.push({ unit: unit.id, path: unit.path, how: "current", ...(this.lock.files[unit.path]?.model ? { model: this.lock.files[unit.path]!.model! } : {}) });
         continue;
       }
       const cached = cachePath(this.ctx.root, unit.key);
-      if (existsSync(cached)) {
+      if (existsSync(cached) && !this.options.cold) {
         const entry = JSON.parse(readFileSync(cached, "utf8")) as { content: string; model: string };
         writeText(fileOf(this.ws, this.plan, unit), entry.content);
         this.restamp(unit);
@@ -299,7 +309,8 @@ export class Implementer {
       }
       // What a model wrote for the inputs before these: on disk while it is stale, set aside once its stub took its place.
       const aside = previousPath(this.ctx.root, this.plan.target, unit.path);
-      const old = state === "stale" ? read(this.ws, this.plan, unit) : existsSync(aside) ? readFileSync(aside, "utf8") : undefined;
+      // A cold generation starts from nothing: the proof is that the IR suffices.
+      const old = this.options.cold ? undefined : state === "stale" ? read(this.ws, this.plan, unit) : existsSync(aside) ? readFileSync(aside, "utf8") : undefined;
       if (old) previous.set(unit.id, old);
       const written = await this.write(unit, old);
       if (written.gap) {
@@ -314,6 +325,25 @@ export class Implementer {
 
     const limits = this.ws.config!["limits"] as Obj;
     let check = await this.check(ir);
+    // Checked again on the bytes they have and failed: they are stale, and are written again as stale units are. No repair of the old bytes.
+    if (!check.ok && revalidating.size > 0) {
+      for (const unit of models.filter((u) => revalidating.has(u.id))) {
+        const old = read(this.ws, this.plan, unit);
+        if (old) previous.set(unit.id, old);
+        const written = await this.write(unit, old);
+        if (written.gap) {
+          outcome.gap = written.gap;
+          outcome.status = "gap";
+          return outcome;
+        }
+        this.put(unit, written.content!);
+        fresh++;
+        const at = outcome.units.findIndex((u) => u.unit === unit.id);
+        outcome.units[at] = { unit: unit.id, path: unit.path, how: "model", model: this.modelOf("implementer") };
+      }
+      revalidating.clear();
+      check = await this.check(ir);
+    }
     if (!check.ok) check = await this.repair(ir, "implementer", (limits["implementerAttempts"] as number | undefined) ?? 3, check, outcome);
     if (!check.ok && !outcome.gap && !outcome.defect) check = await this.repair(ir, "escalationImplementer", (limits["escalationAttempts"] as number | undefined) ?? 2, check, outcome);
     outcome.check = check;
@@ -324,7 +354,8 @@ export class Implementer {
     for (const unit of models) {
       const how = outcome.units.find((u) => u.unit === unit.id);
       const model = how?.model ?? this.modelOf("implementer");
-      recordModelUnit(this.ws, this.plan, this.lock, unit, model);
+      // A unit checked again keeps the key it was generated under; it is now validated under this one.
+      recordModelUnit(this.ws, this.plan, this.lock, unit, model, revalidating.has(unit.id) ? this.lock.files[unit.path]?.input : undefined);
       writeText(cachePath(this.ctx.root, unit.key), JSON.stringify({ content: read(this.ws, this.plan, unit), model }));
       rmSync(previousPath(this.ctx.root, this.plan.target, unit.path), { force: true });
       const old = previous.get(unit.id);
@@ -372,8 +403,8 @@ export class Implementer {
 }
 
 /** Generates the code of a target from the frozen IR files: programs first, then the implementer, IR by IR. */
-export async function generate(ctx: GateContext, target: string, only?: string, exec?: Exec): Promise<GenerateResult> {
-  const implementer = new Implementer(ctx, target, exec);
+export async function generate(ctx: GateContext, target: string, only?: string, exec?: Exec, options: { cold?: boolean } = {}): Promise<GenerateResult> {
+  const implementer = new Implementer(ctx, target, exec, options);
   const { plan, ws } = implementer;
   if (only && !plan.files.some((f) => f.id === only)) throw new Error(`${only} is not a frozen IR the pack ${target} generates`);
   const done = materialize(ws, plan);

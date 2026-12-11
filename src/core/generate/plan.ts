@@ -25,6 +25,10 @@ export interface Unit {
   test: boolean;
   /** What the unit depends on, hashed. The same key means the same bytes. */
   key: string;
+  /** For a model unit: the half of what it depends on that says what the file is about: slice, stub, path, wire. */
+  inputs?: string;
+  /** For a model unit: the half that says how it is written: the implementer key and the pack's version. */
+  process?: string;
   header: string;
   /** For a template or data unit: the file. For a model unit: the stub, which compiles and does nothing. */
   content: string;
@@ -182,6 +186,8 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
     const id = [file.id, def["id"], ...(element ? [element] : [])].join("/");
     const writer = (def["writer"] ?? "template") as Writer;
     const source = body.template !== undefined ? packText(pack, body.template) : "";
+    // The key keeps the value it had before its two halves were recorded, so the cache and the reuse of 0039 stay valid.
+    const halves = writer === "model" ? { inputs: hashOf({ slice, stub: source, path, ...(wire ? { wire } : {}) }), process: hashOf({ implementer, pack: version }) } : undefined;
     const key =
       writer === "data"
         ? sha256(body.data!)
@@ -192,7 +198,7 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
     const stamp = `ir ${file.id}@${file.version} unit ${def["id"]}${element ? `/${element}` : ""} input ${key.slice(7, 19)} pack ${pack.target}@${version}`;
     const header = (pack.manifest["header"] as string).replace("{stamp}", stamp);
     const content = writer === "data" ? body.data! : render(source, { ...view, ...scope, header, headerText: header.replace(/^\W+/, "") }, body.template);
-    units.push({ id, kind: def["id"], ir: file.id, version: file.version, ...(element ? { element } : {}), path, writer, test: def["test"] === true, key, header, content, ...(slice ? { slice } : {}), ...(trace ? { trace } : {}), ...(writer === "model" && wire ? { wire } : {}) });
+    units.push({ id, kind: def["id"], ir: file.id, version: file.version, ...(element ? { element } : {}), path, writer, test: def["test"] === true, key, ...(halves ?? {}), header, content, ...(slice ? { slice } : {}), ...(trace ? { trace } : {}), ...(writer === "model" && wire ? { wire } : {}) });
   };
 
   for (const def of asArray<Obj>(pack.manifest["units"])) {
