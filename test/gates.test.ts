@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
 import { loadApprovals } from "../src/core/gates/approvals.js";
 import { settle } from "../src/core/gates/findings.js";
+import { mutantsOf, mutationReport } from "../src/core/interpreter/mutate.js";
 import { loadLog } from "../src/core/spec/decisions.js";
+import { Workspace } from "../src/core/workspace.js";
 import { IR, NOW, briefed, dataOf, edit, freeze, sampleCopy, standIn, type Override } from "./support/stand-in.js";
 
 const BRIEF = ".sherpa/briefs/notes.brief.yaml";
@@ -341,6 +343,45 @@ describe("G2, the gate that freezes an IR file", () => {
     expect(result.layers.at(-1)!.diagnostics.map((d) => d.ruleId)).toEqual(["probe/pack", "probe/pack"]);
   });
 
+  it("layer 1 measures the scenarios: it changes the IR a little at a time and tells the approver which changes no scenario notices", async () => {
+    const session = await briefed();
+    await freeze(session, "notes.domain", "notes.note-store");
+    const result = await api.gateRun(session, "G2", "notes.feature");
+    const mutation = result.packet!["mutation"] as { score: number; changes: number; caught: number; invalid: number; unnoticed: string[] };
+    expect(mutation).toMatchObject({ changes: 59, caught: 52, invalid: 0, score: 0.881 });
+    expect(mutation.unnoticed).toContain("the use case editNote no longer makes the check validateChanged");
+    const warnings = result.layers[0]!.diagnostics.filter((d) => d.ruleId === "scenario/mutation-survivor");
+    expect(warnings).toHaveLength(7);
+    expect(warnings.every((d) => d.severity === "warning" && d.file === IR("notes.feature"))).toBe(true);
+    expect(result.layers[0]!.status).toBe("pass");
+  });
+
+  it("layer 1 fails when the scenarios notice fewer changes than limits.mutationScore asks for, before any model is called", async () => {
+    const session = await briefed();
+    await freeze(session, "notes.domain", "notes.note-store");
+    edit(session.root, ".sherpa/config.yaml", (c) => (c.limits.mutationScore = 0.95));
+    const high = await api.gateRun(session, "G2", "notes.feature");
+    expect(layer(high)).toBe("deterministic: fail");
+    expect(high.layers[0]!.diagnostics.filter((d) => d.severity === "error").map((d) => d.ruleId)).toEqual(["scenario/mutation"]);
+    expect(high.layers[0]!.diagnostics.find((d) => d.ruleId === "scenario/mutation")!.message).toMatch(/52 of 59 small changes to the IR \(88%\); limits.mutationScore asks for 95%/);
+
+    // Fewer scenarios notice less: with three scenarios of eleven, far less is noticed.
+    edit(session.root, ".sherpa/config.yaml", (c) => delete c.limits.mutationScore);
+    const before = mutationReport(Workspace.load(session.root), Workspace.load(session.root).file("notes.feature")!);
+    edit(session.root, IR("notes.feature"), (f) => (f.scenarios = f.scenarios.slice(0, 3)));
+    const ws = Workspace.load(session.root);
+    const after = mutationReport(ws, ws.file("notes.feature")!);
+    expect(after.total).toBe(before.total);
+    expect(after.score).toBeLessThan(before.score);
+    expect(after.survivors.length).toBeGreaterThan(before.survivors.length);
+  });
+
+  it("a file without scenarios has nothing to measure, and a change that cannot run is left out of the score", async () => {
+    const ws = Workspace.load(sampleCopy());
+    expect(mutationReport(ws, ws.file("notes.domain")!)).toEqual({ total: 0, caught: 0, invalid: 0, survivors: [], score: 1 });
+    expect(mutantsOf(ws.file("notes.feature")!).map((m) => m.id)).toContain("negateGuard:NoteEdit.saveNew");
+  });
+
   it("layer 4 is a stub and says so; for a high-risk file the approver is told the review did not run", async () => {
     const session = await briefed();
     await freeze(session, "notes.domain");
@@ -356,7 +397,7 @@ describe("G2, the gate that freezes an IR file", () => {
     await freeze(session, "notes.domain", "notes.note-store");
     const result = await api.gateRun(session, "G2", "notes.feature");
     expect(layer(result)).toBe("human: needs-human");
-    expect(Object.keys(result.packet!).sort()).toEqual(["assumptions", "diff", "findings", "hash", "ir", "kind", "ladder", "risk", "version"]);
+    expect(Object.keys(result.packet!).sort()).toEqual(["assumptions", "diff", "findings", "hash", "ir", "kind", "ladder", "mutation", "risk", "version"]);
     expect((result.packet!["ladder"] as any[])[0]).toMatchObject({ element: "newNote", rung: "L1", decision: "D-007", why: expect.stringContaining("motion token") });
     expect(JSON.stringify(result.packet).length).toBeLessThan(readFileSync(join(session.root, IR("notes.feature")), "utf8").length / 5);
   });

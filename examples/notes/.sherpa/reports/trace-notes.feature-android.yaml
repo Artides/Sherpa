@@ -1,0 +1,328 @@
+# Where each element of the IR is in the generated code. Written by the engine at G3.
+ir: notes.feature
+version: 0.1.0
+target: android
+code: sha256:27c6830d4b54cf204e612a998b110267f3be3673880738ec17ad70cd2f6bf88c
+files:
+  - path: generated/android/.editorconfig
+    unit: workspace/editorconfig
+    writer: template
+  - path: generated/android/gradle.properties
+    unit: workspace/properties
+    writer: template
+  - path: generated/android/build.gradle.kts
+    unit: workspace/rootBuild
+    writer: template
+  - path: generated/android/settings.gradle.kts
+    unit: workspace/settings
+    writer: template
+  - path: generated/android/notes-feature/build.gradle.kts
+    unit: notes.feature/featureBuild
+    writer: template
+  - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/Errors.kt
+    unit: notes.feature/errors
+    writer: template
+  - path: generated/android/notes-feature/src/main/res/values/strings.xml
+    unit: notes.feature/stringTable/en
+    writer: template
+  - path: generated/android/notes-feature/src/main/res/values-it/strings.xml
+    unit: notes.feature/stringTable/it
+    writer: template
+  - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/Contracts.kt
+    unit: notes.feature/contracts
+    writer: template
+  - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/Flow.kt
+    unit: notes.feature/flow
+    writer: template
+  - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/ListNotes.kt
+    unit: notes.feature/useCase/listNotes
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/CreateNote.kt
+    unit: notes.feature/useCase/createNote
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/EditNote.kt
+    unit: notes.feature/useCase/editNote
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/ArchiveNote.kt
+    unit: notes.feature/useCase/archiveNote
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListViewModel.kt
+    unit: notes.feature/screenModel/NoteList
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditViewModel.kt
+    unit: notes.feature/screenModel/NoteEdit
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt
+    unit: notes.feature/screenView/NoteList
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
+    unit: notes.feature/screenView/NoteEdit
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/android/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt
+    unit: notes.feature/scenarioTests
+    writer: template
+  - path: generated/android/notes-feature/src/test/resources/vectors.json
+    unit: notes.feature/featureVectors
+    writer: data
+  - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/MotionTokens.kt
+    unit: notes.feature/lowering-motion-tokens
+    writer: template
+elements:
+  - element: readAll
+    unit: notes.feature/useCase/listNotes
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/ListNotes.kt
+    line: 10
+  - element: keepSaved
+    unit: notes.feature/useCase/listNotes
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/ListNotes.kt
+    line: 17
+  - element: draftIt
+    unit: notes.feature/useCase/createNote
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/CreateNote.kt
+    line: 10
+  - element: validateDraft
+    unit: notes.feature/useCase/createNote
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/CreateNote.kt
+    line: 12
+  - element: markSaved
+    unit: notes.feature/useCase/createNote
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/CreateNote.kt
+    line: 14
+  - element: storeIt
+    unit: notes.feature/useCase/createNote
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/CreateNote.kt
+    line: 17
+  - element: giveStored
+    unit: notes.feature/useCase/createNote
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/CreateNote.kt
+    line: 26
+  - element: changeIt
+    unit: notes.feature/useCase/editNote
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/EditNote.kt
+    line: 10
+  - element: validateChanged
+    unit: notes.feature/useCase/editNote
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/EditNote.kt
+    line: 12
+  - element: markSavedAgain
+    unit: notes.feature/useCase/editNote
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/EditNote.kt
+    line: 16
+  - element: storeChanged
+    unit: notes.feature/useCase/editNote
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/EditNote.kt
+    line: 19
+  - element: giveChanged
+    unit: notes.feature/useCase/editNote
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/EditNote.kt
+    line: 26
+  - element: markArchived
+    unit: notes.feature/useCase/archiveNote
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/ArchiveNote.kt
+    line: 10
+  - element: storeArchived
+    unit: notes.feature/useCase/archiveNote
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/ArchiveNote.kt
+    line: 14
+  - element: giveArchived
+    unit: notes.feature/useCase/archiveNote
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/ArchiveNote.kt
+    line: 24
+  - element: showNotes
+    unit: notes.feature/screenModel/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListViewModel.kt
+    line: 34
+  - element: showLoadFailure
+    unit: notes.feature/screenModel/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListViewModel.kt
+    line: 36
+  - element: retryLoad
+    unit: notes.feature/screenModel/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListViewModel.kt
+    line: 60
+  - element: openNew
+    unit: notes.feature/screenModel/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListViewModel.kt
+    line: 41
+  - element: openExisting
+    unit: notes.feature/screenModel/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListViewModel.kt
+    line: 43
+  - element: startArchive
+    unit: notes.feature/screenModel/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListViewModel.kt
+    line: 45
+  - element: reloadAfterArchive
+    unit: notes.feature/screenModel/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListViewModel.kt
+    line: 68
+  - element: reportArchiveFailure
+    unit: notes.feature/screenModel/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListViewModel.kt
+    line: 73
+  - element: reloadAfterEdit
+    unit: notes.feature/screenModel/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListViewModel.kt
+    line: 50
+  - element: dismissNotice
+    unit: notes.feature/screenModel/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListViewModel.kt
+    line: 55
+  - element: editTitle
+    unit: notes.feature/screenModel/NoteEdit
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditViewModel.kt
+    line: 29
+  - element: editBody
+    unit: notes.feature/screenModel/NoteEdit
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditViewModel.kt
+    line: 39
+  - element: saveNew
+    unit: notes.feature/screenModel/NoteEdit
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditViewModel.kt
+    line: 49
+  - element: saveExisting
+    unit: notes.feature/screenModel/NoteEdit
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditViewModel.kt
+    line: 60
+  - element: leaveAfterSave
+    unit: notes.feature/screenModel/NoteEdit
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditViewModel.kt
+    line: 71
+  - element: reportSaveFailure
+    unit: notes.feature/screenModel/NoteEdit
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditViewModel.kt
+    line: 77
+  - element: leaveWithoutSaving
+    unit: notes.feature/screenModel/NoteEdit
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditViewModel.kt
+    line: 82
+  - element: busy
+    unit: notes.feature/screenView/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt
+    line: 92
+  - element: loadError
+    unit: notes.feature/screenView/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt
+    line: 98
+  - element: retry
+    unit: notes.feature/screenView/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt
+    line: 105
+  - element: storageNotice
+    unit: notes.feature/screenView/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt
+    line: 117
+  - element: dismissStorageNotice
+    unit: notes.feature/screenView/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt
+    line: 124
+  - element: notEditableNotice
+    unit: notes.feature/screenView/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt
+    line: 136
+  - element: dismissNotEditableNotice
+    unit: notes.feature/screenView/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt
+    line: 143
+  - element: emptyList
+    unit: notes.feature/screenView/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt
+    line: 155
+  - element: noteRows
+    unit: notes.feature/screenView/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt
+    line: 162
+  - element: openNote
+    unit: notes.feature/screenView/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt
+    line: 174
+  - element: archiveRow
+    unit: notes.feature/screenView/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt
+    line: 184
+  - element: addNote
+    unit: notes.feature/screenView/NoteList
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt
+    line: 201
+  - element: titleInput
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
+    line: 43
+  - element: bodyInput
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
+    line: 60
+  - element: saving
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
+    line: 71
+  - element: saveNotice
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
+    line: 80
+  - element: lockedNotice
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
+    line: 90
+  - element: save
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
+    line: 100
+  - element: cancel
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
+    line: 110
+scenarios:
+  - scenario: listShowsSavedNotes
+    test: generated/android/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt#test_listShowsSavedNotes
+    passed: true
+  - scenario: emptyListSaysSo
+    test: generated/android/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt#test_emptyListSaysSo
+    passed: true
+  - scenario: loadFailsThenRetry
+    test: generated/android/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt#test_loadFailsThenRetry
+    passed: true
+  - scenario: createANote
+    test: generated/android/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt#test_createANote
+    passed: true
+  - scenario: blankTitleIsRejected
+    test: generated/android/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt#test_blankTitleIsRejected
+    passed: true
+  - scenario: editANote
+    test: generated/android/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt#test_editANote
+    passed: true
+  - scenario: saveFailsThenSucceeds
+    test: generated/android/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt#test_saveFailsThenSucceeds
+    passed: true
+  - scenario: archiveANote
+    test: generated/android/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt#test_archiveANote
+    passed: true
+  - scenario: archiveFails
+    test: generated/android/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt#test_archiveFails
+    passed: true
+  - scenario: cancelKeepsTheNote
+    test: generated/android/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt#test_cancelKeepsTheNote
+    passed: true
+  - scenario: archivedNoteCannotBeEdited
+    test: generated/android/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt#test_archivedNoteCannotBeEdited
+    passed: true
+tests:
+  - test_editANote
+  - test_cancelKeepsTheNote
+  - test_createANote
+  - test_saveFailsThenSucceeds
+  - test_listShowsSavedNotes
+  - test_emptyListSaysSo
+  - test_archivedNoteCannotBeEdited
+  - test_archiveANote
+  - test_archiveFails
+  - test_loadFailsThenRetry
+  - test_blankTitleIsRejected

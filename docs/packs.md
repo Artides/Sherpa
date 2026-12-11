@@ -1,6 +1,6 @@
 # Writing a platform pack
 
-A pack turns frozen IR files into the code of one target. The engine knows no target language: everything it knows about Swift is in `packs/ios`. This page says what a pack is made of, as built at M2. It replaces the proposal in `docs/m0/pack-format.md` where the two differ.
+A pack turns frozen IR files into the code of one target. The engine knows no target language: everything it knows about Swift is in `packs/ios`, everything it knows about Kotlin and Gradle in `packs/android`. This page says what a pack is made of, as built at M3. It replaces the proposal in `docs/m0/pack-format.md` where the two differ.
 
 A project gets a pack with `sherpa pack install <target>`, which copies it to `.sherpa/packs/<target>/`. From then on the project owns it. No model role can write to it.
 
@@ -29,6 +29,8 @@ packs/ios/
 | `units` | The files to write. See below. |
 | `lowering` | Per profile rule, the template that implements it. An IR may use a profile only if the packs of all its targets list every rule it uses. |
 | `adapter` | The commands `format`, `lint`, `build`, `test` and, for ports, `contract`: a program and its arguments, no shell. |
+| `read` | How the engine reads the target's code and the output of its tools. See below. |
+| `platform` | Free values for the pack's own templates, such as SDK and tool versions: `{{platform.minSdk}}`. |
 | `dependencies` | The allowlist of packages the generated manifest may name. |
 | `names` | Regular expressions of the platform's API names. G2 refuses an L0 element that contains one. |
 
@@ -46,10 +48,10 @@ A unit is one file. Each entry of `units` says what it is made from (`from`), wh
 | `writer` | The file is |
 | --- | --- |
 | `template` | the template, rendered by the engine |
-| `data` | data of the engine, copied: `vectors` is the frozen vectors of the IR |
+| `data` | data of the engine, copied: `vectors` is the frozen vectors of the IR, `contractCases` the calls of a port's contract |
 | `model` | written by the implementer, starting from the stub named by `stub` |
 
-In `path`, `{Module}` is the module of the IR, `{Port}` the port's name, `{Id}` the element's ID in Pascal case and `{language}` the language.
+In `path`, the IR is named as the target needs it: for `notes.note-store`, `{Module}` is `NotesNoteStore`, `{slug}` is `notes-note-store`, `{package}` is `notes.notestore`, `{packagePath}` is `notes/notestore` and `{Port}` is `NoteStore`. `{Id}` is the element's ID in Pascal case, `{language}` the language and `{qualifier}` nothing for the source language and `-<language>` for the others.
 
 **Rule of thumb.** A template writes anything that holds no CEL expression. A model writes what holds one. The engine has no translator from CEL to a target language (decision 0019).
 
@@ -65,7 +67,7 @@ A template is the target's text with tags:
 - The subject of `#each`, `#if` and `#unless` is looked up in the current item only. An item that lacks an optional field must not pick up a field of the same name from the screen or file around it. `@root.` names the outermost scope.
 - A block tag alone on its line leaves no empty line.
 
-The data a template sees is the IR element with a few additions: `Id` (Pascal case), `camel`, `name` (the ID, escaped if reserved), `typeNative`, `outputNative`, `is<Kind>`; on a file, `ir.Module`, `requires` and `ports`; on a screen, `fields`, `derived`, `states`, `events`, `nodes` and `routes`. `src/core/generate/view.ts` is the full list.
+The data a template sees is the IR element with a few additions: `Id` (Pascal case), `camel`, `name` (the ID, escaped if reserved), `typeNative`, `outputNative`, `is<Kind>`; on a file, `ir` and each entry of `requires` and `ports` with the names above; in a workspace unit, `modules` (one per IR, with `kind`, `isFeature` and `requires`) and `platform`; on a screen, `fields`, `derived`, `states`, `events`, `nodes` and `routes`. `src/core/generate/view.ts` is the full list.
 
 ## Stubs
 
@@ -84,9 +86,25 @@ For a port, write a contract unit that runs the calls of `contractCases` on an i
 
 ## The adapter
 
-Commands may use `{root}` (the generated code), `{work}` (a build folder outside git), `{pack}`, `{files}` (the files to format or lint, one argument each), `{module}` (the module of the IR under test), and any key of `adapters.<target>` in the project's configuration. For iOS that is `destination`, the simulator.
+Commands may use `{root}` (the generated code), `{work}` (a build folder outside git), `{pack}`, `{files}` (the files to format or lint, one argument each) or `{fileList}` (the same in one argument, separated by commas), the names of the IR under test (`{module}`, `{slug}`, `{package}`), `{native}` (the module people own, for `contract`), and any key of `adapters.<target>` in the project's configuration. For iOS that is `destination`, the simulator; for Android, `gradle` and `sdk`. A value that starts with `~/` is under the home folder.
 
-The engine reads the output of the tools with three patterns (`src/core/generate/adapter.ts`): `path:line: error: message` for findings, XCTest's `Test Case '-[Suite test]' passed|failed` for tests, and the contract lines. A pack for another toolchain needs its tools to print those shapes, or the readers to learn the toolchain's own; that is work for M3.
+## Reading the target
+
+The `read` block is how the engine reads the code and the tools of a target it knows nothing about (decision 0024). Each entry is a regular expression; the engine looks for the named groups.
+
+| Entry | Matches | Groups |
+| --- | --- | --- |
+| `sources` | the path of a source file: it is linted and must carry the header | |
+| `problems` | a line of tool output that reports a problem; a list, the first that matches wins | `message`, `file`, `line` |
+| `test`, `passed` | the line that reports one test, and the value of `result` for a test that passed | `name`, `result` |
+| `public` | a declaration other files can use | `kind`, `name` |
+| `import` | an import | `module` |
+| `moduleImport` | not a pattern: how the code of another IR is imported, such as `{Module}` or `generated.{package}` | |
+| `dependency`, `dependencyFiles` | a dependency, in the files whose path matches | `name` |
+
+An import is allowed when it is one of the modules of `architecture.yaml` or below one: allowing `kotlinx.coroutines` allows `kotlinx.coroutines.flow`.
+
+Make the tools print what the patterns expect. The Android pack turns on Gradle's test logging so that every test prints `Suite > test_name PASSED`, and compiles in explicit API mode so that every visible declaration says `public`.
 
 ## Rules and skills
 

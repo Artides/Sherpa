@@ -2,7 +2,7 @@
 ir: notes.domain
 version: 0.1.0
 target: ios
-code: sha256:4bfbbe3701e771a7f07cb745591344995a96afd0f7c7a991247c2b2194feeadf
+code: sha256:6540e3c2a7c6490abb6c79694411813366552705bd1365fa8774477e16241055
 files:
   - path: generated/ios/Package.swift
     unit: workspace/package

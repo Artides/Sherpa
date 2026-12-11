@@ -7,7 +7,7 @@ import { prompt } from "../prompts.js";
 import { rulesFor, type IrFile, type Pack, type Workspace } from "../workspace.js";
 import { codeRules } from "./static.js";
 import { render } from "./template.js";
-import { irView, moduleOf, portName } from "./view.js";
+import { irView, moduleOf, namesOf } from "./view.js";
 
 export type Writer = "template" | "data" | "model";
 
@@ -131,14 +131,14 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
     $routes: file.data["navigation"]?.["routes"],
     $strings: asArray<Obj>(file.data["strings"]?.["keys"]).map((k) => ({ id: k["id"], args: k["args"] })),
   };
-  const names = { Module: moduleOf(file.id), Port: portName(file.id) };
+  const names = namesOf(file.id);
   const vectors = pack.manifest["units"].some((u: Obj) => u["kind"] === file.kind && (u["writer"] === "data" || u["id"] === "contract")) ? vectorsOf(ws, file) : "";
   if (file.kind === "port") view["contractCases"] = JSON.stringify((JSON.parse(vectors) as Obj)["cases"] ?? []);
   const version = pack.manifest["version"] as string;
   const units: Unit[] = [];
 
   const add = (def: Obj, element: string | undefined, scope: Obj, body: { template?: string; data?: string }, slice?: Obj, trace?: string[]): void => {
-    const path = fill(def["path"], { ...names, Id: element ? element[0]!.toUpperCase() + element.slice(1) : "", id: element ?? "", language: element ?? "" });
+    const path = fill(def["path"], { ...names, Id: element ? element[0]!.toUpperCase() + element.slice(1) : "", id: element ?? "", language: element ?? "", qualifier: (scope["qualifier"] as string | undefined) ?? "" });
     const id = [file.id, def["id"], ...(element ? [element] : [])].join("/");
     const writer = (def["writer"] ?? "template") as Writer;
     const source = body.template !== undefined ? packText(pack, body.template) : "";
@@ -157,7 +157,7 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
   for (const def of asArray<Obj>(pack.manifest["units"])) {
     if (def["kind"] !== file.kind) continue;
     for (const item of elementsOf(def, view)) {
-      if (def["writer"] === "data") add(def, item.element, item.scope, { data: vectors });
+      if (def["writer"] === "data") add(def, item.element, item.scope, { data: def["data"] === "contractCases" ? `${view["contractCases"]}\n` : vectors });
       else add(def, item.element, item.scope, { template: def["writer"] === "model" ? def["stub"] : def["template"] }, item.slice, item.trace);
     }
   }
@@ -199,19 +199,22 @@ export function planTarget(ws: Workspace, target: string): Plan {
   const modules = files.map((file) => {
     const mine = units.filter((u) => u.ir === file.id);
     return {
-      Module: moduleOf(file.id),
+      ...namesOf(file.id),
       ir: file.id,
+      kind: file.kind,
+      isFeature: file.kind === "feature",
       deps: asArray<Obj>(file.data["requires"]).filter((r) => files.some((f) => f.id === r["ir"])).map((r) => moduleOf(r["ir"])),
+      requires: asArray<Obj>(file.data["requires"]).filter((r) => files.some((f) => f.id === r["ir"])).map((r) => namesOf(r["ir"])),
       hasResources: mine.some((u) => u.path.includes("/Resources/")),
       hasTests: mine.some((u) => u.test),
     };
   });
   for (const def of asArray<Obj>(pack.manifest["units"]).filter((u) => u["from"] === "workspace")) {
     const source = packText(pack, def["template"]);
-    const scope = { packageName: "SherpaGenerated", sourceLanguage, modules, dependencies: pack.manifest["dependencies"] };
+    const scope = { packageName: "SherpaGenerated", sourceLanguage, modules, dependencies: pack.manifest["dependencies"], platform: pack.manifest["platform"] };
     const key = hashOf({ template: source, scope, pack: pack.manifest["version"] });
     const header = (pack.manifest["header"] as string).replace("{stamp}", `unit ${def["id"]} input ${key.slice(7, 19)} pack ${target}@${pack.manifest["version"]}`);
-    units.unshift({ id: `workspace/${def["id"]}`, kind: def["id"], path: def["path"], writer: "template", test: false, key, header, content: render(source, { ...scope, header }, def["template"]) });
+    units.unshift({ id: `workspace/${def["id"]}`, kind: def["id"], path: def["path"], writer: "template", test: false, key, header, content: render(source, { ...scope, header, headerText: header.replace(/^\W+/, "") }, def["template"]) });
   }
   const paths = new Map<string, string>();
   for (const unit of units) {

@@ -35,7 +35,7 @@ requires:
 
 app:
   name: Notes
-  targets: [ios]
+  targets: [ios, android]
 
 features:
   - id: notesFeature
@@ -62,6 +62,6 @@ wiring:
 
 navigation: []
 frozen:
-  hash: sha256:d93b7c7897cbd530788028ed515a2e5c3dd92371a9d7157fd0ad63954018f632
-  approval: G2-notes.app-7b8751b46e27
-  at: 2026-12-10T16:28:36.332Z
+  hash: sha256:0fc89f899dab9747ad5d28e4b8869956b5db491a8f9034add143190f5cf8ffd4
+  approval: G2-notes.app-cfe0e91d5157
+  at: 2026-12-11T08:55:01.669Z

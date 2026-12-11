@@ -9,3 +9,9 @@ dist/
 # What Xcode and SwiftPM leave beside a Swift package.
 .swiftpm/
 .build/
+
+# Gradle output of the generated Android project and of the modules people own
+**/generated/android/**/build/
+**/native/android/**/build/
+.gradle/
+.kotlin/

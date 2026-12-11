@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { asArray, type Obj } from "../util.js";
 import type { Pack, Workspace } from "../workspace.js";
@@ -46,7 +47,8 @@ export class Adapter {
   ) {
     const root = resolve(ws.root, pack.manifest["root"] as string);
     const work = resolve(ws.root, ".sherpa", "cache", "build", pack.target);
-    const settings = ((ws.config?.["adapters"] as Obj | undefined)?.[pack.target] ?? {}) as Record<string, string>;
+    // A setting that starts with ~/ is under the home folder of whoever runs the engine, so a project's configuration can name a tool there.
+    const settings = Object.fromEntries(Object.entries(((ws.config?.["adapters"] as Obj | undefined)?.[pack.target] ?? {}) as Record<string, string>).map(([key, value]) => [key, typeof value === "string" && value.startsWith("~/") ? join(homedir(), value.slice(2)) : String(value)]));
     this.values = { root, work, pack: resolve(pack.dir), ...settings };
   }
 
@@ -58,7 +60,8 @@ export class Adapter {
   async run(name: string, extra: Record<string, string> = {}, files: string[] = []): Promise<CommandResult> {
     const command = (this.pack.manifest["adapter"] as Obj)[name] as Obj | undefined;
     if (!command) throw new Error(`the pack ${this.pack.target} has no ${name} command`);
-    const values = { ...this.values, ...extra };
+    // `{fileList}` is the files in one argument, separated by commas.
+    const values: Record<string, string> = { ...this.values, ...extra, fileList: files.join(",") };
     const fill = (text: string): string =>
       text.replace(/\{(\w+)\}/g, (whole, key: string) => {
         if (values[key] === undefined) throw new Error(`the ${name} command of the pack ${this.pack.target} needs {${key}}; set adapters.${this.pack.target}.${key} in .sherpa/config.yaml`);
@@ -87,20 +90,45 @@ export interface Problem {
   message: string;
 }
 
+export interface Reading {
+  sources: RegExp;
+  problems: RegExp[];
+  test: RegExp;
+  passed: string;
+  public: RegExp;
+  import: RegExp;
+  dependency?: RegExp;
+  dependencyFiles?: RegExp;
+  moduleImport: string;
+}
+
+/** How a pack says its code and its tools' output are read. A pack without `read` cannot generate. */
+export function readingOf(pack: Pack): Reading {
+  const read = pack.manifest["read"] as Obj | undefined;
+  if (!read) throw new Error(`the pack ${pack.target} does not say how its tools are read (read)`);
+  return {
+    sources: new RegExp(read["sources"]),
+    problems: asArray<string>(read["problems"]).map((p) => new RegExp(p)),
+    test: new RegExp(read["test"], "gm"),
+    passed: (read["passed"] as string | undefined) ?? "passed",
+    public: new RegExp(read["public"], "gm"),
+    import: new RegExp(read["import"], "gm"),
+    ...(read["dependency"] ? { dependency: new RegExp(read["dependency"], "g") } : {}),
+    ...(read["dependencyFiles"] ? { dependencyFiles: new RegExp(read["dependencyFiles"]) } : {}),
+    moduleImport: (read["moduleImport"] as string | undefined) ?? "{Module}",
+  };
+}
+
 /** What a compiler, a linter or a test run complained about, from its output. Lines that say the same are kept once. */
-export function problemsOf(output: string, root: string): Problem[] {
+export function problemsOf(output: string, root: string, reading: Reading): Problem[] {
   const seen = new Set<string>();
   const problems: Problem[] = [];
   const real = root.replace(/^\/private/, "");
   for (const line of output.split("\n")) {
-    const m = /^(\/[^:\n]+):(\d+)(?::\d+)?: (?:error|warning: \[[A-Za-z]+\]|warning): (.*)$/.exec(line.trim());
-    const failed = /^(?:xcodebuild: )?error: (.*)$/.exec(line.trim());
-    let problem: Problem | undefined;
-    if (m && !/: warning: (?!\[)/.test(line)) {
-      const path = m[1]!.replace(/^\/private/, "");
-      problem = { ...(path.startsWith(real) ? { file: path.slice(real.length + 1) } : { file: m[1]! }), line: Number(m[2]), message: m[3]! };
-    } else if (failed) problem = { message: failed[1]! };
-    if (!problem) continue;
+    const m = reading.problems.map((p) => p.exec(line.trim())).find((x) => x !== null);
+    if (!m?.groups?.["message"]) continue;
+    const file = m.groups["file"]?.replace(/^file:\/\//, "").replace(/^\/private/, "");
+    const problem: Problem = { ...(file ? { file: file.startsWith(`${real}/`) ? file.slice(real.length + 1) : file } : {}), ...(m.groups["line"] ? { line: Number(m.groups["line"]) } : {}), message: m.groups["message"] };
     const key = `${problem.file}:${problem.line}:${problem.message}`;
     if (!seen.has(key)) problems.push(problem);
     seen.add(key);
@@ -108,10 +136,10 @@ export function problemsOf(output: string, root: string): Problem[] {
   return problems;
 }
 
-/** The names of the tests a run executed and whether each passed, from XCTest's lines. */
-export function testsOf(output: string): { name: string; passed: boolean }[] {
+/** The names of the tests a run executed and whether each passed. */
+export function testsOf(output: string, reading: Reading): { name: string; passed: boolean }[] {
   const tests = new Map<string, boolean>();
-  for (const m of output.matchAll(/Test Case '-\[\S+ (\w+)\]' (passed|failed)/g)) tests.set(m[1]!, m[2] === "passed");
+  for (const m of output.matchAll(reading.test)) tests.set(m.groups!["name"]!, m.groups!["result"] === reading.passed);
   return [...tests].map(([name, passed]) => ({ name, passed }));
 }
 

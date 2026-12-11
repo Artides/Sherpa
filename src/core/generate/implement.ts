@@ -8,10 +8,10 @@ import { prompt } from "../prompts.js";
 import { Paths, writeText, writeYaml } from "../store.js";
 import { asArray, sha256, type Obj } from "../util.js";
 import { Workspace, rulesFor } from "../workspace.js";
-import { Adapter, problemsOf, testsOf, type Exec, type Problem } from "./adapter.js";
+import { Adapter, problemsOf, readingOf, testsOf, type Exec, type Problem, type Reading } from "./adapter.js";
 import { planTarget, sliceText, type Plan, type Unit } from "./plan.js";
 import { codeRules, regionsOf, staticProblems } from "./static.js";
-import { moduleOf } from "./view.js";
+import { moduleOf, namesOf } from "./view.js";
 import { fileOf, materialize, read, recordModelUnit, stateOf, writeLock, type Lock } from "./write.js";
 
 export interface CheckResult {
@@ -66,6 +66,7 @@ export class Implementer {
   readonly ws: Workspace;
   readonly plan: Plan;
   readonly adapter: Adapter;
+  readonly reading: Reading;
   lock: Lock;
   private readonly system: Part[];
 
@@ -77,6 +78,7 @@ export class Implementer {
     this.ws = Workspace.load(ctx.root);
     this.plan = planTarget(this.ws, target);
     this.adapter = new Adapter(this.ws, this.plan.pack, exec);
+    this.reading = readingOf(this.plan.pack);
     this.lock = { target, pack: "", files: {} };
     const guide = join(this.plan.pack.dir, (this.plan.pack.manifest["skills"] as string | undefined) ?? "skills", "implementer.md");
     const rules = [...codeRules(this.plan.pack).map((r) => `- ${r.id}: ${r.statement}`), ...rulesFor(this.ws.rules, "code", "", target).map((r) => `- ${r.id}${r.mandatory ? " (mandatory)" : ""}: ${r.statement}`)];
@@ -162,23 +164,23 @@ export class Implementer {
     const paths = sources.map((u) => this.adapter.path(u.path));
     if (paths.length > 0) {
       const formatted = await this.adapter.run("format", {}, paths);
-      if (formatted.code !== 0) return { ok: false, stage: "format", problems: problemsOf(formatted.output, this.adapter.root).concat(formatted.output.includes("error") ? [] : [{ message: formatted.output.slice(0, 500) }]), tests: [] };
+      if (formatted.code !== 0) return { ok: false, stage: "format", problems: problemsOf(formatted.output, this.adapter.root, this.reading).concat(formatted.output.includes("error") ? [] : [{ message: formatted.output.slice(0, 500) }]), tests: [] };
     }
     const rules = sources.flatMap((u) => staticProblems(this.plan, u, read(this.ws, this.plan, u) ?? ""));
     if (rules.length > 0) return { ok: false, stage: "rules", problems: rules, tests: [] };
-    const linted = await this.adapter.run("lint", {}, units.filter((u) => u.path.endsWith(".swift") || u.writer === "model").map((u) => this.adapter.path(u.path)));
-    if (linted.code !== 0) return { ok: false, stage: "lint", problems: problemsOf(linted.output, this.adapter.root), tests: [] };
-    const scheme = { scheme: `${"SherpaGenerated"}-Package`, module: moduleOf(ir) };
+    const linted = await this.adapter.run("lint", {}, units.filter((u) => this.reading.sources.test(u.path)).map((u) => this.adapter.path(u.path)));
+    if (linted.code !== 0) return { ok: false, stage: "lint", problems: problemsOf(linted.output, this.adapter.root, this.reading), tests: [] };
+    const scheme = { ...namesOf(ir), module: moduleOf(ir) };
     const built = await this.adapter.run("build", scheme);
     if (built.code !== 0) {
-      const problems = problemsOf(built.output, this.adapter.root);
+      const problems = problemsOf(built.output, this.adapter.root, this.reading);
       return { ok: false, stage: "build", problems: problems.length > 0 ? problems : [{ message: built.output.slice(-1500) }], tests: [] };
     }
     if (!units.some((u) => u.test)) return { ok: true, problems: [], tests: [] };
     const tested = await this.adapter.run("test", scheme);
-    const tests = testsOf(tested.output);
+    const tests = testsOf(tested.output, this.reading);
     if (tested.code !== 0 || tests.length === 0 || tests.some((t) => !t.passed)) {
-      const problems = problemsOf(tested.output, this.adapter.root);
+      const problems = problemsOf(tested.output, this.adapter.root, this.reading);
       return { ok: false, stage: "test", problems: problems.length > 0 ? problems : [{ message: tests.length === 0 ? `no test ran: ${tested.output.slice(-1200)}` : tested.output.slice(-1500) }], tests };
     }
     return { ok: true, problems: [], tests };

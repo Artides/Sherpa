@@ -4,8 +4,8 @@ import { parse } from "yaml";
 import { asArray, type Obj } from "../util.js";
 import type { Pack } from "../workspace.js";
 import { NOT_GENERATED, type Plan, type Unit } from "./plan.js";
-import type { Problem } from "./adapter.js";
-import { moduleOf } from "./view.js";
+import { readingOf, type Problem, type Reading } from "./adapter.js";
+import { namesOf } from "./view.js";
 
 function yamlOf(pack: Pack, path: string): Obj {
   const full = join(pack.dir, path);
@@ -34,11 +34,10 @@ export function skillItems(pack: Pack): SkillItem[] {
   return asArray<SkillItem>(yamlOf(pack, join((pack.manifest["skills"] as string | undefined) ?? "skills", "checklist.yaml"))["items"]);
 }
 
-/** The names a file declares public: what other files may rely on. */
-export function publicNames(source: string): string[] {
+/** The names a file declares for other files to use, as the pack's pattern finds them. */
+export function publicNames(source: string, reading: Reading): string[] {
   const names = new Set<string>();
-  const declaration = /^[ \t]*(?:@[\w.]+(?:\([^)\n]*\))?\s+)*public\s+(?:private\(set\)\s+|static\s+|final\s+|nonisolated\s+|indirect\s+)*(func|var|let|struct|class|enum|protocol|typealias|init|actor|extension|case)\b\s*([A-Za-z_`][\w`]*)?/gm;
-  for (const m of source.matchAll(declaration)) names.add(m[1] === "init" ? "init" : `${m[1] === "let" ? "var" : m[1]} ${(m[2] ?? "").replace(/`/g, "")}`);
+  for (const m of source.matchAll(reading.public)) names.add(`${m.groups?.["kind"] ?? ""} ${(m.groups?.["name"] ?? "").replace(/`/g, "")}`.trim());
   return [...names];
 }
 
@@ -65,14 +64,19 @@ export function staticProblems(plan: Plan, unit: Unit, content: string): Problem
 
   const allowed = new Set<string>(asArray<string>((yamlOf(plan.pack, (plan.pack.manifest["architecture"] as string | undefined) ?? "architecture.yaml")["imports"] as Obj | undefined)?.[unit.kind]));
   const file = plan.files.find((f) => f.id === unit.ir);
-  for (const r of asArray<Obj>(file?.data["requires"])) allowed.add(moduleOf(r["ir"]));
-  for (const m of content.matchAll(/^[ \t]*(?:@\w+[ \t]+)?import[ \t]+(?:(?:struct|class|enum|protocol|typealias|func|let|var)[ \t]+)?([\w.]+)/gm)) {
-    if (!allowed.has(m[1]!.split(".")[0]!)) add(`architecture: a ${unit.kind} unit may not import ${m[1]}; allowed: ${[...allowed].join(", ") || "nothing"}`, lineOf(content, m.index));
+  const reading = readingOf(plan.pack);
+  const spell = (irId: string): string => reading.moduleImport.replace(/\{(\w+)\}/g, (_w, key: string) => (namesOf(irId) as Record<string, string>)[key] ?? "");
+  if (file) allowed.add(spell(file.id));
+  for (const r of asArray<Obj>(file?.data["requires"])) allowed.add(spell(r["ir"]));
+  for (const m of content.matchAll(reading.import)) {
+    const module = m.groups?.["module"] ?? "";
+    if (![...allowed].some((a) => module === a || module.startsWith(`${a}.`))) add(`architecture: a ${unit.kind} unit may not import ${module}; allowed: ${[...allowed].join(", ") || "nothing"}`, lineOf(content, m.index));
   }
 
-  const declared = new Set(publicNames(unit.content));
-  for (const name of publicNames(content)) if (!declared.has(name)) add(`origin: the public declaration "${name}" is not in the stub, so it has no origin in the IR; make it private or remove it`);
-  for (const name of declared) if (!publicNames(content).includes(name)) add(`contract: the public declaration "${name}" of the stub is missing`);
+  const declared = new Set(publicNames(unit.content, reading));
+  const found = publicNames(content, reading);
+  for (const name of found) if (!declared.has(name)) add(`origin: the public declaration "${name}" is not in the stub, so it has no origin in the IR; make it private or remove it`);
+  for (const name of declared) if (!found.includes(name)) add(`contract: the public declaration "${name}" of the stub is missing`);
 
   for (const id of unit.trace ?? []) {
     const count = [...content.matchAll(new RegExp(`//\\s*sherpa:${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`, "g"))].length;

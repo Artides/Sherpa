@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { Diagnostic } from "../diagnostics.js";
 import { linesWith, type Problem } from "../generate/adapter.js";
 import { Implementer } from "../generate/implement.js";
@@ -38,7 +38,8 @@ function folderHash(dir: string): string {
   const entries: [string, string][] = [];
   const walk = (at: string, rel: string): void => {
     for (const name of readdirSync(at).sort()) {
-      if (name.startsWith(".")) continue;
+      // Not what people wrote: hidden files and the output of a build.
+      if (name.startsWith(".") || name === "build") continue;
       const full = join(at, name);
       if (statSync(full).isDirectory()) walk(full, `${rel}${name}/`);
       else entries.push([`${rel}${name}`, sha256(readFileSync(full))]);
@@ -83,15 +84,17 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
   for (const unit of units) {
     const state = stateOf(ws, plan, lock, unit);
     if (state !== "current") diagnostics.push(diagnostic(at(unit), `generated/${state}`, say[state]!));
-    else if (unit.path.endsWith(".swift") && !(read(ws, plan, unit) ?? "").split("\n").slice(0, 2).includes(unit.header)) diagnostics.push(diagnostic(at(unit), "generated/header", `the file does not carry its header "${unit.header}"`));
+    else if (implementer.reading.sources.test(unit.path) && !(read(ws, plan, unit) ?? "").split("\n").slice(0, 2).includes(unit.header)) diagnostics.push(diagnostic(at(unit), "generated/header", `the file does not carry its header "${unit.header}"`));
   }
 
   // Dependencies come from the allowlist of the pack only.
-  const manifest = units.find((u) => u.kind === "package");
   const allowed = new Set(asArray<Obj>(plan.pack.manifest["dependencies"]).map((d) => d["name"] as string));
-  for (const m of (manifest ? (read(ws, plan, manifest) ?? "") : "").matchAll(/\.package\(\s*(?:name:\s*"([^"]+)"|url:\s*"([^"]+)"|path:\s*"([^"]+)")/g)) {
-    const name = m[1] ?? m[2] ?? m[3]!;
-    if (!allowed.has(name)) diagnostics.push(diagnostic(at(manifest!), "deps/allowlist", `the dependency ${name} is not on the allowlist of the pack ${target}`));
+  const { dependency, dependencyFiles } = implementer.reading;
+  for (const unit of dependency && dependencyFiles ? units.filter((u) => dependencyFiles.test(u.path)) : []) {
+    for (const m of (read(ws, plan, unit) ?? "").matchAll(dependency!)) {
+      const name = m.groups?.["name"] ?? "";
+      if (!allowed.has(name)) diagnostics.push(diagnostic(at(unit), "deps/allowlist", `the dependency ${name} is not on the allowlist of the pack ${target}`));
+    }
   }
 
   // Every scenario maps to a test.
@@ -112,7 +115,8 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     // A port: the module people own passes the contract on what it really does.
     if (check.ok && file.kind === "port") {
       const module = (file.data["implementations"] as Obj | undefined)?.[target]?.["module"] as string | undefined;
-      const dir = module ? join(ws.root, module) : undefined;
+      // Absolute: the command runs inside the module, so a path relative to where the engine was started would point elsewhere.
+      const dir = module ? resolve(ws.root, module) : undefined;
       if (!dir || !existsSync(dir)) diagnostics.push(diagnostic(file.path, "contract/module", `the port names ${module ?? "no module"} for ${target} and it does not exist; its owner ${file.data["owner"]} writes it against the generated interface`));
       else if (!implementer.adapter.has("contract")) diagnostics.push(diagnostic(file.path, "contract/adapter", `the pack ${target} has no contract command`));
       else {
@@ -126,7 +130,10 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
         });
         const cases = (JSON.parse(readFileSync(join(new Paths(ws.root).tests(file.id, file.version), "vectors.json"), "utf8")) as Obj)["cases"] as Obj[];
         let checked = 0;
-        for (const item of cases) {
+        // Nothing observed and the command failed: the module did not build or its test did not start. One finding with the tool's words, not one per case.
+        const silent = seen.length === 0 && ran.code !== 0;
+        if (silent) diagnostics.push(diagnostic(module!, "contract/tests", `the contract test of the module did not run: ${ran.output.trim().slice(-600) || "the command gave no output"}`));
+        for (const item of silent ? [] : cases) {
           for (const [index, call] of asArray<Obj>(item["calls"]).entries()) {
             const observation = seen.find((o) => o["case"] === item["id"] && o["call"] === index);
             const problem = !observation ? "the module gave no observation: its contract test did not run the case" : checkObservation(ws, file, observation);
@@ -197,7 +204,7 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     code: codeHash,
     files: units.map((u) => ({ path: at(u), unit: u.id, writer: u.writer, ...(lock.files[u.path]?.model ? { model: lock.files[u.path]!.model } : {}) })),
     elements: trace,
-    scenarios: scenarios.map((id) => ({ scenario: id, test: `${moduleOf(irId)}Tests/ScenarioTests/test_${id}`, passed: passed.includes(`test_${id}`) })),
+    scenarios: scenarios.map((id) => ({ scenario: id, test: `${tests ? at(tests) : ""}#test_${id}`, passed: passed.includes(`test_${id}`) })),
     tests: passed,
     ...(contract ? { contract } : {}),
   };

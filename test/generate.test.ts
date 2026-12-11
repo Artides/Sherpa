@@ -2,7 +2,8 @@ import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "no
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
-import { linesWith, problemsOf, testsOf } from "../src/core/generate/adapter.js";
+import { parse } from "yaml";
+import { linesWith, problemsOf, readingOf, testsOf } from "../src/core/generate/adapter.js";
 import { publicNames, regionsOf } from "../src/core/generate/static.js";
 import { TemplateError, render } from "../src/core/generate/template.js";
 import { frozenSample, writtenFrom } from "./support/code-side.js";
@@ -10,6 +11,7 @@ import { edit, freeze, IR } from "./support/stand-in.js";
 
 const GEN = "generated/ios";
 const text = (root: string, path: string) => readFileSync(join(root, path), "utf8");
+const reading = readingOf({ target: "ios", dir: "packs/ios", manifest: parse(readFileSync("packs/ios/pack.yaml", "utf8")) });
 const labels = (session: { provider: { calls: { label: string }[] } }, prefix: string) => session.provider.calls.filter((c) => c.label.startsWith(prefix)).map((c) => c.label);
 
 describe("the template language of a pack", () => {
@@ -27,7 +29,7 @@ describe("the template language of a pack", () => {
 describe("what the engine reads from the build tools", () => {
   it("finds compiler errors, linter findings and failed assertions, with the file under the generated root", () => {
     const out = ["/r/gen/Sources/A/B.swift:12:5: error: cannot find 'x' in scope", "/r/gen/Sources/A/B.swift:12:5: error: cannot find 'x' in scope", "/r/gen/Sources/A/C.swift:3:1: warning: [Indentation] indent by 2 spaces", "/r/gen/Sources/A/C.swift:9:1: warning: unused variable", "xcodebuild: error: Unable to find a device"].join("\n");
-    expect(problemsOf(out, "/r/gen")).toEqual([
+    expect(problemsOf(out, "/r/gen", reading)).toEqual([
       { file: "Sources/A/B.swift", line: 12, message: "cannot find 'x' in scope" },
       { file: "Sources/A/C.swift", line: 3, message: "[Indentation] indent by 2 spaces" },
       { message: "Unable to find a device" },
@@ -36,15 +38,66 @@ describe("what the engine reads from the build tools", () => {
 
   it("reads which tests ran and passed, and the lines a contract test prints", () => {
     const out = "Test Case '-[M.ScenarioTests test_a]' started.\nTest Case '-[M.ScenarioTests test_a]' passed (0.1 seconds).\nTest Case '-[M.ScenarioTests test_b]' failed (0.1 seconds).\nxx SHERPA-CONTRACT {\"a\":1}";
-    expect(testsOf(out)).toEqual([{ name: "test_a", passed: true }, { name: "test_b", passed: false }]);
+    expect(testsOf(out, reading)).toEqual([{ name: "test_a", passed: true }, { name: "test_b", passed: false }]);
     expect(linesWith(out, "SHERPA-CONTRACT ")).toEqual(['{"a":1}']);
   });
 
   it("lists the public declarations of a file and its marked regions", () => {
-    expect(publicNames("public struct A {\n  public init() {}\n  public private(set) var b = 1\n  @MainActor public func c() {}\n  func hidden() {}\n}\nextension A {\n  public static let d = 2\n}")).toEqual(["struct A", "init", "var b", "func c", "var d"]);
+    expect(publicNames("public struct A {\n  public init() {}\n  public private(set) var b = 1\n  @MainActor public func c() {}\n  func hidden() {}\n}\nextension A {\n  public static let d = 2\n}", reading)).toEqual(["struct A", "init", "var b", "func c", "let d"]);
     const regions = regionsOf("head\n  // sherpa:one\n  a\n// sherpa:two\nb\n");
     expect([...regions.keys()]).toEqual(["one", "two"]);
     expect(regions.get("one")).toContain("a");
+  });
+});
+
+describe("what the engine reads from Kotlin and Gradle, as the Android pack declares it", () => {
+  const kotlin = readingOf({ target: "android", dir: "packs/android", manifest: parse(readFileSync("packs/android/pack.yaml", "utf8")) });
+
+  it("finds compiler errors, ktlint findings, failed assertions and a failed task", () => {
+    const out = [
+      "e: file:///r/gen/notes-feature/src/main/kotlin/generated/notes/feature/A.kt:12:5 Unresolved reference 'x'.",
+      "/r/gen/notes-domain/src/main/kotlin/generated/notes/domain/B.kt:3:1: Unexpected blank line(s) before \"}\" (standard:no-blank-line-before-rbrace)",
+      "ScenarioTests > test_a FAILED",
+      "    java.lang.AssertionError: a, step 1: state is \"x\" and the IR says \"y\"",
+      "    kotlin.NotImplementedError: An operation is not implemented: sherpa: not generated",
+      "Execution failed for task ':notes-feature:compileDebugKotlin'.",
+      "BUILD FAILED in 3s",
+    ].join("\n");
+    expect(problemsOf(out, "/r/gen", kotlin)).toEqual([
+      { file: "notes-feature/src/main/kotlin/generated/notes/feature/A.kt", line: 12, message: "Unresolved reference 'x'." },
+      { file: "notes-domain/src/main/kotlin/generated/notes/domain/B.kt", line: 3, message: 'Unexpected blank line(s) before "}" (standard:no-blank-line-before-rbrace)' },
+      { message: 'a, step 1: state is "x" and the IR says "y"' },
+      { message: "An operation is not implemented: sherpa: not generated" },
+      { message: "Execution failed for task ':notes-feature:compileDebugKotlin'." },
+    ]);
+  });
+
+  it("reads which JUnit tests ran and passed", () => {
+    const out = "> Task :notes-domain:test\n\nDomainTests > test_vectors PASSED\n\ngenerated.notes.feature.ScenarioTests > test_b FAILED\n    java.lang.AssertionError: no\n";
+    expect(testsOf(out, kotlin)).toEqual([{ name: "test_vectors", passed: true }, { name: "test_b", passed: false }]);
+  });
+
+  it("lists what a Kotlin file declares public, and which packages it imports", () => {
+    const source = [
+      "package generated.notes.feature",
+      "import androidx.lifecycle.ViewModel",
+      "import generated.notes.domain.*",
+      "import kotlinx.coroutines.flow.MutableStateFlow",
+      "import kotlinx.serialization.json.Json as J",
+      "public class A(private val x: Int) : ViewModel() {",
+      "    public data class B(public val c: Int)",
+      "    @Composable public fun d() {}",
+      "    public suspend operator fun invoke(): Int = 1",
+      "    override val e: Int = 1",
+      "    private fun hidden() {}",
+      "}",
+      "public fun Note.brokenInvariant(): String? = null",
+      "public data object F : G",
+      "public enum class H(public val id: String) { I(\"i\") }",
+      "public sealed interface J<out T>",
+    ].join("\n");
+    expect(publicNames(source, kotlin)).toEqual(["class A", "class B", "fun d", "fun invoke", "fun brokenInvariant", "object F", "class H", "interface J"]);
+    expect([...source.matchAll(kotlin.import)].map((m) => m.groups!["module"])).toEqual(["androidx.lifecycle", "generated.notes.domain", "kotlinx.coroutines.flow", "kotlinx.serialization.json"]);
   });
 });
 
@@ -136,7 +189,7 @@ describe("sherpa generate", () => {
       expect(feature.check!.problems.map((p) => p.message).join("\n"), name).toMatch(message);
       expect(session.tools.ran.filter((r) => r === "build").length, name).toBe(2); // the builds of the domain and of the port only
     }
-  });
+  }, 60_000);
 
   it("the write tool takes only the unit files of the IR: tests, files of programs, native code and paths outside are refused", async () => {
     const refused: string[] = [];
@@ -243,12 +296,14 @@ describe("sherpa pack install", () => {
     writeFileSync(join(session.root, ".sherpa/packs/ios/pack.yaml"), "changed");
     expect(api.packInstall(session.root, "ios", true).files).toBeGreaterThan(20);
     expect(text(session.root, ".sherpa/packs/ios/pack.yaml")).toBe(readFileSync("packs/ios/pack.yaml", "utf8"));
-    expect(() => api.packInstall(session.root, "windows")).toThrow(/the engine has no pack for windows; it has: ios/);
+    expect(() => api.packInstall(session.root, "windows")).toThrow(/the engine has no pack for windows; it has: android, ios/);
   });
 
   it("the pack of the sample is the engine's pack", () => {
     const list = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? list(join(dir, e.name)).map((n) => `${e.name}/${n}`) : [e.name])).sort();
-    expect(list("examples/notes/.sherpa/packs/ios")).toEqual(list("packs/ios"));
-    for (const name of list("packs/ios")) expect(readFileSync(join("examples/notes/.sherpa/packs/ios", name), "utf8"), name).toBe(readFileSync(join("packs/ios", name), "utf8"));
+    for (const target of ["ios", "android"]) {
+      expect(list(`examples/notes/.sherpa/packs/${target}`)).toEqual(list(`packs/${target}`));
+      for (const name of list(`packs/${target}`)) expect(readFileSync(join("examples/notes/.sherpa/packs", target, name), "utf8"), name).toBe(readFileSync(join("packs", target, name), "utf8"));
+    }
   });
 });

@@ -2,7 +2,7 @@
 ir: notes.note-store
 version: 0.1.0
 target: ios
-code: sha256:991f8e616ad8f772bb7c356fe85c93a73696d2b84811ae1655ed6fe22a9eb71b
+code: sha256:df392799b71a1bb9a29a2b25e7a7c0346f9050671f9665677ead0d067e08c6de
 files:
   - path: generated/ios/Package.swift
     unit: workspace/package

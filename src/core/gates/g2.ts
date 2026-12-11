@@ -1,3 +1,4 @@
+import { mutationReport } from "../interpreter/mutate.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { stringify } from "yaml";
@@ -401,6 +402,15 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
   // Another IR file that is broken does not stop this one, unless this one requires it. Anything else that is broken stops every gate.
   const foreign = (d: Diagnostic) => d.file.startsWith(".sherpa/ir/") && !s.texts.some((t) => t.source === d.file);
   const diagnostics = [...ws.diagnostics.filter((d) => d.severity === "error" && !foreign(d)), ...checkFile(ws, file), ...preconditions(ctx, s)];
+  // Do the scenarios notice a small change to the IR? Asked only of an IR that is otherwise sound.
+  const mutation = hasErrors(diagnostics) || asArray(file.data["scenarios"]).length === 0 ? undefined : mutationReport(ws, file);
+  if (mutation) {
+    const least = ((ws.config?.["limits"] as Obj | undefined)?.["mutationScore"] as number | undefined) ?? 0.8;
+    for (const m of mutation.survivors) diagnostics.push(file.source.finding(m.path, "scenario/mutation-survivor", `no scenario notices when ${m.change}`, "warning"));
+    if (mutation.score < least) {
+      diagnostics.push(file.source.finding(["scenarios"], "scenario/mutation", `the scenarios notice ${mutation.caught} of ${mutation.total - mutation.invalid} small changes to the IR (${(mutation.score * 100).toFixed(0)}%); limits.mutationScore asks for ${(least * 100).toFixed(0)}%. Add scenarios for the changes listed as warnings`));
+    }
+  }
   layers.push({ layer: 1, name: "deterministic", status: hasErrors(diagnostics) ? "fail" : "pass", diagnostics, findings: [] });
   if (hasErrors(diagnostics)) return gateOf("G2", irId, s.hash, layers);
   if (!ctx.runner) throw new Error("G2 needs a model for its verifier and probe layers");
@@ -432,6 +442,7 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
     findings: advisory(findings).map(summary),
     ladder: asArray<Obj>(file.data["ladder"]).map((l) => ({ element: l["element"], rung: l["rung"], decision: l["decision"], why: s.log?.entries.find((e) => e["id"] === l["decision"])?.["decision"], rejected: l["rejected"] })),
     ...(file.kind === "port" ? { port: { owner: file.data["owner"], approval: file.data["approval"], rung: "L4" } } : {}),
+    ...(mutation ? { mutation: { score: Number(mutation.score.toFixed(3)), changes: mutation.total, caught: mutation.caught, invalid: mutation.invalid, unnoticed: mutation.survivors.map((m) => m.change) } } : {}),
     risk: { level: risk["level"], reasons: asArray(risk["reasons"]), review: high ? "not run: the high-risk review is a stub in this version" : "not required" },
   };
   const approval = findApproval(ctx.root, "G2", irId, s.hash, packet);

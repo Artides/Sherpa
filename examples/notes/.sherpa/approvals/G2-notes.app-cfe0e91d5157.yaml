@@ -1,16 +1,16 @@
 # Approval record. Bound to the hashes it names; a change to the artifact or to what was shown voids it.
-id: G2-notes.app-7b8751b46e27
+id: G2-notes.app-cfe0e91d5157
 gate: G2
 artifact: notes.app
-artifactHash: sha256:d93b7c7897cbd530788028ed515a2e5c3dd92371a9d7157fd0ad63954018f632
-packetHash: sha256:7b8751b46e27a83f22641e2806c7660fa20a6515863bc0fea0cb5d28e80a2e68
+artifactHash: sha256:0fc89f899dab9747ad5d28e4b8869956b5db491a8f9034add143190f5cf8ffd4
+packetHash: sha256:cfe0e91d5157405bce6fc2dd588785c6eb286a489d76d9449a2960135f5011f8
 by: sample developer
-at: 2026-12-10T16:28:35.844Z
+at: 2026-12-11T08:55:01.175Z
 packet:
   ir: notes.app
   kind: composition
   version: 0.1.0
-  hash: sha256:d93b7c7897cbd530788028ed515a2e5c3dd92371a9d7157fd0ad63954018f632
+  hash: sha256:0fc89f899dab9747ad5d28e4b8869956b5db491a8f9034add143190f5cf8ffd4
   diff:
     since: null
     note: "first version: everything is new"

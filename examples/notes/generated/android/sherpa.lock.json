@@ -1,0 +1,280 @@
+{
+  "target": "android",
+  "pack": "android@0.1.0",
+  "files": {
+    ".editorconfig": {
+      "unit": "workspace/editorconfig",
+      "writer": "template",
+      "input": "sha256:2f9b96b1704a2528b01a56c5b4fdb11aff5ce3a0bb374882d0afca4fb99267c4",
+      "content": "sha256:ba0ecccb2fbaf1be7959d02cf2e8bc337db9a02e18d02909d332d990aee37ffe"
+    },
+    "build.gradle.kts": {
+      "unit": "workspace/rootBuild",
+      "writer": "template",
+      "input": "sha256:660d04880a10053142f1b15d02a3f194e8665acaaf2fd60983917df71e6b5e50",
+      "content": "sha256:316f5220be7c8bd5ad6fa446123ef6704b5211397d87cac3305860a4257dd2d6"
+    },
+    "gradle.properties": {
+      "unit": "workspace/properties",
+      "writer": "template",
+      "input": "sha256:171238face5a471a0715524998351d19492e2dd456d33a5518d4a6b6222329cc",
+      "content": "sha256:bcbf77a8c7d163d88c91abdb02aef69b366c85dd137121164647dbb98f00cd33"
+    },
+    "notes-domain/build.gradle.kts": {
+      "unit": "notes.domain/domainBuild",
+      "ir": "notes.domain",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:1064d47f9637d06f68a6d55bea5c04d9f3373eef79abf97ae00044a4a7bcc4db",
+      "content": "sha256:48cd2d151c305d1dd38a2af59bbdb31184f7870c5cedbdbb137cf8623a9c0530"
+    },
+    "notes-domain/src/main/kotlin/generated/notes/domain/InvalidNote.kt": {
+      "unit": "notes.domain/error/InvalidNote",
+      "ir": "notes.domain",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:b4a13a593832aef8c291e81af581ad2c66d725e3a5e505bc5c5bdd7c7d1e52af",
+      "content": "sha256:4dcd0fa7ab91b38511be52c284a30ad0d96577dba656a500974c9214a1fabf22"
+    },
+    "notes-domain/src/main/kotlin/generated/notes/domain/Note.kt": {
+      "unit": "notes.domain/type/Note",
+      "ir": "notes.domain",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:36ce58244498d68e1f8ceac655ff49c7e8da89c56cdbfa2f248c0384a7ee643a",
+      "content": "sha256:8361e85743a8ac1523cf3c45270fe57b2a7514b4d134bb91ea768f538ed284e8"
+    },
+    "notes-domain/src/main/kotlin/generated/notes/domain/NoteInvariants.kt": {
+      "unit": "notes.domain/invariants/Note",
+      "ir": "notes.domain",
+      "version": "0.1.0",
+      "writer": "model",
+      "input": "sha256:5bf070dda29845bd4b2c37a06e380f58d1756e3509a24eea9819c4eb57df01d2",
+      "content": "sha256:572e9bb99e7b1893e3a7dc5720f97ed3d99ffdd7d9276279e9e6b15ce5257ad6",
+      "model": "claude-haiku-5-5"
+    },
+    "notes-domain/src/main/kotlin/generated/notes/domain/NoteLifecycle.kt": {
+      "unit": "notes.domain/machine/NoteLifecycle",
+      "ir": "notes.domain",
+      "version": "0.1.0",
+      "writer": "model",
+      "input": "sha256:44965547601c952fae1b437757659fdfbf62d6be081c63ecfcddef79a86d074f",
+      "content": "sha256:a4b3193f2f6fca904f217530d64f1d145598f1d3be7401d343e8d7e5f78d9307",
+      "model": "claude-haiku-5-5"
+    },
+    "notes-domain/src/main/kotlin/generated/notes/domain/NoteStatus.kt": {
+      "unit": "notes.domain/type/NoteStatus",
+      "ir": "notes.domain",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:7aaa1988a8292997e4bf085c40a25ff32718f03075b6e9e22ed3d71157617d66",
+      "content": "sha256:5c411d46c7703802d72c6777a2a76f7676bde0d6aa276cd5f84319e6bc2414cb"
+    },
+    "notes-domain/src/test/kotlin/generated/notes/domain/DomainTests.kt": {
+      "unit": "notes.domain/domainTests",
+      "ir": "notes.domain",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:910d324e0b39bee81563c5ef50b0489f396238893d4c3d6769f263f4d943852b",
+      "content": "sha256:ba35271b63be1e73c86734684110ce6a336bab6beb54e32a1c16bc2987ef5f22"
+    },
+    "notes-domain/src/test/resources/vectors.json": {
+      "unit": "notes.domain/domainVectors",
+      "ir": "notes.domain",
+      "version": "0.1.0",
+      "writer": "data",
+      "input": "sha256:106a2ca24551813968ed5796865eb41cd4bbfd53d2026c685bdeaa4426d87316",
+      "content": "sha256:106a2ca24551813968ed5796865eb41cd4bbfd53d2026c685bdeaa4426d87316"
+    },
+    "notes-feature/build.gradle.kts": {
+      "unit": "notes.feature/featureBuild",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:55a4a94e2869469171ecae9fb8e2f9fce9fba3b2fd914fa6bf2cb5fa8c6c87fe",
+      "content": "sha256:409e04a97361375732e564f95bc40970c250582a6a096805983651ff9d76ac5c"
+    },
+    "notes-feature/src/main/kotlin/generated/notes/feature/ArchiveNote.kt": {
+      "unit": "notes.feature/useCase/archiveNote",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "model",
+      "input": "sha256:7a14aaf08e4ee2ae6da7550a87d74c25e8143c452cde87896ca7c677855ce819",
+      "content": "sha256:c867c32940048d8b4501fe52c5b34400637f7376391adcc376bd330a0c74c66f",
+      "model": "claude-haiku-5-5"
+    },
+    "notes-feature/src/main/kotlin/generated/notes/feature/Contracts.kt": {
+      "unit": "notes.feature/contracts",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:6d90f597997f70068279c7c1cd6fa652664255909db045c134e5847728d2dd18",
+      "content": "sha256:471a974801fef4c2ae8bb5c1a866ba9eba70f4148ca419b7a8b92212ea44148d"
+    },
+    "notes-feature/src/main/kotlin/generated/notes/feature/CreateNote.kt": {
+      "unit": "notes.feature/useCase/createNote",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "model",
+      "input": "sha256:22395dc4519474adfe8c78e58438c270b801f665d2a6a75e9bd0effe38433901",
+      "content": "sha256:b3fcbdee4e7aeea18f5c6bcb5421506d220f1260b132e369fc2b8608f86fb27f",
+      "model": "claude-haiku-5-5"
+    },
+    "notes-feature/src/main/kotlin/generated/notes/feature/EditNote.kt": {
+      "unit": "notes.feature/useCase/editNote",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "model",
+      "input": "sha256:02b47302338ab2dc57cd07fe298b7ded267b634362bb797bd11cfa3813a5bb5d",
+      "content": "sha256:c4e0d52466df8e1d12c7fc54032a5a658bb040280809e02f55275a500b3cbbb5",
+      "model": "claude-haiku-5-5"
+    },
+    "notes-feature/src/main/kotlin/generated/notes/feature/Errors.kt": {
+      "unit": "notes.feature/errors",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:9232bf874add03b15ca8d1a81c25017c1bb94ee78cbede7fb1e91df657390b9a",
+      "content": "sha256:ce3e0437e4cd30acf0da873e7d0f967fbbd65b6b77ce01085799fdb2cdfcef7c"
+    },
+    "notes-feature/src/main/kotlin/generated/notes/feature/Flow.kt": {
+      "unit": "notes.feature/flow",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:3968f606c39063f93bf6213e0889aa7392836d48f6febf550f61e2ec109c8942",
+      "content": "sha256:ac10dcc3eae6cb55054c65a213a954561fcf897a157340db585f3401f5555fa3"
+    },
+    "notes-feature/src/main/kotlin/generated/notes/feature/ListNotes.kt": {
+      "unit": "notes.feature/useCase/listNotes",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "model",
+      "input": "sha256:47c7a9c0c911875760eca242f9be7e5e7ebef8d998747fe7deda8cb7a791492b",
+      "content": "sha256:bee74f75366238ac291fc8370724543aa59ba0ee1141f727659ac633ce66e7de",
+      "model": "claude-haiku-5-5"
+    },
+    "notes-feature/src/main/kotlin/generated/notes/feature/MotionTokens.kt": {
+      "unit": "notes.feature/lowering-motion-tokens",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:8e2fafc0a49bcca4288ecb3dcca7680319bf4a277843386844c44d5bcc9908c9",
+      "content": "sha256:7a782884a0272a319515d9e070d3cc501aa54ec9ec62f07bc6f09921cfb7364a"
+    },
+    "notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt": {
+      "unit": "notes.feature/screenView/NoteEdit",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "model",
+      "input": "sha256:b4dfc576a4e49cd8952573739aa94ba6fd81e05e23e3854c34392191a57e762a",
+      "content": "sha256:fc100422387f2e1a56187bcf77ac61acccd8804bc4f638603231a7d588a38138",
+      "model": "claude-haiku-5-5"
+    },
+    "notes-feature/src/main/kotlin/generated/notes/feature/NoteEditViewModel.kt": {
+      "unit": "notes.feature/screenModel/NoteEdit",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "model",
+      "input": "sha256:e3543641c18c2e76f1ae50d197736229ef12bd8b608a4666e000e0d08d6bd2ff",
+      "content": "sha256:b75674993e73eaf51ecbef4f7e9df58299b6a3c8db61f9185479ba0482891c85",
+      "model": "claude-haiku-5-5"
+    },
+    "notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt": {
+      "unit": "notes.feature/screenView/NoteList",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "model",
+      "input": "sha256:9d92e9a63380f93380009a8222d021dcdd07840c6d49155beda6a9243df147fa",
+      "content": "sha256:8f563f28188f92828b962d797eee9dd81d29bb42e74f8e21b5c4eae55deebdff",
+      "model": "claude-haiku-5-5"
+    },
+    "notes-feature/src/main/kotlin/generated/notes/feature/NoteListViewModel.kt": {
+      "unit": "notes.feature/screenModel/NoteList",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "model",
+      "input": "sha256:c5d975019c9feb92ad13f2f603a12cdde4076988f9df5620d98b507bccca52f0",
+      "content": "sha256:ab8f6556d20c038eb2a4c06cfff529dea56f3a426ba5e4aae8f11f7cbb42a1dc",
+      "model": "claude-haiku-5-5"
+    },
+    "notes-feature/src/main/res/values-it/strings.xml": {
+      "unit": "notes.feature/stringTable/it",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:06349ae947834f945f60a847eb1252411d11b21ec7d5835c52e876f7192b024a",
+      "content": "sha256:7b0fe9d175d63b0a13270935869479732775a84f3804d2fd5816b5806dab8e90"
+    },
+    "notes-feature/src/main/res/values/strings.xml": {
+      "unit": "notes.feature/stringTable/en",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:459cd8e2c8502a97e2395670408145d96a3ad52ce7c5f852eeda4233e57671fe",
+      "content": "sha256:a49d7e271298090c44f304bfaa73fd310c510bdcad6a84e9a9221d499f872423"
+    },
+    "notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt": {
+      "unit": "notes.feature/scenarioTests",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:43e8442b19003e4e023395a08907de3e0edfb1a5873a7412b959dbaf877fd41b",
+      "content": "sha256:ef27c7d7d6a696a4077e3a341fa3877e5e10960a36e986ca1af602678241fa47"
+    },
+    "notes-feature/src/test/resources/vectors.json": {
+      "unit": "notes.feature/featureVectors",
+      "ir": "notes.feature",
+      "version": "0.1.0",
+      "writer": "data",
+      "input": "sha256:8def5e10518ec5313d08b32a6c62916d66785dc2c6c165f884d8751fe79b4053",
+      "content": "sha256:8def5e10518ec5313d08b32a6c62916d66785dc2c6c165f884d8751fe79b4053"
+    },
+    "notes-note-store/build.gradle.kts": {
+      "unit": "notes.note-store/portBuild",
+      "ir": "notes.note-store",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:00a6ffe2eebf6c31c5cf2c454eb371c8358ad67c0a1b165597a7a9dbcca11954",
+      "content": "sha256:977ff2ef7cb66fa2193659afdd25e831f633bc1558b9f6806b39814854189340"
+    },
+    "notes-note-store/src/main/kotlin/generated/notes/notestore/FakeNoteStore.kt": {
+      "unit": "notes.note-store/fake",
+      "ir": "notes.note-store",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:052ca4b2b112700a6295362d65df939fb390a2b4d77ac5c509cda46084ee14e7",
+      "content": "sha256:51ea5bb5fa9ade6dc1e987728992a7a611a4b5d5712c0f9a0d9839aab75e8342"
+    },
+    "notes-note-store/src/main/kotlin/generated/notes/notestore/NoteStore.kt": {
+      "unit": "notes.note-store/port",
+      "ir": "notes.note-store",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:b2057f904140dd6569ec3fb406bf5a6956c0fd77b947f24148922be7e2486f96",
+      "content": "sha256:04c3d0d5917864c4caaa2d807f9e67f5dfa4166186f7a79774d9147f24cc9921"
+    },
+    "notes-note-store/src/main/kotlin/generated/notes/notestore/NoteStoreContract.kt": {
+      "unit": "notes.note-store/contract",
+      "ir": "notes.note-store",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:8c9d826d378635136dae6173ff0686d4e382aa4e09ba76f4adc3ca56c017a22a",
+      "content": "sha256:0f66cb0e6df89c242903bfd6ae53a4c43c293896593a3f5cb4558e0a128155b6"
+    },
+    "notes-note-store/src/main/resources/generated/notes/notestore/contract-cases.json": {
+      "unit": "notes.note-store/contractCases",
+      "ir": "notes.note-store",
+      "version": "0.1.0",
+      "writer": "data",
+      "input": "sha256:77c55bcda2e1f02b67953cf3e22adaca3ac8e2b598dc11ab03a8353e08876edf",
+      "content": "sha256:77c55bcda2e1f02b67953cf3e22adaca3ac8e2b598dc11ab03a8353e08876edf"
+    },
+    "settings.gradle.kts": {
+      "unit": "workspace/settings",
+      "writer": "template",
+      "input": "sha256:a13e8ae5a37bbdc960c5b06f468b475c8d3a46a10935306bcb0bb4286bc728a6",
+      "content": "sha256:62d9c807e8b04543026225a904dee1cb31a15ee6ce095f4fbbad6a084c3cca30"
+    }
+  }
+}

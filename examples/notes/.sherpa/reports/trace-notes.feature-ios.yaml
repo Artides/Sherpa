@@ -2,7 +2,7 @@
 ir: notes.feature
 version: 0.1.0
 target: ios
-code: sha256:4213060f8496403c72bad92e3d5658801f8924d1aac8450eb6a352c0ff5837d4
+code: sha256:06035417f991cf9aaa42e9202fc06793861e42c115cd310c1d84d7ad5b814f64
 files:
   - path: generated/ios/Package.swift
     unit: workspace/package
@@ -273,37 +273,37 @@ elements:
     line: 77
 scenarios:
   - scenario: listShowsSavedNotes
-    test: NotesFeatureTests/ScenarioTests/test_listShowsSavedNotes
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_listShowsSavedNotes
     passed: true
   - scenario: emptyListSaysSo
-    test: NotesFeatureTests/ScenarioTests/test_emptyListSaysSo
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_emptyListSaysSo
     passed: true
   - scenario: loadFailsThenRetry
-    test: NotesFeatureTests/ScenarioTests/test_loadFailsThenRetry
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_loadFailsThenRetry
     passed: true
   - scenario: createANote
-    test: NotesFeatureTests/ScenarioTests/test_createANote
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_createANote
     passed: true
   - scenario: blankTitleIsRejected
-    test: NotesFeatureTests/ScenarioTests/test_blankTitleIsRejected
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_blankTitleIsRejected
     passed: true
   - scenario: editANote
-    test: NotesFeatureTests/ScenarioTests/test_editANote
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_editANote
     passed: true
   - scenario: saveFailsThenSucceeds
-    test: NotesFeatureTests/ScenarioTests/test_saveFailsThenSucceeds
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_saveFailsThenSucceeds
     passed: true
   - scenario: archiveANote
-    test: NotesFeatureTests/ScenarioTests/test_archiveANote
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_archiveANote
     passed: true
   - scenario: archiveFails
-    test: NotesFeatureTests/ScenarioTests/test_archiveFails
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_archiveFails
     passed: true
   - scenario: cancelKeepsTheNote
-    test: NotesFeatureTests/ScenarioTests/test_cancelKeepsTheNote
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_cancelKeepsTheNote
     passed: true
   - scenario: archivedNoteCannotBeEdited
-    test: NotesFeatureTests/ScenarioTests/test_archivedNoteCannotBeEdited
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_archivedNoteCannotBeEdited
     passed: true
 tests:
   - test_archiveANote

@@ -19,6 +19,12 @@ export function moduleOf(irId: string): string {
   return pascal(irId);
 }
 
+/** The names of an IR in code, in the spellings packs use: `notes.note-store` gives NotesNoteStore, notes-note-store, notes.notestore, notes/notestore. */
+export function namesOf(irId: string): { Module: string; Port: string; slug: string; package: string; packagePath: string } {
+  const parts = irId.split(".").map((part) => part.replace(/[^A-Za-z0-9]+/g, "").toLowerCase());
+  return { Module: moduleOf(irId), Port: portName(irId), slug: irId.replace(/[^A-Za-z0-9]+/g, "-").toLowerCase(), package: parts.join("."), packagePath: parts.join("/") };
+}
+
 /** The name of a port in code: the last part of the IR's ID, `notes.note-store` gives `NoteStore`. */
 export function portName(irId: string): string {
   return pascal(irId.split(".").at(-1)!);
@@ -106,12 +112,13 @@ export function irView(ws: Workspace, pack: Pack, file: IrFile): Obj {
   const data = decorate(pack, file.data) as Obj;
   const requires = asArray<Obj>(file.data["requires"]).map((r) => {
     const provider = ws.providerOf(file, r)!;
-    return { as: r["as"], ir: provider.id, kind: provider.kind, Module: moduleOf(provider.id), isPort: provider.kind === "port", Port: portName(provider.id), version: provider.version };
+    return { as: r["as"], ir: provider.id, kind: provider.kind, ...namesOf(provider.id), isPort: provider.kind === "port", version: provider.version };
   });
   const view: Obj = {
     ...data,
-    ir: { id: file.id, version: file.version, kind: file.kind, Module: moduleOf(file.id), Port: portName(file.id) },
+    ir: { id: file.id, version: file.version, kind: file.kind, ...namesOf(file.id) },
     target: pack.target,
+    platform: pack.manifest["platform"],
     requires,
     ports: requires.filter((r) => r.isPort),
   };
@@ -128,7 +135,8 @@ function featureView(ws: Workspace, pack: Pack, file: IrFile, view: Obj): void {
     screen["fields"] = machine["fields"];
     screen["derived"] = machine["derived"] ?? [];
     screen["states"] = machine["states"];
-    screen["events"] = machine["events"];
+    // An event knows its screen, for a target that names the event after it.
+    screen["events"] = asArray<Obj>(machine["events"]).map((e) => ({ ...e, Owner: screen["Id"] }));
     screen["hasParams"] = asArray(screen["params"]).length > 0;
     screen["nodes"] = [...walkNodes(raw["view"]?.["nodes"], [])].map(({ node, lists }) => ({ id: node["id"], Id: pascal(node["id"]), kind: node["kind"], inList: lists.length > 0 }));
     screen["routes"] = routes.filter((r) => r["from"] === screen["id"]);
@@ -140,6 +148,7 @@ function featureView(ws: Workspace, pack: Pack, file: IrFile, view: Obj): void {
     route["params"] = route["isBack"] ? [] : asArray<Obj>(to["params"]);
     route["hasParams"] = route["params"].length > 0;
     route["arrive"] = route["onArrive"]?.["event"] ?? "";
+    route["Arrive"] = pascal(route["arrive"]);
     const token = route["annotations"]?.["profiles"]?.["motion"]?.["transition"] as string | undefined;
     route["motion"] = token ? token.split(".").at(-1)! : "";
   }
@@ -157,11 +166,14 @@ function featureView(ws: Workspace, pack: Pack, file: IrFile, view: Obj): void {
       ? catalog.languages.map((language) => ({
           language,
           isSource: language === strings?.["language"],
+          // For a target that names its resource folders by language: nothing for the source language.
+          qualifier: language === strings?.["language"] ? "" : `-${language}`,
           rows: keys.map((key) => {
             const text = catalog.texts.get(key["id"])?.[language] ?? "";
             const order = asArray<Obj>(key["args"]).map((a) => a["id"] as string);
             const native = placeholders(text).reduce((t, name) => t.replaceAll(`{${name}}`, pattern.replace("{n}", String(order.indexOf(name) + 1)).replace("{name}", name)), text);
-            return { key: key["id"], text: quoted(native) };
+            const xml = native.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/^([@?])/, "\\$1");
+            return { key: key["id"], text: quoted(native), xmlText: xml };
           }),
         }))
       : [];

@@ -1,6 +1,6 @@
 # Sherpa configuration of the notes sample. Written by people; model IDs change only through G0.
 sherpa: "0.1"
-targets: [ios]
+targets: [ios, android]
 provider: claude-code
 
 # The pinned models and their prices in US dollars per million tokens (Anthropic price list, read 2026-12-10).
@@ -39,6 +39,10 @@ limits:
 adapters:
   ios:
     destination: "platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.1"
+  # The Gradle 8.11.1 a Gradle wrapper downloaded on this machine, and the Android SDK. ~/ is the home folder.
+  android:
+    gradle: ~/.gradle/wrapper/dists/gradle-8.11.1-bin/bpt9gzteqjrbo1mjrsomdt32c/gradle-8.11.1/bin/gradle
+    sdk: ~/Library/Android/sdk
 
 risk:
   high: [authentication, payments, personal-data, offline-sync, concurrency, native-port]

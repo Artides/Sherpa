@@ -62,6 +62,20 @@ adapter:
   format: {run: [swift, format, format, --in-place, --configuration, "{pack}/swift-format.json", "{files}"], cwd: "{root}"}
   contract: {run: [xcodebuild, test, -scheme, "{nativeScheme}", -destination, "{destination}", -derivedDataPath, "{work}/derived-native"], cwd: "{native}"}
 
+# How the engine reads Swift and the output of swift format and xcodebuild.
+read:
+  sources: '\.swift$'
+  problems:
+    - '^(?<file>/[^:]+):(?<line>\d+)(?::\d+)?: (?:error: |warning: (?=\[))(?<message>.*)$'
+    - '^(?:xcodebuild: )?error: (?<message>.*)$'
+  test: "Test Case '-\\[\\S+ (?<name>\\w+)\\]' (?<result>passed|failed)"
+  passed: passed
+  public: '^[ \t]*(?:@[\w.]+(?:\([^)\n]*\))?\s+)*public\s+(?:private\(set\)\s+|static\s+|final\s+|nonisolated\s+|indirect\s+)*(?<kind>func|var|let|struct|class|enum|protocol|typealias|init|actor|extension|case)\b\s*(?<name>[A-Za-z_`][\w`]*)?'
+  import: '^[ \t]*(?:@\w+[ \t]+)?import[ \t]+(?:(?:struct|class|enum|protocol|typealias|func|let|var)[ \t]+)?(?<module>[\w.]+)'
+  dependency: '\.package\(\s*(?:name|url|path):\s*"(?<name>[^"]+)"'
+  dependencyFiles: 'Package\.swift$'
+  moduleImport: "{Module}"
+
 dependencies: []
 names: ["\\bUI[A-Z][A-Za-z]+", "\\bNS[A-Z][A-Za-z]+", "\\bSwiftUI\\b", "\\bUserDefaults\\b", "\\bCoreData\\b"]
 architecture: architecture.yaml

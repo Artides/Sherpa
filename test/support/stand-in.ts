@@ -26,19 +26,18 @@ export function sampleCopy(options: { packs?: boolean; ir?: boolean; real?: bool
     const path = join(root, ".sherpa", "ir", name);
     writeFileSync(path, asDraft(readFileSync(path, "utf8")));
   }
-  // The tests of the code side run on the sample as it is: the real iOS pack and one target. Nothing generated yet.
+  // The tests of the code side run on the sample as it is, with the real packs. Nothing generated yet.
   if (options.real) {
     rmSync(join(root, "generated"), { recursive: true, force: true });
     rmSync(join(root, ".sherpa", "packs"), { recursive: true, force: true });
     cpSync(join(REPO, "packs"), join(root, ".sherpa", "packs"), { recursive: true });
     return root;
   }
-  // The tests of the spec side run on two targets with stub packs; the sample itself has the real iOS pack and one target.
+  // The tests of the spec side run on the two targets of the sample with stub packs in place of the real ones.
   for (const real of [".sherpa/packs", "generated", "native"]) rmSync(join(root, real), { recursive: true, force: true });
   for (const path of [".sherpa/config.yaml", ".sherpa/ir/app.composition.yaml"]) {
     const text = readFileSync(join(root, path), "utf8");
-    if (!text.includes("targets: [ios]")) throw new Error(`${path} of the sample no longer says targets: [ios]`);
-    writeFileSync(join(root, path), text.replace("targets: [ios]", "targets: [ios, android]"));
+    if (!text.includes("targets: [ios, android]")) throw new Error(`${path} of the sample no longer says targets: [ios, android]`);
   }
   if (options.packs !== false) cpSync(join(REPO, "test", "fixtures", "packs"), join(root, ".sherpa", "packs"), { recursive: true });
   if (options.ir === false) rmSync(join(root, ".sherpa", "ir"), { recursive: true, force: true });

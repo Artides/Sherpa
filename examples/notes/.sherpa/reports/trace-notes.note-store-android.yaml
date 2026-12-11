@@ -1,0 +1,41 @@
+# Where each element of the IR is in the generated code. Written by the engine at G3.
+ir: notes.note-store
+version: 0.1.0
+target: android
+code: sha256:edfce2e3559ce9109c73613fdeae0452fbc62ae50b09df7ce6a11d4a89c9b64a
+files:
+  - path: generated/android/.editorconfig
+    unit: workspace/editorconfig
+    writer: template
+  - path: generated/android/gradle.properties
+    unit: workspace/properties
+    writer: template
+  - path: generated/android/build.gradle.kts
+    unit: workspace/rootBuild
+    writer: template
+  - path: generated/android/settings.gradle.kts
+    unit: workspace/settings
+    writer: template
+  - path: generated/android/notes-note-store/build.gradle.kts
+    unit: notes.note-store/portBuild
+    writer: template
+  - path: generated/android/notes-note-store/src/main/kotlin/generated/notes/notestore/NoteStore.kt
+    unit: notes.note-store/port
+    writer: template
+  - path: generated/android/notes-note-store/src/main/kotlin/generated/notes/notestore/FakeNoteStore.kt
+    unit: notes.note-store/fake
+    writer: template
+  - path: generated/android/notes-note-store/src/main/kotlin/generated/notes/notestore/NoteStoreContract.kt
+    unit: notes.note-store/contract
+    writer: template
+  - path: generated/android/notes-note-store/src/main/resources/generated/notes/notestore/contract-cases.json
+    unit: notes.note-store/contractCases
+    writer: data
+elements: []
+scenarios: []
+tests: []
+contract:
+  module: native/android/notestore
+  owner: notes-platform-team
+  hash: sha256:1d254d797c1d48e643067163c8396c5e2b25dfb34598e125af6c46e9642a10ea
+  calls: 17

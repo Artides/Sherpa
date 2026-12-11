@@ -193,6 +193,12 @@
           "description": "Tool calls in one repair loop.",
           "type": "integer",
           "minimum": 1
+        },
+        "mutationScore": {
+          "description": "The least share of small changes to a feature IR that its scenarios must notice for G2 to pass, from 0 to 1. Default 0.8.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       },
       "additionalProperties": false

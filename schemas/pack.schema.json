@@ -106,7 +106,8 @@
           "data": {
             "description": "For a data unit: what the engine writes.",
             "enum": [
-              "vectors"
+              "vectors",
+              "contractCases"
             ]
           },
           "test": {
@@ -300,6 +301,60 @@
     "placeholder": {
       "description": "How a placeholder of a text is written in a string table; {n} is its position from 1, {name} its name.",
       "type": "string"
+    },
+    "read": {
+      "description": "How the engine reads this target's code and the output of its tools. Regular expressions with named groups.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sources",
+        "problems",
+        "test",
+        "public",
+        "import"
+      ],
+      "properties": {
+        "sources": {
+          "description": "Matches the path of a source file: what is linted and must carry the header.",
+          "type": "string"
+        },
+        "problems": {
+          "description": "Each matches one line of tool output that reports a problem. Groups: message, and optionally file and line.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "test": {
+          "description": "Matches the line that reports one test. Groups: name and result.",
+          "type": "string"
+        },
+        "passed": {
+          "description": "The value of the group result for a test that passed.",
+          "type": "string"
+        },
+        "public": {
+          "description": "Matches a declaration other files can use. Groups: kind and, optionally, name.",
+          "type": "string"
+        },
+        "import": {
+          "description": "Matches an import. Group: module.",
+          "type": "string"
+        },
+        "dependency": {
+          "description": "Matches a dependency in the files named by dependencyFiles. Group: name.",
+          "type": "string"
+        },
+        "dependencyFiles": {
+          "description": "Matches the path of a file that declares dependencies.",
+          "type": "string"
+        },
+        "moduleImport": {
+          "description": "What a unit imports to use the code of another IR: a pattern with {Module} or {package}.",
+          "type": "string"
+        }
+      }
     }
   },
   "additionalProperties": false,

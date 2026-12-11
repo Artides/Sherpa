@@ -1,8 +1,24 @@
 # What sherpa generate last did. Written by the engine.
-at: 2026-12-10T16:30:22.537Z
+at: 2026-12-11T09:03:09.406Z
 target: ios
 root: generated/ios
-written: []
+written:
+  - Package.swift
+  - Sources/NotesDomain/NoteStatus.swift
+  - Sources/NotesDomain/Note.swift
+  - Sources/NotesDomain/InvalidNote.swift
+  - Tests/NotesDomainTests/DomainTests.swift
+  - Sources/NotesNoteStore/NoteStore.swift
+  - Sources/NotesNoteStore/FakeNoteStore.swift
+  - Sources/NotesNoteStore/NoteStoreContract.swift
+  - Sources/NotesFeature/Errors.swift
+  - Sources/NotesFeature/Strings.swift
+  - Sources/NotesFeature/Resources/en.lproj/Localizable.strings
+  - Sources/NotesFeature/Resources/it.lproj/Localizable.strings
+  - Sources/NotesFeature/Contracts.swift
+  - Sources/NotesFeature/Flow.swift
+  - Tests/NotesFeatureTests/ScenarioTests.swift
+  - Sources/NotesFeature/MotionTokens.swift
 removed: []
 irs:
   - ir: notes.domain

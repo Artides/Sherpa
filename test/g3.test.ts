@@ -1,9 +1,9 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import * as api from "../src/core/api.js";
-import { frozenSample } from "./support/code-side.js";
+import { FROZEN, frozenSample, writtenFrom } from "./support/code-side.js";
 import { edit, freeze, IR, type Override } from "./support/stand-in.js";
 
 const GEN = "generated/ios";
@@ -24,7 +24,7 @@ describe("G3 layer 1, deterministic", () => {
     expect(gate.status).toBe("needs-human");
     const report = parse(readFileSync(join(session.root, ".sherpa/reports/trace-notes.feature-ios.yaml"), "utf8"));
     expect(report.scenarios.length).toBe(11);
-    expect(report.scenarios.every((s: any) => s.passed && s.test === `NotesFeatureTests/ScenarioTests/test_${s.scenario}`)).toBe(true);
+    expect(report.scenarios.every((s: any) => s.passed && s.test === `generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_${s.scenario}`)).toBe(true);
     const saveNew = report.elements.find((e: any) => e.element === "saveNew");
     expect(saveNew).toMatchObject({ unit: "notes.feature/screenModel/NoteEdit", file: `${GEN}/Sources/NotesFeature/NoteEditModel.swift` });
     expect(saveNew.line).toBeGreaterThan(1);
@@ -100,7 +100,14 @@ describe("G3 layer 1, deterministic", () => {
     session.tools.contract = (lines) => lines.slice(1);
     expect((await api.gateRun(session, "G3", "notes.note-store@ios")).layers[0]!.diagnostics[0]!.message).toMatch(/gave no observation/);
 
+    // A module that does not build gives one finding with the tool's words, and the command ran inside the module, by an absolute path.
     delete session.tools.contract;
+    session.tools.contractFails = { code: 65, output: "error: no such module 'NotesNoteStore'" };
+    const silent = await api.gateRun(session, "G3", "notes.note-store@ios");
+    expect(silent.layers[0]!.diagnostics.map((d) => [d.ruleId, d.message])).toEqual([["contract/tests", "the contract test of the module did not run: error: no such module 'NotesNoteStore'"]]);
+    expect(session.tools.cwds.at(-1)).toBe(resolve(session.root, "native/ios/NoteStore"));
+    delete session.tools.contractFails;
+
     rmSync(join(session.root, "native"), { recursive: true });
     expect(rules(await api.gateRun(session, "G3", "notes.note-store@ios"))).toEqual(["contract/module"]);
   });
@@ -165,4 +172,99 @@ describe("G3 layers 3 and 4", () => {
     expect(approval).toBeUndefined();
     expect(result.status).toBe("fail");
   });
+});
+
+describe("the same frozen IR on Android, with the Jetpack Compose pack", () => {
+  const AND = "generated/android";
+  const read = (root: string, path: string) => readFileSync(join(root, path), "utf8");
+
+  async function generatedAndroid(override?: Override) {
+    const session = await frozenSample(override);
+    const result = await api.generateRun(session, "android");
+    return { session, result };
+  }
+
+  it("generates a Gradle project from the IR files that gave the Swift package, without touching them", async () => {
+    const session = await frozenSample();
+    const frozen = FROZEN.map((id) => read(session.root, `.sherpa/ir/frozen/${id}/0.1.0.yaml`));
+    expect((await api.generateRun(session, "ios")).ok).toBe(true);
+    const result = await api.generateRun(session, "android");
+    expect(result.ok).toBe(true);
+    expect(FROZEN.map((id) => read(session.root, `.sherpa/ir/frozen/${id}/0.1.0.yaml`))).toEqual(frozen);
+
+    const plan = api.generatePlan(session.root, "android");
+    expect(plan.units.every((u) => u["state"] === "current")).toBe(true);
+    expect(plan.units.filter((u) => u["writer"] === "model").length).toBe(10);
+    expect(read(session.root, `${AND}/settings.gradle.kts`)).toContain('include(":notes-domain")\ninclude(":notes-note-store")\ninclude(":notes-feature")');
+    expect(read(session.root, `${AND}/notes-feature/build.gradle.kts`)).toContain('api(project(":notes-domain"))\n    api(project(":notes-note-store"))');
+    expect(read(session.root, `${AND}/notes-domain/src/main/kotlin/generated/notes/domain/NoteStatus.kt`)).toContain('@SerialName("draft")\n    Draft("draft"),');
+    expect(read(session.root, `${AND}/notes-note-store/src/main/kotlin/generated/notes/notestore/NoteStore.kt`)).toContain("public suspend fun save(note: Note): NoteStoreResult<Note>");
+    expect(read(session.root, `${AND}/notes-feature/src/main/kotlin/generated/notes/feature/Contracts.kt`)).toContain("public data class NoteTapped(public val note: Note) : NoteListEvent");
+    expect(read(session.root, `${AND}/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt`)).toContain('fun test_createANote() = replay("createANote")');
+    // A string table per language, the source language without a qualifier; an XML file carries the header as a comment.
+    const strings = read(session.root, `${AND}/notes-feature/src/main/res/values-it/strings.xml`);
+    expect(strings.split("\n")[1]).toMatch(/^<!-- Generated by sherpa\. Do not edit: change the IR\. ir notes\.feature@0\.1\.0 unit stringTable\/it /);
+    expect(strings).toContain('<string name="listTitle">Note</string>');
+    expect(read(session.root, `${AND}/notes-feature/src/main/res/values/strings.xml`)).toMatch(/<string name="noteRow">.*%1\$s.*<\/string>/);
+    // The contract of the port is data for the module people own.
+    const cases = JSON.parse(read(session.root, `${AND}/notes-note-store/src/main/resources/generated/notes/notestore/contract-cases.json`));
+    expect(cases.map((c: any) => c.id)).toContain("in-order");
+    // Both targets live side by side, each with its own lock.
+    expect(api.generatePlan(session.root, "ios").units.every((u) => u["state"] === "current")).toBe(true);
+    expect(session.tools.ran.filter((n) => n === "format").length).toBeGreaterThan(0);
+  }, 60_000);
+
+  it("passes G3 layer 1 on Android for the domain, the port with the module people own, and the feature", async () => {
+    const { session, result } = await generatedAndroid();
+    expect(result.ok).toBe(true);
+    for (const id of FROZEN) {
+      const gate = await api.gateRun(session, "G3", `${id}@android`);
+      expect([id, ...gate.layers.map((l) => l.status)]).toEqual([id, "pass", "pass", "stub", "needs-human"]);
+    }
+    const report = parse(read(session.root, ".sherpa/reports/trace-notes.feature-android.yaml"));
+    expect(report.scenarios.length).toBe(11);
+    expect(report.scenarios.every((s: any) => s.passed && s.test === `${AND}/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt#test_${s.scenario}`)).toBe(true);
+    const port = await api.gateRun(session, "G3", "notes.note-store@android");
+    expect(port.packet!["contract"]).toMatchObject({ module: "native/android/notestore", calls: 17 });
+    // The approval of one target says nothing about the other.
+    const approved = await api.gateApprove(session, "G3", "notes.domain@android", "a reviewer");
+    expect(approved.result.status).toBe("pass");
+    expect((await api.gateRun(session, "G3", "notes.domain@ios")).status).not.toBe("pass");
+  }, 60_000);
+
+  it("refuses Kotlin that breaks what a program can check: a type of its own, an import outside the architecture, a throw, a missing public declaration", async () => {
+    const cases: [string, string, (c: string) => string, RegExp][] = [
+      ["own type", "useCase/createNote", (c) => `${c}private enum class Kind { A, B }\n`, /AND-7/],
+      ["import", "useCase/createNote", (c) => c.replace("\n\n", "\n\nimport java.io.File\n"), /may not import java\.io/],
+      ["import of a sibling package of an allowed one", "screenView/NoteList", (c) => c.replace("import androidx.compose.runtime.Composable", "import androidx.compose.runtime.Composable\nimport androidx.navigation.NavType"), /may not import androidx\.navigation/],
+      ["throw", "screenModel/NoteEdit", (c) => `${c}private fun fail(): Nothing = throw IllegalStateException()\n`, /AND-6/],
+      ["missing declaration", "machine/NoteLifecycle", (c) => c.replace("public fun apply(", "internal fun apply("), /the public declaration "fun apply" of the stub is missing/],
+    ];
+    for (const [name, unit, change, expected] of cases) {
+      const ir = unit.includes("machine") ? "notes.domain" : "notes.feature";
+      const { session, result } = await generatedAndroid((call) => (call.label.startsWith(`implement:${ir}/${unit}:`) ? writtenFrom(call, change) : call.label.startsWith("repair:") ? { label: call.label, text: "I give up." } : undefined));
+      const outcome = result.irs.find((i) => i.ir === ir)!;
+      expect(outcome.status, name).toBe("needs-human");
+      expect(outcome.check!.stage, name).toBe("rules");
+      expect(outcome.check!.problems.map((p) => p.message).join("\n"), name).toMatch(expected);
+      // Nothing of the IR is built while a rule is broken: only the IRs before it were.
+      expect(session.tools.ran.filter((r) => r === "build").length, name).toBe(ir === "notes.domain" ? 0 : 2);
+    }
+  }, 120_000);
+
+  it("allows an import below a module the architecture names, and reads a failed Gradle build and a failed JUnit test", async () => {
+    const { session, result } = await generatedAndroid((call) => (call.label.startsWith("implement:notes.feature/screenModel/NoteList:") ? writtenFrom(call, (c) => c.replace("import kotlinx.coroutines.flow.StateFlow", "import kotlinx.coroutines.flow.StateFlow\nimport kotlinx.coroutines.flow.update")) : undefined));
+    expect(result.ok).toBe(true);
+
+    session.tools.build = { code: 1, output: "e: file://" + join(session.root, AND, "notes-domain/src/main/kotlin/generated/notes/domain/NoteLifecycle.kt") + ":12:9 Unresolved reference 'made'.\n\nFAILURE: Build failed with an exception." };
+    const build = await api.gateRun(session, "G3", "notes.domain@android");
+    expect(build.layers[0]!.diagnostics.map((d) => [d.ruleId, d.file, d.message])).toEqual([["g3/build", `${AND}/notes-domain/src/main/kotlin/generated/notes/domain/NoteLifecycle.kt`, "Unresolved reference 'made'."]]);
+
+    session.tools.build = { code: 0, output: "" };
+    session.tools.test = { code: 1, output: "ScenarioTests > test_createANote FAILED\n    java.lang.AssertionError: createANote, step 2: state is \"editing\" and the IR says \"saving\"\n\nScenarioTests > test_editANote PASSED\n" };
+    const test = await api.gateRun(session, "G3", "notes.feature@android");
+    expect(test.layers[0]!.status).toBe("fail");
+    expect(test.layers[0]!.diagnostics.map((d) => d.message).join("\n")).toMatch(/createANote, step 2: state is "editing" and the IR says "saving"/);
+    expect(rules(test)).toEqual(["g3/test"]);
+  }, 60_000);
 });

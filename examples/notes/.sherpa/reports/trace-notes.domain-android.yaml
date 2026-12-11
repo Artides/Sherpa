@@ -1,0 +1,74 @@
+# Where each element of the IR is in the generated code. Written by the engine at G3.
+ir: notes.domain
+version: 0.1.0
+target: android
+code: sha256:ec007ad3a806d9447fbb2f3b90765a8bdc122d151183c0fe5e7d65de3a8a00ea
+files:
+  - path: generated/android/.editorconfig
+    unit: workspace/editorconfig
+    writer: template
+  - path: generated/android/gradle.properties
+    unit: workspace/properties
+    writer: template
+  - path: generated/android/build.gradle.kts
+    unit: workspace/rootBuild
+    writer: template
+  - path: generated/android/settings.gradle.kts
+    unit: workspace/settings
+    writer: template
+  - path: generated/android/notes-domain/build.gradle.kts
+    unit: notes.domain/domainBuild
+    writer: template
+  - path: generated/android/notes-domain/src/main/kotlin/generated/notes/domain/NoteStatus.kt
+    unit: notes.domain/type/NoteStatus
+    writer: template
+  - path: generated/android/notes-domain/src/main/kotlin/generated/notes/domain/Note.kt
+    unit: notes.domain/type/Note
+    writer: template
+  - path: generated/android/notes-domain/src/main/kotlin/generated/notes/domain/InvalidNote.kt
+    unit: notes.domain/error/InvalidNote
+    writer: template
+  - path: generated/android/notes-domain/src/main/kotlin/generated/notes/domain/NoteInvariants.kt
+    unit: notes.domain/invariants/Note
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/android/notes-domain/src/main/kotlin/generated/notes/domain/NoteLifecycle.kt
+    unit: notes.domain/machine/NoteLifecycle
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/android/notes-domain/src/test/kotlin/generated/notes/domain/DomainTests.kt
+    unit: notes.domain/domainTests
+    writer: template
+  - path: generated/android/notes-domain/src/test/resources/vectors.json
+    unit: notes.domain/domainVectors
+    writer: data
+elements:
+  - element: titleNotBlank
+    unit: notes.domain/invariants/Note
+    file: generated/android/notes-domain/src/main/kotlin/generated/notes/domain/NoteInvariants.kt
+    line: 6
+  - element: titleLength
+    unit: notes.domain/invariants/Note
+    file: generated/android/notes-domain/src/main/kotlin/generated/notes/domain/NoteInvariants.kt
+    line: 8
+  - element: bodyLength
+    unit: notes.domain/invariants/Note
+    file: generated/android/notes-domain/src/main/kotlin/generated/notes/domain/NoteInvariants.kt
+    line: 10
+  - element: firstSave
+    unit: notes.domain/machine/NoteLifecycle
+    file: generated/android/notes-domain/src/main/kotlin/generated/notes/domain/NoteLifecycle.kt
+    line: 21
+  - element: saveAgain
+    unit: notes.domain/machine/NoteLifecycle
+    file: generated/android/notes-domain/src/main/kotlin/generated/notes/domain/NoteLifecycle.kt
+    line: 23
+  - element: putAway
+    unit: notes.domain/machine/NoteLifecycle
+    file: generated/android/notes-domain/src/main/kotlin/generated/notes/domain/NoteLifecycle.kt
+    line: 25
+scenarios: []
+tests:
+  - test_vectors
+  - test_machine_NoteLifecycle
+  - test_invariants_Note
