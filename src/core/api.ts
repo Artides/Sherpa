@@ -8,6 +8,7 @@ import { POLICY, findApproval, loadApprovals, ratify } from "./gates/approvals.j
 import { answerFinding, decideFinding, loadFindings, type Finding } from "./gates/findings.js";
 import { approve, bumpIr, freezeIr, packetOf, runGate, writeViews } from "./gates/freeze.js";
 import { loadSettings, saveSettings, signingKey } from "./signing.js";
+import { drafts, replay, type Replayed } from "./ir/operations.js";
 import { approversDir, loadApprovers, signApprovers, type Person } from "./approvers.js";
 import type { GateContext, GateResult } from "./gates/gate.js";
 import { buildVectors } from "./interpreter/vectors.js";
@@ -130,6 +131,17 @@ export async function irWrite(session: Session, briefId: string) {
 
 export async function irFreeze(session: Session, id: string) {
   return freezeIr(await contextOf(session), id);
+}
+
+/**
+ * Applies again the recorded operations of every draft (or of the one named), with no model, and compares the bytes.
+ * Writes nothing. CI runs it on a clean clone.
+ */
+export function irReplay(root: string, id?: string): { ok: boolean; files: Replayed[] } {
+  const path = id ? Workspace.load(root).file(id)?.path : undefined;
+  if (id && !path) throw new Error(`there is no IR ${id}`);
+  const replayed = (path ? [path] : drafts(root)).map((f) => replay(root, f));
+  return { ok: replayed.every((r) => r.ok), files: replayed };
 }
 
 export function irBump(root: string, id: string, level: Level) {

@@ -1,3 +1,4 @@
+import { handEdited } from "../ir/operations.js";
 import { mutationReport } from "../interpreter/mutate.js";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -487,6 +488,9 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
   // Another IR file that is broken does not stop this one, unless this one requires it. Anything else that is broken stops every gate.
   const foreign = (d: Diagnostic) => d.file.startsWith(".sherpa/ir/") && !s.texts.some((t) => t.source === d.file);
   const diagnostics = [...ws.diagnostics.filter((d) => d.severity === "error" && !foreign(d)), ...checkFile(ws, file), ...preconditions(ctx, s)];
+  // Only engine operations write a draft: one that is not the end of its recorded chain was edited outside the engine.
+  const edited = file.data["status"] === "frozen" ? undefined : handEdited(ctx.root, file.path, file.source.text);
+  if (edited) diagnostics.push(file.source.finding([], "ir/hand-edited", `${edited}. Change a draft through the engine (sherpa ir write, the reviser), or replay its log (sherpa ir replay)`));
   // Do the scenarios notice a small change to the IR? Asked only of an IR that is otherwise sound.
   const mutation = hasErrors(diagnostics) || asArray(file.data["scenarios"]).length === 0 ? undefined : mutationReport(ws, file);
   if (mutation) {

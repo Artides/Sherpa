@@ -85,6 +85,11 @@ export class ModelRunner {
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly spent = { run: 0, ir: new Map<string, number>(), gate: new Map<string, number>() };
 
+  /** The run the calls of this runner belong to. */
+  get runId(): string {
+    return this.options.runId;
+  }
+
   constructor(private readonly options: RunnerOptions) {
     this.paths = new Paths(options.root);
     this.now = options.now ?? (() => new Date());

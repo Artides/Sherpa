@@ -5,6 +5,7 @@ import { hasErrors, type Diagnostic } from "../diagnostics.js";
 import { findApproval } from "../gates/approvals.js";
 import { checkWorkspace } from "../ir/checks.js";
 import { writeLinks } from "../ir/link-write.js";
+import { record } from "../ir/operations.js";
 import { ENGINE_ROOT } from "../ir/validate.js";
 import { DATA_RULE, quoted } from "../model/quote.js";
 import type { ModelRunner } from "../model/runner.js";
@@ -115,11 +116,17 @@ export async function writeIr(runner: ModelRunner, root: string, briefId: string
       if (!NAME.test(file.name)) refuse(file.name, "writer/path", `${file.name} is not the name of an IR file; the writer writes only <id>.<kind>.yaml under .sherpa/ir, and a catalog of texts as strings/<name>.csv`);
       else if (isFrozen(target)) refuse(file.name, "writer/frozen", `${file.name} is frozen; a change needs a new version`);
       else {
-        writeText(target, file.yaml.endsWith("\n") ? file.yaml : `${file.yaml}\n`);
+        const text = file.yaml.endsWith("\n") ? file.yaml : `${file.yaml}\n`;
+        const before = existsSync(target) ? readFileSync(target, "utf8") : null;
+        writeText(target, text);
+        if (before !== text) record(root, join(".sherpa", "ir", file.name), before, text, { kind: "write", text }, { role: "irWriter", run: runner.runId });
         now.push(target);
       }
     }
-    for (const stale of written.filter((p) => !now.includes(p))) rmSync(stale, { force: true });
+    for (const stale of written.filter((p) => !now.includes(p))) {
+      record(root, stale.slice(root.length + 1), readFileSync(stale, "utf8"), null, { kind: "remove" }, { role: "irWriter", run: runner.runId });
+      rmSync(stale, { force: true });
+    }
     written = now;
     if (result.output.files.every((f) => CATALOG.test(f.name))) refuse(".sherpa/ir", "writer/empty", "the writer returned no file");
     if (diagnostics.length === 0) {

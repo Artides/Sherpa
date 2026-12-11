@@ -1,3 +1,4 @@
+import { applyAndRecord } from "../ir/operations.js";
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseDocument } from "yaml";
@@ -101,10 +102,7 @@ export async function freezeIr(ctx: GateContext, irId: string): Promise<{ result
   const vectors = buildVectors(ws, file);
   let text = file.source.text;
   if (file.data["status"] !== "frozen") {
-    const doc = parseDocument(text);
-    doc.set("status", "frozen");
-    doc.set("frozen", doc.createNode({ hash, approval: result.approval, at: ctx.now().toISOString() }));
-    text = doc.toString(YAML_OUT);
+    text = applyAndRecord(ctx.root, file.path, { kind: "set", by: "freeze", set: [{ path: ["status"], value: "frozen" }, { path: ["frozen"], value: { hash, approval: result.approval, at: ctx.now().toISOString() } }] }, { at: ctx.now() });
     writeText(join(ctx.root, file.path), text);
   }
   const files = [file.path];
@@ -134,11 +132,7 @@ export function bumpIr(root: string, irId: string, level: Level): { version: str
   if (!(ws.frozen.get(irId) ?? []).some((c) => c.version === file.version)) throw new Error(`the frozen copy of ${irId} ${file.version} is missing; run "sherpa ir freeze ${irId}" again first`);
   const version = bumped(file.version, level);
   const impact = impactOf(ws, irId, file.version, version);
-  const doc = parseDocument(readFileSync(join(root, file.path), "utf8"));
-  doc.set("version", version);
-  doc.set("status", "draft");
-  doc.delete("frozen");
-  writeText(join(root, file.path), doc.toString(YAML_OUT));
+  writeText(join(root, file.path), applyAndRecord(root, file.path, { kind: "set", by: "bump", set: [{ path: ["version"], value: version }, { path: ["status"], value: "draft" }], remove: [["frozen"]] }));
   const report = join(new Paths(root).dir, "reports", `impact-${irId}-${version}.yaml`);
   writeYaml(report, impact, "Impact report of a new version. Written by the engine.");
   return { version, impact, report: ws.rel(report) };

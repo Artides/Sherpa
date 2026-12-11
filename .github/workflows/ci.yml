@@ -22,3 +22,5 @@ jobs:
       - run: npm test
       - run: npm run sherpa -- ir check --root examples/notes
       - run: npm run sherpa -- drift --root examples/notes
+      # Provenance: every draft is what its recorded operations give, applied again with no model (decision 0047).
+      - run: npm run sherpa -- ir replay --root examples/notes

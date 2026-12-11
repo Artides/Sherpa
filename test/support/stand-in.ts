@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runScenarios } from "../../src/core/interpreter/run.js";
@@ -28,8 +28,17 @@ export function asDraft(yaml: string): string {
 /** A copy of the sample, with the approvers file of the test people signed and trusted, and its baseline from before M6a ratified. */
 export function sampleCopy(options: { packs?: boolean; ir?: boolean; real?: boolean; unsigned?: boolean } = {}): string {
   const root = bareCopy(options);
+  // The drafts the copy starts from, recorded as written: the chain each of them is the end of (decision 0047).
+  const dir = join(root, ".sherpa", "ir");
+  if (existsSync(dir)) for (const name of readdirSync(dir).filter((n) => n.endsWith(".yaml"))) recordDraft(root, join(".sherpa", "ir", name), null, "sample");
   if (!options.unsigned) ratifiedProject(root);
   return root;
+}
+
+/** Records the bytes an IR draft has now as written by `role`: what a test does to a draft stands for an engine operation. */
+export function recordDraft(root: string, path: string, before: string | null, role = "test"): void {
+  const text = read(join(root, path), "utf8");
+  if (before !== text) record(root, path, before, text, { kind: "write", text }, { role });
 }
 
 function bareCopy(options: { packs?: boolean; ir?: boolean; real?: boolean } = {}): string {
@@ -134,9 +143,21 @@ import { readFileSync as read, writeFileSync as write } from "node:fs";
 import { parse, stringify } from "yaml";
 import * as api from "../../src/core/api.js";
 import { approveAs, ratifiedProject } from "./signers.js";
+import { record } from "../../src/core/ir/operations.js";
 
 /** Changes a YAML file of a sample copy through its parsed form. */
 export function edit(root: string, path: string, change: (data: any) => void): void {
+  const full = join(root, path);
+  const before = read(full, "utf8");
+  const data = parse(before);
+  change(data);
+  write(full, stringify(data, { lineWidth: 0 }));
+  // An IR draft changed by a test is changed as an engine operation would change it; `handEdit` changes it outside the engine.
+  if (/^\.sherpa\/ir\/[^/]+\.yaml$/.test(path) && data?.status !== "frozen") recordDraft(root, path, before);
+}
+
+/** Changes an IR file outside the engine, as a person with an editor would. */
+export function handEdit(root: string, path: string, change: (data: any) => void): void {
   const full = join(root, path);
   const data = parse(read(full, "utf8"));
   change(data);

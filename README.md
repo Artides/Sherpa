@@ -141,6 +141,7 @@ Every command takes `--root <dir>` (the repository that holds `.sherpa/`) and `-
 | `sherpa ir write <brief>` | The IR writer, from a brief that passed G1: the IR files, and the catalog of the texts they name |
 | `sherpa ir check` · `link` · `view` · `graph [ir]` · `vectors <ir>` | Deterministic checks, snapshots, Markdown views, Mermaid, test vectors |
 | `sherpa ir freeze <ir>` · `sherpa ir bump <ir> patch\|minor\|major` | Freezes after G2; opens the next version with an impact report |
+| `sherpa ir replay [<ir>]` | Applies again the recorded operations of each draft (`.sherpa/ir/operations/`), with no model, and compares the bytes; G2 fails with `ir/hand-edited` on a draft that is not the end of its log |
 | `sherpa pack install <target> [--force]` | Copies a pack of the engine into `.sherpa/packs/` |
 | `sherpa generate [<ir>] --target <target> [--plan] [--reuse <tree>] [--cold]` | Generates code from the frozen IR files; `--plan` only lists the files and where each stands; `--reuse` first takes the files models wrote in another generated tree, by the hash of their inputs; `--cold` writes every model unit again from the IR alone, in a copy that is thrown away, with no cache: it proves the IR suffices and changes nothing in the project |
 | `sherpa lock migrate [--target <target>]` | Rewrites a lock made before M6a: hashes of the body without the header line, each file validated under the key it was written under. Refuses, and writes nothing, while a file is not what its lock says |

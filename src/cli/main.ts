@@ -33,6 +33,7 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   ir vectors <IR>                                           the test vectors the core computes
   ir freeze <IR>                                            run G2 and freeze
   ir bump <IR> <patch|minor|major>                          open a new version of a frozen IR
+  ir replay [<IR>]                                          apply the recorded operations of the drafts again, with no model, and compare the bytes
   pack install <target> [--force]                           copy a pack of the engine into .sherpa/packs
   generate [<IR>] --target <target> [--plan] [--cold]       generate code from the frozen IR files; --cold writes every model unit again in a copy, with no cache
   lock migrate [--target <target>]                          rewrite the generated trees' locks made before M6a
@@ -270,6 +271,14 @@ async function main(argv: string[]): Promise<number> {
     const result = api.approvalsRatify(root, flags.get("key"));
     out(result, () => console.log(`ratified ${result.records} approval record(s)${result.baseline ? " and the G0 baseline" : ""}`));
     return 0;
+  }
+  if (command === "ir replay") {
+    const result = api.irReplay(root, words[2]);
+    out(result, () => {
+      for (const f of result.files) console.log(`${f.file}: ${f.ok ? `${f.operations} operation(s) give the same bytes` : f.problem}`);
+      if (result.files.length === 0) console.log("no draft to replay");
+    });
+    return result.ok ? 0 : 1;
   }
   if (command === "lock migrate") {
     const result = api.lockMigrate(root, flags.get("target"));
