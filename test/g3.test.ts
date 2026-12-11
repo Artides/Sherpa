@@ -23,12 +23,12 @@ describe("G3 layer 1, deterministic", () => {
     expect(gate.layers.map((l) => [l.name, l.status])).toEqual([["deterministic", "pass"], ["verifier", "pass"], ["risk-based review", "stub"], ["human", "needs-human"]]);
     expect(gate.status).toBe("needs-human");
     const report = parse(readFileSync(join(session.root, ".sherpa/reports/trace-notes.feature-ios.yaml"), "utf8"));
-    expect(report.scenarios.length).toBe(11);
+    expect(report.scenarios.length).toBe(12);
     expect(report.scenarios.every((s: any) => s.passed && s.test === `generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_${s.scenario}`)).toBe(true);
     const saveNew = report.elements.find((e: any) => e.element === "saveNew");
     expect(saveNew).toMatchObject({ unit: "notes.feature/screenModel/NoteEdit", file: `${GEN}/Sources/NotesFeature/NoteEditModel.swift` });
     expect(saveNew.line).toBeGreaterThan(1);
-    expect(gate.packet).toMatchObject({ ir: "notes.feature", target: "ios", traced: { scenarios: 11 }, risk: { review: "not required" } });
+    expect(gate.packet).toMatchObject({ ir: "notes.feature", target: "ios", traced: { scenarios: 12 }, risk: { review: "not required" } });
     expect((gate.packet!["files"] as any).model.length).toBe(8);
   });
 
@@ -83,14 +83,14 @@ describe("G3 layer 1, deterministic", () => {
     session.tools.test = { code: 0, output: "Test Case '-[NotesFeatureTests.ScenarioTests test_createANote]' passed (0.1 seconds)." };
     const gate = await api.gateRun(session, "G3", "notes.feature@ios");
     expect(new Set(rules(gate))).toEqual(new Set(["trace/scenario"]));
-    expect(gate.layers[0]!.diagnostics.length).toBe(10);
+    expect(gate.layers[0]!.diagnostics.length).toBe(11);
   });
 
   it("checks what the hand-written module of a port really does against the postconditions of the IR", async () => {
     const session = await generated();
     const ok = await api.gateRun(session, "G3", "notes.note-store@ios");
     expect(ok.layers[0]!.status).toBe("pass");
-    expect(ok.packet!["contract"]).toMatchObject({ module: "native/ios/NoteStore", owner: "notes-platform-team", calls: 17 });
+    expect(ok.packet!["contract"]).toMatchObject({ module: "native/ios/NoteStore", owner: "notes-platform-team", calls: 19 });
 
     session.tools.contract = (lines) => lines.map((l) => (l.includes('"operation":"save"') ? l.replace(/"result":\{([^}]*)"id":"[^"]*"/, '"result":{$1"id":""') : l));
     const broken = await api.gateRun(session, "G3", "notes.note-store@ios");
@@ -222,10 +222,10 @@ describe("the same frozen IR on Android, with the Jetpack Compose pack", () => {
       expect([id, ...gate.layers.map((l) => l.status)]).toEqual([id, "pass", "pass", "stub", "needs-human"]);
     }
     const report = parse(read(session.root, ".sherpa/reports/trace-notes.feature-android.yaml"));
-    expect(report.scenarios.length).toBe(11);
+    expect(report.scenarios.length).toBe(12);
     expect(report.scenarios.every((s: any) => s.passed && s.test === `${AND}/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt#test_${s.scenario}`)).toBe(true);
     const port = await api.gateRun(session, "G3", "notes.note-store@android");
-    expect(port.packet!["contract"]).toMatchObject({ module: "native/android/notestore", calls: 17 });
+    expect(port.packet!["contract"]).toMatchObject({ module: "native/android/notestore", calls: 19 });
     // The approval of one target says nothing about the other.
     const approved = await api.gateApprove(session, "G3", "notes.domain@android", "a reviewer");
     expect(approved.result.status).toBe("pass");

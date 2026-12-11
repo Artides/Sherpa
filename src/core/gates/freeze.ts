@@ -15,6 +15,7 @@ import { Workspace } from "../workspace.js";
 import { recordApproval, type Approval } from "./approvals.js";
 import { runG1 } from "./g1.js";
 import { runG3 } from "./g3.js";
+import { runG4 } from "./g4.js";
 import { runG2 } from "./g2.js";
 import type { GateContext, GateResult } from "./gate.js";
 
@@ -28,7 +29,8 @@ export function runGate(ctx: GateContext, gate: string, artifact: string): Promi
     if (!ir || !target) throw new Error(`G3 runs on an IR and a target, written <ir>@<target>; got ${artifact}`);
     return runG3(ctx, ir, target);
   }
-  throw new Error(`the gate ${gate} is not built in this version; G1, G2 and G3 are`);
+  if (gate === "G4") return runG4(ctx, artifact);
+  throw new Error(`there is no gate ${gate} to run on an artifact; G1, G2, G3 and G4 are. G0 runs with sherpa eval`);
 }
 
 /**

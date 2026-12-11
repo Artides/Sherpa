@@ -1,7 +1,7 @@
 sherpa: "0.1"
 kind: feature
 id: notes.feature
-version: 0.1.0
+version: 0.2.0
 status: frozen
 title: Notes
 description: The user lists, creates, edits and archives short text notes.
@@ -460,7 +460,7 @@ screens:
           text: storageFailed
           title: Storage notice
           description: Reports that a note could not be archived.
-          visibleWhen: failure == "StorageFailed"
+          visibleWhen: failure == "StorageFailed" && state == "loaded"
           accessibility: {announce: true}
           children:
             - {id: dismissStorageNotice, kind: action, role: secondary, text: dismiss, send: {event: noticeDismissed}, title: Dismiss, description: Closes the notice.}
@@ -470,7 +470,7 @@ screens:
           text: notEditable
           title: Not editable notice
           description: Reports that the note does not accept the change.
-          visibleWhen: failure == "NotEditable"
+          visibleWhen: failure == "NotEditable" && state == "loaded"
           accessibility: {announce: true}
           children:
             - {id: dismissNotEditableNotice, kind: action, role: secondary, text: dismiss, send: {event: noticeDismissed}, title: Dismiss, description: Closes the notice.}
@@ -649,14 +649,18 @@ screens:
           description: Reports that the note could not be stored; the user may save again.
           visibleWhen: failure == "StorageFailed"
           accessibility: {announce: true}
+          children:
+            - {id: retrySave, kind: action, role: secondary, text: retry, send: {event: saveTapped}, enabledWhen: state == "editing", title: Save again, description: Tries to store the note again.}
         - id: lockedNotice
           kind: message
           severity: error
           text: notEditable
           title: Not editable notice
-          description: Reports that the note does not accept the change.
+          description: Reports that the note does not accept the change; the user acknowledges it by leaving the editor.
           visibleWhen: failure == "NotEditable"
           accessibility: {announce: true}
+          children:
+            - {id: leaveLocked, kind: action, role: secondary, text: cancel, send: {event: cancelTapped}, title: Leave, description: Acknowledges the notice and leaves the editor without storing anything.}
         - id: save
           kind: action
           role: primary
@@ -817,6 +821,20 @@ scenarios:
       - {send: titleChanged, with: {value: '"Milk"'}}
       - expect: {screen: NoteEdit, state: editing, where: ['failure == ""']}
 
+  - id: invalidEditIsRejected
+    title: An edit that makes a note invalid is rejected
+    description: A saved note whose title is changed to white space is not stored, and the editor says why.
+    origin: {type: decision, ref: D-002}
+    covers: [editNote, ValidationFailed]
+    start: {entry: main}
+    ports:
+      - {operation: store.list, returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]'}
+    steps:
+      - {send: noteTapped, with: {note: "notes[0]"}}
+      - {send: titleChanged, with: {value: '"   "'}}
+      - send: saveTapped
+      - expect: {screen: NoteEdit, state: editing, where: ['failure == "ValidationFailed"', '!isNew']}
+
   - id: editANote
     title: Edit a note
     description: A saved note is stored with a new title and keeps its ID.
@@ -929,6 +947,6 @@ discretion:
     scope: [NoteList, NoteEdit]
     bounds: [the rules and skills of the target's pack]
 frozen:
-  hash: sha256:a91d808ad4945b8edadcba581ee0969095b57610bcae32e1f6abe7fd1125fcb2
-  approval: G2-notes.feature-2ce9cea18374
-  at: 2026-12-10T16:20:32.888Z
+  hash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+  approval: G2-notes.feature-c5f71440ea8d
+  at: 2026-12-11T10:30:23.162Z

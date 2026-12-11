@@ -12,8 +12,17 @@ export const EXAMPLE = join(REPO, "examples", "notes");
 
 /** A copy of the notes sample in a temporary folder, with the stub packs unless told otherwise. */
 /** An IR file of the sample as it was before it was frozen: the sample in the repository is frozen, with its generated code. */
+/**
+ * A file of the sample as its author first wrote it: a draft at its first version, requiring the first versions.
+ * The sample itself has moved on (the feature and the composition are at 0.2.0); the tests start from the beginning.
+ */
 export function asDraft(yaml: string): string {
-  return yaml.replace(/^status: frozen$/m, "status: draft").replace(/^frozen:\n(?:  .*\n)+/m, "");
+  return yaml
+    .replace(/^status: frozen$/m, "status: draft")
+    .replace(/^frozen:\n(?:  .*\n)+/m, "")
+    .replace(/^version: 0\.2\.0$/m, "version: 0.1.0")
+    .replace(/^(    version: )\^0\.2\.0$/gm, "$1^0.1.0")
+    .replace(/^(?<lead>      version: )0\.2\.0$/gm, "$<lead>0.1.0");
 }
 
 export function sampleCopy(options: { packs?: boolean; ir?: boolean; real?: boolean } = {}): string {
@@ -98,7 +107,7 @@ export function standIn(root: string, override?: Override): ScriptedProvider {
         const file = ws.file(rest[0]!)!;
         const predictions = (file.kind === "feature" ? runScenarios(ws, file) : []).map((r) => ({
           scenario: r.id,
-          steps: r.records.filter((rec) => rec.action.kind !== "expect").map((rec) => ({ screen: rec.screen, state: rec.state })),
+          steps: r.records.filter((rec) => rec.action.kind !== "expect").map((rec, step) => ({ step, screen: rec.screen, state: rec.state })),
         }));
         return { label, output: { guesses: [], predictions } };
       }

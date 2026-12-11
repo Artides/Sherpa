@@ -6,7 +6,8 @@ import { Implementer } from "../generate/implement.js";
 import { sliceText, type Unit } from "../generate/plan.js";
 import { skillItems } from "../generate/static.js";
 import { moduleOf } from "../generate/view.js";
-import { read, stateOf, readLock } from "../generate/write.js";
+import { read, stateOf, readLock, type Lock } from "../generate/write.js";
+import type { IrFile } from "../workspace.js";
 import { checkObservation } from "../interpreter/samples.js";
 import { DATA_RULE, containsQuote, quoted } from "../model/quote.js";
 import { prompt } from "../prompts.js";
@@ -47,6 +48,13 @@ function folderHash(dir: string): string {
   };
   walk(dir, "");
   return hashOf(entries);
+}
+
+/** What an approval at G3 is bound to: the files of the IR as the engine left them and, for a port, the module people own. */
+export function codeHashOf(root: string, units: readonly Unit[], lock: Lock, file: IrFile, target: string): string {
+  const module = file.kind === "port" ? ((file.data["implementations"] as Obj | undefined)?.[target]?.["module"] as string | undefined) : undefined;
+  const dir = module ? resolve(root, module) : undefined;
+  return hashOf({ files: units.map((u) => [u.path, lock.files[u.path]?.content ?? ""]), ...(dir && existsSync(dir) ? { native: folderHash(dir) } : {}) });
 }
 
 function statusOf(findings: readonly Finding[]): "pass" | "fail" | "needs-human" {

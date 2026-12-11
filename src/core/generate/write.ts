@@ -70,9 +70,19 @@ export function stateOf(ws: Workspace, plan: Plan, lock: Lock, unit: Unit): Unit
   return entry.input === unit.key ? "current" : "stale";
 }
 
+/** Where the file a model wrote for other inputs is kept while its stub stands in for it: what the implementer starts from. */
+export function previousPath(root: string, target: string, path: string): string {
+  return join(root, ".sherpa", "cache", "previous", target, path);
+}
+
 /**
- * Writes what programs write: every template and data unit, and a stub for each model unit that has no file.
- * A model unit that exists is left as it is. Files of units that are gone are removed. Gives the paths it changed.
+ * Writes what programs write: every template and data unit, and a stub for each model unit that has no file
+ * or was written for other inputs. A model unit written for these inputs is left as it is. Files of units that are
+ * gone are removed. Gives the paths it changed.
+ *
+ * Why a stale model unit becomes a stub: the templates around it are written again at once, and code written against
+ * the old ones may not compile against the new. The stub always compiles, so the build of every other IR in the tree
+ * keeps working until the implementer writes the unit again. The old file is set aside for the implementer to start from.
  */
 export function materialize(ws: Workspace, plan: Plan): { lock: Lock; changed: string[]; removed: string[] } {
   const lock = readLock(ws, plan);
@@ -80,7 +90,13 @@ export function materialize(ws: Workspace, plan: Plan): { lock: Lock; changed: s
   for (const unit of plan.units) {
     const current = read(ws, plan, unit);
     if (unit.writer === "model") {
-      if (current !== undefined && lock.files[unit.path]) continue;
+      const entry = lock.files[unit.path];
+      if (current !== undefined && entry) {
+        // Left alone: what was written for these inputs, a stub, and a file someone changed by hand (that is drift, and is reported).
+        const superseded = entry.input !== unit.key && entry.input !== "stub" && entry.content === sha256(current) && !current.includes(NOT_GENERATED);
+        if (!superseded) continue;
+        writeText(previousPath(ws.root, plan.target, unit.path), current);
+      }
       writeText(fileOf(ws, plan, unit), unit.content);
       lock.files[unit.path] = { ...entryOf(unit, unit.content), input: "stub" };
       changed.push(unit.path);

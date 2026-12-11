@@ -7,7 +7,7 @@ import { prompt } from "../prompts.js";
 import { rulesFor, type IrFile, type Pack, type Workspace } from "../workspace.js";
 import { codeRules } from "./static.js";
 import { render } from "./template.js";
-import { irView, moduleOf, namesOf } from "./view.js";
+import { closureOf, irView, moduleOf, namesOf } from "./view.js";
 
 export type Writer = "template" | "data" | "model";
 
@@ -41,6 +41,8 @@ export interface Plan {
   root: string;
   files: IrFile[];
   units: Unit[];
+  /** Frozen compositions that are not generated yet, and why. */
+  waiting: { ir: string; why: string }[];
 }
 
 export const NOT_GENERATED = "sherpa: not generated";
@@ -56,9 +58,31 @@ function packText(pack: Pack, path: string): string {
 }
 
 /** The frozen IR files a target is generated from, each after the ones it requires. */
+/**
+ * Why an app cannot be put together yet: a composition is built on exact frozen versions of what is below it,
+ * and the code of each of those is generated from the frozen working file. When the two are not the same version,
+ * the composition waits until it requires the new one.
+ */
+export function waitingOf(ws: Workspace, file: IrFile): string | undefined {
+  if (file.kind !== "composition") return undefined;
+  const visit = (of: IrFile): string | undefined => {
+    for (const r of asArray<Obj>(of.data["requires"])) {
+      const working = ws.file(r["ir"]);
+      const wanted = r["snapshot"]?.["version"] as string | undefined;
+      if (!working) return `${r["ir"]} is not in the project`;
+      if (working.data["status"] !== "frozen") return `${working.id} ${working.version} is not frozen; code comes from frozen IR files only`;
+      if (wanted !== working.version) return `it is built on ${working.id} ${wanted ?? "of no version"} and ${working.version} is the frozen one: open a new version of ${file.id} that requires it`;
+      const deeper = visit(working);
+      if (deeper) return deeper;
+    }
+    return undefined;
+  };
+  return visit(file);
+}
+
 export function generable(ws: Workspace, pack: Pack): IrFile[] {
   const kinds = new Set(asArray<Obj>(pack.manifest["units"]).map((u) => u["kind"]));
-  const frozen = ws.files.filter((f) => f.data["status"] === "frozen" && kinds.has(f.kind));
+  const frozen = ws.files.filter((f) => f.data["status"] === "frozen" && kinds.has(f.kind) && waitingOf(ws, f) === undefined);
   const done: IrFile[] = [];
   const visit = (file: IrFile): void => {
     if (done.includes(file)) return;
@@ -115,6 +139,9 @@ function elementsOf(def: Obj, view: Obj): { element?: string; scope: Obj; slice?
       });
     case "strings.language":
       return asArray<Obj>(view["strings"]?.["languages"]).map((l) => ({ element: l["language"], scope: l }));
+    case "composition.feature":
+      // One unit per feature of the app: the feature as its own templates see it, reached through the root.
+      return asArray<Obj>(view["$features"]).map((f) => ({ element: f["alias"], scope: f }));
     default:
       throw new Error(`a unit is made from ${def["from"]}, which the engine does not know`);
   }
@@ -131,8 +158,16 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
     $routes: file.data["navigation"]?.["routes"],
     $strings: asArray<Obj>(file.data["strings"]?.["keys"]).map((k) => ({ id: k["id"], args: k["args"] })),
   };
+  if (file.kind === "composition") {
+    view["$features"] = asArray<Obj>(base["features"]).map((f) => {
+      const feature = ws.files.find((x) => x.id === f["ir"])!;
+      // What the root is given in a test: the fake the scenario scripts where the feature uses the port, a fresh fake elsewhere.
+      const rootArgs = asArray<Obj>(base["wiredPorts"]).map((w) => ({ as: w["as"], value: asArray<Obj>(f["ports"]).find((p) => p["wired"] === w["as"])?.["as"] ?? `Fake${w["Port"]}()` }));
+      return { ...irView(ws, pack, feature), viaRoot: true, alias: f["alias"], Alias: f["Alias"], root: base["ir"], rootArgs, $vectors: vectorsOf(ws, feature) };
+    });
+  }
   const names = namesOf(file.id);
-  const vectors = pack.manifest["units"].some((u: Obj) => u["kind"] === file.kind && (u["writer"] === "data" || u["id"] === "contract")) ? vectorsOf(ws, file) : "";
+  const vectors = pack.manifest["units"].some((u: Obj) => u["kind"] === file.kind && ((u["writer"] === "data" && u["data"] !== "featureVectors") || u["id"] === "contract")) ? vectorsOf(ws, file) : "";
   if (file.kind === "port") view["contractCases"] = JSON.stringify((JSON.parse(vectors) as Obj)["cases"] ?? []);
   const version = pack.manifest["version"] as string;
   const units: Unit[] = [];
@@ -148,6 +183,7 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
         : writer === "model"
           ? hashOf({ slice, stub: source, pack: version, path, implementer })
           : hashOf({ template: source, scope: plainScope({ ...view, ...scope }), pack: version, path });
+    // A data unit's key is its content; a template unit's key must not carry the vectors of another IR.
     const stamp = `ir ${file.id}@${file.version} unit ${def["id"]}${element ? `/${element}` : ""} input ${key.slice(7, 19)} pack ${pack.target}@${version}`;
     const header = (pack.manifest["header"] as string).replace("{stamp}", stamp);
     const content = writer === "data" ? body.data! : render(source, { ...view, ...scope, header, headerText: header.replace(/^\W+/, "") }, body.template);
@@ -157,7 +193,7 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
   for (const def of asArray<Obj>(pack.manifest["units"])) {
     if (def["kind"] !== file.kind) continue;
     for (const item of elementsOf(def, view)) {
-      if (def["writer"] === "data") add(def, item.element, item.scope, { data: def["data"] === "contractCases" ? `${view["contractCases"]}\n` : vectors });
+      if (def["writer"] === "data") add(def, item.element, item.scope, { data: def["data"] === "contractCases" ? `${view["contractCases"]}\n` : def["data"] === "featureVectors" ? (item.scope["$vectors"] as string) : vectors });
       else add(def, item.element, item.scope, { template: def["writer"] === "model" ? def["stub"] : def["template"] }, item.slice, item.trace);
     }
   }
@@ -180,7 +216,7 @@ export function implementerKey(ws: Workspace, pack: Pack): string {
   const guide = join(pack.dir, (pack.manifest["skills"] as string | undefined) ?? "skills", "implementer.md");
   return hashOf({
     model: (ws.config?.["roles"] as Obj | undefined)?.["implementer"]?.["model"],
-    prompt: prompt("implementer"),
+    prompt: `${prompt("implementer")}\n\n${prompt("ir-semantics")}`,
     guide: existsSync(guide) ? readFileSync(guide, "utf8") : "",
     rules: codeRules(pack),
     team: rulesFor(ws.rules, "code", "", pack.target).map((r) => [r.id, r.statement]),
@@ -196,6 +232,11 @@ export function planTarget(ws: Workspace, target: string): Plan {
   const implementer = implementerKey(ws, pack);
   const units = files.flatMap((file) => unitsOfFile(ws, pack, file, implementer));
   const sourceLanguage = (files.find((f) => f.data["strings"])?.data["strings"] as Obj | undefined)?.["language"] ?? "en";
+  // A composition is built on everything below it; any other IR on what it names.
+  const below = (file: IrFile): IrFile[] => {
+    const ids = file.kind === "composition" ? closureOf(ws, file).map((f) => f.id) : asArray<Obj>(file.data["requires"]).map((r) => r["ir"] as string);
+    return ids.flatMap((id) => files.filter((f) => f.id === id));
+  };
   const modules = files.map((file) => {
     const mine = units.filter((u) => u.ir === file.id);
     return {
@@ -203,10 +244,13 @@ export function planTarget(ws: Workspace, target: string): Plan {
       ir: file.id,
       kind: file.kind,
       isFeature: file.kind === "feature",
-      deps: asArray<Obj>(file.data["requires"]).filter((r) => files.some((f) => f.id === r["ir"])).map((r) => moduleOf(r["ir"])),
-      requires: asArray<Obj>(file.data["requires"]).filter((r) => files.some((f) => f.id === r["ir"])).map((r) => namesOf(r["ir"])),
+      isComposition: file.kind === "composition",
+      deps: below(file).map((f) => moduleOf(f.id)),
+      requires: below(file).map((f) => namesOf(f.id)),
       hasResources: mine.some((u) => u.path.includes("/Resources/")),
       hasTests: mine.some((u) => u.test),
+      // The data files beside the tests, by name.
+      testData: mine.filter((u) => u.test && u.writer === "data").map((u) => u.path.split("/").at(-1)!),
     };
   });
   for (const def of asArray<Obj>(pack.manifest["units"]).filter((u) => u["from"] === "workspace")) {
@@ -221,7 +265,11 @@ export function planTarget(ws: Workspace, target: string): Plan {
     if (paths.has(unit.path)) throw new Error(`the units ${paths.get(unit.path)} and ${unit.id} both write ${unit.path}`);
     paths.set(unit.path, unit.id);
   }
-  return { target, pack, root: pack.manifest["root"], files, units };
+  const waiting = ws.files.filter((f) => f.data["status"] === "frozen").flatMap((f) => {
+    const why = waitingOf(ws, f);
+    return why ? [{ ir: f.id, why }] : [];
+  });
+  return { target, pack, root: pack.manifest["root"], files, units, waiting };
 }
 
 /** The slice of a model unit as the implementer reads it. */

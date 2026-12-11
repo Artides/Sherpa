@@ -1,19 +1,23 @@
-import { cpSync, existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { basename, isAbsolute, join } from "node:path";
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { ENGINE_ROOT } from "./ir/validate.js";
 import { parse } from "yaml";
 import { hasErrors, type Diagnostic } from "./diagnostics.js";
 import { findApproval, loadApprovals } from "./gates/approvals.js";
 import { answerFinding, decideFinding, loadFindings, type Finding } from "./gates/findings.js";
 import { approve, bumpIr, freezeIr, runGate, writeViews } from "./gates/freeze.js";
-import type { GateContext } from "./gates/gate.js";
+import type { GateContext, GateResult } from "./gates/gate.js";
 import { buildVectors } from "./interpreter/vectors.js";
 import { checkWorkspace } from "./ir/checks.js";
 import { irHash } from "./ir/link.js";
 import { writeLinks } from "./ir/link-write.js";
 import type { Level } from "./ir/version.js";
+import { metricsOf } from "./metrics.js";
 import { ModelRunner } from "./model/runner.js";
 import type { Exec } from "./generate/adapter.js";
+import { acceptEval, acceptedModels, changedSince, loadBaseline, loadCases, runEval, type EvalEngine, type EvalOptions } from "./eval/run.js";
+import { inspectG2 } from "./gates/g2.js";
+import { driftOf, restoreDrift, type DriftEntry } from "./generate/drift.js";
 import { generate } from "./generate/implement.js";
 import { planTarget } from "./generate/plan.js";
 import { readLock, summaryOf } from "./generate/write.js";
@@ -26,7 +30,7 @@ import { closeQuestion, loadBrief, openQuestions } from "./spec/brief.js";
 import { appendDecision } from "./spec/decisions.js";
 import { interview } from "./spec/interview.js";
 import { writeIr } from "./spec/writer.js";
-import { Paths, listFiles, readLines } from "./store.js";
+import { Paths, listFiles, readLines, writeYaml } from "./store.js";
 import { sha256, type Obj } from "./util.js";
 import { Workspace } from "./workspace.js";
 
@@ -44,6 +48,10 @@ export interface Session {
   sleep?: (ms: number) => Promise<void>;
   /** Replaces the programs a pack's adapter runs. For tests. */
   exec?: Exec;
+  /** Told every entry of the run log as it is written: model calls, gates, generations. */
+  onEvent?: (entry: Obj) => void;
+  /** Set by the eval suite: the models are being measured, so the accepted baseline does not bind them yet. */
+  evaluating?: boolean;
 }
 
 function stamp(date: Date): string {
@@ -66,9 +74,15 @@ export async function contextOf(session: Session): Promise<GateContext> {
     const recording = process.env["SHERPA_RECORDING"];
     if (recording) provider = ScriptedProvider.fromFile(isAbsolute(recording) ? recording : join(session.root, recording));
     else if (ws.config["provider"] === "recorded") throw new Error("the configuration names the recorded provider; set SHERPA_RECORDING to the recording to replay");
-    else provider = providerResolver(ws.config);
+    else {
+      // A model is used for real only after G0 measured it: once a baseline is accepted, the pinned models are the accepted ones.
+      const accepted = session.evaluating ? undefined : acceptedModels(session.root);
+      const fresh = Object.entries((ws.config["roles"] ?? {}) as Record<string, Obj>).filter(([role, r]) => accepted && accepted[role] !== r["model"]);
+      if (fresh.length > 0) throw new Error(`G0: ${fresh.map(([role, r]) => `${role} names ${r["model"]} and the accepted baseline has ${accepted![role] ?? "no model for it"}`).join("; ")}. Run "sherpa eval" and accept its result before the new model is used`);
+      provider = providerResolver(ws.config);
+    }
   }
-  const runner = new ModelRunner({ root: session.root, config: ws.config, provider, runId: session.runId ?? `run-${stamp(now())}`, now, ...(session.sleep ? { sleep: session.sleep } : {}) });
+  const runner = new ModelRunner({ root: session.root, config: ws.config, provider, runId: session.runId ?? `run-${stamp(now())}`, now, ...(session.sleep ? { sleep: session.sleep } : {}), ...(session.onEvent ? { onEvent: session.onEvent } : {}) });
   return { root: session.root, runner, now, ...(session.exec ? { exec: session.exec } : {}) };
 }
 
@@ -117,12 +131,36 @@ export function irBump(root: string, id: string, level: Level) {
   return bumpIr(root, id, level);
 }
 
+/** What the run log keeps of a gate that ran: enough to count build and test rates, findings and stops later. */
+function gateRecord(result: GateResult): Obj {
+  const diagnostics = result.layers.flatMap((l) => l.diagnostics);
+  const findings = result.layers.flatMap((l) => l.findings);
+  return {
+    event: "gate",
+    gate: result.gate,
+    artifact: result.artifact,
+    ir: result.artifact.split("@")[0],
+    status: result.status,
+    layers: result.layers.map((l) => ({ layer: l.layer, name: l.name, status: l.status, diagnostics: l.diagnostics.filter((d) => d.severity === "error").length, findings: l.findings.length })),
+    rules: [...new Set(diagnostics.filter((d) => d.severity === "error").map((d) => d.ruleId))].sort(),
+    findings: findings.map((f) => ({ id: f.id, severity: f.severity, status: f.status })),
+    ...(result.approval ? { approval: result.approval } : {}),
+  };
+}
+
 export async function gateRun(session: Session, gate: string, artifact: string) {
-  return runGate(await contextOf(session), gate, artifact);
+  const ctx = await contextOf(session);
+  const result = await runGate(ctx, gate, artifact);
+  ctx.runner!.record(gateRecord(result));
+  return result;
 }
 
 export async function gateApprove(session: Session, gate: string, artifact: string, by: string) {
-  return approve(await contextOf(session), gate, artifact, by);
+  const ctx = await contextOf(session);
+  const out = await approve(ctx, gate, artifact, by);
+  ctx.runner!.record(gateRecord(out.result));
+  if (out.approval) ctx.runner!.record({ event: "approval", gate, artifact, ir: artifact.split("@")[0], approval: out.approval.id, by });
+  return out;
 }
 
 export interface InterviewInput {
@@ -203,11 +241,30 @@ export function status(root: string): Obj {
     ladder: ladderCount(file),
     openFindings: loadFindings(root, "G2", file.id).filter((f) => f.status !== "dismissed").length,
   }));
-  const calls = listFiles(join(paths.dir, "runs"), ".jsonl").flatMap(readLines).filter((e) => e["event"] === "call");
+  const entries = listFiles(join(paths.dir, "runs"), ".jsonl").flatMap(readLines);
+  const calls = entries.filter((e) => e["event"] === "call");
+  // The code of each target: what is written, what waits, what a person changed by hand, and which IR a person approved at G3.
+  let targets: Obj;
+  try {
+    targets = (metricsOf(root)["targets"] ?? {}) as Obj;
+  } catch (error) {
+    targets = { problem: (error as Error).message };
+  }
+  // A composition is complete on its targets when its last G4 passed: parity, or a declared variance, and every approval.
+  const g4 = Object.fromEntries(
+    ws.files
+      .filter((f) => f.kind === "composition")
+      .map((f) => {
+        const last = entries.filter((e) => e["event"] === "gate" && e["gate"] === "G4" && e["artifact"] === f.id).at(-1);
+        return [f.id, last ? { status: last["status"], at: last["at"] } : null];
+      }),
+  );
   return {
     problems: ws.diagnostics.filter((d) => d.severity === "error").length,
     briefs,
     irs,
+    targets,
+    g4,
     models: {
       calls: calls.length,
       cached: calls.filter((c) => c["cached"]).length,
@@ -219,7 +276,26 @@ export { registerProvider } from "./model/providers.js";
 
 /** Generates the code of a target from the frozen IR files. */
 export async function generateRun(session: Session, target: string, only?: string, exec?: Exec) {
-  return generate(await contextOf(session), target, only, exec ?? session.exec);
+  const ctx = await contextOf(session);
+  const result = await generate(ctx, target, only, exec ?? session.exec);
+  for (const o of result.irs) {
+    const failed = o.attempts.reduce((n, a) => n + a.checks, 0);
+    ctx.runner!.record({
+      event: "generate",
+      target,
+      ir: o.ir,
+      status: o.status,
+      units: Object.fromEntries(["current", "cache", "model", "repair"].map((how) => [how, o.units.filter((u) => u.how === how).length])),
+      // The first check after the first writing passed: nothing had to be repaired.
+      firstPass: o.status === "done" && failed === 0,
+      failedChecks: failed,
+      tests: o.check?.tests.length ?? 0,
+      testsPassed: o.check?.tests.filter((t) => t.passed).length ?? 0,
+      ...(o.gap ? { gap: o.gap } : {}),
+      ...(o.defect ? { defect: o.defect } : {}),
+    });
+  }
+  return result;
 }
 
 /** Copies a pack that comes with the engine into the project, where people own it from then on. */
@@ -239,5 +315,77 @@ export function generatePlan(root: string, target: string) {
   const ws = Workspace.load(root);
   const plan = planTarget(ws, target);
   const lock = readLock(ws, plan);
-  return { target, root: plan.root, units: summaryOf(ws, plan, lock) };
+  return { target, root: plan.root, units: summaryOf(ws, plan, lock), waiting: plan.waiting };
+}
+
+/** How the generated trees differ from what the engine writes for the frozen inputs. Calls no model and runs no tool. */
+export function driftCheck(root: string, target?: string): { ok: boolean; entries: DriftEntry[] } {
+  const entries = driftOf(root, target);
+  // Drift is a tree that changed while no input did. Code that waits for a generation is not drift.
+  return { ok: !entries.some((e) => e.state === "edited" || e.state === "missing" || e.state === "unknown"), entries };
+}
+
+/** Puts the engine's files back where that needs no model. */
+export function driftRestore(root: string, target?: string) {
+  return restoreDrift(root, target);
+}
+
+const HOOK_MARK = "# sherpa: generated code is not edited by hand";
+
+/**
+ * Installs a git pre-commit hook that refuses a commit while the generated trees have drifted.
+ * A hook that sherpa did not write is left alone.
+ */
+export function hookInstall(root: string, command?: string): { path: string } {
+  let dir = resolve(root);
+  while (!existsSync(join(dir, ".git"))) {
+    const up = dirname(dir);
+    if (up === dir) throw new Error(`${root} is not inside a git repository`);
+    dir = up;
+  }
+  const path = join(dir, ".git", "hooks", "pre-commit");
+  if (existsSync(path) && !readFileSync(path, "utf8").includes(HOOK_MARK)) throw new Error(`${path} exists and sherpa did not write it; add "sherpa drift" to it by hand`);
+  const run = command ?? `"${process.execPath}" ${process.execArgv.map((a) => `"${a}"`).join(" ")} "${process.argv[1]}"`.replace(/ +/g, " ");
+  const project = relative(dir, resolve(root)) || ".";
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `#!/bin/sh\n${HOOK_MARK}\n# Written by "sherpa hook install". A change to generated code goes through the IR.\ncd "$(git rev-parse --show-toplevel)" || exit 1\nif command -v sherpa >/dev/null 2>&1; then\n  exec sherpa drift --root "${project}"\nfi\nexec ${run} drift --root "${project}"\n`);
+  chmodSync(path, 0o755);
+  return { path };
+}
+
+/** What the pipeline cost and where it stands, from the run logs and the files. */
+export function metrics(root: string, run?: string) {
+  return metricsOf(root, run);
+}
+
+/**
+ * G0: runs the golden cases with the project's models, rules and packs and compares the numbers with the
+ * accepted baseline. With `accept`, a passing result becomes the baseline.
+ */
+export async function evalRun(session: Session, options: EvalOptions & { accept?: string } = {}) {
+  const now = session.now ?? (() => new Date());
+  const runId = session.runId ?? `eval-${stamp(now())}`;
+  // Each case runs in its own copy, with its own run log; the session's provider and tools stand in when a test gives them.
+  const inner = (root: string): Session => ({ ...session, root, runId, evaluating: true });
+  const engine: EvalEngine = {
+    generate: (root, target) => generateRun(inner(root), target),
+    inspect: async (root, artifact, layer) => inspectG2(await contextOf(inner(root)), artifact, layer),
+    costOf: (root) => {
+      const total = metricsOf(root)["total"] as { costUsd: number; calls: number };
+      return { costUsd: total.costUsd, calls: total.calls };
+    },
+    ...(session.onEvent ? { note: (entry: Obj) => session.onEvent!({ at: now().toISOString(), run: runId, ...entry }) } : {}),
+  };
+  const result = await runEval(session.root, engine, options);
+  const report = join(new Paths(session.root).dir, "reports", "eval.yaml");
+  writeYaml(report, JSON.parse(JSON.stringify({ at: now().toISOString(), ...result })), "What the eval suite of G0 last measured. Written by the engine.");
+  const accepted = options.accept !== undefined ? acceptEval(session.root, result, options.accept, now()) : undefined;
+  return { ...result, report: relative(session.root, report), ...(accepted ? { accepted } : {}) };
+}
+
+/** Whether anything G0 watches changed since the baseline was accepted. Calls no model. */
+export function evalCheck(root: string): { ok: boolean; changed: string[]; baseline: Obj | null; cases: string[] } {
+  const baseline = loadBaseline(root);
+  const changed = changedSince(root, baseline);
+  return { ok: changed.length === 0, changed, baseline: baseline ? { acceptedBy: baseline["acceptedBy"], acceptedAt: baseline["acceptedAt"], summary: baseline["summary"], models: baseline["models"] } : null, cases: loadCases(root).map((c) => c["id"] as string) };
 }

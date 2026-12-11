@@ -2,4 +2,567 @@
 gate: G2
 artifact: notes.feature
 discarded: 0
-findings: []
+findings:
+  - id: g2.uncovered:R-3
+    check: g2.coverage
+    layer: verifier
+    severity: advisory
+    element: notes.feature
+    message: "R-3 of the brief is not shown to be covered: the elements named (editNote, NoteEdit, saveExisting, noteTapped, existingNote, titleChanged, bodyChanged, saveTapped, titleInput, bodyInput, save, NoteLifecycle, saveAgain, archiveNote, noteSaved, leaveAfterSave, closeEditor, saveFailsThenSucceeds, editANote, invalidEditIsRejected, ValidationFailed, StorageFailed, NotEditable, archivedNoteCannotBeEdited, store.save) are not all in the files"
+    evidence:
+      kind: check
+      detail: no existing elements were named that cover R-3
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T10:06:31.499Z
+  - id: g2.uncovered:R-6
+    check: g2.coverage
+    layer: verifier
+    severity: advisory
+    element: notes.feature
+    message: "R-6 of the brief is not shown to be covered: the elements named (notes.note-store, NoteStore, save, hasId, keepsId) are not all in the files"
+    evidence:
+      kind: check
+      detail: no existing elements were named that cover R-6
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T10:06:31.499Z
+  - id: g2.untraced:notes.feature
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: notes.feature
+    message: "notes.feature is not shown to follow from decision D-001: D-001 supports the description (users list, create, edit and archive short text notes kept on the device), but it says nothing about the feature's id \"notes.feature\", its version \"0.2.0\", its status \"draft\", or its log \"notes\", so the whole statement is not supported."
+    evidence:
+      kind: check
+      detail: no words of decision D-001 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:assets.notesStrings
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: notesStrings
+    message: "assets.notesStrings is not shown to follow from decision D-010: D-010 supports that the texts are kept in a translation catalog at .sherpa/strings/notes.csv, with English as source and Italian translated. It never says the catalog has one column per language, so the statement's \"one column per language\" claim is not supported."
+    evidence:
+      kind: check
+      detail: no words of decision D-010 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:useCases.listNotes
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: listNotes
+    message: 'useCases.listNotes is not shown to follow from decision D-003: D-003 supports that the list shows saved notes only, but it says nothing about the order of the list, so the "most recently stored first" ordering in the statement is not given by the source.'
+    evidence:
+      kind: check
+      detail: no words of decision D-003 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:useCases.createNote
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: createNote
+    message: 'useCases.createNote is not shown to follow from decision D-001: D-001 says users create notes and that short text notes are kept on the device, but it never mentions a title or a body, so the "with the title and body given" part of the statement is not supported by the source.'
+    evidence:
+      kind: check
+      detail: no words of decision D-001 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:useCases.editNote
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: editNote
+    message: "useCases.editNote is not shown to follow from decision D-001: The source says users edit notes and that notes are short text notes kept on the device, but it never mentions a note having a title or body, or a new title and body being stored on edit."
+    evidence:
+      kind: check
+      detail: no words of decision D-001 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:useCases.archiveNote
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: archiveNote
+    message: "useCases.archiveNote is not shown to follow from decision D-003: D-003 supports the description (archived notes drop off the list because the list shows saved notes only), but it never mentions the use case's \"output: domain.Note\" field, so the statement as a whole is not supported."
+    evidence:
+      kind: check
+      detail: no words of decision D-003 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:errors.ValidationFailed
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: ValidationFailed
+    message: 'errors.ValidationFailed is not shown to follow from decision D-006: D-006 only says a note that breaks a rule of D-002 is reported beside the title field and the user corrects it; it never says the rules cover the title or body, and the D-002 rules are not in the source, so the "title or body" part of the description is not supported.'
+    evidence:
+      kind: check
+      detail: no words of decision D-006 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:screens.NoteList
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: NoteList
+    message: "screens.NoteList is not shown to follow from decision D-001: D-001 says a user lists, creates, edits and archives notes, which covers add and archive. It never mentions opening a note as a separate action; \"open\" is only inferable from editing, so the statement's claim of a way to open a note is not stated by the source."
+    evidence:
+      kind: check
+      detail: no words of decision D-001 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:screens.NoteEdit
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: NoteEdit
+    message: "screens.NoteEdit is not shown to follow from decision D-001: Decision D-001 says users list, create, edit and archive short text notes, but it never mentions a note editor screen, a title and body for a note, or a save or leave action, so the statement's screen details are not in the source."
+    evidence:
+      kind: check
+      detail: no words of decision D-001 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:navigation.routes.newNote
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: newNote
+    message: "navigation.routes.newNote is not shown to follow from decision D-001: Decision D-001 only says users list, create, edit and archive short text notes, with no deletion, search, sharing or sync. It says nothing about a navigation route, the NoteList or NoteEdit screens, a push transition, or opening the editor on an empty draft."
+    evidence:
+      kind: check
+      detail: no words of decision D-001 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:navigation.routes.existingNote
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: existingNote
+    message: "navigation.routes.existingNote is not shown to follow from decision D-001: Decision D-001 only says users list, create, edit and archive short text notes on the device, with no deletion, search, sharing or sync. It says nothing about navigation routes, a route from NoteList to NoteEdit, a push transition, or a noteTapped event opening the editor."
+    evidence:
+      kind: check
+      detail: no words of decision D-001 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:navigation.routes.closeEditor
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: closeEditor
+    message: 'navigation.routes.closeEditor is not shown to follow from decision D-001: Decision D-001 only says the feature keeps short text notes on the device and that users list, create, edit and archive notes, with no deletion, search, sharing or sync. It says nothing about navigation routes, a NoteEdit-to-NoteList "back" transition, closing the editor, or the list re-reading notes afterwards.'
+    evidence:
+      kind: check
+      detail: no words of decision D-001 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:scenarios.emptyListSaysSo
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: emptyListSaysSo
+    message: "scenarios.emptyListSaysSo is not shown to follow from decision D-001: Decision D-001 says users list, create, edit and archive notes and lists the exclusions (no deletion, search, sharing or sync), but it says nothing about what the list shows when there are no saved notes, so the claim that an empty list displays a message is not in the source."
+    evidence:
+      kind: check
+      detail: no words of decision D-001 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:scenarios.createANote
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: createANote
+    message: 'scenarios.createANote is not shown to follow from decision D-001: D-001 says the user lists, creates, edits and archives notes and that notes are kept on the device, but it never states that a newly created note is stored and then appears in the list. The "appears in the list" outcome is an inference the source does not make.'
+    evidence:
+      kind: check
+      detail: no words of decision D-001 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:scenarios.blankTitleIsRejected
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: blankTitleIsRejected
+    message: "scenarios.blankTitleIsRejected is not shown to follow from decision D-002: D-002 supports only the validity rule: a title needs at least one non-white-space character. It says nothing about where a rejection is reported (beside the title input) or that nothing is stored, so those parts of the statement are not in the source."
+    evidence:
+      kind: check
+      detail: no words of decision D-002 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:scenarios.invalidEditIsRejected
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: invalidEditIsRejected
+    message: "scenarios.invalidEditIsRejected is not shown to follow from decision D-002: D-002 supports only the validity rule: a title needs at least one non-white-space character. It says nothing about rejecting or refusing an edit, not storing the note, or the editor reporting a reason, so the scenario's behaviour is not stated in the source."
+    evidence:
+      kind: check
+      detail: no words of decision D-002 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:scenarios.editANote
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: editANote
+    message: "scenarios.editANote is not shown to follow from decision D-001: Decision D-001 only says users can list, create, edit and archive short text notes on the device, with no deletion, search, sharing or sync. It says nothing about a saved note being stored with a new title or keeping its ID after an edit."
+    evidence:
+      kind: check
+      detail: no words of decision D-001 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:scenarios.saveFailsThenSucceeds
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: saveFailsThenSucceeds
+    message: "scenarios.saveFailsThenSucceeds is not shown to follow from decision D-006: D-006 says a storage failure while saving or archiving is reported as a notice and the user may retry, which supports the title \"A failed save can be retried\". It does not say the editor stays open after a failed save, and it does not say a second save succeeds (\"goes through\"), so the description's claims are not in the source."
+    evidence:
+      kind: check
+      detail: no words of decision D-006 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:scenarios.archiveANote
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: archiveANote
+    message: "scenarios.archiveANote is not shown to follow from decision D-003: D-003 says the list shows saved notes only and that archived is final, but it never states that an archived note leaves the list. That follows only if archived is treated as a state distinct from saved, which the source does not spell out."
+    evidence:
+      kind: check
+      detail: no words of decision D-003 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:scenarios.archiveFails
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: archiveFails
+    message: "scenarios.archiveFails is not shown to follow from decision D-006: D-006 says a storage failure while archiving is reported as a notice and the user may retry, but it does not say the note stays in the list, and it does not say the notice remains until dismissed."
+    evidence:
+      kind: check
+      detail: no words of decision D-006 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:scenarios.cancelKeepsTheNote
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: cancelKeepsTheNote
+    message: "scenarios.cancelKeepsTheNote is not shown to follow from decision D-001: Decision D-001 only says the feature keeps short text notes on the device, supports listing, creating, editing and archiving, and excludes deletion, search, sharing and sync. It says nothing about a cancel action, an editor, save calls, or the list re-reading notes, so the scenario's behaviour is not stated in the source."
+    evidence:
+      kind: check
+      detail: no words of decision D-001 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:scenarios.archivedNoteCannotBeEdited
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: archivedNoteCannotBeEdited
+    message: "scenarios.archivedNoteCannotBeEdited is not shown to follow from decision D-003: D-003 says only that \"Archived is final,\" which implies an archived note should not change. It never says that saving in an editor on an archived note is refused or that the refusal is reported, so the statement's specific behaviour is missing from the source."
+    evidence:
+      kind: check
+      detail: no words of decision D-003 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.untraced:discretion.layout
+    check: g2.trace
+    layer: verifier
+    severity: advisory
+    element: layout
+    message: "discretion.layout is not shown to follow from decision D-011: D-011 covers layout, spacing and visual form of each semantic node, left to the implementer under the target's pack rules, but it never mentions \"two views\", so the statement's claim about the number of views is not supported."
+    evidence:
+      kind: check
+      detail: no words of decision D-011 were found that support the element
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T09:50:28.931Z
+  - id: g2.guess:reloadAfterEdit
+    check: g2.probe
+    layer: probe
+    severity: blocking
+    element: reloadAfterEdit
+    message: "the implementer would have to guess at reloadAfterEdit: Does a reload clear NoteList's `failure`? reloadAfterEdit, reloadAfterArchive, showNotes and retryLoad leave `failure` unchanged. If an archive failed (failure StorageFailed), the user opens the editor, cancels, and the reload then fails and is retried, the storage notice reappears on the next loaded state. Should a reload clear the notice, or keep it?"
+    evidence:
+      kind: check
+      detail: asked by ios reading 1; the element is in the files
+      verified: true
+    status: dismissed
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T10:29:12.894Z
+      - by: author
+        action: reject
+        evidence: "The transitions reloadAfterEdit, reloadAfterArchive, showNotes and retryLoad assign nothing to failure, and by the rules for reading an IR a field keeps its value until a transition assigns it. The behavior is determined: a reload keeps the notice."
+        date: 2026-12-11T10:29:48.685Z
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T10:29:49.932Z
+      - by: author
+        action: reject
+        evidence: "Same as before: a field keeps its value until a transition assigns it, so the IR settles what a reload does to failure."
+        date: 2026-12-11T10:29:54.880Z
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T10:29:56.092Z
+      - by: human
+        action: dismiss
+        evidence: "Not a gap: the IR settles it, a field keeps its value until a transition assigns it. Whether a reload should clear the notice is a product question, left for a later version."
+        decision: D-012
+        date: 2026-12-11T10:30:19.020Z
+  - id: g2.guess:archivedNoteCannotBeEdited
+    check: g2.probe
+    layer: probe
+    severity: advisory
+    element: archivedNoteCannotBeEdited
+    message: "the implementer would have to guess at archivedNoteCannotBeEdited: The start is NoteEdit alone. Is a NoteList below it on the stack? No step here navigates, so this scenario does not depend on the answer, but a save that succeeded or a cancel would behave differently. The start form `{screen: NoteEdit, with: {note: ...}}` is not defined by the rules for opening a screen. Which stack is below NoteEdit in this start, and what happens if the editor later closes? The steps given do not close it, so the predictions do not depend on the answer. The scenario starts directly on NoteEdit with `start: {screen: NoteEdit, with: {note: ...}}`. The spec does not define this start form, and it does not say what lies below the screen in the stack. Does the harness open the editor alone, with an empty stack below? The steps here never leave the editor, so the answer does not change any prediction."
+    evidence:
+      kind: check
+      detail: asked by ios reading 1, ios reading 2, android reading 1; the element is in the files
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T10:02:46.113Z
+  - id: g2.guess:listShowsSavedNotes
+    check: g2.probe
+    layer: probe
+    severity: advisory
+    element: listShowsSavedNotes
+    message: "the implementer would have to guess at listShowsSavedNotes: Are the `with` values of a scenario send (for example note: \"notes[0]\") CEL expressions evaluated in the current screen's context, as the quoted values '\"Milk\"' are? The reading that makes them CEL is the only one that gives a valid event, so this is probably settled, but the file does not say so."
+    evidence:
+      kind: check
+      detail: asked by ios reading 1; the element is in the files
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T10:29:12.894Z
+  - id: g2.guess:noteTapped
+    check: g2.probe
+    layer: probe
+    severity: advisory
+    element: noteTapped
+    message: "the implementer would have to guess at noteTapped: In the scenarios, `with: {note: \"notes[0]\"}` is evaluated before the event. Against which screen's fields is `notes[0]` read: the top screen (NoteList) before the event is handled? The predictions assume the list as it stands before the event. The scenarios pass `note: \"notes[0]\"` as an event argument. Is that expression evaluated against the screen state before the event (the list's notes), and is it the same for every event argument in the scenarios?"
+    evidence:
+      kind: check
+      detail: asked by ios reading 2, android reading 2; the element is in the files
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T10:20:18.631Z
+  - id: g2.guess:archiveANote
+    check: g2.probe
+    layer: probe
+    severity: advisory
+    element: archiveANote
+    message: "the implementer would have to guess at archiveANote: Scenario step values such as `with: {note: \"notes[0]\"}` and `with: {value: '\"Milk\"'}` are not covered by the reading rules. I read them as CEL expressions evaluated on the screen's fields, derived values and parameters before the event is sent. Confirm this. The reading is the only sensible one, and no prediction depends on any other."
+    evidence:
+      kind: check
+      detail: asked by android reading 1; the element is in the files
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T10:29:12.894Z
+  - id: g2.guess:newNote
+    check: g2.probe
+    layer: probe
+    severity: advisory
+    element: newNote
+    message: "the implementer would have to guess at newNote: The route params value is a CEL map literal, '{\"id\": \"\", \"title\": \"\", \"body\": \"\", \"status\": \"draft\"}', and the same pattern appears in the `let` of createNote. The spec does not say how a map value becomes a domain.Note entity. I assume the field-by-field conversion is implicit. Nothing observable depends on how it is done."
+    evidence:
+      kind: check
+      detail: asked by android reading 1; the element is in the files
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T10:29:12.894Z
+  - id: g2.guess:titleInput
+    check: g2.probe
+    layer: probe
+    severity: advisory
+    element: titleInput
+    message: "the implementer would have to guess at titleInput: The input sends titleChanged with no `with`. Which text is sent as `value`: the whole text after each change, or only on leaving the field? The spec does not say when the event fires or what it carries."
+    evidence:
+      kind: check
+      detail: asked by android reading 2; the element is in the files
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T10:20:18.631Z
+  - id: g2.guess:bodyInput
+    check: g2.probe
+    layer: probe
+    severity: advisory
+    element: bodyInput
+    message: "the implementer would have to guess at bodyInput: The input sends bodyChanged with no `with`. Which text is sent as `value`, and when? The spec does not say."
+    evidence:
+      kind: check
+      detail: asked by android reading 2; the element is in the files
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T10:29:12.894Z
+  - id: g2.guess:failure
+    check: g2.probe
+    layer: probe
+    severity: advisory
+    element: failure
+    message: "the implementer would have to guess at failure: NoteList.failure is not cleared by a failed load or by a reload after editing. Should a notice (StorageFailed or NotEditable) survive a reload and reappear after a later retry, or should it be cleared when the list reloads?"
+    evidence:
+      kind: check
+      detail: asked by android reading 2; the element is in the files
+      verified: true
+    status: open
+    artifactHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    rounds:
+      - by: reviewer
+        action: flag
+        date: 2026-12-11T10:29:12.894Z

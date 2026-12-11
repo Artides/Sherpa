@@ -1,6 +1,12 @@
 {{header}}
+{{#if viaRoot}}
+package generated.{{root.package}}
+
+import generated.{{ir.package}}.*
+{{else}}
 package generated.{{ir.package}}
 
+{{/if}}
 {{#each requires}}
 import generated.{{package}}.*
 {{/each}}
@@ -24,8 +30,14 @@ import org.junit.Test
 /**
  * One test per scenario of the IR. Each replays the steps the reference interpreter recorded
  * and compares screen, state, view-state, visible nodes and port calls after every step.
+{{#if viaRoot}}
+ * End to end: the feature is reached through the composition root of the app, as a host reaches it.
+ */
+class EndToEnd{{Alias}}Tests {
+{{else}}
  */
 class ScenarioTests {
+{{/if}}
 {{#each scenarios}}
     /** {{title}} */
     @Test
@@ -33,14 +45,18 @@ class ScenarioTests {
 
 {{/each}}
     private fun replay(scenario: String) = runTest {
-        val resource = checkNotNull(javaClass.classLoader?.getResource("vectors.json")) { "vectors.json is missing" }
+        val resource = checkNotNull(javaClass.classLoader?.getResource("{{#if viaRoot}}vectors-{{alias}}{{else}}vectors{{/if}}.json")) { "the vectors are missing" }
         val all = Json.parseToJsonElement(resource.readText()).jsonObject["scenarios"]?.jsonArray.orEmpty()
         val found = all.firstOrNull { it.jsonObject["id"]?.jsonPrimitive?.content == scenario }
         val records = checkNotNull(found) { "the vectors have no scenario $scenario" }.jsonObject["records"]?.jsonArray.orEmpty()
 {{#each ports}}
         val {{as}} = Fake{{Port}}()
 {{/each}}
+{{#if viaRoot}}
+        val flow = {{root.Module}}Root({{#each rootArgs sep=", "}}{{as}} = {{value}}{{/each}}).make{{Alias}}Flow()
+{{else}}
         val flow = {{ir.Module}}Flow({{#each ports sep=", "}}{{as}} = {{as}}{{/each}})
+{{/if}}
 
         for (element in records) {
             val record = element.jsonObject
@@ -114,6 +130,15 @@ class ScenarioTests {
             assertEquals("$where: scripted answers of {{as}} were never asked for", 0, {{as}}.unanswered)
 {{/each}}
             actual["calls"] = JsonArray(made)
+
+            // What was observed, for the engine: it compares the targets with each other on these lines.
+            val observed = mapOf(
+                "suite" to JsonPrimitive("{{#if viaRoot}}e2e:{{alias}}{{else}}{{ir.id}}{{/if}}"),
+                "scenario" to JsonPrimitive(scenario),
+                "step" to (step ?: JsonNull),
+                "observed" to (plain(JsonObject(actual)) ?: JsonNull)
+            )
+            println("SHERPA-OBSERVED " + JsonObject(observed))
 
             val expected = mutableMapOf<String, JsonElement?>()
             for (key in listOf("stack", "screen", "state", "viewState", "derived", "visible")) expected[key] = record[key]

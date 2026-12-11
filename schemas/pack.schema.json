@@ -80,7 +80,8 @@
               "stateMachine",
               "useCase",
               "screen",
-              "strings.language"
+              "strings.language",
+              "composition.feature"
             ]
           },
           "path": {
@@ -107,7 +108,8 @@
             "description": "For a data unit: what the engine writes.",
             "enum": [
               "vectors",
-              "contractCases"
+              "contractCases",
+              "featureVectors"
             ]
           },
           "test": {

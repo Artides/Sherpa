@@ -31,7 +31,9 @@ function candidates(type: TypeExpr | undefined, resolve: TypeResolver, limits: r
   if (!type) return [];
   switch (type.kind) {
     case "prim":
-      if (type.name === "string") return ["Sample", "", " ", "a", ...limits.filter((n) => n > 0 && n <= 100000).flatMap((n) => ["a".repeat(n), "a".repeat(n + 1)])];
+      // Values on which two platforms most easily disagree: a no-break space is white space, and a character outside the
+      // basic plane is one character though two UTF-16 units, so a text of them at a limit is within the limit.
+      if (type.name === "string") return ["Sample", "", " ", "\u00a0", "a", ...limits.filter((n) => n > 0 && n <= 100000).flatMap((n) => ["a".repeat(n), "a".repeat(n + 1), "\u{1F600}".repeat(n)])];
       if (type.name === "int") return [...new Set([1, 0, -1, ...limits.flatMap((n) => [n - 1, n, n + 1])])];
       if (type.name === "double") return [1.5, 0, -1.5];
       if (type.name === "bool") return [true, false];

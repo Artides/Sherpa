@@ -1,0 +1,11 @@
+# Golden case of G0. The frozen IR files of the notes sample are generated from nothing on both targets,
+# with the pinned implementer and the real build tools.
+id: notes-generate
+title: The notes sample from its frozen IR files to code that builds and passes its tests
+kind: generate
+targets: [ios, android]
+# Floors of the case itself. The first-pass build rate has no floor here: it is compared with the accepted baseline.
+expect:
+  doneRate: 1
+  testPassRate: 1
+  specGapsPerIr: 0

@@ -1,0 +1,9 @@
+# What the targets observed against each other, step by step. Written by the engine at G4.
+ir: notes.app
+version: 0.2.0
+targets:
+  - ios
+  - android
+compared: 112
+declared: []
+differences: []

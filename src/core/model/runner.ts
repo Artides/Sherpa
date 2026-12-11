@@ -37,6 +37,8 @@ export interface RunnerOptions {
   runId: string;
   now?: () => Date;
   sleep?: (ms: number) => Promise<void>;
+  /** Told every entry of the run log as it is written. */
+  onEvent?: (entry: Obj) => void;
 }
 
 /** A tool of the engine. `end` stops the loop after this answer: the engine has what it wanted. */
@@ -103,7 +105,14 @@ export class ModelRunner {
   }
 
   private log(record: Obj): void {
-    appendLine(this.logPath, { at: this.now().toISOString(), run: this.options.runId, ...record });
+    const entry = { at: this.now().toISOString(), run: this.options.runId, ...record };
+    appendLine(this.logPath, entry);
+    this.options.onEvent?.(entry);
+  }
+
+  /** Adds to the run log what the engine did besides calling models: a gate that ran, code that was generated. */
+  record(record: Obj): void {
+    this.log(record);
   }
 
   private stop(base: Obj, code: RunStop["code"], message: string, pause: boolean, extra: Obj = {}): never {

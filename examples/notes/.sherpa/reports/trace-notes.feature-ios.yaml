@@ -1,8 +1,8 @@
 # Where each element of the IR is in the generated code. Written by the engine at G3.
 ir: notes.feature
-version: 0.1.0
+version: 0.2.0
 target: ios
-code: sha256:06035417f991cf9aaa42e9202fc06793861e42c115cd310c1d84d7ad5b814f64
+code: sha256:7bd0a87a0d9029920f1e25d8f6be605b48ac75a8819033c2fffdfeb2ffe5664e
 files:
   - path: generated/ios/Package.swift
     unit: workspace/package
@@ -170,31 +170,31 @@ elements:
   - element: editTitle
     unit: notes.feature/screenModel/NoteEdit
     file: generated/ios/Sources/NotesFeature/NoteEditModel.swift
-    line: 56
+    line: 64
   - element: editBody
     unit: notes.feature/screenModel/NoteEdit
     file: generated/ios/Sources/NotesFeature/NoteEditModel.swift
-    line: 63
+    line: 71
   - element: saveNew
     unit: notes.feature/screenModel/NoteEdit
     file: generated/ios/Sources/NotesFeature/NoteEditModel.swift
-    line: 70
+    line: 78
   - element: saveExisting
     unit: notes.feature/screenModel/NoteEdit
     file: generated/ios/Sources/NotesFeature/NoteEditModel.swift
-    line: 85
+    line: 93
   - element: leaveAfterSave
     unit: notes.feature/screenModel/NoteEdit
     file: generated/ios/Sources/NotesFeature/NoteEditModel.swift
-    line: 100
+    line: 108
   - element: reportSaveFailure
     unit: notes.feature/screenModel/NoteEdit
     file: generated/ios/Sources/NotesFeature/NoteEditModel.swift
-    line: 105
+    line: 113
   - element: leaveWithoutSaving
     unit: notes.feature/screenModel/NoteEdit
     file: generated/ios/Sources/NotesFeature/NoteEditModel.swift
-    line: 110
+    line: 118
   - element: busy
     unit: notes.feature/screenView/NoteList
     file: generated/ios/Sources/NotesFeature/NoteListView.swift
@@ -259,18 +259,26 @@ elements:
     unit: notes.feature/screenView/NoteEdit
     file: generated/ios/Sources/NotesFeature/NoteEditView.swift
     line: 54
-  - element: lockedNotice
+  - element: retrySave
     unit: notes.feature/screenView/NoteEdit
     file: generated/ios/Sources/NotesFeature/NoteEditView.swift
     line: 61
+  - element: lockedNotice
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditView.swift
+    line: 72
+  - element: leaveLocked
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditView.swift
+    line: 79
   - element: save
     unit: notes.feature/screenView/NoteEdit
     file: generated/ios/Sources/NotesFeature/NoteEditView.swift
-    line: 68
+    line: 90
   - element: cancel
     unit: notes.feature/screenView/NoteEdit
     file: generated/ios/Sources/NotesFeature/NoteEditView.swift
-    line: 77
+    line: 99
 scenarios:
   - scenario: listShowsSavedNotes
     test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_listShowsSavedNotes
@@ -286,6 +294,9 @@ scenarios:
     passed: true
   - scenario: blankTitleIsRejected
     test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_blankTitleIsRejected
+    passed: true
+  - scenario: invalidEditIsRejected
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_invalidEditIsRejected
     passed: true
   - scenario: editANote
     test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_editANote
@@ -314,6 +325,7 @@ tests:
   - test_createANote
   - test_editANote
   - test_emptyListSaysSo
+  - test_invalidEditIsRejected
   - test_listShowsSavedNotes
   - test_loadFailsThenRetry
   - test_saveFailsThenSucceeds

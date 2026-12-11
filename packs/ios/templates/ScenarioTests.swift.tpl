@@ -4,10 +4,18 @@ import XCTest
 import {{Module}}
 {{/each}}
 @testable import {{ir.Module}}
+{{#if viaRoot}}
+@testable import {{root.Module}}
+{{/if}}
 
 /// One test per scenario of the IR. Each replays the steps the reference interpreter recorded
 /// and compares screen, state, view-state, visible nodes and port calls after every step.
+{{#if viaRoot}}
+/// End to end: the feature is reached through the composition root of the app, as a host reaches it.
+final class EndToEnd{{Alias}}Tests: XCTestCase {
+{{else}}
 final class ScenarioTests: XCTestCase {
+{{/if}}
 {{#each scenarios}}
   /// {{title}}
   @MainActor func test_{{id}}() async throws { try await run("{{id}}") }
@@ -15,14 +23,18 @@ final class ScenarioTests: XCTestCase {
 {{/each}}
   @MainActor
   private func run(_ scenario: String) async throws {
-    let url = try XCTUnwrap(Bundle.module.url(forResource: "vectors", withExtension: "json"))
+    let url = try XCTUnwrap(Bundle.module.url(forResource: "{{#if viaRoot}}vectors-{{alias}}{{else}}vectors{{/if}}", withExtension: "json"))
     let vectors = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
     let all = vectors["scenarios"] as? [[String: Any]] ?? []
     let records = try XCTUnwrap(all.first { $0["id"] as? String == scenario }?["records"] as? [[String: Any]])
 {{#each ports}}
     let {{as}} = Fake{{Port}}()
 {{/each}}
+{{#if viaRoot}}
+    let flow = {{root.Module}}Root({{#each rootArgs sep=", "}}{{as}}: {{value}}{{/each}}).make{{Alias}}Flow()
+{{else}}
     let flow = {{ir.Module}}Flow({{#each ports sep=", "}}{{as}}: {{as}}{{/each}})
+{{/if}}
 
     for record in records {
       let step = record["step"] as? Int ?? -1
@@ -99,6 +111,9 @@ final class ScenarioTests: XCTestCase {
       XCTAssertEqual(left{{Port}}, 0, "\(scenario), step \(step): \(left{{Port}}) scripted answer(s) of {{as}} were never asked for")
 {{/each}}
       actual["calls"] = made
+
+      // What was observed, for the engine: it compares the targets with each other on these lines.
+      print("SHERPA-OBSERVED " + text(["suite": "{{#if viaRoot}}e2e:{{alias}}{{else}}{{ir.id}}{{/if}}", "scenario": scenario, "step": step, "observed": actual]))
 
       var expected: [String: Any] = [:]
       for key in ["stack", "screen", "state", "viewState", "derived", "visible"] { expected[key] = record[key] }

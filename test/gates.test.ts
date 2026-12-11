@@ -280,7 +280,7 @@ describe("G2, the gate that freezes an IR file", () => {
     expect((result.packet!["findings"] as any[]).map((f) => f.id)).toEqual(["g2.uncovered:R-9", "g2.untraced:useCases.archiveNote"]);
     const coverage = session.provider.calls.filter((c) => c.label.startsWith("g2.coverage:"));
     expect(coverage.length).toBe(18);
-    expect(dataOf(coverage[0]!).map((d) => d.source)).toEqual([IR("notes.feature"), IR("notes.domain"), IR("note-store.port"), "brief notes#R-1"]);
+    expect(dataOf(coverage[0]!).map((d) => d.source)).toEqual([IR("notes.feature"), IR("notes.domain"), IR("note-store.port"), ".sherpa/strings/notes.csv", "brief notes#R-1"]);
   });
 
   const probeAnswer = (change: (run: number, output: any) => void): Override => {
@@ -336,6 +336,32 @@ describe("G2, the gate that freezes an IR file", () => {
     expect(frozen).toBeUndefined();
   });
 
+  it("layer 3: a question about a file this one requires does not block; that file passed its own gate", async () => {
+    const session = await featureReady(
+      probeAnswer((_run, output) => {
+        // Note is a type of notes.domain, which notes.feature requires; NoteEdit is a screen of the feature itself.
+        output.guesses.push({ element: "Note", question: "May a title hold a line break?", blocking: true });
+        output.guesses.push({ element: "NoteEdit", question: "Which input has the focus when the editor opens?", blocking: true });
+      }),
+    );
+    const result = await api.gateRun(session, "G2", "notes.feature");
+    const found = Object.fromEntries(result.layers.at(-1)!.findings.map((f) => [f.id, [f.severity, f.evidence.detail.split("; ").at(-1)]]));
+    expect(found).toEqual({
+      "g2.guess:Note": ["advisory", "the element is in a file this one requires, which passed its own gate"],
+      "g2.guess:NoteEdit": ["blocking", "the element is in the file"],
+    });
+  });
+
+  it("layer 3 gives the probe the texts of the files a file requires, and tells it which file is under review", async () => {
+    const session = await featureReady(() => undefined);
+    await api.gateRun(session, "G2", "notes.feature");
+    const call = session.provider.calls.find((c) => c.label === "g2.probe:notes.feature:ios:1")!;
+    expect(dataOf(call).map((d) => d.source)).toEqual(expect.arrayContaining([".sherpa/strings/notes.csv", ".sherpa/ir/notes.domain.yaml"]));
+    const asked = call.messages.map((m) => (typeof m.content === "string" ? m.content : "")).join("\n");
+    expect(asked).toMatch(/The file under review is .sherpa\/ir\/notes.feature.yaml; the files it requires are frozen/);
+    expect(asked).toMatch(/give one prediction for each numbered step of each, the start included/);
+  });
+
   it("layer 3 fails when a target has no pack to read the file with", async () => {
     const session = await briefed(undefined, { packs: false });
     const result = await api.gateRun(session, "G2", "notes.domain");
@@ -348,10 +374,12 @@ describe("G2, the gate that freezes an IR file", () => {
     await freeze(session, "notes.domain", "notes.note-store");
     const result = await api.gateRun(session, "G2", "notes.feature");
     const mutation = result.packet!["mutation"] as { score: number; changes: number; caught: number; invalid: number; unnoticed: string[] };
-    expect(mutation).toMatchObject({ changes: 59, caught: 52, invalid: 0, score: 0.881 });
-    expect(mutation.unnoticed).toContain("the use case editNote no longer makes the check validateChanged");
+    expect(mutation).toMatchObject({ changes: 59, caught: 53, invalid: 0, score: 0.898 });
+    expect(mutation.unnoticed).toContain("NoteEdit.leaveAfterSave leads to editing and not to closed");
+    // The scenario invalidEditIsRejected, added at 0.2.0 of the sample, notices this one.
+    expect(mutation.unnoticed).not.toContain("the use case editNote no longer makes the check validateChanged");
     const warnings = result.layers[0]!.diagnostics.filter((d) => d.ruleId === "scenario/mutation-survivor");
-    expect(warnings).toHaveLength(7);
+    expect(warnings).toHaveLength(6);
     expect(warnings.every((d) => d.severity === "warning" && d.file === IR("notes.feature"))).toBe(true);
     expect(result.layers[0]!.status).toBe("pass");
   });
@@ -363,7 +391,7 @@ describe("G2, the gate that freezes an IR file", () => {
     const high = await api.gateRun(session, "G2", "notes.feature");
     expect(layer(high)).toBe("deterministic: fail");
     expect(high.layers[0]!.diagnostics.filter((d) => d.severity === "error").map((d) => d.ruleId)).toEqual(["scenario/mutation"]);
-    expect(high.layers[0]!.diagnostics.find((d) => d.ruleId === "scenario/mutation")!.message).toMatch(/52 of 59 small changes to the IR \(88%\); limits.mutationScore asks for 95%/);
+    expect(high.layers[0]!.diagnostics.find((d) => d.ruleId === "scenario/mutation")!.message).toMatch(/53 of 59 small changes to the IR \(90%\); limits.mutationScore asks for 95%/);
 
     // Fewer scenarios notice less: with three scenarios of eleven, far less is noticed.
     edit(session.root, ".sherpa/config.yaml", (c) => delete c.limits.mutationScore);

@@ -52,6 +52,11 @@ units:
   - {id: scenarioTests, kind: feature, from: ir, path: "{slug}/src/test/kotlin/generated/{packagePath}/ScenarioTests.kt", writer: template, template: templates/ScenarioTests.kt.tpl, test: true}
   - {id: featureVectors, kind: feature, from: ir, path: "{slug}/src/test/resources/vectors.json", writer: data, data: vectors, test: true}
 
+  - {id: compositionBuild, kind: composition, from: ir, path: "{slug}/build.gradle.kts", writer: template, template: templates/feature.build.gradle.kts.tpl}
+  - {id: root, kind: composition, from: ir, path: "{slug}/src/main/kotlin/generated/{packagePath}/{Module}Root.kt", writer: template, template: templates/Root.kt.tpl}
+  - {id: endToEndTests, kind: composition, from: composition.feature, path: "{slug}/src/test/kotlin/generated/{packagePath}/EndToEnd{Id}Tests.kt", writer: template, template: templates/ScenarioTests.kt.tpl, test: true}
+  - {id: endToEndVectors, kind: composition, from: composition.feature, path: "{slug}/src/test/resources/vectors-{id}.json", writer: data, data: featureVectors, test: true}
+
 lowering:
   motion.tokens: {template: templates/MotionTokens.kt.tpl, path: "{slug}/src/main/kotlin/generated/{packagePath}/MotionTokens.kt"}
   motion.route: {template: templates/Flow.kt.tpl}

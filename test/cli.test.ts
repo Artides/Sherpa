@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { stringify } from "yaml";
@@ -71,8 +72,8 @@ describe("the command line", () => {
 
     const bump = sherpa(root, ["ir", "bump", "notes.feature", "patch", "--json"]);
     expect(bump.json()).toMatchObject({ version: "0.1.1", report: ".sherpa/reports/impact-notes.feature-0.1.1.yaml" });
-    expect(sherpa(root, ["question", "close", "notes", "Q-1", "--by", "the product owner"]).out).toMatch(/closed by D-012/);
-    expect(sherpa(root, ["decision", "add", "notes", "The list is sorted by title.", "--json"]).json()).toEqual({ id: "D-013" });
+    expect(sherpa(root, ["question", "close", "notes", "Q-1", "--by", "the product owner"]).out).toMatch(/closed by D-013/);
+    expect(sherpa(root, ["decision", "add", "notes", "The list is sorted by title.", "--json"]).json()).toEqual({ id: "D-014" });
   }, 120000);
 
   it("prints findings one per line, or as JSON, and exits 1 when a check fails", () => {
@@ -92,7 +93,7 @@ describe("the command line", () => {
     expect(sherpa(root, ["ir", "graph", "notes.domain"]).out).toContain("stateDiagram-v2");
     expect(sherpa(root, ["ir", "graph", "--json"]).json()).toMatchObject({ ok: true, problems: [] });
     expect(sherpa(root, ["ir", "view", "--json"]).json().written.length).toBe(5);
-    expect(JSON.parse(sherpa(root, ["ir", "vectors", "notes.feature"]).out).scenarios.length).toBe(11);
+    expect(JSON.parse(sherpa(root, ["ir", "vectors", "notes.feature"]).out).scenarios.length).toBe(12);
   });
 
   it("exits 2 on a command it does not know, 4 when a run pauses and 5 when a call is refused", () => {
@@ -114,6 +115,40 @@ describe("the command line", () => {
     expect(logs).toContain('"reason":"redaction"');
     expect(logs).not.toContain("jane.doe");
   }, 60000);
+
+  it("drift, metrics, eval --check and status answer in JSON on the sample as it is committed, and a hand edit is drift", () => {
+    // The sample itself, frozen and generated, without what a machine adds to it.
+    const root = mkdtempSync(join(tmpdir(), "sherpa-cli-"));
+    cpSync(EXAMPLE, root, { recursive: true, filter: (from) => !/\/(\.sherpa\/(cache|runs)|\.swiftpm|\.build|build|\.gradle)$/.test(from) });
+    const clean = sherpa(root, ["drift", "--json"]);
+    expect(clean.code, clean.out).toBe(0);
+    expect(clean.json()).toEqual({ ok: true, entries: [] });
+    const status = sherpa(root, ["status", "--json"]).json();
+    expect(Object.keys(status.targets).sort()).toEqual(["android", "ios"]);
+    expect(status.targets.ios.states).toEqual({ current: status.targets.ios.units.total });
+    expect(status.targets.android.states).toEqual({ current: status.targets.android.units.total });
+    expect(status.irs.every((i: any) => i.status === "frozen" && i.g2)).toBe(true);
+
+    const file = join(root, "generated/ios/Sources/NotesFeature/Errors.swift");
+    const written = readFileSync(file, "utf8");
+    writeFileSync(file, `${written}// by hand\n`);
+    const drifted = sherpa(root, ["drift", "--target", "ios", "--json"]);
+    expect(drifted.code).toBe(1);
+    expect(drifted.json().entries).toMatchObject([{ target: "ios", path: "generated/ios/Sources/NotesFeature/Errors.swift", state: "edited", restorable: true }]);
+    // A switch takes no value: the word after it is still read.
+    const restored = sherpa(root, ["drift", "--restore", "--target", "ios", "--json"]);
+    expect(restored.code, restored.out + restored.err).toBe(0);
+    expect(readFileSync(file, "utf8")).toBe(written);
+
+    const metrics = sherpa(root, ["metrics", "--json"]);
+    expect(metrics.code).toBe(0);
+    expect(metrics.json()).toMatchObject({ runs: 0, total: { calls: 0, costUsd: 0 } });
+    const check = sherpa(root, ["eval", "--check", "--json"]);
+    expect(check.json().cases).toEqual(["notes-generate", "notes-probe-seeded", "notes-verifier-labels"]);
+    const unknown = sherpa(root, ["eval", "--keep", "--accept", "--by", "someone", "--case", "nothing", "--json"]);
+    expect(unknown.code).toBe(1);
+    expect(unknown.json().message).toMatch(/there is no eval case nothing/);
+  }, 120000);
 
   it("refuses to run a model role on a model that is not pinned", () => {
     const root = sampleCopy();

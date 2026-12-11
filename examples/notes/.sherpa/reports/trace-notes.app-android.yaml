@@ -1,0 +1,45 @@
+# Where each element of the IR is in the generated code. Written by the engine at G3.
+ir: notes.app
+version: 0.2.0
+target: android
+code: sha256:c43293cbf27a81e5352d5e6fac741c6bf4b61c8fbc146b564541c9d55897a931
+files:
+  - path: generated/android/.editorconfig
+    unit: workspace/editorconfig
+    writer: template
+  - path: generated/android/gradle.properties
+    unit: workspace/properties
+    writer: template
+  - path: generated/android/build.gradle.kts
+    unit: workspace/rootBuild
+    writer: template
+  - path: generated/android/settings.gradle.kts
+    unit: workspace/settings
+    writer: template
+  - path: generated/android/notes-app/build.gradle.kts
+    unit: notes.app/compositionBuild
+    writer: template
+  - path: generated/android/notes-app/src/main/kotlin/generated/notes/app/NotesAppRoot.kt
+    unit: notes.app/root
+    writer: template
+  - path: generated/android/notes-app/src/test/kotlin/generated/notes/app/EndToEndNotesTests.kt
+    unit: notes.app/endToEndTests/notes
+    writer: template
+  - path: generated/android/notes-app/src/test/resources/vectors-notes.json
+    unit: notes.app/endToEndVectors/notes
+    writer: data
+elements: []
+scenarios: []
+tests:
+  - test_editANote
+  - test_cancelKeepsTheNote
+  - test_createANote
+  - test_saveFailsThenSucceeds
+  - test_listShowsSavedNotes
+  - test_emptyListSaysSo
+  - test_archivedNoteCannotBeEdited
+  - test_invalidEditIsRejected
+  - test_archiveANote
+  - test_archiveFails
+  - test_loadFailsThenRetry
+  - test_blankTitleIsRejected

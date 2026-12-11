@@ -2,7 +2,7 @@
 ir: notes.domain
 version: 0.1.0
 target: android
-code: sha256:ec007ad3a806d9447fbb2f3b90765a8bdc122d151183c0fe5e7d65de3a8a00ea
+code: sha256:be556cca0ba7c3f67175697ed07a97e03559bea077a43dbeace0c18ae5ff0431
 files:
   - path: generated/android/.editorconfig
     unit: workspace/editorconfig

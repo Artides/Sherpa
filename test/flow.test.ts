@@ -38,7 +38,7 @@ describe("the spec side, end to end on the notes sample", () => {
       expect(existsSync(join(root, ".sherpa", "tests", id, "0.1.0", "vectors.json"))).toBe(true);
     }
     const vectors = JSON.parse(readFileSync(join(root, ".sherpa", "tests", "notes.feature", "0.1.0", "vectors.json"), "utf8"));
-    expect(vectors.scenarios.length).toBe(11);
+    expect(vectors.scenarios.length).toBe(12);
     expect(api.irCheck(root).diagnostics).toEqual([]);
 
     const status = api.status(root) as any;

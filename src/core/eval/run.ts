@@ -1,0 +1,269 @@
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join, relative, resolve } from "node:path";
+import { parse, stringify } from "yaml";
+import { ENGINE_ROOT } from "../ir/validate.js";
+import { asArray, hashOf, sha256, type Obj } from "../util.js";
+
+/** What running one golden case needs from the engine. Given by the caller so that this module does not depend on the API it is part of. */
+export interface EvalEngine {
+  generate(root: string, target: string): Promise<{ irs: { ir: string; status: string; attempts: { checks: number }[]; check?: { tests: { passed: boolean }[] } }[] }>;
+  inspect(root: string, artifact: string, layer: "verifier" | "probe"): Promise<{ id: string; severity: string }[]>;
+  costOf(root: string): { costUsd: number; calls: number };
+  note?(entry: Obj): void;
+}
+
+export interface EvalOptions {
+  /** Only these cases. */
+  cases?: string[];
+  /** Keep the working copies, to look at what a case did. */
+  keep?: boolean;
+  /** Leave out the golden cases of the engine and run the project's own only. */
+  projectOnly?: boolean;
+}
+
+const BUILD_OUTPUT = new Set(["build", ".build", ".gradle", ".kotlin", ".swiftpm", "DerivedData", "node_modules"]);
+
+function filesUnder(dir: string, rel = ""): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .sort()
+    .flatMap((name) => (statSync(join(dir, name)).isDirectory() ? (BUILD_OUTPUT.has(name) ? [] : filesUnder(join(dir, name), `${rel}${name}/`)) : [`${rel}${name}`]));
+}
+
+const treeHash = (dir: string): string => hashOf(filesUnder(dir).map((path) => [path, sha256(readFileSync(join(dir, path)))]));
+
+function casesDirs(root: string): { dir: string; base: string }[] {
+  // The golden cases of the engine run on its sample; a project adds its own under .sherpa/evals/cases, and they run on the project.
+  return [
+    { dir: join(ENGINE_ROOT, "evals", "cases"), base: join(ENGINE_ROOT, "examples", "notes") },
+    { dir: join(root, ".sherpa", "evals", "cases"), base: root },
+  ].filter((c) => existsSync(c.dir));
+}
+
+export function loadCases(root: string, projectOnly = false): Obj[] {
+  return casesDirs(root)
+    .filter((c) => !projectOnly || c.base === root)
+    .flatMap(({ dir, base }) =>
+    readdirSync(dir)
+      .filter((name) => name.endsWith(".yaml"))
+      .sort()
+      .map((name) => ({ ...(parse(readFileSync(join(dir, name), "utf8")) as Obj), base, file: join(dir, name) })),
+  );
+}
+
+/**
+ * What G0 watches, by group: a change to any of these is a change the eval suite must see before it is used.
+ * Prompts, schemas and profiles are the engine's; rules, packs and the pinned models are the project's.
+ */
+export function fingerprint(root: string): Record<string, string> {
+  const config = existsSync(join(root, ".sherpa", "config.yaml")) ? (parse(readFileSync(join(root, ".sherpa", "config.yaml"), "utf8")) as Obj) : {};
+  const roles = Object.fromEntries(Object.entries((config["roles"] ?? {}) as Record<string, Obj>).map(([role, r]) => [role, { model: r["model"], effort: r["effort"] }]));
+  return {
+    prompts: treeHash(join(ENGINE_ROOT, "prompts")),
+    schemas: treeHash(join(ENGINE_ROOT, "schemas")),
+    profiles: treeHash(join(ENGINE_ROOT, "profiles")),
+    cases: hashOf(casesDirs(root).map((c) => treeHash(c.dir))),
+    rules: treeHash(join(root, ".sherpa", "rules")),
+    // The skills of a pack are part of the pack.
+    packs: treeHash(join(root, ".sherpa", "packs")),
+    models: hashOf({ provider: config["provider"], roles }),
+  };
+}
+
+export const baselinePath = (root: string): string => join(root, ".sherpa", "evals", "baseline.yaml");
+
+export function loadBaseline(root: string): Obj | undefined {
+  return existsSync(baselinePath(root)) ? (parse(readFileSync(baselinePath(root), "utf8")) as Obj) : undefined;
+}
+
+/** The groups that changed since the baseline was accepted. Empty when there is nothing G0 has not seen. */
+export function changedSince(root: string, baseline: Obj | undefined = loadBaseline(root)): string[] {
+  if (!baseline) return ["no baseline"];
+  const now = fingerprint(root);
+  return Object.keys(now).filter((group) => now[group] !== (baseline["fingerprint"] as Obj | undefined)?.[group]);
+}
+
+/** The models the accepted baseline was measured with, by role. */
+export function acceptedModels(root: string): Record<string, string> | undefined {
+  return loadBaseline(root)?.["models"] as Record<string, string> | undefined;
+}
+
+function workingCopy(c: Obj, root: string): string {
+  const dir = mkdtempSync(join(tmpdir(), `sherpa-eval-${c["id"]}-`));
+  cpSync(c["base"] as string, dir, {
+    recursive: true,
+    filter: (source) => {
+      const rel = relative(c["base"] as string, source);
+      return !rel.split("/").some((part) => BUILD_OUTPUT.has(part)) && !rel.startsWith(".sherpa/cache") && !rel.startsWith(".sherpa/runs") && !rel.startsWith(".sherpa/evals");
+    },
+  });
+  // The project's own models, rules and packs are what is measured, on the golden inputs.
+  if (resolve(root) !== resolve(c["base"] as string)) {
+    for (const part of ["config.yaml", "rules", "packs"]) {
+      if (!existsSync(join(root, ".sherpa", part))) continue;
+      rmSync(join(dir, ".sherpa", part), { recursive: true, force: true });
+      cpSync(join(root, ".sherpa", part), join(dir, ".sherpa", part), { recursive: true });
+    }
+  }
+  for (const edit of asArray<Obj>(c["edits"])) {
+    const path = join(dir, edit["file"] as string);
+    const text = readFileSync(path, "utf8");
+    const count = text.split(edit["find"] as string).length - 1;
+    if (count !== 1) throw new Error(`the case ${c["id"]} edits ${edit["file"]} at a text that occurs ${count} time(s); it must occur once: ${String(edit["find"]).slice(0, 80)}`);
+    writeFileSync(path, text.replace(edit["find"] as string, edit["replace"] as string));
+  }
+  return dir;
+}
+
+const rate = (n: number, of: number): number | null => (of > 0 ? Number((n / of).toFixed(3)) : null);
+
+async function runCase(c: Obj, root: string, engine: EvalEngine, keep: boolean): Promise<Obj> {
+  const out: Obj = { id: c["id"], kind: c["kind"] };
+  let made: string | undefined;
+  try {
+    const dir = (made = workingCopy(c, root));
+    if (c["kind"] === "generate") {
+      const targets = asArray<string>(c["targets"]);
+      const per: Obj = {};
+      const all = { irs: 0, firstPass: 0, tests: 0, testsPassed: 0, gaps: 0, done: 0 };
+      for (const target of targets) {
+        // From nothing: what a model wrote before is not reused.
+        rmSync(join(dir, "generated", target), { recursive: true, force: true });
+        const result = await engine.generate(dir, target);
+        const ran = result.irs.filter((o) => o.status !== "skipped");
+        const t = {
+          irs: ran.length,
+          firstPass: ran.filter((o) => o.status === "done" && o.attempts.reduce((n, a) => n + a.checks, 0) === 0).length,
+          done: ran.filter((o) => o.status === "done").length,
+          gaps: ran.filter((o) => o.status === "gap").length,
+          tests: ran.reduce((n, o) => n + (o.check?.tests.length ?? 0), 0),
+          testsPassed: ran.reduce((n, o) => n + (o.check?.tests.filter((x) => x.passed).length ?? 0), 0),
+          statuses: Object.fromEntries(result.irs.map((o) => [o.ir, o.status])),
+        };
+        per[target] = t;
+        for (const key of ["irs", "firstPass", "tests", "testsPassed", "gaps", "done"] as const) all[key] += t[key];
+      }
+      const cost = engine.costOf(dir);
+      Object.assign(out, {
+        targets: per,
+        metrics: { firstPassBuildRate: rate(all.firstPass, all.irs), testPassRate: rate(all.testsPassed, all.tests), specGapsPerIr: rate(all.gaps, all.irs), doneRate: rate(all.done, all.irs), costPerIr: all.irs > 0 ? Number((cost.costUsd / all.irs).toFixed(6)) : null },
+        costUsd: Number(cost.costUsd.toFixed(6)),
+        calls: cost.calls,
+      });
+    } else if (c["kind"] === "verifier" || c["kind"] === "probe") {
+      const found = await engine.inspect(dir, c["artifact"] as string, c["kind"]);
+      const labels = asArray<Obj>(c["labels"]).map((label) => {
+        const hits = found.filter((f) => new RegExp(label["match"] as string).test(f.id) && (label["severity"] === undefined || f.severity === label["severity"])).map((f) => f.id);
+        const present = hits.length > 0;
+        return { match: label["match"], expect: label["expect"], found: hits, agrees: present === (label["expect"] === "present") };
+      });
+      const wanted = labels.filter((l) => l.expect === "present");
+      const cost = engine.costOf(dir);
+      Object.assign(out, {
+        artifact: c["artifact"],
+        labels,
+        found: found.map((f) => `${f.severity} ${f.id}`),
+        metrics: { agreement: rate(labels.filter((l) => l.agrees).length, labels.length), recall: rate(wanted.filter((l) => l.agrees).length, wanted.length), falseAlarms: labels.filter((l) => l.expect === "absent" && !l.agrees).length, costPerIr: Number(cost.costUsd.toFixed(6)) },
+        costUsd: Number(cost.costUsd.toFixed(6)),
+        calls: cost.calls,
+      });
+    } else throw new Error(`the case ${c["id"]} is of the kind ${c["kind"]}, which the eval suite does not know`);
+    // The floors a case sets itself: below them the case fails whatever the baseline says.
+    out["failed"] = Object.entries((c["expect"] ?? {}) as Record<string, number>).flatMap(([metric, least]) => {
+      const value = (out["metrics"] as Obj)[metric] as number | null;
+      const low = metric === "specGapsPerIr" || metric === "falseAlarms" ? value !== null && value > least : value === null || value < least;
+      return low ? [`${metric} is ${value} and the case asks for ${metric === "specGapsPerIr" || metric === "falseAlarms" ? "at most" : "at least"} ${least}`] : [];
+    });
+  } catch (error) {
+    out["error"] = (error as Error).message;
+    out["failed"] = [`the case did not run: ${(error as Error).message}`];
+  } finally {
+    if (made && keep) out["workspace"] = made;
+    else if (made) rmSync(made, { recursive: true, force: true });
+  }
+  engine.note?.({ event: "eval", case: c["id"], kind: c["kind"], failed: out["failed"], metrics: out["metrics"] });
+  return out;
+}
+
+const mean = (values: (number | null | undefined)[]): number | null => {
+  const real = values.filter((v): v is number => typeof v === "number");
+  return real.length > 0 ? Number((real.reduce((a, b) => a + b, 0) / real.length).toFixed(3)) : null;
+};
+
+/** The numbers G0 compares, over all the cases that ran. */
+export function summaryOf(cases: readonly Obj[]): Obj {
+  const of = (kind: string, metric: string) => cases.filter((c) => c["kind"] === kind).map((c) => (c["metrics"] as Obj | undefined)?.[metric] as number | null | undefined);
+  const irCosts = cases.map((c) => (c["metrics"] as Obj | undefined)?.["costPerIr"] as number | null | undefined);
+  return {
+    firstPassBuildRate: mean(of("generate", "firstPassBuildRate")),
+    testPassRate: mean(of("generate", "testPassRate")),
+    specGapsPerIr: mean(of("generate", "specGapsPerIr")),
+    verifierAgreement: mean(of("verifier", "agreement")),
+    probeRecall: mean(of("probe", "recall")),
+    costPerIr: mean(irCosts),
+    costUsd: Number(cases.reduce((sum, c) => sum + ((c["costUsd"] as number | undefined) ?? 0), 0).toFixed(6)),
+  };
+}
+
+/** How far a number may move against the accepted one before it is a regression. Models are not deterministic; a baseline is one sample. */
+export const TOLERANCE = { firstPassBuildRate: 0.2, testPassRate: 0.02, specGapsPerIr: 0.1, verifierAgreement: 0.15, probeRecall: 0.34, costPerIr: 0.5 } as const;
+
+export function regressions(summary: Obj, baseline: Obj | undefined): string[] {
+  const accepted = baseline?.["summary"] as Obj | undefined;
+  if (!accepted) return [];
+  const out: string[] = [];
+  for (const metric of ["firstPassBuildRate", "testPassRate", "verifierAgreement", "probeRecall"] as const) {
+    const [now, then] = [summary[metric] as number | null, accepted[metric] as number | null];
+    if (typeof then === "number" && (now === null || now < then - TOLERANCE[metric])) out.push(`${metric} fell from ${then} to ${now} (more than ${TOLERANCE[metric]} below the accepted baseline)`);
+  }
+  const [gaps, gapsThen] = [summary["specGapsPerIr"] as number | null, accepted["specGapsPerIr"] as number | null];
+  if (typeof gapsThen === "number" && typeof gaps === "number" && gaps > gapsThen + TOLERANCE.specGapsPerIr) out.push(`specGapsPerIr rose from ${gapsThen} to ${gaps}`);
+  const [cost, costThen] = [summary["costPerIr"] as number | null, accepted["costPerIr"] as number | null];
+  if (typeof costThen === "number" && typeof cost === "number" && costThen > 0 && cost > costThen * (1 + TOLERANCE.costPerIr)) out.push(`costPerIr rose from $${costThen} to $${cost} (more than ${TOLERANCE.costPerIr * 100}% above the accepted baseline)`);
+  return out;
+}
+
+/**
+ * G0: runs the golden cases and compares the result with the accepted baseline. It fails when a case misses
+ * its own floor or when a number regressed. Nothing is accepted here: a person does that with the result in hand.
+ */
+export async function runEval(root: string, engine: EvalEngine, options: EvalOptions = {}): Promise<Obj> {
+  const all = loadCases(root, options.projectOnly === true);
+  const unknown = (options.cases ?? []).filter((id) => !all.some((c) => c["id"] === id));
+  if (unknown.length > 0) throw new Error(`there is no eval case ${unknown.join(", ")}; there are: ${all.map((c) => c["id"]).join(", ")}`);
+  const chosen = options.cases ? all.filter((c) => options.cases!.includes(c["id"])) : all;
+  const cases: Obj[] = [];
+  for (const c of chosen) cases.push(await runCase(c, root, engine, options.keep === true));
+  const baseline = loadBaseline(root);
+  const summary = summaryOf(cases);
+  const partial = chosen.length < all.length;
+  const failed = cases.flatMap((c) => asArray<string>(c["failed"]).map((f) => `${c["id"]}: ${f}`));
+  // A part of the suite says nothing about the numbers of the whole: it is compared case by case only.
+  const regressed = partial ? [] : regressions(summary, baseline);
+  const config = parse(readFileSync(join(root, ".sherpa", "config.yaml"), "utf8")) as Obj;
+  return {
+    gate: "G0",
+    status: failed.length > 0 || regressed.length > 0 ? "fail" : "pass",
+    partial,
+    fingerprint: fingerprint(root),
+    models: Object.fromEntries(Object.entries((config["roles"] ?? {}) as Record<string, Obj>).map(([role, r]) => [role, r["model"]])),
+    summary,
+    baseline: baseline ? { summary: baseline["summary"], acceptedBy: baseline["acceptedBy"], acceptedAt: baseline["acceptedAt"], changed: changedSince(root, baseline) } : null,
+    failed,
+    regressed,
+    cases,
+  };
+}
+
+/** Records a result as the baseline later runs are compared with. A person accepts it; a failed or partial run is not accepted. */
+export function acceptEval(root: string, result: Obj, by: string, now: Date): string {
+  if (by.trim() === "") throw new Error("a baseline names who accepts it");
+  if (result["partial"]) throw new Error("a part of the suite cannot be accepted as the baseline; run every case");
+  if (result["status"] !== "pass") throw new Error(`the eval suite did not pass, so there is nothing to accept: ${[...asArray<string>(result["failed"]), ...asArray<string>(result["regressed"])].join("; ")}`);
+  const path = baselinePath(root);
+  const body = { acceptedBy: by, acceptedAt: now.toISOString(), fingerprint: result["fingerprint"], models: result["models"], summary: result["summary"], cases: asArray<Obj>(result["cases"]).map((c) => ({ id: c["id"], kind: c["kind"], metrics: c["metrics"], costUsd: c["costUsd"] })) };
+  mkdirSync(join(root, ".sherpa", "evals"), { recursive: true });
+  writeFileSync(path, `# The accepted baseline of G0. Written by "sherpa eval --accept"; a change to what its fingerprint covers needs a new one.\n${stringify(body, { lineWidth: 0 })}`);
+  return relative(root, path) || basename(path);
+}

@@ -44,11 +44,12 @@ A unit is one file. Each entry of `units` says what it is made from (`from`), wh
 | `ir` | IR file of the `kind` named |
 | `type`, `error`, `type.invariants`, `stateMachine`, `useCase`, `screen` | element of that kind in the IR file |
 | `strings.language` | language of the string catalog |
+| `composition.feature` | feature a composition composes (the unit's `kind` is `composition`) |
 
 | `writer` | The file is |
 | --- | --- |
 | `template` | the template, rendered by the engine |
-| `data` | data of the engine, copied: `vectors` is the frozen vectors of the IR, `contractCases` the calls of a port's contract |
+| `data` | data of the engine, copied: `vectors` is the frozen vectors of the IR, `featureVectors` the frozen vectors of the feature a `composition.feature` unit is for, `contractCases` the calls of a port's contract |
 | `model` | written by the implementer, starting from the stub named by `stub` |
 
 In `path`, the IR is named as the target needs it: for `notes.note-store`, `{Module}` is `NotesNoteStore`, `{slug}` is `notes-note-store`, `{package}` is `notes.notestore`, `{packagePath}` is `notes/notestore` and `{Port}` is `NoteStore`. `{Id}` is the element's ID in Pascal case, `{language}` the language and `{qualifier}` nothing for the source language and `-<language>` for the others.
@@ -83,6 +84,18 @@ The stub is a contract in two directions:
 Tests are templates. They replay the frozen vectors: after each step of each scenario they compare the state, the fields, the derived values, the visible nodes, the calls made to ports and the navigation stack with what the reference interpreter recorded. Write one test function per scenario, named `test_<scenarioId>`: G3 looks for that name in the test run.
 
 For a port, write a contract unit that runs the calls of `contractCases` on an implementation and prints one line per call, `SHERPA-CONTRACT ` followed by JSON: `{case, call, operation, args, result}` or `{…, error}`. The module people own calls it from a test of its own. The engine reads the lines and checks the postconditions of the IR.
+
+**Observations, for parity.** After each step, a scenario test also prints what the state holder shows, as one line: `SHERPA-OBSERVED ` followed by JSON `{suite, scenario, step, observed}`. `suite` is the IR's ID, or `e2e:<alias>` when the test goes through a composition root. G4 compares these lines between the targets, step by step, so every pack must print the same things under the same names: `observed` holds `stack`, `screen`, `state`, `viewState`, `derived`, `visible` and `calls`, as the vectors name them. A value one pack prints and another does not is a difference.
+
+## Compositions
+
+Units of kind `composition` turn a composition IR into the code that holds an app together. Both packs of the engine write them with templates alone:
+
+- a **root** (`from: ir`): a type that takes the wired ports as arguments and makes the flow of each feature. In the template, `features` lists the features with their `alias`, their module and their `ports` (`{as, wired}`); `wiredPorts` lists the ports once each; `start` is the entry feature.
+- **end-to-end tests** (`from: composition.feature`, `test: true`): the scenario tests of the feature, with `viaRoot` true, so the same template can make the flow through the root instead of directly.
+- the **vectors** of each feature (`writer: data, data: featureVectors`), beside those tests.
+
+The module of a composition depends on the module of every IR it requires, directly or not. While one of those has no frozen copy at the version the composition asks for, the composition waits and nothing is written for it. A composition the pack writes with programs alone is not probed at G2 for that target: no implementer reads it.
 
 ## The adapter
 

@@ -2,7 +2,7 @@
 ir: notes.note-store
 version: 0.1.0
 target: android
-code: sha256:edfce2e3559ce9109c73613fdeae0452fbc62ae50b09df7ce6a11d4a89c9b64a
+code: sha256:13eaef47f42b07885f0b151cf94b49cac969b9947b544582fb255dd36ef96241
 files:
   - path: generated/android/.editorconfig
     unit: workspace/editorconfig

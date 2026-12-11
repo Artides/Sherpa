@@ -1,0 +1,394 @@
+# Acceptance scenarios, frozen with their IR. Written by the engine.
+ir: notes.feature
+version: 0.2.0
+irHash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+scenarios:
+  - id: listShowsSavedNotes
+    title: The list shows the saved notes
+    description: Archived notes are left out.
+    origin:
+      type: decision
+      ref: D-003
+    covers:
+      - listNotes
+    start:
+      entry: main
+    ports:
+      - operation: store.list
+        returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}, {"id": "n2", "title": "Old", "body": "", "status": "archived"}]'
+    steps:
+      - expect:
+          screen: NoteList
+          state: loaded
+          where:
+            - size(notes) == 1
+            - notes[0].id == "n1"
+            - "!isEmpty"
+          visible:
+            - noteRows
+            - addNote
+          hidden:
+            - emptyList
+            - loadError
+            - busy
+  - id: emptyListSaysSo
+    title: An empty list says so
+    description: With no saved note the list shows a message.
+    origin:
+      type: decision
+      ref: D-001
+    covers:
+      - listNotes
+    start:
+      entry: main
+    ports:
+      - operation: store.list
+        returns: "[]"
+    steps:
+      - expect:
+          screen: NoteList
+          state: loaded
+          where:
+            - isEmpty
+          visible:
+            - emptyList
+  - id: loadFailsThenRetry
+    title: A failed load can be retried
+    description: The failure message replaces the list and retry reads again.
+    origin:
+      type: decision
+      ref: D-006
+    covers:
+      - listNotes
+      - LoadFailed
+    start:
+      entry: main
+    ports:
+      - operation: store.list
+        fails: Unavailable
+      - operation: store.list
+        returns: "[]"
+    steps:
+      - expect:
+          screen: NoteList
+          state: failed
+          visible:
+            - loadError
+            - retry
+          hidden:
+            - noteRows
+            - addNote
+      - send: retryTapped
+      - expect:
+          screen: NoteList
+          state: loaded
+          hidden:
+            - loadError
+  - id: createANote
+    title: Create a note
+    description: A new note is stored and appears in the list.
+    origin:
+      type: decision
+      ref: D-001
+    covers:
+      - createNote
+      - listNotes
+    start:
+      entry: main
+    ports:
+      - operation: store.list
+        returns: "[]"
+      - operation: store.save
+        expect:
+          - note.id == ""
+          - note.status == "saved"
+          - note.title == "Milk"
+          - note.body == "2 litres"
+        returns: '{"id": "n1", "title": "Milk", "body": "2 litres", "status": "saved"}'
+      - operation: store.list
+        returns: '[{"id": "n1", "title": "Milk", "body": "2 litres", "status": "saved"}]'
+    steps:
+      - send: addTapped
+      - expect:
+          screen: NoteEdit
+          state: editing
+          where:
+            - isNew
+            - title == ""
+      - send: titleChanged
+        with:
+          value: '"Milk"'
+      - send: bodyChanged
+        with:
+          value: '"2 litres"'
+      - send: saveTapped
+      - expect:
+          screen: NoteList
+          state: loaded
+          where:
+            - size(notes) == 1
+            - notes[0].title == "Milk"
+  - id: blankTitleIsRejected
+    title: A blank title is rejected
+    description: A title of white space is reported beside the title input and nothing is stored.
+    origin:
+      type: decision
+      ref: D-002
+    covers:
+      - createNote
+      - ValidationFailed
+    start:
+      entry: main
+    ports:
+      - operation: store.list
+        returns: "[]"
+    steps:
+      - send: addTapped
+      - send: titleChanged
+        with:
+          value: '"   "'
+      - send: saveTapped
+      - expect:
+          screen: NoteEdit
+          state: editing
+          where:
+            - failure == "ValidationFailed"
+      - send: titleChanged
+        with:
+          value: '"Milk"'
+      - expect:
+          screen: NoteEdit
+          state: editing
+          where:
+            - failure == ""
+  - id: invalidEditIsRejected
+    title: An edit that makes a note invalid is rejected
+    description: A saved note whose title is changed to white space is not stored, and the editor says why.
+    origin:
+      type: decision
+      ref: D-002
+    covers:
+      - editNote
+      - ValidationFailed
+    start:
+      entry: main
+    ports:
+      - operation: store.list
+        returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]'
+    steps:
+      - send: noteTapped
+        with:
+          note: notes[0]
+      - send: titleChanged
+        with:
+          value: '"   "'
+      - send: saveTapped
+      - expect:
+          screen: NoteEdit
+          state: editing
+          where:
+            - failure == "ValidationFailed"
+            - "!isNew"
+  - id: editANote
+    title: Edit a note
+    description: A saved note is stored with a new title and keeps its ID.
+    origin:
+      type: decision
+      ref: D-001
+    covers:
+      - editNote
+      - listNotes
+    start:
+      entry: main
+    ports:
+      - operation: store.list
+        returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]'
+      - operation: store.save
+        expect:
+          - note.id == "n1"
+          - note.title == "Oat milk"
+          - note.status == "saved"
+        returns: '{"id": "n1", "title": "Oat milk", "body": "", "status": "saved"}'
+      - operation: store.list
+        returns: '[{"id": "n1", "title": "Oat milk", "body": "", "status": "saved"}]'
+    steps:
+      - send: noteTapped
+        with:
+          note: notes[0]
+      - expect:
+          screen: NoteEdit
+          state: editing
+          where:
+            - "!isNew"
+            - title == "Milk"
+      - send: titleChanged
+        with:
+          value: '"Oat milk"'
+      - send: saveTapped
+      - expect:
+          screen: NoteList
+          state: loaded
+          where:
+            - notes[0].title == "Oat milk"
+            - notes[0].id == "n1"
+  - id: saveFailsThenSucceeds
+    title: A failed save can be retried
+    description: The editor stays open with a notice and a second save goes through.
+    origin:
+      type: decision
+      ref: D-006
+    covers:
+      - editNote
+      - StorageFailed
+    start:
+      entry: main
+    ports:
+      - operation: store.list
+        returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]'
+      - operation: store.save
+        fails: Unavailable
+      - operation: store.save
+        returns: '{"id": "n1", "title": "Milk", "body": "today", "status": "saved"}'
+      - operation: store.list
+        returns: '[{"id": "n1", "title": "Milk", "body": "today", "status": "saved"}]'
+    steps:
+      - send: noteTapped
+        with:
+          note: notes[0]
+      - send: bodyChanged
+        with:
+          value: '"today"'
+      - send: saveTapped
+      - expect:
+          screen: NoteEdit
+          state: editing
+          where:
+            - failure == "StorageFailed"
+            - body == "today"
+          visible:
+            - saveNotice
+      - send: saveTapped
+      - expect:
+          screen: NoteList
+          state: loaded
+          where:
+            - notes[0].body == "today"
+  - id: archiveANote
+    title: Archive a note
+    description: An archived note leaves the list.
+    origin:
+      type: decision
+      ref: D-003
+    covers:
+      - archiveNote
+      - listNotes
+    start:
+      entry: main
+    ports:
+      - operation: store.list
+        returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]'
+      - operation: store.save
+        expect:
+          - note.id == "n1"
+          - note.status == "archived"
+        returns: '{"id": "n1", "title": "Milk", "body": "", "status": "archived"}'
+      - operation: store.list
+        returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "archived"}]'
+    steps:
+      - send: archiveTapped
+        with:
+          note: notes[0]
+      - expect:
+          screen: NoteList
+          state: loaded
+          where:
+            - isEmpty
+          visible:
+            - emptyList
+  - id: archiveFails
+    title: A failed archive is reported
+    description: The note stays in the list and a notice reports the failure until dismissed.
+    origin:
+      type: decision
+      ref: D-006
+    covers:
+      - archiveNote
+      - StorageFailed
+    start:
+      entry: main
+    ports:
+      - operation: store.list
+        returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]'
+      - operation: store.save
+        fails: Unavailable
+    steps:
+      - send: archiveTapped
+        with:
+          note: notes[0]
+      - expect:
+          screen: NoteList
+          state: loaded
+          where:
+            - failure == "StorageFailed"
+            - size(notes) == 1
+          visible:
+            - storageNotice
+      - send: noticeDismissed
+      - expect:
+          screen: NoteList
+          state: loaded
+          where:
+            - failure == ""
+          hidden:
+            - storageNotice
+  - id: cancelKeepsTheNote
+    title: Cancel stores nothing
+    description: Leaving the editor with cancel calls no save and the list reads the notes again.
+    origin:
+      type: decision
+      ref: D-001
+    covers:
+      - listNotes
+    start:
+      entry: main
+    ports:
+      - operation: store.list
+        returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]'
+      - operation: store.list
+        returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]'
+    steps:
+      - send: noteTapped
+        with:
+          note: notes[0]
+      - send: titleChanged
+        with:
+          value: '"Changed"'
+      - send: cancelTapped
+      - expect:
+          screen: NoteList
+          state: loaded
+          where:
+            - notes[0].title == "Milk"
+  - id: archivedNoteCannotBeEdited
+    title: An archived note cannot be edited
+    description: Saving in an editor opened on an archived note is refused and reported.
+    origin:
+      type: decision
+      ref: D-003
+    covers:
+      - editNote
+      - NotEditable
+    start:
+      screen: NoteEdit
+      with:
+        note: '{"id": "n2", "title": "Old", "body": "", "status": "archived"}'
+    ports: []
+    steps:
+      - send: saveTapped
+      - expect:
+          screen: NoteEdit
+          state: editing
+          where:
+            - failure == "NotEditable"
+          visible:
+            - lockedNotice

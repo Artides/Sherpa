@@ -69,7 +69,7 @@ export async function writeIr(runner: ModelRunner, root: string, briefId: string
   const schemas = SCHEMAS.map((name) => quoted(`schemas/ir/${name}.schema.json`, readFileSync(join(ENGINE_ROOT, "schemas", "ir", `${name}.schema.json`), "utf8"))).join("\n\n");
   const profiles = [...before.profiles.values()].map((p) => quoted(`profile ${p.id} ${p.version}`, readFileSync(join(p.dir, "profile.yaml"), "utf8"))).join("\n\n");
   const system = [
-    { text: `${prompt("ir-writer")}\n\n${DATA_RULE}\n\nThe schemas:\n\n${schemas}\n\nThe profiles an IR may use:\n\n${profiles || "none"}`, cache: true },
+    { text: `${prompt("ir-writer")}\n\n${prompt("ir-semantics")}\n\n${DATA_RULE}\n\nThe schemas:\n\n${schemas}\n\nThe profiles an IR may use:\n\n${profiles || "none"}`, cache: true },
     { text: `The team's rules for specifications:\n\n${quoted("rules", rules.map((r) => `${r.id}${r.mandatory ? " (mandatory)" : ""}: ${r.statement}`).join("\n") || "none")}`, cache: true },
   ];
   const sources =

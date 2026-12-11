@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join, normalize } from "node:path";
 import type { GateContext } from "../gates/gate.js";
 import { DATA_RULE, quoted } from "../model/quote.js";
@@ -12,7 +12,7 @@ import { Adapter, problemsOf, readingOf, testsOf, type Exec, type Problem, type 
 import { planTarget, sliceText, type Plan, type Unit } from "./plan.js";
 import { codeRules, regionsOf, staticProblems } from "./static.js";
 import { moduleOf, namesOf } from "./view.js";
-import { fileOf, materialize, read, recordModelUnit, stateOf, writeLock, type Lock } from "./write.js";
+import { fileOf, materialize, previousPath, read, recordModelUnit, stateOf, writeLock, type Lock } from "./write.js";
 
 export interface CheckResult {
   ok: boolean;
@@ -20,6 +20,8 @@ export interface CheckResult {
   stage?: string;
   problems: Problem[];
   tests: { name: string; passed: boolean }[];
+  /** What the tests printed, when they all passed. */
+  output?: string;
 }
 
 export interface IrOutcome {
@@ -42,6 +44,8 @@ export interface GenerateResult {
   removed: string[];
   irs: IrOutcome[];
   ok: boolean;
+  /** Frozen compositions that are not generated yet, and why. */
+  waiting: { ir: string; why: string }[];
 }
 
 const WIRE = {
@@ -58,7 +62,7 @@ function report(problems: readonly Problem[], limit = 60): string {
 }
 
 /** The cache of what models wrote, by unit key: the same key gives the same bytes with no model call. */
-function cachePath(root: string, key: string): string {
+export function cachePath(root: string, key: string): string {
   return join(new Paths(root).dir, "cache", "units", `${key.slice(7)}.json`);
 }
 
@@ -83,7 +87,7 @@ export class Implementer {
     const guide = join(this.plan.pack.dir, (this.plan.pack.manifest["skills"] as string | undefined) ?? "skills", "implementer.md");
     const rules = [...codeRules(this.plan.pack).map((r) => `- ${r.id}: ${r.statement}`), ...rulesFor(this.ws.rules, "code", "", target).map((r) => `- ${r.id}${r.mandatory ? " (mandatory)" : ""}: ${r.statement}`)];
     this.system = [
-      { text: `${prompt("implementer")}\n\n${DATA_RULE}`, cache: true },
+      { text: `${prompt("implementer")}\n\n${prompt("ir-semantics")}\n\n${DATA_RULE}`, cache: true },
       { text: `${existsSync(guide) ? readFileSync(guide, "utf8") : ""}\n\n## Rules\n\n${rules.join("\n")}`, cache: true },
     ];
   }
@@ -183,7 +187,7 @@ export class Implementer {
       const problems = problemsOf(tested.output, this.adapter.root, this.reading);
       return { ok: false, stage: "test", problems: problems.length > 0 ? problems : [{ message: tests.length === 0 ? `no test ran: ${tested.output.slice(-1200)}` : tested.output.slice(-1500) }], tests };
     }
-    return { ok: true, problems: [], tests };
+    return { ok: true, problems: [], tests, output: tested.output };
   }
 
   /** The agent loop of the engine for one IR: the model reads, rewrites its units and asks for checks, through tools that enforce the limits. */
@@ -292,7 +296,9 @@ export class Implementer {
         outcome.units.push({ unit: unit.id, path: unit.path, how: "cache", model: entry.model });
         continue;
       }
-      const old = state === "stale" ? read(this.ws, this.plan, unit) : undefined;
+      // What a model wrote for the inputs before these: on disk while it is stale, set aside once its stub took its place.
+      const aside = previousPath(this.ctx.root, this.plan.target, unit.path);
+      const old = state === "stale" ? read(this.ws, this.plan, unit) : existsSync(aside) ? readFileSync(aside, "utf8") : undefined;
       if (old) previous.set(unit.id, old);
       const written = await this.write(unit, old);
       if (written.gap) {
@@ -319,6 +325,7 @@ export class Implementer {
       const model = how?.model ?? this.modelOf("implementer");
       recordModelUnit(this.ws, this.plan, this.lock, unit, model);
       writeText(cachePath(this.ctx.root, unit.key), JSON.stringify({ content: read(this.ws, this.plan, unit), model }));
+      rmSync(previousPath(this.ctx.root, this.plan.target, unit.path), { force: true });
       const old = previous.get(unit.id);
       if (old) {
         const [before, after] = [regionsOf(old), regionsOf(read(this.ws, this.plan, unit) ?? "")];
@@ -385,7 +392,7 @@ export async function generate(ctx: GateContext, target: string, only?: string, 
     if (outcome.status !== "done") stopped.add(file.id);
     irs.push(outcome);
   }
-  const result: GenerateResult = { target, root: plan.root, written: done.changed, removed: done.removed, irs, ok: irs.every((o) => o.status === "done") };
+  const result: GenerateResult = { target, root: plan.root, written: done.changed, removed: done.removed, irs, waiting: plan.waiting, ok: irs.every((o) => o.status === "done") };
   writeYaml(join(new Paths(ctx.root).dir, "reports", `generate-${target}.yaml`), JSON.parse(JSON.stringify({ at: ctx.now().toISOString(), ...result })), "What sherpa generate last did. Written by the engine.");
   return result;
 }

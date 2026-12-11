@@ -16,3 +16,5 @@ ktlint_standard_trailing-comma-on-declaration-site = disabled
 ktlint_standard_spacing-between-declarations-with-comments = disabled
 ktlint_standard_spacing-between-declarations-with-annotations = disabled
 ktlint_standard_no-blank-line-before-rbrace = disabled
+# Imports follow the order of the IR files a module is built on, which a program writes.
+ktlint_standard_import-ordering = disabled

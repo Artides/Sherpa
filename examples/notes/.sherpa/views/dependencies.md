@@ -4,11 +4,11 @@
 
 ```mermaid
 flowchart LR
-  notes_app["Notes app (composition 0.1.0)"]
+  notes_app["Notes app (composition 0.2.0)"]
   notes_note_store[["Note store (port 0.1.0) «L4»"]]
   notes_domain["Notes domain (domain 0.1.0)"]
-  notes_feature["Notes (feature 0.1.0) «motion»"]
-  notes_app -->|"requires ^0.1.0 as notes"| notes_feature
+  notes_feature["Notes (feature 0.2.0) «motion»"]
+  notes_app -->|"requires ^0.2.0 as notes"| notes_feature
   notes_app -->|"requires ^0.1.0 as store"| notes_note_store
   notes_note_store -->|"requires ^0.1.0 as domain"| notes_domain
   notes_feature -->|"requires ^0.1.0 as domain"| notes_domain

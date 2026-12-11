@@ -123,7 +123,57 @@ export function irView(ws: Workspace, pack: Pack, file: IrFile): Obj {
     ports: requires.filter((r) => r.isPort),
   };
   if (file.kind === "feature") featureView(ws, pack, file, view);
+  if (file.kind === "composition") compositionView(ws, pack, file, view);
   return view;
+}
+
+/** Every IR a file needs, directly or not, providers first. */
+export function closureOf(ws: Workspace, file: IrFile): IrFile[] {
+  const done: IrFile[] = [];
+  const visit = (f: IrFile): void => {
+    for (const r of asArray<Obj>(f.data["requires"])) {
+      const provider = ws.providerOf(f, r);
+      if (provider && !done.includes(provider)) {
+        visit(provider);
+        done.push(provider);
+      }
+    }
+  };
+  visit(file);
+  return done;
+}
+
+/**
+ * What the templates of a composition see: its features with the ports each receives, and where the app starts.
+ * This version wires one instance of a port for the life of the app and starts at the first entry of a feature.
+ */
+function compositionView(ws: Workspace, pack: Pack, file: IrFile, view: Obj): void {
+  const required = (alias: string): IrFile | undefined => ws.providerOf(file, asArray<Obj>(file.data["requires"]).find((r) => r["as"] === alias) ?? {});
+  if (asArray(file.data["navigation"]).length > 0) throw new Error(`${file.id} links features to each other (navigation), which the generator does not do yet`);
+  const wiring = asArray<Obj>(file.data["wiring"]);
+  view["wiredPorts"] = wiring.map((w) => {
+    if ((w["scope"] ?? "app") !== "app") throw new Error(`${file.id} wires ${w["port"]} per feature (scope: ${w["scope"]}), which the generator does not do yet`);
+    const port = required(w["port"])!;
+    return { as: w["port"], ...namesOf(port.id) };
+  });
+  view["features"] = asArray<Obj>(file.data["features"]).map((f) => {
+    const feature = required(f["feature"])!;
+    const ports = asArray<Obj>(feature.data["requires"]).flatMap((r) => {
+      const provider = ws.providerOf(feature, r);
+      if (provider?.kind !== "port") return [];
+      const wired = wiring.find((w) => asArray<string>(w["consumers"]).includes(f["feature"]) && required(w["port"])?.id === provider.id);
+      if (!wired) throw new Error(`${file.id} wires nothing to the port ${r["as"]} of ${feature.id}`);
+      return [{ as: r["as"], wired: wired["port"], ...namesOf(provider.id) }];
+    });
+    return { alias: f["feature"], Alias: pascal(f["feature"]), description: f["description"] ?? "", ir: feature.id, ...namesOf(feature.id), ports };
+  });
+  const [alias, entry] = String(file.data["entry"]?.["to"] ?? "").split(".");
+  const feature = required(alias ?? "");
+  const first = asArray<Obj>(feature?.data["navigation"]?.["entries"])[0]?.["id"];
+  if (!feature || first !== entry) throw new Error(`${file.id} starts at ${file.data["entry"]?.["to"]}; the generator starts an app only at the first entry of a feature (${first ?? "none"})`);
+  view["start"] = asArray<Obj>(view["features"]).find((f) => f["alias"] === alias);
+  // The module of a composition sees every module below it.
+  view["requires"] = closureOf(ws, file).map((f) => ({ ir: f.id, kind: f.kind, ...namesOf(f.id), isPort: f.kind === "port", version: f.version }));
 }
 
 function featureView(ws: Workspace, pack: Pack, file: IrFile, view: Obj): void {

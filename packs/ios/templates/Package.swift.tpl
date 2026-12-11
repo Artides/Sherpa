@@ -15,7 +15,7 @@ let package = Package(
 {{#each modules}}
     .target(name: "{{Module}}", dependencies: [{{#each deps sep=", "}}"{{this}}"{{/each}}]{{#if hasResources}}, resources: [.process("Resources")]{{/if}}),
 {{#if hasTests}}
-    .testTarget(name: "{{Module}}Tests", dependencies: ["{{Module}}"], resources: [.copy("vectors.json")]),
+    .testTarget(name: "{{Module}}Tests", dependencies: ["{{Module}}"], resources: [{{#each testData sep=", "}}.copy("{{this}}"){{/each}}]),
 {{/if}}
 {{/each}}
   ]

@@ -1,0 +1,125 @@
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { writeText } from "../store.js";
+import { sha256 } from "../util.js";
+import { Workspace } from "../workspace.js";
+import { cachePath } from "./implement.js";
+import { planTarget, type Plan, type Unit } from "./plan.js";
+import { LOCK, fileOf, read, readLock, stateOf, type Lock, type UnitState } from "./write.js";
+
+/**
+ * One way the generated tree of a target is not what the engine would write from the frozen inputs.
+ * edited, missing, unknown: the tree changed and no input did; this is drift. stale, stub: an input changed
+ * and the code was not generated again; `sherpa generate` settles it.
+ */
+export interface DriftEntry {
+  target: string;
+  /** From the project root. */
+  path: string;
+  unit?: string;
+  state: Exclude<UnitState, "current"> | "unknown";
+  /** Whether `sherpa drift --restore` can put the engine's file back without a model. */
+  restorable: boolean;
+  message: string;
+}
+
+/** Not part of what the engine wrote: the output of builds and the folders tools keep for themselves. */
+const BUILD_OUTPUT = new Set(["build", "DerivedData"]);
+
+function filesUnder(dir: string, rel = ""): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .sort()
+    .flatMap((name) => {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) return name.startsWith(".") || BUILD_OUTPUT.has(name) ? [] : filesUnder(full, `${rel}${name}/`);
+      return [`${rel}${name}`];
+    });
+}
+
+const SAY: Record<DriftEntry["state"], string> = {
+  edited: "the file is not what the engine wrote: generated code is never edited by hand; the change goes through the IR",
+  missing: "the file the engine wrote is gone",
+  unknown: "the engine did not write this file: nothing is added to the generated tree by hand",
+  stale: "an input of the file changed since it was generated; run sherpa generate",
+  stub: "a model has not written the file yet; run sherpa generate",
+};
+
+/** What the engine would write for a unit without a model, if it can say. */
+function engineContent(root: string, unit: Unit, lock: Lock): string | undefined {
+  if (unit.writer !== "model") return unit.content;
+  const cached = cachePath(root, unit.key);
+  if (!existsSync(cached)) return undefined;
+  const content = (JSON.parse(readFileSync(cached, "utf8")) as { content: string }).content;
+  // The cache holds the file before its header was restamped; it is the engine's only if the lock agrees.
+  return sha256(content) === lock.files[unit.path]?.content ? content : undefined;
+}
+
+export function driftOfPlan(ws: Workspace, plan: Plan, lock: Lock = readLock(ws, plan)): DriftEntry[] {
+  const out: DriftEntry[] = [];
+  const at = (path: string): string => `${plan.root}/${path}`;
+  for (const unit of plan.units) {
+    const found = stateOf(ws, plan, lock, unit);
+    if (found === "current") continue;
+    // A file the engine never wrote is not gone: it waits for the first generation.
+    const fresh = found === "missing" && lock.files[unit.path] === undefined;
+    const state = fresh ? "stale" : found;
+    if (fresh) {
+      out.push({ target: plan.target, path: at(unit.path), unit: unit.id, state, restorable: false, message: "the file was not generated yet; run sherpa generate" });
+      continue;
+    }
+    const drifted = state === "edited" || state === "missing";
+    out.push({ target: plan.target, path: at(unit.path), unit: unit.id, state, restorable: drifted && lock.files[unit.path]?.input === unit.key && engineContent(ws.root, unit, lock) !== undefined, message: SAY[state] });
+  }
+  const planned = new Set(plan.units.map((u) => u.path));
+  for (const path of filesUnder(join(ws.root, plan.root))) {
+    if (path === LOCK || planned.has(path)) continue;
+    // A file the engine wrote for an IR that is being revised: it stays as it was written until the new version is frozen and generated.
+    const entry = lock.files[path];
+    if (entry && entry.content === sha256(readFileSync(join(ws.root, plan.root, path), "utf8"))) {
+      out.push({ target: plan.target, path: at(path), unit: entry.unit, state: "stale", restorable: false, message: "the file was generated from an IR that is not frozen at that version now; sherpa generate settles it once the IR is frozen" });
+      continue;
+    }
+    out.push({ target: plan.target, path: at(path), ...(entry ? { unit: entry.unit } : {}), state: entry ? "edited" : "unknown", restorable: false, message: entry ? SAY.edited : SAY.unknown });
+  }
+  return out;
+}
+
+/** The targets a project generates code for: those of its frozen compositions, else every pack that can generate. */
+export function targetsOf(ws: Workspace): string[] {
+  const named = ws.files.filter((f) => f.kind === "composition").flatMap((f) => (f.data["app"]?.["targets"] ?? []) as string[]);
+  const usable = [...ws.packs.values()].filter((p) => p.manifest["root"] && p.manifest["types"]).map((p) => p.target);
+  return [...new Set(named.length > 0 ? named.filter((t) => usable.includes(t)) : usable)].sort();
+}
+
+/** Drift of every target, or of one. Calls no model and runs no tool. */
+export function driftOf(root: string, target?: string): DriftEntry[] {
+  const ws = Workspace.load(root);
+  return (target ? [target] : targetsOf(ws)).flatMap((t) => driftOfPlan(ws, planTarget(ws, t)));
+}
+
+/**
+ * Puts back the files the engine wrote, where it can do so without a model: what programs write, and what a model
+ * wrote when the local cache still holds it. Files nobody generated are left for a person to remove.
+ */
+export function restoreDrift(root: string, target?: string): { restored: string[]; left: DriftEntry[] } {
+  const ws = Workspace.load(root);
+  const restored: string[] = [];
+  const left: DriftEntry[] = [];
+  for (const t of target ? [target] : targetsOf(ws)) {
+    const plan = planTarget(ws, t);
+    const lock = readLock(ws, plan);
+    for (const entry of driftOfPlan(ws, plan, lock)) {
+      const unit = plan.units.find((u) => u.id === entry.unit);
+      const content = unit && entry.restorable ? engineContent(ws.root, unit, lock) : undefined;
+      if (!unit || content === undefined) {
+        left.push(entry);
+        continue;
+      }
+      writeText(fileOf(ws, plan, unit), content);
+      if (sha256(read(ws, plan, unit) ?? "") === lock.files[unit.path]?.content) restored.push(entry.path);
+      else left.push(entry);
+    }
+  }
+  return { restored, left };
+}

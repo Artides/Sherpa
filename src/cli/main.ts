@@ -1,9 +1,12 @@
 #!/usr/bin/env node
+import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import * as api from "../core/api.js";
 import type { Diagnostic } from "../core/diagnostics.js";
 import type { GateResult } from "../core/gates/gate.js";
 import { RunStop } from "../core/model/types.js";
+import { RpcServer } from "../server/rpc.js";
+import { serveStdio, serveWebSocket } from "../server/serve.js";
 
 const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
 
@@ -27,6 +30,13 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   ir bump <IR> <patch|minor|major>                          open a new version of a frozen IR
   pack install <target> [--force]                           copy a pack of the engine into .sherpa/packs
   generate [<IR>] --target <target> [--plan]                generate code from the frozen IR files
+  gate run G4 <composition IR>                              run the gate of an app: drift, integrated build, parity
+  drift [--target <target>] [--restore]                     say where generated code is not what the engine wrote
+  hook install                                              refuse commits of generated code edited by hand
+  metrics [--run <run>]                                     what the pipeline cost and where it stands
+  eval [--case <id,...>] [--keep] [--accept --by <name>]    G0: run the golden cases against the accepted baseline
+  eval --check                                              say whether anything G0 watches changed since the baseline
+  serve [--port <port> [--host <host>] [--token <token>]]   the same use cases over JSON-RPC 2.0: stdio, or WebSocket on a port
   status
 
 Exit status: 0 done or passed, 1 failed, 2 usage, 3 waits for a person, 4 paused, 5 refused.`;
@@ -36,15 +46,16 @@ interface Args {
   flags: Map<string, string>;
 }
 
+/** The flags that take no value. Every other flag takes the word after it. */
+const SWITCHES = new Set(["json", "plan", "force", "restore", "check", "keep", "accept"]);
+
 function parseArgs(argv: string[]): Args {
   const words: string[] = [];
   const flags = new Map<string, string>();
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
     if (!arg.startsWith("--")) words.push(arg);
-    else if (arg === "--json") flags.set("json", "true");
-    else if (arg === "--plan") flags.set("plan", "true");
-    else if (arg === "--force") flags.set("force", "true");
+    else if (SWITCHES.has(arg.slice(2))) flags.set(arg.slice(2), "true");
     else flags.set(arg.slice(2), argv[++i] ?? "");
   }
   return { words, flags };
@@ -60,6 +71,7 @@ function printGate(result: GateResult): void {
     layer.diagnostics.forEach((d) => console.log(`  ${line(d)}`));
     layer.findings.forEach((f) => console.log(`  ${f.severity} ${f.status} ${f.id}: ${f.message}`));
   }
+  for (const [target, s] of Object.entries((result.gate === "G4" ? (result.packet?.["targets"] ?? {}) : {}) as Record<string, Record<string, unknown>>)) console.log(`  ${target}: ${JSON.stringify(s)}`);
   console.log(`${result.gate} ${result.artifact}: ${result.status}${result.approval ? ` (approval ${result.approval})` : ""}`);
 }
 
@@ -68,7 +80,7 @@ const GATE_EXIT = { pass: 0, fail: 1, "needs-human": 3 } as const;
 async function main(argv: string[]): Promise<number> {
   const { words, flags } = parseArgs(argv);
   const json = flags.has("json");
-  const root = flags.get("root") ?? process.cwd();
+  const root = resolve(flags.get("root") ?? process.cwd());
   // G3 runs on an IR and a target: `sherpa gate run G3 notes.feature --target ios`.
   const artifactOf = (gate: string, artifact: string): string => (gate === "G3" && !artifact.includes("@") ? `${artifact}@${need("target")}` : artifact);
   const session: api.Session = { root, ...(flags.has("run") ? { runId: flags.get("run")! } : {}) };
@@ -144,6 +156,87 @@ async function main(argv: string[]): Promise<number> {
     }
     return usage(`finding ${action} is not a command`);
   }
+  if (words[0] === "serve") {
+    const rpc = new RpcServer(root);
+    if (flags.has("port")) {
+      const served = await serveWebSocket(rpc, { port: Number(flags.get("port")), ...(flags.has("host") ? { host: flags.get("host")! } : {}), ...(flags.has("token") ? { token: flags.get("token")! } : {}) });
+      // The address and the token go to standard error: standard output stays free for a client that reads it.
+      console.error(json ? JSON.stringify({ url: served.url, port: served.port, token: served.token }) : `sherpa serves ${root} at ${served.url}`);
+      await new Promise<void>((resolve) => {
+        const stop = (): void => void served.close().then(resolve);
+        process.once("SIGINT", stop);
+        process.once("SIGTERM", stop);
+      });
+      return 0;
+    }
+    await serveStdio(rpc);
+    return 0;
+  }
+  if (words[0] === "eval") {
+    if (flags.has("check")) {
+      const result = api.evalCheck(root);
+      out(result, () => console.log(result.ok ? `nothing G0 watches changed since the baseline ${result.baseline?.["acceptedBy"]} accepted at ${result.baseline?.["acceptedAt"]}` : `G0: changed since the accepted baseline: ${result.changed.join(", ")}. Run "sherpa eval" and accept its result`));
+      return result.ok ? 0 : 1;
+    }
+    const result = (await api.evalRun(session, { ...(flags.has("case") ? { cases: flags.get("case")!.split(",") } : {}), keep: flags.has("keep"), ...(flags.has("accept") ? { accept: need("by") } : {}) })) as any;
+    out(result, () => {
+      for (const c of result.cases) {
+        console.log(`${c.id} (${c.kind}): ${c.failed.length > 0 ? "fail" : "pass"}  ${JSON.stringify(c.metrics ?? {})}  $${(c.costUsd ?? 0).toFixed(4)}, ${c.calls ?? 0} call(s)${c.workspace ? `  ${c.workspace}` : ""}`);
+        for (const l of c.labels ?? []) console.log(`  ${l.agrees ? "agrees   " : "DISAGREES"} ${l.expect.padEnd(7)} ${l.match}${l.found.length > 0 ? `  found ${l.found.join(", ")}` : ""}`);
+        for (const [target, t] of Object.entries((c.targets ?? {}) as Record<string, any>)) console.log(`  ${target}: ${t.firstPass}/${t.irs} IR(s) passed their first check, ${t.testsPassed}/${t.tests} test(s) passed, ${t.gaps} gap(s)  ${JSON.stringify(t.statuses)}`);
+        c.failed.forEach((f: string) => console.log(`  ${f}`));
+      }
+      console.log(`summary: ${JSON.stringify(result.summary)}`);
+      if (result.baseline) console.log(`baseline (${result.baseline.acceptedBy}, ${result.baseline.acceptedAt}): ${JSON.stringify(result.baseline.summary)}${result.baseline.changed.length > 0 ? `; changed since: ${result.baseline.changed.join(", ")}` : ""}`);
+      else console.log("there is no accepted baseline yet");
+      result.regressed.forEach((r: string) => console.log(`regression: ${r}`));
+      console.log(`G0: ${result.status}${result.partial ? " (a part of the suite; not compared with the baseline as a whole)" : ""}${result.accepted ? `; accepted as ${result.accepted}` : ""}`);
+    });
+    return result.status === "pass" ? 0 : 1;
+  }
+  if (words[0] === "metrics") {
+    const m = api.metrics(root, flags.get("run")) as any;
+    out(m, () => {
+      const row = (name: string, s: any) => console.log(`  ${name.padEnd(24)} ${String(s.calls).padStart(5)} call(s) ${String(s.cached).padStart(4)} cached  $${s.costUsd.toFixed(4).padStart(8)}  in ${s.inputTokens + s.cacheReadTokens + s.cacheWriteTokens} out ${s.outputTokens}`);
+      console.log(`${m.runs} run(s)`);
+      row("total", m.total);
+      for (const [title, group] of [["by role", m.byRole], ["by model", m.byModel], ["by gate", m.byGate]] as const) {
+        if (Object.keys(group).length === 0) continue;
+        console.log(`${title}:`);
+        for (const [name, s] of Object.entries(group)) row(name, s);
+      }
+      console.log("by IR:");
+      for (const ir of m.irs) console.log(`  ${ir.id.padEnd(24)} ${ir.status.padEnd(7)} ${String(ir.calls).padStart(5)} call(s)  $${ir.costUsd.toFixed(4).padStart(8)}  findings ${ir.findings.blocking} blocking, ${ir.findings.advisory} advisory, ${ir.findings.open} open  spec gaps ${ir.specGaps}`);
+      for (const [target, g] of Object.entries(m.generation as Record<string, any>)) console.log(`generation ${target}: ${g.irs} IR run(s), first-pass rate ${g.firstPassRate ?? "n/a"}, test pass rate ${g.testPassRate ?? "n/a"}, ${g.failedChecks} failed check(s), ${g.gaps} gap(s)`);
+      for (const [gate, g] of Object.entries(m.gates as Record<string, any>)) console.log(`gate ${gate}: ${Object.entries(g).map(([k, v]) => `${v} ${k}`).join(", ")}`);
+      for (const [target, t] of Object.entries((m.targets ?? {}) as Record<string, any>)) console.log(`target ${target}: ${t.units.total} unit(s) (${t.units.template} template, ${t.units.data} data, ${t.units.model} model), ${JSON.stringify(t.states)}, drift ${t.drift}, G3 approved ${Object.values(t.g3).filter(Boolean).length}/${Object.keys(t.g3).length}`);
+      console.log(`stops: ${m.stops.refused} refused, ${m.stops.paused} paused, ${m.stops.retries} retries`);
+    });
+    return 0;
+  }
+  if (words[0] === "drift") {
+    if (flags.has("restore")) {
+      const result = api.driftRestore(root, flags.get("target"));
+      out(result, () => {
+        result.restored.forEach((path) => console.log(`restored ${path}`));
+        result.left.forEach((e) => console.log(`${e.state.padEnd(8)} ${e.path}: ${e.message}`));
+      });
+      return result.left.length > 0 ? 1 : 0;
+    }
+    const result = api.driftCheck(root, flags.get("target"));
+    const drifted = result.entries.filter((e) => e.state === "edited" || e.state === "missing" || e.state === "unknown");
+    out(result, () => {
+      result.entries.forEach((e) => console.log(`${e.state.padEnd(8)} ${e.path}: ${e.message}`));
+      console.log(drifted.length > 0 ? `${drifted.length} file(s) are not what the engine wrote; "sherpa drift --restore" puts back what it can` : result.entries.length > 0 ? `${result.entries.length} file(s) wait for "sherpa generate"; nothing was edited by hand` : "the generated code is what the engine wrote");
+    });
+    // An input that changed is no drift: the code waits to be generated again. A commit is refused only for a change nobody declared.
+    return drifted.length > 0 ? 1 : 0;
+  }
+  if (command === "hook install") {
+    const result = api.hookInstall(root);
+    out(result, () => console.log(`pre-commit hook written: ${result.path}`));
+    return 0;
+  }
   if (words[0] === "pack" && words[1] === "install") {
     const result = api.packInstall(root, word(2, "the target"), flags.has("force"));
     out(result, () => console.log(`${result.path}: ${result.files} file(s)`));
@@ -153,7 +246,10 @@ async function main(argv: string[]): Promise<number> {
     const target = need("target");
     if (flags.has("plan")) {
       const result = api.generatePlan(root, target);
-      out(result, () => result.units.forEach((u) => console.log(`${String(u["state"]).padEnd(8)} ${String(u["writer"]).padEnd(8)} ${result.root}/${u["path"]}`)));
+      out(result, () => {
+        result.units.forEach((u) => console.log(`${String(u["state"]).padEnd(8)} ${String(u["writer"]).padEnd(8)} ${result.root}/${u["path"]}`));
+        result.waiting.forEach((w) => console.log(`${w.ir}: waits; ${w.why}`));
+      });
       return 0;
     }
     const result = await api.generateRun(session, target, words[1]);
@@ -167,6 +263,7 @@ async function main(argv: string[]): Promise<number> {
         if (ir.check && !ir.check.ok) ir.check.problems.slice(0, 20).forEach((p) => console.log(`  ${ir.check!.stage}: ${p.file ?? ""}${p.line ? `:${p.line}` : ""} ${p.message}`));
         (ir.outside ?? []).forEach((o) => console.log(`  changed outside the IR's change: ${o.unit} at ${o.region}`));
       }
+      result.waiting.forEach((w) => console.log(`${w.ir}: waits; ${w.why}`));
     });
     return result.ok ? 0 : result.irs.some((i) => i.status === "needs-human" || i.status === "gap" || i.status === "test-defect") ? 3 : 1;
   }

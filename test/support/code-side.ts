@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Exec } from "../../src/core/generate/adapter.js";
 import type { ScriptedAnswer } from "../../src/core/model/scripted.js";
@@ -28,15 +28,43 @@ export interface FakeTools {
   contractFails?: { code: number; output: string };
   /** Where each command ran. */
   cwds: string[];
+  /** Changes what a target's tests say they observed at a step; gives nothing to drop the line. */
+  observed?: (target: "ios" | "android", line: any) => any;
+}
+
+/** The names of the passed tests of a folder of generated tests, and what a faithful implementation prints while they run. */
+function testRun(tools: FakeTools, target: "ios" | "android", dir: string, data: string, passed: (suite: string, test: string) => string): string {
+  if (!existsSync(dir)) return "";
+  const ext = target === "ios" ? ".swift" : ".kt";
+  const lines: string[] = [];
+  for (const name of readdirSync(dir).filter((n) => n.endsWith(`Tests${ext}`)).sort()) {
+    const suite = name.slice(0, -ext.length);
+    const source = readFileSync(join(dir, name), "utf8");
+    lines.push(...[...source.matchAll(/(?:func|fun) (test_\w+)\(/g)].map((m) => passed(suite, m[1]!)));
+    const said = /"suite"(?:: | to JsonPrimitive\()"([^"]+)"/.exec(source)?.[1];
+    const vectors = /(vectors[\w-]*)(?:\.json|", withExtension)/.exec(source)?.[1];
+    if (!said || !vectors || !existsSync(join(data, `${vectors}.json`))) continue;
+    for (const scenario of JSON.parse(readFileSync(join(data, `${vectors}.json`), "utf8")).scenarios ?? []) {
+      for (const record of scenario.records) {
+        const { stack, screen, state, viewState, derived, visible } = record;
+        const line = { suite: said, scenario: scenario.id, step: record.step, observed: { stack, screen, state, viewState, derived, visible, calls: record.calls.map((c: any) => ({ operation: c.operation, args: c.args })) } };
+        const out = tools.observed ? tools.observed(target, line) : line;
+        if (out) lines.push(`${target === "android" ? "    " : ""}SHERPA-OBSERVED ${JSON.stringify(out)}`);
+      }
+    }
+  }
+  return lines.join("\n");
 }
 
 /** Stands in for swift format and xcodebuild, and for Gradle with ktlint and JUnit: every command passes unless the test says otherwise, and every scenario test is reported as passed. */
-export function fakeTools(root: string): FakeTools {
+export function fakeTools(given: string): FakeTools {
   const tools: FakeTools = {
     ran: [],
     cwds: [],
     build: { code: 0, output: "" },
     exec: async (program, args, options) => {
+      // The project the command runs in: the one given, or a copy of it when the command runs there.
+      const root = /^(.*)\/generated\/(?:ios|android)(?:\/|$)/.exec(options.cwd)?.[1] ?? given;
       // Gradle, as the Android pack runs it: env ANDROID_HOME=… gradle -p <dir> … <task> [-P…].
       const task = program === "/usr/bin/env" ? args.find((a) => /^(:[\w-]+:sherpa(Build|Test)|ktlintFiles|test)$/.test(a)) : undefined;
       const gradle = task === undefined ? undefined : task.endsWith("sherpaBuild") ? "build" : task.endsWith("sherpaTest") ? "test" : task === "test" ? "contract" : args.includes("-Pformat=true") ? "format" : "lint";
@@ -48,21 +76,13 @@ export function fakeTools(root: string): FakeTools {
         if (tools.test) return { ...tools.test, timedOut: false };
         const slug = task!.split(":")[1]!;
         const dir = join(root, "generated/android", slug, "src/test/kotlin/generated", ...slug.split("-").reduce<string[]>((parts, word, i) => (i < 2 ? [...parts, word] : [...parts.slice(0, -1), parts.at(-1)! + word]), []));
-        const names = ["ScenarioTests", "DomainTests"].flatMap((suite) => {
-          const file = join(dir, `${suite}.kt`);
-          return existsSync(file) ? [...readFileSync(file, "utf8").matchAll(/fun (test_\w+)\(/g)].map((m) => `${suite} > ${m[1]} PASSED`) : [];
-        });
-        return { code: 0, output: names.join("\n\n"), timedOut: false };
+        return { code: 0, output: testRun(tools, "android", dir, join(root, "generated/android", slug, "src/test/resources"), (suite, test) => `${suite} > ${test} PASSED\n`), timedOut: false };
       }
       if (name === "test") {
         if (tools.test) return { ...tools.test, timedOut: false };
         const module = args.find((a) => a.startsWith("-only-testing:"))!.slice("-only-testing:".length);
         const dir = join(root, "generated/ios/Tests", module);
-        const names = ["ScenarioTests", "DomainTests"].flatMap((suite) => {
-          const file = join(dir, `${suite}.swift`);
-          return existsSync(file) ? [...readFileSync(file, "utf8").matchAll(/func (test_\w+)\(/g)].map((m) => `Test Case '-[${module}.${suite} ${m[1]}]' passed (0.001 seconds).`) : [];
-        });
-        return { code: 0, output: names.join("\n"), timedOut: false };
+        return { code: 0, output: testRun(tools, "ios", dir, dir, (suite, test) => `Test Case '-[${module}.${suite} ${test}]' passed (0.001 seconds).`), timedOut: false };
       }
       if (name === "contract" && tools.contractFails) return { ...tools.contractFails, timedOut: false };
       if (name === "contract") {
@@ -82,9 +102,10 @@ export function fakeTools(root: string): FakeTools {
 }
 
 /** The sample with the real packs, briefed and frozen up to the feature, with stand-ins for the models and the build tools. */
-export async function frozenSample(override?: Override) {
+export async function frozenSample(override?: Override, before?: (root: string) => void) {
   const implementer: Override = (call) => override?.(call) ?? (call.label.startsWith("implement:") ? writtenFrom(call) : call.label.startsWith("g3.skill:") ? { label: call.label, output: { holds: true, quote: "", reason: "" } } : undefined);
   const session = await briefed(implementer, { real: true });
+  before?.(session.root);
   await freeze(session, ...FROZEN);
   const tools = fakeTools(session.root);
   return Object.assign(session, { exec: tools.exec, tools }) as api.Session & { provider: typeof session.provider; tools: FakeTools };

@@ -1,5 +1,5 @@
 # What sherpa generate last did. Written by the engine.
-at: 2026-12-11T08:59:57.453Z
+at: 2026-12-11T11:18:16.392Z
 target: android
 root: generated/android
 written: []
@@ -27,6 +27,30 @@ irs:
           passed: true
         - name: test_invariants_Note
           passed: true
+      output: |
+        > Task :notes-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+        > Task :notes-domain:compileKotlin UP-TO-DATE
+        > Task :notes-domain:compileJava NO-SOURCE
+        > Task :notes-domain:processResources NO-SOURCE
+        > Task :notes-domain:classes UP-TO-DATE
+        > Task :notes-domain:jar UP-TO-DATE
+        > Task :notes-domain:compileTestKotlin UP-TO-DATE
+        > Task :notes-domain:compileTestJava NO-SOURCE
+        > Task :notes-domain:processTestResources UP-TO-DATE
+        > Task :notes-domain:testClasses UP-TO-DATE
+
+        > Task :notes-domain:test
+
+        DomainTests > test_vectors PASSED
+
+        DomainTests > test_machine_NoteLifecycle PASSED
+
+        DomainTests > test_invariants_Note PASSED
+
+        > Task :notes-domain:sherpaTest
+
+        BUILD SUCCESSFUL in 601ms
+        5 actionable tasks: 1 executed, 4 up-to-date
   - ir: notes.note-store
     status: done
     units: []
@@ -89,6 +113,8 @@ irs:
           passed: true
         - name: test_archivedNoteCannotBeEdited
           passed: true
+        - name: test_invalidEditIsRejected
+          passed: true
         - name: test_archiveANote
           passed: true
         - name: test_archiveFails
@@ -97,4 +123,339 @@ irs:
           passed: true
         - name: test_blankTitleIsRejected
           passed: true
+      output: |
+        > Task :notes-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+        > Task :notes-domain:compileKotlin UP-TO-DATE
+        > Task :notes-domain:compileJava NO-SOURCE
+        > Task :notes-domain:processResources NO-SOURCE
+        > Task :notes-domain:classes UP-TO-DATE
+        > Task :notes-domain:jar UP-TO-DATE
+        > Task :notes-note-store:checkKotlinGradlePluginConfigurationErrors SKIPPED
+        > Task :notes-note-store:compileKotlin UP-TO-DATE
+        > Task :notes-note-store:compileJava NO-SOURCE
+        > Task :notes-note-store:processResources UP-TO-DATE
+        > Task :notes-note-store:classes UP-TO-DATE
+        > Task :notes-note-store:jar UP-TO-DATE
+        > Task :notes-feature:checkKotlinGradlePluginConfigurationErrors SKIPPED
+        > Task :notes-feature:preBuild UP-TO-DATE
+        > Task :notes-feature:preDebugBuild UP-TO-DATE
+        > Task :notes-feature:generateDebugResValues UP-TO-DATE
+        > Task :notes-feature:generateDebugResources UP-TO-DATE
+        > Task :notes-feature:packageDebugResources UP-TO-DATE
+        > Task :notes-feature:parseDebugLocalResources UP-TO-DATE
+        > Task :notes-feature:generateDebugRFile UP-TO-DATE
+        > Task :notes-feature:compileDebugKotlin UP-TO-DATE
+        > Task :notes-feature:javaPreCompileDebug UP-TO-DATE
+        > Task :notes-feature:compileDebugJavaWithJavac NO-SOURCE
+        > Task :notes-feature:bundleLibCompileToJarDebug UP-TO-DATE
+        > Task :notes-feature:preDebugUnitTestBuild UP-TO-DATE
+        > Task :notes-feature:generateDebugUnitTestStubRFile UP-TO-DATE
+        > Task :notes-feature:bundleLibRuntimeToJarDebug
+        > Task :notes-feature:compileDebugUnitTestKotlin UP-TO-DATE
+        > Task :notes-feature:javaPreCompileDebugUnitTest UP-TO-DATE
+        > Task :notes-feature:compileDebugUnitTestJavaWithJavac NO-SOURCE
+        > Task :notes-feature:processDebugJavaRes UP-TO-DATE
+        > Task :notes-feature:processDebugUnitTestJavaRes
+
+        > Task :notes-feature:testDebugUnitTest
+
+        ScenarioTests > test_editANote STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"editANote","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"editANote","step":1,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"editANote","step":2,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"editANote","step":3,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Oat milk","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"editANote","step":4,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Oat milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.save","args":{"note":{"id":"n1","title":"Oat milk","body":"","status":"saved"}}},{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"editANote","step":5,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Oat milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[]}}
+
+        ScenarioTests > test_editANote PASSED
+
+        ScenarioTests > test_cancelKeepsTheNote STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"cancelKeepsTheNote","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"cancelKeepsTheNote","step":1,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"cancelKeepsTheNote","step":2,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Changed","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"cancelKeepsTheNote","step":3,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"cancelKeepsTheNote","step":4,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[]}}
+
+        ScenarioTests > test_cancelKeepsTheNote PASSED
+
+        ScenarioTests > test_createANote STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"createANote","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":true,"isBusy":false},"visible":["emptyList","noteRows","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"createANote","step":1,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"","body":"","failure":""},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"createANote","step":2,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"","body":"","failure":""},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"createANote","step":3,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"","failure":""},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"createANote","step":4,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"2 litres","failure":""},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"createANote","step":5,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"2 litres","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.save","args":{"note":{"id":"","title":"Milk","body":"2 litres","status":"saved"}}},{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"createANote","step":6,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"2 litres","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[]}}
+
+        ScenarioTests > test_createANote PASSED
+
+        ScenarioTests > test_saveFailsThenSucceeds STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"saveFailsThenSucceeds","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"saveFailsThenSucceeds","step":1,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"saveFailsThenSucceeds","step":2,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"today","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"saveFailsThenSucceeds","step":3,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"today","failure":"StorageFailed"},"derived":{"isNew":false},"visible":["titleInput","bodyInput","saveNotice","retrySave","save","cancel"],"calls":[{"operation":"store.save","args":{"note":{"id":"n1","title":"Milk","body":"today","status":"saved"}}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"saveFailsThenSucceeds","step":4,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"today","failure":"StorageFailed"},"derived":{"isNew":false},"visible":["titleInput","bodyInput","saveNotice","retrySave","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"saveFailsThenSucceeds","step":5,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"today","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.save","args":{"note":{"id":"n1","title":"Milk","body":"today","status":"saved"}}},{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"saveFailsThenSucceeds","step":6,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"today","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[]}}
+
+        ScenarioTests > test_saveFailsThenSucceeds PASSED
+
+        ScenarioTests > test_listShowsSavedNotes STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"listShowsSavedNotes","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"listShowsSavedNotes","step":1,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[]}}
+
+        ScenarioTests > test_listShowsSavedNotes PASSED
+
+        ScenarioTests > test_emptyListSaysSo STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"emptyListSaysSo","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":true,"isBusy":false},"visible":["emptyList","noteRows","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"emptyListSaysSo","step":1,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":true,"isBusy":false},"visible":["emptyList","noteRows","addNote"],"calls":[]}}
+
+        ScenarioTests > test_emptyListSaysSo PASSED
+
+        ScenarioTests > test_archivedNoteCannotBeEdited STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"archivedNoteCannotBeEdited","step":0,"observed":{"stack":["NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Old","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"archivedNoteCannotBeEdited","step":1,"observed":{"stack":["NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Old","body":"","failure":"NotEditable"},"derived":{"isNew":false},"visible":["titleInput","bodyInput","lockedNotice","leaveLocked","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"archivedNoteCannotBeEdited","step":2,"observed":{"stack":["NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Old","body":"","failure":"NotEditable"},"derived":{"isNew":false},"visible":["titleInput","bodyInput","lockedNotice","leaveLocked","save","cancel"],"calls":[]}}
+
+        ScenarioTests > test_archivedNoteCannotBeEdited PASSED
+
+        ScenarioTests > test_invalidEditIsRejected STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"invalidEditIsRejected","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"invalidEditIsRejected","step":1,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"invalidEditIsRejected","step":2,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"   ","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"invalidEditIsRejected","step":3,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"   ","body":"","failure":"ValidationFailed"},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"invalidEditIsRejected","step":4,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"   ","body":"","failure":"ValidationFailed"},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+
+        ScenarioTests > test_invalidEditIsRejected PASSED
+
+        ScenarioTests > test_archiveANote STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"archiveANote","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"archiveANote","step":1,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":true,"isBusy":false},"visible":["emptyList","noteRows","addNote"],"calls":[{"operation":"store.save","args":{"note":{"id":"n1","title":"Milk","body":"","status":"archived"}}},{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"archiveANote","step":2,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":true,"isBusy":false},"visible":["emptyList","noteRows","addNote"],"calls":[]}}
+
+        ScenarioTests > test_archiveANote PASSED
+
+        ScenarioTests > test_archiveFails STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"archiveFails","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"archiveFails","step":1,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":"StorageFailed"},"derived":{"isEmpty":false,"isBusy":false},"visible":["storageNotice","dismissStorageNotice","noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.save","args":{"note":{"id":"n1","title":"Milk","body":"","status":"archived"}}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"archiveFails","step":2,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":"StorageFailed"},"derived":{"isEmpty":false,"isBusy":false},"visible":["storageNotice","dismissStorageNotice","noteRows","openNote","archiveRow","addNote"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"archiveFails","step":3,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"archiveFails","step":4,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[]}}
+
+        ScenarioTests > test_archiveFails PASSED
+
+        ScenarioTests > test_loadFailsThenRetry STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"loadFailsThenRetry","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"failed","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["loadError","retry"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"loadFailsThenRetry","step":1,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"failed","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["loadError","retry"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"loadFailsThenRetry","step":2,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":true,"isBusy":false},"visible":["emptyList","noteRows","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"loadFailsThenRetry","step":3,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":true,"isBusy":false},"visible":["emptyList","noteRows","addNote"],"calls":[]}}
+
+        ScenarioTests > test_loadFailsThenRetry PASSED
+
+        ScenarioTests > test_blankTitleIsRejected STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"blankTitleIsRejected","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":true,"isBusy":false},"visible":["emptyList","noteRows","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"blankTitleIsRejected","step":1,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"","body":"","failure":""},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"blankTitleIsRejected","step":2,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"   ","body":"","failure":""},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"blankTitleIsRejected","step":3,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"   ","body":"","failure":"ValidationFailed"},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"blankTitleIsRejected","step":4,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"   ","body":"","failure":"ValidationFailed"},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"blankTitleIsRejected","step":5,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"","failure":""},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"notes.feature","scenario":"blankTitleIsRejected","step":6,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"","failure":""},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+
+        ScenarioTests > test_blankTitleIsRejected PASSED
+
+        > Task :notes-feature:sherpaTest
+
+        BUILD SUCCESSFUL in 736ms
+        20 actionable tasks: 3 executed, 17 up-to-date
+  - ir: notes.app
+    status: done
+    units: []
+    attempts: []
+    check:
+      ok: true
+      problems: []
+      tests:
+        - name: test_editANote
+          passed: true
+        - name: test_cancelKeepsTheNote
+          passed: true
+        - name: test_createANote
+          passed: true
+        - name: test_saveFailsThenSucceeds
+          passed: true
+        - name: test_listShowsSavedNotes
+          passed: true
+        - name: test_emptyListSaysSo
+          passed: true
+        - name: test_archivedNoteCannotBeEdited
+          passed: true
+        - name: test_invalidEditIsRejected
+          passed: true
+        - name: test_archiveANote
+          passed: true
+        - name: test_archiveFails
+          passed: true
+        - name: test_loadFailsThenRetry
+          passed: true
+        - name: test_blankTitleIsRejected
+          passed: true
+      output: |
+        > Task :notes-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+        > Task :notes-domain:compileKotlin UP-TO-DATE
+        > Task :notes-domain:compileJava NO-SOURCE
+        > Task :notes-domain:processResources NO-SOURCE
+        > Task :notes-domain:classes UP-TO-DATE
+        > Task :notes-domain:jar UP-TO-DATE
+        > Task :notes-note-store:checkKotlinGradlePluginConfigurationErrors SKIPPED
+        > Task :notes-note-store:compileKotlin UP-TO-DATE
+        > Task :notes-note-store:compileJava NO-SOURCE
+        > Task :notes-note-store:processResources UP-TO-DATE
+        > Task :notes-note-store:classes UP-TO-DATE
+        > Task :notes-note-store:jar UP-TO-DATE
+        > Task :notes-app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+        > Task :notes-app:preBuild UP-TO-DATE
+        > Task :notes-app:preDebugBuild UP-TO-DATE
+        > Task :notes-app:generateDebugResValues UP-TO-DATE
+        > Task :notes-app:generateDebugResources UP-TO-DATE
+        > Task :notes-app:packageDebugResources UP-TO-DATE
+        > Task :notes-app:parseDebugLocalResources UP-TO-DATE
+        > Task :notes-app:generateDebugRFile UP-TO-DATE
+        > Task :notes-feature:checkKotlinGradlePluginConfigurationErrors SKIPPED
+        > Task :notes-feature:preBuild UP-TO-DATE
+        > Task :notes-feature:preDebugBuild UP-TO-DATE
+        > Task :notes-feature:generateDebugResValues UP-TO-DATE
+        > Task :notes-feature:generateDebugResources UP-TO-DATE
+        > Task :notes-feature:packageDebugResources UP-TO-DATE
+        > Task :notes-feature:parseDebugLocalResources UP-TO-DATE
+        > Task :notes-feature:generateDebugRFile UP-TO-DATE
+        > Task :notes-feature:compileDebugKotlin UP-TO-DATE
+        > Task :notes-feature:javaPreCompileDebug UP-TO-DATE
+        > Task :notes-feature:compileDebugJavaWithJavac NO-SOURCE
+        > Task :notes-feature:bundleLibCompileToJarDebug UP-TO-DATE
+        > Task :notes-app:compileDebugKotlin UP-TO-DATE
+        > Task :notes-app:javaPreCompileDebug UP-TO-DATE
+        > Task :notes-app:compileDebugJavaWithJavac NO-SOURCE
+        > Task :notes-app:bundleLibCompileToJarDebug UP-TO-DATE
+        > Task :notes-app:preDebugUnitTestBuild UP-TO-DATE
+        > Task :notes-app:bundleLibRuntimeToJarDebug
+        > Task :notes-app:generateDebugUnitTestStubRFile UP-TO-DATE
+        > Task :notes-app:compileDebugUnitTestKotlin UP-TO-DATE
+        > Task :notes-app:javaPreCompileDebugUnitTest
+        > Task :notes-app:processDebugJavaRes
+        > Task :notes-app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+        > Task :notes-app:processDebugUnitTestJavaRes
+        > Task :notes-feature:bundleLibRuntimeToJarDebug UP-TO-DATE
+        > Task :notes-feature:processDebugJavaRes UP-TO-DATE
+
+        > Task :notes-app:testDebugUnitTest
+
+        EndToEndNotesTests > test_editANote STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"editANote","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"editANote","step":1,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"editANote","step":2,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"editANote","step":3,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Oat milk","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"editANote","step":4,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Oat milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.save","args":{"note":{"id":"n1","title":"Oat milk","body":"","status":"saved"}}},{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"editANote","step":5,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Oat milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[]}}
+
+        EndToEndNotesTests > test_editANote PASSED
+
+        EndToEndNotesTests > test_cancelKeepsTheNote STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"cancelKeepsTheNote","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"cancelKeepsTheNote","step":1,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"cancelKeepsTheNote","step":2,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Changed","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"cancelKeepsTheNote","step":3,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"cancelKeepsTheNote","step":4,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[]}}
+
+        EndToEndNotesTests > test_cancelKeepsTheNote PASSED
+
+        EndToEndNotesTests > test_createANote STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"createANote","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":true,"isBusy":false},"visible":["emptyList","noteRows","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"createANote","step":1,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"","body":"","failure":""},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"createANote","step":2,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"","body":"","failure":""},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"createANote","step":3,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"","failure":""},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"createANote","step":4,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"2 litres","failure":""},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"createANote","step":5,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"2 litres","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.save","args":{"note":{"id":"","title":"Milk","body":"2 litres","status":"saved"}}},{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"createANote","step":6,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"2 litres","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[]}}
+
+        EndToEndNotesTests > test_createANote PASSED
+
+        EndToEndNotesTests > test_saveFailsThenSucceeds STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"saveFailsThenSucceeds","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"saveFailsThenSucceeds","step":1,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"saveFailsThenSucceeds","step":2,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"today","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"saveFailsThenSucceeds","step":3,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"today","failure":"StorageFailed"},"derived":{"isNew":false},"visible":["titleInput","bodyInput","saveNotice","retrySave","save","cancel"],"calls":[{"operation":"store.save","args":{"note":{"id":"n1","title":"Milk","body":"today","status":"saved"}}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"saveFailsThenSucceeds","step":4,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"today","failure":"StorageFailed"},"derived":{"isNew":false},"visible":["titleInput","bodyInput","saveNotice","retrySave","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"saveFailsThenSucceeds","step":5,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"today","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.save","args":{"note":{"id":"n1","title":"Milk","body":"today","status":"saved"}}},{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"saveFailsThenSucceeds","step":6,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"today","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[]}}
+
+        EndToEndNotesTests > test_saveFailsThenSucceeds PASSED
+
+        EndToEndNotesTests > test_listShowsSavedNotes STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"listShowsSavedNotes","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"listShowsSavedNotes","step":1,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[]}}
+
+        EndToEndNotesTests > test_listShowsSavedNotes PASSED
+
+        EndToEndNotesTests > test_emptyListSaysSo STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"emptyListSaysSo","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":true,"isBusy":false},"visible":["emptyList","noteRows","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"emptyListSaysSo","step":1,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":true,"isBusy":false},"visible":["emptyList","noteRows","addNote"],"calls":[]}}
+
+        EndToEndNotesTests > test_emptyListSaysSo PASSED
+
+        EndToEndNotesTests > test_archivedNoteCannotBeEdited STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"archivedNoteCannotBeEdited","step":0,"observed":{"stack":["NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Old","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"archivedNoteCannotBeEdited","step":1,"observed":{"stack":["NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Old","body":"","failure":"NotEditable"},"derived":{"isNew":false},"visible":["titleInput","bodyInput","lockedNotice","leaveLocked","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"archivedNoteCannotBeEdited","step":2,"observed":{"stack":["NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Old","body":"","failure":"NotEditable"},"derived":{"isNew":false},"visible":["titleInput","bodyInput","lockedNotice","leaveLocked","save","cancel"],"calls":[]}}
+
+        EndToEndNotesTests > test_archivedNoteCannotBeEdited PASSED
+
+        EndToEndNotesTests > test_invalidEditIsRejected STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"invalidEditIsRejected","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"invalidEditIsRejected","step":1,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"invalidEditIsRejected","step":2,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"   ","body":"","failure":""},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"invalidEditIsRejected","step":3,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"   ","body":"","failure":"ValidationFailed"},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"invalidEditIsRejected","step":4,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"   ","body":"","failure":"ValidationFailed"},"derived":{"isNew":false},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+
+        EndToEndNotesTests > test_invalidEditIsRejected PASSED
+
+        EndToEndNotesTests > test_archiveANote STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"archiveANote","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"archiveANote","step":1,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":true,"isBusy":false},"visible":["emptyList","noteRows","addNote"],"calls":[{"operation":"store.save","args":{"note":{"id":"n1","title":"Milk","body":"","status":"archived"}}},{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"archiveANote","step":2,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":true,"isBusy":false},"visible":["emptyList","noteRows","addNote"],"calls":[]}}
+
+        EndToEndNotesTests > test_archiveANote PASSED
+
+        EndToEndNotesTests > test_archiveFails STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"archiveFails","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"archiveFails","step":1,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":"StorageFailed"},"derived":{"isEmpty":false,"isBusy":false},"visible":["storageNotice","dismissStorageNotice","noteRows","openNote","archiveRow","addNote"],"calls":[{"operation":"store.save","args":{"note":{"id":"n1","title":"Milk","body":"","status":"archived"}}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"archiveFails","step":2,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":"StorageFailed"},"derived":{"isEmpty":false,"isBusy":false},"visible":["storageNotice","dismissStorageNotice","noteRows","openNote","archiveRow","addNote"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"archiveFails","step":3,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"archiveFails","step":4,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[{"id":"n1","title":"Milk","body":"","status":"saved"}],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["noteRows","openNote","archiveRow","addNote"],"calls":[]}}
+
+        EndToEndNotesTests > test_archiveFails PASSED
+
+        EndToEndNotesTests > test_loadFailsThenRetry STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"loadFailsThenRetry","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"failed","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["loadError","retry"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"loadFailsThenRetry","step":1,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"failed","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":false,"isBusy":false},"visible":["loadError","retry"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"loadFailsThenRetry","step":2,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":true,"isBusy":false},"visible":["emptyList","noteRows","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"loadFailsThenRetry","step":3,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":true,"isBusy":false},"visible":["emptyList","noteRows","addNote"],"calls":[]}}
+
+        EndToEndNotesTests > test_loadFailsThenRetry PASSED
+
+        EndToEndNotesTests > test_blankTitleIsRejected STANDARD_OUT
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"blankTitleIsRejected","step":0,"observed":{"stack":["NoteList"],"screen":"NoteList","state":"loaded","viewState":{"notes":[],"failure":""},"derived":{"isEmpty":true,"isBusy":false},"visible":["emptyList","noteRows","addNote"],"calls":[{"operation":"store.list","args":{}}]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"blankTitleIsRejected","step":1,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"","body":"","failure":""},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"blankTitleIsRejected","step":2,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"   ","body":"","failure":""},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"blankTitleIsRejected","step":3,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"   ","body":"","failure":"ValidationFailed"},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"blankTitleIsRejected","step":4,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"   ","body":"","failure":"ValidationFailed"},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"blankTitleIsRejected","step":5,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"","failure":""},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+            SHERPA-OBSERVED {"suite":"e2e:notes","scenario":"blankTitleIsRejected","step":6,"observed":{"stack":["NoteList","NoteEdit"],"screen":"NoteEdit","state":"editing","viewState":{"title":"Milk","body":"","failure":""},"derived":{"isNew":true},"visible":["titleInput","bodyInput","save","cancel"],"calls":[]}}
+
+        EndToEndNotesTests > test_blankTitleIsRejected PASSED
+
+        > Task :notes-app:sherpaTest
+
+        BUILD SUCCESSFUL in 859ms
+        30 actionable tasks: 5 executed, 25 up-to-date
+waiting: []
 ok: true

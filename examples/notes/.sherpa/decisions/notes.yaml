@@ -1,4 +1,4 @@
-# Decision log of the notes sample. Append-only: an entry is never edited, only superseded.
+# Decision log. Append-only: an entry is never edited, only superseded by a later one.
 log: notes
 brief: notes
 entries:
@@ -51,3 +51,9 @@ entries:
     date: 2026-12-10
     decision: Layout, spacing and the visual form of each semantic node are left to the implementer within the rules of the target's pack.
     source: spec
+  - id: D-012
+    date: 2026-12-11
+    decision: "The finding g2.guess:reloadAfterEdit on notes.feature is dismissed: Not a gap: the IR settles it, a field keeps its value until a transition assigns it. Whether a reload should clear the notice is a product question, left for a later version."
+    source: gate
+    closes: g2.guess:reloadAfterEdit
+    by: sample developer

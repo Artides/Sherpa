@@ -160,6 +160,32 @@ describe("sherpa generate", () => {
     expect(session.provider.calls.at(-1)!.messages[0]!.content).toContain("previous file");
   });
 
+  it("a model-written file whose inputs changed stands as its stub until it is written again, so the rest of the tree still builds", async () => {
+    const session = await frozenSample();
+    await api.generateRun(session, "ios");
+    const path = "generated/ios/Sources/NotesFeature/ListNotes.swift";
+    const old = readFileSync(join(session.root, path), "utf8");
+    expect(old).not.toContain("sherpa: not generated");
+    api.irBump(session.root, "notes.feature", "patch");
+    edit(session.root, IR("notes.feature"), (d) => (d.useCases[0].description = "Reads the saved notes from the store, newest first as the store returns them."));
+    await freeze(session, "notes.feature");
+    // The domain alone is generated: the feature's turn has not come, and its code was written against other inputs.
+    const result = await api.generateRun(session, "ios", "notes.domain");
+    expect(result.ok).toBe(true);
+    expect(readFileSync(join(session.root, path), "utf8")).toContain("sherpa: not generated");
+    const aside = join(session.root, ".sherpa/cache/previous/ios/Sources/NotesFeature/ListNotes.swift");
+    expect(readFileSync(aside, "utf8")).toBe(old);
+    // A unit whose inputs did not change keeps its code.
+    expect(readFileSync(join(session.root, "generated/ios/Sources/NotesFeature/ArchiveNote.swift"), "utf8")).not.toContain("sherpa: not generated");
+    expect(api.driftCheck(session.root, "ios").entries.filter((e) => e.path === path).map((e) => e.state)).toEqual(["stub"]);
+    // When its turn comes the implementer starts from what was set aside, and nothing is left aside after.
+    await api.generateRun(session, "ios");
+    const call = session.provider.calls.filter((c) => c.label.startsWith("implement:notes.feature/useCase/listNotes")).at(-1)!;
+    expect(call.messages[0]!.content).toContain("previous file");
+    expect(existsSync(aside)).toBe(false);
+    expect(api.driftCheck(session.root, "ios").entries).toEqual([]);
+  });
+
   it("minimal-diff mode flags a change outside the region of the element that changed", async () => {
     let second = false;
     const session = await frozenSample((call) => (second && call.label.startsWith("implement:notes.domain/machine/") ? writtenFrom(call, (c) => c.replace('let _ = "putAway"', 'let _ = "rewritten for no reason"')) : undefined));

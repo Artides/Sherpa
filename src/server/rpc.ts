@@ -1,0 +1,208 @@
+import * as api from "../core/api.js";
+import type { Level } from "../core/ir/version.js";
+import { RunStop } from "../core/model/types.js";
+import type { Obj } from "../core/util.js";
+
+/** One connected client: something that takes messages. */
+export interface Peer {
+  send(message: Obj): void;
+}
+
+type Handler = (params: Obj, session: api.Session) => unknown | Promise<unknown>;
+
+interface Method {
+  run: Handler;
+  /** Changes nothing and calls no model: answered at once, also while a gate or a generation runs. */
+  reads?: boolean;
+  /** What the stage events name as the artifact of the call. */
+  artifact?: (params: Obj) => string | undefined;
+}
+
+class InvalidParams extends Error {}
+
+const text = (params: Obj, name: string): string => {
+  const value = params[name];
+  if (typeof value !== "string" || value === "") throw new InvalidParams(`${name} is required and is a string`);
+  return value;
+};
+const optional = (params: Obj, name: string): string | undefined => {
+  const value = params[name];
+  if (value !== undefined && typeof value !== "string") throw new InvalidParams(`${name} is a string`);
+  return value as string | undefined;
+};
+const oneOf = <T extends string>(params: Obj, name: string, values: readonly T[]): T => {
+  const value = text(params, name);
+  if (!values.includes(value as T)) throw new InvalidParams(`${name} is one of ${values.join(", ")}`);
+  return value as T;
+};
+/** G3 runs on an IR and a target: `artifact` may carry both as `<ir>@<target>`, or the target comes beside it. */
+const artifactOf = (params: Obj): string => {
+  const artifact = text(params, "artifact");
+  const target = optional(params, "target");
+  return target && !artifact.includes("@") ? `${artifact}@${target}` : artifact;
+};
+
+/**
+ * The use cases of the engine by name. Each is the one a CLI command runs; nothing is here that the CLI
+ * cannot do, and nothing the CLI does is missing.
+ */
+export const METHODS: Record<string, Method> = {
+  status: { reads: true, run: (_p, s) => api.status(s.root) },
+  metrics: { reads: true, run: (p, s) => api.metrics(s.root, optional(p, "run")) },
+  "interview.run": {
+    artifact: (p) => optional(p, "brief"),
+    run: (p, s) => {
+      const fixture = optional(p, "fixture");
+      const input: api.InterviewInput = fixture ? api.interviewFixture(fixture) : { ...(optional(p, "request") ? { request: optional(p, "request")! } : {}), ...(Array.isArray(p["answers"]) ? { answers: p["answers"] as string[] } : {}) };
+      return api.interviewRun(s, text(p, "brief"), input);
+    },
+  },
+  "question.close": { run: (p, s) => api.questionClose(s.root, text(p, "brief"), text(p, "question"), { by: text(p, "by"), ...(optional(p, "answer") ? { answer: optional(p, "answer")! } : {}) }) },
+  "decision.add": {
+    run: (p, s) =>
+      api.decisionAdd(s.root, text(p, "log"), text(p, "decision"), {
+        ...(optional(p, "supersedes") ? { supersedes: optional(p, "supersedes")! } : {}),
+        ...(optional(p, "by") ? { by: optional(p, "by")! } : {}),
+        ...(Array.isArray(p["rejected"]) ? { rejected: p["rejected"] as string[] } : {}),
+      }),
+  },
+  "ir.write": { artifact: (p) => optional(p, "brief"), run: (p, s) => api.irWrite(s, text(p, "brief")) },
+  "ir.check": { reads: true, run: (_p, s) => api.irCheck(s.root) },
+  "ir.link": { run: (_p, s) => api.irLink(s.root) },
+  "ir.view": { run: (_p, s) => api.irView(s.root) },
+  "ir.graph": { reads: true, run: (p, s) => api.irGraph(s.root, optional(p, "id")) },
+  "ir.vectors": { reads: true, run: (p, s) => api.irVectors(s.root, text(p, "id")) },
+  "ir.freeze": { artifact: (p) => optional(p, "id"), run: (p, s) => api.irFreeze(s, text(p, "id")) },
+  "ir.bump": { artifact: (p) => optional(p, "id"), run: (p, s) => api.irBump(s.root, text(p, "id"), oneOf<Level>(p, "level", ["patch", "minor", "major"])) },
+  "gate.run": { artifact: artifactOf, run: (p, s) => api.gateRun(s, text(p, "gate"), artifactOf(p)) },
+  "gate.approve": {
+    artifact: artifactOf,
+    run: async (p, s) => {
+      const { result, approval } = await api.gateApprove(s, text(p, "gate"), artifactOf(p), text(p, "by"));
+      return { result, approval: approval?.id ?? null };
+    },
+  },
+  "finding.list": { reads: true, run: (p, s) => api.findingList(s.root, text(p, "gate"), artifactOf(p)) },
+  "finding.answer": { artifact: artifactOf, run: (p, s) => api.findingAnswer(s.root, text(p, "gate"), artifactOf(p), text(p, "id"), oneOf(p, "action", ["accept", "reject"] as const), optional(p, "evidence")) },
+  "finding.decide": { artifact: artifactOf, run: (p, s) => api.findingDecide(s.root, text(p, "gate"), artifactOf(p), text(p, "id"), oneOf(p, "action", ["uphold", "dismiss"] as const), text(p, "by"), text(p, "reason")) },
+  "pack.install": { run: (p, s) => api.packInstall(s.root, text(p, "target"), p["force"] === true) },
+  "generate.plan": { reads: true, run: (p, s) => api.generatePlan(s.root, text(p, "target")) },
+  "generate.run": { artifact: (p) => `${optional(p, "ir") ?? "*"}@${optional(p, "target") ?? ""}`, run: (p, s) => api.generateRun(s, text(p, "target"), optional(p, "ir")) },
+  "drift.check": { reads: true, run: (p, s) => api.driftCheck(s.root, optional(p, "target")) },
+  "drift.restore": { run: (p, s) => api.driftRestore(s.root, optional(p, "target")) },
+  "hook.install": { run: (_p, s) => api.hookInstall(s.root) },
+  "eval.check": { reads: true, run: (_p, s) => api.evalCheck(s.root) },
+  "eval.run": {
+    run: (p, s) => api.evalRun(s, { ...(Array.isArray(p["cases"]) ? { cases: p["cases"] as string[] } : {}), keep: p["keep"] === true, ...(optional(p, "accept") ? { accept: optional(p, "accept")! } : {}) }),
+  },
+};
+
+const ERRORS = { parse: -32700, request: -32600, method: -32601, params: -32602, engine: -32000 } as const;
+
+/**
+ * The engine over JSON-RPC 2.0. One instance serves one project root to any number of clients.
+ * Calls that change the project run one at a time, in the order they came; calls that only read are answered at once.
+ * Every client gets every event as a notification of the method `event`:
+ *
+ *   stage     a call started, finished or failed: {method, artifact?, phase, status?}
+ *   finding   a finding of a gate, or one a person answered: {gate, artifact, id, severity?, status}
+ *   approval  a person approved at a gate: {gate, artifact, approval, by}
+ *   log       an entry of the run log as it is written: a model call with its cost, a retry, a gate, a generation
+ */
+export class RpcServer {
+  private readonly peers = new Set<Peer>();
+  private queue: Promise<unknown> = Promise.resolve();
+
+  constructor(
+    private readonly root: string,
+    /** Replaces parts of the session every call runs with. For tests. */
+    private readonly base: Partial<api.Session> = {},
+  ) {}
+
+  attach(peer: Peer): void {
+    this.peers.add(peer);
+  }
+
+  detach(peer: Peer): void {
+    this.peers.delete(peer);
+  }
+
+  /** Waits until every call taken so far has been answered. */
+  async idle(): Promise<void> {
+    await this.queue.catch(() => undefined);
+  }
+
+  private emit(type: string, params: Obj): void {
+    for (const peer of this.peers) peer.send({ jsonrpc: "2.0", method: "event", params: { type, ...params } });
+  }
+
+  private onLog(entry: Obj): void {
+    this.emit("log", { entry });
+    if (entry["event"] === "gate") {
+      for (const f of (entry["findings"] ?? []) as Obj[]) this.emit("finding", { gate: entry["gate"], artifact: entry["artifact"], ...f });
+    }
+    if (entry["event"] === "approval") this.emit("approval", { gate: entry["gate"], artifact: entry["artifact"], approval: entry["approval"], by: entry["by"] });
+  }
+
+  private async call(name: string, method: Method, params: Obj): Promise<unknown> {
+    const session: api.Session = { ...this.base, root: this.root, onEvent: (entry) => this.onLog(entry) };
+    const artifact = method.artifact?.(params);
+    const stage = { method: name, ...(artifact ? { artifact } : {}) };
+    if (!method.reads) this.emit("stage", { ...stage, phase: "started" });
+    try {
+      const result = (await method.run(params, session)) as Obj | undefined;
+      if (!method.reads) {
+        const status = (result?.["status"] ?? (result?.["result"] as Obj | undefined)?.["status"] ?? (typeof result?.["ok"] === "boolean" ? (result["ok"] ? "pass" : "fail") : undefined)) as string | undefined;
+        this.emit("stage", { ...stage, phase: "finished", ...(status ? { status } : {}) });
+        // A finding a person answered or decided is told like one a gate found.
+        if (name.startsWith("finding.") && result) this.emit("finding", { gate: params["gate"], artifact, id: result["id"], severity: result["severity"], status: result["status"] });
+      }
+      return result ?? null;
+    } catch (error) {
+      if (!method.reads) this.emit("stage", { ...stage, phase: "failed", message: (error as Error).message });
+      throw error;
+    }
+  }
+
+  private async one(request: unknown): Promise<Obj | undefined> {
+    const invalid = (message: string): Obj => ({ jsonrpc: "2.0", id: null, error: { code: ERRORS.request, message } });
+    if (request === null || typeof request !== "object" || Array.isArray(request)) return invalid("a request is an object");
+    const r = request as Obj;
+    const id = r["id"];
+    const notification = !("id" in r);
+    if (r["jsonrpc"] !== "2.0" || typeof r["method"] !== "string") return invalid('a request has "jsonrpc": "2.0" and a method');
+    if (!notification && id !== null && typeof id !== "string" && typeof id !== "number") return invalid("an id is a string, a number or null");
+    const answer = (body: Obj): Obj | undefined => (notification ? undefined : { jsonrpc: "2.0", id, ...body });
+    if (r["method"] === "rpc.methods") return answer({ result: { methods: Object.keys(METHODS).sort(), events: ["stage", "finding", "approval", "log"] } });
+    const method = METHODS[r["method"] as string];
+    if (!method) return answer({ error: { code: ERRORS.method, message: `there is no method ${r["method"]}; rpc.methods lists them` } });
+    const params = r["params"] ?? {};
+    if (params === null || typeof params !== "object" || Array.isArray(params)) return answer({ error: { code: ERRORS.params, message: "params is an object of named values" } });
+    const run = (): Promise<unknown> => this.call(r["method"] as string, method, params as Obj);
+    try {
+      // Calls that change the project wait for the one before; a failed call does not stop the next.
+      const result = method.reads ? await run() : await (this.queue = this.queue.catch(() => undefined).then(run));
+      return answer({ result });
+    } catch (error) {
+      if (error instanceof InvalidParams) return answer({ error: { code: ERRORS.params, message: error.message } });
+      const stop = error instanceof RunStop ? { stop: error.code, paused: error.pause } : {};
+      return answer({ error: { code: ERRORS.engine, message: (error as Error).message, data: stop } });
+    }
+  }
+
+  /** Takes one message as it came off the wire and gives what goes back, if anything. */
+  async handle(raw: string): Promise<Obj | Obj[] | undefined> {
+    let message: unknown;
+    try {
+      message = JSON.parse(raw);
+    } catch {
+      return { jsonrpc: "2.0", id: null, error: { code: ERRORS.parse, message: "the message is not JSON" } };
+    }
+    if (Array.isArray(message)) {
+      if (message.length === 0) return { jsonrpc: "2.0", id: null, error: { code: ERRORS.request, message: "a batch has at least one request" } };
+      const answers = (await Promise.all(message.map((m) => this.one(m)))).filter((a): a is Obj => a !== undefined);
+      return answers.length > 0 ? answers : undefined;
+    }
+    return this.one(message);
+  }
+}

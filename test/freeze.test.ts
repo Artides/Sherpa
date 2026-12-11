@@ -26,7 +26,7 @@ describe("freeze", () => {
     const scenario = vectors.scenarios.find((s: any) => s.id === "createANote");
     expect(scenario.records.at(-1)).toMatchObject({ screen: "NoteList", state: "loaded", viewState: { notes: [{ id: "n1", title: "Milk", body: "2 litres", status: "saved" }] } });
     expect(scenario.records.flatMap((r: any) => r.calls.map((c: any) => c.operation))).toEqual(["store.list", "store.save", "store.list"]);
-    expect(parse(readFileSync(join(session.root, ".sherpa/tests/notes.feature/0.1.0/scenarios.yaml"), "utf8")).scenarios.length).toBe(11);
+    expect(parse(readFileSync(join(session.root, ".sherpa/tests/notes.feature/0.1.0/scenarios.yaml"), "utf8")).scenarios.length).toBe(12);
     expect(readFileSync(join(session.root, ".sherpa/views/notes.feature.md"), "utf8")).toContain("| feature | `notes.feature` | 0.1.0 | frozen |");
     const domain = JSON.parse(readFileSync(join(session.root, ".sherpa/tests/notes.domain/0.1.0/vectors.json"), "utf8"));
     expect(domain.machines).toContainEqual({ machine: "NoteLifecycle", state: "draft", event: "archive", outcomes: [] });

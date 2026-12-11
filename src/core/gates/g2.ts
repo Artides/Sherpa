@@ -1,5 +1,5 @@
 import { mutationReport } from "../interpreter/mutate.js";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { stringify } from "yaml";
 import { hasErrors, type Diagnostic } from "../diagnostics.js";
@@ -44,7 +44,8 @@ const COVERAGE_SCHEMA = {
   additionalProperties: false,
 };
 
-const PROBE_SCHEMA = {
+/** What the probe answers. The screens and states it may name are those of the file, so a prediction is an ID and nothing else. */
+const probeSchema = (screens: string[], states: string[]): Obj => ({
   type: "object",
   required: ["guesses", "predictions"],
   properties: {
@@ -64,14 +65,22 @@ const PROBE_SCHEMA = {
         required: ["scenario", "steps"],
         properties: {
           scenario: { type: "string" },
-          steps: { type: "array", items: { type: "object", required: ["screen", "state"], properties: { screen: { type: "string" }, state: { type: "string" } }, additionalProperties: false } },
+          steps: {
+            type: "array",
+            items: {
+              type: "object",
+              required: ["step", "screen", "state"],
+              properties: { step: { type: "integer" }, screen: screens.length > 0 ? { type: "string", enum: screens } : { type: "string" }, state: states.length > 0 ? { type: "string", enum: states } : { type: "string" } },
+              additionalProperties: false,
+            },
+          },
         },
         additionalProperties: false,
       },
     },
   },
   additionalProperties: false,
-};
+});
 
 interface Subject {
   ws: Workspace;
@@ -117,7 +126,25 @@ function subjectOf(ws: Workspace, file: IrFile): Subject {
       visit(provider);
     }
   };
+  const read: IrFile[] = [file];
+  const collect = (of: IrFile): void => {
+    for (const requirement of asArray<Obj>(of.data["requires"])) {
+      const provider = ws.providerOf(of, requirement);
+      if (provider && !read.includes(provider)) {
+        read.push(provider);
+        collect(provider);
+      }
+    }
+  };
+  collect(file);
   visit(file);
+  // The assets the files bind are part of what they say: the words of their texts, their tokens. Text files only, and not large ones.
+  for (const asset of read.flatMap((f) => asArray<Obj>(f.data["assets"]))) {
+    if (texts.some((t) => t.source === String(asset["path"]))) continue;
+    const path = join(ws.root, String(asset["path"]));
+    if (!existsSync(path) || statSync(path).size > 64_000 || !/\.(csv|json|ya?ml|md|txt)$/.test(path)) continue;
+    texts.push({ source: String(asset["path"]), text: readFileSync(path, "utf8") });
+  }
   return { ws, file, hash: irHash(file.data), ...(log ? { log } : {}), ...(brief ? { brief } : {}), texts, ids };
 }
 
@@ -271,7 +298,8 @@ function probeInputs(file: IrFile): Obj[] {
     scenario: scenario["id"],
     start: scenario["start"],
     ports: asArray<Obj>(scenario["ports"]).map(({ expect: _expect, ...answer }) => answer),
-    events: asArray<Obj>(scenario["steps"]).filter((step) => step["send"] !== undefined).map((step) => ({ send: step["send"], ...(step["with"] ? { with: step["with"] } : {}) })),
+    // Step 0 is the start; each event after it is one step. A prediction is asked for after each.
+    steps: [{ step: 0, start: scenario["start"] }, ...asArray<Obj>(scenario["steps"]).filter((step) => step["send"] !== undefined).map((step, i) => ({ step: i + 1, send: step["send"], ...(step["with"] ? { with: step["with"] } : {}) }))],
   }));
 }
 
@@ -291,11 +319,23 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
     (file.kind === "feature" ? runScenarios(ws, file) : []).map((r) => [r.id, r.records.filter((rec) => rec.action.kind !== "expect").map((rec) => `${rec.screen}/${rec.state}`)]),
   );
   const guesses = new Map<string, { questions: Set<string>; blocking: boolean; by: Set<string> }>();
+  const screens = asArray<Obj>(file.data["screens"]);
+  const schema = probeSchema(
+    screens.map((sc) => sc["id"] as string),
+    [...new Set(screens.flatMap((sc) => asArray<Obj>(sc["viewState"]?.["states"]).map((st) => st["id"] as string)))],
+  );
 
   for (const target of targets) {
     const pack = ws.packs.get(target);
     if (!pack) {
       diagnostics.push(file.source.finding([], "probe/pack", `the target ${target} has no pack, so the probe cannot read the file as its implementer will`));
+      continue;
+    }
+    // The probe stands in for the implementer. A composition has no behavior of its own, and where the pack turns it
+    // into code with programs alone no model will read it to write code: there is nobody to stand in for.
+    const written = asArray<Obj>(pack.manifest["units"]).filter((u) => u["kind"] === file.kind);
+    if (file.kind === "composition" && written.length > 0 && !written.some((u) => u["writer"] === "model")) {
+      diagnostics.push({ ...file.source.finding([], "probe/programs", `the pack of ${target} writes the code of a composition with programs alone (${written.length} unit(s), none by a model), so no implementer reads this file and it is not probed for ${target}`), severity: "information" });
       continue;
     }
     const packText = quoted(`pack ${target}`, readFileSync(join(pack.dir, "pack.yaml"), "utf8"));
@@ -307,11 +347,20 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
         gate: "G2",
         ir: file.id,
         system: [
-          { text: `${prompt("probe")}\n\n${DATA_RULE}`, cache: true },
+          { text: `${prompt("probe")}\n\n${prompt("ir-semantics")}\n\n${DATA_RULE}`, cache: true },
           { text: `The pack of the target ${target}:\n\n${packText}\n\nThe specification:\n\n${s.texts.map((t) => quoted(t.source, t.text)).join("\n\n")}`, cache: true },
         ],
-        messages: [{ role: "user", content: `Reading ${run} of 2. The scenarios to work out:\n\n${quoted(`scenarios of ${file.id}`, stringify(inputs, { lineWidth: 0 }))}` }],
-        output: { schema: PROBE_SCHEMA },
+        messages: [
+          {
+            role: "user",
+            content:
+              `Reading ${run} of 2. The file under review is ${file.path}; the files it requires are frozen and are given for reference. ` +
+              (inputs.length > 0
+                ? `The scenarios to work out; give one prediction for each numbered step of each, the start included:\n\n${quoted(`scenarios of ${file.id}`, stringify(inputs, { lineWidth: 0 }))}`
+                : "This file has no scenarios of its own, so there is nothing to work out: give no predictions, and list the guesses only."),
+          },
+        ],
+        output: { schema },
       });
       for (const g of result.output.guesses) {
         const entry = guesses.get(g["element"]) ?? { questions: new Set<string>(), blocking: false, by: new Set<string>() };
@@ -320,7 +369,16 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
         entry.by.add(`${target} reading ${run}`);
         guesses.set(g["element"], entry);
       }
-      runs.push(new Map(result.output.predictions.map((p) => [p["scenario"] as string, asArray<Obj>(p["steps"]).map((st) => `${st["screen"]}/${st["state"]}`)])));
+      runs.push(
+        new Map(
+          result.output.predictions.map((p) => {
+            const steps = asArray<Obj>(p["steps"]);
+            const count = computed.get(p["scenario"])?.length ?? steps.length;
+            // By the number of the step, so that a reading that skips or repeats one is compared where it belongs.
+            return [p["scenario"] as string, Array.from({ length: count }, (_, i) => steps.find((st) => st["step"] === i)).map((st) => (st ? `${st["screen"]}/${st["state"]}` : "no prediction"))];
+          }),
+        ),
+      );
     }
     for (const [scenario, expected] of computed) {
       const [first, second] = [runs[0]!.get(scenario) ?? [], runs[1]!.get(scenario) ?? []];
@@ -350,7 +408,10 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
       }
     }
   }
-  // Every guess is a question to the spec. It blocks when the element it names exists.
+  // Every guess is a question to the spec. It blocks when the element it names is an element of the file under review:
+  // a question about a file this one requires is about a file that passed its own gate, and goes to the approver as advice.
+  const own = elementIds(file);
+  own.add(file.id);
   for (const [element, guess] of guesses) {
     flags.push({
       id: `g2.guess:${element}`,
@@ -358,15 +419,28 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
       layer: "probe",
       element,
       message: `the implementer would have to guess at ${element}: ${[...guess.questions].join(" ")}`,
-      evidence: { kind: "check", detail: `asked by ${[...guess.by].join(", ")}; ${s.ids.has(element) ? "the element is in the files" : "no element of that ID is in the files"}` },
+      evidence: { kind: "check", detail: `asked by ${[...guess.by].join(", ")}; ${own.has(element) ? "the element is in the file" : s.ids.has(element) ? "the element is in a file this one requires, which passed its own gate" : "no element of that ID is in the files"}` },
       blocks: guess.blocking,
-      verified: s.ids.has(element),
+      verified: own.has(element),
     });
   }
   return { flags, diagnostics };
 }
 
 /** What changed since the last frozen version, by element: what the approver reads instead of the whole file. */
+/**
+ * What one model layer of G2 says about a file, without the gate around it: nothing is stored and no layer below
+ * has to pass first. The eval suite of G0 scores these against labels.
+ */
+export async function inspectG2(ctx: GateContext, irId: string, layer: "verifier" | "probe"): Promise<{ id: string; severity: string; element: string; message: string }[]> {
+  const ws = Workspace.load(ctx.root);
+  const file = ws.file(irId);
+  if (!file) throw new Error(`there is no IR ${irId}`);
+  if (!ctx.runner) throw new Error("the verifier and the probe need a model");
+  const s = subjectOf(ws, file);
+  return settle(layer === "verifier" ? await verify(ctx, s, []) : (await probe(ctx, s)).flags).kept.map((f) => ({ id: f.id, severity: f.severity, element: f.element, message: f.message }));
+}
+
 export function diffOf(ws: Workspace, file: IrFile): Obj {
   const previous = ws.previousFrozen(file.id, file.version);
   if (!previous) return { since: null, note: "first version: everything is new" };

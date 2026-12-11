@@ -1,0 +1,15 @@
+# Impact report of a new version. Written by the engine.
+ir: notes.app
+from: 0.1.0
+to: 0.2.0
+level: minor
+dependents: []
+implementations:
+  - target: ios
+    path: generated/ios
+    exists: true
+  - target: android
+    path: generated/android
+    exists: true
+tests:
+  - .sherpa/tests/notes.app/0.1.0

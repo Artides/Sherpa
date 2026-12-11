@@ -1064,7 +1064,7 @@ answers:
                       text: storageFailed
                       title: Storage notice
                       description: Reports that a note could not be archived.
-                      visibleWhen: failure == "StorageFailed"
+                      visibleWhen: failure == "StorageFailed" && state == "loaded"
                       accessibility: {announce: true}
                       children:
                         - {id: dismissStorageNotice, kind: action, role: secondary, text: dismiss, send: {event: noticeDismissed}, title: Dismiss, description: Closes the notice.}
@@ -1074,7 +1074,7 @@ answers:
                       text: notEditable
                       title: Not editable notice
                       description: Reports that the note does not accept the change.
-                      visibleWhen: failure == "NotEditable"
+                      visibleWhen: failure == "NotEditable" && state == "loaded"
                       accessibility: {announce: true}
                       children:
                         - {id: dismissNotEditableNotice, kind: action, role: secondary, text: dismiss, send: {event: noticeDismissed}, title: Dismiss, description: Closes the notice.}
@@ -1253,14 +1253,18 @@ answers:
                       description: Reports that the note could not be stored; the user may save again.
                       visibleWhen: failure == "StorageFailed"
                       accessibility: {announce: true}
+                      children:
+                        - {id: retrySave, kind: action, role: secondary, text: retry, send: {event: saveTapped}, enabledWhen: state == "editing", title: Save again, description: Tries to store the note again.}
                     - id: lockedNotice
                       kind: message
                       severity: error
                       text: notEditable
                       title: Not editable notice
-                      description: Reports that the note does not accept the change.
+                      description: Reports that the note does not accept the change; the user acknowledges it by leaving the editor.
                       visibleWhen: failure == "NotEditable"
                       accessibility: {announce: true}
+                      children:
+                        - {id: leaveLocked, kind: action, role: secondary, text: cancel, send: {event: cancelTapped}, title: Leave, description: Acknowledges the notice and leaves the editor without storing anything.}
                     - id: save
                       kind: action
                       role: primary
@@ -1420,6 +1424,20 @@ answers:
                   - expect: {screen: NoteEdit, state: editing, where: ['failure == "ValidationFailed"']}
                   - {send: titleChanged, with: {value: '"Milk"'}}
                   - expect: {screen: NoteEdit, state: editing, where: ['failure == ""']}
+
+              - id: invalidEditIsRejected
+                title: An edit that makes a note invalid is rejected
+                description: A saved note whose title is changed to white space is not stored, and the editor says why.
+                origin: {type: decision, ref: D-002}
+                covers: [editNote, ValidationFailed]
+                start: {entry: main}
+                ports:
+                  - {operation: store.list, returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]'}
+                steps:
+                  - {send: noteTapped, with: {note: "notes[0]"}}
+                  - {send: titleChanged, with: {value: '"   "'}}
+                  - send: saveTapped
+                  - expect: {screen: NoteEdit, state: editing, where: ['failure == "ValidationFailed"', '!isNew']}
 
               - id: editANote
                 title: Edit a note
@@ -1891,6 +1909,11 @@ answers:
       supported: true
       quote: A note has an ID, a title and a body. The title has at least
       reason: The source says it.
+  - label: g2.trace:notes.feature:scenarios.invalidEditIsRejected
+    output:
+      supported: true
+      quote: A note has an ID, a title and a body. The title has at least
+      reason: The source says it.
   - label: g2.trace:notes.feature:scenarios.editANote
     output:
       supported: true
@@ -1937,93 +1960,141 @@ answers:
       predictions:
         - scenario: listShowsSavedNotes
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
         - scenario: emptyListSaysSo
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
         - scenario: loadFailsThenRetry
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: failed
-            - screen: NoteList
+            - step: 1
+              screen: NoteList
               state: loaded
         - scenario: createANote
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 3
+              screen: NoteEdit
               state: editing
-            - screen: NoteList
+            - step: 4
+              screen: NoteList
               state: loaded
         - scenario: blankTitleIsRejected
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 3
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 4
+              screen: NoteEdit
+              state: editing
+        - scenario: invalidEditIsRejected
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
               state: editing
         - scenario: editANote
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteList
+            - step: 3
+              screen: NoteList
               state: loaded
         - scenario: saveFailsThenSucceeds
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 3
+              screen: NoteEdit
               state: editing
-            - screen: NoteList
+            - step: 4
+              screen: NoteList
               state: loaded
         - scenario: archiveANote
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteList
+            - step: 1
+              screen: NoteList
               state: loaded
         - scenario: archiveFails
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteList
+            - step: 1
+              screen: NoteList
               state: loaded
-            - screen: NoteList
+            - step: 2
+              screen: NoteList
               state: loaded
         - scenario: cancelKeepsTheNote
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteList
+            - step: 3
+              screen: NoteList
               state: loaded
         - scenario: archivedNoteCannotBeEdited
           steps:
-            - screen: NoteEdit
+            - step: 0
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
   - label: g2.probe:notes.feature:ios:2
     output:
@@ -2031,93 +2102,141 @@ answers:
       predictions:
         - scenario: listShowsSavedNotes
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
         - scenario: emptyListSaysSo
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
         - scenario: loadFailsThenRetry
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: failed
-            - screen: NoteList
+            - step: 1
+              screen: NoteList
               state: loaded
         - scenario: createANote
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 3
+              screen: NoteEdit
               state: editing
-            - screen: NoteList
+            - step: 4
+              screen: NoteList
               state: loaded
         - scenario: blankTitleIsRejected
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 3
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 4
+              screen: NoteEdit
+              state: editing
+        - scenario: invalidEditIsRejected
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
               state: editing
         - scenario: editANote
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteList
+            - step: 3
+              screen: NoteList
               state: loaded
         - scenario: saveFailsThenSucceeds
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 3
+              screen: NoteEdit
               state: editing
-            - screen: NoteList
+            - step: 4
+              screen: NoteList
               state: loaded
         - scenario: archiveANote
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteList
+            - step: 1
+              screen: NoteList
               state: loaded
         - scenario: archiveFails
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteList
+            - step: 1
+              screen: NoteList
               state: loaded
-            - screen: NoteList
+            - step: 2
+              screen: NoteList
               state: loaded
         - scenario: cancelKeepsTheNote
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteList
+            - step: 3
+              screen: NoteList
               state: loaded
         - scenario: archivedNoteCannotBeEdited
           steps:
-            - screen: NoteEdit
+            - step: 0
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
   - label: g2.probe:notes.feature:android:1
     output:
@@ -2125,93 +2244,141 @@ answers:
       predictions:
         - scenario: listShowsSavedNotes
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
         - scenario: emptyListSaysSo
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
         - scenario: loadFailsThenRetry
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: failed
-            - screen: NoteList
+            - step: 1
+              screen: NoteList
               state: loaded
         - scenario: createANote
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 3
+              screen: NoteEdit
               state: editing
-            - screen: NoteList
+            - step: 4
+              screen: NoteList
               state: loaded
         - scenario: blankTitleIsRejected
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 3
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 4
+              screen: NoteEdit
+              state: editing
+        - scenario: invalidEditIsRejected
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
               state: editing
         - scenario: editANote
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteList
+            - step: 3
+              screen: NoteList
               state: loaded
         - scenario: saveFailsThenSucceeds
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 3
+              screen: NoteEdit
               state: editing
-            - screen: NoteList
+            - step: 4
+              screen: NoteList
               state: loaded
         - scenario: archiveANote
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteList
+            - step: 1
+              screen: NoteList
               state: loaded
         - scenario: archiveFails
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteList
+            - step: 1
+              screen: NoteList
               state: loaded
-            - screen: NoteList
+            - step: 2
+              screen: NoteList
               state: loaded
         - scenario: cancelKeepsTheNote
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteList
+            - step: 3
+              screen: NoteList
               state: loaded
         - scenario: archivedNoteCannotBeEdited
           steps:
-            - screen: NoteEdit
+            - step: 0
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
   - label: g2.probe:notes.feature:android:2
     output:
@@ -2219,93 +2386,141 @@ answers:
       predictions:
         - scenario: listShowsSavedNotes
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
         - scenario: emptyListSaysSo
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
         - scenario: loadFailsThenRetry
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: failed
-            - screen: NoteList
+            - step: 1
+              screen: NoteList
               state: loaded
         - scenario: createANote
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 3
+              screen: NoteEdit
               state: editing
-            - screen: NoteList
+            - step: 4
+              screen: NoteList
               state: loaded
         - scenario: blankTitleIsRejected
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 3
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 4
+              screen: NoteEdit
+              state: editing
+        - scenario: invalidEditIsRejected
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
               state: editing
         - scenario: editANote
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteList
+            - step: 3
+              screen: NoteList
               state: loaded
         - scenario: saveFailsThenSucceeds
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 3
+              screen: NoteEdit
               state: editing
-            - screen: NoteList
+            - step: 4
+              screen: NoteList
               state: loaded
         - scenario: archiveANote
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteList
+            - step: 1
+              screen: NoteList
               state: loaded
         - scenario: archiveFails
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteList
+            - step: 1
+              screen: NoteList
               state: loaded
-            - screen: NoteList
+            - step: 2
+              screen: NoteList
               state: loaded
         - scenario: cancelKeepsTheNote
           steps:
-            - screen: NoteList
+            - step: 0
+              screen: NoteList
               state: loaded
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 2
+              screen: NoteEdit
               state: editing
-            - screen: NoteList
+            - step: 3
+              screen: NoteList
               state: loaded
         - scenario: archivedNoteCannotBeEdited
           steps:
-            - screen: NoteEdit
+            - step: 0
+              screen: NoteEdit
               state: editing
-            - screen: NoteEdit
+            - step: 1
+              screen: NoteEdit
               state: editing
   - label: g2.rule:notes.app:TR-1
     output:
