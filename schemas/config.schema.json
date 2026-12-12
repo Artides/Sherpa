@@ -248,6 +248,11 @@
           "description": "Working days after a question is born with no answer before its subject is parked, until someone reopens the question. Default 10.",
           "type": "integer",
           "minimum": 1
+        },
+        "personUnits": {
+          "description": "How many units of one IR on one target may hold code a person wrote and keeps (rung 4 of the ladder) before G4 waits for an owner's signed decision. Default 2.",
+          "type": "integer",
+          "minimum": 0
         }
       },
       "additionalProperties": false

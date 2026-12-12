@@ -16,6 +16,7 @@ import { Paths, writeYaml } from "../store.js";
 import { asArray, hashOf, sha256, type Obj } from "../util.js";
 import { rulesFor } from "../workspace.js";
 import { findApproval } from "./approvals.js";
+import { handProblems } from "../hand/record.js";
 import { advisory, blocking, escalated, mergeFindings, settle, summary, type Finding, type Flag } from "./findings.js";
 import { gateOf, type GateContext, type GateResult, type LayerResult } from "./gate.js";
 import { riskReview } from "./risk.js";
@@ -103,12 +104,19 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     stub: "the file is still a stub; run sherpa generate",
     stale: "the file was generated from other inputs than the frozen ones; run sherpa generate",
     edited: "the file is not what the engine wrote: generated code is never edited by hand; run sherpa generate to restore it and change the IR instead",
+    revalidate: "only how the file is written changed; run sherpa generate to check it again",
+    "needs-revalidation": "the file is code a person wrote, and its key changed since it was checked: run sherpa generate to renew its record or escalate it",
+    "in-change": "the file is an edit by hand declared as work in progress: adopt it (sherpa hand adopt) or take it back before G3",
   };
   for (const unit of units) {
     const state = stateOf(ws, plan, lock, unit);
-    if (state !== "current") diagnostics.push(diagnostic(at(unit), `generated/${state}`, say[state]!));
+    // Code a person wrote, kept by a signed record and checked under this key, stands where the engine's would (0090).
+    if (state !== "current" && state !== "person") diagnostics.push(diagnostic(at(unit), `generated/${state}`, say[state]!));
     else if (implementer.reading.sources.test(unit.path) && !(read(ws, plan, unit) ?? "").split("\n").slice(0, 2).includes(unit.header)) diagnostics.push(diagnostic(at(unit), "generated/header", `the file does not carry its header "${unit.header}"`));
   }
+
+  // The records of code people write for this IR: none escalated, each signed.
+  for (const p of handProblems(ws.root, target, ws.config, new Set([irId])).filter((p) => p.rule !== "hand/cap")) diagnostics.push(diagnostic(`${plan.root}/${p.path}`, p.rule, p.message));
 
   // Dependencies come from the allowlist of the pack only.
   const allowed = new Set(asArray<Obj>(plan.pack.manifest["dependencies"]).map((d) => d["name"] as string));

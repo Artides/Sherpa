@@ -47,6 +47,7 @@ import { writeIr } from "./spec/writer.js";
 import { Paths, listFiles, readLines, writeText, writeYaml } from "./store.js";
 import { asArray, hashOf, sha256, type Obj } from "./util.js";
 import { Workspace } from "./workspace.js";
+import { adopt as adoptHand, cap as capHand, climb, declare as declareHand, decide as decideHand, handCounts, handList as listHand, handNotify, recordLadder, type Ladder, type LadderRung, type RungAnswer } from "./hand/hand.js";
 
 /**
  * The use cases of the engine, one function each. The command line calls them and prints what they
@@ -688,4 +689,88 @@ export function evalCheck(root: string): { ok: boolean; changed: string[]; basel
   const baseline = loadBaseline(root);
   const changed = changedSince(root, baseline);
   return { ok: changed.length === 0, changed, baseline: baseline ? { acceptedBy: baseline["acceptedBy"], acceptedAt: baseline["acceptedAt"], summary: baseline["summary"], models: baseline["models"] } : null, cases: loadCases(root).map((c) => c["id"] as string) };
+}
+
+/**
+ * Code people write (M12, decision 0090). Adopts a person's bytes in a generated file as a seed (rung 3: stays while it passes the
+ * IR's checks, gives way to the IR when it does not; a cold generation of its IR outside the tree must pass) or as a unit (rung 4:
+ * kept with a reason and an owner, renewed by a program, escalated when it fails). Signed with the key of an owner or of the target's
+ * platform expert. Refused for a template, data or test unit, for the reason `ir-gap`, and for bytes that fail the checks.
+ */
+export async function handAdopt(session: Session, target: string, path: string, options: { rung: "seed" | "unit"; reason?: string; owner?: string; key?: string }) {
+  const ctx = await contextOf(session);
+  const record = await adoptHand(ctx, target, path, {
+    rung: options.rung,
+    ...(options.reason !== undefined ? { reason: options.reason } : {}),
+    ...(options.owner !== undefined ? { owner: options.owner } : {}),
+    key: signingKey(options.key),
+    cold: async (ir) => (await generateCold(session, target, ir)).ok,
+  });
+  ctx.runner!.record({ event: "hand", action: "adopt", target, path: record.path, ir: record.ir, rung: record.rung, ...(record.reason ? { reason: record.reason } : {}), owner: record.owner });
+  return record;
+}
+
+/** Declares an edit by hand as work in progress (`in-change`): it passes the hook, and G3 and G4 refuse it until it is adopted or taken back. */
+export function handDeclare(root: string, target: string, path: string, note?: string, now = new Date()) {
+  return declareHand(root, target, path, now, note);
+}
+
+/** The owner's decision on an escalated file: keep (refused when the code fails the new contract), accept (the proposal), adapt (what the person put in the tree). */
+export async function handDecide(session: Session, target: string, path: string, choice: "keep" | "accept" | "adapt", key?: string) {
+  const ctx = await contextOf(session);
+  const out = await decideHand(ctx, target, path, choice, signingKey(key));
+  ctx.runner!.record({ event: "hand", action: "decide", target, path, choice });
+  return out;
+}
+
+/** An owner accepts, signed, that an IR keeps more units of code people write than `limits.personUnits` on a target. */
+export function handCap(root: string, target: string, ir: string, key?: string, now = new Date()) {
+  return capHand(root, target, ir, signingKey(key), now);
+}
+
+/** Every record of code people write, and the counts by rung, reason and escalation per target. */
+export function handStatus(root: string) {
+  return { records: listHand(root), counts: handCounts(root) };
+}
+
+/**
+ * The ladder of 5.1 for one edited file: token, platform-only, backport, seed, unit, tried in that order and recorded in
+ * `.sherpa/units/ladder.jsonl`. The probes of token and backport come from the Change (M13) and the loop of M8 and are given by
+ * the caller; platform-only is the person's declaration. The engine tries the seed and the unit itself.
+ */
+export async function handClimb(
+  session: Session,
+  target: string,
+  path: string,
+  given: { token?: () => Promise<RungAnswer>; platformOnly?: boolean; backport?: () => Promise<RungAnswer> },
+  adoption: { key?: string; reason?: string; owner?: string },
+): Promise<Ladder> {
+  let reason = adoption.reason;
+  const tryRung = async (rung: "seed" | "unit"): Promise<RungAnswer> => {
+    try {
+      await handAdopt(session, target, path, { rung, ...(rung === "unit" && reason !== undefined ? { reason } : {}), ...(adoption.owner !== undefined ? { owner: adoption.owner } : {}), ...(adoption.key !== undefined ? { key: adoption.key } : {}) });
+      return { outcome: "taken" };
+    } catch (error) {
+      return { outcome: "refused", why: (error as Error).message };
+    }
+  };
+  const probes: Partial<Record<LadderRung, () => Promise<RungAnswer>>> = {
+    ...(given.token ? { token: given.token } : {}),
+    "platform-only": async () => {
+      if (!given.platformOnly) return { outcome: "refused", why: "not declared platform-only" };
+      reason = "neutral";
+      return { outcome: "taken" };
+    },
+    ...(given.backport ? { backport: given.backport } : {}),
+    seed: () => tryRung("seed"),
+    unit: () => tryRung("unit"),
+  };
+  const ladder = await climb(probes, { target, path, at: (session.now ?? (() => new Date()))() });
+  recordLadder(session.root, ladder);
+  return ladder;
+}
+
+/** Tells the owner of each record of code people write, through the command of the user's settings, every event not told yet. */
+export function handNotifyRun(root: string) {
+  return handNotify(root);
 }

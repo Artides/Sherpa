@@ -74,3 +74,7 @@ No model call: the tests use the stand-in and the build stand-ins; the plan's $3
 3. Adoption (seed, unit), the context guard, the ladder record.
 4. Renewal and escalation in `generate`; `hand decide`; the cap.
 5. Counts in `metrics` and `status`; decision 0090; full suite.
+
+## 6. Where it stands (built on the recommendations, decision 0090)
+
+Built: everything in §1 but question 4 (cold attempts with stronger models, deferred). Each question's alternative changes only this: (1) the default of `limits.personUnits`; (2) `in-change` and `hand declare` go, with one test; (3) `adopt` drops the cold proof (one line in `handAdopt`) and the seed tests lose their cold evidence; (4) a cold run with `escalationImplementer` before the unit rung, capped by `budgets.run`; (5) `hand notify` folds into `inbox notify`. Asked of the integrator: commands and RPC for `hand adopt|declare|decide|cap|list|notify`, exit 3 when `generate` ends with an escalation, one line in `generateReuse` (`api.ts`) to skip lock entries with `origin: person`, and README rows.

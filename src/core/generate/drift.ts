@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { writeText } from "../store.js";
 import { sha256 } from "../util.js";
 import { Workspace } from "../workspace.js";
+import { canonicalPath } from "../hand/record.js";
 import { cachePath } from "./implement.js";
 import { planTarget, type Plan, type Unit } from "./plan.js";
 import { LOCK, contentHash, fileOf, read, readLock, stateOf, type Lock, type UnitState } from "./write.js";
@@ -17,7 +18,7 @@ export interface DriftEntry {
   /** From the project root. */
   path: string;
   unit?: string;
-  state: Exclude<UnitState, "current"> | "unknown";
+  state: Exclude<UnitState, "current" | "person"> | "unknown";
   /** Whether `sherpa drift --restore` can put the engine's file back without a model. */
   restorable: boolean;
   message: string;
@@ -44,11 +45,19 @@ const SAY: Record<DriftEntry["state"], string> = {
   stale: "an input of the file changed since it was generated; run sherpa generate",
   revalidate: "only how the file is written changed (model, prompts, guide, rules, pack version): sherpa generate checks its bytes again before anyone writes it again",
   stub: "a model has not written the file yet; run sherpa generate",
+  "needs-revalidation": "code a person wrote and a record keeps, and its key changed: sherpa generate checks its bytes again, and renews the record or escalates",
+  "in-change": "an edit by hand declared as work in progress (sherpa hand declare): it passes the hook, and G3 and G4 refuse it until it is adopted or undone",
 };
 
-/** What the engine would write for a unit without a model, if it can say. */
+/** What the engine would write for a unit without a model, if it can say. For a person's file: its canonical copy. */
 function engineContent(root: string, plan: Plan, unit: Unit, lock: Lock): string | undefined {
   if (unit.writer !== "model") return unit.content;
+  if (lock.files[unit.path]?.origin === "person") {
+    const copy = canonicalPath(root, plan.target, unit.path);
+    if (!existsSync(copy)) return undefined;
+    const content = readFileSync(copy, "utf8");
+    return contentHash(lock, plan, content) === lock.files[unit.path]?.content ? content : undefined;
+  }
   const cached = cachePath(root, unit.key);
   if (!existsSync(cached)) return undefined;
   const content = (JSON.parse(readFileSync(cached, "utf8")) as { content: string }).content;
@@ -61,7 +70,7 @@ export function driftOfPlan(ws: Workspace, plan: Plan, lock: Lock = readLock(ws,
   const at = (path: string): string => `${plan.root}/${path}`;
   for (const unit of plan.units) {
     const found = stateOf(ws, plan, lock, unit);
-    if (found === "current") continue;
+    if (found === "current" || found === "person") continue;
     // A file the engine never wrote is not gone: it waits for the first generation.
     const fresh = found === "missing" && lock.files[unit.path] === undefined;
     const state = fresh ? "stale" : found;
