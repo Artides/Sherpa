@@ -66,3 +66,5 @@ No model call: everything here is program and templates, tested with the stand-i
 2. Schemas (hooks, `optional`, `default`, pack `hooks`, config `viewTests`), checks, the expected trees, the comparator.
 3. Pack units and templates, G3.
 4. Decisions 0100–0104, report in the final hand-off.
+
+**Built on the recommendations, 2026-12-12** (no answer yet; no question blocked): schema 0.1 with optional fields; view tests opt-in, packs at 0.1.0, the sample unchanged; iOS views read through `UIHostingController`, Android through Robolectric, both templates written and not run; hook bodies under `native/<target>/hooks/<Module>/`, run by the pack's `testHooks`, their wiring into the build not built; expected trees as a locked data unit, not a stored oracle; an optional port still a P6 exception; the D-15 classes as listed. Decisions 0100–0102. An answer other than the recommendation changes only what its question says.
