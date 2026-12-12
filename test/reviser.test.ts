@@ -312,3 +312,28 @@ describe("the packet of a port (0059 §15)", () => {
     expect(text).toContain(String(op["description"]).replace(/\.+$/, "").slice(0, 40));
   });
 });
+
+describe("a finding a person upheld (0059 §16)", () => {
+  const uphold = (root: string) => {
+    const path = join(root, ".sherpa/findings/G2-notes.feature.yaml");
+    const stored = parse(readFileSync(path, "utf8"));
+    stored.findings[0].status = "upheld";
+    stored.findings[0].rounds.push({ by: "human", action: "uphold", evidence: "Give the failure message a retry.", decision: "D-099", date: NOW().toISOString() });
+    writeFileSync(path, stringify(stored));
+  };
+
+  it("goes to the reviser with the person's reason, and only a patch answers it", async () => {
+    const patching = await seeded((call) => answer(call, { answers: [{ finding: FINDING, exit: "patch", ...none }], operations: [{ file: FEATURE, op: "replace", at: `${LOAD_ERROR}/children`, yaml: `[${RETRY}]` }] }));
+    uphold(patching.root);
+    const result = await api.irRevise(patching, "notes.feature");
+    expect(result).toMatchObject({ ok: true, applied: 1, answers: [{ finding: FINDING, exit: "patch", status: "upheld" }] });
+    expect(JSON.stringify(patching.provider.calls.find((c) => c.label === "ir.revise:notes.feature")!.messages)).toContain("A person upheld this finding: patch it as they say");
+    expect(loadFindings(patching.root, "G2", "notes.feature")[0]!.rounds.at(-1)).toMatchObject({ by: "author", action: "accept" });
+
+    const rejecting = await seeded((call) => answer(call, { answers: [{ finding: FINDING, exit: "reject", ...none, evidence: "id: loadError" }] }));
+    uphold(rejecting.root);
+    const refused = await api.irRevise(rejecting, "notes.feature");
+    expect(refused.refused).toContain(`${FINDING}: a person upheld this finding; only a patch answers it`);
+    expect(loadFindings(rejecting.root, "G2", "notes.feature")[0]!.status).toBe("upheld");
+  });
+});

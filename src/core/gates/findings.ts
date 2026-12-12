@@ -140,6 +140,11 @@ function change(root: string, gate: string, artifact: string, id: string, apply:
 /** The author answers a finding: accepts it, or rejects it with evidence. */
 export function answerFinding(root: string, gate: string, artifact: string, id: string, action: "accept" | "reject", evidence: string | undefined, now: Date): Finding {
   return change(root, gate, artifact, id, (f) => {
+    // A finding a person upheld waits for the author's patch; the person's decision stays its status (0059 §16).
+    if (upheldWaiting(f) && action === "accept") {
+      f.rounds.push({ by: "author", action, ...(evidence ? { evidence } : {}), date: now.toISOString() });
+      return;
+    }
     if (f.status !== "open") throw new Error(`the finding ${id} is ${f.status}; only an open finding is answered`);
     if (action === "reject" && (evidence ?? "").trim() === "") throw new Error("a finding is rejected only with evidence");
     f.status = action === "accept" ? "accepted" : "rejected";
@@ -162,4 +167,9 @@ export function decideFinding(root: string, gate: string, artifact: string, id: 
 
 export function summary(f: Finding): Obj {
   return { id: f.id, severity: f.severity, status: f.status, element: f.element, message: f.message, evidence: f.evidence };
+}
+
+/** A finding a person upheld and the author has not patched since: the reviser must patch it (0059 §16). */
+export function upheldWaiting(f: Finding): boolean {
+  return f.status === "upheld" && f.rounds.at(-1)?.action === "uphold";
 }
