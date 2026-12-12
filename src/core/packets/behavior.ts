@@ -4,7 +4,8 @@ import { parse } from "yaml";
 import type { MutationReport } from "../interpreter/mutate.js";
 import { runScenarios, type ScenarioResult, type StepRecord } from "../interpreter/run.js";
 import { loadBrief, openQuestions } from "../spec/brief.js";
-import { loadLog } from "../spec/decisions.js";
+import { loadLog, loadLogs } from "../spec/decisions.js";
+import { isFindingDecision } from "../questions.js";
 import { asArray, hashOf, type Obj } from "../util.js";
 import type { IrFile, Workspace } from "../workspace.js";
 import { lintPacket } from "./lint.js";
@@ -199,7 +200,9 @@ function behaviors(words: Words, file: IrFile): Map<string, { what: string; text
   for (const op of asArray<Obj>(d["operations"])) {
     const conditions = [...asArray<Obj>(op["preconditions"]).map((p) => `before: ${words.name(p["id"]).toLowerCase()}`), ...asArray<Obj>(op["postconditions"]).map((p) => `after: ${words.name(p["id"]).toLowerCase()}`)];
     const errors = asArray<string>(op["errors"]).map((e) => words.name(e).toLowerCase());
-    out.set(`operation/${op["id"]}`, { what: capital(words.name(op["id"])), text: `${capital(words.name(op["id"]))}${conditions.length > 0 ? `, with ${conditions.join(", ")}` : ""}${errors.length > 0 ? `; it may fail (${errors.join(", ")})` : ""}.` });
+    // What the operation promises in words is in its description: without it a person signs conditions without their meaning (0059 §15).
+    const said = op["description"] ? ` (${prose(words, op["description"]).replace(/\.+$/, "")})` : "";
+    out.set(`operation/${op["id"]}`, { what: capital(words.name(op["id"])), text: `${capital(words.name(op["id"]))}${said}${conditions.length > 0 ? `, with ${conditions.join(", ")}` : ""}${errors.length > 0 ? `; it may fail (${errors.join(", ")})` : ""}.` });
   }
   for (const f of asArray<Obj>(d["features"])) out.set(`feature/${f["alias"]}`, { what: capital(words.name(f["alias"])), text: `The app holds ${words.name(f["alias"]).toLowerCase()}.` });
   return out;
@@ -263,12 +266,15 @@ export function behaviorPacket(ws: Workspace, file: IrFile, inputs: PacketInputs
   }
   for (const [key, a] of then) if (!now.has(key)) changes.push({ what: a.what, before: a.text });
 
-  // Questions still open: the brief's and the reviser's.
+  // Questions still open: the brief's and the reviser's. A reviser's question is closed by the n-th answer to its finding (0059 §12).
+  const answered = new Map<string, number>();
+  for (const l of loadLogs(ws.root)) if (l.log === file.data["log"]) for (const e of l.entries) if (typeof e["closes"] === "string" && !isFindingDecision(e)) answered.set(e["closes"], (answered.get(e["closes"]) ?? 0) + 1);
+  const open = (finding: string, nth: number) => nth >= (answered.get(finding) ?? 0);
   const log = typeof file.data["log"] === "string" ? loadLog(ws.root, file.data["log"]) : undefined;
   const brief = log?.brief ? loadBrief(ws.root, log.brief) : undefined;
   const questions = [
     ...(brief ? openQuestions(ws.root, brief).map((q) => ({ question: prose(words, q["question"]), options: asArray<string>(q["options"]).map((o) => prose(words, o)), default: prose(words, q["default"]) })) : []),
-    ...reviserQuestions(ws.root, file.id).map((q) => ({ question: prose(words, q["question"]), options: asArray<string>(q["options"]).map((o) => prose(words, o)), default: prose(words, q["default"]) })),
+    ...reviserQuestions(ws.root, file.id, open).map((q) => ({ question: prose(words, q["question"]), options: asArray<string>(q["options"]).map((o) => prose(words, o)), default: prose(words, q["default"]) })),
   ];
 
   const risk = file.data["risk"] as Obj | undefined;
@@ -327,10 +333,16 @@ function changedKeys(now: Map<string, { text: string }>, then: Map<string, { tex
   return [...new Set([...now.keys(), ...then.keys()])].filter((k) => now.get(k)?.text !== then.get(k)?.text).sort();
 }
 
-function reviserQuestions(root: string, irId: string): Obj[] {
+/** The reviser's questions on an IR that no answer has closed: an answered one is a decision of the log, not an open question (0059 §15). */
+function reviserQuestions(root: string, irId: string, open: (finding: string, nth: number) => boolean): Obj[] {
   const path = join(root, ".sherpa", "questions", `${irId}.yaml`);
   if (!existsSync(path)) return [];
-  return asArray<Obj>(parse(readFileSync(path, "utf8")));
+  const seen = new Map<string, number>();
+  return asArray<Obj>(parse(readFileSync(path, "utf8"))).filter((q) => {
+    const nth = seen.get(q["finding"]) ?? 0;
+    seen.set(q["finding"], nth + 1);
+    return open(q["finding"], nth);
+  });
 }
 
 /** The packet as a person reads it: Markdown, the body first, the references last. */

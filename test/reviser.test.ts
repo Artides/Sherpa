@@ -294,3 +294,21 @@ describe("the plan's exit (0059 §14)", () => {
     expect(reviewsSpent(Workspace.load(session.root), session.root, "notes.feature")).toMatch(/asked 8 question\(s\)/);
   });
 });
+
+describe("the packet of a port (0059 §15)", () => {
+  it("says each operation's promise in words, and lists only the questions no answer has closed", async () => {
+    const { behaviorPacket, renderPacket } = await import("../src/core/packets/behavior.js");
+    const session = await briefed();
+    mkdirSync(join(session.root, ".sherpa/questions"), { recursive: true });
+    const ask = (finding: string, question: string) => ({ finding, question, options: ["yes", "no"], default: "yes", at: NOW().toISOString() });
+    writeFileSync(join(session.root, ".sherpa/questions/notes.note-store.yaml"), stringify([ask("g2.guess:save", "Is the first question answered?"), ask("g2.guess:list", "Is this one still open?")]));
+    api.questionClose(session.root, "notes.note-store", "g2.guess:save", { key: OWNER, answer: "Yes." }, NOW());
+    const ws = Workspace.load(session.root);
+    const file = ws.file("notes.note-store")!;
+    const text = renderPacket(behaviorPacket(ws, file, { assumptions: [], findings: [], highRisk: true }));
+    expect(text).toContain("Is this one still open?");
+    expect(text).not.toContain("Is the first question answered?");
+    const op = file.data["operations"][0];
+    expect(text).toContain(String(op["description"]).replace(/\.+$/, "").slice(0, 40));
+  });
+});

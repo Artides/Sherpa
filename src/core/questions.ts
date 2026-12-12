@@ -152,7 +152,7 @@ export function allQuestions(root: string, now: Date): Question[] {
     const logName = file.data["log"] as string | undefined;
     // The reviser may ask again on a finding it asked about before: the n-th question on a finding is closed by the n-th answer to it (0059 §12).
     const answers = new Map<string, Obj[]>();
-    for (const log of logs) if (log.log === logName) for (const e of log.entries) if (typeof e["closes"] === "string") answers.set(e["closes"], [...(answers.get(e["closes"]) ?? []), e]);
+    for (const log of logs) if (log.log === logName) for (const e of log.entries) if (typeof e["closes"] === "string" && !isFindingDecision(e)) answers.set(e["closes"], [...(answers.get(e["closes"]) ?? []), e]);
     const asked = new Map<string, number>();
     const opened = reopened(root, new Set(logName ? [logName] : []));
     const never = neverAttested(ws, file.id);
@@ -302,4 +302,9 @@ export function reopenQuestion(root: string, subject: string, id: string, key: s
   const entry = signAnswer(root, { decision: `The question ${id} on ${subject} is reopened: it waits again for an answer.`, source: "gate", reopens: id }, key, answerRoles(), now);
   const decision = appendDecision(root, logOf(ws, q), entry, now);
   return { decision, due: addWorkingDays(now, limitsOf(ws).questionDays).toISOString() };
+}
+
+/** A person's decision on a finding (uphold or dismiss) also closes its ID; it is not an answer to a question of the reviser. */
+export function isFindingDecision(entry: Obj): boolean {
+  return /^The finding .+ on \S+ is (?:upheld|dismissed): /.test(String(entry["decision"] ?? ""));
 }
