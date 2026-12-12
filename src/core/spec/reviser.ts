@@ -6,6 +6,7 @@ import { answerFinding, loadFindings, type Finding } from "../gates/findings.js"
 import { checkWorkspace } from "../ir/checks.js";
 import { apply, record, type Operation, type Path } from "../ir/operations.js";
 import { DATA_RULE, quoted } from "../model/quote.js";
+import { validateIrText } from "../ir/validate.js";
 import { conventionsHash } from "./conventions.js";
 import type { ModelRunner } from "../model/runner.js";
 import { prompt } from "../prompts.js";
@@ -165,6 +166,7 @@ export async function reviseIr(runner: ModelRunner, root: string, irId: string, 
       result.refused.push(`${patch.op} ${patch.at}: ${(e as Error).message}`);
     }
   }
+  result.refused.push(...schemaAdded(file.source.text, text, file.path));
   if (result.refused.length > 0) {
     result.ok = false;
     return result;
@@ -260,8 +262,17 @@ export async function repairDraft(runner: ModelRunner, root: string, irId: strin
       refused.push(`${patch.op} ${patch.at}: ${(e as Error).message}`);
     }
   }
+  refused.push(...schemaAdded(file.source.text, text, file.path));
   if (refused.length > 0 || steps.length === 0) return { applied: 0, refused: refused.length > 0 ? refused : ["the reviser returned no operation"] };
   for (const step of steps) record(root, file.path, step.before, step.after, step.op, { role: "irReviser", run: runner.runId, at: now, conventions: conventionsHash(root) });
   writeFileSync(join(root, file.path), text);
   return { applied: steps.length, refused: [] };
+}
+
+/** What the operations broke in the schema: errors the draft did not have before them. Operations that break it are refused, all of them, and nothing is written. */
+export function schemaAdded(before: string, after: string, path: string): string[] {
+  const had = new Set(validateIrText(before, path).map((d) => d.message));
+  return validateIrText(after, path)
+    .filter((d) => d.severity === "error" && d.ruleId.startsWith("schema/") && !had.has(d.message))
+    .map((d) => `the operations would break the schema: ${d.message} (a text with ": " in it is quoted in YAML)`);
 }

@@ -147,3 +147,30 @@ describe("the golden case of the reviser", () => {
     expect(c.metrics.clean).toBe(1);
   });
 });
+
+describe("the reviser in E0's lessons (0059)", () => {
+  it("refuses, all of them, operations that would break the schema, and writes nothing", async () => {
+    const session = await seeded((call) =>
+      answer(call, { answers: [{ finding: FINDING, exit: "patch", ...none }], operations: [{ file: FEATURE, op: "replace", at: `${LOAD_ERROR}/description`, yaml: "Shown when the notes cannot be read: the user may retry." }] }),
+    );
+    const before = readFileSync(join(session.root, FEATURE), "utf8");
+    const result = await api.irRevise(session, "notes.feature");
+    expect(result.ok).toBe(false);
+    expect(result.refused).toEqual([expect.stringMatching(/^the operations would break the schema: .*description must be string/)]);
+    expect(readFileSync(join(session.root, FEATURE), "utf8")).toBe(before);
+  });
+
+  it("repairs the errors of G2's first layer, which are not findings, with operations", async () => {
+    const session = await briefed((call) =>
+      call.label.startsWith("ir.revise.repair:notes.domain:")
+        ? answer(call, { operations: [{ file: ".sherpa/ir/notes.domain.yaml", op: "replace", at: "stateMachines/NoteLifecycle/ignored", yaml: '[{states: [draft], events: [archive], rationale: "A draft was never stored, so there is nothing to archive."}]' }] })
+        : undefined,
+    );
+    edit(session.root, ".sherpa/ir/notes.domain.yaml", (d) => (d.stateMachines[0].ignored = []));
+    expect((await api.gateRun(session, "G2", "notes.domain")).layers[0]!.diagnostics.map((d) => d.ruleId)).toContain("machine/total");
+    const result = (await api.irRevise(session, "notes.domain")) as any;
+    expect(result).toMatchObject({ ok: true, applied: 1, repaired: [expect.stringMatching(/^machine\/total: /)] });
+    expect(readLog(session.root, ".sherpa/ir/notes.domain.yaml").at(-1)!.role).toBe("irReviser");
+    expect((await api.gateRun(session, "G2", "notes.domain")).layers[0]!.status).toBe("pass");
+  });
+});

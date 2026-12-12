@@ -13,10 +13,10 @@ import { proposeScenarios } from "./spec/scenarios.js";
 import { loadVerdict, type Verdict } from "./policy.js";
 import { approve, bumpIr, freezeIr, packetOf, runGate, writeViews } from "./gates/freeze.js";
 import { loadSettings, saveSettings, settingsDir, signingKey } from "./signing.js";
-import { apply as applyOperation, drafts, record as recordOperation, replay, type Replayed } from "./ir/operations.js";
+import { apply as applyOperation, drafts, readLog, record as recordOperation, replay, type Replayed } from "./ir/operations.js";
 import { runScenarios } from "./interpreter/run.js";
 import { mergeFindings, settle } from "./gates/findings.js";
-import { reviseIr } from "./spec/reviser.js";
+import { repairDraft, reviseIr } from "./spec/reviser.js";
 import { approversDir, loadApprovers, signApprovers, type Person } from "./approvers.js";
 import type { GateContext, GateResult } from "./gates/gate.js";
 import { buildVectors } from "./interpreter/vectors.js";
@@ -143,6 +143,24 @@ export async function irWrite(session: Session, briefId: string) {
 export async function irRevise(session: Session, id: string) {
   checkWaiting(session.root, id, session.now?.() ?? new Date());
   const ctx = await contextOf(session);
+  // Errors of G2's first layer are not findings: the reviser repairs them with operations, as it does for the writer (0059).
+  let first: GateResult | undefined;
+  try {
+    const { runner: _model, ...programs } = ctx;
+    first = await runGate(programs, "G2", id);
+  } catch {
+    first = undefined; // the first layer passed, and the next needs a model: nothing to repair here
+  }
+  // Only what the draft itself can fix: not a provider still a draft, an edit outside the engine, or a locked scenario.
+  const draft = Workspace.load(session.root).file(id)?.data["status"] !== "frozen";
+  const errors = draft && first?.layers[0]?.status === "fail" ? first.layers[0].diagnostics.filter((d) => d.severity === "error" && !d.ruleId.startsWith("freeze/") && d.ruleId !== "ir/hand-edited" && d.ruleId !== "scenario/locked") : [];
+  if (errors.length > 0) {
+    const n = readLog(session.root, Workspace.load(session.root).file(id)?.path ?? "").length;
+    const repaired = await repairDraft(ctx.runner!, session.root, id, errors, `ir.revise.repair:${id}:${n}`, ctx.now());
+    const after = Workspace.load(session.root);
+    const diagnostics = checkWorkspace(after).filter((d) => d.file === after.file(id)?.path && d.severity === "error");
+    return { ok: repaired.refused.length === 0 && diagnostics.length === 0, ir: id, applied: repaired.applied, refused: repaired.refused, answers: [], questions: [], diagnostics, repaired: errors.map((d) => `${d.ruleId}: ${d.message}`) };
+  }
   return reviseIr(ctx.runner!, session.root, id, ctx.now());
 }
 
