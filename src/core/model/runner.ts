@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { Paths, appendLine, readLines, writeText } from "../store.js";
 import { hashOf, type Obj } from "../util.js";
+import { blockedRoles } from "../eval/run.js";
+import { isConfigured } from "./providers.js";
 import { findLeaks } from "./redact.js";
 import { ProviderUnavailable, RunStop, type Block, type Message, type Part, type Provider, type ProviderCall, type ProviderResult, type RoleName, type ToolSpec, type Usage } from "./types.js";
 
@@ -27,6 +29,9 @@ export interface CallResult<T = unknown> {
   usage: Usage;
   costUsd: number;
   cached: boolean;
+  /** The hash of what was asked (D3): with the provider, what the lock records of the call that wrote a file. */
+  promptHash?: string;
+  provider?: string;
 }
 
 export interface RunnerOptions {
@@ -94,6 +99,9 @@ export class ModelRunner {
   private readonly now: () => Date;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly spent = { run: 0, ir: new Map<string, number>(), gate: new Map<string, number>() };
+  private blocked: Record<string, string[]> | undefined;
+  /** The last call answered: what a tool that writes a file records as the call that wrote it. */
+  lastCall: { role: string; promptHash: string; provider: string } | undefined;
 
   /** The run the calls of this runner belong to. */
   get runId(): string {
@@ -177,6 +185,13 @@ export class ModelRunner {
       return this.finish<T>(request, base, result, 0, true);
     }
 
+    // G0 by group (0070): a role whose group changed since the accepted baseline is not called for real until G0 ran again.
+    if (isConfigured(this.options.provider)) {
+      this.blocked ??= blockedRoles(this.options.root);
+      const why = this.blocked[request.role];
+      if (why) this.stop(base, "g0-blocked", `G0 has not measured the role ${request.role} as it is now: ${why.join(", ")} changed since the accepted baseline. Run "sherpa eval" and accept its result before the role is used`, false, { groups: why });
+    }
+
     const budgets = config["budgets"] as Obj;
     const worst = costOf(prices!, { input: tokensOf(texts), output: call.maxTokens, cacheRead: 0, cacheWrite: 0 });
     const over = (
@@ -220,6 +235,7 @@ export class ModelRunner {
     if (result.model !== undefined && result.model !== pinned && !dated(result.model)) {
       this.stop(base, "model-mismatch", `the call ${request.label} was answered by ${result.model}, and the role pins ${pinned}`, false, { answeredBy: result.model });
     }
+    this.lastCall = { role: request.role, promptHash: base["promptHash"] as string, provider: base["provider"] as string };
     if (result.stop === "refusal") this.stop(base, "refusal", `the model refused the call ${request.label}`, false);
     if (result.stop === "max_tokens") this.stop(base, "truncated", `the answer to ${request.label} was cut at the token limit of the role`, false);
     const text = result.blocks.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
@@ -234,7 +250,7 @@ export class ModelRunner {
       const validate = ajv.compile(request.output.schema);
       if (!validate(output)) this.stop(base, "output", `the answer to ${request.label} does not follow its schema: ${ajv.errorsText(validate.errors)}`, false);
     }
-    return { text, output: output as T, toolCalls, blocks: result.blocks, raw: result.raw, usage: result.usage, costUsd, cached };
+    return { text, output: output as T, toolCalls, blocks: result.blocks, raw: result.raw, usage: result.usage, costUsd, cached, promptHash: base["promptHash"] as string, provider: base["provider"] as string };
   }
 
   /**

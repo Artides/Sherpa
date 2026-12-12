@@ -12,7 +12,8 @@ import { asArray, hashOf, sha256, type Obj } from "../util.js";
 /** What running one golden case needs from the engine. Given by the caller so that this module does not depend on the API it is part of. */
 export interface EvalEngine {
   generate(root: string, target: string): Promise<{ irs: { ir: string; status: string; attempts: { checks: number }[]; check?: { tests: { passed: boolean }[] } }[] }>;
-  inspect(root: string, artifact: string, layer: "verifier" | "probe"): Promise<{ id: string; severity: string }[]>;
+  /** Runs one judge or author alone on the copy: the verifier and the probe of G2, and the kinds of 0077 (risk, skill, write, repair). */
+  inspect(root: string, artifact: string, layer: "verifier" | "probe" | "risk" | "skill" | "write" | "repair"): Promise<{ id: string; severity: string }[]>;
   /** Opens a draft of a frozen IR, seeds a defect and its findings, and lets the reviser answer them. */
   revise(root: string, artifact: string, seed: { edits: Obj[]; findings: Obj[] }): Promise<{ answers: { finding: string; exit: string; status: string }[]; refused: string[]; diagnostics: unknown[]; text: string; replayed: boolean }>;
   /** Opens a draft of a frozen feature without its scenarios, seeds a defect, and lets the scenario writer propose; runs what it proposed on the seeded draft and on the feature as it was. */
@@ -79,6 +80,93 @@ export function fingerprint(root: string): Record<string, string> {
   };
 }
 
+/**
+ * The prompts each role is given, by file name under prompts/. A prompt no role claims would escape G0's groups; a test
+ * holds every file to a role.
+ */
+export const ROLE_PROMPTS: Record<string, string[]> = {
+  interviewer: ["interviewer", "brief-writer"],
+  irWriter: ["ir-writer", "ir-semantics"],
+  irReviser: ["ir-reviser", "ir-semantics"],
+  scenarioWriter: ["scenario-writer", "ir-semantics"],
+  verifier: ["verify-contradictions", "verify-coverage", "verify-fact", "verify-rule", "verify-trace", "verify-skill", "ir-semantics"],
+  implementerProxy: ["probe", "ir-semantics"],
+  implementer: ["implementer", "implementer-repair", "ir-semantics"],
+  escalationImplementer: ["implementer", "implementer-repair", "ir-semantics"],
+  highRiskReviewer: ["review-risk-code", "review-risk-spec", "ir-semantics"],
+};
+
+/** The roles each kind of G0 case measures. */
+export const CASE_ROLES: Record<string, string[]> = {
+  generate: ["implementer", "escalationImplementer"],
+  verifier: ["verifier"],
+  probe: ["implementerProxy"],
+  revise: ["irReviser"],
+  scenario: ["scenarioWriter"],
+  skill: ["verifier"],
+  risk: ["highRiskReviewer"],
+  write: ["irWriter"],
+  repair: ["escalationImplementer"],
+};
+
+/** The shared groups of the fingerprint and the roles a change to each binds (0070). */
+const SHARED: Record<string, string[] | "all"> = { schemas: "all", profiles: "all", rules: "all", packs: ["implementer", "escalationImplementer", "verifier"] };
+
+function configOf(root: string): Obj {
+  return existsSync(join(root, ".sherpa", "config.yaml")) ? (parse(readFileSync(join(root, ".sherpa", "config.yaml"), "utf8")) as Obj) : {};
+}
+
+/**
+ * G0's group of each role (D3, 0070): its model, effort, token limit and provider, the text of the prompts it is given, and
+ * the cases that measure it. A change to any of these is a change G0 must see before the role is used again.
+ */
+export function roleFingerprint(root: string): Record<string, string> {
+  const config = configOf(root);
+  const cases = loadCases(root);
+  const promptText = (name: string): string => {
+    const path = join(ENGINE_ROOT, "prompts", `${name}.md`);
+    return existsSync(path) ? sha256(readFileSync(path, "utf8")) : "absent";
+  };
+  return Object.fromEntries(
+    Object.entries((config["roles"] ?? {}) as Record<string, Obj>).map(([role, r]) => [
+      role,
+      hashOf({
+        model: r["model"],
+        effort: r["effort"] ?? null,
+        maxTokens: r["maxTokens"] ?? null,
+        provider: r["provider"] ?? config["provider"] ?? null,
+        prompts: (ROLE_PROMPTS[role] ?? []).map((name) => [name, promptText(name)]),
+        cases: cases.filter((c) => (CASE_ROLES[c["kind"] as string] ?? []).includes(role)).map((c) => [c["id"], sha256(readFileSync(c["file"] as string, "utf8"))]),
+      }),
+    ]),
+  );
+}
+
+/**
+ * The roles a real run may not call, each with the groups that changed since the accepted baseline: G0 blocks by group (0070).
+ * No baseline binds nothing, as before; a baseline that does not count binds every role. A baseline made before the role
+ * groups existed is read by its global groups: a change to the prompts, the models or the cases binds every role.
+ */
+export function blockedRoles(root: string, baseline: Obj | undefined = loadBaseline(root)): Record<string, string[]> {
+  if (!baseline) return {};
+  const roles = Object.keys((configOf(root)["roles"] ?? {}) as Obj);
+  const problem = baselineProblem(root);
+  if (problem) return Object.fromEntries(roles.map((role) => [role, [`the baseline does not count: ${problem}`]]));
+  const changed = changedSince(root, baseline);
+  const byRole = baseline["roles"] !== undefined;
+  const out: Record<string, string[]> = {};
+  for (const role of roles) {
+    const why = [
+      ...(byRole ? (changed.includes(`role:${role}`) ? [`role:${role}`] : []) : ["prompts", "models", "cases"].filter((g) => changed.includes(g))),
+      ...Object.entries(SHARED)
+        .filter(([group, binds]) => changed.includes(group) && (binds === "all" || binds.includes(role)))
+        .map(([group]) => group),
+    ];
+    if (why.length > 0) out[role] = why;
+  }
+  return out;
+}
+
 /** What a case's metrics fall short of, against the floors (or, for gaps and false alarms, the ceilings) the case sets. */
 export function shortOf(expect: Record<string, number> | undefined, metrics: Obj | undefined): string[] {
   return Object.entries(expect ?? {}).flatMap(([metric, least]) => {
@@ -99,7 +187,12 @@ export function loadBaseline(root: string): Obj | undefined {
 export function changedSince(root: string, baseline: Obj | undefined = loadBaseline(root)): string[] {
   if (!baseline) return ["no baseline"];
   const now = fingerprint(root);
-  return Object.keys(now).filter((group) => now[group] !== (baseline["fingerprint"] as Obj | undefined)?.[group]);
+  const global = Object.keys(now).filter((group) => now[group] !== (baseline["fingerprint"] as Obj | undefined)?.[group]);
+  // A baseline made before the role groups has none to compare with.
+  const accepted = baseline["roles"] as Record<string, string> | undefined;
+  if (!accepted) return global;
+  const roles = roleFingerprint(root);
+  return [...global, ...Object.keys(roles).filter((role) => roles[role] !== accepted[role]).map((role) => `role:${role}`)];
 }
 
 /** The models the accepted baseline was measured with, by role. */
@@ -159,6 +252,9 @@ function workingCopy(c: Obj, root: string): string {
 
 const rate = (n: number, of: number): number | null => (of > 0 ? Number((n / of).toFixed(3)) : null);
 
+/** The kinds scored by labels on what one role found alone: G2's verifier and probe, and those of 0077. */
+const LABELLED = ["verifier", "probe", "risk", "skill", "write", "repair"] as const;
+
 async function runCase(c: Obj, root: string, engine: EvalEngine, keep: boolean): Promise<Obj> {
   const out: Obj = { id: c["id"], kind: c["kind"] };
   let made: string | undefined;
@@ -192,8 +288,8 @@ async function runCase(c: Obj, root: string, engine: EvalEngine, keep: boolean):
         costUsd: Number(cost.costUsd.toFixed(6)),
         calls: cost.calls,
       });
-    } else if (c["kind"] === "verifier" || c["kind"] === "probe") {
-      const found = await engine.inspect(dir, c["artifact"] as string, c["kind"]);
+    } else if ((LABELLED as readonly string[]).includes(c["kind"] as string)) {
+      const found = await engine.inspect(dir, c["artifact"] as string, c["kind"] as (typeof LABELLED)[number]);
       const labels = asArray<Obj>(c["labels"]).map((label) => {
         const hits = found.filter((f) => new RegExp(label["match"] as string).test(f.id) && (label["severity"] === undefined || f.severity === label["severity"])).map((f) => f.id);
         const present = hits.length > 0;
@@ -302,19 +398,32 @@ export function summaryOf(cases: readonly Obj[]): Obj {
     reviseFixed: mean(of("revise", "fixed")),
     scenarioRecall: mean(of("scenario", "recall")),
     scenarioValid: mean(of("scenario", "valid")),
+    // The kinds of 0077, present only when the suite has them, so that a baseline made before compares nothing it lacks.
+    ...Object.fromEntries(
+      (
+        [
+          ["skillAgreement", "skill", "agreement"],
+          ["riskRecall", "risk", "recall"],
+          ["writeRecall", "write", "recall"],
+          ["repairAgreement", "repair", "agreement"],
+        ] as const
+      )
+        .filter(([, kind]) => cases.some((c) => c["kind"] === kind))
+        .map(([name, kind, metric]) => [name, mean(of(kind, metric))]),
+    ),
     costPerIr: mean(irCosts),
     costUsd: Number(cases.reduce((sum, c) => sum + ((c["costUsd"] as number | undefined) ?? 0), 0).toFixed(6)),
   };
 }
 
 /** How far a number may move against the accepted one before it is a regression. Models are not deterministic; a baseline is one sample. */
-export const TOLERANCE = { firstPassBuildRate: 0.2, testPassRate: 0.02, specGapsPerIr: 0.1, verifierAgreement: 0.15, probeRecall: 0.34, reviseAgreement: 0.34, reviseFixed: 0.34, scenarioRecall: 0.34, scenarioValid: 0.2, costPerIr: 0.5 } as const;
+export const TOLERANCE = { firstPassBuildRate: 0.2, testPassRate: 0.02, specGapsPerIr: 0.1, verifierAgreement: 0.15, probeRecall: 0.34, reviseAgreement: 0.34, reviseFixed: 0.34, scenarioRecall: 0.34, scenarioValid: 0.2, skillAgreement: 0.15, riskRecall: 0.34, writeRecall: 0.25, repairAgreement: 0.34, costPerIr: 0.5 } as const;
 
 export function regressions(summary: Obj, baseline: Obj | undefined, cases?: readonly Obj[]): string[] {
   const accepted = baseline?.["summary"] as Obj | undefined;
   if (!accepted) return [];
   const out: string[] = [];
-  for (const metric of ["firstPassBuildRate", "testPassRate", "verifierAgreement", "probeRecall", "reviseAgreement", "reviseFixed", "scenarioRecall", "scenarioValid"] as const) {
+  for (const metric of ["firstPassBuildRate", "testPassRate", "verifierAgreement", "probeRecall", "reviseAgreement", "reviseFixed", "scenarioRecall", "scenarioValid", "skillAgreement", "riskRecall", "writeRecall", "repairAgreement"] as const) {
     const [now, then] = [summary[metric] as number | null, accepted[metric] as number | null];
     if (typeof then === "number" && (now === null || now < then - TOLERANCE[metric])) out.push(`${metric} fell from ${then} to ${now} (more than ${TOLERANCE[metric]} below the accepted baseline)`);
   }
@@ -354,6 +463,7 @@ export async function runEval(root: string, engine: EvalEngine, options: EvalOpt
     status: failed.length > 0 || regressed.length > 0 ? "fail" : "pass",
     partial,
     fingerprint: fingerprint(root),
+    roles: roleFingerprint(root),
     models: Object.fromEntries(Object.entries((config["roles"] ?? {}) as Record<string, Obj>).map(([role, r]) => [role, r["model"]])),
     summary,
     baseline: baseline ? { summary: baseline["summary"], acceptedBy: baseline["acceptedBy"], acceptedAt: baseline["acceptedAt"], changed: changedSince(root, baseline) } : null,
@@ -372,7 +482,7 @@ export function acceptEval(root: string, result: Obj, key: string, now: Date): s
   if (result["partial"]) throw new Error("a part of the suite cannot be accepted as the baseline; run every case");
   if (result["status"] !== "pass") throw new Error(`the eval suite did not pass, so there is nothing to accept: ${[...asArray<string>(result["failed"]), ...asArray<string>(result["regressed"])].join("; ")}`);
   const path = baselinePath(root);
-  const unsigned = { acceptedBy: person.id, acceptedAt: now.toISOString(), fingerprint: result["fingerprint"], models: result["models"], summary: result["summary"], cases: asArray<Obj>(result["cases"]).map((c) => ({ id: c["id"], kind: c["kind"], metrics: c["metrics"], costUsd: c["costUsd"] })) };
+  const unsigned = { acceptedBy: person.id, acceptedAt: now.toISOString(), fingerprint: result["fingerprint"], ...(result["roles"] ? { roles: result["roles"] } : {}), models: result["models"], summary: result["summary"], cases: asArray<Obj>(result["cases"]).map((c) => ({ id: c["id"], kind: c["kind"], metrics: c["metrics"], costUsd: c["costUsd"] })) };
   const body = { ...unsigned, signer: fingerprintOf(person.key), signature: sign(canonical(unsigned), NAMESPACES.baseline, key) };
   mkdirSync(join(root, ".sherpa", "evals"), { recursive: true });
   writeFileSync(path, `# The accepted baseline of G0, signed by an owner. Written by "sherpa eval --accept"; a change to what its fingerprint covers needs a new one.\n${stringify(body, { lineWidth: 0 })}`);

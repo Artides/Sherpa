@@ -47,6 +47,11 @@ import { writeIr } from "./spec/writer.js";
 import { Paths, listFiles, readLines, writeText, writeYaml } from "./store.js";
 import { asArray, hashOf, sha256, type Obj } from "./util.js";
 import { Workspace } from "./workspace.js";
+import { replayCheck, type ReplayCheck } from "./replay.js";
+import { blockedRoles } from "./eval/run.js";
+import { coldUnits, type ColdChoice } from "./generate/cold.js";
+import { canaryCases, writeCanary, type Canary } from "./eval/canary.js";
+import { loadG3Verdicts, type G3Verdict } from "./policy.js";
 
 /**
  * The use cases of the engine, one function each. The command line calls them and prints what they
@@ -688,4 +693,84 @@ export function evalCheck(root: string): { ok: boolean; changed: string[]; basel
   const baseline = loadBaseline(root);
   const changed = changedSince(root, baseline);
   return { ok: changed.length === 0, changed, baseline: baseline ? { acceptedBy: baseline["acceptedBy"], acceptedAt: baseline["acceptedAt"], summary: baseline["summary"], models: baseline["models"] } : null, cases: loadCases(root).map((c) => c["id"] as string) };
+}
+
+// M9: determinism and measured judges (stream B). Added functions only.
+
+/**
+ * D1 (0071): what `generate` would write and call on every target, computed with no model and no tool; drift; the replay of
+ * every draft. CI runs it on a clean clone: 0 calls, 0 writes, no drift.
+ */
+export function replayRun(root: string): ReplayCheck {
+  return replayCheck(root);
+}
+
+/** The roles a real run may not call now, each with the groups of G0's fingerprint that changed since the baseline (0070). */
+export function evalBlocked(root: string): Record<string, string[]> {
+  return blockedRoles(root);
+}
+
+/** The policy's verdicts at G3 on the code of an IR, on one target or all: in shadow, written beside each approval (0075). */
+export function policyShowG3(root: string, id: string, target?: string): G3Verdict[] {
+  return loadG3Verdicts(root, id, target);
+}
+
+/**
+ * The canary of G0 (0072): the judges' cases run again with the models as they are, compared case by case with the accepted
+ * baseline. It accepts nothing; a role whose case fell is drifted in P7 until a new baseline is accepted.
+ */
+export async function evalCanary(session: Session, options: EvalOptions = {}): Promise<{ canary: Canary; path: string; result: Obj }> {
+  const now = session.now ?? (() => new Date());
+  const result = (await evalRun(session, { ...options, cases: canaryCases(session.root, options.projectOnly === true) })) as Obj;
+  const written = writeCanary(session.root, result, now());
+  return { canary: written.canary, path: relative(session.root, written.path), result };
+}
+
+/** One run of the cold proof: each chosen unit, how it came to be, and whether its IR passed its check at the first try. */
+export interface ColdRun {
+  run: number;
+  units: { unit: string; how: string; ir: string; status: string; firstPass: boolean }[];
+}
+
+/**
+ * The cold proof's harness (0073, D2): the chosen units are written `k` times from nothing (no cache, no previous file),
+ * each time on a fresh copy of the project, with every other unit as it is. The proof holds when every run passes its
+ * check with no repair of a chosen unit. Nothing of the project changes but its run log and the report
+ * `.sherpa/reports/cold-proof-<target>.yaml`. The choice is `coldUnits`' unless the caller names units.
+ */
+export async function coldProof(session: Session, target: string, options: { k?: number; n?: number; units?: string[] } = {}): Promise<{ target: string; k: number; chosen: ColdChoice[]; runs: ColdRun[]; holds: boolean; report: string }> {
+  const k = options.k ?? 3;
+  const all = coldUnits(session.root, target, Number.MAX_SAFE_INTEGER);
+  const chosen = options.units ? options.units.map((id) => all.find((c) => c.unit === id) ?? (() => { throw new Error(`${id} is not a unit the cold proof can write from nothing on ${target}`); })()) : all.slice(0, options.n ?? 3);
+  if (chosen.length === 0) throw new Error(`nothing on ${target} for the cold proof: no machine, state holder, use case with a call or view a model writes`);
+  // No answer of the runner's cache either: the chosen units are written by a model each time.
+  const ctx = await contextOf({ ...session, cold: true });
+  const coldUnitIds = new Set(chosen.map((c) => c.unit));
+  const runs: ColdRun[] = [];
+  for (let run = 1; run <= k; run++) {
+    const copy = mkdtempSync(join(tmpdir(), "sherpa-cold-proof-"));
+    try {
+      cpSync(session.root, copy, { recursive: true, filter: (from) => !/\/(\.git|\.sherpa\/cache|\.sherpa\/runs|\.swiftpm|\.build|build|\.gradle|DerivedData)$/.test(from) });
+      const result = await generate({ ...ctx, root: copy }, target, undefined, session.exec, { coldUnits: coldUnitIds });
+      const units = chosen.map((c) => {
+        const outcome = result.irs.find((o) => o.units.some((u) => u.unit === c.unit));
+        const how = outcome?.units.filter((u) => u.unit === c.unit).at(-1)?.how ?? "not written";
+        return { unit: c.unit, how, ir: outcome?.ir ?? "", status: outcome?.status ?? "skipped", firstPass: outcome !== undefined && outcome.status === "done" && outcome.attempts.reduce((n, a) => n + a.checks, 0) === 0 };
+      });
+      runs.push({ run, units });
+      ctx.runner!.record({ event: "cold-proof", target, run, units });
+    } finally {
+      rmSync(copy, { recursive: true, force: true });
+    }
+  }
+  const holds = runs.every((r) => r.units.every((u) => u.status === "done" && u.how === "model"));
+  const paths = new Paths(session.root);
+  const report = join(paths.dir, "reports", `cold-proof-${target}.yaml`);
+  writeYaml(report, { target, k, at: (session.now ?? (() => new Date()))().toISOString(), chosen, runs, holds }, "The cold proof (0073): chosen units written from nothing k times. Written by the engine.");
+  return { target, k, chosen, runs, holds, report: relative(session.root, report) };
+}
+
+/** The units the cold proof would choose on a target, and why (0073). */
+export function coldProofUnits(root: string, target: string, n = 3): ColdChoice[] {
+  return coldUnits(root, target, n);
 }

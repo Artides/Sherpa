@@ -19,6 +19,7 @@ import { findApproval } from "./approvals.js";
 import { advisory, blocking, escalated, mergeFindings, settle, summary, type Finding, type Flag } from "./findings.js";
 import { gateOf, type GateContext, type GateResult, type LayerResult } from "./gate.js";
 import { riskReview } from "./risk.js";
+import { g3Inputs, g3Verdict, writeG3Verdict } from "../policy.js";
 
 const SKILL_SCHEMA = {
   type: "object",
@@ -186,34 +187,7 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
   if (!ctx.runner) throw new Error("G3 needs a model for its verifier layer");
 
   // The verifier: one statement of the checklist against one file, per call.
-  const flags: Flag[] = [];
-  const team = rulesFor(ws.rules, "code", irId, target).map((r) => ({ id: r.id, topic: r.topic, statement: r.statement, units: undefined as string[] | undefined }));
-  for (const unit of units.filter((u) => u.writer === "model")) {
-    const content = read(ws, plan, unit) ?? "";
-    for (const item of [...skillItems(plan.pack), ...team]) {
-      if (item.units && !item.units.includes(unit.kind)) continue;
-      const result = await ctx.runner.call<{ holds: boolean; quote: string; reason: string }>({
-        role: "verifier",
-        label: `g3.skill:${artifact}:${unit.path}:${item.id}`,
-        ir: irId,
-        gate: "G3",
-        system: [{ text: `${prompt("verify-skill")}\n\n${DATA_RULE}`, cache: true }, { text: `The file:\n\n${quoted(at(unit), content)}\n\nWhat it implements:\n\n${quoted(`ir ${irId}#${unit.element}`, sliceText(unit))}`, cache: true }],
-        messages: [{ role: "user", content: `The statement ${item.id}:\n\n${quoted(`checklist ${item.id}`, item.statement)}` }],
-        output: { schema: SKILL_SCHEMA },
-      });
-      if (result.output.holds) continue;
-      flags.push({
-        id: `g3.skill:${item.id}:${unit.path}`,
-        check: "g3.skill",
-        layer: "verifier",
-        element: unit.id,
-        message: `${unit.path} does not satisfy ${item.id} (${item.statement}): ${result.output.reason}`,
-        evidence: { kind: "quote", quote: result.output.quote, source: at(unit) },
-        blocks: true,
-        verified: containsQuote(content, result.output.quote),
-      });
-    }
-  }
+  const flags = await verifySkills(ctx, implementer, irId, units.filter((u) => u.writer === "model"));
   const rounds = ((ws.config?.["limits"] as Obj | undefined)?.["findingRounds"] as number | undefined) ?? 2;
   // Only the verifier's own findings decide this layer: one of the risk-based review, accepted and fixed, must not
   // stop the gate before that review reads the code again.
@@ -275,5 +249,46 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
   };
   const approval = findApproval(ctx.root, "G3", artifact, codeHash, packet);
   layers.push({ layer: 4, name: "human", status: approval ? "pass" : "needs-human", diagnostics: [], findings: [], ...(approval ? {} : { note: 'a person reviews the code with the traceability report and the findings, and approves with "sherpa approve G3"' }) });
-  return gateOf("G3", artifact, codeHash, layers, packet, approval?.id);
+  const result = gateOf("G3", artifact, codeHash, layers, packet, approval?.id);
+  // The policy's verdict, beside the person's approval of this code: in shadow, it decides nothing (D-12, 0075).
+  if (approval) writeG3Verdict(ctx.root, g3Verdict(g3Inputs(ws, file, target, result), { approval: approval.id, at: ctx.now().toISOString() }));
+  return result;
+}
+
+/** The G3 verifier on files a model wrote: one statement of the checklist (the pack's and the team's) against one file, per call. */
+export async function verifySkills(ctx: GateContext, implementer: Implementer, irId: string, units: readonly Unit[]): Promise<Flag[]> {
+  const { ws, plan } = implementer;
+  const target = plan.target;
+  const artifact = `${irId}@${target}`;
+  const at = (unit: Unit): string => `${plan.root}/${unit.path}`;
+  if (!ctx.runner) throw new Error("G3 needs a model for its verifier layer");
+  const flags: Flag[] = [];
+  const team = rulesFor(ws.rules, "code", irId, target).map((r) => ({ id: r.id, topic: r.topic, statement: r.statement, units: undefined as string[] | undefined }));
+  for (const unit of units) {
+    const content = read(ws, plan, unit) ?? "";
+    for (const item of [...skillItems(plan.pack), ...team]) {
+      if (item.units && !item.units.includes(unit.kind)) continue;
+      const result = await ctx.runner.call<{ holds: boolean; quote: string; reason: string }>({
+        role: "verifier",
+        label: `g3.skill:${artifact}:${unit.path}:${item.id}`,
+        ir: irId,
+        gate: "G3",
+        system: [{ text: `${prompt("verify-skill")}\n\n${DATA_RULE}`, cache: true }, { text: `The file:\n\n${quoted(at(unit), content)}\n\nWhat it implements:\n\n${quoted(`ir ${irId}#${unit.element}`, sliceText(unit))}`, cache: true }],
+        messages: [{ role: "user", content: `The statement ${item.id}:\n\n${quoted(`checklist ${item.id}`, item.statement)}` }],
+        output: { schema: SKILL_SCHEMA },
+      });
+      if (result.output.holds) continue;
+      flags.push({
+        id: `g3.skill:${item.id}:${unit.path}`,
+        check: "g3.skill",
+        layer: "verifier",
+        element: unit.id,
+        message: `${unit.path} does not satisfy ${item.id} (${item.statement}): ${result.output.reason}`,
+        evidence: { kind: "quote", quote: result.output.quote, source: at(unit) },
+        blocks: true,
+        verified: containsQuote(content, result.output.quote),
+      });
+    }
+  }
+  return flags;
 }

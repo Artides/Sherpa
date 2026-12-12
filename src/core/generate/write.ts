@@ -24,6 +24,18 @@ export interface LockEntry {
   content: string;
   /** For a unit a model wrote: the model. */
   model?: string;
+  /** For a unit a model wrote, where it came from (D3, 0070): the role's effort, the provider, and the hash of the call that wrote these bytes. In no key and no hash. */
+  effort?: string;
+  provider?: string;
+  promptHash?: string;
+}
+
+/** What the lock records of the call that wrote a model unit's bytes. */
+export type Provenance = Pick<LockEntry, "effort" | "provider" | "promptHash">;
+
+/** The provenance an entry carries, to keep it when the bytes stay. */
+export function provenanceOf(entry: Provenance | undefined): Provenance {
+  return { ...(entry?.effort ? { effort: entry.effort } : {}), ...(entry?.provider ? { provider: entry.provider } : {}), ...(entry?.promptHash ? { promptHash: entry.promptHash } : {}) };
 }
 
 export interface Lock {
@@ -90,7 +102,7 @@ export function read(ws: Workspace, plan: Plan, unit: Unit): string | undefined 
 }
 
 /** The lock entry of a file the engine has just written or checked: validated under the key of the plan. `input` stays the key it was generated under when given. */
-export function entryOf(plan: Plan, unit: Unit, content: string, model?: string, input?: string): LockEntry {
+export function entryOf(plan: Plan, unit: Unit, content: string, model?: string, input?: string, provenance: Provenance = {}): LockEntry {
   return {
     unit: unit.id,
     ...(unit.ir ? { ir: unit.ir, version: unit.version! } : {}),
@@ -100,6 +112,7 @@ export function entryOf(plan: Plan, unit: Unit, content: string, model?: string,
     ...(unit.inputs ? { inputs: unit.inputs, process: unit.process! } : {}),
     content: sha256(bodyOf(content, headerMark(plan))),
     ...(model ? { model } : {}),
+    ...(model ? provenanceOf(provenance) : {}),
   };
 }
 
@@ -172,8 +185,8 @@ export function materialize(ws: Workspace, plan: Plan): { lock: Lock; changed: s
 }
 
 /** Records a file a model wrote, after the formatter ran on it. */
-export function recordModelUnit(ws: Workspace, plan: Plan, lock: Lock, unit: Unit, model: string, input?: string): void {
-  lock.files[unit.path] = entryOf(plan, unit, read(ws, plan, unit) ?? "", model, input);
+export function recordModelUnit(ws: Workspace, plan: Plan, lock: Lock, unit: Unit, model: string, input?: string, provenance?: Provenance): void {
+  lock.files[unit.path] = entryOf(plan, unit, read(ws, plan, unit) ?? "", model, input, provenance);
 }
 
 export function summaryOf(ws: Workspace, plan: Plan, lock: Lock): Obj[] {

@@ -24,3 +24,18 @@ jobs:
       - run: npm run sherpa -- drift --root examples/notes
       # Provenance: every draft is what its recorded operations give, applied again with no model (decision 0047).
       - run: npm run sherpa -- ir replay --root examples/notes
+  # D1 (decision 0071): a second clone of the commit, where nothing ignored or untracked can help, and what generate would
+  # write and call on both targets of the sample computed with no model and no tool: 0 calls, 0 writes, no drift.
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: git clone --no-local --quiet "$GITHUB_WORKSPACE" "$RUNNER_TEMP/clean"
+      - run: npm ci
+        working-directory: ${{ runner.temp }}/clean
+      - run: npx tsx scripts/replay.ts --root examples/notes
+        working-directory: ${{ runner.temp }}/clean

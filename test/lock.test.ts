@@ -137,7 +137,9 @@ describe("the lock: the hash of the body, what a file was validated under, and c
 
     writeFileSync(path, original);
     expect(api.lockMigrate(session.root, "ios")).toMatchObject({ ok: true, targets: [{ target: "ios", already: false, refused: [] }] });
-    expect(lockOf(session.root)).toEqual(migrated);
+    // A lock of the format before M6a never said where a file came from (D3): the migration cannot know it either.
+    const unproven = { ...migrated, files: Object.fromEntries(Object.entries(migrated.files).map(([path, e]: [string, any]) => { const { effort: _e, provider: _p, promptHash: _h, ...rest } = e; return [path, rest]; })) };
+    expect(lockOf(session.root)).toEqual(unproven);
     expect(api.lockMigrate(session.root, "ios").targets[0]!.already).toBe(true);
     const again = await api.generateRun(session, "ios");
     expect(again.irs.flatMap((o) => o.units.map((u) => u.how))).toEqual(Array(10).fill("current"));

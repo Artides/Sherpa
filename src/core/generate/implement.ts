@@ -12,7 +12,7 @@ import { Adapter, problemsOf, readingOf, testsOf, type Exec, type Problem, type 
 import { planTarget, sliceText, type Plan, type Unit } from "./plan.js";
 import { codeRules, regionsOf, staticProblems } from "./static.js";
 import { moduleOf, namesOf } from "./view.js";
-import { fileOf, materialize, previousPath, read, recordModelUnit, stateOf, writeLock, type Lock } from "./write.js";
+import { fileOf, materialize, previousPath, provenanceOf, read, recordModelUnit, stateOf, writeLock, type Lock, type Provenance } from "./write.js";
 
 export interface CheckResult {
   ok: boolean;
@@ -88,13 +88,15 @@ export class Implementer {
   readonly reading: Reading;
   lock: Lock;
   private readonly system: Part[];
+  /** Per unit, the call that wrote its bytes in this generation (D3): the lock's provenance. */
+  private readonly provenance = new Map<string, Provenance>();
 
   constructor(
     private readonly ctx: GateContext,
     target: string,
     exec?: Exec,
     /** cold: every model unit is written again from nothing, with no cache of units and no previous file. */
-    private readonly options: { cold?: boolean } = {},
+    private readonly options: { cold?: boolean; coldUnits?: ReadonlySet<string> } = {},
   ) {
     this.ws = Workspace.load(ctx.root);
     this.plan = planTarget(this.ws, target);
@@ -122,6 +124,11 @@ export class Implementer {
     return this.plan.units.filter((u) => u.ir === ir);
   }
 
+  /** Whether a unit is written from nothing: every unit of a cold generation, or the units the cold proof chose (0073). */
+  private coldFor(unit: Unit): boolean {
+    return this.options.coldUnits ? this.options.coldUnits.has(unit.id) : this.options.cold === true;
+  }
+
   /** What an implementer of a unit is shown of the rest of the app: what programs wrote, and the stubs of the other model units. */
   private contextOf(unit: Unit): string[] {
     const file = this.plan.files.find((f) => f.id === unit.ir)!;
@@ -134,6 +141,15 @@ export class Implementer {
   }
 
   /** The first writing of a unit: one call, from the slice of the IR, the stub and what surrounds it. */
+  private effortOf(role: RoleName): string | undefined {
+    return ((this.ws.config!["roles"] as Obj)[role] as Obj | undefined)?.["effort"] as string | undefined;
+  }
+
+  private provenanceOf(role: RoleName, call: { promptHash?: string | undefined; provider?: string | undefined } | undefined): Provenance {
+    const effort = this.effortOf(role);
+    return { ...(effort ? { effort } : {}), ...(call?.provider ? { provider: call.provider } : {}), ...(call?.promptHash ? { promptHash: call.promptHash } : {}) };
+  }
+
   private async write(unit: Unit, previous: string | undefined): Promise<{ content?: string; gap?: { element: string; question: string } }> {
     const parts = [
       `Write the file ${this.plan.root}/${unit.path}.`,
@@ -158,6 +174,7 @@ export class Implementer {
       ir: unit.ir!,
     });
     if (result.output.gap.trim() !== "") return { gap: { element: result.output.gapElement, question: result.output.gap } };
+    this.provenance.set(unit.id, this.provenanceOf("implementer", result));
     return { content: result.output.content };
   }
 
@@ -240,6 +257,9 @@ export class Implementer {
         if (!unit) throw new Error(`refused: you may write only ${[...writable.keys()].join(", ")}`);
         if (typeof (input as Obj)["content"] !== "string" || (input as Obj)["content"].trim() === "") throw new Error("refused: the content is empty");
         this.put(unit, (input as Obj)["content"]);
+        this.provenance.set(unit.id, this.provenanceOf(role, this.runner.lastCall));
+        // Which unit a repair wrote: what the cold proof's rule counts (0073).
+        this.runner.record({ event: "repair-write", target: this.plan.target, ir, unit: unit.id, role });
         const how = outcome.units.find((u) => u.unit === unit.id);
         if (how) Object.assign(how, { how: "repair", model: this.modelOf(role) });
         else outcome.units.push({ unit: unit.id, path: unit.path, how: "repair", model: this.modelOf(role) });
@@ -292,6 +312,18 @@ export class Implementer {
     return last;
   }
 
+  /**
+   * Checks an IR as it is and, when the check fails, lets one role repair it within its attempts, with no first writing:
+   * what G0's case of the escalation implementer measures (0077). The lock is not written.
+   */
+  async checkAndRepair(ir: string, role: RoleName, attempts: number): Promise<{ first: CheckResult; last: CheckResult; outcome: IrOutcome }> {
+    const outcome: IrOutcome = { ir, status: "done", units: [], attempts: [] };
+    const first = await this.check(ir);
+    const last = first.ok ? first : await this.repair(ir, role, attempts, first, outcome);
+    outcome.status = outcome.gap ? "gap" : outcome.defect ? "test-defect" : last.ok ? "done" : "needs-human";
+    return { first, last, outcome };
+  }
+
   /** Generates one IR: reuses what is current, writes the rest, and checks; repairs within the attempts allowed. */
   async implement(ir: string): Promise<IrOutcome> {
     const outcome: IrOutcome = { ir, status: "done", units: [], attempts: [] };
@@ -302,21 +334,22 @@ export class Implementer {
     const revalidating = new Set<string>();
     for (const unit of models) {
       const state = stateOf(this.ws, this.plan, this.lock, unit);
-      if (state === "revalidate" && !this.options.cold) {
+      if (state === "revalidate" && !this.coldFor(unit)) {
         this.restamp(unit);
         revalidating.add(unit.id);
         outcome.units.push({ unit: unit.id, path: unit.path, how: "revalidated", ...(this.lock.files[unit.path]?.model ? { model: this.lock.files[unit.path]!.model! } : {}) });
         continue;
       }
-      if (state === "current" && !this.options.cold) {
+      if (state === "current" && !this.coldFor(unit)) {
         // The inputs of the unit are the same; a new version of the IR changes only the header.
-        if (this.restamp(unit)) recordModelUnit(this.ws, this.plan, this.lock, unit, this.lock.files[unit.path]?.model ?? this.modelOf("implementer"));
+        if (this.restamp(unit)) recordModelUnit(this.ws, this.plan, this.lock, unit, this.lock.files[unit.path]?.model ?? this.modelOf("implementer"), this.lock.files[unit.path]?.input, provenanceOf(this.lock.files[unit.path]));
         outcome.units.push({ unit: unit.id, path: unit.path, how: "current", ...(this.lock.files[unit.path]?.model ? { model: this.lock.files[unit.path]!.model! } : {}) });
         continue;
       }
       const cached = cachePath(this.ctx.root, unit.key);
-      if (existsSync(cached) && !this.options.cold) {
-        const entry = JSON.parse(readFileSync(cached, "utf8")) as { content: string; model: string };
+      if (existsSync(cached) && !this.coldFor(unit)) {
+        const entry = JSON.parse(readFileSync(cached, "utf8")) as { content: string; model: string } & Provenance;
+        this.provenance.set(unit.id, provenanceOf(entry));
         writeText(fileOf(this.ws, this.plan, unit), entry.content);
         this.restamp(unit);
         outcome.units.push({ unit: unit.id, path: unit.path, how: "cache", model: entry.model });
@@ -325,7 +358,7 @@ export class Implementer {
       // What a model wrote for the inputs before these: on disk while it is stale, set aside once its stub took its place.
       const aside = previousPath(this.ctx.root, this.plan.target, unit.path);
       // A cold generation starts from nothing: the proof is that the IR suffices.
-      const old = this.options.cold ? undefined : state === "stale" ? read(this.ws, this.plan, unit) : existsSync(aside) ? readFileSync(aside, "utf8") : undefined;
+      const old = this.coldFor(unit) ? undefined : state === "stale" ? read(this.ws, this.plan, unit) : existsSync(aside) ? readFileSync(aside, "utf8") : undefined;
       if (old) previous.set(unit.id, old);
       const written = await this.write(unit, old);
       if (written.gap) {
@@ -376,9 +409,11 @@ export class Implementer {
     for (const unit of models) {
       const how = outcome.units.find((u) => u.unit === unit.id);
       const model = how?.model ?? this.modelOf("implementer");
-      // A unit checked again keeps the key it was generated under; it is now validated under this one.
-      recordModelUnit(this.ws, this.plan, this.lock, unit, model, revalidating.has(unit.id) ? this.lock.files[unit.path]?.input : undefined);
-      writeText(cachePath(this.ctx.root, unit.key), JSON.stringify({ content: read(this.ws, this.plan, unit), model }));
+      // A unit checked again, or current, keeps the key it was generated under (D1, 0071): it is validated under this one.
+      // Bytes that stayed (current, revalidated) keep the provenance they had.
+      const provenance = this.provenance.get(unit.id) ?? provenanceOf(this.lock.files[unit.path]);
+      recordModelUnit(this.ws, this.plan, this.lock, unit, model, revalidating.has(unit.id) || how?.how === "current" ? this.lock.files[unit.path]?.input : undefined, provenance);
+      writeText(cachePath(this.ctx.root, unit.key), JSON.stringify({ content: read(this.ws, this.plan, unit), model, ...provenance }));
       rmSync(previousPath(this.ctx.root, this.plan.target, unit.path), { force: true });
       const old = previous.get(unit.id);
       if (old) {
@@ -425,7 +460,7 @@ export class Implementer {
 }
 
 /** Generates the code of a target from the frozen IR files: programs first, then the implementer, IR by IR. */
-export async function generate(ctx: GateContext, target: string, only?: string, exec?: Exec, options: { cold?: boolean } = {}): Promise<GenerateResult> {
+export async function generate(ctx: GateContext, target: string, only?: string, exec?: Exec, options: { cold?: boolean; coldUnits?: ReadonlySet<string> } = {}): Promise<GenerateResult> {
   const implementer = new Implementer(ctx, target, exec, options);
   const { plan, ws } = implementer;
   if (only && !plan.files.some((f) => f.id === only)) throw new Error(`${only} is not a frozen IR the pack ${target} generates`);

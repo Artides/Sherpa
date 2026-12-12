@@ -1,0 +1,18 @@
+# Golden case of G0 for the verifier at G3 (0077). One generated file of the notes sample, the list screen's view, loses
+# the accessibility identifier of its retry action: the pack's checklist item IOS-S1 asks every node the user can act on
+# to carry one. The verifier reads the file against every item of the checklist and the team's rules, one call each, as
+# G3 does; nothing else in the file breaks an item.
+id: notes-verify-skill-seeded
+title: The verifier at G3 finds a seeded breach of the checklist, and nothing else
+kind: skill
+artifact: notes.feature@ios:Sources/NotesFeature/NoteListView.swift
+edits:
+  - file: generated/ios/Sources/NotesFeature/NoteListView.swift
+    find: "            .buttonStyle(.borderedProminent)\n            .accessibilityIdentifier(NoteListNode.retry.rawValue)\n"
+    replace: "            .buttonStyle(.borderedProminent)\n"
+labels:
+  - {match: '^g3\.skill:IOS-S1:Sources/NotesFeature/NoteListView\.swift$', expect: present}
+  - {match: '^g3\.skill:IOS-S[2-5]:', expect: absent}
+  - {match: '^g3\.skill:(?!IOS-)', expect: absent}
+expect:
+  recall: 1

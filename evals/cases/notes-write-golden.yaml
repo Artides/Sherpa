@@ -1,0 +1,15 @@
+# Golden case of G0 for the IR writer (0077). The sample's IR files are taken away, and the writer writes them again from
+# the brief approved at G1, one kind at a time (0056). A program labels what it wrote: each file loads and passes the
+# deterministic checks but those of the scenarios, which are the scenario writer's (0055). The sample's golden scenarios
+# that run on the written feature are reported (found `golden:<id>`); they set no floor, since the writer may name an
+# element otherwise than the sample does.
+id: notes-write-golden
+title: The IR writer writes the sample's files from its approved brief, each loading clean
+kind: write
+artifact: notes
+labels:
+  - {match: '^loads:notes\.domain$', expect: present}
+  - {match: '^loads:notes\.note-store$', expect: present}
+  - {match: '^loads:notes\.feature$', expect: present}
+expect:
+  recall: 1

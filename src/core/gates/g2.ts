@@ -454,13 +454,17 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
  * What one model layer of G2 says about a file, without the gate around it: nothing is stored and no layer below
  * has to pass first. The eval suite of G0 scores these against labels.
  */
-export async function inspectG2(ctx: GateContext, irId: string, layer: "verifier" | "probe"): Promise<{ id: string; severity: string; element: string; message: string }[]> {
+export async function inspectG2(ctx: GateContext, irId: string, layer: "verifier" | "probe" | "risk" | "skill" | "write" | "repair"): Promise<{ id: string; severity: string; element: string; message: string }[]> {
+  // The kinds of G0 case that measure other roles than G2's verifier and probe (0077): the same way in, so that G0's engine needs no change.
+  if (layer === "skill" || layer === "write" || layer === "repair") return (await import("../eval/kinds.js")).inspectKind(ctx, irId, layer);
   const ws = Workspace.load(ctx.root);
   const file = ws.file(irId);
   if (!file) throw new Error(`there is no IR ${irId}`);
   if (!ctx.runner) throw new Error("the verifier and the probe need a model");
   const s = subjectOf(ws, file);
-  return settle(layer === "verifier" ? await verify(ctx, s, []) : (await probe(ctx, s)).flags).kept.map((f) => ({ id: f.id, severity: f.severity, element: f.element, message: f.message }));
+  // The high-risk reviewer reads the file with what it requires, as G2 has it read a high-risk file, whatever the file's class.
+  const risk = async () => riskReview(ctx, { gate: "G2", ir: irId, artifact: irId, reasons: asArray<string>((file.data["risk"] as Obj | undefined)?.["reasons"]), review: "review-risk-spec", sources: s.texts, known: elementIds(file) });
+  return settle(layer === "verifier" ? await verify(ctx, s, []) : layer === "risk" ? await risk() : (await probe(ctx, s)).flags).kept.map((f) => ({ id: f.id, severity: f.severity, element: f.element, message: f.message }));
 }
 
 export function diffOf(ws: Workspace, file: IrFile): Obj {
