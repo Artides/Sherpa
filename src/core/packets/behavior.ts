@@ -204,7 +204,25 @@ function behaviors(words: Words, file: IrFile): Map<string, { what: string; text
     const said = op["description"] ? ` (${prose(words, op["description"]).replace(/\.+$/, "")})` : "";
     out.set(`operation/${op["id"]}`, { what: capital(words.name(op["id"])), text: `${capital(words.name(op["id"]))}${said}${conditions.length > 0 ? `, with ${conditions.join(", ")}` : ""}${errors.length > 0 ? `; it may fail (${errors.join(", ")})` : ""}.` });
   }
-  for (const f of asArray<Obj>(d["features"])) out.set(`feature/${f["alias"]}`, { what: capital(words.name(f["alias"])), text: `The app holds ${words.name(f["alias"]).toLowerCase()}.` });
+  // A composition: what the app holds, where it starts, what each port serves and for how long, and the moves between features (0059 §19).
+  const said = (e: Obj) => (e["description"] ? ` (${prose(words, e["description"]).replace(/\.+$/, "")})` : "");
+  for (const f of asArray<Obj>(d["features"])) out.set(`feature/${f["id"]}`, { what: capital(words.name(f["id"])), text: `The app holds the feature ${words.name(f["id"])}${said(f)}.` });
+  // A feature is named in a composition by the alias it is required as; a person reads its title.
+  const featureName = (alias: string) => {
+    const f = asArray<Obj>(d["features"]).find((x) => x["feature"] === alias);
+    return f ? words.name(f["id"]) : words.name(alias);
+  };
+  const entry = d["entry"] as Obj | undefined;
+  if (entry) {
+    const [alias, point] = String(entry["to"]).split(".");
+    out.set("entry", { what: "Where the app starts", text: `The app starts at ${words.name(point).toLowerCase()}, in the feature ${featureName(alias!)}${said(entry)}.` });
+  }
+  const scopes: Record<string, string> = { app: "one instance for the life of the app", feature: "a new instance each time a feature is entered" };
+  for (const w of asArray<Obj>(d["wiring"])) {
+    const consumers = asArray<string>(w["consumers"]).map((c) => `the feature ${featureName(c)}`).join(", ");
+    out.set(`wiring/${w["id"]}`, { what: capital(words.name(w["id"])), text: `${capital(words.name(w["id"]))} serves ${consumers || "no feature"}, ${scopes[String(w["scope"])] ?? `scope ${w["scope"]}`}${said(w)}.` });
+  }
+  for (const n of asArray<Obj>(d["navigation"])) out.set(`navigation/${n["id"]}`, { what: capital(words.name(n["id"])), text: `From ${words.name(String(n["from"]).split(".").at(-1)).toLowerCase()} in the feature ${featureName(String(n["from"]).split(".")[0]!)} the app goes to ${words.name(String(n["to"]).split(".").at(-1)).toLowerCase()} in the feature ${featureName(String(n["to"]).split(".")[0]!)}${said(n)}.` });
   return out;
 }
 

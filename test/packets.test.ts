@@ -70,6 +70,22 @@ describe("the behavior packet", () => {
   });
 });
 
+describe("the packet of a composition (0059 §19)", () => {
+  it("says what each port serves and for how long, with the features by their titles", () => {
+    // The sample with its frozen versions, so that the packet says what changes.
+    const root = mkdtempSync(join(tmpdir(), "sherpa-"));
+    cpSync(join(EXAMPLE, ".sherpa"), join(root, ".sherpa"), { recursive: true });
+    const path = join(root, ".sherpa/ir/app.composition.yaml");
+    writeFileSync(path, readFileSync(path, "utf8").replace(/scope: app\b/, "scope: feature"));
+    const ws = Workspace.load(root);
+    const text = renderPacket(behaviorPacket(ws, ws.file("notes.app")!, { assumptions: [], findings: [], highRisk: false }));
+    const changes = text.slice(text.indexOf("## What changes"), text.indexOf("## Assumptions"));
+    expect(changes).not.toContain("something");
+    expect(changes).toMatch(/serves the feature .+, one instance for the life of the app/);
+    expect(changes).toMatch(/serves the feature .+, a new instance each time a feature is entered/);
+  });
+});
+
 describe("packet/language", () => {
   const ids = ["notes.feature", "NoteList", "retryTapped", "notes", "D-001"];
   it("refuses YAML, CEL, dotted paths and IR identifiers in the body, and nothing in the references", () => {
