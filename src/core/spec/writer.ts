@@ -8,12 +8,13 @@ import { writeLinks } from "../ir/link-write.js";
 import { record } from "../ir/operations.js";
 import { ENGINE_ROOT } from "../ir/validate.js";
 import { DATA_RULE, quoted } from "../model/quote.js";
+import { conventionsHash, conventionsText } from "./conventions.js";
 import type { ModelRunner } from "../model/runner.js";
 import { prompt } from "../prompts.js";
 import { Paths, writeText } from "../store.js";
 import { rulesFor, Workspace } from "../workspace.js";
 import { loadBrief } from "./brief.js";
-import { loadLogs } from "./decisions.js";
+import { authorsText, loadLogs } from "./decisions.js";
 
 const FILES_SCHEMA = {
   type: "object",
@@ -88,7 +89,8 @@ export async function writeIr(runner: ModelRunner, root: string, briefId: string
   ];
   const sources =
     `The approved brief:\n\n${quoted(brief.loaded.source.file, brief.loaded.source.text)}\n\n` +
-    `The decision log:\n\n${logs.map((log) => quoted(log.loaded.source.file, log.loaded.source.text)).join("\n\n") || "none"}\n\n` +
+    `The decision log:\n\n${logs.map((log) => quoted(log.loaded.source.file, authorsText(log))).join("\n\n") || "none"}\n\n` +
+    `The team's conventions:\n\n${conventionsText(root) !== undefined ? quoted(".sherpa/conventions.yaml", conventionsText(root)!) : "none"}\n\n` +
     `The asset files the project has:\n\n${assetFiles(root) || "none"}`;
 
   let feedback = "";
@@ -119,7 +121,7 @@ export async function writeIr(runner: ModelRunner, root: string, briefId: string
         const text = file.yaml.endsWith("\n") ? file.yaml : `${file.yaml}\n`;
         const before = existsSync(target) ? readFileSync(target, "utf8") : null;
         writeText(target, text);
-        if (before !== text) record(root, join(".sherpa", "ir", file.name), before, text, { kind: "write", text }, { role: "irWriter", run: runner.runId });
+        if (before !== text) record(root, join(".sherpa", "ir", file.name), before, text, { kind: "write", text }, { role: "irWriter", run: runner.runId, conventions: conventionsHash(root) });
         now.push(target);
       }
     }

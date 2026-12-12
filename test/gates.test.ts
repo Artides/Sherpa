@@ -10,7 +10,7 @@ import { mutantsOf, mutationReport } from "../src/core/interpreter/mutate.js";
 import { loadLog } from "../src/core/spec/decisions.js";
 import { Workspace } from "../src/core/workspace.js";
 import { IR, NOW, briefed, dataOf, edit, freeze, sampleCopy, standIn, type Override } from "./support/stand-in.js";
-import { approveAs } from "./support/signers.js";
+import { OWNER, approveAs } from "./support/signers.js";
 
 const BRIEF = ".sherpa/briefs/notes.brief.yaml";
 const layer = (result: { layers: { name: string; status: string }[] }) => `${result.layers.at(-1)!.name}: ${result.layers.at(-1)!.status}`;
@@ -57,9 +57,9 @@ describe("G1, the gate of the brief", () => {
     const result = await api.gateRun(session, "G1", "notes");
     expect(result.status).toBe("fail");
     expect(result.layers[0]!.diagnostics.map((d) => d.ruleId)).toEqual(["question/overdue"]);
-    expect(() => api.questionClose(session.root, "notes", "Q-1", { by: "the product owner" }, NOW())).toThrow(/high risk/);
-    const closed = api.questionClose(session.root, "notes", "Q-1", { by: "the product owner", answer: "No." }, NOW());
-    expect(loadLog(session.root, "notes")!.entries.at(-1)).toMatchObject({ id: closed.decision, closes: "Q-1", source: "gate", by: "the product owner" });
+    expect(() => api.questionClose(session.root, "notes", "Q-1", { key: OWNER }, NOW())).toThrow(/high risk/);
+    const closed = api.questionClose(session.root, "notes", "Q-1", { key: OWNER, answer: "No." }, NOW());
+    expect(loadLog(session.root, "notes")!.entries.at(-1)).toMatchObject({ id: closed.decision, closes: "Q-1", source: "gate", by: "sample-developer", signer: expect.stringMatching(/^SHA256:/) });
     expect((await api.gateRun(session, "G1", "notes")).layers[0]!.status).toBe("pass");
   });
 
@@ -150,17 +150,17 @@ describe("review findings", () => {
     const run = () => api.gateRun(session, "G2", "notes.domain");
     expect((await run()).status).toBe("fail");
     expect(() => api.findingAnswer(session.root, "G2", "notes.domain", id, "reject", "", NOW())).toThrow(/only with evidence/);
-    expect(() => api.findingDecide(session.root, "G2", "notes.domain", id, "dismiss", "the developer", "No.", NOW())).toThrow(/only after the rounds/);
+    expect(() => api.findingDecide(session.root, "G2", "notes.domain", id, "dismiss", "No.", OWNER, NOW())).toThrow(/only after the rounds/);
     api.findingAnswer(session.root, "G2", "notes.domain", id, "reject", "TR-2 is about failures; archiving is not a failure.", NOW());
     expect((await run()).status).toBe("fail");
     api.findingAnswer(session.root, "G2", "notes.domain", id, "reject", "D-003 decides that archived is final.", NOW());
     const escalated = await run();
     expect(escalated.status).toBe("needs-human");
     expect(escalated.layers.at(-1)!.findings[0]).toMatchObject({ id, status: "escalated" });
-    const decided = api.findingDecide(session.root, "G2", "notes.domain", id, "dismiss", "the developer", "Archiving is not a failure.", NOW());
+    const decided = api.findingDecide(session.root, "G2", "notes.domain", id, "dismiss", "Archiving is not a failure.", OWNER, NOW());
     expect(decided.status).toBe("dismissed");
     const entry = loadLog(session.root, "notes")!.entries.at(-1)!;
-    expect(entry).toMatchObject({ source: "gate", closes: id, by: "the developer" });
+    expect(entry).toMatchObject({ source: "gate", closes: id, by: "sample-developer", signature: expect.stringContaining("BEGIN SSH SIGNATURE") });
     expect(decided.rounds.at(-1)).toMatchObject({ by: "human", action: "dismiss", decision: entry["id"] });
     expect(decided.rounds.map((r) => r.action)).toEqual(["flag", "reject", "flag", "reject", "flag", "dismiss"]);
     expect((await run()).layers.map((l) => l.status)).toEqual(["pass", "pass", "pass", "pass", "needs-human"]);
@@ -210,7 +210,7 @@ describe("G2, the gate that freezes an IR file", () => {
     expect((await api.gateRun(session, "G2", "notes.feature")).layers[0]!.diagnostics.map((d) => d.ruleId)).toEqual(["freeze/provider", "freeze/provider"]);
     const late = await interviewedThenApproved((b) => (b.openQuestions[0].closesAt = "G2"));
     expect((await api.gateRun(late, "G2", "notes.domain")).layers[0]!.diagnostics.map((d) => d.ruleId)).toEqual(["question/overdue"]);
-    api.questionClose(late.root, "notes", "Q-1", { by: "the product owner" }, NOW());
+    api.questionClose(late.root, "notes", "Q-1", { key: OWNER }, NOW());
     expect((await api.gateRun(late, "G2", "notes.domain")).layers[0]!.status).toBe("pass");
   });
 

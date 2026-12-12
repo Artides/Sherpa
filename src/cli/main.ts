@@ -20,11 +20,14 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   approvers sign <people.yaml> [--key <file>]               sign the next version of the approvers file (an owner's key)
   approvers trust                                           trust, in your settings, the first version of this project's approvers file
   approvals ratify [--key <file>]                           accept once, as an owner, the approvals and the G0 baseline made before M6a
-  question close <brief> <Q-n> --by <name> [--answer <text>]  close an open question (its default without --answer)
-  decision add <log> <text> [--supersedes <D-n>]            append to a decision log
+  question close <brief> <Q-n> [--answer <text>] [--convention <text>] [--key <file>]
+                                                            close an open question (its default without --answer), signed;
+                                                            with --convention the answer also becomes a convention of the team
+  decision add <log> <text> [--supersedes <D-n>] [--side spec|code] [--touches <a,b>] [--key <file>]
+                                                            append a signed decision to a decision log
   finding list <G1|G2|G3> <artifact>
   finding accept|reject <gate> <artifact> <id> [--evidence <text>]
-  finding uphold|dismiss <gate> <artifact> <id> --by <name> --reason <text>
+  finding uphold|dismiss <gate> <artifact> <id> --reason <text> [--key <file>]
   ir write <brief>                                          generate the IR files from an approved brief
   ir check                                                  the deterministic checks of G2, on every file
   ir link                                                   write interface snapshots and asset hashes
@@ -95,6 +98,10 @@ async function main(argv: string[]): Promise<number> {
   const artifactOf = (gate: string, artifact: string): string => (gate === "G3" && !artifact.includes("@") ? `${artifact}@${need("target")}` : artifact);
   const session: api.Session = { root, ...(flags.has("run") ? { runId: flags.get("run")! } : {}) };
   const need = (name: string): string => flags.get(name) ?? usage(`--${name} is required`);
+  // An answer is signed with the person's key; a name typed after --by proves nothing (0052).
+  const noBy = () => {
+    if (flags.has("by")) throw new Error("--by is no longer taken: an answer is signed with your key (--key <file>, or the key of your settings)");
+  };
   const word = (index: number, what: string): string => words[index] ?? usage(`${what} is missing`);
   const out = (value: unknown, text: () => void): void => (json ? console.log(JSON.stringify(value, null, 2)) : text());
   const command = words.slice(0, 2).join(" ");
@@ -148,12 +155,22 @@ async function main(argv: string[]): Promise<number> {
     return GATE_EXIT[result.status];
   }
   if (command === "question close") {
-    const result = api.questionClose(root, word(2, "the brief"), word(3, "the question"), { by: need("by"), ...(flags.has("answer") ? { answer: flags.get("answer")! } : {}) });
-    out(result, () => console.log(`closed by ${result.decision}`));
+    noBy();
+    const result = api.questionClose(root, word(2, "the brief"), word(3, "the question"), { ...(flags.has("answer") ? { answer: flags.get("answer")! } : {}), ...(flags.has("convention") ? { convention: flags.get("convention")! } : {}), ...(flags.has("key") ? { key: flags.get("key")! } : {}) });
+    out(result, () => console.log(`closed by ${result.decision}${result.convention ? `; convention ${result.convention}` : ""}`));
     return 0;
   }
   if (command === "decision add") {
-    const result = api.decisionAdd(root, word(2, "the log"), word(3, "the decision"), { ...(flags.has("supersedes") ? { supersedes: flags.get("supersedes")! } : {}), ...(flags.has("by") ? { by: flags.get("by")! } : {}) });
+    noBy();
+    const side = flags.get("side");
+    if (side !== undefined && side !== "spec" && side !== "code") return usage("--side is spec or code");
+    const result = api.decisionAdd(root, word(2, "the log"), word(3, "the decision"), {
+      ...(flags.has("supersedes") ? { supersedes: flags.get("supersedes")! } : {}),
+      ...(side ? { side } : {}),
+      ...(flags.has("touches") ? { touches: flags.get("touches")!.split(",").map((t) => t.trim()).filter(Boolean) } : {}),
+      ...(flags.has("change") ? { change: flags.get("change")! } : {}),
+      ...(flags.has("key") ? { key: flags.get("key")! } : {}),
+    });
     out(result, () => console.log(result.id));
     return 0;
   }
@@ -172,7 +189,8 @@ async function main(argv: string[]): Promise<number> {
       return 0;
     }
     if (action === "uphold" || action === "dismiss") {
-      const finding = api.findingDecide(root, gate, artifact, id, action, need("by"), need("reason"));
+      noBy();
+      const finding = api.findingDecide(root, gate, artifact, id, action, need("reason"), flags.get("key"));
       out(finding, () => console.log(`${finding.id}: ${finding.status}`));
       return 0;
     }

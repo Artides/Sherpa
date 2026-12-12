@@ -13,7 +13,7 @@ import { parse, stringify } from "yaml";
  * runs as the person on the same machine, an agent included. A signature proves the key, not the hand.
  */
 
-export const NAMESPACES = { approval: "sherpa-approval", approvers: "sherpa-approvers", ratification: "sherpa-ratification", baseline: "sherpa-baseline" } as const;
+export const NAMESPACES = { approval: "sherpa-approval", approvers: "sherpa-approvers", ratification: "sherpa-ratification", baseline: "sherpa-baseline", answer: "sherpa-answer" } as const;
 export type Namespace = (typeof NAMESPACES)[keyof typeof NAMESPACES];
 
 /** What is signed: the JSON of the value with its keys in order, so two programs sign the same bytes. */

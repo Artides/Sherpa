@@ -5,7 +5,7 @@ import { parse } from "yaml";
 import * as api from "../src/core/api.js";
 import { FROZEN, frozenSample, writtenFrom } from "./support/code-side.js";
 import { edit, freeze, IR, type Override } from "./support/stand-in.js";
-import { approveAs } from "./support/signers.js";
+import { OWNER, approveAs } from "./support/signers.js";
 
 const GEN = "generated/ios";
 const rules = (result: { layers: { diagnostics: { ruleId: string }[] }[] }) => result.layers[0]!.diagnostics.map((d) => d.ruleId);
@@ -172,7 +172,7 @@ describe("G3 layers 3 and 4", () => {
 
     // A person's decision on a finding of G3, whose artifact names a target, finds the decision log of the IR.
     // It gets as far as the rule of the rounds, which is past the log.
-    expect(() => api.findingDecide(session.root, "G3", "notes.note-store@ios", "g3.risk:concurrency:NoteStore", "dismiss", "A Person", "Not a finding.")).toThrow(/a person decides only after the rounds/);
+    expect(() => api.findingDecide(session.root, "G3", "notes.note-store@ios", "g3.risk:concurrency:NoteStore", "dismiss", "Not a finding.", OWNER)).toThrow(/a person decides only after the rounds/);
 
     // The author accepts and the people who own the module fix it: the review reads the new code, and finds nothing.
     api.findingAnswer(session.root, "G3", "notes.note-store@ios", "g3.risk:data:native/ios/NoteStore", "accept");

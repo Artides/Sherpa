@@ -6,6 +6,7 @@ import { parse } from "yaml";
 import { hasErrors, type Diagnostic } from "./diagnostics.js";
 import { POLICY, findApproval, loadApprovals, ratify } from "./gates/approvals.js";
 import { answerFinding, decideFinding, loadFindings, type Finding } from "./gates/findings.js";
+import { signAnswer, answerRoles } from "./answers.js";
 import { approve, bumpIr, freezeIr, packetOf, runGate, writeViews } from "./gates/freeze.js";
 import { loadSettings, saveSettings, signingKey } from "./signing.js";
 import { drafts, record as recordOperation, replay, type Replayed } from "./ir/operations.js";
@@ -236,17 +237,30 @@ export function findingAnswer(root: string, gate: string, artifact: string, id: 
 }
 
 /** The decision of a person on a finding, recorded in the decision log of the IR; at G3 the artifact is `<ir>@<target>`. */
-export function findingDecide(root: string, gate: string, artifact: string, id: string, action: "uphold" | "dismiss", by: string, reason: string, now = new Date()) {
-  const log = gate === "G1" ? artifact : ((Workspace.load(root).file(artifact.split("@")[0]!)?.data["log"] as string | undefined) ?? fail(`${artifact} names no decision log to record the decision in`));
-  return decideFinding(root, gate, artifact, id, action, by, reason, log, now);
+/** A person decides an escalated finding: the decision is signed with their key (`key`, else the key of their settings). */
+export function findingDecide(root: string, gate: string, artifact: string, id: string, action: "uphold" | "dismiss", reason: string, key?: string, now = new Date()) {
+  const file = gate === "G1" ? undefined : Workspace.load(root).file(artifact.split("@")[0]!);
+  const log = gate === "G1" ? artifact : ((file?.data["log"] as string | undefined) ?? fail(`${artifact} names no decision log to record the decision in`));
+  return decideFinding(root, gate, artifact, id, action, signingKey(key), reason, log, now, file?.kind === "port" ? file.id : undefined);
 }
 
-export function decisionAdd(root: string, log: string, decision: string, options: { supersedes?: string; by?: string; rejected?: string[] } = {}, now = new Date()): { id: string } {
-  return { id: appendDecision(root, log, { decision, source: "spec", ...(options.rejected?.length ? { rejected: options.rejected } : {}), ...(options.supersedes ? { supersedes: options.supersedes } : {}), ...(options.by ? { by: options.by } : {}) }, now) };
+/** A person adds a decision, signed: an owner's. A code entry names the elements it touches, or the IR's authors never read it. */
+export function decisionAdd(root: string, log: string, decision: string, options: { supersedes?: string; rejected?: string[]; side?: "spec" | "code"; touches?: string[]; change?: string; key?: string } = {}, now = new Date()): { id: string } {
+  const entry = {
+    decision,
+    source: "spec",
+    ...(options.rejected?.length ? { rejected: options.rejected } : {}),
+    ...(options.supersedes ? { supersedes: options.supersedes } : {}),
+    ...(options.side ? { side: options.side } : {}),
+    ...(options.touches?.length ? { touches: options.touches } : {}),
+    ...(options.change ? { change: options.change } : {}),
+  };
+  return { id: appendDecision(root, log, signAnswer(root, entry, signingKey(options.key), answerRoles(), now), now) };
 }
 
-export function questionClose(root: string, briefId: string, questionId: string, how: { answer?: string; by: string }, now = new Date()): { decision: string } {
-  return { decision: closeQuestion(root, briefId, questionId, how, now) };
+/** An owner closes an open question of a brief, signed; with `convention`, the answer also becomes a convention. */
+export function questionClose(root: string, briefId: string, questionId: string, how: { answer?: string; convention?: string; key?: string }, now = new Date()): { decision: string; convention?: string } {
+  return closeQuestion(root, briefId, questionId, { ...(how.answer !== undefined ? { answer: how.answer } : {}), ...(how.convention !== undefined ? { convention: how.convention } : {}), key: signingKey(how.key) }, now);
 }
 
 /** Stores a snapshot of a documentation page, so that a citation can be checked again without the web. */

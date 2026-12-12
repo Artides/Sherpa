@@ -42,6 +42,12 @@ const artifactOf = (params: Obj): string => {
   return target && !artifact.includes("@") ? `${artifact}@${target}` : artifact;
 };
 
+/** A person's answer is signed with their key; a name given as "by" proves nothing, and is refused (0052). */
+function noBy(p: Obj): undefined {
+  if (p["by"] !== undefined) throw new InvalidParams('"by" is no longer taken: an answer is signed with the key of the person (give "key", or set it in the settings)');
+  return undefined;
+}
+
 /**
  * The use cases of the engine by name. Each is the one a CLI command runs; nothing is here that the CLI
  * cannot do, and nothing the CLI does is missing.
@@ -57,13 +63,22 @@ export const METHODS: Record<string, Method> = {
       return api.interviewRun(s, text(p, "brief"), input);
     },
   },
-  "question.close": { run: (p, s) => api.questionClose(s.root, text(p, "brief"), text(p, "question"), { by: text(p, "by"), ...(optional(p, "answer") ? { answer: optional(p, "answer")! } : {}) }) },
+  "question.close": {
+    run: (p, s) => {
+      noBy(p);
+      return api.questionClose(s.root, text(p, "brief"), text(p, "question"), { ...(optional(p, "answer") ? { answer: optional(p, "answer")! } : {}), ...(optional(p, "convention") ? { convention: optional(p, "convention")! } : {}), ...(optional(p, "key") ? { key: optional(p, "key")! } : {}) });
+    },
+  },
   "decision.add": {
     run: (p, s) =>
+      noBy(p) ??
       api.decisionAdd(s.root, text(p, "log"), text(p, "decision"), {
         ...(optional(p, "supersedes") ? { supersedes: optional(p, "supersedes")! } : {}),
-        ...(optional(p, "by") ? { by: optional(p, "by")! } : {}),
         ...(Array.isArray(p["rejected"]) ? { rejected: p["rejected"] as string[] } : {}),
+        ...(optional(p, "side") ? { side: optional(p, "side") as "spec" | "code" } : {}),
+        ...(Array.isArray(p["touches"]) ? { touches: p["touches"] as string[] } : {}),
+        ...(optional(p, "change") ? { change: optional(p, "change")! } : {}),
+        ...(optional(p, "key") ? { key: optional(p, "key")! } : {}),
       }),
   },
   "ir.write": { artifact: (p) => optional(p, "brief"), run: (p, s) => api.irWrite(s, text(p, "brief")) },
@@ -91,7 +106,7 @@ export const METHODS: Record<string, Method> = {
   "approvals.ratify": { run: (p, s) => api.approvalsRatify(s.root, optional(p, "key")) },
   "finding.list": { reads: true, run: (p, s) => api.findingList(s.root, text(p, "gate"), artifactOf(p)) },
   "finding.answer": { artifact: artifactOf, run: (p, s) => api.findingAnswer(s.root, text(p, "gate"), artifactOf(p), text(p, "id"), oneOf(p, "action", ["accept", "reject"] as const), optional(p, "evidence")) },
-  "finding.decide": { artifact: artifactOf, run: (p, s) => api.findingDecide(s.root, text(p, "gate"), artifactOf(p), text(p, "id"), oneOf(p, "action", ["uphold", "dismiss"] as const), text(p, "by"), text(p, "reason")) },
+  "finding.decide": { artifact: artifactOf, run: (p, s) => noBy(p) ?? api.findingDecide(s.root, text(p, "gate"), artifactOf(p), text(p, "id"), oneOf(p, "action", ["uphold", "dismiss"] as const), text(p, "reason"), optional(p, "key")) },
   "pack.install": { run: (p, s) => api.packInstall(s.root, text(p, "target"), p["force"] === true) },
   "generate.plan": { reads: true, run: (p, s) => api.generatePlan(s.root, text(p, "target")) },
   "generate.run": { artifact: (p) => `${optional(p, "ir") ?? "*"}@${optional(p, "target") ?? ""}`, run: (p, s) => ((p as Record<string, unknown> | undefined)?.["cold"] === true ? api.generateCold(s, text(p, "target"), optional(p, "ir")) : api.generateRun(s, text(p, "target"), optional(p, "ir"))) },

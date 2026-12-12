@@ -85,8 +85,9 @@ describe("the command line", () => {
 
     const bump = sherpa(root, ["ir", "bump", "notes.feature", "patch", "--json"]);
     expect(bump.json()).toMatchObject({ version: "0.1.1", report: ".sherpa/reports/impact-notes.feature-0.1.1.yaml" });
-    expect(sherpa(root, ["question", "close", "notes", "Q-1", "--by", "the product owner"]).out).toMatch(/closed by D-014/);
-    expect(sherpa(root, ["decision", "add", "notes", "The list is sorted by title.", "--json"]).json()).toEqual({ id: "D-015" });
+    expect(sherpa(root, ["question", "close", "notes", "Q-1", "--by", "the product owner"]).err).toContain("--by is no longer taken");
+    expect(sherpa(root, ["question", "close", "notes", "Q-1", "--key", OWNER]).out).toMatch(/closed by D-014/);
+    expect(sherpa(root, ["decision", "add", "notes", "The list is sorted by title.", "--key", OWNER, "--json"]).json()).toEqual({ id: "D-015" });
   }, 120000);
 
   it("prints findings one per line, or as JSON, and exits 1 when a check fails", () => {

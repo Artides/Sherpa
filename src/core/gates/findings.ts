@@ -1,5 +1,6 @@
 import { Paths, readYaml, writeYaml } from "../store.js";
 import { asArray, type Obj } from "../util.js";
+import { answerRoles, signAnswer } from "../answers.js";
 import { appendDecision } from "../spec/decisions.js";
 
 export interface Evidence {
@@ -134,11 +135,13 @@ export function answerFinding(root: string, gate: string, artifact: string, id: 
 }
 
 /** A person decides an escalated finding. The decision goes into the decision log. */
-export function decideFinding(root: string, gate: string, artifact: string, id: string, action: "uphold" | "dismiss", by: string, reason: string, log: string, now: Date): Finding {
+export function decideFinding(root: string, gate: string, artifact: string, id: string, action: "uphold" | "dismiss", key: string, reason: string, log: string, now: Date, portOf?: string): Finding {
   if (reason.trim() === "") throw new Error("a decision on a finding needs its reason");
   return change(root, gate, artifact, id, (f) => {
     if (f.status !== "escalated") throw new Error(`the finding ${id} is ${f.status}; a person decides only after the rounds between author and reviewer`);
-    const decision = appendDecision(root, log, { decision: `The finding ${id} on ${artifact} is ${action === "uphold" ? "upheld" : "dismissed"}: ${reason}`, source: "gate", closes: id, by }, now);
+    // Signed by a person who may approve the gate the finding belongs to (0052).
+    const entry = signAnswer(root, { decision: `The finding ${id} on ${artifact} is ${action === "uphold" ? "upheld" : "dismissed"}: ${reason}`, source: "gate", closes: id }, key, answerRoles({ gate, artifact, ...(portOf ? { portOf } : {}) }), now);
+    const decision = appendDecision(root, log, entry, now);
     f.status = action === "uphold" ? "upheld" : "dismissed";
     f.rounds.push({ by: "human", action, evidence: reason, decision, date: now.toISOString() });
   });

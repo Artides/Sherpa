@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
 import { Workspace, ruleConflicts, rulesFor, type Rule } from "../src/core/workspace.js";
 import { IR, NOW, edit, rulesOf, sampleCopy, standIn } from "./support/stand-in.js";
+import { OWNER } from "./support/signers.js";
 
 const DOMAIN = IR("notes.domain");
 const FEATURE = IR("notes.feature");
@@ -71,7 +72,7 @@ describe("the deterministic layer of G2", () => {
 
   it("refuses an origin that names a superseded decision", () => {
     const root = sampleCopy();
-    api.decisionAdd(root, "notes", "A note has an ID, a title, a body and a color.", { supersedes: "D-002" });
+    api.decisionAdd(root, "notes", "A note has an ID, a title, a body and a color.", { supersedes: "D-002", key: OWNER });
     expect(rulesOf(root)).toContain("origin/superseded");
   });
 

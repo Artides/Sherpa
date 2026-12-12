@@ -29,6 +29,8 @@ export interface Line {
   role?: string;
   model?: string;
   run?: string;
+  /** For an author's operation: the hash of the conventions it was written under. */
+  conventions?: string;
   at: string;
 }
 
@@ -56,7 +58,7 @@ export function apply(text: string | null, op: Operation): string | null {
 }
 
 /** Records an operation that took the file from `before` to `after` (its bytes, or null when absent). */
-export function record(root: string, file: string, before: string | null, after: string | null, op: Operation, who: { role?: string; model?: string; run?: string; at?: Date } = {}): void {
+export function record(root: string, file: string, before: string | null, after: string | null, op: Operation, who: { role?: string; model?: string; run?: string; at?: Date; conventions?: string } = {}): void {
   mkdirSync(dirOf(root), { recursive: true });
   const line: Line = {
     from: before === null ? null : sha256(before),
@@ -65,6 +67,7 @@ export function record(root: string, file: string, before: string | null, after:
     ...(who.role ? { role: who.role } : {}),
     ...(who.model ? { model: who.model } : {}),
     ...(who.run ? { run: who.run } : {}),
+    ...(who.conventions ? { conventions: who.conventions } : {}),
     at: (who.at ?? new Date()).toISOString(),
   };
   appendFileSync(logPath(root, file), `${JSON.stringify(line)}\n`);

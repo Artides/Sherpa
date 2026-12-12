@@ -6,10 +6,11 @@ import { answerFinding, loadFindings, type Finding } from "../gates/findings.js"
 import { checkWorkspace } from "../ir/checks.js";
 import { apply, record, type Operation, type Path } from "../ir/operations.js";
 import { DATA_RULE, quoted } from "../model/quote.js";
+import { conventionsHash } from "./conventions.js";
 import type { ModelRunner } from "../model/runner.js";
 import { prompt } from "../prompts.js";
 import { Workspace } from "../workspace.js";
-import { loadLogs } from "./decisions.js";
+import { authorsText, loadLogs } from "./decisions.js";
 
 /** One operation of the reviser, as it returns it: addressed by element, never by line. */
 export interface Patch {
@@ -133,7 +134,7 @@ export async function reviseIr(runner: ModelRunner, root: string, irId: string, 
   const conventions = join(root, ".sherpa", "conventions.yaml");
   const sources = [
     quoted(file.path, file.source.text),
-    `The decision log in force:\n\n${logs.map((log) => quoted(log.loaded.source.file, log.loaded.source.text)).join("\n\n") || "none"}`,
+    `The decision log in force:\n\n${logs.map((log) => quoted(log.loaded.source.file, authorsText(log))).join("\n\n") || "none"}`,
     `The team's conventions:\n\n${existsSync(conventions) ? quoted(".sherpa/conventions.yaml", readFileSync(conventions, "utf8")) : "none"}`,
     `The open findings:\n\n${quoted("findings", stringify(open.map((f) => ({ id: f.id, check: f.check, element: f.element, message: f.message, evidence: f.evidence.quote ?? f.evidence.detail ?? "" })), { lineWidth: 0 }))}`,
   ].join("\n\n");
@@ -168,7 +169,7 @@ export async function reviseIr(runner: ModelRunner, root: string, irId: string, 
     result.ok = false;
     return result;
   }
-  for (const step of steps) record(root, file.path, step.before, step.after, step.op, { role: "irReviser", run: runner.runId, at: now });
+  for (const step of steps) record(root, file.path, step.before, step.after, step.op, { role: "irReviser", run: runner.runId, at: now, conventions: conventionsHash(root) });
   if (steps.length > 0) writeFileSync(join(root, file.path), text);
   result.applied = steps.length;
 
