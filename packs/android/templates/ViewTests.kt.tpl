@@ -24,7 +24,6 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
@@ -122,21 +121,29 @@ class ViewTests {
             val tree = read(compose.onRoot(useUnmergedTree = true).fetchSemanticsNode(), want)
             val line = mapOf("suite" to JsonPrimitive(suite), "scenario" to JsonPrimitive(scenario), "step" to JsonPrimitive(step), "tree" to JsonArray(tree))
             println("SHERPA-VIEW " + JsonObject(line))
-            assertEquals("$scenario, step $step: the accessibility tree is not the one the IR says", want.map { key(it) }, tree.map { key(it) })
+            // The engine compares the tree with the IR's at G3 and names the rule (0100); the test only observes.
         }
     }
-
-    private fun key(entry: JsonObject): String = "${entry["id"]?.jsonPrimitive?.content}[${entry["item"]?.jsonPrimitive?.content.orEmpty()}]"
 
     /** The nodes tagged with an ID of the IR, in reading order. The k-th node of an ID under a list gets the k-th item key the IR expects. */
     private fun read(root: SemanticsNode, want: List<JsonObject>): List<JsonElement> {
         val found = mutableListOf<JsonObject>()
+        // What assistive technology reads for a node: its own text, else the texts of the children it merges, as a button
+        // reads its label; a child tagged with an ID of its own is a node of its own and is not read here.
+        fun textOf(node: SemanticsNode): String {
+            // A text field reads its label first and then its supporting text, which is the field's error and not its label.
+            if (node.config.getOrNull(SemanticsProperties.EditableText) != null) {
+                return node.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text
+                    ?: node.children.filter { it.config.getOrNull(SemanticsProperties.TestTag) == null }.map { textOf(it) }.firstOrNull { it.isNotEmpty() }
+                    ?: ""
+            }
+            node.config.getOrNull(SemanticsProperties.Text)?.let { texts -> return texts.joinToString(" ") { it.text } }
+            return node.children.filter { it.config.getOrNull(SemanticsProperties.TestTag) == null }.map { textOf(it) }.filter { it.isNotEmpty() }.joinToString(" ")
+        }
         fun walk(node: SemanticsNode) {
             val tag = node.config.getOrNull(SemanticsProperties.TestTag)
             if (tag != null) {
-                val label = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
-                    ?: node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }
-                    ?: ""
+                val label = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ") ?: textOf(node)
                 val enabled = node.config.getOrNull(SemanticsProperties.Disabled) == null
                 found.add(JsonObject(mapOf("id" to JsonPrimitive(tag), "label" to JsonPrimitive(label), "enabled" to JsonPrimitive(enabled))))
             }

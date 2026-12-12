@@ -1,27 +1,27 @@
 {
   "format": 2,
   "target": "android",
-  "pack": "android@0.1.0",
+  "pack": "android@0.2.0",
   "files": {
     ".editorconfig": {
       "unit": "workspace/editorconfig",
       "writer": "template",
-      "input": "sha256:889f9b1723d497e8f64e81bb8ddba5eed2a01b8d6af29f3eeab62e773043ad7d",
-      "validatedUnder": "sha256:889f9b1723d497e8f64e81bb8ddba5eed2a01b8d6af29f3eeab62e773043ad7d",
+      "input": "sha256:3c7cf4c7241bfe2a0176bfd3648bae3b53c68a3b1f0afec527e4c6d4e71a8fc0",
+      "validatedUnder": "sha256:3c7cf4c7241bfe2a0176bfd3648bae3b53c68a3b1f0afec527e4c6d4e71a8fc0",
       "content": "sha256:5041b856c9529e7a642441d183625dc056d26d1befeb758f9c2e6a32f72c2677"
     },
     "build.gradle.kts": {
       "unit": "workspace/rootBuild",
       "writer": "template",
-      "input": "sha256:8cd63ef7e8b7deaa977e85165207acc87348fad009d1a195d169b709684acf4f",
-      "validatedUnder": "sha256:8cd63ef7e8b7deaa977e85165207acc87348fad009d1a195d169b709684acf4f",
+      "input": "sha256:4b4a3feda52fa3434df6770045168d0b475d5169d41629bc24d894598b66da35",
+      "validatedUnder": "sha256:4b4a3feda52fa3434df6770045168d0b475d5169d41629bc24d894598b66da35",
       "content": "sha256:1e3ea38592f0d2f59db81681784810de4baa696202b757ae46f01d48baaeab1d"
     },
     "gradle.properties": {
       "unit": "workspace/properties",
       "writer": "template",
-      "input": "sha256:cd902b976e972db882d8316eb95147c2e5b2641f73306c50f320d276a1b8c625",
-      "validatedUnder": "sha256:cd902b976e972db882d8316eb95147c2e5b2641f73306c50f320d276a1b8c625",
+      "input": "sha256:4fb4d4859c1b9d44b17f722ba9b49d556059a3e747c160f67580cac34ff6789f",
+      "validatedUnder": "sha256:4fb4d4859c1b9d44b17f722ba9b49d556059a3e747c160f67580cac34ff6789f",
       "content": "sha256:d5f372c6d46ad7c8d33f714bfae564eb5e1d73a159c495df9bc782b33e3567c2"
     },
     "notes-app/build.gradle.kts": {
@@ -29,8 +29,8 @@
       "ir": "notes.app",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:c8dde6b4916bca780b0abe22be9133948719cd63e7b7ed7d5acbd86c4e63a20e",
-      "validatedUnder": "sha256:c8dde6b4916bca780b0abe22be9133948719cd63e7b7ed7d5acbd86c4e63a20e",
+      "input": "sha256:2b53d1df71b1157f0c0c50690176c1c631f76d76268baf2bf2a070402b3be6da",
+      "validatedUnder": "sha256:2b53d1df71b1157f0c0c50690176c1c631f76d76268baf2bf2a070402b3be6da",
       "content": "sha256:94bf9795b129c6b8cf42559416b16af3f2398d5907b6c661ee3ddbc154c26f6f"
     },
     "notes-app/src/main/kotlin/generated/notes/app/NotesAppRoot.kt": {
@@ -38,8 +38,8 @@
       "ir": "notes.app",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:15c8542c4bd6782af61d3e947d1b06eb3affcab8de897644132e8b77267f3037",
-      "validatedUnder": "sha256:15c8542c4bd6782af61d3e947d1b06eb3affcab8de897644132e8b77267f3037",
+      "input": "sha256:8f3716368448a2f56682e78cc50d5f6f23df7d62cf8059bb877c81d3273611d1",
+      "validatedUnder": "sha256:8f3716368448a2f56682e78cc50d5f6f23df7d62cf8059bb877c81d3273611d1",
       "content": "sha256:6704d4bde7395923ae7f60ba5b43793dbb4c46a74ca8c895fef8c0bd5abdb797"
     },
     "notes-app/src/test/kotlin/generated/notes/app/EndToEndNotesTests.kt": {
@@ -47,8 +47,8 @@
       "ir": "notes.app",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:3a79d002116ff97cc5b200fd8e90a9e1c4af210af82c60587a22abb784dcee58",
-      "validatedUnder": "sha256:3a79d002116ff97cc5b200fd8e90a9e1c4af210af82c60587a22abb784dcee58",
+      "input": "sha256:719ab44c39c5773e6bed3b29236650d757b9d8f1d490ff18d9e536132883a9c5",
+      "validatedUnder": "sha256:719ab44c39c5773e6bed3b29236650d757b9d8f1d490ff18d9e536132883a9c5",
       "content": "sha256:ed9fc45ead1b6d1715961ecebdb04003c36cac96237047b7dff8381fefedc886"
     },
     "notes-app/src/test/resources/vectors-notes.json": {
@@ -65,8 +65,8 @@
       "ir": "notes.domain",
       "version": "0.1.0",
       "writer": "template",
-      "input": "sha256:9ec728ca97e395bd8796f2b4b136122d2c4c04810cf204f48a7fd9bf27108b16",
-      "validatedUnder": "sha256:9ec728ca97e395bd8796f2b4b136122d2c4c04810cf204f48a7fd9bf27108b16",
+      "input": "sha256:241cfa1eb8900226bf356fd25ec0980b1f15acb769688ee00a6a5fca115bffb0",
+      "validatedUnder": "sha256:241cfa1eb8900226bf356fd25ec0980b1f15acb769688ee00a6a5fca115bffb0",
       "content": "sha256:cbb51828f98f7fd1a76522956b329ebd41b5475b27e56a783783187319561aa1"
     },
     "notes-domain/src/main/kotlin/generated/notes/domain/InvalidNote.kt": {
@@ -74,8 +74,8 @@
       "ir": "notes.domain",
       "version": "0.1.0",
       "writer": "template",
-      "input": "sha256:b4a13a593832aef8c291e81af581ad2c66d725e3a5e505bc5c5bdd7c7d1e52af",
-      "validatedUnder": "sha256:b4a13a593832aef8c291e81af581ad2c66d725e3a5e505bc5c5bdd7c7d1e52af",
+      "input": "sha256:42325a08e52bcda4962ea5510c1cf1304fdcc199141afa0f495582dc211662ef",
+      "validatedUnder": "sha256:42325a08e52bcda4962ea5510c1cf1304fdcc199141afa0f495582dc211662ef",
       "content": "sha256:ebdb801eb6c9db20d99d534c91dc8a0b75dc01c1917f5ca3bef76492b0661769"
     },
     "notes-domain/src/main/kotlin/generated/notes/domain/Note.kt": {
@@ -83,8 +83,8 @@
       "ir": "notes.domain",
       "version": "0.1.0",
       "writer": "template",
-      "input": "sha256:36ce58244498d68e1f8ceac655ff49c7e8da89c56cdbfa2f248c0384a7ee643a",
-      "validatedUnder": "sha256:36ce58244498d68e1f8ceac655ff49c7e8da89c56cdbfa2f248c0384a7ee643a",
+      "input": "sha256:86e4959fbbb44442de8b5b5e1ac243fd6f202a29c375b339b0e780c6c16ee6e7",
+      "validatedUnder": "sha256:86e4959fbbb44442de8b5b5e1ac243fd6f202a29c375b339b0e780c6c16ee6e7",
       "content": "sha256:67eb30a4101018f002b17865a6b6b3293472b38f0a0b6cb8092a7e02f375d9d5"
     },
     "notes-domain/src/main/kotlin/generated/notes/domain/NoteInvariants.kt": {
@@ -93,9 +93,9 @@
       "version": "0.1.0",
       "writer": "model",
       "input": "sha256:4236907211d1768aff84791a3b51fc72e97e54341980e04e7aec91b9fc8a5213",
-      "validatedUnder": "sha256:af987fc5a7d17cfa4e0cdf1dc1e8c36e2947b13b981419368a02cd9e2a1f3d5f",
+      "validatedUnder": "sha256:bce4014f0b23bdd1fa4c023b066f302ec167ffb395ce982dc7c148049097d425",
       "inputs": "sha256:9bb33fe4794404c7d668af07b358379dadef1a4d5c9dca119021143b971764ac",
-      "process": "sha256:e45614f77c720ccc7283262e19edfa3919fc9c9d5d9e5381120ccd8fd8371923",
+      "process": "sha256:f6da94041d7731f82b5cd6bc64a0c422e37fa9f2f0bf31e463f87b9298351a7d",
       "content": "sha256:bede7c349b0a233dd417f221dc463f26d62cb55b30e47f1c9db0866b688edf3f",
       "model": "claude-haiku-5-5"
     },
@@ -105,9 +105,9 @@
       "version": "0.1.0",
       "writer": "model",
       "input": "sha256:6adc8f6c12ebe3ec8545f76d64e48c2eaaaa67f44b67b1843151d3be5b58a21d",
-      "validatedUnder": "sha256:dcd5812df00f820011f5e199bc956aab0402ae778c9086b6d1365f2351d9f88e",
+      "validatedUnder": "sha256:205989760ec398344bc2992914ccda32d6cccda0d91de43d583a596d050a8c39",
       "inputs": "sha256:065f79f788df15ed932af9b5a1ed549be38f6a6e1490a92c8593969ef3600cc6",
-      "process": "sha256:e45614f77c720ccc7283262e19edfa3919fc9c9d5d9e5381120ccd8fd8371923",
+      "process": "sha256:f6da94041d7731f82b5cd6bc64a0c422e37fa9f2f0bf31e463f87b9298351a7d",
       "content": "sha256:e3e802bfb099ddf217a7123f62aa20d44dc7853390b1b54b7bedce3a20fd46cc",
       "model": "claude-haiku-5-5"
     },
@@ -116,8 +116,8 @@
       "ir": "notes.domain",
       "version": "0.1.0",
       "writer": "template",
-      "input": "sha256:7aaa1988a8292997e4bf085c40a25ff32718f03075b6e9e22ed3d71157617d66",
-      "validatedUnder": "sha256:7aaa1988a8292997e4bf085c40a25ff32718f03075b6e9e22ed3d71157617d66",
+      "input": "sha256:e3acea069d89f5f0aa120345a0f2554137aa79202ee586eeb55b65c43d2c483b",
+      "validatedUnder": "sha256:e3acea069d89f5f0aa120345a0f2554137aa79202ee586eeb55b65c43d2c483b",
       "content": "sha256:a36f2d0a3eea2aedc1745f81d2fc57bef720b26dd3cf37e43228885172bf188b"
     },
     "notes-domain/src/test/kotlin/generated/notes/domain/DomainTests.kt": {
@@ -125,8 +125,8 @@
       "ir": "notes.domain",
       "version": "0.1.0",
       "writer": "template",
-      "input": "sha256:910d324e0b39bee81563c5ef50b0489f396238893d4c3d6769f263f4d943852b",
-      "validatedUnder": "sha256:910d324e0b39bee81563c5ef50b0489f396238893d4c3d6769f263f4d943852b",
+      "input": "sha256:957b50d43702d990c194e350fc475fe2dd5c7458461c4e16b4c5d187fb3191d6",
+      "validatedUnder": "sha256:957b50d43702d990c194e350fc475fe2dd5c7458461c4e16b4c5d187fb3191d6",
       "content": "sha256:182271bd3152bed8e60abc4f9bed3cdb6988c6e4a10fbe532c3ea24f15bf4f67"
     },
     "notes-domain/src/test/resources/vectors.json": {
@@ -143,9 +143,9 @@
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:eef23cbb625ed4ff18d4ecf01d2a322b1d2e46a646006a429b5a677df5193e2d",
-      "validatedUnder": "sha256:eef23cbb625ed4ff18d4ecf01d2a322b1d2e46a646006a429b5a677df5193e2d",
-      "content": "sha256:ff04e9692628948ff61da864c40eef7da1976340f3732e83e21f0f05a5f08775"
+      "input": "sha256:511c5244d3feec81000471ddd5875128569e0f4af2d33ba9878ea819f37eb978",
+      "validatedUnder": "sha256:511c5244d3feec81000471ddd5875128569e0f4af2d33ba9878ea819f37eb978",
+      "content": "sha256:2207a6bd37b23ac343b65aef6d48f993c6992edaac40ac41d0707b17600db2cc"
     },
     "notes-feature/src/main/kotlin/generated/notes/feature/ArchiveNote.kt": {
       "unit": "notes.feature/useCase/archiveNote",
@@ -153,9 +153,9 @@
       "version": "0.2.0",
       "writer": "model",
       "input": "sha256:a1874d2a110ca6af18ab31509642f84382e22af3eb5256fb2616b908c05ba7ce",
-      "validatedUnder": "sha256:debdc7f14f0682393fdfe8663e06b4d5113a5cbfffa7d806d77a39248084982f",
+      "validatedUnder": "sha256:d841b33480e77348c0b5c0bef9604d4f955ef3838fa6b2749e47acceff5dc9b2",
       "inputs": "sha256:f9522b3d57b7b0cf8c449a1ca21fc6a625750a7de0c39e3d22de501c6c7f8f86",
-      "process": "sha256:e45614f77c720ccc7283262e19edfa3919fc9c9d5d9e5381120ccd8fd8371923",
+      "process": "sha256:f6da94041d7731f82b5cd6bc64a0c422e37fa9f2f0bf31e463f87b9298351a7d",
       "content": "sha256:806e0900963309d7510d57cc4479823ebdc5750d7b972225d58efeedeb366f0d",
       "model": "claude-haiku-5-5"
     },
@@ -164,8 +164,8 @@
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:5eb61d33013a5a8279cc2aa8df760f7cf622cd2848de4e32701e460a2cc13d41",
-      "validatedUnder": "sha256:5eb61d33013a5a8279cc2aa8df760f7cf622cd2848de4e32701e460a2cc13d41",
+      "input": "sha256:4625d5eeb5087a495f7708f0ffd872c01befc0860cd6394ec72088a0dc825cab",
+      "validatedUnder": "sha256:4625d5eeb5087a495f7708f0ffd872c01befc0860cd6394ec72088a0dc825cab",
       "content": "sha256:fcb9bfa0df755abdca2ecc211d581201f5b68cf56f796ad33548338c2dae5542"
     },
     "notes-feature/src/main/kotlin/generated/notes/feature/CreateNote.kt": {
@@ -174,9 +174,9 @@
       "version": "0.2.0",
       "writer": "model",
       "input": "sha256:6b2e8298bd23764811fc21032bf8afe1fc1ccecbab6afb7f0dec5dedf6c78268",
-      "validatedUnder": "sha256:892537881d038b0c126334f2a96a9d595df412394a7adf3da56098585d189d1d",
+      "validatedUnder": "sha256:82c3ca7702875aea5b74788235ae27608ec0389dc6b18d34c700dab0de733101",
       "inputs": "sha256:debabb29787eff05af0a3ad7263a026cde140421aa6619abbd03ed645df80831",
-      "process": "sha256:e45614f77c720ccc7283262e19edfa3919fc9c9d5d9e5381120ccd8fd8371923",
+      "process": "sha256:f6da94041d7731f82b5cd6bc64a0c422e37fa9f2f0bf31e463f87b9298351a7d",
       "content": "sha256:51695a1411138335d411a3a021c3bb2dde79a461ecac937e66edef11a23be9af",
       "model": "claude-haiku-5-5"
     },
@@ -186,9 +186,9 @@
       "version": "0.2.0",
       "writer": "model",
       "input": "sha256:214f0d30a253a3c158e43dc625191364f89fc846f1fa2e3aef3d7d01a398bfc0",
-      "validatedUnder": "sha256:378062f1503e5b4c6d2a6eae1f3a69c7fa9ec667b581089ddbb960d7e4c88827",
+      "validatedUnder": "sha256:b8675b9144ae794352de156ca1908051ffbdd857044899bb6e3286fba4159b91",
       "inputs": "sha256:79e70309797f25d464f7bc4dc579f7f7cd27242823dccfbb79dbb626e9f96582",
-      "process": "sha256:e45614f77c720ccc7283262e19edfa3919fc9c9d5d9e5381120ccd8fd8371923",
+      "process": "sha256:f6da94041d7731f82b5cd6bc64a0c422e37fa9f2f0bf31e463f87b9298351a7d",
       "content": "sha256:bb68bcfc8de4760d2ffd09278bf7281b04e802cd04976eb0ea3467588506d6c6",
       "model": "claude-haiku-5-5"
     },
@@ -197,8 +197,8 @@
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:54bdde8c5b7afb11ffa6587231d3ae627f68ddb7768675b19ab9c0ff189d636f",
-      "validatedUnder": "sha256:54bdde8c5b7afb11ffa6587231d3ae627f68ddb7768675b19ab9c0ff189d636f",
+      "input": "sha256:27b67f17afc76a34b27f0b51116fa6cb0142befaee3f15793dac2ba07209f755",
+      "validatedUnder": "sha256:27b67f17afc76a34b27f0b51116fa6cb0142befaee3f15793dac2ba07209f755",
       "content": "sha256:0855e90b3348b5abead7e7c5a57f2ab3d2e290121cfbf1c3a371ca1a1824a78b"
     },
     "notes-feature/src/main/kotlin/generated/notes/feature/Flow.kt": {
@@ -206,8 +206,8 @@
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:fe11b6805b052bdbfc98b6d479264f038fd4586e0b0d98b56ee1c0a3cb5777ff",
-      "validatedUnder": "sha256:fe11b6805b052bdbfc98b6d479264f038fd4586e0b0d98b56ee1c0a3cb5777ff",
+      "input": "sha256:d442c8de63c968f483b5299d2cba0e0f39d7db555d39f60baa09b3f2acf86c23",
+      "validatedUnder": "sha256:d442c8de63c968f483b5299d2cba0e0f39d7db555d39f60baa09b3f2acf86c23",
       "content": "sha256:8bd23387a67036687713be5f0cb52d140fff215b661c57d8086c94dcac06e96e"
     },
     "notes-feature/src/main/kotlin/generated/notes/feature/ListNotes.kt": {
@@ -216,9 +216,9 @@
       "version": "0.2.0",
       "writer": "model",
       "input": "sha256:5679aa5fee75dfdae4f45816287da3c8a302abc2657aa301f6320b9c0e8e88f3",
-      "validatedUnder": "sha256:0d0de39eddfa1b326f9dc0015713e018f3f6ac19a9b0919b8c59260b6e08db71",
+      "validatedUnder": "sha256:6baa8d4ee023bc0a7c58b2ff00897e426aba066f9449efa9ae34f4c8008df33d",
       "inputs": "sha256:68d66cd9cdec7f4a366b7792ab24081a09eca28a68d5a19d2eac1d60e5c80e06",
-      "process": "sha256:e45614f77c720ccc7283262e19edfa3919fc9c9d5d9e5381120ccd8fd8371923",
+      "process": "sha256:f6da94041d7731f82b5cd6bc64a0c422e37fa9f2f0bf31e463f87b9298351a7d",
       "content": "sha256:203d0b99cf7986234d410641a66166a48c2f38dd6293c4948576192935f716f1",
       "model": "claude-haiku-5-5"
     },
@@ -227,8 +227,8 @@
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:9063bb5cb0f5fbd8a296a38224355a9a4d795958434d29e2d5ff0df8b5f53ae0",
-      "validatedUnder": "sha256:9063bb5cb0f5fbd8a296a38224355a9a4d795958434d29e2d5ff0df8b5f53ae0",
+      "input": "sha256:ce27e64b7de2622471a5071ccf86415c1e0eb73df305491232b22cc70ab8e071",
+      "validatedUnder": "sha256:ce27e64b7de2622471a5071ccf86415c1e0eb73df305491232b22cc70ab8e071",
       "content": "sha256:6ffb4f01af5f6b9ffc7901d61adb78126c81d51dab281229a7dda1642bb731a7"
     },
     "notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt": {
@@ -237,9 +237,9 @@
       "version": "0.2.0",
       "writer": "model",
       "input": "sha256:48df0e3534bedba92b3c8e2aac0f2f222d16d321ce382bbd5a540a1eabb6b64b",
-      "validatedUnder": "sha256:476399f0a2e16e93739af363f2b02a64f3cb8c2ead87a2aa0387cfc4d2949004",
+      "validatedUnder": "sha256:67a2ff8fc4fcfceca0bfbf8c798b6cf8cad2cad5c8ee4c92d3e7a610a5f3b572",
       "inputs": "sha256:a11bf7b95ec99c728fd23a28b127a4202b01f954eb6d81ac1f3d20759ba592c0",
-      "process": "sha256:e45614f77c720ccc7283262e19edfa3919fc9c9d5d9e5381120ccd8fd8371923",
+      "process": "sha256:f6da94041d7731f82b5cd6bc64a0c422e37fa9f2f0bf31e463f87b9298351a7d",
       "content": "sha256:6409503bd832b89aa7f3092d76d7c88fc478bc30d08f100efe3dada1488dd0b1",
       "model": "claude-haiku-5-5"
     },
@@ -249,9 +249,9 @@
       "version": "0.2.0",
       "writer": "model",
       "input": "sha256:796f8e6bd0bf7dae79b1c1a88456f540f5f4e3f2fb120dbbfa4500bc2669e009",
-      "validatedUnder": "sha256:ba7c0a33d287aaccfa946479897fab4aa6ae39cd462b669b21972c91483b3276",
+      "validatedUnder": "sha256:6d29975603a5557365394ec32ae3222b8df4caf075b692fe796b9b3f53bc632f",
       "inputs": "sha256:38b30dc717f0f8a622aa643b0fd2b29406d414d5bf64df757d514cb4bd49164c",
-      "process": "sha256:e45614f77c720ccc7283262e19edfa3919fc9c9d5d9e5381120ccd8fd8371923",
+      "process": "sha256:f6da94041d7731f82b5cd6bc64a0c422e37fa9f2f0bf31e463f87b9298351a7d",
       "content": "sha256:730d0eac8988211878aa71b4be4567b73b0126f9571825e04fc70b86ba137966",
       "model": "claude-haiku-5-5"
     },
@@ -261,9 +261,9 @@
       "version": "0.2.0",
       "writer": "model",
       "input": "sha256:68ccfdb9ceeb9b5a9962d0bd66666c24478270a45417c225e9a92666ac65a543",
-      "validatedUnder": "sha256:f9d284ac383a92de3928ff4372e9ceffc8129c515804538d6f1afcbd527b8b87",
+      "validatedUnder": "sha256:35247f91c30653d83f41fd4002c485c94a7512d83ca13e32a70b229d4b95772a",
       "inputs": "sha256:a94f0e5bc7eaa5618b12e202b6f37dd9f239bc25ddfcb49777a8e9685e8d141e",
-      "process": "sha256:e45614f77c720ccc7283262e19edfa3919fc9c9d5d9e5381120ccd8fd8371923",
+      "process": "sha256:f6da94041d7731f82b5cd6bc64a0c422e37fa9f2f0bf31e463f87b9298351a7d",
       "content": "sha256:adff88d6827783541b71d7c0c7421ebbdbf5b16b164d34bb20af6a841ef91190",
       "model": "claude-haiku-5-5"
     },
@@ -273,9 +273,9 @@
       "version": "0.2.0",
       "writer": "model",
       "input": "sha256:2e666728b5db8c86a8ade134ad61f0fd07f0abbb86a73c792ec34452bab8fdc0",
-      "validatedUnder": "sha256:a2b06598bbb618539b0f80dfefb73836fbf0ae331c3977b4817a0f97e6428bb0",
+      "validatedUnder": "sha256:ac0daa07dd28448605611d100b525d65708af40bb5385595a1ba66eb8f6398b7",
       "inputs": "sha256:9a4a5691260ef31c4fbfc5fe575cfa3fcdbd7546244ac57a278edee5d2effbc8",
-      "process": "sha256:e45614f77c720ccc7283262e19edfa3919fc9c9d5d9e5381120ccd8fd8371923",
+      "process": "sha256:f6da94041d7731f82b5cd6bc64a0c422e37fa9f2f0bf31e463f87b9298351a7d",
       "content": "sha256:e8ac0bdabe36ee0134290cee295c90bc54959289f214979e2757349236888a3a",
       "model": "claude-haiku-5-5"
     },
@@ -284,8 +284,8 @@
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:754574df0260e0439cb65dc498a307dabc94cf8fb4f1cd288c3fd9ad2d5d2b4d",
-      "validatedUnder": "sha256:754574df0260e0439cb65dc498a307dabc94cf8fb4f1cd288c3fd9ad2d5d2b4d",
+      "input": "sha256:f766fc731611e410c7ec66f1f0a0f863ce4cc10fd27fc80f2e8975216e049cb8",
+      "validatedUnder": "sha256:f766fc731611e410c7ec66f1f0a0f863ce4cc10fd27fc80f2e8975216e049cb8",
       "content": "sha256:7fb941df01ec26b75239b983fe0b2068daf12f0696bcd8456573dc8b9fa91f33"
     },
     "notes-feature/src/main/res/values/strings.xml": {
@@ -293,8 +293,8 @@
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:1e01e3943b2929fe870806bfab76d8e5a9a4cf6ec39c8fb095b21b2f1fd6e34c",
-      "validatedUnder": "sha256:1e01e3943b2929fe870806bfab76d8e5a9a4cf6ec39c8fb095b21b2f1fd6e34c",
+      "input": "sha256:091dfd6d0eb99ca1604da3f96c7c432ff57d68efe560efae02dac6c98083136f",
+      "validatedUnder": "sha256:091dfd6d0eb99ca1604da3f96c7c432ff57d68efe560efae02dac6c98083136f",
       "content": "sha256:5b7c4a7c55095d1ac673359a67c43f75489702617f9ed393d67af83b769a765c"
     },
     "notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt": {
@@ -302,9 +302,18 @@
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:cc19ed1f926477ae99c7d7afbe4b448fbfbddcb890ce643f29ac4de55adb8254",
-      "validatedUnder": "sha256:cc19ed1f926477ae99c7d7afbe4b448fbfbddcb890ce643f29ac4de55adb8254",
+      "input": "sha256:14068c86ef3a2fd1871e375bd901dca97bb0f14fdc862c81c303aae8ce15c233",
+      "validatedUnder": "sha256:14068c86ef3a2fd1871e375bd901dca97bb0f14fdc862c81c303aae8ce15c233",
       "content": "sha256:fdcd850a0bc55d0d9e7bbc5afbb78732aba1ace00812d0885b68252fa0999e80"
+    },
+    "notes-feature/src/test/kotlin/generated/notes/feature/ViewTests.kt": {
+      "unit": "notes.feature/viewTests",
+      "ir": "notes.feature",
+      "version": "0.2.0",
+      "writer": "template",
+      "input": "sha256:fad7389df84ad75c4fb1e669e9e92c3ca8667a32377bec8d528cc2f27a88fa5f",
+      "validatedUnder": "sha256:fad7389df84ad75c4fb1e669e9e92c3ca8667a32377bec8d528cc2f27a88fa5f",
+      "content": "sha256:9c256c05f603274ec63033f57eb185624bb6480b4bce56e294a80e264f26a192"
     },
     "notes-feature/src/test/resources/vectors.json": {
       "unit": "notes.feature/featureVectors",
@@ -315,13 +324,22 @@
       "validatedUnder": "sha256:6ea81d291b5b2ab96be06c00118df8744308a371fdcb9c5d6f6f49cd5121bb13",
       "content": "sha256:abb360efba4ec118acd12765d6569edfc0f7078def00a68546965f4f62fb6211"
     },
+    "notes-feature/src/test/resources/views.json": {
+      "unit": "notes.feature/viewVectors",
+      "ir": "notes.feature",
+      "version": "0.2.0",
+      "writer": "data",
+      "input": "sha256:3cb2431393f9f89f79e5d9eb32888e0bc5e8212d91999cede8e650c311aa6d5b",
+      "validatedUnder": "sha256:3cb2431393f9f89f79e5d9eb32888e0bc5e8212d91999cede8e650c311aa6d5b",
+      "content": "sha256:3cb2431393f9f89f79e5d9eb32888e0bc5e8212d91999cede8e650c311aa6d5b"
+    },
     "notes-note-store/build.gradle.kts": {
       "unit": "notes.note-store/portBuild",
       "ir": "notes.note-store",
       "version": "0.1.0",
       "writer": "template",
-      "input": "sha256:510ee05b8d71ec77584ece00c2867b4e04cbca7f10fadaee4b7c219b032c823c",
-      "validatedUnder": "sha256:510ee05b8d71ec77584ece00c2867b4e04cbca7f10fadaee4b7c219b032c823c",
+      "input": "sha256:94d7e515ca47ce67d2d8ac3fb140803ada81c9334d9f355987a7b603de16a0be",
+      "validatedUnder": "sha256:94d7e515ca47ce67d2d8ac3fb140803ada81c9334d9f355987a7b603de16a0be",
       "content": "sha256:b84ad7e96dcc995e2953101cd0eb540ffed3fc780e6b634dafdd2a46b1d924ad"
     },
     "notes-note-store/src/main/kotlin/generated/notes/notestore/FakeNoteStore.kt": {
@@ -329,8 +347,8 @@
       "ir": "notes.note-store",
       "version": "0.1.0",
       "writer": "template",
-      "input": "sha256:dec4689e9f4d4fc95868729cfe742a5fe733889c370a65a952b67c0bd9a770a7",
-      "validatedUnder": "sha256:dec4689e9f4d4fc95868729cfe742a5fe733889c370a65a952b67c0bd9a770a7",
+      "input": "sha256:07fb1f420025de70e98ac432aabfb33c1750557607edfa846d6721b85f34c766",
+      "validatedUnder": "sha256:07fb1f420025de70e98ac432aabfb33c1750557607edfa846d6721b85f34c766",
       "content": "sha256:313b1cbc61d532f40c4446f323d72e7a31005d725059ad1baacc56dcf0a5b2c1"
     },
     "notes-note-store/src/main/kotlin/generated/notes/notestore/NoteStore.kt": {
@@ -338,8 +356,8 @@
       "ir": "notes.note-store",
       "version": "0.1.0",
       "writer": "template",
-      "input": "sha256:09e491320acd6c2e3d58f467876ebaa35e21c7e992d4b96fac0449e7eb9c74d1",
-      "validatedUnder": "sha256:09e491320acd6c2e3d58f467876ebaa35e21c7e992d4b96fac0449e7eb9c74d1",
+      "input": "sha256:e26a3e382001465010e6ace7351bd0b3c0aef3126660dbe6abef2cedcc535bea",
+      "validatedUnder": "sha256:e26a3e382001465010e6ace7351bd0b3c0aef3126660dbe6abef2cedcc535bea",
       "content": "sha256:c78513eb4ea133ec1b1ef5431811a8174edac3462308f6d003edf0f87f765e00"
     },
     "notes-note-store/src/main/kotlin/generated/notes/notestore/NoteStoreContract.kt": {
@@ -347,8 +365,8 @@
       "ir": "notes.note-store",
       "version": "0.1.0",
       "writer": "template",
-      "input": "sha256:ec0ffc4ece995b79036bd3fac544bac43eb86e4c1ef7729ec4e5d18593e10e1b",
-      "validatedUnder": "sha256:ec0ffc4ece995b79036bd3fac544bac43eb86e4c1ef7729ec4e5d18593e10e1b",
+      "input": "sha256:bfb061b1e2119278f326461a9c1874ae0ebac31fb72d314e8eeffa06ff6ba4f3",
+      "validatedUnder": "sha256:bfb061b1e2119278f326461a9c1874ae0ebac31fb72d314e8eeffa06ff6ba4f3",
       "content": "sha256:323ae36a29c1ed058b88ec52d897d20eae46b99eb8a4d30de9d3da392baa96ad"
     },
     "notes-note-store/src/main/resources/generated/notes/notestore/contract-cases.json": {
@@ -363,8 +381,8 @@
     "settings.gradle.kts": {
       "unit": "workspace/settings",
       "writer": "template",
-      "input": "sha256:222e48ed0ff6bcc6562722dc838abce6a6cebfba974703853af23aac8b5c28ba",
-      "validatedUnder": "sha256:222e48ed0ff6bcc6562722dc838abce6a6cebfba974703853af23aac8b5c28ba",
+      "input": "sha256:902a19d7724508e729a77eb778615db3f98d809206f186c36e67cccb9d0280f4",
+      "validatedUnder": "sha256:902a19d7724508e729a77eb778615db3f98d809206f186c36e67cccb9d0280f4",
       "content": "sha256:67911abca41073600cfe1030f85224963e6a76c468af914affce02a9a65e3987"
     }
   }

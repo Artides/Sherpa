@@ -63,8 +63,11 @@ describe("the Gradle the engine pins and downloads (0082)", () => {
   it("is what the Android pack's commands run when the config names no Gradle; a Gradle the config names wins", async () => {
     const root = sampleCopy({ real: true });
     const config = join(root, ".sherpa", "config.yaml");
-    const named = readFileSync(config, "utf8");
-    writeFileSync(config, named.replace(/^    gradle: .*\n/m, ""));
+    // The sample names no Gradle (0082, M10 question 6); a config that names one is made here.
+    const bare = readFileSync(config, "utf8").replace(/^    gradle: .*\n/m, "");
+    const named = bare.replace(/^  android:\n/m, "  android:\n    gradle: /opt/elsewhere/gradle-8.11.1/bin/gradle\n");
+    expect(named).not.toBe(bare);
+    writeFileSync(config, bare);
     const cache = mkdtempSync(join(tmpdir(), "sherpa-cache-"));
     const pinned = join(cache, "gradle", "gradle-8.11.1", "bin", "gradle");
     mkdirSync(join(pinned, ".."), { recursive: true });

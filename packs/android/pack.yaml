@@ -1,7 +1,7 @@
 # The Jetpack Compose pack: how a frozen IR becomes a Gradle project under generated/android.
 sherpa: "0.1"
 target: android
-version: 0.1.0
+version: 0.2.0
 title: Jetpack Compose
 language: kotlin
 platform: {minSdk: "26", compileSdk: "35", kotlin: "2.0.21", agp: "8.9.1", gradle: "8.11.1", jvm: "17"}
@@ -123,6 +123,9 @@ dependencies:
   - {name: "androidx.lifecycle:lifecycle-runtime-compose", version: "2.8.7"}
   - {name: "androidx.activity:activity-compose", version: "1.9.3"}
   - {name: "androidx.navigation:navigation-compose", version: "2.8.5"}
+  - {name: "androidx.compose.ui:ui-test-junit4", version: "2024.12.01 (BOM)"}
+  - {name: "androidx.compose.ui:ui-test-manifest", version: "2024.12.01 (BOM)"}
+  - {name: "org.robolectric:robolectric", version: "4.18.1"}
 names: ["\\bandroidx?\\.", "\\bComposable\\b", "\\bActivity\\b", "\\bFragment\\b", "\\bViewModel\\b", "\\bStateFlow\\b", "\\bSharedPreferences\\b", "\\bRoom\\b"]
 architecture: architecture.yaml
 rules: rules

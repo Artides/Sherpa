@@ -1,7 +1,7 @@
 # The SwiftUI pack: how a frozen IR becomes a Swift package under generated/ios.
 sherpa: "0.1"
 target: ios
-version: 0.1.0
+version: 0.2.0
 title: SwiftUI
 language: swift
 platform: {ios: "17.0", swift: "6.0", xcode: "27.1"}

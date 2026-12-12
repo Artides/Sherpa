@@ -109,6 +109,12 @@ function tokensOf(ws: Workspace): Obj {
 }
 
 /** What every template of an IR sees: the IR itself, decorated, and what the engine worked out around it. */
+/** Whether a target's packs write view tests: `viewTests` is true for every target, or the list of those that have them (0105). */
+export function viewTestsOn(ws: Workspace, target: string): boolean {
+  const on = ws.config?.["viewTests"];
+  return on === true || (Array.isArray(on) && on.includes(target));
+}
+
 export function irView(ws: Workspace, pack: Pack, file: IrFile): Obj {
   const data = decorate(pack, file.data) as Obj;
   const requires = asArray<Obj>(file.data["requires"]).map((r) => {
@@ -128,7 +134,7 @@ export function irView(ws: Workspace, pack: Pack, file: IrFile): Obj {
   // Said only when it is so: the runtime with the wire types is part of a project only when something uses them.
   if (usesWire(ws, file)) view["usesWire"] = true;
   // M14 (0100–0102), each said only when it is so, so that a project that uses none keeps every key it had.
-  if (file.kind === "feature" && ws.config?.["viewTests"] === true) view["viewTests"] = true;
+  if (file.kind === "feature" && viewTestsOn(ws, pack.target)) view["viewTests"] = true;
   if (file.kind === "feature" && asArray(file.data["hooks"]).length > 0) {
     view["hasHooks"] = true;
     view["hooks"] = asArray<Obj>(view["hooks"]).map((h) => ({ ...h, screen: h["at"]["screen"], node: h["at"]["node"] ?? "", on: h["at"]["on"] ?? "", onNode: h["at"]["node"] !== undefined }));

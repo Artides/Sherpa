@@ -79,9 +79,7 @@ final class ViewTests: XCTestCase {
       let want = expected.first { $0["step"] as? Int == step }?["tree"] as? [[String: Any]] ?? []
       let tree = read(view, want)
       print("SHERPA-VIEW " + text(["suite": suite, "scenario": scenario, "step": step, "tree": tree]))
-      let ids = tree.map { "\($0["id"] ?? "")[\($0["item"] ?? "")]" }
-      let wanted = want.map { "\($0["id"] ?? "")[\($0["item"] ?? "")]" }
-      XCTAssertEqual(ids, wanted, "\(scenario), step \(step): the accessibility tree is not the one the IR says")
+      // The engine compares the tree with the IR's at G3 and names the rule (0100); the test only observes.
     }
   }
 

@@ -14,7 +14,7 @@ const rules = (result: { layers: { diagnostics: { ruleId: string }[] }[] }) => r
 async function hooked(options: { viewTests?: boolean; hooks?: boolean } = {}) {
   const session = await frozenSample(undefined, (root) => {
     if (options.hooks !== false) edit(root, IR("notes.feature"), (d) => (d.hooks = HOOKS));
-    if (options.viewTests) appendFileSync(join(root, ".sherpa", "config.yaml"), "\nviewTests: true\n");
+    if (options.viewTests) { const c = join(root, ".sherpa", "config.yaml"); writeFileSync(c, readFileSync(c, "utf8").replace(/^viewTests: .*$/m, "viewTests: true")); }
   });
   const result = await api.generateRun(session, "ios");
   if (!result.ok) throw new Error(JSON.stringify(result.irs));
@@ -32,10 +32,12 @@ function body(root: string, name: string, text: string): string {
 const BOUNCE = `import SwiftUI\nimport NotesFeature\n\n/// Springs the save action when it is pressed.\npublic let saveBounce: NotesFeatureHook = { context in\n  _ = context.node\n}\n`;
 
 describe("view tests in the packs (M14)", () => {
-  it("are generated only when the project asks for them: the sample's plan does not change", async () => {
+  it("are generated only for the targets the project asks for: the sample's iOS plan does not change", async () => {
     const plain = await hooked({ hooks: false });
     const units = planTarget(Workspace.load(plain.root), "ios").units.map((u) => u.path);
     expect(units.some((p) => p.endsWith("ViewTests.swift") || p.endsWith("views.json") || p.endsWith("Hooks.swift"))).toBe(false);
+    // The sample asks for them on Android only (0105).
+    expect(planTarget(Workspace.load(plain.root), "android").units.map((u) => u.path)).toEqual(expect.arrayContaining(["notes-feature/src/test/kotlin/generated/notes/feature/ViewTests.kt", "notes-feature/src/test/resources/views.json"]));
 
     const session = await hooked({ viewTests: true });
     const paths = planTarget(Workspace.load(session.root), "ios").units.map((u) => u.path);
