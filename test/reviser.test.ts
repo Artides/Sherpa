@@ -174,3 +174,15 @@ describe("the reviser in E0's lessons (0059)", () => {
     expect((await api.gateRun(session, "G2", "notes.domain")).layers[0]!.status).toBe("pass");
   });
 });
+
+describe("the reviser told why its operations were refused", () => {
+  it("answers again once, and the second answer is applied", async () => {
+    const bad = { file: FEATURE, op: "replace", at: `${LOAD_ERROR}/children`, yaml: `[{id: retry, kind: action, role: primary, text: retry, send: {event: retryTapped}, title: Retry, description: Reads: the notes again.}]` };
+    const good = { ...bad, yaml: `[${RETRY}]` };
+    const session = await seeded((call) => answer(call, { answers: [{ finding: FINDING, exit: "patch", ...none }], operations: [call.label.endsWith(":2") ? good : bad] }));
+    const result = await api.irRevise(session, "notes.feature");
+    expect(result).toMatchObject({ ok: true, applied: 1, refused: [] });
+    const second = session.provider.calls.find((c) => c.label === "ir.revise:notes.feature:2")!;
+    expect(JSON.stringify(second.messages)).toContain("A program refused your operations of the first attempt");
+  });
+});

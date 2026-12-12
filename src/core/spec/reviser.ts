@@ -139,34 +139,45 @@ export async function reviseIr(runner: ModelRunner, root: string, irId: string, 
     `The team's conventions:\n\n${existsSync(conventions) ? quoted(".sherpa/conventions.yaml", readFileSync(conventions, "utf8")) : "none"}`,
     `The open findings:\n\n${quoted("findings", stringify(open.map((f) => ({ id: f.id, check: f.check, element: f.element, message: f.message, evidence: f.evidence.quote ?? f.evidence.detail ?? "" })), { lineWidth: 0 }))}`,
   ].join("\n\n");
-  const reply = await runner.call<{ answers: Answer[]; operations: Patch[] }>({
-    role: "irReviser",
-    label: `ir.revise:${irId}`,
-    ir: irId,
-    system: [{ text: `${prompt("ir-reviser")}\n\n${prompt("ir-semantics")}\n\n${DATA_RULE}`, cache: true }],
-    messages: [{ role: "user", content: sources }],
-    output: { schema: OUTPUT },
-  });
-
-  // The operations, all or none: each is checked and applied in order to the bytes the one before gave.
-  let text = file.source.text;
-  const steps: { before: string; after: string; op: Operation }[] = [];
-  for (const patch of reply.output.operations) {
-    if (patch.file !== file.path) {
-      result.refused.push(`${patch.file}: the reviser writes only ${file.path}${ws.files.some((f) => f.path === patch.file && f.data["status"] === "frozen") ? ", and that file is frozen" : ""}`);
-      continue;
+  // The operations, all or none: each is checked and applied in order to the bytes the one before gave. Two attempts:
+  // operations a program refuses go back to the reviser once, with the reasons (0059).
+  const draft = file;
+  let reply!: { output: { answers: Answer[]; operations: Patch[] } };
+  let text = draft.source.text;
+  let steps: { before: string; after: string; op: Operation }[] = [];
+  let previous: string[] = [];
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const feedback = attempt === 1 ? "" : `\n\nA program refused your operations of the first attempt, so none was applied. Answer again, with operations that avoid these:\n\n${quoted("refused", previous.join("\n"))}`;
+    reply = await runner.call<{ answers: Answer[]; operations: Patch[] }>({
+      role: "irReviser",
+      label: attempt === 1 ? `ir.revise:${irId}` : `ir.revise:${irId}:${attempt}`,
+      ir: irId,
+      system: [{ text: `${prompt("ir-reviser")}\n\n${prompt("ir-semantics")}\n\n${DATA_RULE}`, cache: true }],
+      messages: [{ role: "user", content: sources + feedback }],
+      output: { schema: OUTPUT },
+    });
+    result.refused = [];
+    text = draft.source.text;
+    steps = [];
+    for (const patch of reply.output.operations) {
+      if (patch.file !== draft.path) {
+        result.refused.push(`${patch.file}: the reviser writes only ${draft.path}${ws.files.some((f) => f.path === patch.file && f.data["status"] === "frozen") ? ", and that file is frozen" : ""}`);
+        continue;
+      }
+      try {
+        const op = operationOf(text, patch);
+        const after = apply(text, op)!;
+        parseDocument(after);
+        steps.push({ before: text, after, op });
+        text = after;
+      } catch (e) {
+        result.refused.push(`${patch.op} ${patch.at}: ${(e as Error).message}`);
+      }
     }
-    try {
-      const op = operationOf(text, patch);
-      const after = apply(text, op)!;
-      parseDocument(after);
-      steps.push({ before: text, after, op });
-      text = after;
-    } catch (e) {
-      result.refused.push(`${patch.op} ${patch.at}: ${(e as Error).message}`);
-    }
+    result.refused.push(...schemaAdded(draft.source.text, text, draft.path));
+    if (result.refused.length === 0) break;
+    previous = [...result.refused];
   }
-  result.refused.push(...schemaAdded(file.source.text, text, file.path));
   if (result.refused.length > 0) {
     result.ok = false;
     return result;
