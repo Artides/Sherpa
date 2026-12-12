@@ -34,9 +34,11 @@ describe("the JSON-RPC server", () => {
       if (words[0] === "serve") return [];
       if (words[0] === "status" || words[0] === "metrics") return [words[0]];
       if (words[0] === "interview") return ["interview.run"];
-      if (words[0] === "generate") return ["generate.run", "generate.plan", "generate.reuse"];
+      if (words[0] === "generate") return command.includes("--proof") ? ["generate.coldProof"] : ["generate.run", "generate.plan", "generate.reuse"];
+      if (words[0] === "replay") return ["replay.run"];
+      if (words[0] === "policy" && command.includes("--gate G3")) return ["policy.showG3"];
       if (words[0] === "drift") return ["drift.check", "drift.restore"];
-      if (words[0] === "eval") return command.includes("--check") ? ["eval.check"] : ["eval.run"];
+      if (words[0] === "eval") return command.includes("--check") ? ["eval.check"] : command.includes("--blocked") ? ["eval.blocked"] : command.includes("--canary") ? ["eval.canary"] : ["eval.run"];
       if (words[0] === "finding" && words[1] === "accept|reject") return ["finding.answer"];
       if (words[0] === "finding" && words[1] === "uphold|dismiss") return ["finding.decide"];
       return [`${words[0]}.${words[1]}`];
@@ -58,6 +60,16 @@ describe("the JSON-RPC server", () => {
     expect(listed.methods).toEqual(Object.keys(METHODS).sort());
     expect(listed.events).toEqual(["stage", "finding", "approval", "log"]);
     expect((await ask("ir.check")).result).toMatchObject({ ok: true });
+    // The reading calls the streams of M9, M12 and M14 added: the same answers as their commands.
+    expect((await ask("hand.list")).result).toEqual({ records: [], counts: {} });
+    expect((await ask("policy.showG3", { ir: "notes.feature" })).result).toEqual([]);
+    expect((await ask("ir.views", { id: "notes.feature" })).result).toMatchObject({ ir: "notes.feature", scenarios: expect.any(Array) });
+    expect((await ask("ir.views")).error).toMatchObject({ code: -32602 });
+    expect(Object.keys((await ask("eval.blocked")).result)).toContain("verifier");
+    // The briefed copy has no target to generate for: nothing to write, nothing drifted.
+    expect((await ask("replay.run")).result).toMatchObject({ targets: [], drift: [] });
+    expect((await ask("hand.adopt", { target: "ios", path: "x", rung: "top" })).error).toMatchObject({ code: -32602 });
+    expect((await ask("generate.coldProof", { target: "ios", k: 0 })).error).toMatchObject({ code: -32602 });
   });
 
   it("refuses what is not JSON-RPC 2.0 with the error codes of the specification", async () => {

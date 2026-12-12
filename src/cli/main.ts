@@ -28,6 +28,7 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
                                                             with --convention the answer also becomes a convention of the team
   scenario propose <IR> [--intent <text>]                   the scenario writer adds scenarios to a draft feature, from the intent
   policy show <IR> [--version <v>]                          the policy's verdict at each freeze, in shadow: P1-P8 with their evidence
+  policy show <IR> --gate G3 [--target <target>]            the policy's verdict on the code of an IR at G3, in shadow, per target
   inbox list                                                what waits for each person, with due dates
   inbox notify                                              run notify.command of your settings for what was born, due or parked
   inbox reopen <brief|IR> <id> [--key <file>]               let a parked question wait again
@@ -42,6 +43,7 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   ir view                                                   write the Markdown views
   ir graph [<IR>]                                           the projections, as Mermaid
   ir vectors <IR>                                           the test vectors the core computes
+  ir views <IR>                                             the accessibility tree the view tests of a feature must read after each step
   ir freeze <IR>                                            run G2 and freeze
   ir bump <IR> <patch|minor|major>                          open a new version of a frozen IR
   vectors write <IR>                                         compute the frozen IR's vectors again with this engine's oracle, show what changes; reopens G3
@@ -50,6 +52,18 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   ir replay [<IR>]                                          apply the recorded operations of the drafts again, with no model, and compare the bytes
   pack install <target> [--force]                           copy a pack of the engine into .sherpa/packs
   generate [<IR>] --target <target> [--plan] [--cold]       generate code from the frozen IR files; --cold writes every model unit again in a copy, with no cache
+  generate --target <target> --cold --proof [--k <n>] [--units <a,b>]
+                                                            the cold proof: the chosen units written from nothing k times, each on a fresh copy
+  hand adopt <file> --target <target> --rung <seed|unit> [--reason <reason>] [--owner <person>] [--key <file>]
+                                                            keep a person's bytes in a generated file, signed: a seed, or a unit with a reason and an owner
+  hand declare <file> --target <target> [--note <text>]     declare an edit by hand as work in progress; G3 and G4 refuse it until it is adopted or taken back
+  hand decide <file> <keep|accept|adapt> --target <target> [--key <file>]
+                                                            the owner's decision on an escalated file, signed
+  hand cap <IR> --target <target> [--key <file>]            an owner accepts, signed, more units of code people write than limits.personUnits
+  hand list                                                 every record of code people write, and the counts per target
+  hand notify                                               run notify.command of your settings for what happened to code people write
+  tools gradle [--version <v>]                              fetch the Gradle the Android pack pins into your cache, checked against its hash
+  replay                                                    what generate would write and call on every target, drift, and the replay of every draft; no model, no tool
   lock migrate [--target <target>]                          rewrite the generated trees' locks made before M6a
   gate run G4 <composition IR>                              run the gate of an app: drift, integrated build, parity
   drift [--target <target>] [--restore]                     say where generated code is not what the engine wrote
@@ -57,6 +71,8 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   metrics [--run <run>]                                     what the pipeline cost and where it stands
   eval [--case <id,...>] [--keep] [--accept [--key <file>]]  G0: run the golden cases against the accepted baseline; --accept signs a passing result as the new one
   eval --check                                              say whether anything G0 watches changed since the baseline
+  eval --blocked                                            the roles a real run may not call now, each with what changed since the baseline
+  eval --canary [--keep]                                    run the judges' cases again and compare each with the baseline; accepts nothing
   serve [--port <port> [--host <host>] [--token <token>]]   the same use cases over JSON-RPC 2.0: stdio, or WebSocket on a port
   status
 
@@ -68,7 +84,7 @@ interface Args {
 }
 
 /** The flags that take no value. Every other flag takes the word after it. */
-const SWITCHES = new Set(["json", "plan", "force", "restore", "check", "keep", "accept", "cold"]);
+const SWITCHES = new Set(["json", "plan", "force", "restore", "check", "keep", "accept", "cold", "proof", "canary", "blocked"]);
 
 function parseArgs(argv: string[]): Args {
   const words: string[] = [];
@@ -168,6 +184,18 @@ async function main(argv: string[]): Promise<number> {
     out(result, () => console.log(`closed by ${result.decision}${result.convention ? `; convention ${result.convention}` : ""}`));
     return 0;
   }
+  if (command === "policy show" && flags.has("gate")) {
+    if (flags.get("gate") !== "G3") return usage("--gate is G3; without it the verdicts are those of the freezes");
+    const verdicts = api.policyShowG3(root, word(2, "the IR"), flags.get("target"));
+    out(verdicts, () => {
+      if (verdicts.length === 0) console.log(`there is no verdict of the policy on the code of ${word(2, "the IR")}${flags.has("target") ? ` on ${flags.get("target")}` : ""}: it is written when G3 is approved`);
+      for (const v of verdicts) {
+        console.log(`${v.ir} ${v.version} on ${v.target}: ${v.verdict} (in shadow; approved by ${v.approval ?? "nobody"})`);
+        for (const c of v.conditions) console.log(`  ${c.id} ${c.holds}: ${c.title}\n${c.evidence.map((e) => `      ${e}`).join("\n")}`);
+      }
+    });
+    return 0;
+  }
   if (command === "policy show") {
     const verdicts = api.policyShow(root, word(2, "the IR"), flags.get("version"));
     out(verdicts, () => {
@@ -258,6 +286,26 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (words[0] === "eval") {
+    if (flags.has("blocked")) {
+      const result = api.evalBlocked(root);
+      out(result, () => {
+        for (const [role, why] of Object.entries(result)) console.log(`${role}: ${why.join(", ")}`);
+        console.log(Object.keys(result).length === 0 ? "G0 blocks no role" : `G0 blocks ${Object.keys(result).length} role(s) until a new baseline is accepted`);
+      });
+      return Object.keys(result).length === 0 ? 0 : 1;
+    }
+    if (flags.has("canary")) {
+      const result = await api.evalCanary(session, { keep: flags.has("keep") });
+      out(result, () => {
+        for (const c of result.canary.cases) {
+          console.log(`${c.id} (${c.kind}): ${c.problems.length > 0 ? "fell" : "holds"}  ${JSON.stringify(c.metrics ?? {})}`);
+          c.problems.forEach((p) => console.log(`  ${p}`));
+        }
+        for (const [role, why] of Object.entries(result.canary.roles)) console.log(`${role}: drifted; ${why.join("; ")}`);
+        console.log(`canary: ${result.canary.status}, written to ${result.path}; nothing was accepted`);
+      });
+      return result.canary.status === "pass" ? 0 : 1;
+    }
     if (flags.has("check")) {
       const result = api.evalCheck(root);
       out(result, () => console.log(result.ok ? `nothing G0 watches changed since the baseline ${result.baseline?.["acceptedBy"]} accepted at ${result.baseline?.["acceptedAt"]}` : `G0: changed since the accepted baseline: ${result.changed.join(", ")}. Run "sherpa eval" and accept its result`));
@@ -380,6 +428,65 @@ async function main(argv: string[]): Promise<number> {
     });
     return result.ok ? 0 : 1;
   }
+  if (words[0] === "hand") {
+    const action = word(1, "the action");
+    if (action === "list") {
+      const result = api.handStatus(root);
+      out(result, () => {
+        if (result.records.length === 0) console.log("no code people write is kept");
+        for (const r of result.records) console.log(`${r.target} ${r.path}: ${r.rung}${r.reason ? ` (${r.reason})` : ""}, ${r.status}, owner ${r.owner}, kept ${r.keeps} time(s)`);
+        for (const [target, counts] of Object.entries(result.counts)) console.log(`${target}: ${JSON.stringify(counts)}`);
+      });
+      return 0;
+    }
+    if (action === "notify") {
+      const result = api.handNotifyRun(root);
+      out(result, () => console.log(result.command ? `${result.events.length - result.failed.length} told, ${result.failed.length} failed` : `no notify.command in your settings: ${result.events.length} event(s) not told`));
+      return result.failed.length > 0 ? 1 : 0;
+    }
+    if (action !== "adopt" && action !== "declare" && action !== "decide" && action !== "cap") return usage(`hand ${action} is not a command`);
+    const target = need("target");
+    if (action === "adopt") {
+      const rung = need("rung");
+      if (rung !== "seed" && rung !== "unit") return usage("--rung is seed or unit");
+      const record = await api.handAdopt(session, target, word(2, "the file"), { rung, ...(flags.has("reason") ? { reason: flags.get("reason")! } : {}), ...(flags.has("owner") ? { owner: flags.get("owner")! } : {}), ...(flags.has("key") ? { key: flags.get("key")! } : {}) });
+      out(record, () => console.log(`${record.path}: kept as a ${record.rung}${record.reason ? ` (${record.reason})` : ""}, owner ${record.owner}`));
+      return 0;
+    }
+    if (action === "declare") {
+      const result = api.handDeclare(root, target, word(2, "the file"), flags.get("note"));
+      out(result, () => console.log(`${result.path}: ${result.state}`));
+      return 0;
+    }
+    if (action === "decide") {
+      const choice = word(3, "the choice");
+      if (choice !== "keep" && choice !== "accept" && choice !== "adapt") return usage("the choice is keep, accept or adapt");
+      const result = await api.handDecide(session, target, word(2, "the file"), choice, flags.get("key"));
+      out(result, () => console.log(`${word(2, "the file")}: ${result.choice}`));
+      return result.check.ok ? 0 : 1;
+    }
+    const result = api.handCap(root, target, word(2, "the IR"), flags.get("key"));
+    out(result, () => console.log(`${result.ir} on ${result.target}: ${result.count} unit(s) of code people write accepted by ${result.by}`));
+    return 0;
+  }
+  if (command === "tools gradle") {
+    const result = await api.toolsGradle(root, flags.get("version"));
+    out(result, () => console.log(`Gradle ${result.version}: ${result.path}${result.downloaded ? " (downloaded)" : " (already there)"}`));
+    return 0;
+  }
+  if (words[0] === "replay") {
+    const result = api.replayRun(root);
+    out(result, () => {
+      for (const t of result.targets) {
+        const said = [...t.wouldWrite.map((p) => `would write ${p}`), ...t.wouldRemove.map((p) => `would remove ${p}`), ...t.wouldCall.map((p) => `would call a model for ${p}`), ...t.wouldRevalidate.map((p) => `would check again ${p}`)];
+        console.log(`${t.target}: ${said.length === 0 ? "0 writes, 0 calls" : said.join("; ")}`);
+      }
+      for (const e of result.drift) console.log(`drift: ${e.path} ${e.state}`);
+      for (const f of result.provenance.files.filter((x) => !x.ok)) console.log(`replay: ${JSON.stringify(f)}`);
+      console.log(result.ok ? "replay: ok" : "replay: failed");
+    });
+    return result.ok ? 0 : 1;
+  }
   if (command === "hook install") {
     const result = api.hookInstall(root);
     out(result, () => console.log(`pre-commit hook written: ${result.path}`));
@@ -404,6 +511,18 @@ async function main(argv: string[]): Promise<number> {
       const reused = api.generateReuse(root, resolve(flags.get("reuse")!));
       if (!flags.has("json")) console.log(`${reused.taken} file(s) models wrote taken from ${flags.get("reuse")}${reused.skipped.length ? `; left out, not what their lock says: ${reused.skipped.join(", ")}` : ""}`);
     }
+    if (flags.has("proof")) {
+      if (!flags.has("cold")) return usage("--proof goes with --cold");
+      const k = flags.has("k") ? Number(flags.get("k")) : undefined;
+      if (k !== undefined && !(Number.isInteger(k) && k > 0)) return usage("--k is a whole number above zero");
+      const proof = await api.coldProof(session, target, { ...(k !== undefined ? { k } : {}), ...(flags.has("units") ? { units: flags.get("units")!.split(",").map((u) => u.trim()).filter(Boolean) } : {}) });
+      out(proof, () => {
+        for (const c of proof.chosen) console.log(`chosen ${c.unit} (${c.kind}): ${c.why}`);
+        for (const r of proof.runs) console.log(`run ${r.run}: ${r.units.map((u) => `${u.unit} ${u.how}, ${u.status}${u.firstPass ? ", first pass" : ""}`).join("; ")}`);
+        console.log(`the cold proof on ${proof.target} ${proof.holds ? "holds" : "does not hold"} over ${proof.k} run(s); report: ${proof.report}`);
+      });
+      return proof.holds ? 0 : 1;
+    }
     const result = flags.has("cold") ? await api.generateCold(session, target, words[1]) : await api.generateRun(session, target, words[1]);
     out(result, () => {
       console.log(`${result.written.length} file(s) written by programs under ${result.root}`);
@@ -414,10 +533,12 @@ async function main(argv: string[]): Promise<number> {
         if (ir.defect) console.log(`  test defect reported for ${ir.defect.test}: ${ir.defect.reason}`);
         if (ir.check && !ir.check.ok) ir.check.problems.slice(0, 20).forEach((p) => console.log(`  ${ir.check!.stage}: ${p.file ?? ""}${p.line ? `:${p.line}` : ""} ${p.message}`));
         (ir.outside ?? []).forEach((o) => console.log(`  changed outside the IR's change: ${o.unit} at ${o.region}`));
+        (ir.escalations ?? []).forEach((e) => console.log(`  escalated to its owner (${e.kind}): ${e.path}; decide with "sherpa hand decide ${e.path} <keep|accept|adapt> --target ${target}" (default ${e.default})`));
       }
       result.waiting.forEach((w) => console.log(`${w.ir}: waits; ${w.why}`));
     });
-    return result.ok ? 0 : result.irs.some((i) => i.status === "needs-human" || i.status === "gap" || i.status === "test-defect") ? 3 : 1;
+    // An escalation of code people write waits for its owner (0090), like a gap or a defect of a test.
+    return result.ok ? 0 : result.irs.some((i) => i.status === "needs-human" || i.status === "gap" || i.status === "test-defect" || (i.escalations ?? []).length > 0) ? 3 : 1;
   }
   if (words[0] === "ir") {
     switch (words[1]) {
@@ -447,6 +568,9 @@ async function main(argv: string[]): Promise<number> {
         });
         return result.ok ? 0 : 1;
       }
+      case "views":
+        console.log(JSON.stringify(api.viewVectorsOf(root, word(2, "the IR")), null, 2));
+        return 0;
       case "vectors":
         console.log(JSON.stringify(api.irVectors(root, word(2, "the IR")), null, 2));
         return 0;

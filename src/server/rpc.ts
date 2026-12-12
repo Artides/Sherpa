@@ -65,6 +65,7 @@ export const METHODS: Record<string, Method> = {
     },
   },
   "policy.show": { run: (p, s) => api.policyShow(s.root, text(p, "ir"), optional(p, "version")) },
+  "policy.showG3": { reads: true, run: (p, s) => api.policyShowG3(s.root, text(p, "ir"), optional(p, "target")) },
   "scenario.propose": { artifact: (p) => optional(p, "ir"), run: (p, s) => api.scenarioPropose(s, text(p, "ir"), optional(p, "intent")) },
   "inbox.list": { reads: true, run: (_p, s) => api.inboxList(s.root) },
   "inbox.notify": { run: (_p, s) => api.inboxNotify(s.root) },
@@ -93,6 +94,7 @@ export const METHODS: Record<string, Method> = {
   "ir.view": { run: (_p, s) => api.irView(s.root) },
   "ir.graph": { reads: true, run: (p, s) => api.irGraph(s.root, optional(p, "id")) },
   "ir.vectors": { reads: true, run: (p, s) => api.irVectors(s.root, text(p, "id")) },
+  "ir.views": { reads: true, run: (p, s) => api.viewVectorsOf(s.root, text(p, "id")) },
   "ir.freeze": { artifact: (p) => optional(p, "id"), run: (p, s) => api.irFreeze(s, text(p, "id")) },
   "ir.revise": { artifact: (p) => optional(p, "id"), run: (p, s) => api.irRevise(s, text(p, "id")) },
   "ir.replay": { reads: true, run: (p, s) => api.irReplay(s.root, optional(p, "id")) },
@@ -117,6 +119,25 @@ export const METHODS: Record<string, Method> = {
   "pack.install": { run: (p, s) => api.packInstall(s.root, text(p, "target"), p["force"] === true) },
   "generate.plan": { reads: true, run: (p, s) => api.generatePlan(s.root, text(p, "target")) },
   "generate.run": { artifact: (p) => `${optional(p, "ir") ?? "*"}@${optional(p, "target") ?? ""}`, run: (p, s) => ((p as Record<string, unknown> | undefined)?.["cold"] === true ? api.generateCold(s, text(p, "target"), optional(p, "ir")) : api.generateRun(s, text(p, "target"), optional(p, "ir"))) },
+  "generate.coldProof": {
+    artifact: (p) => `*@${optional(p, "target") ?? ""}`,
+    run: (p, s) => {
+      const k = p["k"];
+      if (k !== undefined && !(typeof k === "number" && Number.isInteger(k) && k > 0)) throw new InvalidParams("k is a whole number above zero");
+      return api.coldProof(s, text(p, "target"), { ...(k !== undefined ? { k: k as number } : {}), ...(Array.isArray(p["units"]) ? { units: p["units"] as string[] } : {}) });
+    },
+  },
+  "hand.adopt": {
+    artifact: (p) => optional(p, "path"),
+    run: (p, s) => api.handAdopt(s, text(p, "target"), text(p, "path"), { rung: oneOf(p, "rung", ["seed", "unit"] as const), ...(optional(p, "reason") ? { reason: optional(p, "reason")! } : {}), ...(optional(p, "owner") ? { owner: optional(p, "owner")! } : {}), ...(optional(p, "key") ? { key: optional(p, "key")! } : {}) }),
+  },
+  "hand.declare": { artifact: (p) => optional(p, "path"), run: (p, s) => api.handDeclare(s.root, text(p, "target"), text(p, "path"), optional(p, "note")) },
+  "hand.decide": { artifact: (p) => optional(p, "path"), run: (p, s) => api.handDecide(s, text(p, "target"), text(p, "path"), oneOf(p, "choice", ["keep", "accept", "adapt"] as const), optional(p, "key")) },
+  "hand.cap": { artifact: (p) => optional(p, "ir"), run: (p, s) => api.handCap(s.root, text(p, "target"), text(p, "ir"), optional(p, "key")) },
+  "hand.list": { reads: true, run: (_p, s) => api.handStatus(s.root) },
+  "hand.notify": { run: (_p, s) => api.handNotifyRun(s.root) },
+  "tools.gradle": { run: (p, s) => api.toolsGradle(s.root, optional(p, "version")) },
+  "replay.run": { reads: true, run: (_p, s) => api.replayRun(s.root) },
   "vectors.write": { artifact: (p) => optional(p, "id"), run: (p, s) => api.oracleWrite(s.root, text(p, "id"), "vectors") },
   "walks.write": { artifact: (p) => optional(p, "id"), run: (p, s) => api.oracleWrite(s.root, text(p, "id"), "walks") },
   "lock.migrate": { run: (p, s) => api.lockMigrate(s.root, optional(p, "target")) },
@@ -125,6 +146,8 @@ export const METHODS: Record<string, Method> = {
   "drift.restore": { run: (p, s) => api.driftRestore(s.root, optional(p, "target")) },
   "hook.install": { run: (_p, s) => api.hookInstall(s.root) },
   "eval.check": { reads: true, run: (_p, s) => api.evalCheck(s.root) },
+  "eval.blocked": { reads: true, run: (_p, s) => api.evalBlocked(s.root) },
+  "eval.canary": { run: (p, s) => api.evalCanary(s, { keep: p["keep"] === true }) },
   "eval.run": {
     run: (p, s) => api.evalRun(s, { ...(Array.isArray(p["cases"]) ? { cases: p["cases"] as string[] } : {}), keep: p["keep"] === true, ...(p["accept"] === true ? { accept: optional(p, "key") ?? "" } : {}) }),
   },

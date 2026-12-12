@@ -475,7 +475,8 @@ export function generateReuse(root: string, from: string): { taken: number; skip
   const skipped: string[] = [];
   let taken = 0;
   for (const [path, entry] of Object.entries(lock.files)) {
-    if (entry.writer !== "model" || entry.input === "stub") continue;
+    // Bytes a person wrote and keeps (0090) are never taken as a model's output.
+    if (entry.writer !== "model" || entry.input === "stub" || entry.origin === "person") continue;
     const file = join(dir, path);
     const content = existsSync(file) ? readFileSync(file, "utf8") : undefined;
     if (content === undefined || hashOfFile(content) !== entry.content) {

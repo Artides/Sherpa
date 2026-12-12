@@ -176,10 +176,30 @@ describe("the command line", () => {
     expect(metrics.json()).toMatchObject({ runs: 0, total: { calls: 0, costUsd: 0 } });
     const check = sherpa(root, ["eval", "--check", "--json"]);
     expect(check.json().cases).toEqual(["notes-generate", "notes-interview-vague", "notes-probe-seeded", "notes-repair-seeded", "notes-revise-seeded", "notes-risk-seeded", "notes-scenario-blind", "notes-verifier-labels", "notes-verify-skill-seeded", "notes-write-golden"]);
+    // The sample's baseline is not signed yet: G0 blocks every role, and says why.
+    const blocked = sherpa(root, ["eval", "--blocked", "--json"]);
+    expect(blocked.code).toBe(1);
+    expect(Object.keys(blocked.json())).toContain("implementer");
+    // D1 (0071): on the sample as committed, generating again would write nothing and call no model.
+    const replay = sherpa(root, ["replay", "--json"]);
+    expect(replay.code, replay.out + replay.err).toBe(0);
+    expect(replay.json()).toMatchObject({ ok: true, drift: [], targets: [{ target: "android", wouldWrite: [], wouldCall: [] }, { target: "ios", wouldWrite: [], wouldCall: [] }] });
+    expect(sherpa(root, ["hand", "list", "--json"]).json()).toEqual({ records: [], counts: {} });
+    expect(sherpa(root, ["hand", "frob"]).code).toBe(2);
+    expect(sherpa(root, ["hand", "adopt", "generated/ios/Sources/NotesFeature/Errors.swift", "--target", "ios", "--rung", "top"]).code).toBe(2);
+    const declared = sherpa(root, ["hand", "declare", "nowhere.swift", "--target", "ios", "--json"]);
+    expect(declared.code).toBe(1);
+    expect(declared.json().message).toMatch(/no unit of ios writes nowhere.swift/);
+    const views = sherpa(root, ["ir", "views", "notes.feature"]);
+    expect(views.code).toBe(0);
+    expect(views.json()).toMatchObject({ ir: "notes.feature", language: "en" });
+    expect(sherpa(root, ["policy", "show", "notes.feature", "--gate", "G3", "--target", "ios", "--json"]).json()).toEqual([]);
+    expect(sherpa(root, ["policy", "show", "notes.feature", "--gate", "G2"]).code).toBe(2);
+    expect(sherpa(root, ["generate", "--target", "ios", "--proof"]).code).toBe(2);
     const unknown = sherpa(root, ["eval", "--keep", "--accept", "--key", OWNER, "--case", "nothing", "--json"]);
     expect(unknown.code).toBe(1);
     expect(unknown.json().message).toMatch(/there is no eval case nothing/);
-  }, 120000);
+  }, 240000);
 
   it("refuses to run a model role on a model that is not pinned", () => {
     const root = sampleCopy();

@@ -262,6 +262,10 @@ describe("code people write: renewal, regeneration and the ladder", () => {
     expect(implementCalls(s)).toBe(calls);
     expect(snapshot(join(s.root, GEN))).toEqual(tree);
     expect(result.irs.find((o) => o.ir === "notes.feature")!.units.filter((u) => u.how === "person").map((u) => u.path).sort()).toEqual([UNIT, other].sort());
+    // Another project that reuses this tree takes what models wrote, never the bytes a person keeps.
+    const entries = Object.entries(lockOf(s.root).files as Record<string, { writer: string; input: string; origin?: string }>).filter(([, e]) => e.writer === "model" && e.input !== "stub");
+    expect(entries.filter(([, e]) => e.origin === "person").map(([path]) => path).sort()).toEqual([UNIT, other].sort());
+    expect(api.generateReuse(copy().root, join(s.root, GEN))).toEqual({ taken: entries.length - 2, skipped: [] });
   });
 
   it("a contract change that the person's code still passes renews its record by program: no model call, no escalation", async () => {
