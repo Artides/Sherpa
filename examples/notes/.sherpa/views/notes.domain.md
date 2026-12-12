@@ -67,18 +67,18 @@ Where a note is in its life. Origin: decision D-003.
 
 A short text the user keeps. Origin: decision D-002.
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` (identity) | `string` | Given by the store at the first save; empty for a draft. |
-| `title` | `string` | The line that names the note in the list. |
-| `body` | `string` | The text of the note; may be empty. |
-| `status` | `NoteStatus` | The state of the note in NoteLifecycle. |
+| Field | Type | Description | Origin |
+| --- | --- | --- | --- |
+| `id` (identity) | `string` | Given by the store at the first save; empty for a draft. | decision D-005 |
+| `title` | `string` | The line that names the note in the list. |  |
+| `body` | `string` | The text of the note; may be empty. |  |
+| `status` | `NoteStatus` | The state of the note in NoteLifecycle. | decision D-003 |
 
-| Invariant | Expression | Description |
-| --- | --- | --- |
-| `titleNotBlank` | `note.title.matches("\\S")` | The title has at least one character that is not white space. |
-| `titleLength` | `size(note.title) <= 120` | The title has at most 120 characters. |
-| `bodyLength` | `size(note.body) <= 10000` | The body has at most 10,000 characters. |
+| Invariant | Expression | Description | Origin |
+| --- | --- | --- | --- |
+| `titleNotBlank` | `note.title.matches("\\S")` | The title has at least one character that is not white space. |  |
+| `titleLength` | `size(note.title) <= 120` | The title has at most 120 characters. |  |
+| `bodyLength` | `size(note.body) <= 10000` | The body has at most 10,000 characters. |  |
 
 ## State machine: Note lifecycle
 
@@ -96,11 +96,11 @@ stateDiagram-v2
   archived --> [*]: final
 ```
 
-| State | Title | Description |
-| --- | --- | --- |
-| `draft` | Draft | Being written and never stored. |
-| `saved` | Saved | Stored and shown in the list. |
-| `archived` (terminal) | Archived | Stored and no longer shown. |
+| State | Title | On entry | Description |
+| --- | --- | --- | --- |
+| `draft` | Draft |  | Being written and never stored. |
+| `saved` | Saved |  | Stored and shown in the list. |
+| `archived` (terminal) | Archived |  | Stored and no longer shown. |
 
 | Event | Parameters | Description |
 | --- | --- | --- |

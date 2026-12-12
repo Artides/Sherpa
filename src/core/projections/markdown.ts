@@ -10,7 +10,7 @@ function cell(value: unknown): string {
 }
 
 function code(value: unknown): string {
-  return value === undefined || value === "" ? "" : `\`${String(value).replace(/\|/g, "\\|")}\``;
+  return value === undefined || value === "" ? "" : `\`${String(value)}\``;
 }
 
 function table(headers: string[], rows: unknown[][]): string {
@@ -39,8 +39,26 @@ function fields(list: unknown): string {
   return asArray<Obj>(list).map((f) => `${f["id"]}: ${f["type"]}`).join(", ");
 }
 
+/** A CEL map as `name = expr` pairs. */
+function celMap(map: unknown): string {
+  return Object.entries((map ?? {}) as Obj).map(([k, v]) => `${k} = ${code(v)}`).join("; ");
+}
+
+/** An effect in full: what it runs or follows, with what, and where its results go. The view loses nothing a reader needs (0059 §17). */
+function effect(e: Obj): string {
+  if (!("run" in e)) return `navigate ${e["navigate"]}`;
+  const parts = [`run ${e["run"]}`];
+  if (e["with"]) parts.push(`with ${celMap(e["with"])}`);
+  if (e["onSuccess"]) parts.push(`on success send ${e["onSuccess"]}`);
+  if (e["onFailure"]) parts.push(`on failure send ${e["onFailure"]}`);
+  return parts.join(", ");
+}
+
 function machine(m: Obj): string {
-  let out = table(["State", "Title", "Description"], asArray<Obj>(m["states"]).map((s) => [code(s["id"]) + (s["terminal"] ? " (terminal)" : ""), s["title"], s["description"]]));
+  let out = table(
+    ["State", "Title", "On entry", "Description"],
+    asArray<Obj>(m["states"]).map((s) => [code(s["id"]) + (s["terminal"] ? " (terminal)" : ""), s["title"], asArray<Obj>(s["entry"]).map(effect).join("; "), s["description"]]),
+  );
   out += "\n" + table(["Event", "Parameters", "Description"], asArray<Obj>(m["events"]).map((e) => [code(e["id"]), fields(e["params"]), e["description"]]));
   out +=
     "\n" +
@@ -52,12 +70,73 @@ function machine(m: Obj): string {
         t["event"],
         code(t["guard"]),
         t["to"],
-        Object.entries((t["assign"] ?? {}) as Obj).map(([k, v]) => `${k} = ${code(v)}`).join("; "),
-        asArray<Obj>(t["effects"]).map((e) => ("run" in e ? `run ${e["run"]}` : `navigate ${e["navigate"]}`)).join("; "),
+        celMap(t["assign"]),
+        asArray<Obj>(t["effects"]).map(effect).join("; "),
       ]),
     );
   out += "\n" + table(["Ignored in", "Events", "Why"], asArray<Obj>(m["ignored"]).map((i) => [asArray(i["states"]).join(", "), asArray(i["events"]).join(", "), i["rationale"]]));
   return out;
+}
+
+/** The preconditions and postconditions of an operation or a use case. */
+function conditions(e: Obj): string {
+  return table(
+    ["Condition", "When", "Expression", "Description", "Origin"],
+    [...asArray<Obj>(e["preconditions"]).map((c) => [code(c["id"]), "before", code(c["expr"]), c["description"], origin(c)]), ...asArray<Obj>(e["postconditions"]).map((c) => [code(c["id"]), "after", code(c["expr"]), c["description"], origin(c)])],
+  );
+}
+
+/** A scenario in full: where it starts, what the ports answer, and each step. */
+function scenario(sc: Obj): string {
+  const start = (sc["start"] ?? {}) as Obj;
+  const at = start["entry"] ? `entry ${start["entry"]}` : `screen ${start["screen"]}`;
+  let out = `### Scenario ${code(sc["id"])}\n\nStarts at ${at}${start["with"] ? ` with ${celMap(start["with"])}` : ""}.\n\n`;
+  out += table(
+    ["Port call", "Answers", "Expected arguments"],
+    asArray<Obj>(sc["ports"]).map((p) => [p["operation"], p["fails"] !== undefined ? `fails ${p["fails"]}` : p["returns"] !== undefined ? `returns ${code(p["returns"])}` : "", asArray(p["expect"]).map(code).join(", ")]),
+  );
+  out += "\n" + table(
+    ["Step", "Does"],
+    asArray<Obj>(sc["steps"]).map((st, i) => {
+      if (st["send"] !== undefined) return [i + 1, `send ${st["send"]}${st["with"] ? ` with ${celMap(st["with"])}` : ""}`];
+      const e = (st["expect"] ?? {}) as Obj;
+      const parts = [e["screen"] ? `screen ${e["screen"]}` : "", e["state"] ? `state ${e["state"]}` : "", asArray(e["visible"]).length ? `visible ${asArray(e["visible"]).join(", ")}` : "", asArray(e["hidden"]).length ? `hidden ${asArray(e["hidden"]).join(", ")}` : "", asArray(e["where"]).length ? `where ${asArray(e["where"]).map(code).join(", ")}` : ""];
+      return [i + 1, `expect ${parts.filter(Boolean).join("; ")}`];
+    }),
+  );
+  return out;
+}
+
+/** The ladder annotations of the file's elements: profiles, marks and asset bindings. */
+function annotations(d: Obj): string {
+  const rows: unknown[][] = [];
+  const visit = (v: unknown) => {
+    if (Array.isArray(v)) return v.forEach(visit);
+    if (!v || typeof v !== "object") return;
+    const o = v as Obj;
+    const a = o["annotations"] as Obj | undefined;
+    if (a && o["id"]) rows.push([code(o["id"]), a["profiles"] ? code(JSON.stringify(a["profiles"])) : "", a["marks"] ? code(JSON.stringify(a["marks"])) : "", asArray<Obj>(a["assets"]).map((x) => code(JSON.stringify(x))).join(", ")]);
+    for (const [k, x] of Object.entries(o)) if (k !== "requires" && k !== "annotations") visit(x);
+  };
+  visit(d);
+  return table(["Element", "Profiles", "Marks", "Assets"], rows);
+}
+
+/** What else a view node says: its list, its error, its lines, its severity, what assistive technology is told. */
+function nodeAlso(node: Obj): string {
+  const out: string[] = [];
+  const items = node["items"] as Obj | undefined;
+  if (items) out.push(`one per ${items["as"]} in ${code(items["in"])}, keyed by ${code(items["key"])}`);
+  const error = node["error"] as Obj | undefined;
+  if (error) out.push(`error text ${code(error["text"])} when ${code(error["when"])}`);
+  if (node["lines"] !== undefined) out.push(`lines ${node["lines"]}`);
+  if (node["severity"] !== undefined) out.push(`severity ${node["severity"]}`);
+  const a11y = node["accessibility"] as Obj | undefined;
+  if (a11y) {
+    const said = [a11y["label"] !== undefined ? `label ${code(a11y["label"])}` : "", a11y["labelArgs"] ? `label args ${celMap(a11y["labelArgs"])}` : "", a11y["hint"] !== undefined ? `hint ${code(a11y["hint"])}` : "", a11y["announce"] ? "announced when shown" : ""].filter(Boolean);
+    if (said.length > 0) out.push(`accessibility: ${said.join(", ")}`);
+  }
+  return out.join("; ");
 }
 
 /** The Markdown view of an IR file, for people. Generated on every change and never edited. */
@@ -92,9 +171,9 @@ export function toMarkdown(file: IrFile): string {
     let body = file.kind === "domain" ? diagram(`${file.id}/classes`) : "";
     for (const type of asArray<Obj>(d["types"])) {
       body += `### ${type["title"]} (${code(type["id"])}, ${type["kind"]})\n\n${type["description"]} Origin: ${origin(type)}.\n\n`;
-      body += table(["Field", "Type", "Description"], asArray<Obj>(type["fields"]).map((f) => [code(f["id"]) + (type["identity"] === f["id"] ? " (identity)" : ""), code(f["type"]), f["description"]]));
+      body += table(["Field", "Type", "Description", "Origin"], asArray<Obj>(type["fields"]).map((f) => [code(f["id"]) + (type["identity"] === f["id"] ? " (identity)" : ""), code(f["type"]), f["description"], origin(f)]));
       body += table(["Value", "Description"], asArray<Obj>(type["values"]).map((v) => [code(v["id"]), v["description"]]));
-      const invariants = table(["Invariant", "Expression", "Description"], asArray<Obj>(type["invariants"]).map((v) => [code(v["id"]), code(v["expr"]), v["description"]]));
+      const invariants = table(["Invariant", "Expression", "Description", "Origin"], asArray<Obj>(type["invariants"]).map((v) => [code(v["id"]), code(v["expr"]), v["description"], origin(v)]));
       body += invariants ? `\n${invariants}` : "";
       body += "\n";
     }
@@ -111,11 +190,11 @@ export function toMarkdown(file: IrFile): string {
     for (const op of asArray<Obj>(d["operations"])) {
       ops += `### ${op["title"]} (${code(op["id"])})\n\n${op["description"]} Origin: ${origin(op)}.\n\n`;
       ops += table(["Input", "Output", "Errors", "Timing", "Threading"], [[fields(op["input"]), code(op["output"]), asArray(op["errors"]).join(", "), `${op["timing"]["mode"]}, ${op["timing"]["timeoutMs"]} ms`, op["threading"] ? `call ${op["threading"]["call"]}, completion ${op["threading"]["completion"]}` : ""]]);
-      ops += "\n" + table(["Condition", "When", "Expression", "Description"], [...asArray<Obj>(op["preconditions"]).map((c) => [code(c["id"]), "before", code(c["expr"]), c["description"]]), ...asArray<Obj>(op["postconditions"]).map((c) => [code(c["id"]), "after", code(c["expr"]), c["description"]])]);
+      ops += "\n" + conditions(op);
       ops += "\n";
     }
     out += section("Operations", ops);
-    out += section(`States: ${d["stateMachine"]["title"]}`, `${diagram(`${file.id}/machine`)}${machine(d["stateMachine"])}`);
+    out += section(`States: ${d["stateMachine"]["title"]}`, `${d["stateMachine"]["description"] ?? ""} Origin: ${origin(d["stateMachine"])}.\n\n${diagram(`${file.id}/machine`)}${machine(d["stateMachine"])}`);
   }
 
   if (file.kind !== "feature") out += section("Errors", elements(d["errors"], [["Fields", (e) => fields(e["fields"])]]));
@@ -127,47 +206,63 @@ export function toMarkdown(file: IrFile): string {
       body += table(["Input", "Output", "Errors"], [[fields(u["input"]), code(u["output"]), asArray(u["errors"]).join(", ")]]);
       body += "\n" + diagram(`${file.id}/flow/${u["id"]}`);
       body += table(
-        ["Step", "Does", "Description"],
+        ["Step", "Does", "Description", "Origin"],
         asArray<Obj>(u["steps"]).map((s) => {
           const does = s["check"]
-            ? `check ${code(s["check"]["expr"] ?? `${s["check"]["value"]} is a valid ${s["check"]["type"]}`)} else ${s["check"]["else"]}`
+            ? `check ${s["check"]["expr"] !== undefined ? code(s["check"]["expr"]) : `${code(s["check"]["value"])} is a valid ${s["check"]["type"]}`} else ${s["check"]["else"]}`
             : s["let"]
               ? `let ${s["let"]["name"]}: ${s["let"]["type"]} = ${code(s["let"]["value"])}`
               : s["call"]
-                ? `call ${s["call"]["operation"]}${s["call"]["as"] ? ` as ${s["call"]["as"]}` : ""}`
+                ? `call ${s["call"]["operation"]}${s["call"]["with"] ? ` with ${celMap(s["call"]["with"])}` : ""}${s["call"]["as"] ? ` as ${s["call"]["as"]}` : ""}${Object.keys((s["call"]["errors"] ?? {}) as Obj).length > 0 ? `; its errors become ${Object.entries(s["call"]["errors"] as Obj).map(([from, to]) => `${from} → ${to}`).join(", ")}` : ""}`
                 : s["apply"]
                   ? `apply ${s["apply"]["event"]} of ${s["apply"]["machine"]} to ${code(s["apply"]["to"])} as ${s["apply"]["as"]}, else ${s["apply"]["else"]}`
                   : `return ${code(s["return"])}`;
-          return [code(s["id"]), does, s["description"]];
+          return [code(s["id"]), does, s["description"], origin(s)];
         }),
       );
-      body += "\n" + table(["Condition", "When", "Expression", "Description"], [...asArray<Obj>(u["preconditions"]).map((c) => [code(c["id"]), "before", code(c["expr"]), c["description"]]), ...asArray<Obj>(u["postconditions"]).map((c) => [code(c["id"]), "after", code(c["expr"]), c["description"]])]);
+      body += "\n" + conditions(u);
       body += "\n";
     }
     out += section("Use cases", body);
-    out += section("Errors", elements(d["errors"], [["Handling", (e) => e["handling"]], ["Outcome", (e) => `${e["outcome"]["surface"]}: text ${code(e["outcome"]["message"])}`]]));
-    out += section("Navigation", diagram(`${file.id}/navigation`) + elements(d["navigation"]["routes"], [["From", (r) => r["from"]], ["To", (r) => r["to"]], ["Kind", (r) => r["kind"]]]));
+    out += section("Errors", elements(d["errors"], [["Fields", (e) => fields(e["fields"])], ["Handling", (e) => e["handling"]], ["Outcome", (e) => `${e["outcome"]["surface"]}: text ${code(e["outcome"]["message"])}`]]));
+    const nav = (d["navigation"] ?? {}) as Obj;
+    out += section(
+      "Navigation",
+      diagram(`${file.id}/navigation`) +
+        elements(nav["entries"], [["Screen", (e) => e["screen"]], ["Parameters", (e) => fields(e["params"])]]) +
+        "\n" +
+        elements(nav["routes"], [
+          ["From", (r) => r["from"]],
+          ["To", (r) => r["to"]],
+          ["Kind", (r) => r["kind"]],
+          ["Parameters", (r) => celMap(r["params"])],
+          ["On arrival", (r) => (r["onArrive"] ? `send ${r["onArrive"]["event"]}${r["onArrive"]["with"] ? ` with ${celMap(r["onArrive"]["with"])}` : ""} to the screen shown again` : "")],
+        ]) +
+        "\n" +
+        elements(nav["exits"], [["From", (x) => x["from"]], ["Parameters", (x) => fields(x["params"])]]),
+    );
     for (const s of asArray<Obj>(d["screens"])) {
-      let sb = `${s["description"]} Origin: ${origin(s)}. Parameters: ${fields(s["params"]) || "none"}.\n\n`;
+      let sb = `${s["description"]} Origin: ${origin(s)}. Parameters: ${fields(s["params"]) || "none"}.${s["view"]?.["title"] ? ` Title shown: ${code(s["view"]["title"])}.` : ""}\n\n`;
       sb += table(["Field", "Type", "Initial", "Description"], asArray<Obj>(s["viewState"]["fields"]).map((f) => [code(f["id"]), code(f["type"]), code(f["initial"]), f["description"]]));
       sb += "\n" + table(["Derived", "Type", "Expression", "Description"], asArray<Obj>(s["viewState"]["derived"]).map((f) => [code(f["id"]), code(f["type"]), code(f["expr"]), f["description"]]));
       sb += "\n" + diagram(`${file.id}/screen/${s["id"]}`) + machine(s["viewState"]);
       sb += "\n### View\n\n" + table(
-        ["Node", "Kind", "Text", "Visible when", "Enabled when", "Sends", "Description"],
+        ["Node", "Kind", "Text", "Visible when", "Enabled when", "Sends", "Also", "Description"],
         [...walkNodes(s["view"]["nodes"], [])].map(({ node, path }) => [
           `${"· ".repeat((path.length - 1) / 2)}${code(node["id"])}`,
           node["kind"] + (node["role"] ? ` (${node["role"]})` : ""),
-          node["text"] ?? code(node["value"]),
+          [node["text"] !== undefined ? `text ${code(node["text"])}` : "", node["value"] !== undefined ? `value ${code(node["value"])}` : "", node["args"] ? `args ${celMap(node["args"])}` : ""].filter(Boolean).join(", "),
           code(node["visibleWhen"]),
           code(node["enabledWhen"]),
-          node["send"]?.["event"],
+          node["send"] ? `${node["send"]["event"]}${node["send"]["with"] ? ` with ${celMap(node["send"]["with"])}` : ""}` : "",
+          nodeAlso(node),
           node["description"],
         ]),
       );
       out += section(`Screen: ${s["title"]} (${code(s["id"])})`, sb);
     }
     out += section("Texts", `Source language ${code(d["strings"]["language"])}, catalog ${code(d["strings"]["catalog"])}.\n\n` + table(["Key", "Placeholders", "Where"], asArray<Obj>(d["strings"]["keys"]).map((k) => [code(k["id"]), asArray(k["args"]).join(", "), k["description"]])));
-    out += section("Scenarios", elements(d["scenarios"], [["Covers", (s) => asArray(s["covers"]).join(", ")]]));
+    out += section("Scenarios", elements(d["scenarios"], [["Covers", (s) => asArray(s["covers"]).join(", ")]]) + "\n" + asArray<Obj>(d["scenarios"]).map(scenario).join("\n"));
     out += section("Non-functional requirements", elements(d["nonFunctional"], [["Criterion", (n) => `${n["criterion"]["metric"]} ${n["criterion"]["operator"]} ${n["criterion"]["value"]} ${n["criterion"]["unit"]}`]]));
     out += section("Discretion", elements(d["discretion"], [["Scope", (z) => asArray(z["scope"]).join(", ")], ["Bounds", (z) => asArray(z["bounds"]).join("; ")]]));
   }
@@ -179,7 +274,9 @@ export function toMarkdown(file: IrFile): string {
     out += section("Navigation between features", elements(d["navigation"], [["From", (n) => n["from"]], ["To", (n) => n["to"]]]));
   }
 
-  out += section("Assets", table(["ID", "Path", "Format", "Hash"], asArray<Obj>(d["assets"]).map((a) => [code(a["id"]), code(a["path"]), `${a["format"]} ${a["formatVersion"]}`, code(a["hash"])])));
+  out += section("Profiles", table(["Profile", "Version"], asArray<Obj>(d["profiles"]).map((p) => [code(p["id"]), code(p["version"])])));
+  out += section("Annotations", annotations(d));
+  out += section("Assets", table(["ID", "Path", "Format", "Hash", "Origin"], asArray<Obj>(d["assets"]).map((a) => [code(a["id"]), code(a["path"]), `${a["format"]} ${a["formatVersion"]}`, code(a["hash"]), origin(a)])));
   out += section("Assumptions", table(["ID", "Statement", "Approval"], asArray<Obj>(d["assumptions"]).map((a) => [code(a["id"]), a["statement"], a["approval"] ?? "open"])));
   out += section("Citations", table(["ID", "URL", "Version", "Retrieved", "Excerpt"], asArray<Obj>(d["citations"]).map((c) => [code(c["id"]), c["url"], c["version"], c["retrieved"], c["excerpt"]])));
   return out.trimEnd() + "\n";

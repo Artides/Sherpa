@@ -150,12 +150,16 @@ export function allQuestions(root: string, now: Date): Question[] {
     const path = join(dir, `${file.id}.yaml`);
     if (!existsSync(path)) continue;
     const logName = file.data["log"] as string | undefined;
-    const answers = new Map<string, Obj>();
-    for (const log of logs) if (log.log === logName) for (const e of log.entries) if (typeof e["closes"] === "string") answers.set(e["closes"], e);
+    // The reviser may ask again on a finding it asked about before: the n-th question on a finding is closed by the n-th answer to it (0059 §12).
+    const answers = new Map<string, Obj[]>();
+    for (const log of logs) if (log.log === logName) for (const e of log.entries) if (typeof e["closes"] === "string" && !isFindingDecision(e)) answers.set(e["closes"], [...(answers.get(e["closes"]) ?? []), e]);
+    const asked = new Map<string, number>();
     const opened = reopened(root, new Set(logName ? [logName] : []));
     const never = neverAttested(ws, file.id);
     for (const q of asArray<Obj>(parse(readFileSync(path, "utf8")))) {
-      const answer = answers.get(q["finding"]);
+      const nth = asked.get(q["finding"]) ?? 0;
+      asked.set(q["finding"], nth + 1);
+      const answer = answers.get(q["finding"])?.[nth];
       out.push(
         timed(
           {
@@ -272,7 +276,9 @@ function logOf(ws: Workspace, q: Question): string {
 }
 
 function find(root: string, subject: string, id: string, now: Date): Question {
-  const q = allQuestions(root, now).find((x) => x.subject.id === subject && x.id === id);
+  // Of several questions on one finding, the one still waiting; else the last.
+  const all = allQuestions(root, now).filter((x) => x.subject.id === subject && x.id === id);
+  const q = all.find((x) => x.status !== "closed") ?? all.at(-1);
   if (!q) throw new Error(`there is no question ${id} on ${subject}`);
   return q;
 }
@@ -296,4 +302,9 @@ export function reopenQuestion(root: string, subject: string, id: string, key: s
   const entry = signAnswer(root, { decision: `The question ${id} on ${subject} is reopened: it waits again for an answer.`, source: "gate", reopens: id }, key, answerRoles(), now);
   const decision = appendDecision(root, logOf(ws, q), entry, now);
   return { decision, due: addWorkingDays(now, limitsOf(ws).questionDays).toISOString() };
+}
+
+/** A person's decision on a finding (uphold or dismiss) also closes its ID; it is not an answer to a question of the reviser. */
+export function isFindingDecision(entry: Obj): boolean {
+  return /^The finding .+ on \S+ is (?:upheld|dismissed): /.test(String(entry["decision"] ?? ""));
 }

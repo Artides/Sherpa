@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { Workspace } from "../src/core/workspace.js";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -7,7 +7,7 @@ import * as api from "../src/core/api.js";
 import { loadFindings, mergeFindings, settle } from "../src/core/gates/findings.js";
 import { readLog } from "../src/core/ir/operations.js";
 import { resolve } from "../src/core/spec/reviser.js";
-import { IR, NOW, briefed, edit, freeze, type Override } from "./support/stand-in.js";
+import { EXAMPLE, IR, NOW, briefed, edit, freeze, sampleCopy, type Override } from "./support/stand-in.js";
 import { OWNER } from "./support/signers.js";
 
 const FEATURE = IR("notes.feature");
@@ -238,5 +238,102 @@ describe("the packet's language (0059 §10)", () => {
     expect(text).toContain("Must the IDs be unique?");
     expect(packet.findings[0]).toMatch(/^A reviewer noted something about .+; its text is in the references\.$/);
     expect(packet.references["findingTexts"]).toEqual({ "g2.guess:draftHasNoId": note.message });
+  });
+});
+
+describe("a second question on the same finding (0059 §12)", () => {
+  it("waits for its own answer, and is closed by it, not by the answer to the first", async () => {
+    const session = await briefed();
+    const path = join(session.root, ".sherpa/questions/notes.feature.yaml");
+    mkdirSync(join(session.root, ".sherpa/questions"), { recursive: true });
+    const ask = (question: string) => ({ finding: FINDING, question, options: ["yes", "no"], default: "yes", at: NOW().toISOString() });
+    writeFileSync(path, stringify([ask("Does a failed load offer a retry?")]));
+    const first = api.questionClose(session.root, "notes.feature", FINDING, { key: OWNER, answer: "Yes." }, NOW());
+    writeFileSync(path, stringify([ask("Does a failed load offer a retry?"), ask("How many times may the user retry?")]));
+    expect(api.inboxList(session.root, NOW()).questions.filter((q) => q.id === FINDING).map((q) => q.question)).toEqual(["How many times may the user retry?"]);
+    const second = api.questionClose(session.root, "notes.feature", FINDING, { key: OWNER, answer: "As often as they like." }, NOW());
+    expect(second.decision).not.toBe(first.decision);
+    expect(() => api.questionClose(session.root, "notes.feature", FINDING, { key: OWNER, answer: "Again." }, NOW())).toThrow(/already answered, by /);
+  });
+});
+
+describe("the plan's exit (0059 §14)", () => {
+  const gateEvent = (at: string) => JSON.stringify({ at, run: "r", event: "gate", gate: "G2", artifact: "notes.feature", ir: "notes.feature", status: "fail", layers: [{ layer: 1 }, { layer: 2 }, { layer: 3 }] });
+  const flag = (id: string, blocks: boolean) => ({ id, check: "probe", layer: "probe" as const, element: "loadError", message: "a guess", evidence: { kind: "quote" as const, quote: "id: loadError" }, blocks, verified: true });
+
+  it("after three reviews of a version, what still blocks goes to a person; an advisory note stays as it is", async () => {
+    const { reviewsSpent } = await import("../src/core/gates/g2.js");
+    const { loadApprovals } = await import("../src/core/gates/approvals.js");
+    // The sample as committed: its feature has G2 approvals, and the version after the last one is the one under review.
+    const session = { root: sampleCopy() };
+    cpSync(join(EXAMPLE, ".sherpa/approvals"), join(session.root, ".sherpa/approvals"), { recursive: true });
+    const ws = () => Workspace.load(session.root);
+    const approved = loadApprovals(session.root).filter((a) => a.gate === "G2" && a.artifact === "notes.feature").map((a) => a.at).sort().at(-1);
+    mkdirSync(join(session.root, ".sherpa/runs"), { recursive: true });
+    const later = new Date(Date.parse(approved!) + 60_000).toISOString();
+    // An event before the last approval of the IR belongs to the version before.
+    writeFileSync(join(session.root, ".sherpa/runs/r.jsonl"), [gateEvent("2000-01-01T00:00:00.000Z"), gateEvent(later), gateEvent(later)].join("\n") + "\n");
+    expect(reviewsSpent(ws(), session.root, "notes.feature")).toBeUndefined();
+    writeFileSync(join(session.root, ".sherpa/runs/r.jsonl"), [gateEvent(later), gateEvent(later), gateEvent(later)].join("\n") + "\n");
+    const spent = reviewsSpent(ws(), session.root, "notes.feature")!;
+    expect(spent).toMatch(/reviewed this version 3 time\(s\)/);
+    mergeFindings(session.root, "G2", "notes.feature", "sha256:1", settle([flag("g2.guess:old", true)]), ["probe"], 2, NOW());
+    const merged = mergeFindings(session.root, "G2", "notes.feature", "sha256:2", settle([flag("g2.guess:old", true), flag("g2.guess:new", true), flag("g2.guess:note", false)]), ["probe"], 2, NOW(), undefined, spent);
+    expect(Object.fromEntries(merged.map((f) => [f.id, f.status]))).toEqual({ "g2.guess:old": "escalated", "g2.guess:new": "escalated", "g2.guess:note": "open" });
+    expect(merged.find((f) => f.id === "g2.guess:new")!.rounds.at(-1)).toMatchObject({ by: "reviewer", evidence: spent });
+  });
+
+  it("eight questions of the reviser on a version are the exit too", async () => {
+    const { reviewsSpent } = await import("../src/core/gates/g2.js");
+    const session = await briefed();
+    mkdirSync(join(session.root, ".sherpa/questions"), { recursive: true });
+    const ask = (n: number) => ({ finding: `g2.guess:q${n}`, question: `Question ${n}?`, options: [], default: "yes", at: new Date(Date.now() + 60_000).toISOString() });
+    writeFileSync(join(session.root, ".sherpa/questions/notes.feature.yaml"), stringify([1, 2, 3, 4, 5, 6, 7].map(ask)));
+    expect(reviewsSpent(Workspace.load(session.root), session.root, "notes.feature")).toBeUndefined();
+    writeFileSync(join(session.root, ".sherpa/questions/notes.feature.yaml"), stringify([1, 2, 3, 4, 5, 6, 7, 8].map(ask)));
+    expect(reviewsSpent(Workspace.load(session.root), session.root, "notes.feature")).toMatch(/asked 8 question\(s\)/);
+  });
+});
+
+describe("the packet of a port (0059 §15)", () => {
+  it("says each operation's promise in words, and lists only the questions no answer has closed", async () => {
+    const { behaviorPacket, renderPacket } = await import("../src/core/packets/behavior.js");
+    const session = await briefed();
+    mkdirSync(join(session.root, ".sherpa/questions"), { recursive: true });
+    const ask = (finding: string, question: string) => ({ finding, question, options: ["yes", "no"], default: "yes", at: NOW().toISOString() });
+    writeFileSync(join(session.root, ".sherpa/questions/notes.note-store.yaml"), stringify([ask("g2.guess:save", "Is the first question answered?"), ask("g2.guess:list", "Is this one still open?")]));
+    api.questionClose(session.root, "notes.note-store", "g2.guess:save", { key: OWNER, answer: "Yes." }, NOW());
+    const ws = Workspace.load(session.root);
+    const file = ws.file("notes.note-store")!;
+    const text = renderPacket(behaviorPacket(ws, file, { assumptions: [], findings: [], highRisk: true }));
+    expect(text).toContain("Is this one still open?");
+    expect(text).not.toContain("Is the first question answered?");
+    const op = file.data["operations"][0];
+    expect(text).toContain(String(op["description"]).replace(/\.+$/, "").slice(0, 40));
+  });
+});
+
+describe("a finding a person upheld (0059 §16)", () => {
+  const uphold = (root: string) => {
+    const path = join(root, ".sherpa/findings/G2-notes.feature.yaml");
+    const stored = parse(readFileSync(path, "utf8"));
+    stored.findings[0].status = "upheld";
+    stored.findings[0].rounds.push({ by: "human", action: "uphold", evidence: "Give the failure message a retry.", decision: "D-099", date: NOW().toISOString() });
+    writeFileSync(path, stringify(stored));
+  };
+
+  it("goes to the reviser with the person's reason, and only a patch answers it", async () => {
+    const patching = await seeded((call) => answer(call, { answers: [{ finding: FINDING, exit: "patch", ...none }], operations: [{ file: FEATURE, op: "replace", at: `${LOAD_ERROR}/children`, yaml: `[${RETRY}]` }] }));
+    uphold(patching.root);
+    const result = await api.irRevise(patching, "notes.feature");
+    expect(result).toMatchObject({ ok: true, applied: 1, answers: [{ finding: FINDING, exit: "patch", status: "upheld" }] });
+    expect(JSON.stringify(patching.provider.calls.find((c) => c.label === "ir.revise:notes.feature")!.messages)).toContain("A person upheld this finding: patch it as they say");
+    expect(loadFindings(patching.root, "G2", "notes.feature")[0]!.rounds.at(-1)).toMatchObject({ by: "author", action: "accept" });
+
+    const rejecting = await seeded((call) => answer(call, { answers: [{ finding: FINDING, exit: "reject", ...none, evidence: "id: loadError" }] }));
+    uphold(rejecting.root);
+    const refused = await api.irRevise(rejecting, "notes.feature");
+    expect(refused.refused).toContain(`${FINDING}: a person upheld this finding; only a patch answers it`);
+    expect(loadFindings(rejecting.root, "G2", "notes.feature")[0]!.status).toBe("upheld");
   });
 });

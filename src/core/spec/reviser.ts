@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isMap, isSeq, parse, parseDocument, stringify } from "yaml";
 import { hasErrors, type Diagnostic } from "../diagnostics.js";
-import { answerFinding, loadFindings, type Finding } from "../gates/findings.js";
+import { answerFinding, loadFindings, upheldWaiting, type Finding } from "../gates/findings.js";
 import { checkWorkspace } from "../ir/checks.js";
 import { apply, record, type Operation, type Path } from "../ir/operations.js";
 import { DATA_RULE, quoted } from "../model/quote.js";
@@ -128,7 +128,8 @@ export async function reviseIr(runner: ModelRunner, root: string, irId: string, 
   const file = ws.file(irId);
   if (!file) throw new Error(`there is no IR ${irId}`);
   if (file.data["status"] === "frozen") throw new Error(`${irId} ${file.version} is frozen; a change needs a new version`);
-  const open = loadFindings(root, "G2", irId).filter((f) => f.status === "open");
+  // The open findings, and those a person upheld that wait for a patch (0059 §16).
+  const open = loadFindings(root, "G2", irId).filter((f) => f.status === "open" || upheldWaiting(f));
   const result: ReviseResult = { ok: true, ir: irId, applied: 0, refused: [], answers: [], questions: [], diagnostics: [] };
   if (open.length === 0) return result;
 
@@ -138,7 +139,7 @@ export async function reviseIr(runner: ModelRunner, root: string, irId: string, 
     quoted(file.path, file.source.text),
     `The decision log in force:\n\n${logs.map((log) => quoted(log.loaded.source.file, authorsText(log))).join("\n\n") || "none"}`,
     `The team's conventions:\n\n${existsSync(conventions) ? quoted(".sherpa/conventions.yaml", readFileSync(conventions, "utf8")) : "none"}`,
-    `The open findings:\n\n${quoted("findings", stringify(open.map((f) => ({ id: f.id, check: f.check, element: f.element, message: f.message, evidence: f.evidence.quote ?? f.evidence.detail ?? "" })), { lineWidth: 0 }))}`,
+    `The open findings:\n\n${quoted("findings", stringify(open.map((f) => ({ id: f.id, check: f.check, element: f.element, message: f.message, evidence: f.evidence.quote ?? f.evidence.detail ?? "", ...(upheldWaiting(f) ? { upheld: `A person upheld this finding: patch it as they say; it cannot be rejected or asked about. ${f.rounds.at(-1)?.evidence ?? ""}`.trim() } : {}) })), { lineWidth: 0 }))}`,
   ].join("\n\n");
   // Code people write is never an input of the reviser (0090).
   refuseHandContext(root, sources, "the reviser");
@@ -196,6 +197,10 @@ export async function reviseIr(runner: ModelRunner, root: string, irId: string, 
     const finding = byId.get(answer.finding);
     if (!finding) {
       result.refused.push(`${answer.finding}: no open finding has this ID`);
+      continue;
+    }
+    if (upheldWaiting(finding) && answer.exit !== "patch") {
+      result.refused.push(`${finding.id}: a person upheld this finding; only a patch answers it`);
       continue;
     }
     if (answer.exit === "patch") {

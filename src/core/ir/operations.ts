@@ -85,8 +85,20 @@ export function applyAndRecord(root: string, file: string, op: Extract<Operation
 
 /** The lines of the chain that ends at the file as it is: everything after the last freeze. */
 function currentChain(lines: Line[]): Line[] {
-  const last = lines.map((l) => l.op.kind === "set" && l.op.by === "freeze").lastIndexOf(true);
+  const last = lines.map(isFreeze).lastIndexOf(true);
   return lines.slice(last + 1);
+}
+
+function isFreeze(l: Line): boolean {
+  return l.op.kind === "set" && l.op.by === "freeze";
+}
+
+/** The chain a replay checks: the operations since the last freeze or, when the file is frozen and none followed, those that led to its freeze, the freeze included (0059 §20). */
+function chainToCheck(lines: Line[]): Line[] {
+  const current = currentChain(lines);
+  if (current.length > 0 || lines.length === 0) return current;
+  const before = lines.slice(0, -1).map(isFreeze).lastIndexOf(true);
+  return lines.slice(before + 1);
 }
 
 /** The frozen copies of the project, by the hash of their bytes: where the chain of a new version starts. */
@@ -121,14 +133,14 @@ export interface Replayed {
 }
 
 /**
- * Applies the recorded operations of the current chain of a draft again, from its start, and compares the bytes at each step
+ * Applies the recorded operations of the current chain of a draft (or, for a frozen file, of the chain that ended in its freeze) again, from its start, and compares the bytes at each step
  * and at the end with the file. Calls no model and writes nothing.
  */
 export function replay(root: string, file: string): Replayed {
-  const lines = currentChain(readLog(root, file));
+  const lines = chainToCheck(readLog(root, file));
   const path = join(root, file);
   const disk = existsSync(path) ? readFileSync(path, "utf8") : null;
-  if (lines.length === 0) return { file, ok: false, operations: 0, problem: "no operation since the last freeze" };
+  if (lines.length === 0) return { file, ok: false, operations: 0, problem: "no operation is recorded for this file" };
   let text: string | null;
   const start = lines[0]!.from;
   if (start === null) text = null;

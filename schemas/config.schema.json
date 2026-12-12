@@ -244,6 +244,16 @@
           "minimum": 0,
           "maximum": 1
         },
+        "g2Reviews": {
+          "description": "Reviews of one version of an IR by G2's models before every blocking finding still open goes to a person, the plan's exit (0059 §14). Default 3.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "reviserQuestions": {
+          "description": "Questions the reviser may ask about one version of an IR before every blocking finding still open goes to a person (0059 §14). Default 8.",
+          "type": "integer",
+          "minimum": 1
+        },
         "questionDays": {
           "description": "Working days a question waits for its owner before every owner may answer it and, on a file a policy may attest, its default is assumed. Default 3.",
           "type": "integer",

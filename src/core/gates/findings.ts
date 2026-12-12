@@ -84,7 +84,7 @@ export function judgeKind(gate: string, layer: Finding["layer"]): string {
   return layer === "probe" ? "probe" : layer === "risk" ? "risk" : gate === "G3" ? "skill" : "verifier";
 }
 
-export function mergeFindings(root: string, gate: string, artifact: string, artifactHash: string, given: ReturnType<typeof settle>, layers: readonly Finding["layer"][], maxRounds: number, now: Date, elementHashOf?: (element: string) => string | undefined): Finding[] {
+export function mergeFindings(root: string, gate: string, artifact: string, artifactHash: string, given: ReturnType<typeof settle>, layers: readonly Finding["layer"][], maxRounds: number, now: Date, elementHashOf?: (element: string) => string | undefined, spent?: string): Finding[] {
   // A judge no G0 case measures is unmeasured: what it finds is advisory, never blocking (0076).
   const measured = new Set(loadCases(root).map((c) => c["kind"] as string));
   const fresh = { ...given, kept: given.kept.map((f) => (f.severity === "blocking" && !measured.has(judgeKind(gate, f.layer)) ? { ...f, severity: "advisory" as const } : f)) };
@@ -97,7 +97,8 @@ export function mergeFindings(root: string, gate: string, artifact: string, arti
     const elementHash = elementHashOf?.(f.element);
     const hashed = elementHash ? { elementHash } : {};
     if (!prior) {
-      merged.push({ ...f, status: "open", artifactHash, rounds: [flag], ...hashed });
+      const late = spent !== undefined && f.severity === "blocking";
+      merged.push({ ...f, status: late ? "escalated" : "open", artifactHash, rounds: late ? [flag, { by: "reviewer", action: "flag", evidence: spent, date }] : [flag], ...hashed });
       continue;
     }
     // A person decided on this element, and the element is as it was: the decision holds though the file changed elsewhere.
@@ -111,6 +112,11 @@ export function mergeFindings(root: string, gate: string, artifact: string, arti
     } else if ((prior.status === "upheld" || prior.status === "dismissed" || prior.status === "accepted") && !same) {
       rounds = [...rounds, flag];
       status = "open";
+    }
+    // The rounds or questions the plan allows for this version are spent: what still blocks goes to a person (0059 §14).
+    if (spent && f.severity === "blocking" && (status === "open" || status === "accepted" || status === "rejected")) {
+      status = "escalated";
+      rounds = [...rounds, { by: "reviewer", action: "flag", evidence: spent, date }];
     }
     merged.push({ ...f, status, artifactHash, rounds, ...hashed });
   }
@@ -143,6 +149,11 @@ function change(root: string, gate: string, artifact: string, id: string, apply:
 /** The author answers a finding: accepts it, or rejects it with evidence. */
 export function answerFinding(root: string, gate: string, artifact: string, id: string, action: "accept" | "reject", evidence: string | undefined, now: Date): Finding {
   return change(root, gate, artifact, id, (f) => {
+    // A finding a person upheld waits for the author's patch; the person's decision stays its status (0059 §16).
+    if (upheldWaiting(f) && action === "accept") {
+      f.rounds.push({ by: "author", action, ...(evidence ? { evidence } : {}), date: now.toISOString() });
+      return;
+    }
     if (f.status !== "open") throw new Error(`the finding ${id} is ${f.status}; only an open finding is answered`);
     if (action === "reject" && (evidence ?? "").trim() === "") throw new Error("a finding is rejected only with evidence");
     f.status = action === "accept" ? "accepted" : "rejected";
@@ -165,4 +176,9 @@ export function decideFinding(root: string, gate: string, artifact: string, id: 
 
 export function summary(f: Finding): Obj {
   return { id: f.id, severity: f.severity, status: f.status, element: f.element, message: f.message, evidence: f.evidence };
+}
+
+/** A finding a person upheld and the author has not patched since: the reviser must patch it (0059 §16). */
+export function upheldWaiting(f: Finding): boolean {
+  return f.status === "upheld" && f.rounds.at(-1)?.action === "uphold";
 }

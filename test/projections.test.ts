@@ -82,4 +82,24 @@ describe("projections", () => {
     expect(view).toContain("| `ValidationFailed` |");
     expect(view.match(/```mermaid/g)!.length).toBe(7);
   });
+
+  it("loses nothing but prose: every value of every file is in its view, so the probe's second reading reads the same file (0059 §17)", () => {
+    // The probe reads the YAML, then this view; a value missing here is read as missing, and the file is called ambiguous.
+    const PROSE = new Set(["title", "description", "rationale"]);
+    for (const file of ws.files) {
+      const view = toMarkdown(file).replace(/\\\|/g, "|");
+      const lost: string[] = [];
+      const walk = (v: unknown, path: string[]): void => {
+        if (typeof v === "string" || typeof v === "number") {
+          if (!PROSE.has(path.filter((p) => !/^\d+$/.test(p)).at(-1) ?? "") && !view.includes(String(v))) lost.push(`${path.join(".")}: ${String(v)}`);
+        } else if (Array.isArray(v)) v.forEach((x, i) => walk(x, [...path, String(i)]));
+        else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (!(path.length === 0 && ["requires", "frozen", "status"].includes(k))) walk(x, [...path, k]);
+      };
+      walk(file.data, []);
+      expect(lost, file.id).toEqual([]);
+    }
+    const feature = toMarkdown(ws.file("notes.feature")!);
+    expect(feature).toMatch(/\| `loading` \| [^|]+ \| run listNotes, on success send notesLoaded, on failure send loadFailed \|/);
+    expect(feature).toContain("to the screen shown again");
+  });
 });
