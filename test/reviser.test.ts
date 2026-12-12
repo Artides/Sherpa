@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { Workspace } from "../src/core/workspace.js";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse, stringify } from "yaml";
@@ -205,5 +206,37 @@ describe("a person's decision on a finding (0059)", () => {
     const changed = { ...elsewhere, values: [{ id: "archived", description: "Put away; can be restored." }] };
     const [reopened] = mergeFindings(session.root, "G2", "notes.domain", "sha256:3", settle([flag]), ["verifier"], 2, NOW(), elementHashOf(changed));
     expect(reopened!.status).toBe("open");
+  });
+});
+
+describe("the packet's language (0059 §10)", () => {
+  it("ir revise gives the reviser a text of the IR that puts the packet out of words, quoting the line", async () => {
+    const session = await briefed((call) =>
+      call.label.startsWith("ir.revise.repair:notes.domain:")
+        ? answer(call, { operations: [{ file: ".sherpa/ir/notes.domain.yaml", op: "replace", at: "types/Note/invariants/titleLength/description", yaml: '"The title has at most 120 characters, counted as code points."' }] })
+        : undefined,
+    );
+    edit(session.root, ".sherpa/ir/notes.domain.yaml", (d) => (d.types.find((t: any) => t.id === "Note").invariants[1].description = "The title has at most 120 characters, counted as size() counts them."));
+    const result = (await api.irRevise(session, "notes.domain")) as any;
+    expect(result).toMatchObject({ ok: true, applied: 1, repaired: [expect.stringMatching(/^packet\/language: .*an expression \(size\(\).*The line: ".*counted as size\(\) counts them/)] });
+    const { irTextLanguage } = await import("../src/core/gates/g2.js");
+    const ws = Workspace.load(session.root);
+    expect(irTextLanguage(ws, ws.file("notes.domain")!)).toEqual([]);
+  });
+
+  it("a reviewer's note that quotes an expression is named in the body and kept whole in the references", async () => {
+    const { behaviorPacket, renderPacket } = await import("../src/core/packets/behavior.js");
+    const { lintPacket } = await import("../src/core/packets/lint.js");
+    const { Words } = await import("../src/core/packets/words.js");
+    const session = await briefed();
+    const ws = Workspace.load(session.root);
+    const file = ws.file("notes.domain")!;
+    const note = { id: "g2.guess:draftHasNoId", message: "Confirm the expression is note.status != 'draft' || note.id == ''." };
+    const packet = behaviorPacket(ws, file, { assumptions: [], findings: [note, { id: "g2.guess:Note", message: "Must the IDs be unique?" }], highRisk: false });
+    const text = renderPacket(packet);
+    expect(lintPacket(text, new Words(ws, file).ids)).toEqual([]);
+    expect(text).toContain("Must the IDs be unique?");
+    expect(packet.findings[0]).toMatch(/^A reviewer noted something about .+; its text is in the references\.$/);
+    expect(packet.references["findingTexts"]).toEqual({ "g2.guess:draftHasNoId": note.message });
   });
 });

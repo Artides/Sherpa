@@ -29,7 +29,7 @@ import { metricsOf } from "./metrics.js";
 import { ModelRunner } from "./model/runner.js";
 import type { Exec } from "./generate/adapter.js";
 import { acceptEval, acceptedModels, changedSince, loadBaseline, loadCases, runEval, type EvalEngine, type EvalOptions } from "./eval/run.js";
-import { inspectG2 } from "./gates/g2.js";
+import { inspectG2, irTextLanguage } from "./gates/g2.js";
 import { driftOf, restoreDrift, targetsOf, type DriftEntry } from "./generate/drift.js";
 import { cachePath, generate, type GenerateResult } from "./generate/implement.js";
 import { planTarget } from "./generate/plan.js";
@@ -153,7 +153,10 @@ export async function irRevise(session: Session, id: string) {
   }
   // Only what the draft itself can fix: not a provider still a draft, an edit outside the engine, or a locked scenario.
   const draft = Workspace.load(session.root).file(id)?.data["status"] !== "frozen";
-  const errors = draft && first?.layers[0]?.status === "fail" ? first.layers[0].diagnostics.filter((d) => d.severity === "error" && !d.ruleId.startsWith("freeze/") && d.ruleId !== "ir/hand-edited" && d.ruleId !== "scenario/locked") : [];
+  const firstErrors = draft && first?.layers[0]?.status === "fail" ? first.layers[0].diagnostics.filter((d) => d.severity === "error" && !d.ruleId.startsWith("freeze/") && d.ruleId !== "ir/hand-edited" && d.ruleId !== "scenario/locked") : [];
+  // A text of the IR that puts the packet out of words (R1) is the reviser's to rewrite, as the first layer's errors are (0059 §10).
+  const current = Workspace.load(session.root);
+  const errors = firstErrors.length > 0 || !draft || first?.layers[0]?.status === "fail" || !current.file(id) ? firstErrors : irTextLanguage(current, current.file(id)!);
   if (errors.length > 0) {
     const n = readLog(session.root, Workspace.load(session.root).file(id)?.path ?? "").length;
     const repaired = await repairDraft(ctx.runner!, session.root, id, errors, `ir.revise.repair:${id}:${n}`, ctx.now());

@@ -7,6 +7,7 @@ import { loadBrief, openQuestions } from "../spec/brief.js";
 import { loadLog } from "../spec/decisions.js";
 import { asArray, hashOf, type Obj } from "../util.js";
 import type { IrFile, Workspace } from "../workspace.js";
+import { lintPacket } from "./lint.js";
 import { Words } from "./words.js";
 
 /**
@@ -58,6 +59,21 @@ function capital(text: string): string {
 }
 
 /** Free text an author or a model wrote, with any identifier of the IR it names replaced by that element's name. */
+/** Whether a reviewer's note, put in words, reads as words: a model may quote an expression in it. */
+function inWords(words: Words, f: { message: string }): boolean {
+  return lintPacket(prose(words, f.message), words.ids).length === 0;
+}
+
+/**
+ * A reviewer's note as the body of a packet shows it. A note that quotes an expression or YAML is not shown in the body (R1):
+ * the body says which element it is about, and its text is in the references (0059 §10).
+ */
+function findingWords(words: Words, f: { id: string; message: string }): string {
+  if (inWords(words, f)) return prose(words, f.message);
+  const element = f.id.slice(f.id.indexOf(":") + 1).split(/[.:\s]/).find((part) => words.ids.has(part)) ?? "";
+  return `A reviewer noted something about ${element ? words.name(element) : "this file"} in terms of the specification's own expressions; its text is in the references.`;
+}
+
 function prose(words: Words, text: unknown): string {
   return String(text ?? "")
     .replace(/`([^`]+)`/g, "$1")
@@ -284,7 +300,7 @@ export function behaviorPacket(ws: Workspace, file: IrFile, inputs: PacketInputs
     changes,
     assumptions: inputs.assumptions.map((a) => (a.reason ? `${prose(words, a.statement).replace(/\.+$/, "")} (stated as a fact from a document that does not say it: ${prose(words, a.reason).replace(/\.+$/, "")}).` : prose(words, a.statement))),
     questions,
-    findings: inputs.findings.map((f) => prose(words, f.message)),
+    findings: inputs.findings.map((f) => findingWords(words, f)),
     risk: `${riskText}.`,
     ladder,
     mutants: inputs.mutation ? { score: Number(inputs.mutation.score.toFixed(3)), tried: inputs.mutation.total - inputs.mutation.invalid, noticed: inputs.mutation.caught, unnoticed: survivors.map((m) => `${mutantWords(words, m.id)}, no scenario would notice.`) } : null,
@@ -298,6 +314,7 @@ export function behaviorPacket(ws: Workspace, file: IrFile, inputs: PacketInputs
       scenarios: asArray<Obj>(file.data["scenarios"]).map((s) => s["id"]),
       changed: [...changedKeys(now, then)],
       findings: inputs.findings.map((f) => f.id),
+      ...(inputs.findings.some((f) => !inWords(words, f)) ? { findingTexts: Object.fromEntries(inputs.findings.filter((f) => !inWords(words, f)).map((f) => [f.id, f.message])) } : {}),
       risk: { level, ...(inputs.lowered ? { lowered: inputs.lowered } : {}), review: inputs.highRisk ? "run" : "not required" },
       ...(survivors.length > 0 ? { unnoticed: survivors.map((m) => m.id) } : {}),
       ...(words.unrendered.length > 0 ? { unrendered: [...new Set(words.unrendered)] } : {}),

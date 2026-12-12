@@ -556,9 +556,7 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
     ...(lowered ? { lowered: { from: before!, to: risk["level"] } } : {}),
   });
   const packet = behavior as unknown as Obj;
-  const language = lintPacket(renderPacket(behavior), new Words(ws, file).ids).map((p) =>
-    file.source.finding([], "packet/language", `line ${p.line} of the packet says ${p.what === "identifier" ? `the identifier ${p.text}` : p.what === "yaml" ? `YAML (${p.text})` : p.what === "cel" ? `an expression (${p.text})` : `a dotted path (${p.text})`}: a packet is in words, identifiers go to its references`),
-  );
+  const language = packetLanguage(ws, file, renderPacket(behavior));
   if (language.length > 0) {
     layers.push({ layer: 5, name: "human", status: "fail", diagnostics: language, findings: [] });
     return gateOf("G2", irId, s.hash, layers);
@@ -593,4 +591,25 @@ export function elementHashOf(data: Obj): (element: string) => string | undefine
     walk(data);
     return found.length > 0 ? hashOf(found) : undefined;
   };
+}
+
+/** The lines of a rendered packet's body that are not in words (R1), as diagnostics that quote the line. */
+export function packetLanguage(ws: Workspace, file: IrFile, text: string): Diagnostic[] {
+  const lines = text.split("\n");
+  return lintPacket(text, new Words(ws, file).ids).map((p) =>
+    file.source.finding(
+      [],
+      "packet/language",
+      `line ${p.line} of the packet says ${p.what === "identifier" ? `the identifier ${p.text}` : p.what === "yaml" ? `YAML (${p.text})` : p.what === "cel" ? `an expression (${p.text})` : `a dotted path (${p.text})`}: a packet is in words, identifiers go to its references. The line: "${(lines[p.line - 1] ?? "").trim()}"`,
+    ),
+  );
+}
+
+/**
+ * The lines of the packet that the IR's own texts put out of words: the packet built without reviewers' notes, so that what
+ * remains is for the reviser to rewrite (0059 §10).
+ */
+export function irTextLanguage(ws: Workspace, file: IrFile): Diagnostic[] {
+  const behavior = behaviorPacket(ws, file, { assumptions: asArray<Obj>(file.data["assumptions"]).map((a) => ({ statement: String(a["statement"]) })), findings: [], highRisk: false });
+  return packetLanguage(ws, file, renderPacket(behavior));
 }
