@@ -90,7 +90,7 @@ export const ROLE_PROMPTS: Record<string, string[]> = {
   interviewer: ["interviewer", "brief-writer"],
   irWriter: ["ir-writer", "ir-semantics"],
   irReviser: ["ir-reviser", "ir-semantics"],
-  scenarioWriter: ["scenario-writer", "ir-semantics"],
+  scenarioWriter: ["scenario-writer", "scenario-ports", "ir-semantics"],
   verifier: ["verify-contradictions", "verify-coverage", "verify-fact", "verify-rule", "verify-trace", "verify-skill", "ir-semantics"],
   implementerProxy: ["probe", "ir-semantics"],
   implementer: ["implementer", "implementer-repair", "ir-semantics"],
