@@ -13,7 +13,8 @@ import { proposeScenarios } from "./spec/scenarios.js";
 import { loadVerdict, type Verdict } from "./policy.js";
 import { approve, bumpIr, freezeIr, packetOf, runGate, writeViews } from "./gates/freeze.js";
 import { loadSettings, saveSettings, settingsDir, signingKey } from "./signing.js";
-import { drafts, record as recordOperation, replay, type Replayed } from "./ir/operations.js";
+import { apply as applyOperation, drafts, record as recordOperation, replay, type Replayed } from "./ir/operations.js";
+import { runScenarios } from "./interpreter/run.js";
 import { mergeFindings, settle } from "./gates/findings.js";
 import { reviseIr } from "./spec/reviser.js";
 import { approversDir, loadApprovers, signApprovers, type Person } from "./approvers.js";
@@ -558,6 +559,33 @@ export async function evalRun(session: Session, options: EvalOptions & { accept?
       mergeFindings(root, "G2", artifact, "sha256:seeded", settle(flags), ["verifier"], 2, now());
       const result = await reviseIr((await contextOf(inner(root))).runner!, root, artifact, now());
       return { answers: result.answers, refused: result.refused, diagnostics: result.diagnostics, text: readFileSync(join(root, path), "utf8"), replayed: replay(root, path).ok };
+    },
+    scenarios: async (root, artifact, seed) => {
+      // A new version of the frozen feature, its scenarios taken away and the defect seeded, recorded as one operation.
+      const path = Workspace.load(root).file(artifact)?.path ?? fail(`there is no IR ${artifact}`);
+      bumpIr(root, artifact, "patch");
+      const before = readFileSync(join(root, path), "utf8");
+      const bare = applyOperation(before, { kind: "set", by: "scenario", set: [{ path: ["scenarios"], value: [] }] })!;
+      let text = bare;
+      for (const e of seed.edits) {
+        if (text.split(e["find"] as string).length !== 2) throw new Error(`the seed edits ${path} at a text that does not occur once: ${String(e["find"]).slice(0, 80)}`);
+        text = text.replace(e["find"] as string, e["replace"] as string);
+      }
+      writeFileSync(join(root, path), text);
+      recordOperation(root, path, before, text, { kind: "write", text }, { role: "seed" });
+      const result = await proposeScenarios((await contextOf(inner(root))).runner!, root, artifact, { now: now() });
+      const ws = Workspace.load(root);
+      const seeded = ws.file(artifact) ?? fail(`${artifact} does not load after the scenario writer: ${ws.diagnostics.map((d) => d.message).join("; ")}`);
+      const proposed = asArray<Obj>(seeded.data["scenarios"]);
+      const correct = { ...seeded, data: { ...(parse(bare) as Obj), scenarios: proposed } };
+      const onCorrect = runScenarios(ws, correct);
+      return {
+        proposed: result.added,
+        refused: result.refused,
+        onSeeded: runScenarios(ws, seeded).map((r) => ({ id: r.id, ok: r.ok })),
+        onCorrect: onCorrect.map((r) => ({ id: r.id, ok: r.ok, covers: asArray<string>(proposed.find((s) => s["id"] === r.id)?.["covers"]) })),
+        elements: [...asArray<Obj>(seeded.data["useCases"]), ...asArray<Obj>(seeded.data["errors"])].map((e) => String(e["id"])),
+      };
     },
     costOf: (root) => {
       const total = metricsOf(root)["total"] as { costUsd: number; calls: number };

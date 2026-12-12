@@ -6,7 +6,7 @@ import { apply, record } from "../ir/operations.js";
 import type { ModelRunner } from "../model/runner.js";
 import { DATA_RULE, quoted } from "../model/quote.js";
 import { prompt } from "../prompts.js";
-import { ENGINE_ROOT } from "../ir/validate.js";
+import { ENGINE_ROOT, validateIrText } from "../ir/validate.js";
 import { asArray, hashOf, type Obj } from "../util.js";
 import { Workspace, type IrFile } from "../workspace.js";
 import { loadBrief } from "./brief.js";
@@ -140,8 +140,9 @@ const OUTPUT = {
         required: ["id", "title", "description", "origin", "covers", "start", "ports", "steps"],
         additionalProperties: false,
         properties: {
-          id: { type: "string" },
-          title: { type: "string" },
+          // Said, not enforced here: a hard limit would make one long title fail the whole answer; the program refuses that scenario alone.
+          id: { type: "string", description: "lowerCamelCase: a letter, then letters and digits only, no dashes or underscores." },
+          title: { type: "string", description: "One line, at most 80 characters." },
           description: { type: "string" },
           origin: { type: "string", description: "The decision it comes from, as D-n." },
           covers: { type: "array", items: { type: "string" } },
@@ -273,6 +274,15 @@ export async function proposeScenarios(runner: ModelRunner, root: string, irId: 
     const s = toScenario(raw);
     if (ids.has(s["id"])) {
       result.refused.push(`${s["id"]}: there is already a scenario with this ID`);
+      continue;
+    }
+    // A scenario the schema of the IR refuses is refused alone: the file is never written in a form that does not load.
+    const at = `/scenarios/${existing.length}`;
+    const wrong = validateIrText(apply(file.source.text, { kind: "set", by: "scenario", set: [{ path: ["scenarios"], value: [...existing, s] }] })!, file.path)
+      .filter((d) => d.severity === "error" && (d.message.startsWith(`${at}/`) || d.message.startsWith(`${at} `)))
+      .map((d) => d.message.replace(at, ""));
+    if (wrong.length > 0) {
+      result.refused.push(`${s["id"]}: ${wrong.join("; ")}`);
       continue;
     }
     ids.add(s["id"]);

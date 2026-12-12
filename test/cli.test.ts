@@ -175,7 +175,7 @@ describe("the command line", () => {
     expect(metrics.code).toBe(0);
     expect(metrics.json()).toMatchObject({ runs: 0, total: { calls: 0, costUsd: 0 } });
     const check = sherpa(root, ["eval", "--check", "--json"]);
-    expect(check.json().cases).toEqual(["notes-generate", "notes-probe-seeded", "notes-revise-seeded", "notes-verifier-labels"]);
+    expect(check.json().cases).toEqual(["notes-generate", "notes-probe-seeded", "notes-revise-seeded", "notes-scenario-blind", "notes-verifier-labels"]);
     const unknown = sherpa(root, ["eval", "--keep", "--accept", "--key", OWNER, "--case", "nothing", "--json"]);
     expect(unknown.code).toBe(1);
     expect(unknown.json().message).toMatch(/there is no eval case nothing/);

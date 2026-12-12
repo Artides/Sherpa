@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
 import { readLog } from "../src/core/ir/operations.js";
-import { ContextRefused, contextProblems, scenarioContext, vocabularyOf } from "../src/core/spec/scenarios.js";
+import { ContextRefused, contextProblems, scenarioContext, toFlat, vocabularyOf } from "../src/core/spec/scenarios.js";
 import { Workspace } from "../src/core/workspace.js";
-import { IR, briefed, edit, freeze, sampleCopy, type Override } from "./support/stand-in.js";
+import { IR, briefed, edit, freeze, sampleCopy, sampleScenarios, type Override } from "./support/stand-in.js";
 
 const FEATURE = IR("notes.feature");
 
@@ -60,10 +60,11 @@ describe("scenario propose", () => {
   it("adds the scenarios as a recorded operation, runs each on the draft, and refuses an ID that exists", async () => {
     const passing = flat("archiveFromList", [expectStep("loaded", { visible: ["noteRows"] }), sendStep("archiveTapped", [{ name: "note", value: '{"id": "n1", "title": "Milk", "body": "", "status": "saved"}' }]), expectStep("loaded", { where: ["isEmpty"] })]);
     const failing = { ...flat("archiveShowsNotice", [expectStep("failed")]), ports: [{ operation: "store.list", expect: [], returns: "[]", fails: "" }] };
-    const session = await briefed(writer([passing, failing, flat("createANote", [expectStep("loaded")])]));
+    const long = { ...flat("too-long", [expectStep("loaded")]), title: "x".repeat(81) };
+    const session = await briefed(writer([passing, failing, flat("createANote", [expectStep("loaded")]), long]));
     const result = await api.scenarioPropose(session, "notes.feature");
     expect(result.added).toEqual(["archiveFromList", "archiveShowsNotice"]);
-    expect(result.refused).toEqual(["createANote: there is already a scenario with this ID"]);
+    expect(result.refused).toEqual(["createANote: there is already a scenario with this ID", expect.stringMatching(/^too-long: \/id must match pattern .*; \/title must NOT have more than 80 characters$/)]);
     expect(result.runs.find((r) => r.id === "archiveFromList")).toEqual({ id: "archiveFromList", ok: true });
     expect(result.runs.find((r) => r.id === "archiveShowsNotice")).toMatchObject({ ok: false });
     const line = readLog(session.root, FEATURE).at(-1)!;
@@ -90,5 +91,24 @@ describe("locked scenarios", () => {
     expect(await layer1()).toEqual([expect.stringMatching(/^the locked scenario listShowsSavedNotes was changed/)]);
     edit(session.root, FEATURE, (d) => d.scenarios.shift());
     expect(await layer1()).toEqual([expect.stringMatching(/^the locked scenario listShowsSavedNotes of 0.1.0 was removed/)]);
+  });
+});
+
+describe("G0's case of the scenario writer", () => {
+  it("passes a writer whose scenarios catch the defect seeded in the steps it cannot see", async () => {
+    const session = await briefed();
+    const result = (await api.evalRun(session, { cases: ["notes-scenario-blind"] })) as any;
+    const [c] = result.cases;
+    expect(c).toMatchObject({ id: "notes-scenario-blind", kind: "scenario", failed: [], refused: [], invalid: [], uncovered: [], metrics: { recall: 1, valid: 1, coverage: 1 } });
+    expect(c.catches).toContain("blankTitleIsRejected");
+    expect(result.summary).toMatchObject({ scenarioRecall: 1, scenarioValid: 1 });
+  });
+
+  it("fails a writer that never tries a blank title", async () => {
+    const some = sampleScenarios().filter((s) => !/[Bb]lank|[Ii]nvalid/.test(String(s["id"]))).map(toFlat);
+    const session = await briefed(writer(some));
+    const [c] = ((await api.evalRun(session, { cases: ["notes-scenario-blind"] })) as any).cases;
+    expect(c.metrics).toMatchObject({ recall: 0, valid: 1 });
+    expect(c.failed).toEqual(["recall is 0 and the case asks for at least 1"]);
   });
 });

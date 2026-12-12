@@ -15,6 +15,8 @@ export interface EvalEngine {
   inspect(root: string, artifact: string, layer: "verifier" | "probe"): Promise<{ id: string; severity: string }[]>;
   /** Opens a draft of a frozen IR, seeds a defect and its findings, and lets the reviser answer them. */
   revise(root: string, artifact: string, seed: { edits: Obj[]; findings: Obj[] }): Promise<{ answers: { finding: string; exit: string; status: string }[]; refused: string[]; diagnostics: unknown[]; text: string; replayed: boolean }>;
+  /** Opens a draft of a frozen feature without its scenarios, seeds a defect, and lets the scenario writer propose; runs what it proposed on the seeded draft and on the feature as it was. */
+  scenarios(root: string, artifact: string, seed: { edits: Obj[] }): Promise<{ proposed: string[]; refused: string[]; onSeeded: { id: string; ok: boolean }[]; onCorrect: { id: string; ok: boolean; covers: string[] }[]; elements: string[] }>;
   costOf(root: string): { costUsd: number; calls: number };
   note?(entry: Obj): void;
 }
@@ -241,6 +243,32 @@ async function runCase(c: Obj, root: string, engine: EvalEngine, keep: boolean):
         costUsd: Number(cost.costUsd.toFixed(6)),
         calls: cost.calls,
       });
+    } else if (c["kind"] === "scenario") {
+      const seed = (c["seed"] ?? {}) as Obj;
+      const result = await engine.scenarios(dir, c["artifact"] as string, { edits: asArray<Obj>(seed["edits"]) });
+      const correct = new Map(result.onCorrect.map((r) => [r.id, r]));
+      // A scenario catches the seeded defect when it fails on the seeded draft and passes on the feature as it was.
+      const catches = result.onSeeded.filter((r) => !r.ok && correct.get(r.id)?.ok).map((r) => r.id);
+      const valid = result.onCorrect.filter((r) => r.ok);
+      const covered = new Set(valid.flatMap((r) => r.covers));
+      const cost = engine.costOf(dir);
+      Object.assign(out, {
+        artifact: c["artifact"],
+        proposed: result.proposed,
+        refused: result.refused,
+        catches,
+        invalid: result.onCorrect.filter((r) => !r.ok).map((r) => r.id),
+        uncovered: result.elements.filter((e) => !covered.has(e)),
+        metrics: {
+          recall: catches.length > 0 ? 1 : 0,
+          // Over everything the writer returned: a scenario the schema refused is not valid either.
+          valid: rate(valid.length, result.onCorrect.length + result.refused.length),
+          coverage: rate(result.elements.filter((e) => covered.has(e)).length, result.elements.length),
+          costPerIr: Number(cost.costUsd.toFixed(6)),
+        },
+        costUsd: Number(cost.costUsd.toFixed(6)),
+        calls: cost.calls,
+      });
     } else throw new Error(`the case ${c["id"]} is of the kind ${c["kind"]}, which the eval suite does not know`);
     // The floors a case sets itself: below them the case fails whatever the baseline says.
     out["failed"] = shortOf(c["expect"] as Record<string, number> | undefined, out["metrics"] as Obj);
@@ -272,19 +300,21 @@ export function summaryOf(cases: readonly Obj[]): Obj {
     probeRecall: mean(of("probe", "recall")),
     reviseAgreement: mean(of("revise", "agreement")),
     reviseFixed: mean(of("revise", "fixed")),
+    scenarioRecall: mean(of("scenario", "recall")),
+    scenarioValid: mean(of("scenario", "valid")),
     costPerIr: mean(irCosts),
     costUsd: Number(cases.reduce((sum, c) => sum + ((c["costUsd"] as number | undefined) ?? 0), 0).toFixed(6)),
   };
 }
 
 /** How far a number may move against the accepted one before it is a regression. Models are not deterministic; a baseline is one sample. */
-export const TOLERANCE = { firstPassBuildRate: 0.2, testPassRate: 0.02, specGapsPerIr: 0.1, verifierAgreement: 0.15, probeRecall: 0.34, reviseAgreement: 0.34, reviseFixed: 0.34, costPerIr: 0.5 } as const;
+export const TOLERANCE = { firstPassBuildRate: 0.2, testPassRate: 0.02, specGapsPerIr: 0.1, verifierAgreement: 0.15, probeRecall: 0.34, reviseAgreement: 0.34, reviseFixed: 0.34, scenarioRecall: 0.34, scenarioValid: 0.2, costPerIr: 0.5 } as const;
 
 export function regressions(summary: Obj, baseline: Obj | undefined): string[] {
   const accepted = baseline?.["summary"] as Obj | undefined;
   if (!accepted) return [];
   const out: string[] = [];
-  for (const metric of ["firstPassBuildRate", "testPassRate", "verifierAgreement", "probeRecall", "reviseAgreement", "reviseFixed"] as const) {
+  for (const metric of ["firstPassBuildRate", "testPassRate", "verifierAgreement", "probeRecall", "reviseAgreement", "reviseFixed", "scenarioRecall", "scenarioValid"] as const) {
     const [now, then] = [summary[metric] as number | null, accepted[metric] as number | null];
     if (typeof then === "number" && (now === null || now < then - TOLERANCE[metric])) out.push(`${metric} fell from ${then} to ${now} (more than ${TOLERANCE[metric]} below the accepted baseline)`);
   }
