@@ -66,4 +66,4 @@ their work, to the end, in the coroutine of the caller. That is what makes a sce
   `TextButton`, `destructive` an `OutlinedButton` in the error color. Declare no type for it, or for anything else:
   a helper is a private function.
 - The comment `// sherpa:<id>` goes on its own line directly above the code it marks.
-- The view keeps no state of the feature. A text field shows the value in the state and sends the IR's event on change.
+- The view keeps no state of the feature. A text field shows the value in the state and sends the IR's event on change. For an input with `lines: single`, use `singleLine = true` and send the text with every line break (CR, LF, CR LF, U+2028, U+2029) turned into one space, a pasted one included: `value.replace("\r\n", " ").replace(Regex("[\r\n\u2028\u2029]"), " ")`. A multi-line input sends the text as it is.

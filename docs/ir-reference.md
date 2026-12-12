@@ -439,7 +439,7 @@ Has everything of [element](#common-element), and:
 | `text` |  | [localId](#common-localid) | The ID of the text shown: the content of a text or message, the label of an action or input. |
 | `args` |  | [celMap](#common-celmap) | Values of the text's placeholders. |
 | `value` |  | [cel](#common-cel) | For a text: the value shown in place of a fixed text. For an input: the value edited. |
-| `lines` |  | `"single"` \| `"multiple"` | For an input. |
+| `lines` |  | `"single"` \| `"multiple"` | For an input. single: every line break in the text, a pasted one included, becomes one space before the change is sent. multiple: the text is sent as it is. |
 | `error` |  | object {when, text} | For an input: the message shown beside it while the condition holds. |
 | `role` |  | `"primary"` \| `"secondary"` \| `"destructive"` \| `"navigation"` | For an action: primary is the main action of the screen; destructive removes something. |
 | `severity` |  | `"info"` \| `"error"` | For a message. |

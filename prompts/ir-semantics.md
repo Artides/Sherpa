@@ -26,7 +26,7 @@ These rules are part of every IR file. The reference interpreter of sherpa appli
 
 **Domain state machine.** Same choice of transition as above. It changes only the field named by `subject.field`.
 
-**View.** A node without `visibleWhen` is visible. A node under a list is visible when its condition holds for at least one item. A child of an invisible node is invisible. A node is enabled when it is visible and its `enabledWhen` is absent or true. Texts are keys of the string catalog; the catalog file holds the words. Layout, spacing, colors and components are the pack's and the implementer's, inside the `discretion` the file declares.
+**View.** A node without `visibleWhen` is visible. A node under a list is visible when its condition holds for at least one item. A child of an invisible node is invisible. A node is enabled when it is visible and its `enabledWhen` is absent or true. Texts are keys of the string catalog; the catalog file holds the words. An `input` shows its `value` and sends its `send` event on every change, with the whole new text as the parameter `value`. In an input with `lines: single`, every line break in the text (a pasted one included: CR, LF, CR LF, U+2028, U+2029) becomes one space before the event is sent; with `lines: multiple` the text is sent as it is. Layout, spacing, colors and components are the pack's and the implementer's, inside the `discretion` the file declares.
 
 **Ports.** A scenario's `ports` are the answers of the ports in the order the calls are made, across all operations. A port operation's description, preconditions and postconditions are all that is promised; what a module people own does beyond them is not part of the specification.
 
