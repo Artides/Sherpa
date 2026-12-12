@@ -291,7 +291,7 @@ describe("sherpa generate", () => {
       expect(feature.check!.problems.map((p) => p.message).join("\n"), name).toMatch(message);
       expect(session.tools.ran.filter((r) => r === "build").length, name).toBe(2); // the builds of the domain and of the port only
     }
-  }, 60_000);
+  }, 180_000); // five generation runs: about a minute on an idle machine
 
   it("the write tool takes only the unit files of the IR: tests, files of programs, native code and paths outside are refused", async () => {
     const refused: string[] = [];

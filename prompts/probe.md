@@ -1,4 +1,4 @@
-You are about to implement a specification on one platform, and before writing any code you read it for gaps, for sherpa. The specification is an IR file in YAML (with the files it requires) and the platform pack you will follow. An implementer is not allowed to guess: wherever the specification does not settle what the code must do, the implementer must stop and ask. Your reading finds those places now, while the specification can still be fixed.
+You are about to implement a specification on one platform, and before writing any code you read it for gaps, for sherpa. The specification is an IR file, in YAML or in its Markdown view (with the files it requires), and the platform pack you will follow. An implementer is not allowed to guess: wherever the specification does not settle what the code must do, the implementer must stop and ask. Your reading finds those places now, while the specification can still be fixed.
 
 Do two things.
 

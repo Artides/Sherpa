@@ -77,6 +77,16 @@ export function fingerprint(root: string): Record<string, string> {
   };
 }
 
+/** What a case's metrics fall short of, against the floors (or, for gaps and false alarms, the ceilings) the case sets. */
+export function shortOf(expect: Record<string, number> | undefined, metrics: Obj | undefined): string[] {
+  return Object.entries(expect ?? {}).flatMap(([metric, least]) => {
+    const value = (metrics?.[metric] ?? null) as number | null;
+    const most = metric === "specGapsPerIr" || metric === "falseAlarms";
+    const low = most ? value !== null && value > least : value === null || value < least;
+    return low ? [`${metric} is ${value} and the case asks for ${most ? "at most" : "at least"} ${least}`] : [];
+  });
+}
+
 export const baselinePath = (root: string): string => join(root, ".sherpa", "evals", "baseline.yaml");
 
 export function loadBaseline(root: string): Obj | undefined {
@@ -233,11 +243,7 @@ async function runCase(c: Obj, root: string, engine: EvalEngine, keep: boolean):
       });
     } else throw new Error(`the case ${c["id"]} is of the kind ${c["kind"]}, which the eval suite does not know`);
     // The floors a case sets itself: below them the case fails whatever the baseline says.
-    out["failed"] = Object.entries((c["expect"] ?? {}) as Record<string, number>).flatMap(([metric, least]) => {
-      const value = (out["metrics"] as Obj)[metric] as number | null;
-      const low = metric === "specGapsPerIr" || metric === "falseAlarms" ? value !== null && value > least : value === null || value < least;
-      return low ? [`${metric} is ${value} and the case asks for ${metric === "specGapsPerIr" || metric === "falseAlarms" ? "at most" : "at least"} ${least}`] : [];
-    });
+    out["failed"] = shortOf(c["expect"] as Record<string, number> | undefined, out["metrics"] as Obj);
   } catch (error) {
     out["error"] = (error as Error).message;
     out["failed"] = [`the case did not run: ${(error as Error).message}`];

@@ -10,6 +10,7 @@ import { answerFinding, decideFinding, loadFindings, type Finding } from "./gate
 import { allQuestions, checkWaiting, closeIrQuestion, inbox, notify, reopenQuestion } from "./questions.js";
 import { answerRoles, signAnswer } from "./answers.js";
 import { proposeScenarios } from "./spec/scenarios.js";
+import { loadVerdict, type Verdict } from "./policy.js";
 import { approve, bumpIr, freezeIr, packetOf, runGate, writeViews } from "./gates/freeze.js";
 import { loadSettings, saveSettings, settingsDir, signingKey } from "./signing.js";
 import { drafts, record as recordOperation, replay, type Replayed } from "./ir/operations.js";
@@ -142,6 +143,15 @@ export async function irRevise(session: Session, id: string) {
   checkWaiting(session.root, id, session.now?.() ?? new Date());
   const ctx = await contextOf(session);
   return reviseIr(ctx.runner!, session.root, id, ctx.now());
+}
+
+/** The policy's verdicts on the frozen versions of an IR, or on one version: in shadow, recorded at freeze (0057). */
+export function policyShow(root: string, id: string, version?: string): Verdict[] {
+  const ws = Workspace.load(root);
+  const versions = version ? [version] : [...new Set([...(ws.frozen.get(id) ?? []).map((c) => c.version), ...(ws.file(id) ? [ws.file(id)!.version] : [])])];
+  const found = versions.map((v) => loadVerdict(root, id, v)).filter((v): v is Verdict => v !== undefined);
+  if (found.length === 0) throw new Error(`there is no verdict of the policy on ${id}${version ? ` ${version}` : ""}: it is written when a version is frozen`);
+  return found;
 }
 
 /** The scenario writer proposes scenarios for a draft feature, from the intent and the vocabulary only (R4, 0055). */

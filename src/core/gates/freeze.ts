@@ -1,5 +1,6 @@
 import { applyAndRecord } from "../ir/operations.js";
 import { locksOf } from "../spec/scenarios.js";
+import { loadVerdict, policyInputs, policyVerdict, writeVerdict } from "../policy.js";
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseDocument } from "yaml";
@@ -102,6 +103,8 @@ export async function freezeIr(ctx: GateContext, irId: string): Promise<{ result
   const hash = irHash(file.data);
   const oracles = computeOracles(ws, file);
   let text = file.source.text;
+  // The policy's verdict, read on the draft as G2 passed it, written beside the approval: in shadow, it decides nothing (0057).
+  const verdict = file.data["status"] !== "frozen" || !loadVerdict(ctx.root, irId, file.version) ? policyVerdict(policyInputs(ws, file, result), { approval: result.approval, at: ctx.now().toISOString() }) : undefined;
   if (file.data["status"] !== "frozen") {
     text = applyAndRecord(ctx.root, file.path, { kind: "set", by: "freeze", set: [{ path: ["status"], value: "frozen" }, { path: ["frozen"], value: { hash, approval: result.approval, at: ctx.now().toISOString() } }, ...(file.kind === "feature" ? locksOf(file) : [])] }, { at: ctx.now() });
     writeText(join(ctx.root, file.path), text);
@@ -119,6 +122,7 @@ export async function freezeIr(ctx: GateContext, irId: string): Promise<{ result
     writeYaml(join(tests, "scenarios.yaml"), { ir: irId, version: file.version, irHash: hash, scenarios: asArray(file.data["scenarios"]) }, "Acceptance scenarios, frozen with their IR. Written by the engine.");
     files.push(ws.rel(join(tests, "scenarios.yaml")));
   }
+  if (verdict) files.push(ws.rel(writeVerdict(ctx.root, verdict)));
   files.push(...writeViews(ctx.root).written);
   return { result, frozen: { ir: irId, version: file.version, hash, approval: result.approval, files } };
 }

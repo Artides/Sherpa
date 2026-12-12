@@ -1,7 +1,8 @@
 import { handEdited } from "../ir/operations.js";
 import { mutationReport } from "../interpreter/mutate.js";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { toMarkdown } from "../projections/markdown.js";
 import { stringify } from "yaml";
 import { usesWire } from "../generate/view.js";
 import { hasErrors, type Diagnostic } from "../diagnostics.js";
@@ -358,6 +359,10 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
     const packText = quoted(`pack ${target}`, readFileSync(join(pack.dir, "pack.yaml"), "utf8"));
     const runs: Map<string, string[]>[] = [];
     for (const run of [1, 2]) {
+      // Two views of the same file: the YAML, then its Markdown projection. Where they read differently, the file is ambiguous (0057).
+      const view = `.sherpa/views/${basename(file.path, ".yaml")}.md`;
+      const texts = run === 1 ? s.texts : s.texts.map((t) => (t.source === file.path ? { source: view, text: toMarkdown(file) } : t));
+      const under = run === 1 ? file.path : `${view}, the Markdown view of ${file.path}`;
       const result = await runner.call<{ guesses: Obj[]; predictions: Obj[] }>({
         role: "implementerProxy",
         label: `g2.probe:${file.id}:${target}:${run}`,
@@ -365,13 +370,13 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
         ir: file.id,
         system: [
           { text: `${prompt("probe")}\n\n${prompt("ir-semantics")}\n\n${DATA_RULE}`, cache: true },
-          { text: `The pack of the target ${target}:\n\n${packText}\n\nThe specification:\n\n${s.texts.map((t) => quoted(t.source, t.text)).join("\n\n")}`, cache: true },
+          { text: `The pack of the target ${target}:\n\n${packText}\n\nThe specification:\n\n${texts.map((t) => quoted(t.source, t.text)).join("\n\n")}`, cache: true },
         ],
         messages: [
           {
             role: "user",
             content:
-              `Reading ${run} of 2. The file under review is ${file.path}; the files it requires are frozen and are given for reference. ` +
+              `Reading ${run} of 2. The file under review is ${under}; the files it requires are frozen and are given for reference. ` +
               (inputs.length > 0
                 ? `The scenarios to work out; give one prediction for each numbered step of each, the start included:\n\n${quoted(`scenarios of ${file.id}`, stringify(inputs, { lineWidth: 0 }))}`
                 : "This file has no scenarios of its own, so there is nothing to work out: give no predictions, and list the guesses only."),
@@ -562,5 +567,10 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
   const recorded = file.data["status"] === "frozen" ? (file.data["frozen"] as Obj | undefined)?.["approval"] : undefined;
   const approval = recorded ? [findApproval(ctx.root, "G2", irId, s.hash)].find((a) => a?.id === recorded) ?? findApproval(ctx.root, "G2", irId, s.hash, packet) : findApproval(ctx.root, "G2", irId, s.hash, packet);
   layers.push({ layer: 5, name: "human", status: approval ? "pass" : "needs-human", diagnostics: [], findings: [], ...(approval ? {} : { note: 'a person reads the behavior packet ("sherpa gate packet G2") and approves it with "sherpa gate approve G2"' }) });
-  return gateOf("G2", irId, s.hash, layers, packet, approval?.id);
+  const signals = {
+    downgraded: downgraded.map((d) => String(d["statement"] ?? "")),
+    assumed: assumedDefaults(ctx.root, irId, ctx.now()).map((a) => a.statement),
+    ...(mutation ? { mutation: { score: mutation.score, survivors: mutation.survivors.map((m) => [...m.path]) } } : {}),
+  };
+  return { ...gateOf("G2", irId, s.hash, layers, packet, approval?.id), signals };
 }

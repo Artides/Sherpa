@@ -27,6 +27,7 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
                                                             about an IR (by its finding), signed; its default without --answer;
                                                             with --convention the answer also becomes a convention of the team
   scenario propose <IR> [--intent <text>]                   the scenario writer adds scenarios to a draft feature, from the intent
+  policy show <IR> [--version <v>]                          the policy's verdict at each freeze, in shadow: P1-P8 with their evidence
   inbox list                                                what waits for each person, with due dates
   inbox notify                                              run notify.command of your settings for what was born, due or parked
   inbox reopen <brief|IR> <id> [--key <file>]               let a parked question wait again
@@ -165,6 +166,16 @@ async function main(argv: string[]): Promise<number> {
     noBy();
     const result = api.questionClose(root, word(2, "the brief"), word(3, "the question"), { ...(flags.has("answer") ? { answer: flags.get("answer")! } : {}), ...(flags.has("convention") ? { convention: flags.get("convention")! } : {}), ...(flags.has("key") ? { key: flags.get("key")! } : {}) });
     out(result, () => console.log(`closed by ${result.decision}${result.convention ? `; convention ${result.convention}` : ""}`));
+    return 0;
+  }
+  if (command === "policy show") {
+    const verdicts = api.policyShow(root, word(2, "the IR"), flags.get("version"));
+    out(verdicts, () => {
+      for (const v of verdicts) {
+        console.log(`${v.ir} ${v.version}: ${v.verdict} (in shadow; approved by ${v.approval ?? "nobody"})`);
+        for (const c of v.conditions) console.log(`  ${c.id} ${c.holds}: ${c.title}\n${c.evidence.map((e) => `      ${e}`).join("\n")}`);
+      }
+    });
     return 0;
   }
   if (command === "scenario propose") {
