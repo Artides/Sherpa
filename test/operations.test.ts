@@ -22,8 +22,8 @@ describe("the operation log: every draft is the end of a chain of recorded opera
     const replayed = api.irReplay(session.root);
     expect(replayed.ok).toBe(true);
     expect(replayed.files.map((f) => f.file).sort()).toEqual([".sherpa/ir/app.composition.yaml", ".sherpa/ir/note-store.port.yaml", ".sherpa/ir/notes.domain.yaml", ".sherpa/ir/notes.feature.yaml"]);
-    // The replay is a program: it calls no model.
-    expect(session.provider.calls.length).toBe(calls + 1);
+    // The replay is a program: it calls no model. (The writer made one call per kind of file, 0056.)
+    expect(session.provider.calls.length).toBe(calls + 4);
     expect(await rulesOfG2(session, "notes.domain")).not.toContain("ir/hand-edited");
     // The links are a program operation, recorded by what they set.
     edit(session.root, IR("notes.feature"), (f) => delete f.requires[0].snapshot);

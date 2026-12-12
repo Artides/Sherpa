@@ -15,6 +15,7 @@ import { Paths, writeText } from "../store.js";
 import { rulesFor, Workspace } from "../workspace.js";
 import { loadBrief } from "./brief.js";
 import { authorsText, loadLogs } from "./decisions.js";
+import { repairDraft } from "./reviser.js";
 
 const FILES_SCHEMA = {
   type: "object",
@@ -73,11 +74,10 @@ function isFrozen(path: string): boolean {
  * spec-side rules and the schemas, and nothing of the conversation behind them. Each attempt is checked
  * by the deterministic layer; what it refuses goes back to the writer, up to `attempts` times.
  */
-export async function writeIr(runner: ModelRunner, root: string, briefId: string, attempts: number): Promise<WriteResult> {
+export async function writeIr(runner: ModelRunner, root: string, briefId: string, attempts: number, options: { now?: Date } = {}): Promise<WriteResult> {
   const brief = loadBrief(root, briefId);
   if (!brief) throw new Error(`there is no brief ${briefId}`);
   if (brief.diagnostics.length > 0 || !findApproval(root, "G1", briefId, brief.hash)) throw new Error(`the brief ${briefId} has not passed G1; the IR is written only from an approved brief`);
-  const paths = new Paths(root);
   const before = Workspace.load(root);
   const logs = loadLogs(root).filter((log) => log.brief === briefId);
   const rules = before.rules.filter((r) => r.side === "spec");
@@ -93,54 +93,106 @@ export async function writeIr(runner: ModelRunner, root: string, briefId: string
     `The team's conventions:\n\n${conventionsText(root) !== undefined ? quoted(".sherpa/conventions.yaml", conventionsText(root)!) : "none"}\n\n` +
     `The asset files the project has:\n\n${assetFiles(root) || "none"}`;
 
-  let feedback = "";
-  let written: string[] = [];
-  let diagnostics: Diagnostic[] = [];
-  for (let attempt = 1; attempt <= attempts; attempt++) {
-    const result = await runner.call<{ files: { name: string; yaml: string }[] }>({
-      role: "irWriter",
-      label: `ir.write:${briefId}:${attempt}`,
-      system,
-      messages: [{ role: "user", content: sources + feedback }],
-      output: { schema: FILES_SCHEMA },
-    });
-    diagnostics = [];
-    const refuse = (name: string, ruleId: string, message: string) => diagnostics.push({ file: name, range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }, severity: "error", ruleId, message });
-    const now: string[] = [];
-    for (const file of result.output.files) {
-      if (CATALOG.test(file.name)) {
-        // Not an IR file: it is kept between attempts, and the checks of the IR that binds it read it.
-        writeText(join(paths.dir, file.name), file.yaml.endsWith("\n") ? file.yaml : `${file.yaml}\n`);
-        continue;
+  const written: string[] = [];
+  let last = 0;
+  // One kind of file at a time, in the order files freeze: each call sees the files written before it (0056).
+  for (const kind of KINDS) {
+    let feedback = "";
+    let mine: string[] = [];
+    let diagnostics: Diagnostic[] = [];
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      last = Math.max(last, attempt);
+      const repairable = attempt > 1 && mine.length > 0 && mine.every((p) => parses(p)) && diagnostics.every((d) => !d.ruleId.startsWith("writer/"));
+      if (repairable) {
+        // From the second attempt a file that exists is repaired with the reviser's operations, never written whole again.
+        const ws = Workspace.load(root);
+        for (const path of mine) {
+          const rel = ws.rel(path);
+          const own = diagnostics.filter((d) => d.file === rel);
+          const id = ws.files.find((f) => f.path === rel)?.id;
+          if (own.length === 0 || !id) continue;
+          const repaired = await repairDraft(runner, root, id, own, `ir.write.repair:${briefId}:${id}:${attempt}`, options.now ?? new Date());
+          if (repaired.refused.length > 0) feedback += `\n\nThe reviser's operations on ${rel} were refused: ${repaired.refused.join("; ")}`;
+        }
+      } else {
+        const done = await writeKind(runner, root, briefId, kind, attempt, system, sources + alreadyWritten(root, written) + feedback, mine);
+        mine = done.files;
+        diagnostics = done.refused;
+        if (diagnostics.length > 0) {
+          feedback = `\n\nThe checks refused your attempt ${attempt}:\n\n${quoted("checks", diagnostics.map((d) => `${d.file}: ${d.ruleId}: ${d.message}`).join("\n"))}`;
+          continue;
+        }
       }
-      const target = join(paths.dir, "ir", file.name);
-      // The path allowlist of the writer: IR files directly under .sherpa/ir, and never a frozen one.
-      if (!NAME.test(file.name)) refuse(file.name, "writer/path", `${file.name} is not the name of an IR file; the writer writes only <id>.<kind>.yaml under .sherpa/ir, and a catalog of texts as strings/<name>.csv`);
-      else if (isFrozen(target)) refuse(file.name, "writer/frozen", `${file.name} is frozen; a change needs a new version`);
-      else {
-        const text = file.yaml.endsWith("\n") ? file.yaml : `${file.yaml}\n`;
-        const before = existsSync(target) ? readFileSync(target, "utf8") : null;
-        writeText(target, text);
-        if (before !== text) record(root, join(".sherpa", "ir", file.name), before, text, { kind: "write", text }, { role: "irWriter", run: runner.runId, conventions: conventionsHash(root) });
-        now.push(target);
-      }
-    }
-    for (const stale of written.filter((p) => !now.includes(p))) {
-      record(root, stale.slice(root.length + 1), readFileSync(stale, "utf8"), null, { kind: "remove" }, { role: "irWriter", run: runner.runId });
-      rmSync(stale, { force: true });
-    }
-    written = now;
-    if (result.output.files.every((f) => CATALOG.test(f.name))) refuse(".sherpa/ir", "writer/empty", "the writer returned no file");
-    if (diagnostics.length === 0) {
       writeLinks(root);
       const ws = Workspace.load(root);
-      const own = new Set(written.map((p) => ws.rel(p)));
-      diagnostics = checkWorkspace(ws).filter((d) => own.has(d.file) && d.severity === "error");
+      const own = new Set(mine.map((p) => ws.rel(p)));
+      // A feature has no scenarios before the scenario writer: what they would cover is reported at G2, not here.
+      diagnostics = checkWorkspace(ws).filter((d) => own.has(d.file) && d.severity === "error" && d.ruleId !== "scenario/coverage");
+      if (!hasErrors(diagnostics)) break;
+      feedback = `\n\nThe checks refused your attempt ${attempt}:\n\n${quoted("checks", diagnostics.map((d) => `${d.file}:${d.range.start.line + 1} ${d.ruleId}: ${d.message}`).join("\n"))}`;
     }
-    if (!hasErrors(diagnostics)) return { ok: true, attempts: attempt, files: written.map((p) => p.slice(root.length + 1)), diagnostics };
-    feedback = `\n\nThe checks refused your attempt ${attempt}:\n\n${quoted("checks", diagnostics.map((d) => `${d.file}:${d.range.start.line + 1} ${d.ruleId}: ${d.message}`).join("\n"))}`;
+    written.push(...mine);
+    if (hasErrors(diagnostics)) return { ok: false, attempts: last, files: written.map((p) => p.slice(root.length + 1)), diagnostics };
   }
-  return { ok: false, attempts, files: written.map((p) => p.slice(root.length + 1)), diagnostics };
+  if (written.length === 0) {
+    const none: Diagnostic = { file: ".sherpa/ir", range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }, severity: "error", ruleId: "writer/empty", message: "the writer returned no file" };
+    return { ok: false, attempts: last, files: [], diagnostics: [none] };
+  }
+  return { ok: true, attempts: last, files: written.map((p) => p.slice(root.length + 1)), diagnostics: [] };
+}
+
+const KINDS = ["domain", "port", "feature", "composition"] as const;
+
+function parses(path: string): boolean {
+  try {
+    return typeof parse(readFileSync(path, "utf8")) === "object";
+  } catch {
+    return false;
+  }
+}
+
+/** The files this run wrote already, for the next kind: they are what it builds on. */
+function alreadyWritten(root: string, written: string[]): string {
+  return written.length === 0 ? "" : `\n\nThe files written so far, which the next ones require:\n\n${written.map((p) => quoted(p.slice(root.length + 1), readFileSync(p, "utf8"))).join("\n\n")}`;
+}
+
+/** One call of the writer for one kind of file: what it may write, written and recorded; what it may not, refused. */
+async function writeKind(runner: ModelRunner, root: string, briefId: string, kind: (typeof KINDS)[number], attempt: number, system: { text: string; cache: boolean }[], content: string, before: string[]): Promise<{ files: string[]; refused: Diagnostic[] }> {
+  const paths = new Paths(root);
+  const result = await runner.call<{ files: { name: string; yaml: string }[] }>({
+    role: "irWriter",
+    label: `ir.write:${briefId}:${kind}:${attempt}`,
+    system,
+    messages: [{ role: "user", content: `${content}\n\nWrite now the ${kind} file(s) of this brief, and only those${kind === "feature" ? ", with the catalog of texts they bind" : ""}. If the brief needs no ${kind} file, return none.` }],
+    output: { schema: FILES_SCHEMA },
+  });
+  const refused: Diagnostic[] = [];
+  const refuse = (name: string, ruleId: string, message: string) => refused.push({ file: name, range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }, severity: "error", ruleId, message });
+  const now: string[] = [];
+  for (const file of result.output.files) {
+    if (CATALOG.test(file.name)) {
+      // Not an IR file: it is kept between attempts, and the checks of the IR that binds it read it.
+      writeText(join(paths.dir, file.name), file.yaml.endsWith("\n") ? file.yaml : `${file.yaml}\n`);
+      continue;
+    }
+    const target = join(paths.dir, "ir", file.name);
+    // The path allowlist of the writer: IR files directly under .sherpa/ir, of the kind asked, and never a frozen one.
+    if (!NAME.test(file.name)) refuse(file.name, "writer/path", `${file.name} is not the name of an IR file; the writer writes only <id>.<kind>.yaml under .sherpa/ir, and a catalog of texts as strings/<name>.csv`);
+    else if (!file.name.endsWith(`.${kind}.yaml`)) refuse(file.name, "writer/kind", `${file.name} is not a ${kind} file; this call writes only those, in the order files freeze`);
+    else if (isFrozen(target)) refuse(file.name, "writer/frozen", `${file.name} is frozen; a change needs a new version`);
+    else {
+      const text = file.yaml.endsWith("\n") ? file.yaml : `${file.yaml}\n`;
+      const previous = existsSync(target) ? readFileSync(target, "utf8") : null;
+      writeText(target, text);
+      if (previous !== text) record(root, join(".sherpa", "ir", file.name), previous, text, { kind: "write", text }, { role: "irWriter", run: runner.runId, conventions: conventionsHash(root) });
+      now.push(target);
+    }
+  }
+  for (const stale of before.filter((p) => !now.includes(p))) {
+    record(root, stale.slice(root.length + 1), readFileSync(stale, "utf8"), null, { kind: "remove" }, { role: "irWriter", run: runner.runId });
+    rmSync(stale, { force: true });
+  }
+  return { files: now, refused };
 }
 
 export { rulesFor };

@@ -145,10 +145,29 @@ const OUTPUT = {
           description: { type: "string" },
           origin: { type: "string", description: "The decision it comes from, as D-n." },
           covers: { type: "array", items: { type: "string" } },
-          start: { type: "object", required: ["entry", "screen"], additionalProperties: false, properties: { entry: { type: "string", description: "An entry ID, or empty." }, screen: { type: "string", description: "A screen ID, or empty." } } },
+          start: {
+            type: "object",
+            required: ["entry", "screen", "with"],
+            additionalProperties: false,
+            properties: {
+              entry: { type: "string", description: "An entry ID, or empty." },
+              screen: { type: "string", description: "A screen ID, or empty." },
+              with: { type: "array", description: "The parameters of the screen, when it starts on one.", items: { type: "object", required: ["name", "value"], additionalProperties: false, properties: { name: { type: "string" }, value: { type: "string" } } } },
+            },
+          },
           ports: {
             type: "array",
-            items: { type: "object", required: ["operation", "returns", "fails"], additionalProperties: false, properties: { operation: { type: "string" }, returns: { type: "string", description: "A CEL value, or empty when it fails." }, fails: { type: "string", description: "An error ID, or empty when it returns." } } },
+            items: {
+              type: "object",
+              required: ["operation", "expect", "returns", "fails"],
+              additionalProperties: false,
+              properties: {
+                operation: { type: "string" },
+                expect: { type: "array", description: "What the arguments of the call must satisfy, in CEL; may be empty.", items: { type: "string" } },
+                returns: { type: "string", description: "A CEL value, or empty when it fails." },
+                fails: { type: "string", description: "An error ID, or empty when it returns." },
+              },
+            },
           },
           steps: {
             type: "array",
@@ -173,11 +192,32 @@ const OUTPUT = {
   },
 };
 
+const pairs = (value: unknown): Obj | undefined => (asArray<Obj>(value).length > 0 ? Object.fromEntries(asArray<Obj>(value).map((w) => [w["name"], w["value"]])) : undefined);
+const unpairs = (value: unknown): Obj[] => Object.entries((value as Obj | undefined) ?? {}).map(([name, v]) => ({ name, value: v }));
+
+/** A scenario of the schema in the flat form the scenario writer answers with: the inverse of `toScenario`. */
+export function toFlat(s: Obj): Obj {
+  return {
+    id: s["id"],
+    title: s["title"],
+    description: s["description"],
+    origin: s["origin"]?.["ref"] ?? "",
+    covers: s["covers"],
+    start: { entry: s["start"]?.["entry"] ?? "", screen: s["start"]?.["screen"] ?? "", with: unpairs(s["start"]?.["with"]) },
+    ports: asArray<Obj>(s["ports"]).map((p) => ({ operation: p["operation"], expect: asArray(p["expect"]), returns: p["returns"] ?? "", fails: p["fails"] ?? "" })),
+    steps: asArray<Obj>(s["steps"]).map((st) =>
+      st["send"]
+        ? { send: st["send"], with: unpairs(st["with"]), screen: "", state: "", where: [], visible: [], hidden: [] }
+        : { send: "", with: [], screen: st["expect"]["screen"], state: st["expect"]["state"], where: asArray(st["expect"]["where"]), visible: asArray(st["expect"]["visible"]), hidden: asArray(st["expect"]["hidden"]) },
+    ),
+  };
+}
+
 /** The model's flat answer, in the form of the schema. */
 export function toScenario(s: Obj): Obj {
   const steps = asArray<Obj>(s["steps"]).map((st) =>
     st["send"]
-      ? { send: st["send"], ...(asArray(st["with"]).length > 0 ? { with: Object.fromEntries(asArray<Obj>(st["with"]).map((w) => [w["name"], w["value"]])) } : {}) }
+      ? { send: st["send"], ...(pairs(st["with"]) ? { with: pairs(st["with"]) } : {}) }
       : { expect: { screen: st["screen"], state: st["state"], ...(asArray(st["where"]).length ? { where: st["where"] } : {}), ...(asArray(st["visible"]).length ? { visible: st["visible"] } : {}), ...(asArray(st["hidden"]).length ? { hidden: st["hidden"] } : {}) } },
   );
   return {
@@ -186,8 +226,8 @@ export function toScenario(s: Obj): Obj {
     description: s["description"],
     origin: { type: "decision", ref: s["origin"] },
     covers: s["covers"],
-    start: s["start"]?.["entry"] ? { entry: s["start"]["entry"] } : { screen: s["start"]?.["screen"] },
-    ports: asArray<Obj>(s["ports"]).map((p) => ({ operation: p["operation"], ...(p["fails"] ? { fails: p["fails"] } : { returns: p["returns"] }) })),
+    start: s["start"]?.["entry"] ? { entry: s["start"]["entry"] } : { screen: s["start"]?.["screen"], ...(pairs(s["start"]?.["with"]) ? { with: pairs(s["start"]["with"]) } : {}) },
+    ports: asArray<Obj>(s["ports"]).map((p) => ({ operation: p["operation"], ...(asArray(p["expect"]).length > 0 ? { expect: p["expect"] } : {}), ...(p["fails"] ? { fails: p["fails"] } : { returns: p["returns"] }) })),
     steps,
   };
 }

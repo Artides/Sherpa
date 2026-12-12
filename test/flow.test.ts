@@ -26,6 +26,7 @@ describe("the spec side, end to end on the notes sample", () => {
     expect(written.diagnostics).toEqual([]);
     expect(written.ok).toBe(true);
     expect(written.files.length).toBe(4);
+    await api.scenarioPropose(session, "notes.feature");
 
     for (const id of ["notes.domain", "notes.note-store", "notes.feature", "notes.app"]) {
       const before = await api.irFreeze(session, id);

@@ -84,6 +84,23 @@ export function sampleIrFiles(): { name: string; yaml: string }[] {
     .map((name) => ({ name, yaml: asDraft(readFileSync(join(dir, name), "utf8")) }));
 }
 
+/** The sample's IR files of one kind, as the IR writer returns them: a feature without its scenarios. */
+export function writtenFiles(kind: string): { name: string; yaml: string }[] {
+  return sampleIrFiles()
+    .filter((f) => f.name.endsWith(`.${kind}.yaml`))
+    .map((f) => {
+      if (kind !== "feature") return f;
+      // The block of the scenarios, up to the next top-level key, becomes an empty list: the rest keeps its bytes.
+      return { name: f.name, yaml: f.yaml.replace(/^scenarios:\n(?:(?:[ -].*)?\n)*/m, "scenarios: []\n\n") };
+    });
+}
+
+/** The sample's scenarios, which the scenario writer of the stand-in proposes. */
+export function sampleScenarios(): Record<string, unknown>[] {
+  const feature = sampleIrFiles().find((f) => f.name.endsWith(".feature.yaml"))!;
+  return (parse(feature.yaml) as { scenarios: Record<string, unknown>[] }).scenarios;
+}
+
 export type Override = (call: ProviderCall) => ScriptedAnswer | undefined;
 
 /**
@@ -131,7 +148,10 @@ export function standIn(root: string, override?: Override): ScriptedProvider {
         return { label, output: { guesses: [], predictions } };
       }
       case "ir.write":
-        return { label, output: { files: sampleIrFiles() } };
+        // One kind at a time, as the writer asks (0056); the feature with no scenarios, which the scenario writer writes.
+        return { label, output: { files: writtenFiles(rest[1]!) } };
+      case "scenario.propose":
+        return { label, output: { scenarios: sampleScenarios().map(toFlat) } };
     }
     return undefined;
   });
@@ -141,6 +161,7 @@ export const NOW = () => new Date("2026-12-10T10:00:00.000Z");
 
 import { readFileSync as read, writeFileSync as write } from "node:fs";
 import { parse, stringify } from "yaml";
+import { toFlat } from "../../src/core/spec/scenarios.js";
 import * as api from "../../src/core/api.js";
 import { approveAs, ratifiedProject } from "./signers.js";
 import { record } from "../../src/core/ir/operations.js";

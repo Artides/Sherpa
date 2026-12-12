@@ -215,3 +215,53 @@ export async function reviseIr(runner: ModelRunner, root: string, irId: string, 
   return result;
 }
 
+
+/**
+ * Repairs a draft the deterministic checks refuse, with operations (0056): from the writer's second attempt the file is never
+ * written whole again. The diagnostics are given as findings; the reviser can only patch them, since a program's check is
+ * neither rejected nor sent to a person. All the operations or none, recorded as the reviser's.
+ */
+export async function repairDraft(runner: ModelRunner, root: string, irId: string, diagnostics: Diagnostic[], label: string, now: Date): Promise<{ applied: number; refused: string[] }> {
+  const ws = Workspace.load(root);
+  const file = ws.file(irId);
+  if (!file) throw new Error(`there is no IR ${irId}`);
+  if (file.data["status"] === "frozen") throw new Error(`${irId} ${file.version} is frozen; a change needs a new version`);
+  const lines = file.source.text.split("\n");
+  const findings = diagnostics.map((d, i) => ({ id: `check-${i + 1}`, check: d.ruleId, element: `line ${d.range.start.line + 1}`, message: d.message, evidence: (lines[d.range.start.line] ?? "").trim() }));
+  const logs = loadLogs(root).filter((log) => log.log === file.data["log"]);
+  const sources = [
+    quoted(file.path, file.source.text),
+    `The decision log in force:\n\n${logs.map((log) => quoted(log.loaded.source.file, authorsText(log))).join("\n\n") || "none"}`,
+    `The open findings, from the deterministic checks: each must be patched.\n\n${quoted("findings", stringify(findings, { lineWidth: 0 }))}`,
+  ].join("\n\n");
+  const reply = await runner.call<{ answers: Answer[]; operations: Patch[] }>({
+    role: "irReviser",
+    label,
+    ir: irId,
+    system: [{ text: `${prompt("ir-reviser")}\n\n${prompt("ir-semantics")}\n\n${DATA_RULE}`, cache: true }],
+    messages: [{ role: "user", content: sources }],
+    output: { schema: OUTPUT },
+  });
+  const refused: string[] = [];
+  let text = file.source.text;
+  const steps: { before: string; after: string; op: Operation }[] = [];
+  for (const patch of reply.output.operations) {
+    if (patch.file !== file.path) {
+      refused.push(`${patch.file}: the reviser writes only ${file.path}`);
+      continue;
+    }
+    try {
+      const op = operationOf(text, patch);
+      const after = apply(text, op)!;
+      parseDocument(after);
+      steps.push({ before: text, after, op });
+      text = after;
+    } catch (e) {
+      refused.push(`${patch.op} ${patch.at}: ${(e as Error).message}`);
+    }
+  }
+  if (refused.length > 0 || steps.length === 0) return { applied: 0, refused: refused.length > 0 ? refused : ["the reviser returned no operation"] };
+  for (const step of steps) record(root, file.path, step.before, step.after, step.op, { role: "irReviser", run: runner.runId, at: now, conventions: conventionsHash(root) });
+  writeFileSync(join(root, file.path), text);
+  return { applied: steps.length, refused: [] };
+}

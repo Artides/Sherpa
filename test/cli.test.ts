@@ -3,7 +3,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { stringify } from "yaml";
+import { parse, stringify } from "yaml";
 import * as api from "../src/core/api.js";
 import { EXAMPLE, NOW, REPO, asDraft, edit, sampleCopy, standIn } from "./support/stand-in.js";
 import { approveAs } from "./support/signers.js";
@@ -30,6 +30,7 @@ describe("the recording of the sample", () => {
     await api.interviewRun(session, "notes", api.interviewFixture(join(root, "fixtures", "interview.yaml")));
     await approveAs(session, "G1", "notes");
     await api.irWrite(session, "notes");
+    await api.scenarioPropose(session, "notes.feature");
     for (const id of IDS) {
       await approveAs(session, "G2", id);
       await api.irFreeze(session, id);
@@ -66,9 +67,13 @@ describe("the command line", () => {
 
     const write = sherpa(root, ["ir", "write", "notes", "--json"], env);
     expect(write.code, write.out).toBe(0);
-    for (const name of ["app.composition", "note-store.port", "notes.domain", "notes.feature"]) {
+    for (const name of ["app.composition", "note-store.port", "notes.domain"]) {
       expect(readFileSync(join(root, ".sherpa", "ir", `${name}.yaml`), "utf8"), name).toBe(asDraft(readFileSync(join(EXAMPLE, ".sherpa", "ir", `${name}.yaml`), "utf8")));
     }
+    // The writer leaves the scenarios to the scenario writer (0055, 0056), which adds them as an operation: the same data.
+    expect(parse(readFileSync(join(root, ".sherpa", "ir", "notes.feature.yaml"), "utf8")).scenarios).toEqual([]);
+    expect(sherpa(root, ["scenario", "propose", "notes.feature"], env).code).toBe(0);
+    expect(parse(readFileSync(join(root, ".sherpa", "ir", "notes.feature.yaml"), "utf8"))).toEqual(parse(asDraft(readFileSync(join(EXAMPLE, ".sherpa", "ir", "notes.feature.yaml"), "utf8"))));
     for (const id of IDS) {
       expect(sherpa(root, ["ir", "freeze", id], env).code, id).toBe(3);
       const hash = sherpa(root, ["gate", "packet", "G2", id, "--json"], env).json().packetHash;

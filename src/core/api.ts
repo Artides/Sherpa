@@ -134,7 +134,7 @@ function fail(message: string): never {
 export async function irWrite(session: Session, briefId: string) {
   const ctx = await contextOf(session);
   const attempts = (Workspace.load(session.root).config!["limits"] as Obj)["writerAttempts"] as number;
-  return writeIr(ctx.runner!, session.root, briefId, attempts);
+  return writeIr(ctx.runner!, session.root, briefId, attempts, { now: ctx.now() });
 }
 
 /** The reviser answers the open findings of G2 on a draft: operations on its elements, a rejection with evidence, or a question. */

@@ -14,11 +14,11 @@ const flat = (id: string, steps: object[]) => ({
   description: "Archiving takes the note off the list.",
   origin: "D-005",
   covers: ["archiveNote"],
-  start: { entry: "main", screen: "" },
+  start: { entry: "main", screen: "", with: [] },
   ports: [
-    { operation: "store.list", returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]', fails: "" },
-    { operation: "store.save", returns: '{"id": "n1", "title": "Milk", "body": "", "status": "archived"}', fails: "" },
-    { operation: "store.list", returns: "[]", fails: "" },
+    { operation: "store.list", expect: [], returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]', fails: "" },
+    { operation: "store.save", expect: [], returns: '{"id": "n1", "title": "Milk", "body": "", "status": "archived"}', fails: "" },
+    { operation: "store.list", expect: [], returns: "[]", fails: "" },
   ],
   steps,
 });
@@ -59,7 +59,7 @@ describe("the scenario writer's context", () => {
 describe("scenario propose", () => {
   it("adds the scenarios as a recorded operation, runs each on the draft, and refuses an ID that exists", async () => {
     const passing = flat("archiveFromList", [expectStep("loaded", { visible: ["noteRows"] }), sendStep("archiveTapped", [{ name: "note", value: '{"id": "n1", "title": "Milk", "body": "", "status": "saved"}' }]), expectStep("loaded", { where: ["isEmpty"] })]);
-    const failing = { ...flat("archiveShowsNotice", [expectStep("failed")]), ports: [{ operation: "store.list", returns: "[]", fails: "" }] };
+    const failing = { ...flat("archiveShowsNotice", [expectStep("failed")]), ports: [{ operation: "store.list", expect: [], returns: "[]", fails: "" }] };
     const session = await briefed(writer([passing, failing, flat("createANote", [expectStep("loaded")])]));
     const result = await api.scenarioPropose(session, "notes.feature");
     expect(result.added).toEqual(["archiveFromList", "archiveShowsNotice"]);

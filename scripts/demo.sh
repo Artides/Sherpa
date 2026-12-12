@@ -52,6 +52,7 @@ sherpa interview notes --fixture "$WORK/fixtures/interview.yaml"
 sherpa gate run G1 notes || [ $? -eq 3 ]
 approve G1 notes
 sherpa ir write notes
+sherpa scenario propose notes.feature
 for ir in $IRS; do
   sherpa gate run G2 $ir || [ $? -eq 3 ]
   approve G2 $ir
