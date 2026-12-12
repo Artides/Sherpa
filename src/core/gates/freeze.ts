@@ -1,4 +1,5 @@
 import { applyAndRecord } from "../ir/operations.js";
+import { locksOf } from "../spec/scenarios.js";
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseDocument } from "yaml";
@@ -102,7 +103,7 @@ export async function freezeIr(ctx: GateContext, irId: string): Promise<{ result
   const oracles = computeOracles(ws, file);
   let text = file.source.text;
   if (file.data["status"] !== "frozen") {
-    text = applyAndRecord(ctx.root, file.path, { kind: "set", by: "freeze", set: [{ path: ["status"], value: "frozen" }, { path: ["frozen"], value: { hash, approval: result.approval, at: ctx.now().toISOString() } }] }, { at: ctx.now() });
+    text = applyAndRecord(ctx.root, file.path, { kind: "set", by: "freeze", set: [{ path: ["status"], value: "frozen" }, { path: ["frozen"], value: { hash, approval: result.approval, at: ctx.now().toISOString() } }, ...(file.kind === "feature" ? locksOf(file) : [])] }, { at: ctx.now() });
     writeText(join(ctx.root, file.path), text);
   }
   const files = [file.path];

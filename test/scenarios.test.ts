@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import * as api from "../src/core/api.js";
+import { readLog } from "../src/core/ir/operations.js";
+import { ContextRefused, contextProblems, scenarioContext, vocabularyOf } from "../src/core/spec/scenarios.js";
+import { Workspace } from "../src/core/workspace.js";
+import { IR, briefed, edit, freeze, sampleCopy, type Override } from "./support/stand-in.js";
+
+const FEATURE = IR("notes.feature");
+
+/** A scenario as the scenario writer returns it: flat, empty strings where a field does not apply. */
+const flat = (id: string, steps: object[]) => ({
+  id,
+  title: "A note can be archived from the list",
+  description: "Archiving takes the note off the list.",
+  origin: "D-005",
+  covers: ["archiveNote"],
+  start: { entry: "main", screen: "" },
+  ports: [
+    { operation: "store.list", returns: '[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]', fails: "" },
+    { operation: "store.save", returns: '{"id": "n1", "title": "Milk", "body": "", "status": "archived"}', fails: "" },
+    { operation: "store.list", returns: "[]", fails: "" },
+  ],
+  steps,
+});
+const expectStep = (state: string, extra: object = {}) => ({ send: "", with: [], screen: "NoteList", state, where: [], visible: [], hidden: [], ...extra });
+const sendStep = (event: string, withs: object[] = []) => ({ send: event, with: withs, screen: "", state: "", where: [], visible: [], hidden: [] });
+
+const writer =
+  (scenarios: object[]): Override =>
+  (call) =>
+    call.label.startsWith("scenario.propose:") ? { label: call.label, output: { scenarios } } : undefined;
+
+describe("the scenario writer's context", () => {
+  it("holds the vocabulary of the feature and nothing of how it is built", () => {
+    const ws = Workspace.load(sampleCopy());
+    const file = ws.file("notes.feature")!;
+    const vocabulary = JSON.stringify(vocabularyOf(ws, file));
+    for (const word of ["transitions", "guard", "visibleWhen", "enabledWhen", "expr", "assign", "effects", "postconditions", "invariants"]) expect(vocabulary, word).not.toContain(`"${word}"`);
+    for (const id of ["NoteList", "retryTapped", "loadError", "archiveNote", "LoadFailed", "storageFailed"]) expect(vocabulary).toContain(`"${id}"`);
+    // The texts of the catalog, in the source language, and the states a screen starts in.
+    expect(vocabulary).toContain("No notes yet");
+    expect(vocabularyOf(ws, file)["screens"][0]).toMatchObject({ id: "NoteList", startsIn: "loading" });
+    expect(contextProblems(scenarioContext(ws, file))).toEqual([]);
+  });
+
+  it("is refused before the call when it would hold a transition, a guard, a code path, a unit people own or a diff reader's output", async () => {
+    expect(contextProblems("transitions:\n  - {from: a}")).toHaveLength(1);
+    expect(contextProblems("- {id: x, guard: size(notes) > 0}")).toHaveLength(1);
+    expect(contextProblems("see generated/ios/Sources/NotesFeature/NoteList.swift")).toHaveLength(1);
+    expect(contextProblems("see native/android/NoteStore.kt")).toHaveLength(1);
+    expect(contextProblems("copied in .sherpa/units/notes.feature/x.swift")).toHaveLength(1);
+    expect(contextProblems("The diff reader asked: does the list scroll?")).toHaveLength(1);
+    const session = await briefed(writer([]));
+    await expect(api.scenarioPropose(session, "notes.feature", "Like generated/ios/Sources/NotesFeature/NoteList.swift does.")).rejects.toBeInstanceOf(ContextRefused);
+    expect(session.provider.calls.some((c) => c.label.startsWith("scenario.propose:"))).toBe(false);
+  });
+});
+
+describe("scenario propose", () => {
+  it("adds the scenarios as a recorded operation, runs each on the draft, and refuses an ID that exists", async () => {
+    const passing = flat("archiveFromList", [expectStep("loaded", { visible: ["noteRows"] }), sendStep("archiveTapped", [{ name: "note", value: '{"id": "n1", "title": "Milk", "body": "", "status": "saved"}' }]), expectStep("loaded", { where: ["isEmpty"] })]);
+    const failing = { ...flat("archiveShowsNotice", [expectStep("failed")]), ports: [{ operation: "store.list", returns: "[]", fails: "" }] };
+    const session = await briefed(writer([passing, failing, flat("createANote", [expectStep("loaded")])]));
+    const result = await api.scenarioPropose(session, "notes.feature");
+    expect(result.added).toEqual(["archiveFromList", "archiveShowsNotice"]);
+    expect(result.refused).toEqual(["createANote: there is already a scenario with this ID"]);
+    expect(result.runs.find((r) => r.id === "archiveFromList")).toEqual({ id: "archiveFromList", ok: true });
+    expect(result.runs.find((r) => r.id === "archiveShowsNotice")).toMatchObject({ ok: false });
+    const line = readLog(session.root, FEATURE).at(-1)!;
+    expect(line).toMatchObject({ role: "scenarioWriter", op: { kind: "set", by: "scenario" } });
+    expect(api.irReplay(session.root, "notes.feature").ok).toBe(true);
+    const added = Workspace.load(session.root).file("notes.feature")!.data["scenarios"].find((s: any) => s.id === "archiveFromList");
+    expect(added).toMatchObject({ origin: { type: "decision", ref: "D-005" }, start: { entry: "main" }, steps: [{ expect: { screen: "NoteList", state: "loaded", visible: ["noteRows"] } }, { send: "archiveTapped", with: { note: expect.any(String) } }, { expect: { where: ["isEmpty"] } }] });
+  });
+});
+
+describe("locked scenarios", () => {
+  it("a freeze locks every scenario of a feature, and the next version may not change or remove one", async () => {
+    const session = await briefed();
+    await freeze(session, "notes.domain", "notes.note-store", "notes.feature");
+    const frozen = Workspace.load(session.root).frozen.get("notes.feature")![0]!;
+    expect(frozen.data["scenarios"].every((s: any) => /^sha256:/.test(s.lock))).toBe(true);
+    // The lock is the record of an approval, not what was approved: the frozen file still checks.
+    expect((await api.gateRun(session, "G2", "notes.feature")).layers[0]!.diagnostics.map((d) => d.ruleId)).not.toContain("freeze/tampered");
+
+    api.irBump(session.root, "notes.feature", "patch");
+    const layer1 = async () => (await api.gateRun(session, "G2", "notes.feature")).layers[0]!.diagnostics.filter((d) => d.ruleId === "scenario/locked").map((d) => d.message);
+    expect(await layer1()).toEqual([]);
+    edit(session.root, FEATURE, (d) => (d.scenarios[0].steps[0].expect.where = ["size(notes) == 2"]));
+    expect(await layer1()).toEqual([expect.stringMatching(/^the locked scenario listShowsSavedNotes was changed/)]);
+    edit(session.root, FEATURE, (d) => d.scenarios.shift());
+    expect(await layer1()).toEqual([expect.stringMatching(/^the locked scenario listShowsSavedNotes of 0.1.0 was removed/)]);
+  });
+});

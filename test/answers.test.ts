@@ -102,6 +102,8 @@ describe("the two sides of the decision log", () => {
     const read = authorsEntries(log).map((e) => e["decision"]);
     expect(read).toContain("On Android the editor saves on back, as the platform expects.");
     expect(read).not.toContain("On iOS the list uses a diffable data source.");
-    expect(read.length).toBe(log.entries.length - 1);
+    // The decision on a finding of G3 is about code, though it was written before the log had sides.
+    const g3 = log.entries.filter((e) => String(e["closes"] ?? "").startsWith("g3.")).length;
+    expect(read.length).toBe(log.entries.length - 1 - g3);
   });
 });

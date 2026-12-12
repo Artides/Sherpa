@@ -14,6 +14,7 @@ import { prompt } from "../prompts.js";
 import { loadBrief, overdueQuestions, statements, type Brief } from "../spec/brief.js";
 import { loadLog, logKept, type DecisionLog } from "../spec/decisions.js";
 import { assumedDefaults } from "../questions.js";
+import { lockedProblems } from "../spec/scenarios.js";
 import { asArray, hashOf, type Obj } from "../util.js";
 import { rulesFor, Workspace, type IrFile } from "../workspace.js";
 import { findApproval, loadApprovals } from "./approvals.js";
@@ -495,6 +496,8 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
   // Only engine operations write a draft: one that is not the end of its recorded chain was edited outside the engine.
   const edited = file.data["status"] === "frozen" ? undefined : handEdited(ctx.root, file.path, file.source.text);
   if (edited) diagnostics.push(file.source.finding([], "ir/hand-edited", `${edited}. Change a draft through the engine (sherpa ir write, the reviser), or replay its log (sherpa ir replay)`));
+  // A scenario a person approved is locked: no patch changes or removes it (0055).
+  if (file.kind === "feature" && file.data["status"] !== "frozen") for (const p of lockedProblems(ws, file)) diagnostics.push(file.source.finding(p.index >= 0 ? ["scenarios", p.index] : ["scenarios"], "scenario/locked", p.message));
   // Do the scenarios notice a small change to the IR? Asked only of an IR that is otherwise sound.
   const mutation = hasErrors(diagnostics) || asArray(file.data["scenarios"]).length === 0 ? undefined : mutationReport(ws, file);
   if (mutation) {

@@ -372,7 +372,7 @@ Has everything of [header](#common-header), and:
 | `screens` | yes | list of [screen](#feature-screen), at least 1 |  |
 | `navigation` | yes | [navigation](#feature-navigation) |  |
 | `strings` | yes | object {language, catalog, keys} | The keys of the texts the user reads. The texts themselves are in a catalog: a file of translations bound as an asset, with one column per language. A view refers to a text by its key. |
-| `scenarios` | yes | list of [scenario](#feature-scenario), at least 1 |  |
+| `scenarios` | yes | list of [scenario](#feature-scenario) | Written by the scenario writer, never by the IR writer (0055). Empty only in a draft before `scenario propose`; the checks then report the use cases and errors no scenario covers. |
 | `nonFunctional` | yes | list of object {criterion} |  |
 | `discretion` | yes | list of object {scope, bounds} | The declared zones where the implementer may choose. Anywhere else a missing detail is a spec gap. |
 
@@ -468,6 +468,7 @@ Has everything of [sourcedElement](#common-sourcedelement), and:
 
 | Field | Required | Type | Meaning |
 |---|---|---|---|
+| `lock` |  | string, matches `^sha256:[0-9a-f]{64}$` | Set by the freeze: the hash of the scenario as a person approved it in a behavior packet. A later version may not change or remove a locked scenario. |
 | `covers` | yes | list of [localId](#common-localid), at least 1 | The use cases and errors the scenario exercises. |
 | `start` | yes | any \| any | Where the scenario starts: at an entry of the feature, or directly on a screen with the parameters given. |
 | `ports` | yes | list of any \| any | The answers of the fake ports, in the order the calls happen. A call with no answer left fails the scenario; an answer never used fails it too. |

@@ -1,0 +1,19 @@
+# 0055 The scenario writer writes the scenarios from the intent and the vocabulary; a person's approval locks them
+
+2026-12-12 · M7 · R4 of the bilateral brief; `docs/m7/study-m7.md` §1.1, owner's answer 1. Amends 0013 (scenarios written with the IR).
+
+**Context.** The IR writer wrote a feature's scenarios in the same reading as its transitions: a scenario then agreed with the feature because both came from the same mistake. The brief asks for a separate role that sees what the feature must do and what it can name, never how it does it.
+
+**Decision.**
+
+- **The role** `scenarioWriter` (`prompts/scenario-writer.md`, pinned in the config; the sample: Opus). `sherpa scenario propose <ir> [--intent <text>]`, RPC `scenario.propose`.
+- **Its context, by program, from an allowlist** (`src/core/spec/scenarios.ts`): the approved brief, the decisions the IR's authors read (0052), the conventions, the existing scenarios, an intent when given, and the feature's **vocabulary**: each part passed through an allowlist of keys (IDs, titles, descriptions, types, parameters, states, events, fields, values, view elements with their text key and the event an action sends, the state a screen starts in, catalog texts in the source language, the types, states, events and operations of what it requires). Never transitions, guards, use-case steps, conditions, expressions or invariants.
+- **Refused before the call** (`ContextRefused`, a negative test each): the assembled data holds a key of a transition, guard, condition, expression or use-case step; a path under `generated/` or `native/`; a copy under `.sherpa/units/`; a diff reader's output. The engine's own prompts (the semantics page, the schema) are not data and are not read by this check.
+- **Its answer** is flat (no `oneOf`, empty strings where a field does not apply) and turned into the schema's form by program; the origin is a decision of the log. A program adds the scenarios as one recorded operation (`set`, `by: scenario`, role `scenarioWriter`); an ID that exists is refused; each new scenario is run on the draft and reported. A failing scenario is not refused: it is a disagreement between intent and feature, for G2 and the reviser.
+- **The IR writer no longer writes scenarios** (owner's answer 1). A feature may have none while it is a draft; the coverage checks report what is uncovered until `scenario propose` fills it.
+- **Locks.** The freeze sets `lock` on every scenario of a feature, the hash of the scenario as approved, in the same recorded operation. `lock` is left out of the IR hash: it records an approval, it is not part of what was approved. In a later version, G2 layer 1 fails with `scenario/locked` when a locked scenario was changed (its hash or its lock differs) or removed.
+- **The decision on a finding of G3** is code-side, also when it was written before the log had sides (0052): the IR's authors do not read it. The check above found one in the sample (a path under `generated/` in a dismissal of 2026-12).
+
+**What was checked.** The vocabulary of the sample's feature holds its IDs and texts and none of the forbidden keys, and its context passes the check; each kind of forbidden content is refused, and an intent that names a code path stops the call before it is made; proposed scenarios are added through the log and replay, a passing one passes, a wrong one is reported failing, a duplicate is refused; a freeze locks every scenario without changing the IR hash, and a change or a removal in the next version fails layer 1.
+
+**Limits.** The allowlist keeps descriptions, which are prose an author wrote: a description of a state may hint at how the feature gets there. Titles and descriptions of transitions and use-case steps are left out with their elements. The check reads keys and paths, not meaning: a decision that describes a guard in words still reaches the writer.

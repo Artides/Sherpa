@@ -49,6 +49,8 @@ export function snapshotOf(provider: IrFile, uses: readonly string[]): Obj {
 /** The hash of an IR file's content: everything but its freeze record. */
 export function irHash(data: Obj): string {
   const { frozen: _frozen, status: _status, ...content } = data;
+  // The lock a freeze puts on each scenario (0055) is the record of an approval, not what was approved.
+  if (Array.isArray(content["scenarios"])) content["scenarios"] = (content["scenarios"] as Obj[]).map(({ lock: _lock, ...s }) => s);
   return hashOf(content);
 }
 

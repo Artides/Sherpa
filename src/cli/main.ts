@@ -26,6 +26,7 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
                                                             close an open question of a brief (Q-n) or one the reviser asked
                                                             about an IR (by its finding), signed; its default without --answer;
                                                             with --convention the answer also becomes a convention of the team
+  scenario propose <IR> [--intent <text>]                   the scenario writer adds scenarios to a draft feature, from the intent
   inbox list                                                what waits for each person, with due dates
   inbox notify                                              run notify.command of your settings for what was born, due or parked
   inbox reopen <brief|IR> <id> [--key <file>]               let a parked question wait again
@@ -164,6 +165,15 @@ async function main(argv: string[]): Promise<number> {
     noBy();
     const result = api.questionClose(root, word(2, "the brief"), word(3, "the question"), { ...(flags.has("answer") ? { answer: flags.get("answer")! } : {}), ...(flags.has("convention") ? { convention: flags.get("convention")! } : {}), ...(flags.has("key") ? { key: flags.get("key")! } : {}) });
     out(result, () => console.log(`closed by ${result.decision}${result.convention ? `; convention ${result.convention}` : ""}`));
+    return 0;
+  }
+  if (command === "scenario propose") {
+    const result = await api.scenarioPropose(session, word(2, "the IR"), flags.get("intent"));
+    out(result, () => {
+      for (const r of result.runs) console.log(`${r.id}: ${r.ok ? "passes on the draft" : `fails on the draft (${r.failure})`}`);
+      for (const r of result.refused) console.log(`refused ${r}`);
+      if (result.added.length === 0) console.log("no scenario added");
+    });
     return 0;
   }
   if (command === "inbox list") {

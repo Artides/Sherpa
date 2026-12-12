@@ -48,8 +48,8 @@
       "additionalProperties": false
     },
     "scenarios": {
+      "description": "Written by the scenario writer, never by the IR writer (0055). Empty only in a draft before `scenario propose`; the checks then report the use cases and errors no scenario covers.",
       "type": "array",
-      "minItems": 1,
       "items": { "$ref": "#/$defs/scenario" }
     },
     "nonFunctional": {
@@ -384,6 +384,7 @@
       "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
       "required": ["covers", "start", "ports", "steps"],
       "properties": {
+        "lock": { "description": "Set by the freeze: the hash of the scenario as a person approved it in a behavior packet. A later version may not change or remove a locked scenario.", "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
         "covers": { "description": "The use cases and errors the scenario exercises.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/localId" }, "minItems": 1, "uniqueItems": true },
         "start": {
           "description": "Where the scenario starts: at an entry of the feature, or directly on a screen with the parameters given.",

@@ -9,6 +9,7 @@ import { POLICY, findApproval, loadApprovals, ratify } from "./gates/approvals.j
 import { answerFinding, decideFinding, loadFindings, type Finding } from "./gates/findings.js";
 import { allQuestions, checkWaiting, closeIrQuestion, inbox, notify, reopenQuestion } from "./questions.js";
 import { answerRoles, signAnswer } from "./answers.js";
+import { proposeScenarios } from "./spec/scenarios.js";
 import { approve, bumpIr, freezeIr, packetOf, runGate, writeViews } from "./gates/freeze.js";
 import { loadSettings, saveSettings, settingsDir, signingKey } from "./signing.js";
 import { drafts, record as recordOperation, replay, type Replayed } from "./ir/operations.js";
@@ -141,6 +142,13 @@ export async function irRevise(session: Session, id: string) {
   checkWaiting(session.root, id, session.now?.() ?? new Date());
   const ctx = await contextOf(session);
   return reviseIr(ctx.runner!, session.root, id, ctx.now());
+}
+
+/** The scenario writer proposes scenarios for a draft feature, from the intent and the vocabulary only (R4, 0055). */
+export async function scenarioPropose(session: Session, id: string, intent?: string) {
+  checkWaiting(session.root, id, session.now?.() ?? new Date());
+  const ctx = await contextOf(session);
+  return proposeScenarios(ctx.runner!, session.root, id, { ...(intent !== undefined ? { intent } : {}), now: ctx.now() });
 }
 
 export async function irFreeze(session: Session, id: string) {

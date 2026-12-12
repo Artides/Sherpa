@@ -64,6 +64,7 @@ export const METHODS: Record<string, Method> = {
       return api.interviewRun(s, text(p, "brief"), input);
     },
   },
+  "scenario.propose": { artifact: (p) => optional(p, "ir"), run: (p, s) => api.scenarioPropose(s, text(p, "ir"), optional(p, "intent")) },
   "inbox.list": { reads: true, run: (_p, s) => api.inboxList(s.root) },
   "inbox.notify": { run: (_p, s) => api.inboxNotify(s.root) },
   "inbox.reopen": { run: (p, s) => api.inboxReopen(s.root, text(p, "subject"), text(p, "question"), optional(p, "key")) },
