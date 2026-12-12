@@ -33,6 +33,7 @@ packs/ios/
 | `platform` | Free values for the pack's own templates, such as SDK and tool versions: `{{platform.minSdk}}`. |
 | `dependencies` | The allowlist of packages the generated manifest may name. |
 | `names` | Regular expressions of the platform's API names. G2 refuses an L0 element that contains one. |
+| `hooks` | Neutral hooks (0101): `dir`, the folder of the bodies of one IR (`{target}`, `{Module}`); `imports`, the modules a body may import; `stateHolder`, the patterns a body may not match. |
 
 ## Units
 
@@ -59,6 +60,8 @@ In `path`, the IR is named as the target needs it: for `notes.note-store`, `{Mod
 A unit with `test: true` is a test. No model role can write it.
 
 A unit with `when: usesWire` exists only when its IR, or an IR it needs, declares a `timestamp`, a `duration` or `bytes`; a unit of the project, when any IR does. That is how a pack carries a runtime for those types without adding it to a project that uses none.
+
+Three more conditions (M14): `when: viewTests`, a feature of a project whose configuration says `viewTests: true` (the data `views` is the accessibility tree the engine expects at every step, 0100; the view test prints `SHERPA-VIEW {suite, scenario, step, tree}` per step); `when: hasHooks`, a feature that declares neutral hooks (0101); `when: optional`, an optional port, whose default answers each operation with the constant its IR declares (0102). The adapter command `testHooks` runs the tests of an IR with the bodies of its hooks installed; G3 runs it only when a body exists.
 
 ## Timestamps, durations and bytes
 

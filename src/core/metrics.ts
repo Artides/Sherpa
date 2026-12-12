@@ -184,7 +184,7 @@ export function metricsOf(root: string, run?: string): Obj {
           g3: Object.fromEntries(
             plan.files.map((file) => {
               const units = [...plan.units.filter((u) => !u.ir), ...plan.units.filter((u) => u.ir === file.id)];
-              const hash = codeHashOf(root, units, lock, file, target);
+              const hash = codeHashOf(root, units, lock, file, target, plan.pack);
               return [file.id, approvals.find((a) => a.gate === "G3" && a.artifact === `${file.id}@${target}` && a.artifactHash === hash)?.id ?? null];
             }),
           ),

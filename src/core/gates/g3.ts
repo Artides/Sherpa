@@ -8,7 +8,11 @@ import { oracleProblems } from "../interpreter/oracle.js";
 import { skillItems } from "../generate/static.js";
 import { moduleOf } from "../generate/view.js";
 import { read, stateOf, readLock, type Lock } from "../generate/write.js";
-import type { IrFile } from "../workspace.js";
+import type { IrFile, Pack } from "../workspace.js";
+import { hookBodies, hookProblems, hooksHash, observationDifferences, observationsOf } from "./hooks.js";
+import { viewObservationProblems, type ViewVectors } from "../interpreter/views.js";
+import { defaultAnswer } from "../interpreter/defaults.js";
+import { namesOf } from "../generate/view.js";
 import { checkObservation } from "../interpreter/samples.js";
 import { DATA_RULE, containsQuote, quoted } from "../model/quote.js";
 import { prompt } from "../prompts.js";
@@ -53,10 +57,12 @@ function folderHash(dir: string): string {
 }
 
 /** What an approval at G3 is bound to: the files of the IR as the engine left them and, for a port, the module people own. */
-export function codeHashOf(root: string, units: readonly Unit[], lock: Lock, file: IrFile, target: string): string {
+export function codeHashOf(root: string, units: readonly Unit[], lock: Lock, file: IrFile, target: string, pack?: Pack): string {
   const module = file.kind === "port" ? ((file.data["implementations"] as Obj | undefined)?.[target]?.["module"] as string | undefined) : undefined;
   const dir = module ? resolve(root, module) : undefined;
-  return hashOf({ files: units.map((u) => [u.path, lock.files[u.path]?.content ?? ""]), ...(dir && existsSync(dir) ? { native: folderHash(dir) } : {}) });
+  // The bodies of a feature's neutral hooks are code people own, as a port's module is (M14, 0101).
+  const hooks = hooksHash(root, pack, file);
+  return hashOf({ files: units.map((u) => [u.path, lock.files[u.path]?.content ?? ""]), ...(dir && existsSync(dir) ? { native: folderHash(dir) } : {}), ...(hooks ? { hooks } : {}) });
 }
 
 /** The source files of a module people wrote, without what a build leaves behind. */
@@ -136,8 +142,14 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     if (!tests || !new RegExp(`\\btest_${id}\\b`).test(testText)) diagnostics.push(diagnostic(tests ? at(tests) : file.path, "trace/walk", `the walk ${id} has no test`));
   }
 
+  // The bodies of the feature's neutral hooks, read before any tool runs (M14, 0101).
+  const bodies = hookBodies(ws.root, plan.pack, file).map((b) => b.path);
+  for (const p of hookProblems(ws.root, plan.pack, file, implementer.reading)) diagnostics.push(diagnostic(p.file, p.rule, p.message, p.line));
+
   let passed: string[] = [];
   let contract: Obj | undefined;
+  let views: Obj | undefined;
+  let hooks: Obj | undefined;
   if (diagnostics.length === 0) {
     const check = await implementer.check(irId);
     passed = check.tests.filter((t) => t.passed).map((t) => t.name);
@@ -145,8 +157,45 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     for (const id of scenarios) if (check.ok && !passed.includes(`test_${id}`)) diagnostics.push(diagnostic(at(tests!), "trace/scenario", `the test of the scenario ${id} did not run`));
     for (const id of walks) if (check.ok && !passed.includes(`test_${id}`)) diagnostics.push(diagnostic(at(tests!), "trace/walk", `the test of the walk ${id} did not run`));
 
+    // The view tests (M14, 0100): the accessibility tree each step showed, against the tree the engine computed.
+    const viewData = units.find((u) => u.kind === "viewVectors");
+    const viewTests = units.find((u) => u.kind === "viewTests");
+    if (check.ok && viewData) {
+      const expected = JSON.parse(read(ws, plan, viewData) ?? "{}") as ViewVectors;
+      const problems = viewObservationProblems(expected, check.output ?? "", file.id);
+      for (const p of problems) diagnostics.push(diagnostic(at(viewTests ?? viewData), p.rule, p.message));
+      const steps = expected.scenarios.reduce((n, s) => n + s.steps.length, 0);
+      views = { steps, compared: steps - problems.filter((p) => p.rule === "view/unobserved").length };
+    }
+
+    // Neutral hooks with a body: the same tests again with the bodies in place; every observation must be the same (M14, 0101).
+    if (check.ok && bodies.length > 0) {
+      if (!implementer.adapter.has("testHooks")) diagnostics.push(diagnostic(file.path, "hook/adapter", `the pack ${target} has no testHooks command, so the hooks' bodies cannot be shown to change nothing`));
+      else {
+        const ran = await implementer.adapter.run("testHooks", { ...namesOf(irId), module: moduleOf(irId) });
+        const differences = observationDifferences(observationsOf(check.output ?? ""), observationsOf(ran.output));
+        for (const d of differences.slice(0, 20)) diagnostics.push(diagnostic(bodies[0]!, "hook/observation", `a neutral hook changes what is observed: ${d}`));
+        if (differences.length === 0 && ran.code !== 0) diagnostics.push(diagnostic(bodies[0]!, "hook/tests", `the tests with the hooks' bodies fail: ${ran.output.trim().slice(-600)}`));
+        hooks = { bodies, observations: differences.length === 0 ? "identical" : `${differences.length} difference(s)` };
+      }
+    }
+
     // A port: the module people own passes the contract on what it really does.
-    if (check.ok && file.kind === "port") {
+    const optionalDefault = file.kind === "port" && file.data["optional"] === true && !(file.data["implementations"] as Obj | undefined)?.[target];
+    if (check.ok && optionalDefault) {
+      // An optional port with no module on this target: the generated default stands in, and its answers hold the contract (M14, 0102).
+      const cases = (JSON.parse(readFileSync(join(new Paths(ws.root).tests(file.id, file.version), "vectors.json"), "utf8")) as Obj)["cases"] as Obj[];
+      let checked = 0;
+      for (const item of cases) {
+        for (const [index, call] of asArray<Obj>(item["calls"]).entries()) {
+          const operation = asArray<Obj>(file.data["operations"]).find((o) => o["id"] === call["operation"])!;
+          const problem = checkObservation(ws, file, defaultAnswer(ws, file, operation, call["args"] as Obj));
+          if (problem) diagnostics.push(diagnostic(file.path, "contract/default", `case ${item["id"]}, call ${index} (${call["operation"]}): the default ${problem}`));
+          else checked++;
+        }
+      }
+      contract = { default: true, owner: file.data["owner"], calls: checked };
+    } else if (check.ok && file.kind === "port") {
       const module = (file.data["implementations"] as Obj | undefined)?.[target]?.["module"] as string | undefined;
       // Absolute: the command runs inside the module, so a path relative to where the engine was started would point elsewhere.
       const dir = module ? resolve(ws.root, module) : undefined;
@@ -180,7 +229,8 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     }
   }
 
-  const codeHash = hashOf({ files: units.map((u) => [u.path, lock.files[u.path]?.content ?? ""]), ...(contract ? { native: contract["hash"] } : {}) });
+  const bodiesHash = hooksHash(ws.root, plan.pack, file);
+  const codeHash = hashOf({ files: units.map((u) => [u.path, lock.files[u.path]?.content ?? ""]), ...(contract?.["hash"] ? { native: contract["hash"] } : {}), ...(bodiesHash ? { hooks: bodiesHash } : {}) });
   const layers: LayerResult[] = [{ layer: 1, name: "deterministic", status: diagnostics.length > 0 ? "fail" : "pass", diagnostics, findings: [] }];
   if (diagnostics.length > 0) return gateOf("G3", artifact, codeHash, layers);
   if (!ctx.runner) throw new Error("G3 needs a model for its verifier layer");
@@ -257,6 +307,8 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     ...(walks.length > 0 ? { walks: { count: walks.length, seed: walkSeed, passed: walks.filter((id) => passed.includes(`test_${id}`)).length } } : {}),
     tests: passed.filter((name) => !walks.includes(name.replace(/^test_/, ""))),
     ...(contract ? { contract } : {}),
+    ...(views ? { views } : {}),
+    ...(hooks ? { hooks } : {}),
   };
   const reportPath = join(new Paths(ctx.root).dir, "reports", `trace-${irId}-${target}.yaml`);
   writeYaml(reportPath, JSON.parse(JSON.stringify(report)), "Where each element of the IR is in the generated code. Written by the engine at G3.");
@@ -271,6 +323,8 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     traced: { elements: trace.length, scenarios: scenarios.length, ...(walks.length > 0 ? { walks: walks.length } : {}), tests: passed.length },
     findings: advisory([...findings, ...reviewed]).map(summary),
     ...(contract ? { contract } : {}),
+    ...(views ? { views } : {}),
+    ...(hooks ? { hooks } : {}),
     risk: { level: risk["level"], review: high ? `run by the high-risk reviewer: ${reviewed.length} finding(s), none blocking` : "not required" },
   };
   const approval = findApproval(ctx.root, "G3", artifact, codeHash, packet);

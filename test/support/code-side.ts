@@ -28,12 +28,14 @@ export interface FakeTools {
   contractFails?: { code: number; output: string };
   /** Where each command ran. */
   cwds: string[];
-  /** Changes what a target's tests say they observed at a step; gives nothing to drop the line. */
-  observed?: (target: "ios" | "android", line: any) => any;
+  /** Changes what a target's tests say they observed at a step; gives nothing to drop the line. `hooks`: the run with the bodies of the neutral hooks (M14). */
+  observed?: (target: "ios" | "android", line: any, hooks: boolean) => any;
+  /** Changes the accessibility tree a view test says it read at a step (`SHERPA-VIEW`); gives nothing to drop the line (M14). */
+  view?: (target: "ios" | "android", line: any, hooks: boolean) => any;
 }
 
 /** The names of the passed tests of a folder of generated tests, and what a faithful implementation prints while they run. */
-function testRun(tools: FakeTools, target: "ios" | "android", dir: string, data: string, passed: (suite: string, test: string) => string): string {
+function testRun(tools: FakeTools, target: "ios" | "android", dir: string, data: string, passed: (suite: string, test: string) => string, hooks = false): string {
   if (!existsSync(dir)) return "";
   const ext = target === "ios" ? ".swift" : ".kt";
   const lines: string[] = [];
@@ -41,6 +43,18 @@ function testRun(tools: FakeTools, target: "ios" | "android", dir: string, data:
     const suite = name.slice(0, -ext.length);
     const source = readFileSync(join(dir, name), "utf8");
     lines.push(...[...source.matchAll(/(?:func|fun) (test_\w+)\(/g)].map((m) => passed(suite, m[1]!)));
+    // A view test (M14): one SHERPA-VIEW line per step, with the tree the engine expects, as a faithful view gives it.
+    if (source.includes("SHERPA-VIEW") && existsSync(join(data, "views.json"))) {
+      const views = JSON.parse(readFileSync(join(data, "views.json"), "utf8"));
+      for (const scenario of views.scenarios ?? []) {
+        for (const step of scenario.steps) {
+          const line = { suite: views.ir, scenario: scenario.id, step: step.step, tree: step.tree };
+          const out = tools.view ? tools.view(target, line, hooks) : line;
+          if (out) lines.push(`${target === "android" ? "    " : ""}SHERPA-VIEW ${JSON.stringify(out)}`);
+        }
+      }
+      continue;
+    }
     const said = /"suite"(?:: | to JsonPrimitive\()"([^"]+)"/.exec(source)?.[1];
     const vectors = /(vectors[\w-]*)(?:\.json|", withExtension)/.exec(source)?.[1];
     if (!said || !vectors || !existsSync(join(data, `${vectors}.json`))) continue;
@@ -48,7 +62,7 @@ function testRun(tools: FakeTools, target: "ios" | "android", dir: string, data:
       for (const record of scenario.records) {
         const { stack, screen, state, viewState, derived, visible } = record;
         const line = { suite: said, scenario: scenario.id, step: record.step, observed: { stack, screen, state, viewState, derived, visible, calls: record.calls.map((c: any) => ({ operation: c.operation, args: c.args })) } };
-        const out = tools.observed ? tools.observed(target, line) : line;
+        const out = tools.observed ? tools.observed(target, line, hooks) : line;
         if (out) lines.push(`${target === "android" ? "    " : ""}SHERPA-OBSERVED ${JSON.stringify(out)}`);
       }
     }
@@ -69,20 +83,22 @@ export function fakeTools(given: string): FakeTools {
       const task = program === "/usr/bin/env" ? args.find((a) => /^(:[\w-]+:sherpa(Build|Test)|ktlintFiles|test)$/.test(a)) : undefined;
       const gradle = task === undefined ? undefined : task.endsWith("sherpaBuild") ? "build" : task.endsWith("sherpaTest") ? "test" : task === "test" ? "contract" : args.includes("-Pformat=true") ? "format" : "lint";
       const name = gradle ?? (program === "swift" ? args[1]! : args[0] === "build-for-testing" ? "build" : args[0] === "test" ? "contract" : "test");
-      tools.ran.push(name);
+      // The tests with the bodies of the neutral hooks in place (M14): the pack's testHooks command.
+      const hooks = args.some((a) => /SHERPA_HOOKS=on|sherpa\.hooks=on/.test(a));
+      tools.ran.push(name === "test" && hooks ? "testHooks" : name);
       tools.cwds.push(options.cwd);
       if (name === "build") return { ...tools.build, timedOut: false };
       if (name === "test" && gradle) {
         if (tools.test) return { ...tools.test, timedOut: false };
         const slug = task!.split(":")[1]!;
         const dir = join(root, "generated/android", slug, "src/test/kotlin/generated", ...slug.split("-").reduce<string[]>((parts, word, i) => (i < 2 ? [...parts, word] : [...parts.slice(0, -1), parts.at(-1)! + word]), []));
-        return { code: 0, output: testRun(tools, "android", dir, join(root, "generated/android", slug, "src/test/resources"), (suite, test) => `${suite} > ${test} PASSED\n`), timedOut: false };
+        return { code: 0, output: testRun(tools, "android", dir, join(root, "generated/android", slug, "src/test/resources"), (suite, test) => `${suite} > ${test} PASSED\n`, hooks), timedOut: false };
       }
       if (name === "test") {
         if (tools.test) return { ...tools.test, timedOut: false };
         const module = args.find((a) => a.startsWith("-only-testing:"))!.slice("-only-testing:".length);
         const dir = join(root, "generated/ios/Tests", module);
-        return { code: 0, output: testRun(tools, "ios", dir, dir, (suite, test) => `Test Case '-[${module}.${suite} ${test}]' passed (0.001 seconds).`), timedOut: false };
+        return { code: 0, output: testRun(tools, "ios", dir, dir, (suite, test) => `Test Case '-[${module}.${suite} ${test}]' passed (0.001 seconds).`, hooks), timedOut: false };
       }
       if (name === "contract" && tools.contractFails) return { ...tools.contractFails, timedOut: false };
       if (name === "contract") {
