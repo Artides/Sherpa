@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { Workspace } from "../src/core/workspace.js";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -238,5 +238,21 @@ describe("the packet's language (0059 §10)", () => {
     expect(text).toContain("Must the IDs be unique?");
     expect(packet.findings[0]).toMatch(/^A reviewer noted something about .+; its text is in the references\.$/);
     expect(packet.references["findingTexts"]).toEqual({ "g2.guess:draftHasNoId": note.message });
+  });
+});
+
+describe("a second question on the same finding (0059 §12)", () => {
+  it("waits for its own answer, and is closed by it, not by the answer to the first", async () => {
+    const session = await briefed();
+    const path = join(session.root, ".sherpa/questions/notes.feature.yaml");
+    mkdirSync(join(session.root, ".sherpa/questions"), { recursive: true });
+    const ask = (question: string) => ({ finding: FINDING, question, options: ["yes", "no"], default: "yes", at: NOW().toISOString() });
+    writeFileSync(path, stringify([ask("Does a failed load offer a retry?")]));
+    const first = api.questionClose(session.root, "notes.feature", FINDING, { key: OWNER, answer: "Yes." }, NOW());
+    writeFileSync(path, stringify([ask("Does a failed load offer a retry?"), ask("How many times may the user retry?")]));
+    expect(api.inboxList(session.root, NOW()).questions.filter((q) => q.id === FINDING).map((q) => q.question)).toEqual(["How many times may the user retry?"]);
+    const second = api.questionClose(session.root, "notes.feature", FINDING, { key: OWNER, answer: "As often as they like." }, NOW());
+    expect(second.decision).not.toBe(first.decision);
+    expect(() => api.questionClose(session.root, "notes.feature", FINDING, { key: OWNER, answer: "Again." }, NOW())).toThrow(/already answered, by /);
   });
 });
