@@ -275,7 +275,7 @@ export function behaviorPacket(ws: Workspace, file: IrFile, inputs: PacketInputs
   const survivors = inputs.mutation?.survivors ?? [];
   const packet: BehaviorPacket = {
     kind: "behavior",
-    subject: `${words.name(file.id) === file.id ? capital(KINDS[file.kind] ?? file.kind) : prose(words, file.data["title"] ?? KINDS[file.kind])}, a ${KINDS[file.kind] ?? file.kind}`,
+    subject: `${words.name(file.id) === file.id ? capital(KINDS[file.kind] ?? file.kind) : prose(words, file.data["title"] ?? KINDS[file.kind])}, ${/^[aeiou]/i.test(KINDS[file.kind] ?? file.kind) ? "an" : "a"} ${KINDS[file.kind] ?? file.kind}`,
     version: file.version,
     since: previous?.version ?? null,
     intent: prose(words, file.data["description"] ?? ""),
