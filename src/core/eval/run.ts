@@ -17,6 +17,8 @@ export interface EvalEngine {
   revise(root: string, artifact: string, seed: { edits: Obj[]; findings: Obj[] }): Promise<{ answers: { finding: string; exit: string; status: string }[]; refused: string[]; diagnostics: unknown[]; text: string; replayed: boolean }>;
   /** Opens a draft of a frozen feature without its scenarios, seeds a defect, and lets the scenario writer propose; runs what it proposed on the seeded draft and on the feature as it was. */
   scenarios(root: string, artifact: string, seed: { edits: Obj[] }): Promise<{ proposed: string[]; refused: string[]; repaired?: string[]; onSeeded: { id: string; ok: boolean }[]; onCorrect: { id: string; ok: boolean; covers: string[] }[]; elements: string[] }>;
+  /** Runs an interview from a request with a scripted developer, and writes the brief; gives the transcript and the brief (0081). */
+  interview?(root: string, input: { id: string; request: string; ask: (question: string, turn: Obj) => Promise<string>; readBack: number; questions: number }): Promise<{ turns: Obj[]; brief?: Obj }>;
   costOf(root: string): { costUsd: number; calls: number };
   note?(entry: Obj): void;
 }
@@ -271,6 +273,9 @@ async function runCase(c: Obj, root: string, engine: EvalEngine, keep: boolean):
         costUsd: Number(cost.costUsd.toFixed(6)),
         calls: cost.calls,
       });
+    } else if (c["kind"] === "interview") {
+      if (!engine.interview) throw new Error("this engine cannot run an interview case");
+      Object.assign(out, await interviewCase(c, dir, engine));
     } else throw new Error(`the case ${c["id"]} is of the kind ${c["kind"]}, which the eval suite does not know`);
     // The floors a case sets itself: below them the case fails whatever the baseline says.
     out["failed"] = shortOf(c["expect"] as Record<string, number> | undefined, out["metrics"] as Obj);
@@ -290,6 +295,65 @@ const mean = (values: (number | null | undefined)[]): number | null => {
   return real.length > 0 ? Number((real.reduce((a, b) => a + b, 0) / real.length).toFixed(3)) : null;
 };
 
+/** What the scripted developer of an interview case says (0081). */
+export const DEVELOPER = { yes: "Yes, that is right.", default: "Take your default.", unknown: "I don't know yet; someone else decides.", done: "That is all I can say for now." } as const;
+
+/**
+ * The interviewer on a vague developer, scored by program on the transcript and the brief: questions with options and a default,
+ * read-backs that cite every answer since the one before, answers the developer did not know kept as open questions with a
+ * default, and defaults the developer took kept in the brief. The developer is a script: to a read-back it says yes; to a
+ * question, the next entry of the case's answers, a text, `{default: true}` or `{unknown: true}`.
+ */
+async function interviewCase(c: Obj, dir: string, engine: EvalEngine): Promise<Obj> {
+  const script = [...asArray<unknown>(c["answers"])];
+  const kinds = new Map<number, "default" | "unknown" | "text">();
+  const ask = async (_question: string, turn: Obj): Promise<string> => {
+    if (turn["kind"] === "readback") return DEVELOPER.yes;
+    const next = script.shift() as Obj | string | undefined;
+    const n = (turn["n"] as number) + 1;
+    if (next === undefined) return DEVELOPER.done;
+    if (typeof next === "object" && next["default"]) return (kinds.set(n, "default"), DEVELOPER.default);
+    if (typeof next === "object" && next["unknown"]) return (kinds.set(n, "unknown"), DEVELOPER.unknown);
+    return (kinds.set(n, "text"), String(next));
+  };
+  const { turns, brief } = await engine.interview!(dir, { id: String(c["brief"] ?? "vague"), request: String(c["request"]), ask, readBack: (c["readBack"] as number | undefined) ?? 3, questions: (c["questions"] as number | undefined) ?? 12 });
+  const questions = turns.filter((t) => t["by"] === "interviewer" && t["kind"] !== "readback");
+  const withOptions = questions.filter((t) => asArray<string>(t["options"]).length >= 2 && typeof t["default"] === "string");
+  // Each read-back must cite the answers to questions given since the read-back before it.
+  const backs: { n: number; missing: number[] }[] = [];
+  let since: number[] = [];
+  for (const [i, t] of turns.entries()) {
+    if (t["by"] === "interviewer" && t["kind"] === "readback") {
+      const cited = new Set(asArray<Obj>(t["points"]).flatMap((p) => asArray<number>(p["turns"])));
+      backs.push({ n: t["n"] as number, missing: since.filter((n) => !cited.has(n)) });
+      since = [];
+    } else if (t["by"] === "developer" && i > 0 && turns[i - 1]!["by"] === "interviewer" && turns[i - 1]!["kind"] !== "readback") since.push(t["n"] as number);
+  }
+  const sections = ["expectedResult", "guardrails", "outOfScope", "nonFunctional", "openQuestions"];
+  // An open question counts only with a default: a question nobody can close is no plan.
+  const cites = (n: number, only?: string) => sections.filter((s) => !only || s === only).some((s) => asArray<Obj>(brief?.[s]).some((x) => asArray<number>(x["turns"]).includes(n) && (s !== "openQuestions" || String(x["default"] ?? "").trim() !== "")));
+  const open = (n: number) => cites(n, "openQuestions") || cites(n - 1, "openQuestions");
+  const of = (kind: string) => [...kinds].filter(([, k]) => k === kind).map(([n]) => n);
+  const unknowns = of("unknown");
+  const defaults = of("default").filter((n) => turns.find((t) => t["n"] === n)?.["chose"] !== undefined);
+  const cost = engine.costOf(dir);
+  return {
+    brief: brief ? "written" : "none",
+    questions: questions.length,
+    readBacks: backs,
+    unknownsNotOpen: unknowns.filter((n) => !open(n)),
+    metrics: {
+      options: rate(withOptions.length, questions.length),
+      readBack: rate(backs.filter((b) => b.missing.length === 0).length, backs.length),
+      unknownsOpen: rate(unknowns.filter(open).length, unknowns.length),
+      defaultsKept: rate(defaults.filter((n) => cites(n)).length, defaults.length),
+      costPerIr: Number(cost.costUsd.toFixed(6)),
+    },
+    costUsd: Number(cost.costUsd.toFixed(6)),
+    calls: cost.calls,
+  };
+}
+
 /** The numbers G0 compares, over all the cases that ran. */
 export function summaryOf(cases: readonly Obj[]): Obj {
   const of = (kind: string, metric: string) => cases.filter((c) => c["kind"] === kind).map((c) => (c["metrics"] as Obj | undefined)?.[metric] as number | null | undefined);
@@ -304,19 +368,22 @@ export function summaryOf(cases: readonly Obj[]): Obj {
     reviseFixed: mean(of("revise", "fixed")),
     scenarioRecall: mean(of("scenario", "recall")),
     scenarioValid: mean(of("scenario", "valid")),
+    interviewOptions: mean(of("interview", "options")),
+    interviewReadBack: mean(of("interview", "readBack")),
+    interviewUnknownsOpen: mean(of("interview", "unknownsOpen")),
     costPerIr: mean(irCosts),
     costUsd: Number(cases.reduce((sum, c) => sum + ((c["costUsd"] as number | undefined) ?? 0), 0).toFixed(6)),
   };
 }
 
 /** How far a number may move against the accepted one before it is a regression. Models are not deterministic; a baseline is one sample. */
-export const TOLERANCE = { firstPassBuildRate: 0.2, testPassRate: 0.02, specGapsPerIr: 0.1, verifierAgreement: 0.15, probeRecall: 0.34, reviseAgreement: 0.34, reviseFixed: 0.34, scenarioRecall: 0.34, scenarioValid: 0.2, costPerIr: 0.5 } as const;
+export const TOLERANCE = { firstPassBuildRate: 0.2, testPassRate: 0.02, specGapsPerIr: 0.1, verifierAgreement: 0.15, probeRecall: 0.34, reviseAgreement: 0.34, reviseFixed: 0.34, scenarioRecall: 0.34, scenarioValid: 0.2, interviewOptions: 0.2, interviewReadBack: 0.34, interviewUnknownsOpen: 0.34, costPerIr: 0.5 } as const;
 
 export function regressions(summary: Obj, baseline: Obj | undefined, cases?: readonly Obj[]): string[] {
   const accepted = baseline?.["summary"] as Obj | undefined;
   if (!accepted) return [];
   const out: string[] = [];
-  for (const metric of ["firstPassBuildRate", "testPassRate", "verifierAgreement", "probeRecall", "reviseAgreement", "reviseFixed", "scenarioRecall", "scenarioValid"] as const) {
+  for (const metric of ["firstPassBuildRate", "testPassRate", "verifierAgreement", "probeRecall", "reviseAgreement", "reviseFixed", "scenarioRecall", "scenarioValid", "interviewOptions", "interviewReadBack", "interviewUnknownsOpen"] as const) {
     const [now, then] = [summary[metric] as number | null, accepted[metric] as number | null];
     if (typeof then === "number" && (now === null || now < then - TOLERANCE[metric])) out.push(`${metric} fell from ${then} to ${now} (more than ${TOLERANCE[metric]} below the accepted baseline)`);
   }

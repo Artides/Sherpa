@@ -120,6 +120,13 @@ export function standIn(root: string, override?: Override): ScriptedProvider {
         const asked = (data[0]?.text.match(/\] interviewer:/g) ?? []).length;
         return { label, output: asked < QUESTIONS.length ? { done: false, question: QUESTIONS[asked] } : { done: true, question: "" } };
       }
+      case "interview.readback": {
+        // One point per answer since the last read-back, citing it, as a careful interviewer reads back (0081).
+        const lines = data[0]!.text.split("\n").filter((l) => /^\[\d+\] /.test(l));
+        const last = lines.map((l) => / interviewer \(read-back\):/.test(l)).lastIndexOf(true);
+        const answers = lines.slice(last + 1).filter((l, i, all) => / developer:/.test(l) && i > 0 && / interviewer:/.test(all[i - 1]!));
+        return { label, output: { points: answers.map((l) => ({ statement: l.replace(/^\[\d+\] developer: /, "").slice(0, 120), turns: [Number(/^\[(\d+)\]/.exec(l)![1])] })) } };
+      }
       case "interview.brief":
         return { label, output: BRIEF };
       case "g1.contradictions":

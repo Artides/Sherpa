@@ -13,3 +13,5 @@ The sections:
 - openQuestions: IDs Q-1 and so on. closesAt is one of G1, G2, G3, G4. highRisk is true for questions about authentication, payments, personal data, offline sync or concurrency. about lists the statements the question concerns; when two statements contradict each other and the developer deferred the choice, list both. An empty list if nothing is open.
 
 Write in plain English, in full sentences, in the developer's terms. If you are given findings from a check of an earlier draft, correct exactly what they say and keep the rest.
+
+An answer marked "(chose: …)" picked that option of the question before it: the developer decided what the option says. A read-back (an interviewer turn marked "(read-back)") is what the interviewer understood, not what the developer said: cite the developer's turns, and treat a point the developer confirmed as said in the turns it cites and a point they corrected as replaced by their correction.

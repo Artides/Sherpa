@@ -144,6 +144,15 @@ export function rolesFor(gate: string, artifact: string, portOf?: string): Role[
   return ["owner"];
 }
 
+/**
+ * The roles that may give an approval at a gate. As `rolesFor`, except that the G2 approval of a port, the exception packet of
+ * an L4 port, is signed only by its port owner: who writes its modules (0080). An owner who writes them holds that role too.
+ */
+export function approvalRolesFor(gate: string, artifact: string, portOf?: string): Role[] {
+  if (gate === "G2" && portOf) return [`port-owner:${artifact}`];
+  return rolesFor(gate, artifact, portOf);
+}
+
 export function hasRole(person: Person, allowed: readonly Role[]): boolean {
   return person.roles.some((r) => allowed.includes(r));
 }

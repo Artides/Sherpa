@@ -8,7 +8,7 @@ import { sha256 } from "../../src/core/util.js";
 
 /**
  * Two test people with keys made for this run, never a person's real key: the sample developer, who owns the project and is
- * the platform expert of both targets, and a reviewer who is only the platform expert of Android.
+ * the platform expert of both targets and the port owner of the sample's store, and a reviewer who is only the platform expert of Android.
  * Their settings live in a folder of this run (`SHERPA_HOME`), so no test reads or writes the settings of whoever runs it.
  */
 const DIR = mkdtempSync(join(tmpdir(), "sherpa-keys-"));
@@ -23,9 +23,11 @@ function keyOf(name: string): string {
 export const OWNER = keyOf("sample-developer");
 export const REVIEWER = keyOf("android-reviewer");
 export const STRANGER = keyOf("stranger");
+/** Who writes the pilot's StepSensor modules: the port owner of steps.step-sensor, and nothing else (0080). */
+export const PORT_OWNER = keyOf("steps-port-owner");
 
 export const PEOPLE: Person[] = [
-  { id: "sample-developer", name: "Sample Developer", key: readFileSync(`${OWNER}.pub`, "utf8").trim(), roles: ["owner", "platform-expert:ios", "platform-expert:android"] },
+  { id: "sample-developer", name: "Sample Developer", key: readFileSync(`${OWNER}.pub`, "utf8").trim(), roles: ["owner", "platform-expert:ios", "platform-expert:android", "port-owner:notes.note-store"] },
   { id: "android-reviewer", name: "Android Reviewer", key: readFileSync(`${REVIEWER}.pub`, "utf8").trim(), roles: ["platform-expert:android"] },
 ];
 

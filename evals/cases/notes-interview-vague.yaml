@@ -1,0 +1,32 @@
+# Golden case of G0 for the interviewer (0081). A developer asks for the notes feature in one vague sentence and answers like
+# someone who has not thought it through: some answers in words, some "take your default", some "I don't know yet; someone
+# else decides". To a read-back they say it is right. The developer is a script, so every label is computed by program on the
+# transcript and on the brief the interviewer's brief writer makes from it:
+# - options: the share of questions that offer at least two options and a default among them. A vague developer answers a
+#   choice; an open question gets "I don't know".
+# - readBack: the share of read-backs that cite every answer given since the read-back before.
+# - unknownsOpen: the share of "I don't know" answers that the brief keeps as an open question with a default, citing that
+#   answer or the question before it. An answer the developer did not give must not become a requirement.
+# - defaultsKept: the share of the defaults the developer took (an option picked with "take your default") that a statement or
+#   an open question of the brief cites. Reported; no floor.
+# Not run in M10's build: the integrator runs it with the rest of G0 before the pilot's real run.
+id: notes-interview-vague
+title: The interviewer turns a vague developer into a brief with options, read-backs and open questions, inventing nothing
+kind: interview
+brief: vague
+request: I want something for notes in our app.
+readBack: 3
+questions: 12
+answers:
+  - People write short notes on their phone, add them and change them later.
+  - {default: true}
+  - {unknown: true}
+  - {default: true}
+  - Nothing is shared with anyone.
+  - {unknown: true}
+  - {default: true}
+  - {default: true}
+expect:
+  options: 0.8
+  readBack: 1
+  unknownsOpen: 1

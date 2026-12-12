@@ -218,6 +218,11 @@
           "type": "integer",
           "minimum": 1
         },
+        "interviewReadBack": {
+          "description": "After this many answers of the developer since the last read-back, the interviewer reads back what it understood, each point citing the answers it rests on, and the developer confirms or corrects. Absent: no read-back.",
+          "type": "integer",
+          "minimum": 2
+        },
         "implementerAttempts": {
           "description": "Failed checks the implementer may have on one IR and target before the escalation implementer takes over.",
           "type": "integer",

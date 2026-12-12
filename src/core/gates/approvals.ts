@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parse, stringify } from "yaml";
-import { hasRole, loadApprovers, personOfKey, rolesFor, type Approvers } from "../approvers.js";
+import { approvalRolesFor, hasRole, loadApprovers, personOfKey, type Approvers } from "../approvers.js";
 import { NAMESPACES, canonical, fingerprintOf, sign, verify } from "../signing.js";
 import { Paths, listFiles, readYaml, writeText, writeYaml } from "../store.js";
 import { hashOf, sha256, type Obj } from "../util.js";
@@ -76,7 +76,7 @@ export function approvalProblem(root: string, a: Approval, approvers: Approvers,
   if (!person) return `${a.by} is not in the approvers file`;
   if (fingerprintOf(person.key) !== a.signer) return `the key that signed is not ${a.by}'s`;
   const portOf = portIn(root, a.gate, a.artifact);
-  const allowed = rolesFor(a.gate, a.artifact, portOf);
+  const allowed = approvalRolesFor(a.gate, a.artifact, portOf);
   if (!hasRole(person, allowed)) return `${a.by} has none of the roles that may approve ${a.gate} on ${a.artifact}: ${allowed.join(", ")}`;
   if (!verify(signedPart(a), a.signature, NAMESPACES.approval, person.key)) return "the signature does not hold";
   return undefined;
@@ -114,7 +114,7 @@ export function recordApproval(root: string, gate: string, artifact: string, art
   if (approvers.problems.length > 0) throw new Error(`nobody can approve while the approvers file is not trusted: ${approvers.problems.join("; ")}`);
   const person = personOfKey(approvers, key);
   if (!person) throw new Error(`the key ${key} is not in the approvers file`);
-  const allowed = rolesFor(gate, artifact, portIn(root, gate, artifact));
+  const allowed = approvalRolesFor(gate, artifact, portIn(root, gate, artifact));
   if (!hasRole(person, allowed)) throw new Error(`${person.name} has none of the roles that may approve ${gate} on ${artifact}: ${allowed.join(", ")}`);
   const packetHash = hashOf(packet);
   const id = `${gate}-${artifact}-${packetHash.slice(7, 19)}`;
