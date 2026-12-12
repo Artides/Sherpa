@@ -12,7 +12,7 @@
 | 4 | G0's case `notes-scenario-blind`, measured on Opus and Sonnet; a scenario the schema refuses is refused alone; how a value is written | 0058 |
 | 5 | `scripts/e0.sh`; E0 run to its stop; seven engine changes from what it found | 0059 |
 
-The suite: 29 files, 358 tests, green at the last commit (the sample's generated files re-stamped with the new prompts' fingerprint, no model call).
+The suite: 29 files, 360 tests, green at the last commit (the sample's generated files re-stamped with the new prompts' fingerprint, no model call).
 
 ## 2. E0
 
@@ -74,7 +74,7 @@ From the run log of the copy (`claude-code` provider, cost at the pinned API pri
 
 ## 5. To resume E0
 
-1. Settle `\S` in the semantics page (the definition the CEL library applies; a test that a title of U+0085 alone is blank or not, as decided).
+1. ~~Settle `\S`~~ Done after this report (0059 §8): the question was a real divergence. Both targets read `\s` as Unicode White_Space; the interpreter, the oracle of the generated tests, read it as JavaScript does. Fixed in the interpreter, with a test.
 2. Run G0 on the copy again and accept it (the prompts changed: 0059 §4, §5, §7).
 3. Resume from the domain on the same copy (it keeps its run log, so the costs add up): G2, then the port, the feature with its scenarios, the composition; behavior packets to the owner; freeze; `ir replay`.
 4. The stop stays: if the probe still blocks after two cycles on a file, E0 stops again.

@@ -145,3 +145,20 @@ describe("timestamps, durations and bytes", () => {
     expect(cel.conforms(["2026-01-02T03:04:05Z", 5], "list<timestamp>")).toMatch(/\[1\] is not a timestamp/);
   });
 });
+
+describe("regular expressions (0059)", () => {
+  const cel = new Cel(() => undefined);
+  const scope = { t: "string" };
+  const blank = (t: string) => cel.evaluate("!t.matches('\\\\S')", scope, { t });
+
+  it("read \\s as Unicode White_Space, as ICU on iOS and \\p{IsWhite_Space} on Android do", () => {
+    for (const space of ["\t", "\u000b", "\u0085", " ", " ", " ", "　"]) expect(blank(space)).toBe(true);
+    for (const other of ["​", "﻿", "a"]) expect(blank(other)).toBe(false);
+  });
+
+  it("leave a .matches( inside a string literal alone, and name matches in an error", () => {
+    expect(cel.evaluate("t == '.matches(x)'", scope, { t: ".matches(x)" })).toBe(true);
+    expect(cel.check("t.matches(1)", scope)).toMatchObject({ ok: false });
+    expect((cel.check("t.matches(1)", scope) as { message: string }).message).not.toContain("matchesUnicode");
+  });
+});
