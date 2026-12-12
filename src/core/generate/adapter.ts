@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { asArray, type Obj } from "../util.js";
 import type { Pack, Workspace } from "../workspace.js";
+import { ensureGradle } from "./gradle.js";
 
 export interface CommandResult {
   command: string;
@@ -38,7 +39,7 @@ export const realExec: Exec = (program, args, options) =>
 
 /** The build, test, lint and format commands of a pack, with the places of this project filled in. */
 export class Adapter {
-  private readonly values: Record<string, string>;
+  private readonly values: Record<string, string | undefined>;
 
   constructor(
     private readonly ws: Workspace,
@@ -60,6 +61,9 @@ export class Adapter {
   async run(name: string, extra: Record<string, string> = {}, files: string[] = []): Promise<CommandResult> {
     const command = (this.pack.manifest["adapter"] as Obj)[name] as Obj | undefined;
     if (!command) throw new Error(`the pack ${this.pack.target} has no ${name} command`);
+    // `{gradle}` that the config does not set is the Gradle the pack pins, downloaded by the engine into the user's cache (0082).
+    const pinned = ((this.pack.manifest["platform"] as Obj | undefined)?.["gradle"]) as string | undefined;
+    if (this.values["gradle"] === undefined && pinned && JSON.stringify(command).includes("{gradle}")) this.values["gradle"] = (await ensureGradle(pinned, { exec: this.exec })).path;
     // `{fileList}` is the files in one argument, separated by commas.
     const values: Record<string, string> = { ...this.values, ...extra, fileList: files.join(",") };
     const fill = (text: string): string =>

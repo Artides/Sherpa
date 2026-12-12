@@ -43,6 +43,8 @@ import { toMermaid } from "./projections/mermaid.js";
 import { closeQuestion, loadBrief, openQuestions } from "./spec/brief.js";
 import { appendDecision } from "./spec/decisions.js";
 import { interview } from "./spec/interview.js";
+import { loadTranscript } from "./spec/interview.js";
+import { ensureGradle } from "./generate/gradle.js";
 import { writeIr } from "./spec/writer.js";
 import { Paths, listFiles, readLines, writeText, writeYaml } from "./store.js";
 import { asArray, hashOf, sha256, type Obj } from "./util.js";
@@ -578,6 +580,7 @@ export async function evalRun(session: Session, options: EvalOptions & { accept?
       const result = await reviseIr((await contextOf(inner(root))).runner!, root, artifact, now());
       return { answers: result.answers, refused: result.refused, diagnostics: result.diagnostics, text: readFileSync(join(root, path), "utf8"), replayed: replay(root, path).ok };
     },
+    interview: (root, input) => evalInterview(inner(root), input),
     scenarios: async (root, artifact, seed) => {
       // A new version of the frozen feature, its scenarios taken away and the defect seeded, recorded as one operation.
       const path = Workspace.load(root).file(artifact)?.path ?? fail(`there is no IR ${artifact}`);
@@ -688,4 +691,26 @@ export function evalCheck(root: string): { ok: boolean; changed: string[]; basel
   const baseline = loadBaseline(root);
   const changed = changedSince(root, baseline);
   return { ok: changed.length === 0, changed, baseline: baseline ? { acceptedBy: baseline["acceptedBy"], acceptedAt: baseline["acceptedAt"], summary: baseline["summary"], models: baseline["models"] } : null, cases: loadCases(root).map((c) => c["id"] as string) };
+}
+
+/**
+ * G0's interview case (0081): an interview from a request, answered by the case's scripted developer, with a read-back after the
+ * answers the case says, then the brief. Gives the transcript and the brief as written, whatever its checks say.
+ */
+export async function evalInterview(session: Session, input: { id: string; request: string; ask: (question: string, turn: Obj) => Promise<string>; readBack: number; questions: number }): Promise<{ turns: Obj[]; brief?: Obj }> {
+  const ctx = await contextOf(session);
+  const limits = (Workspace.load(session.root).config?.["limits"] ?? {}) as Obj;
+  const out = await interview(ctx.runner!, session.root, input.id, { request: input.request, ask: input.ask }, { questions: input.questions, attempts: (limits["writerAttempts"] as number | undefined) ?? 3, readBack: input.readBack });
+  return { turns: loadTranscript(session.root, input.id)?.turns ?? out.transcript.turns, ...(out.brief ? { brief: out.brief.data } : {}) };
+}
+
+/**
+ * Fetches ahead the Gradle a pack pins (0082), into the user's cache, checked against the hash the engine holds: the version
+ * given, else the one the project's Android pack pins.
+ */
+export async function toolsGradle(root: string, version?: string): Promise<{ path: string; version: string; downloaded: boolean }> {
+  const pinned = (Workspace.load(root).packs.get("android")?.manifest["platform"] as Obj | undefined)?.["gradle"] as string | undefined;
+  const wanted = version ?? pinned;
+  if (!wanted) throw new Error("no Gradle version given, and the project has no Android pack that pins one");
+  return ensureGradle(wanted);
 }
