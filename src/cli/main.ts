@@ -128,10 +128,12 @@ async function main(argv: string[]): Promise<number> {
     return GATE_EXIT[result.status];
   }
   if (command === "gate packet") {
-    const { result, packet, packetHash } = await api.gatePacket(session, word(2, "the gate"), artifactOf(word(2, "the gate"), word(3, "the artifact")));
-    out({ result, packet: packet ?? null, packetHash: packetHash ?? null }, () => {
+    const shown = await api.gatePacket(session, word(2, "the gate"), artifactOf(word(2, "the gate"), word(3, "the artifact")));
+    const { result, packet, packetHash } = shown;
+    const text = "text" in shown ? shown.text : undefined;
+    out({ result, packet: packet ?? null, packetHash: packetHash ?? null, ...(text ? { text } : {}) }, () => {
       printGate(result);
-      if (packet) console.log(`${stringify(packet, { lineWidth: 0 })}\npacket ${packetHash}\nto approve it: sherpa gate approve ${result.gate} ${word(3, "the artifact")}${flags.has("target") ? ` --target ${flags.get("target")}` : ""} --packet ${packetHash}`);
+      if (packet) console.log(`${text ?? stringify(packet, { lineWidth: 0 })}\npacket ${packetHash}\nto approve it: sherpa gate approve ${result.gate} ${word(3, "the artifact")}${flags.has("target") ? ` --target ${flags.get("target")}` : ""} --packet ${packetHash}`);
       else console.log("no packet: the gate has not reached its human layer, or needs no person");
     });
     return GATE_EXIT[result.status];

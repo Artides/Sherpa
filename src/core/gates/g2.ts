@@ -20,6 +20,9 @@ import { TRACE_SCHEMA } from "./g1.js";
 import { advisory, blocking, escalated, mergeFindings, settle, summary, type Finding, type Flag } from "./findings.js";
 import { gateOf, type GateContext, type GateResult, type LayerResult } from "./gate.js";
 import { riskReview } from "./risk.js";
+import { behaviorPacket, renderPacket } from "../packets/behavior.js";
+import { lintPacket } from "../packets/lint.js";
+import { Words } from "../packets/words.js";
 
 const RULE_SCHEMA = {
   type: "object",
@@ -534,20 +537,26 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
   layers.push({ layer: 4, name: "risk-based review", status: statusOf(reviewed), diagnostics: [], findings: reviewed, ...(high ? {} : { note: "not required: this file is not high risk" }) });
   if (statusOf(reviewed) !== "pass") return gateOf("G2", irId, s.hash, layers);
 
-  const packet: Obj = {
-    ir: irId,
-    kind: file.kind,
-    version: file.version,
-    hash: s.hash,
-    diff: diffOf(ws, file),
-    assumptions: [...asArray<Obj>(file.data["assumptions"]).map((a) => ({ id: a["id"], statement: a["statement"] })), ...downgraded],
-    findings: advisory(findings).map(summary),
-    ladder: asArray<Obj>(file.data["ladder"]).map((l) => ({ element: l["element"], rung: l["rung"], decision: l["decision"], why: s.log?.entries.find((e) => e["id"] === l["decision"])?.["decision"], rejected: l["rejected"] })),
-    ...(file.kind === "port" ? { port: { owner: file.data["owner"], approval: file.data["approval"], rung: "L4" } } : {}),
-    ...(mutation ? { mutation: { score: Number(mutation.score.toFixed(3)), changes: mutation.total, caught: mutation.caught, invalid: mutation.invalid, unnoticed: mutation.survivors.map((m) => m.change) } } : {}),
-    risk: { level: risk["level"], reasons: asArray(risk["reasons"]), review: high ? `run by the high-risk reviewer: ${reviewed.length} finding(s), none blocking` : "not required", ...(lowered ? { lowered: { from: before, to: risk["level"] } } : {}) },
-  };
-  const approval = findApproval(ctx.root, "G2", irId, s.hash, packet);
-  layers.push({ layer: 5, name: "human", status: approval ? "pass" : "needs-human", diagnostics: [], findings: [], ...(approval ? {} : { note: "a person approves the diff, the assumptions, the findings and the ladder with \"sherpa approve G2\"" }) });
+  // What a person approves: the behavior packet, in words (R1), never the IR text. Its language is checked before it is shown.
+  const behavior = behaviorPacket(ws, file, {
+    assumptions: [...asArray<Obj>(file.data["assumptions"]).map((a) => ({ statement: String(a["statement"]) })), ...downgraded.map((d) => ({ statement: String(d["statement"] ?? ""), reason: String(d["reason"] ?? "") }))],
+    findings: advisory(findings).map((f) => ({ id: f.id, message: f.message })),
+    ...(high ? { review: `the high-risk reviewer read it: ${reviewed.length} finding(s), none blocking` } : {}),
+    ...(mutation ? { mutation } : {}),
+    highRisk: high,
+    ...(lowered ? { lowered: { from: before!, to: risk["level"] } } : {}),
+  });
+  const packet = behavior as unknown as Obj;
+  const language = lintPacket(renderPacket(behavior), new Words(ws, file).ids).map((p) =>
+    file.source.finding([], "packet/language", `line ${p.line} of the packet says ${p.what === "identifier" ? `the identifier ${p.text}` : p.what === "yaml" ? `YAML (${p.text})` : p.what === "cel" ? `an expression (${p.text})` : `a dotted path (${p.text})`}: a packet is in words, identifiers go to its references`),
+  );
+  if (language.length > 0) {
+    layers.push({ layer: 5, name: "human", status: "fail", diagnostics: language, findings: [] });
+    return gateOf("G2", irId, s.hash, layers);
+  }
+  // A frozen file keeps the approval its freeze recorded: the packet it was given on may have had another form.
+  const recorded = file.data["status"] === "frozen" ? (file.data["frozen"] as Obj | undefined)?.["approval"] : undefined;
+  const approval = recorded ? [findApproval(ctx.root, "G2", irId, s.hash)].find((a) => a?.id === recorded) ?? findApproval(ctx.root, "G2", irId, s.hash, packet) : findApproval(ctx.root, "G2", irId, s.hash, packet);
+  layers.push({ layer: 5, name: "human", status: approval ? "pass" : "needs-human", diagnostics: [], findings: [], ...(approval ? {} : { note: 'a person reads the behavior packet ("sherpa gate packet G2") and approves it with "sherpa gate approve G2"' }) });
   return gateOf("G2", irId, s.hash, layers, packet, approval?.id);
 }

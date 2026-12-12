@@ -91,7 +91,8 @@ describe("versions", () => {
     expect(existsSync(join(session.root, ".sherpa/ir/frozen/notes.feature/0.1.0.yaml"))).toBe(true);
     const gate = await api.gateRun(session, "G2", "notes.feature");
     expect(gate.layers[0]!.status).toBe("pass");
-    expect(gate.packet!["diff"]).toEqual({ since: "0.1.0", added: [], removed: [], changed: ["useCases.listNotes"] });
+    // The behavior packet says what changed in behavior: a clarified description changes none.
+    expect(gate.packet).toMatchObject({ since: "0.1.0", changes: [], unchangedScenarios: 12 });
     await freeze(session, "notes.feature");
     expect((api.status(session.root) as any).irs.find((i: any) => i.id === "notes.feature")).toMatchObject({ version: "0.1.1", status: "frozen", frozenVersions: ["0.1.0", "0.1.1"] });
   });

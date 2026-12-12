@@ -2,6 +2,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
+import { lintPacket } from "../src/core/packets/lint.js";
+import { Words } from "../src/core/packets/words.js";
 import { loadApprovals } from "../src/core/gates/approvals.js";
 import { settle } from "../src/core/gates/findings.js";
 import { mutantsOf, mutationReport } from "../src/core/interpreter/mutate.js";
@@ -250,7 +252,8 @@ describe("G2, the gate that freezes an IR file", () => {
     );
     const result = await api.gateRun(session, "G2", "notes.domain");
     expect(result.status).toBe("needs-human");
-    expect((result.packet!["findings"] as any[]).map((f) => [f.id, f.severity])).toEqual([["g2.rule:TR-1:Note", "advisory"], ["g2.rule:TR-1:Notebook", "advisory"]]);
+    expect((result.packet!["references"] as any).findings).toEqual(["g2.rule:TR-1:Note", "g2.rule:TR-1:Notebook"]);
+    expect(result.layers[1]!.findings.map((f) => [f.id, f.severity])).toEqual([["g2.rule:TR-1:Note", "advisory"], ["g2.rule:TR-1:Notebook", "advisory"]]);
   });
 
   it("an assertion its excerpt does not support becomes an assumption a person approves", async () => {
@@ -262,9 +265,7 @@ describe("G2, the gate that freezes an IR file", () => {
     });
     const result = await api.gateRun(session, "G2", "notes.domain");
     expect(result.status).toBe("needs-human");
-    expect(result.packet!["assumptions"]).toEqual([
-      { element: "types.Note.invariants.bodyLength", statement: "The body has at most 10,000 characters.", was: "documented fact, citation cite1", verdict: "not_supported", reason: "The excerpt gives no limit for the body." },
-    ]);
+    expect(result.packet!["assumptions"]).toEqual(["The body has at most 10,000 characters (stated as a fact from a document that does not say it: The excerpt gives no limit for the body)."]);
     const call = session.provider.calls.find((c) => c.label.startsWith("g2.fact:"))!;
     expect(dataOf(call).map((d) => d.source)).toEqual([`${IR("notes.domain")}#types.Note.invariants.bodyLength`, "citation cite1"]);
   });
@@ -278,7 +279,7 @@ describe("G2, the gate that freezes an IR file", () => {
     await freeze(session, "notes.domain", "notes.note-store");
     const result = await api.gateRun(session, "G2", "notes.feature");
     expect(result.status).toBe("needs-human");
-    expect((result.packet!["findings"] as any[]).map((f) => f.id)).toEqual(["g2.uncovered:R-9", "g2.untraced:useCases.archiveNote"]);
+    expect((result.packet!["references"] as any).findings).toEqual(["g2.uncovered:R-9", "g2.untraced:useCases.archiveNote"]);
     const coverage = session.provider.calls.filter((c) => c.label.startsWith("g2.coverage:"));
     expect(coverage.length).toBe(18);
     expect(dataOf(coverage[0]!).map((d) => d.source)).toEqual([IR("notes.feature"), IR("notes.domain"), IR("note-store.port"), ".sherpa/strings/notes.csv", "brief notes#R-1"]);
@@ -374,11 +375,13 @@ describe("G2, the gate that freezes an IR file", () => {
     const session = await briefed();
     await freeze(session, "notes.domain", "notes.note-store");
     const result = await api.gateRun(session, "G2", "notes.feature");
-    const mutation = result.packet!["mutation"] as { score: number; changes: number; caught: number; invalid: number; unnoticed: string[] };
-    expect(mutation).toMatchObject({ changes: 59, caught: 53, invalid: 0, score: 0.898 });
-    expect(mutation.unnoticed).toContain("NoteEdit.leaveAfterSave leads to editing and not to closed");
+    const mutation = result.packet!["mutants"] as { score: number; tried: number; noticed: number; unnoticed: string[] };
+    expect(mutation).toMatchObject({ tried: 59, noticed: 53, score: 0.898 });
+    expect(mutation.unnoticed).toContain("If “Leave after saving” on Note editor led to another state, no scenario would notice.");
+    const unnoticed = (result.packet!["references"] as any).unnoticed as string[];
+    expect(unnoticed).toContain("retarget:NoteEdit.leaveAfterSave");
     // The scenario invalidEditIsRejected, added at 0.2.0 of the sample, notices this one.
-    expect(mutation.unnoticed).not.toContain("the use case editNote no longer makes the check validateChanged");
+    expect(unnoticed).not.toContain("dropCheck:editNote.validateChanged");
     const warnings = result.layers[0]!.diagnostics.filter((d) => d.ruleId === "scenario/mutation-survivor");
     expect(warnings).toHaveLength(6);
     expect(warnings.every((d) => d.severity === "warning" && d.file === IR("notes.feature"))).toBe(true);
@@ -441,7 +444,9 @@ describe("G2, the gate that freezes an IR file", () => {
     const before = session.provider.calls.filter((c) => c.label === "g2.risk:notes.domain").length;
     const result = await api.gateRun(session, "G2", "notes.domain");
     expect(session.provider.calls.filter((c) => c.label === "g2.risk:notes.domain").length).toBe(before + 1);
-    expect(result.packet!["risk"]).toMatchObject({ level: "low", lowered: { from: "high", to: "low" }, review: expect.stringMatching(/^run by the high-risk reviewer/) });
+    expect((result.packet!["references"] as any).risk).toMatchObject({ level: "low", lowered: { from: "high", to: "low" }, review: "run" });
+    expect(result.packet!["risk"]).toMatch(/^The risk is low; it was high in the last frozen version; the high-risk reviewer read it/);
+    expect((result.packet!["exception"] as any).reasons).toContain("Its risk was lowered from high to low.");
   });
 
   it("a high-risk file the reviewer has nothing to say about goes on to the person, who is told the review ran", async () => {
@@ -449,18 +454,24 @@ describe("G2, the gate that freezes an IR file", () => {
     await freeze(session, "notes.domain");
     const result = await api.gateRun(session, "G2", "notes.note-store");
     expect(result.layers.map((l) => l.status)).toEqual(["pass", "pass", "pass", "pass", "needs-human"]);
-    expect(result.packet!["risk"]).toMatchObject({ level: "high", review: "run by the high-risk reviewer: 0 finding(s), none blocking" });
-    expect(result.packet!["port"]).toMatchObject({ rung: "L4", owner: expect.any(String) });
+    expect((result.packet!["references"] as any).risk).toMatchObject({ level: "high", review: "run" });
+    expect(result.packet!["risk"]).toContain("the high-risk reviewer read it: 0 finding(s), none blocking");
+    expect((result.packet!["exception"] as any).reasons).toContainEqual(expect.stringContaining("It is a port to code people write (rung L4)"));
   });
 
-  it("layer 5 shows the approver the diff, the assumptions, the findings and the ladder, not the whole file", async () => {
+  it("layer 5 shows the approver the behavior packet, in words, not the file", async () => {
     const session = await briefed();
     await freeze(session, "notes.domain", "notes.note-store");
     const result = await api.gateRun(session, "G2", "notes.feature");
     expect(layer(result)).toBe("human: needs-human");
-    expect(Object.keys(result.packet!).sort()).toEqual(["assumptions", "diff", "findings", "hash", "ir", "kind", "ladder", "mutation", "risk", "version"]);
-    expect((result.packet!["ladder"] as any[])[0]).toMatchObject({ element: "newNote", rung: "L1", decision: "D-007", why: expect.stringContaining("motion token") });
-    expect(JSON.stringify(result.packet).length).toBeLessThan(readFileSync(join(session.root, IR("notes.feature")), "utf8").length / 5);
+    expect(Object.keys(result.packet!).sort()).toEqual(["assumptions", "changes", "exception", "findings", "intent", "kind", "ladder", "mutants", "questions", "references", "risk", "scenarios", "since", "subject", "unchangedScenarios", "unrendered", "version"]);
+    expect(result.packet).toMatchObject({ kind: "behavior", subject: "Notes, a feature", since: null, exception: null, unrendered: [] });
+    expect((result.packet!["ladder"] as string[])[0]).toMatch(/^To the editor, new note is at rung L1, because .*motion token/);
+    // Every written scenario is told, as given, when and then.
+    expect((result.packet!["scenarios"] as any[]).length).toBe(12);
+    const shown = await api.gatePacket(session, "G2", "notes.feature");
+    expect(lintPacket((shown as any).text, new Words(Workspace.load(session.root), Workspace.load(session.root).file("notes.feature")!).ids)).toEqual([]);
+    expect((shown as any).text).not.toContain("guard:");
   });
 
   it("an approval is bound to the file's hash: a change voids it, and nothing freezes without it", async () => {

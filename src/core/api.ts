@@ -30,6 +30,7 @@ import { planTarget } from "./generate/plan.js";
 import { LOCK_FORMAT, bodyOf, migrateLock, readLock, summaryOf, type Lock, type Migration } from "./generate/write.js";
 import { providerResolver } from "./model/providers.js";
 import { ScriptedProvider } from "./model/scripted.js";
+import { renderPacket, type BehaviorPacket } from "./packets/behavior.js";
 import type { Provider } from "./model/types.js";
 import { graphProblems, ladderCount, projectDependencies, projectFile } from "./projections/graph.js";
 import { toMermaid } from "./projections/mermaid.js";
@@ -186,7 +187,8 @@ export async function gatePacket(session: Session, gate: string, artifact: strin
   const ctx = await contextOf(session);
   const out = await packetOf(ctx, gate, artifact);
   ctx.runner!.record(gateRecord(out.result));
-  return out;
+  // A behavior packet is read as text, computed from the object that is hashed and signed.
+  return { ...out, ...(out.packet?.["kind"] === "behavior" ? { text: renderPacket(out.packet as unknown as BehaviorPacket) } : {}) };
 }
 
 /**
