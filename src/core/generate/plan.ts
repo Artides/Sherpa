@@ -8,6 +8,7 @@ import { rulesFor, type IrFile, type Pack, type Workspace } from "../workspace.j
 import { codeRules } from "./static.js";
 import { render } from "./template.js";
 import { closureOf, irView, moduleOf, namesOf, usesWire } from "./view.js";
+import { viewVectors } from "../interpreter/views.js";
 
 export type Writer = "template" | "data" | "model";
 
@@ -38,6 +39,8 @@ export interface Unit {
   trace?: string[];
   /** For a model unit of an IR that uses a timestamp, a duration or bytes: how the pack writes them. */
   wire?: string;
+  /** For the view of a screen with neutral hooks (M14): how the pack calls them. */
+  hooks?: string;
 }
 
 export interface Plan {
@@ -160,7 +163,9 @@ function elementsOf(def: Obj, view: Obj): { element?: string; scope: Obj; slice?
         const raw = asArray<Obj>(view["$screens"]).find((x) => x["id"] === s["id"])!;
         const routes = asArray<Obj>(view["$routes"]).filter((r) => r["from"] === s["id"]);
         if (def["id"] === "screenView") {
-          return { element: s["id"], scope: s, slice: { screen: { ...raw, viewState: { ...raw["viewState"], transitions: undefined, ignored: undefined } }, strings: view["$strings"] }, trace: asArray<Obj>(s["nodes"]).map((n) => n["id"] as string) };
+          // The neutral hooks attached to this screen (M14), only when it has some: a screen without keeps its key.
+          const hooks = asArray<Obj>(view["$data"]["hooks"]).filter((h) => h["at"]?.["screen"] === s["id"]);
+          return { element: s["id"], scope: s, slice: { screen: { ...raw, viewState: { ...raw["viewState"], transitions: undefined, ignored: undefined } }, strings: view["$strings"], ...(hooks.length > 0 ? { hooks } : {}) }, trace: [...asArray<Obj>(s["nodes"]).map((n) => n["id"] as string), ...hooks.map((h) => h["id"] as string)] };
         }
         return { element: s["id"], scope: s, slice: { screen: raw, routes, useCases: asArray<Obj>(view["useCases"]).map(signature), errors: ids(view["errors"]) }, trace: ids(raw["viewState"]["transitions"]) };
       });
@@ -201,25 +206,29 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
   // How the pack writes the wire types: given to the implementer, and part of what its units depend on, only where they are used.
   const wireGuide = join(pack.dir, (pack.manifest["skills"] as string | undefined) ?? "skills", "wire.md");
   const wire = view["usesWire"] === true && existsSync(wireGuide) ? readFileSync(wireGuide, "utf8") : undefined;
+  // How the pack calls a neutral hook (M14, 0101): given to the view of a screen that has one, and only there.
+  const hooksGuidePath = join(pack.dir, (pack.manifest["skills"] as string | undefined) ?? "skills", "hooks.md");
+  const hooksGuide = view["hasHooks"] === true && existsSync(hooksGuidePath) ? readFileSync(hooksGuidePath, "utf8") : undefined;
 
   const add = (def: Obj, element: string | undefined, scope: Obj, body: { template?: string; data?: string }, slice?: Obj, trace?: string[]): void => {
     const path = fill(def["path"], { ...names, Id: element ? element[0]!.toUpperCase() + element.slice(1) : "", id: element ?? "", language: element ?? "", qualifier: (scope["qualifier"] as string | undefined) ?? "" });
     const id = [file.id, def["id"], ...(element ? [element] : [])].join("/");
     const writer = (def["writer"] ?? "template") as Writer;
     const source = body.template !== undefined ? packText(pack, body.template) : "";
+    const hooks = writer === "model" && slice?.["hooks"] !== undefined ? hooksGuide : undefined;
     // The key keeps the value it had before its two halves were recorded, so the cache and the reuse of 0039 stay valid.
-    const halves = writer === "model" ? { inputs: hashOf({ slice, stub: source, path, ...(wire ? { wire } : {}) }), process: hashOf({ implementer, pack: version }) } : undefined;
+    const halves = writer === "model" ? { inputs: hashOf({ slice, stub: source, path, ...(wire ? { wire } : {}), ...(hooks ? { hooks } : {}) }), process: hashOf({ implementer, pack: version }) } : undefined;
     const key =
       writer === "data"
         ? sha256(body.data!)
         : writer === "model"
-          ? hashOf({ slice, stub: source, pack: version, path, implementer, ...(wire ? { wire } : {}) })
+          ? hashOf({ slice, stub: source, pack: version, path, implementer, ...(wire ? { wire } : {}), ...(hooks ? { hooks } : {}) })
           : hashOf({ template: source, scope: plainScope({ ...view, ...scope }), pack: version, path });
     // A data unit's key is its content; a template unit's key must not carry the vectors of another IR.
     const stamp = `ir ${file.id}@${file.version} unit ${def["id"]}${element ? `/${element}` : ""} input ${key.slice(7, 19)} pack ${pack.target}@${version}`;
     const header = (pack.manifest["header"] as string).replace("{stamp}", stamp);
     const content = writer === "data" ? body.data! : render(source, { ...view, ...scope, header, headerText: header.replace(/^\W+/, "") }, body.template);
-    units.push({ id, kind: def["id"], ir: file.id, version: file.version, ...(element ? { element } : {}), path, writer, test: def["test"] === true, key, ...(halves ?? {}), header, content, ...(slice ? { slice } : {}), ...(trace ? { trace } : {}), ...(writer === "model" && wire ? { wire } : {}) });
+    units.push({ id, kind: def["id"], ir: file.id, version: file.version, ...(element ? { element } : {}), path, writer, test: def["test"] === true, key, ...(halves ?? {}), header, content, ...(slice ? { slice } : {}), ...(trace ? { trace } : {}), ...(writer === "model" && wire ? { wire } : {}), ...(hooks ? { hooks } : {}) });
   };
 
   for (const def of asArray<Obj>(pack.manifest["units"])) {
@@ -231,7 +240,7 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
         const walks = walksOf(ws, file).map((w) => ({ id: w["id"], title: w["title"] }));
         if (walks.length > 0) item.scope = { ...item.scope, scenarios: [...asArray<Obj>(view["scenarios"]), ...walks] };
       }
-      if (def["writer"] === "data") add(def, item.element, item.scope, { data: def["data"] === "contractCases" ? `${view["contractCases"]}\n` : def["data"] === "featureVectors" ? (item.scope["$vectors"] as string) : vectors });
+      if (def["writer"] === "data") add(def, item.element, item.scope, { data: def["data"] === "contractCases" ? `${view["contractCases"]}\n` : def["data"] === "featureVectors" ? (item.scope["$vectors"] as string) : def["data"] === "views" ? `${JSON.stringify(viewVectors(ws, file), null, 2)}\n` : vectors });
       else add(def, item.element, item.scope, { template: def["writer"] === "model" ? def["stub"] : def["template"] }, item.slice, item.trace);
     }
   }

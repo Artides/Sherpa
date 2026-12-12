@@ -85,8 +85,8 @@
             ]
           },
           "when": {
-            "description": "The unit exists only when this holds. usesWire: the IR, or one it needs, declares a timestamp, a duration or bytes; for a unit of the project, when any IR does.",
-            "enum": ["usesWire"]
+            "description": "The unit exists only when this holds. usesWire: the IR, or one it needs, declares a timestamp, a duration or bytes; for a unit of the project, when any IR does. viewTests: the project asks for view tests and the IR is a feature. hasHooks: the feature declares neutral hooks. optional: the port is optional.",
+            "enum": ["usesWire", "viewTests", "hasHooks", "optional"]
           },
           "path": {
             "description": "Path of the unit's file under the root, with {Module}, {Port}, {Id}, {id} and {language}.",
@@ -113,7 +113,8 @@
             "enum": [
               "vectors",
               "contractCases",
-              "featureVectors"
+              "featureVectors",
+              "views"
             ]
           },
           "test": {
@@ -224,6 +225,10 @@
         },
         "contract": {
           "$ref": "#/$defs/command"
+        },
+        "testHooks": {
+          "description": "The tests of one IR with the bodies of its neutral hooks in place of their defaults. G3 runs it only when a body exists, and the observations of both runs must be identical.",
+          "$ref": "#/$defs/command"
         }
       },
       "additionalProperties": false
@@ -249,6 +254,17 @@
         },
         "additionalProperties": false
       }
+    },
+    "hooks": {
+      "description": "Neutral hooks on this target: where their bodies live, what they may import and what they may not reach.",
+      "type": "object",
+      "required": ["dir", "imports", "stateHolder"],
+      "properties": {
+        "dir": { "description": "The folder of the bodies of one IR, from the project root; {target} and {Module} are filled in.", "type": "string", "minLength": 1 },
+        "imports": { "description": "The modules a body may import, as regular expressions over the whole name.", "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "stateHolder": { "description": "Regular expressions of what reaches the screen's state holder; a body that matches one is refused.", "type": "array", "items": { "type": "string", "minLength": 1 } }
+      },
+      "additionalProperties": false
     },
     "names": {
       "description": "Names of this platform's APIs, as regular expressions. G2 refuses an L0 element that contains one.",

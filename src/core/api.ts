@@ -48,6 +48,7 @@ import { Paths, listFiles, readLines, writeText, writeYaml } from "./store.js";
 import { asArray, hashOf, sha256, type Obj } from "./util.js";
 import { Workspace } from "./workspace.js";
 import { adopt as adoptHand, cap as capHand, climb, declare as declareHand, decide as decideHand, handCounts, handList as listHand, handNotify, recordLadder, type Ladder, type LadderRung, type RungAnswer } from "./hand/hand.js";
+import { viewVectors, type ViewVectors } from "./interpreter/views.js";
 
 /**
  * The use cases of the engine, one function each. The command line calls them and prints what they
@@ -777,4 +778,10 @@ export async function handClimb(
 /** Tells the owner of each record of code people write, through the command of the user's settings, every event not told yet. */
 export function handNotifyRun(root: string) {
   return handNotify(root);
+}
+
+/** The accessibility tree the view tests of a feature must read after every step of its scenarios (M14, 0100). Calls no model. */
+export function viewVectorsOf(root: string, id: string): ViewVectors {
+  const ws = Workspace.load(root);
+  return viewVectors(ws, ws.file(id) ?? fail(`there is no IR ${id}`));
 }

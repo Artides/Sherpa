@@ -350,10 +350,11 @@ Has everything of [header](#common-header), and:
 |---|---|---|---|
 | `kind` |  | `"port"` |  |
 | `owner` | yes | string, at least 1 character(s) | Who owns the native modules: a person or a team. |
+| `optional` |  | boolean | A hook with a contract: a target may have no module, and the pack then generates a default that answers each operation with its `default` and pushes no event. The default holds the contract. Its risk class is its own (D-15): high only for personal data, concurrency, security or another class the project lists as high. |
 | `approval` | yes | object {request, record} | Every port needs a human approval at G2. |
 | `implementations` | yes | map of object {module, hash} | One native module per target. A target without one fails the build. |
 | `types` |  | list of [typeDef](#common-typedef) |  |
-| `operations` | yes | list of object {input, output, errors, preconditions, postconditions, timing, threading}, at least 1 |  |
+| `operations` | yes | list of object {input, output, errors, preconditions, postconditions, timing, default, threading}, at least 1 |  |
 | `errors` | yes | list of [errorDef](#common-errordef) |  |
 | `events` |  | list of object {fields} | What the port pushes to its users. |
 | `stateMachine` | yes | [sourcedElement](#common-sourcedelement) & [machineBody](#common-machinebody) | The states of the port. Its events are the port's operations and events: a transition says in which states an operation may be called. |
@@ -375,6 +376,19 @@ Has everything of [header](#common-header), and:
 | `scenarios` | yes | list of [scenario](#feature-scenario) | Written by the scenario writer, never by the IR writer (0055). Empty only in a draft before `scenario propose`; the checks then report the use cases and errors no scenario covers. |
 | `nonFunctional` | yes | list of object {criterion} |  |
 | `discretion` | yes | list of object {scope, bounds} | The declared zones where the implementer may choose. Anywhere else a missing detail is a spec gap. |
+| `hooks` |  | list of [hook](#feature-hook) | Neutral hooks: places where one platform may refine what the user sees (a visual detail, an animation, an accessibility refinement, a performance measure) without changing anything the IR observes. A hook has no contract; its body, when a platform has one, is a module people own under `native/<target>/hooks/`, and the default the pack generates does nothing. Vectors, walks and view tests must observe the same with the body and with the default. |
+
+### <a id="feature-hook"></a>hook
+
+A neutral hook: a name, where it is attached and why the IR cannot say it. No platform name may appear in it.
+
+Has everything of [element](#common-element), and:
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `at` | yes | any \| any | Where the hook is attached, in a closed vocabulary the pack translates: a node of a screen's view, or a moment of a screen's life. |
+| `purpose` | yes | `"visual"` \| `"animation"` \| `"accessibility"` \| `"performance"` |  |
+| `reason` | yes | string, at least 1 character(s) | Why the IR cannot say it: what makes it one platform's refinement and not behavior. |
 
 ### <a id="feature-usecase"></a>useCase
 

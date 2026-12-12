@@ -176,7 +176,7 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
     for (const ir of implementer.plan.files.filter((f) => f.id === irId || below.some((b) => b.id === f.id))) {
       const artifact = `${ir.id}@${target}`;
       const units = [...implementer.plan.units.filter((u) => !u.ir), ...implementer.unitsOf(ir.id)];
-      const hash = codeHashOf(ctx.root, units, lock, ir, target);
+      const hash = codeHashOf(ctx.root, units, lock, ir, target, implementer.plan.pack);
       (approvals.some((a) => a.gate === "G3" && a.artifact === artifact && a.artifactHash === hash) ? mine.approved : mine.open).push(artifact);
     }
     status[target]!["g3"] = mine;

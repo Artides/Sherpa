@@ -46,6 +46,7 @@ units:
   - {id: fake, kind: port, from: ir, path: "{slug}/src/main/kotlin/generated/{packagePath}/Fake{Port}.kt", writer: template, template: templates/Fake.kt.tpl}
   - {id: contract, kind: port, from: ir, path: "{slug}/src/main/kotlin/generated/{packagePath}/{Port}Contract.kt", writer: template, template: templates/Contract.kt.tpl}
   - {id: contractCases, kind: port, from: ir, path: "{slug}/src/main/resources/generated/{packagePath}/contract-cases.json", writer: data, data: contractCases}
+  - {id: portDefault, kind: port, from: ir, when: optional, path: "{slug}/src/main/kotlin/generated/{packagePath}/Default{Port}.kt", writer: template, template: templates/Default.kt.tpl}
 
   - {id: featureBuild, kind: feature, from: ir, path: "{slug}/build.gradle.kts", writer: template, template: templates/feature.build.gradle.kts.tpl}
   - {id: errors, kind: feature, from: ir, path: "{slug}/src/main/kotlin/generated/{packagePath}/Errors.kt", writer: template, template: templates/Errors.kt.tpl}
@@ -57,6 +58,9 @@ units:
   - {id: screenView, kind: feature, from: screen, path: "{slug}/src/main/kotlin/generated/{packagePath}/{Id}Screen.kt", writer: model, stub: templates/stubs/screenView.kt.tpl}
   - {id: scenarioTests, kind: feature, from: ir, path: "{slug}/src/test/kotlin/generated/{packagePath}/ScenarioTests.kt", writer: template, template: templates/ScenarioTests.kt.tpl, test: true}
   - {id: featureVectors, kind: feature, from: ir, path: "{slug}/src/test/resources/vectors.json", writer: data, data: vectors, test: true}
+  - {id: hooks, kind: feature, from: ir, when: hasHooks, path: "{slug}/src/main/kotlin/generated/{packagePath}/Hooks.kt", writer: template, template: templates/Hooks.kt.tpl}
+  - {id: viewTests, kind: feature, from: ir, when: viewTests, path: "{slug}/src/test/kotlin/generated/{packagePath}/ViewTests.kt", writer: template, template: templates/ViewTests.kt.tpl, test: true}
+  - {id: viewVectors, kind: feature, from: ir, when: viewTests, path: "{slug}/src/test/resources/views.json", writer: data, data: views, test: true}
 
   - {id: compositionBuild, kind: composition, from: ir, path: "{slug}/build.gradle.kts", writer: template, template: templates/feature.build.gradle.kts.tpl}
   - {id: root, kind: composition, from: ir, path: "{slug}/src/main/kotlin/generated/{packagePath}/{Module}Root.kt", writer: template, template: templates/Root.kt.tpl}
@@ -77,6 +81,15 @@ adapter:
   lint: {run: [/usr/bin/env, "ANDROID_HOME={sdk}", "{gradle}", -p, "{root}", --console=plain, -q, ktlintFiles, "-Pfiles={fileList}"], cwd: "{root}"}
   format: {run: [/usr/bin/env, "ANDROID_HOME={sdk}", "{gradle}", -p, "{root}", --console=plain, -q, ktlintFiles, -Pformat=true, "-Pfiles={fileList}"], cwd: "{root}"}
   contract: {run: [/usr/bin/env, "ANDROID_HOME={sdk}", "{gradle}", -p, "{native}", --console=plain, test], cwd: "{native}"}
+  # The tests of one IR with the bodies of its neutral hooks installed (M14, not run here yet).
+  testHooks: {run: [/usr/bin/env, "ANDROID_HOME={sdk}", "{gradle}", -p, "{root}", --console=plain, ":{slug}:sherpaTest", "-Psherpa.hooks=on"], cwd: "{root}"}
+
+# Neutral hooks (M14): bodies people own, one file per hook named after it, outside the generated tree.
+# A body imports only what refines a view, and never reaches a screen's view model.
+hooks:
+  dir: "native/{target}/hooks/{Module}"
+  imports: ["androidx\\.compose\\.(ui|animation|foundation)(\\..*)?", "android\\.view(\\..*)?", "kotlin(\\..*)?", "generated\\.{package}"]
+  stateHolder: ["\\b\\w+ViewModel\\b", "\\.send\\(", "\\bMutableState(Flow)?\\b"]
 
 # How the engine reads Kotlin and the output of Gradle, the Kotlin compiler, ktlint and JUnit.
 # The project compiles in explicit API mode, so everything other files can use says `public`.

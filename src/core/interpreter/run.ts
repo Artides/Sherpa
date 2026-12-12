@@ -60,6 +60,26 @@ export interface DrawCall {
 /** Gives the answer to append to the scenario's script, or nothing when it has none. */
 export type Draw = (call: DrawCall) => Obj | undefined;
 
+/**
+ * One element of the accessibility tree of a screen, as a view test reads it (M14): a visible node, or one instance of
+ * a node under a list with the key of its item. `label` is what assistive technology says; `enabled` is said for
+ * actions and inputs only.
+ */
+export interface ViewEntry {
+  id: string;
+  item?: string;
+  kind: string;
+  role?: string;
+  label?: string;
+  enabled?: boolean;
+}
+
+/** The text of a catalog key with its arguments filled in. */
+export type TextOf = (key: string, args: Obj) => string;
+
+/** Told of every record as it is made, with the accessibility tree of the screen on top at that moment. Records are not changed. */
+export type RecordObserver = (record: StepRecord, tree: (text: TextOf) => ViewEntry[]) => void;
+
 /** The reference semantics of a feature IR: runs one scenario and records every step. */
 export class Interpreter {
   private readonly cel: Cel;
@@ -73,6 +93,8 @@ export class Interpreter {
     private readonly file: IrFile,
     /** Only for the random walks: answers a call the scenario does not script. Written scenarios never have one. */
     private readonly draw?: Draw,
+    /** Only for the view tests: sees each record and the tree of its screen. */
+    private readonly observe?: RecordObserver,
   ) {
     this.cel = new Cel(ws.resolver(file));
   }
@@ -451,6 +473,44 @@ export class Interpreter {
     return visible;
   }
 
+  /** The accessibility tree of a screen: every visible node in reading order, one entry per item under a list. */
+  accessibilityTree(instance: Instance, text: TextOf): ViewEntry[] {
+    const scope = screenScope(instance.screen);
+    const values = this.values(instance);
+    const out: ViewEntry[] = [];
+    const visit = (nodes: unknown, itemScope: Scope, context: Obj, item?: string): void => {
+      for (const node of asArray<Obj>(nodes)) {
+        const s = { ...scope, ...itemScope };
+        const v = { ...values, ...context };
+        if (node["visibleWhen"] !== undefined && this.eval(node["visibleWhen"], s, v, `visibleWhen of ${node["id"]}`) !== true) continue;
+        const kind = node["kind"] as string;
+        const entry: ViewEntry = { id: node["id"], ...(item !== undefined ? { item } : {}), kind, ...(node["role"] ? { role: node["role"] } : {}) };
+        const a11y = node["accessibility"] as Obj | undefined;
+        if (a11y?.["label"]) entry.label = text(a11y["label"], this.evalMap(a11y["labelArgs"], s, v, `label of ${node["id"]}`));
+        else if (node["text"] && kind !== "list" && kind !== "group") entry.label = text(node["text"], this.evalMap(node["args"], s, v, `text of ${node["id"]}`));
+        else if (kind === "text" && node["value"] !== undefined) {
+          const value = this.eval(node["value"], s, v, `value of ${node["id"]}`);
+          entry.label = typeof value === "string" ? value : JSON.stringify(value);
+        }
+        if (kind === "action" || kind === "input") entry.enabled = node["enabledWhen"] === undefined || this.eval(node["enabledWhen"], s, v, `enabledWhen of ${node["id"]}`) === true;
+        out.push(entry);
+        if (!node["children"]) continue;
+        if (kind === "list") {
+          const items = node["items"] as Obj;
+          for (const each of asArray(this.eval(items["in"], s, v, `items of ${node["id"]}`))) {
+            const inner = { ...context, [items["as"]]: each };
+            const key = this.eval(items["key"], { ...s, [items["as"]]: "dyn" }, { ...v, [items["as"]]: each }, `key of ${node["id"]}`);
+            visit(node["children"], { ...itemScope, [items["as"]]: "dyn" }, inner, typeof key === "string" ? key : JSON.stringify(key));
+          }
+        } else {
+          visit(node["children"], itemScope, context, item);
+        }
+      }
+    };
+    visit(instance.screen["view"]["nodes"], {}, {});
+    return out;
+  }
+
   private record(step: number, action: StepRecord["action"]): StepRecord {
     const top = this.stack[this.stack.length - 1] ?? this.fail("no screen is open");
     const record: StepRecord = {
@@ -465,6 +525,7 @@ export class Interpreter {
       calls: this.calls,
     };
     this.calls = [];
+    this.observe?.(record, (text) => this.accessibilityTree(top, text));
     return record;
   }
 

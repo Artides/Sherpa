@@ -313,6 +313,10 @@
         "additionalProperties": false
       }
     },
+    "viewTests": {
+      "description": "Generate view tests: for each feature, the packs write a test that renders each screen at every step of the scenarios and reads its accessibility tree, and G3 compares it with the tree the engine computes from the IR. Off by default until the sample is generated with them (M14).",
+      "type": "boolean"
+    },
     "adapters": {
       "description": "Values the commands of a pack need on this project, by target: for ios, `destination`, the simulator to build and test on.",
       "type": "object",
