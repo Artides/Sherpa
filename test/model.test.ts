@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -62,6 +62,23 @@ describe("the model runner", () => {
     expect(stop.code).toBe("unpinned-model");
     expect(t.provider.calls.length).toBe(0);
     expect(t.log()[0]).toMatchObject({ event: "refused", reason: "unpinned-model" });
+  });
+
+  it("refuses an answer from another model than the pinned one, accepts a dated ID of it, and logs who answered", async () => {
+    const t = setup([
+      { label: "t.one", output: { ok: true }, model: "claude-haiku-5-5-20261001" },
+      { label: "t.two", output: { ok: true } },
+      { label: "t.three", output: { ok: true }, model: "claude-sonnet-5-5" },
+    ]);
+    await t.runner.call(t.request("a", "t.one"));
+    await t.runner.call(t.request("b", "t.two"));
+    const stop = await stopOf(t.runner.call(t.request("c", "t.three")));
+    expect(stop.code).toBe("model-mismatch");
+    expect(stop.message).toBe("the call t.three was answered by claude-sonnet-5-5, and the role pins claude-haiku-5-5");
+    expect(t.log().map((e) => [e["event"], e["answeredBy"] ?? null])).toEqual([["call", "claude-haiku-5-5-20261001"], ["call", null], ["call", "claude-sonnet-5-5"], ["refused", "claude-sonnet-5-5"]]);
+    expect(t.log().at(-1)).toMatchObject({ reason: "model-mismatch", answeredBy: "claude-sonnet-5-5" });
+    // An answer from another model is never cached as the answer of the pinned one.
+    expect(readdirSync(join(t.root, ".sherpa", "cache", "calls")).length).toBe(2);
   });
 
   it("refuses a configuration whose role names an unpinned model at startup", () => {

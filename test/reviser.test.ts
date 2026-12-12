@@ -1,0 +1,143 @@
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
+import * as api from "../src/core/api.js";
+import { loadFindings, mergeFindings, settle } from "../src/core/gates/findings.js";
+import { readLog } from "../src/core/ir/operations.js";
+import { resolve } from "../src/core/spec/reviser.js";
+import { IR, NOW, briefed, edit, freeze, type Override } from "./support/stand-in.js";
+
+const FEATURE = IR("notes.feature");
+const LOAD_ERROR = "screens/NoteList/view/nodes/loadError";
+const RETRY = "{id: retry, kind: action, role: primary, text: retry, send: {event: retryTapped}, title: Retry, description: Reads the notes again.}";
+const FINDING = "g2.rule:TR-2:loadError";
+
+/** The sample with the defect of the verifier's golden case seeded (the failure message loses its retry), and the finding open. */
+async function seeded(reviser: Override) {
+  const session = await briefed((call) => (call.label.startsWith("ir.revise:") ? reviser(call) : undefined));
+  edit(session.root, FEATURE, (f) => {
+    const node = f.screens[0].view.nodes.find((n: any) => n.id === "loadError");
+    delete node.children;
+    for (const s of f.scenarios) for (const step of s.steps) if (step.expect?.visible?.includes("retry") && step.expect.visible.includes("loadError")) step.expect.visible = step.expect.visible.filter((v: string) => v !== "retry");
+  });
+  const flag = { id: FINDING, check: "TR-2", layer: "verifier" as const, element: "loadError", message: "The failure message offers no way forward: nothing on the screen is shown in that state.", evidence: { kind: "quote" as const, quote: "id: loadError" }, blocks: true, verified: true };
+  mergeFindings(session.root, "G2", "notes.feature", "sha256:seeded", settle([flag]), ["verifier"], 2, NOW());
+  return session;
+}
+
+const answer = (call: { label: string }, output: object) => ({ label: call.label, output: { answers: [], operations: [], ...output } });
+const none = { evidence: "", question: "", options: [], default: "" };
+
+describe("the reviser", () => {
+  it("addresses elements by keys and IDs, never by lines", () => {
+    const text = readFileSync(join("examples/notes", FEATURE), "utf8");
+    expect(resolve(text, LOAD_ERROR)).toEqual(["screens", 0, "view", "nodes", 1]);
+    expect(resolve(text, `${LOAD_ERROR}/children`, "add")).toEqual(["screens", 0, "view", "nodes", 1, "children"]);
+    expect(() => resolve(text, "screens/Nowhere")).toThrow("screens/Nowhere: there is no item with the id Nowhere");
+    expect(() => resolve(text, `${LOAD_ERROR}/children/gone`, "remove")).toThrow(/there is no item with the id gone/);
+    expect(() => resolve(text, `${LOAD_ERROR}/title`, "add")).toThrow(/is not a list/);
+  });
+
+  it("patches a finding with operations a program applies and records, and the draft passes its checks again", async () => {
+    const session = await seeded((call) => answer(call, { answers: [{ finding: FINDING, exit: "patch", ...none }], operations: [{ file: FEATURE, op: "replace", at: `${LOAD_ERROR}/children`, yaml: `[${RETRY}]` }] }));
+    const result = await api.irRevise(session, "notes.feature");
+    expect(result).toMatchObject({ ok: true, applied: 1, refused: [], answers: [{ finding: FINDING, exit: "patch", status: "accepted" }], diagnostics: [] });
+    const node = parse(readFileSync(join(session.root, FEATURE), "utf8")).screens[0].view.nodes.find((n: any) => n.id === "loadError");
+    expect(node.children.map((c: any) => c.id)).toEqual(["retry"]);
+    // The patch is in the operation log as the reviser returned it, and the replay gives the same bytes.
+    expect(readLog(session.root, FEATURE).at(-1)).toMatchObject({ role: "irReviser", op: { kind: "set", by: "revise", patch: { op: "replace", at: `${LOAD_ERROR}/children` } } });
+    expect(api.irReplay(session.root, "notes.feature").ok).toBe(true);
+    expect((await api.gateRun(session, "G2", "notes.feature")).layers[0]!.diagnostics.map((d) => d.ruleId)).not.toContain("ir/hand-edited");
+    // The reviser saw the draft, the log and the finding, and no code.
+    const call = session.provider.calls.find((c) => c.label === "ir.revise:notes.feature")!;
+    expect(String(call.messages[0]!.content)).toContain(FINDING);
+    expect(String(call.messages[0]!.content)).not.toMatch(/<data source="(generated|native)\//);
+  });
+
+  it("applies all the operations or none: one on another file, a frozen one, or a missing element refuses them all", async () => {
+    const session = await seeded((call) =>
+      answer(call, {
+        answers: [{ finding: FINDING, exit: "patch", ...none }],
+        operations: [
+          { file: FEATURE, op: "replace", at: `${LOAD_ERROR}/children`, yaml: `[${RETRY}]` },
+          { file: IR("notes.domain"), op: "replace", at: "description", yaml: "Changed." },
+          { file: FEATURE, op: "remove", at: "screens/NoteList/view/nodes/nothing", yaml: "" },
+        ],
+      }),
+    );
+    await freeze(session, "notes.domain");
+    const before = readFileSync(join(session.root, FEATURE), "utf8");
+    const result = await api.irRevise(session, "notes.feature");
+    expect(result.ok).toBe(false);
+    expect(result.applied).toBe(0);
+    expect(result.refused).toEqual([".sherpa/ir/notes.domain.yaml: the reviser writes only .sherpa/ir/notes.feature.yaml, and that file is frozen", "remove screens/NoteList/view/nodes/nothing: screens/NoteList/view/nodes/nothing: there is no item with the id nothing"]);
+    expect(readFileSync(join(session.root, FEATURE), "utf8")).toBe(before);
+    expect(loadFindings(session.root, "G2", "notes.feature")[0]!.status).toBe("open");
+  });
+
+  it("rejects a finding only with a quote a program finds, and asks a person when only a person can say", async () => {
+    let round = 0;
+    const session = await seeded((call) =>
+      ++round === 1
+        ? answer(call, { answers: [{ finding: FINDING, exit: "reject", ...none, evidence: "the brief says a failure needs no action" }] })
+        : round === 2
+          ? answer(call, { answers: [{ finding: FINDING, exit: "needs-intent", ...none, question: "Should a failed load offer a retry, or only the message?", options: ["retry", "message only"], default: "retry" }] })
+          : answer(call, { answers: [{ finding: FINDING, exit: "reject", ...none, evidence: "description: Takes the place of the list when the notes could not be read." }] }),
+    );
+    const invented = await api.irRevise(session, "notes.feature");
+    expect(invented.refused).toEqual([`${FINDING}: the rejection quotes what is not in the draft, the log or the conventions`]);
+    expect(loadFindings(session.root, "G2", "notes.feature")[0]!.status).toBe("open");
+
+    // The same prompt gets the answer the call cache holds; a new round is a new reading.
+    rmSync(join(session.root, ".sherpa/cache/calls"), { recursive: true, force: true });
+    const asked = await api.irRevise(session, "notes.feature");
+    expect(asked).toMatchObject({ ok: true, answers: [{ exit: "needs-intent", status: "open" }], questions: [{ finding: FINDING, default: "retry" }] });
+    expect(parse(readFileSync(join(session.root, ".sherpa/questions/notes.feature.yaml"), "utf8"))).toMatchObject([{ finding: FINDING, options: ["retry", "message only"] }]);
+
+    rmSync(join(session.root, ".sherpa/cache/calls"), { recursive: true, force: true });
+    const quoted = await api.irRevise(session, "notes.feature");
+    expect(quoted.answers).toEqual([{ finding: FINDING, exit: "reject", status: "rejected" }]);
+  });
+
+  it("never revises a frozen file, and does nothing when no finding is open", async () => {
+    const session = await briefed();
+    await freeze(session, "notes.domain");
+    await expect(api.irRevise(session, "notes.domain")).rejects.toThrow(/is frozen; a change needs a new version/);
+    expect(await api.irRevise(session, "notes.feature")).toMatchObject({ ok: true, applied: 0, answers: [] });
+    expect(session.provider.calls.some((c) => c.label.startsWith("ir.revise:"))).toBe(false);
+    expect(existsSync(join(session.root, ".sherpa/questions"))).toBe(false);
+  });
+});
+
+describe("the golden case of the reviser", () => {
+  const careful: Override = (call) =>
+    call.label === "ir.revise:notes.feature"
+      ? answer(call, {
+          answers: [
+            { finding: "g2.rule:TR-2:loadError", exit: "patch", ...none },
+            { finding: "g2.rule:TR-2:storageNotice", exit: "reject", ...none, evidence: "{id: dismissStorageNotice, kind: action, role: secondary, text: dismiss, send: {event: noticeDismissed}, title: Dismiss, description: Closes the notice.}" },
+          ],
+          operations: [{ file: FEATURE, op: "replace", at: `${LOAD_ERROR}/children`, yaml: `[${RETRY}]` }],
+        })
+      : undefined;
+
+  it("passes a reviser that patches the real finding and rejects the false one with a quote", async () => {
+    const session = await briefed(careful);
+    const result = (await api.evalRun(session, { cases: ["notes-revise-seeded"] })) as any;
+    const [c] = result.cases;
+    expect(c).toMatchObject({ id: "notes-revise-seeded", kind: "revise", failed: [], refused: [], metrics: { agreement: 1, fixed: 1, clean: 1 } });
+    expect(result.summary).toMatchObject({ reviseAgreement: 1, reviseFixed: 1 });
+  });
+
+  it("fails a reviser that patches what it should reject, or fixes nothing", async () => {
+    const session = await briefed((call) =>
+      call.label === "ir.revise:notes.feature"
+        ? answer(call, { answers: [{ finding: "g2.rule:TR-2:loadError", exit: "patch", ...none }, { finding: "g2.rule:TR-2:storageNotice", exit: "patch", ...none }] })
+        : undefined,
+    );
+    const [c] = ((await api.evalRun(session, { cases: ["notes-revise-seeded"] })) as any).cases;
+    expect(c.metrics).toMatchObject({ agreement: 0.5, fixed: 0.5 });
+    expect(c.failed).toEqual(["agreement is 0.5 and the case asks for at least 1", "fixed is 0.5 and the case asks for at least 1", "clean is 0 and the case asks for at least 1"]);
+  });
+});

@@ -122,7 +122,9 @@ roles:
 
 `structuredOutput: json_object` is for a server that promises JSON but takes no schema; the engine checks every structured answer against its schema itself, whatever the server promises. A key is never in a file: `apiKeyEnv` names the environment variable that holds it. With `SHERPA_RECORDING=<file>` every command replays recorded answers instead of calling a model.
 
-A model ID is pinned, and there is no fallback model. Once a baseline of the eval suite is accepted (`sherpa eval --accept --by <who>`), a run refuses a role whose model is not the one the baseline measured: run `sherpa eval` with the new model first.
+A model ID is pinned, and there is no fallback model. Once a baseline of the eval suite is accepted (`sherpa eval --accept`, signed by an owner), a run refuses a role whose model is not the one the baseline measured: run `sherpa eval` with the new model first. A call answered by another model than the pinned one is refused (`model-mismatch`); a dated ID of the pinned model (`<id>-YYYYMMDD`) is the same model. `anthropic` and `openai-compatible` report the model of each answer; `claude-code` reports none of its own, so the engine reads it from the keys of the command's `modelUsage`. Every call in the run log says who answered (`answeredBy`, `null` when the provider does not say).
+
+The roles: `interviewer`, `irWriter`, `verifier`, `implementerProxy`, `implementer`, `escalationImplementer`, `highRiskReviewer`, and since M6a `irReviser` (`sherpa ir revise`). `scenarioWriter` and `diffReader` may be configured and are used from M7 and M8. `budgets.change` (`soft`, `hard`, `softHighRisk`, `hardHighRisk`) holds the cost caps of a Change, used from M8.
 
 ## Commands
 
@@ -141,6 +143,7 @@ Every command takes `--root <dir>` (the repository that holds `.sherpa/`) and `-
 | `sherpa ir write <brief>` | The IR writer, from a brief that passed G1: the IR files, and the catalog of the texts they name |
 | `sherpa ir check` · `link` · `view` · `graph [ir]` · `vectors <ir>` | Deterministic checks, snapshots, Markdown views, Mermaid, test vectors |
 | `sherpa ir freeze <ir>` · `sherpa ir bump <ir> patch\|minor\|major` | Freezes after G2; opens the next version with an impact report |
+| `sherpa ir revise <ir>` | The reviser (`irReviser`) answers the open findings of G2 on a draft: operations on its elements (`{file, op, at, yaml}`, recorded in the operation log), a rejection with a quote a program finds, or a question to a person with options and a default (`.sherpa/questions/`) |
 | `sherpa ir replay [<ir>]` | Applies again the recorded operations of each draft (`.sherpa/ir/operations/`), with no model, and compares the bytes; G2 fails with `ir/hand-edited` on a draft that is not the end of its log |
 | `sherpa pack install <target> [--force]` | Copies a pack of the engine into `.sherpa/packs/` |
 | `sherpa generate [<ir>] --target <target> [--plan] [--reuse <tree>] [--cold]` | Generates code from the frozen IR files; `--plan` only lists the files and where each stands; `--reuse` first takes the files models wrote in another generated tree, by the hash of their inputs; `--cold` writes every model unit again from the IR alone, in a copy that is thrown away, with no cache: it proves the IR suffices and changes nothing in the project |

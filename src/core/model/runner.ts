@@ -129,7 +129,8 @@ export class ModelRunner {
 
   async call<T = unknown>(request: CallRequest): Promise<CallResult<T>> {
     const { config } = this.options;
-    const role = (config["roles"] as Obj)[request.role] as Obj;
+    const role = (config["roles"] as Obj)[request.role] as Obj | undefined;
+    if (!role) throw new Error(`the configuration has no role ${request.role}: add it under roles, with a pinned model, and run "sherpa eval" before it is used`);
     const provider = typeof this.options.provider === "function" ? await this.options.provider((role["provider"] ?? config["provider"]) as string) : this.options.provider;
     const model = role["model"] as string;
     const prices = (config["models"] as Obj)[model] as Obj | undefined;
@@ -161,7 +162,7 @@ export class ModelRunner {
     const cachePath = this.paths.callCache(key);
     if (!this.options.cold && existsSync(cachePath)) {
       const result = JSON.parse(readFileSync(cachePath, "utf8")) as ProviderResult;
-      this.log({ ...base, event: "call", cached: true, usage: result.usage, costUsd: 0, latencyMs: 0, toolCalls: toolNames(result.blocks), stop: result.stop });
+      this.log({ ...base, event: "call", answeredBy: result.model ?? null, cached: true, usage: result.usage, costUsd: 0, latencyMs: 0, toolCalls: toolNames(result.blocks), stop: result.stop });
       return this.finish<T>(request, base, result, 0, true);
     }
 
@@ -192,13 +193,20 @@ export class ModelRunner {
     }
     const costUsd = costOf(prices!, result.usage);
     this.count(costUsd, request.ir, request.gate);
-    this.log({ ...base, event: "call", cached: false, usage: result.usage, costUsd, latencyMs: this.now().getTime() - started, toolCalls: toolNames(result.blocks), stop: result.stop });
+    this.log({ ...base, event: "call", answeredBy: result.model ?? null, cached: false, usage: result.usage, costUsd, latencyMs: this.now().getTime() - started, toolCalls: toolNames(result.blocks), stop: result.stop });
     const done = this.finish<T>(request, base, result, costUsd, false);
     if (!this.options.cold) writeText(cachePath, JSON.stringify(result));
     return done;
   }
 
   private finish<T>(request: CallRequest, base: Obj, result: ProviderResult, costUsd: number, cached: boolean): CallResult<T> {
+    // The model that answered must be the pinned one: an alias that moved, or a provider that routes elsewhere, is refused.
+    // A dated ID of the pinned one (claude-x-y-20261001) is the same model. A provider that does not say is noted in the run log.
+    const pinned = base["model"] as string;
+    const dated = (id: string) => id.startsWith(`${pinned}-`) && /^\d{8}$/.test(id.slice(pinned.length + 1));
+    if (result.model !== undefined && result.model !== pinned && !dated(result.model)) {
+      this.stop(base, "model-mismatch", `the call ${request.label} was answered by ${result.model}, and the role pins ${pinned}`, false, { answeredBy: result.model });
+    }
     if (result.stop === "refusal") this.stop(base, "refusal", `the model refused the call ${request.label}`, false);
     if (result.stop === "max_tokens") this.stop(base, "truncated", `the answer to ${request.label} was cut at the token limit of the role`, false);
     const text = result.blocks.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");

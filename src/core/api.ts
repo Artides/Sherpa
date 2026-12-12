@@ -8,7 +8,9 @@ import { POLICY, findApproval, loadApprovals, ratify } from "./gates/approvals.j
 import { answerFinding, decideFinding, loadFindings, type Finding } from "./gates/findings.js";
 import { approve, bumpIr, freezeIr, packetOf, runGate, writeViews } from "./gates/freeze.js";
 import { loadSettings, saveSettings, signingKey } from "./signing.js";
-import { drafts, replay, type Replayed } from "./ir/operations.js";
+import { drafts, record as recordOperation, replay, type Replayed } from "./ir/operations.js";
+import { mergeFindings, settle } from "./gates/findings.js";
+import { reviseIr } from "./spec/reviser.js";
 import { approversDir, loadApprovers, signApprovers, type Person } from "./approvers.js";
 import type { GateContext, GateResult } from "./gates/gate.js";
 import { buildVectors } from "./interpreter/vectors.js";
@@ -127,6 +129,12 @@ export async function irWrite(session: Session, briefId: string) {
   const ctx = await contextOf(session);
   const attempts = (Workspace.load(session.root).config!["limits"] as Obj)["writerAttempts"] as number;
   return writeIr(ctx.runner!, session.root, briefId, attempts);
+}
+
+/** The reviser answers the open findings of G2 on a draft: operations on its elements, a rejection with evidence, or a question. */
+export async function irRevise(session: Session, id: string) {
+  const ctx = await contextOf(session);
+  return reviseIr(ctx.runner!, session.root, id, ctx.now());
 }
 
 export async function irFreeze(session: Session, id: string) {
@@ -455,6 +463,23 @@ export async function evalRun(session: Session, options: EvalOptions & { accept?
   const engine: EvalEngine = {
     generate: (root, target) => generateRun(inner(root), target),
     inspect: async (root, artifact, layer) => inspectG2(await contextOf(inner(root)), artifact, layer),
+    revise: async (root, artifact, seed) => {
+      // A new version of the frozen file is the draft the reviser works on; the seeded defect is recorded as an operation.
+      const path = Workspace.load(root).file(artifact)?.path ?? fail(`there is no IR ${artifact}`);
+      bumpIr(root, artifact, "patch");
+      const before = readFileSync(join(root, path), "utf8");
+      let text = before;
+      for (const e of seed.edits) {
+        if (text.split(e["find"] as string).length !== 2) throw new Error(`the seed edits ${path} at a text that does not occur once: ${String(e["find"]).slice(0, 80)}`);
+        text = text.replace(e["find"] as string, e["replace"] as string);
+      }
+      writeFileSync(join(root, path), text);
+      recordOperation(root, path, before, text, { kind: "write", text }, { role: "seed" });
+      const flags = seed.findings.map((f) => ({ id: f["id"] as string, check: f["check"] as string, layer: "verifier" as const, element: f["element"] as string, message: f["message"] as string, evidence: { kind: "quote" as const, quote: f["quote"] as string }, blocks: true, verified: true }));
+      mergeFindings(root, "G2", artifact, "sha256:seeded", settle(flags), ["verifier"], 2, now());
+      const result = await reviseIr((await contextOf(inner(root))).runner!, root, artifact, now());
+      return { answers: result.answers, refused: result.refused, diagnostics: result.diagnostics, text: readFileSync(join(root, path), "utf8"), replayed: replay(root, path).ok };
+    },
     costOf: (root) => {
       const total = metricsOf(root)["total"] as { costUsd: number; calls: number };
       return { costUsd: total.costUsd, calls: total.calls };

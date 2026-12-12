@@ -118,6 +118,7 @@ export class OpenAICompatibleProvider implements Provider {
     const cached = (usage["prompt_tokens_details"]?.["cached_tokens"] as number | undefined) ?? 0;
     const refused = typeof message["refusal"] === "string" && message["refusal"] !== "";
     return {
+      ...(typeof data["model"] === "string" ? { model: data["model"] as string } : {}),
       blocks,
       raw: message,
       stop: refused ? "refusal" : blocks.some((b) => b.type === "tool_use") ? "tool_use" : (STOPS[choice["finish_reason"] as string] ?? "end"),

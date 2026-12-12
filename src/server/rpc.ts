@@ -73,6 +73,7 @@ export const METHODS: Record<string, Method> = {
   "ir.graph": { reads: true, run: (p, s) => api.irGraph(s.root, optional(p, "id")) },
   "ir.vectors": { reads: true, run: (p, s) => api.irVectors(s.root, text(p, "id")) },
   "ir.freeze": { artifact: (p) => optional(p, "id"), run: (p, s) => api.irFreeze(s, text(p, "id")) },
+  "ir.revise": { artifact: (p) => optional(p, "id"), run: (p, s) => api.irRevise(s, text(p, "id")) },
   "ir.replay": { reads: true, run: (p, s) => api.irReplay(s.root, optional(p, "id")) },
   "ir.bump": { artifact: (p) => optional(p, "id"), run: (p, s) => api.irBump(s.root, text(p, "id"), oneOf<Level>(p, "level", ["patch", "minor", "major"])) },
   "gate.run": { artifact: artifactOf, run: (p, s) => api.gateRun(s, text(p, "gate"), artifactOf(p)) },

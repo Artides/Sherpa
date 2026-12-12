@@ -18,7 +18,7 @@ export type Operation =
   /** A whole file, as a role (the writer) returned it, or as a person's tooling created it. */
   | { kind: "write"; text: string }
   /** What a program set and removed in the YAML: links, asset hashes, a new version, a freeze. */
-  | { kind: "set"; by: "link" | "asset-hash" | "bump" | "freeze"; set: { path: Path; value: unknown }[]; remove?: Path[] }
+  | { kind: "set"; by: "link" | "asset-hash" | "bump" | "freeze" | "revise"; set: { path: Path; value: unknown }[]; remove?: Path[]; patch?: unknown }
   /** The file was taken away (a writer's earlier attempt). */
   | { kind: "remove" };
 

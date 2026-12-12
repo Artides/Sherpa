@@ -119,6 +119,18 @@
         },
         "highRiskReviewer": {
           "$ref": "#/$defs/role"
+        },
+        "irReviser": {
+          "$ref": "#/$defs/role",
+          "description": "Revises an IR draft with operations addressed by element, answering the findings of G2 (from M6a)."
+        },
+        "scenarioWriter": {
+          "$ref": "#/$defs/role",
+          "description": "Writes the scenarios of an IR from the intent and the vocabulary, never from transitions or code (from M7)."
+        },
+        "diffReader": {
+          "$ref": "#/$defs/role",
+          "description": "Reads a hand edit of generated code and states its intent (from M8)."
         }
       }
     },
@@ -142,6 +154,33 @@
         "gate": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "change": {
+          "description": "The cost caps of one Change, in US dollars: soft asks a person before going on, hard stops it. High-risk Changes have their own.",
+          "type": "object",
+          "required": [
+            "soft",
+            "hard"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "soft": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "hard": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "softHighRisk": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "hardHighRisk": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
         }
       },
       "additionalProperties": false
@@ -238,13 +277,17 @@
             "type": "string"
           },
           "adapter": {
-            "description": "The adapter these settings are for, when the name is not the adapter's own: `ollama: {adapter: openai-compatible, baseUrl: …}` lets a project name two servers of the same kind.",
+            "description": "The adapter these settings are for, when the name is not the adapter's own: `ollama: {adapter: openai-compatible, baseUrl: \u2026}` lets a project name two servers of the same kind.",
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]*$"
           },
           "structuredOutput": {
             "description": "openai-compatible: how the server is asked for JSON. json_schema: with the schema (default). json_object: JSON only, the schema is given in words. none: the server cannot; roles that need structured answers are refused.",
-            "enum": ["json_schema", "json_object", "none"]
+            "enum": [
+              "json_schema",
+              "json_object",
+              "none"
+            ]
           },
           "apiKeyEnv": {
             "description": "The name of the environment variable that holds the key. Never the key.",

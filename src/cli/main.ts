@@ -33,6 +33,7 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   ir vectors <IR>                                           the test vectors the core computes
   ir freeze <IR>                                            run G2 and freeze
   ir bump <IR> <patch|minor|major>                          open a new version of a frozen IR
+  ir revise <IR>                                            the reviser answers the open findings of G2: operations on elements, a rejection with evidence, or a question
   ir replay [<IR>]                                          apply the recorded operations of the drafts again, with no model, and compare the bytes
   pack install <target> [--force]                           copy a pack of the engine into .sherpa/packs
   generate [<IR>] --target <target> [--plan] [--cold]       generate code from the frozen IR files; --cold writes every model unit again in a copy, with no cache
@@ -271,6 +272,17 @@ async function main(argv: string[]): Promise<number> {
     const result = api.approvalsRatify(root, flags.get("key"));
     out(result, () => console.log(`ratified ${result.records} approval record(s)${result.baseline ? " and the G0 baseline" : ""}`));
     return 0;
+  }
+  if (command === "ir revise") {
+    const result = await api.irRevise(session, word(2, "the IR"));
+    out(result, () => {
+      for (const a of result.answers) console.log(`${a.finding}: ${a.exit} (${a.status})`);
+      for (const q of result.questions) console.log(`question on ${q.finding}: ${q.question} [${q.options.join(" | ")}] default ${q.default}`);
+      for (const r of result.refused) console.log(`refused: ${r}`);
+      for (const d of result.diagnostics) console.log(`${d.file}:${d.range.start.line + 1} ${d.ruleId}: ${d.message}`);
+      console.log(result.answers.length === 0 && result.refused.length === 0 ? "no open finding to answer" : `${result.applied} operation(s) applied`);
+    });
+    return result.ok ? 0 : 1;
   }
   if (command === "ir replay") {
     const result = api.irReplay(root, words[2]);

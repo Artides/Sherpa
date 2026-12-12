@@ -1,4 +1,4 @@
-export type RoleName = "interviewer" | "irWriter" | "verifier" | "implementerProxy" | "implementer" | "escalationImplementer" | "highRiskReviewer";
+export type RoleName = "interviewer" | "irWriter" | "verifier" | "implementerProxy" | "implementer" | "escalationImplementer" | "highRiskReviewer" | "irReviser" | "scenarioWriter" | "diffReader";
 
 /** A piece of the system prompt. `cache` marks the end of a stable prefix worth caching. */
 export interface Part {
@@ -45,6 +45,8 @@ export interface ProviderCall {
 }
 
 export interface ProviderResult {
+  /** The ID of the model that answered, as the provider reports it. Absent when the provider does not say. */
+  model?: string;
   blocks: Block[];
   raw?: unknown;
   stop: StopReason;
@@ -74,7 +76,7 @@ export class ProviderUnavailable extends Error {
   }
 }
 
-export type StopCode = "unpinned-model" | "redaction" | "budget" | "provider-unavailable" | "refusal" | "truncated" | "output" | "capability" | "iterations";
+export type StopCode = "unpinned-model" | "model-mismatch" | "redaction" | "budget" | "provider-unavailable" | "refusal" | "truncated" | "output" | "capability" | "iterations";
 
 /** A model call the engine refused or could not finish. `pause` says the run can resume later as it is. */
 export class RunStop extends Error {

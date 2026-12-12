@@ -1,3 +1,4 @@
+import { resolve as resolveElement } from "../spec/reviser.js";
 import { loadApprovers, personOfKey } from "../approvers.js";
 import { loadRatification } from "../gates/approvals.js";
 import { NAMESPACES, canonical, fingerprintOf, sign, verify } from "../signing.js";
@@ -12,6 +13,8 @@ import { asArray, hashOf, sha256, type Obj } from "../util.js";
 export interface EvalEngine {
   generate(root: string, target: string): Promise<{ irs: { ir: string; status: string; attempts: { checks: number }[]; check?: { tests: { passed: boolean }[] } }[] }>;
   inspect(root: string, artifact: string, layer: "verifier" | "probe"): Promise<{ id: string; severity: string }[]>;
+  /** Opens a draft of a frozen IR, seeds a defect and its findings, and lets the reviser answer them. */
+  revise(root: string, artifact: string, seed: { edits: Obj[]; findings: Obj[] }): Promise<{ answers: { finding: string; exit: string; status: string }[]; refused: string[]; diagnostics: unknown[]; text: string; replayed: boolean }>;
   costOf(root: string): { costUsd: number; calls: number };
   note?(entry: Obj): void;
 }
@@ -194,6 +197,40 @@ async function runCase(c: Obj, root: string, engine: EvalEngine, keep: boolean):
         costUsd: Number(cost.costUsd.toFixed(6)),
         calls: cost.calls,
       });
+    } else if (c["kind"] === "revise") {
+      const seed = (c["seed"] ?? {}) as Obj;
+      const result = await engine.revise(dir, c["artifact"] as string, { edits: asArray<Obj>(seed["edits"]), findings: asArray<Obj>(seed["findings"]) });
+      // Each seeded finding has the exit a careful reviser takes: a patch, a rejection, or a question.
+      const labels = asArray<Obj>(c["labels"]).map((label) => {
+        const got = result.answers.find((a) => a.finding === label["finding"]);
+        return { finding: label["finding"], expect: label["exit"], got: got ? `${got.exit} (${got.status})` : "no answer", agrees: got !== undefined && got.exit === label["exit"] && (got.status !== "open") === (label["exit"] !== "needs-intent") };
+      });
+      // What the revised draft must hold, by element address: a check of the fix, not of its wording.
+      const checks = asArray<Obj>(c["checks"]).map((check) => {
+        let present: boolean;
+        try {
+          resolveElement(result.text, check["at"] as string, "remove");
+          present = true;
+        } catch {
+          present = false;
+        }
+        return { at: check["at"], expect: check["expect"], agrees: present === (check["expect"] === "present") };
+      });
+      const cost = engine.costOf(dir);
+      Object.assign(out, {
+        artifact: c["artifact"],
+        labels,
+        checks,
+        refused: result.refused,
+        metrics: {
+          agreement: rate(labels.filter((l) => l.agrees).length, labels.length),
+          fixed: rate(checks.filter((x) => x.agrees).length, checks.length),
+          clean: result.refused.length === 0 && result.diagnostics.length === 0 && result.replayed ? 1 : 0,
+          costPerIr: Number(cost.costUsd.toFixed(6)),
+        },
+        costUsd: Number(cost.costUsd.toFixed(6)),
+        calls: cost.calls,
+      });
     } else throw new Error(`the case ${c["id"]} is of the kind ${c["kind"]}, which the eval suite does not know`);
     // The floors a case sets itself: below them the case fails whatever the baseline says.
     out["failed"] = Object.entries((c["expect"] ?? {}) as Record<string, number>).flatMap(([metric, least]) => {
@@ -227,19 +264,21 @@ export function summaryOf(cases: readonly Obj[]): Obj {
     specGapsPerIr: mean(of("generate", "specGapsPerIr")),
     verifierAgreement: mean(of("verifier", "agreement")),
     probeRecall: mean(of("probe", "recall")),
+    reviseAgreement: mean(of("revise", "agreement")),
+    reviseFixed: mean(of("revise", "fixed")),
     costPerIr: mean(irCosts),
     costUsd: Number(cases.reduce((sum, c) => sum + ((c["costUsd"] as number | undefined) ?? 0), 0).toFixed(6)),
   };
 }
 
 /** How far a number may move against the accepted one before it is a regression. Models are not deterministic; a baseline is one sample. */
-export const TOLERANCE = { firstPassBuildRate: 0.2, testPassRate: 0.02, specGapsPerIr: 0.1, verifierAgreement: 0.15, probeRecall: 0.34, costPerIr: 0.5 } as const;
+export const TOLERANCE = { firstPassBuildRate: 0.2, testPassRate: 0.02, specGapsPerIr: 0.1, verifierAgreement: 0.15, probeRecall: 0.34, reviseAgreement: 0.34, reviseFixed: 0.34, costPerIr: 0.5 } as const;
 
 export function regressions(summary: Obj, baseline: Obj | undefined): string[] {
   const accepted = baseline?.["summary"] as Obj | undefined;
   if (!accepted) return [];
   const out: string[] = [];
-  for (const metric of ["firstPassBuildRate", "testPassRate", "verifierAgreement", "probeRecall"] as const) {
+  for (const metric of ["firstPassBuildRate", "testPassRate", "verifierAgreement", "probeRecall", "reviseAgreement", "reviseFixed"] as const) {
     const [now, then] = [summary[metric] as number | null, accepted[metric] as number | null];
     if (typeof then === "number" && (now === null || now < then - TOLERANCE[metric])) out.push(`${metric} fell from ${then} to ${now} (more than ${TOLERANCE[metric]} below the accepted baseline)`);
   }

@@ -91,9 +91,14 @@ export class ClaudeCodeProvider implements Provider {
     }
     const u = (data["usage"] ?? {}) as Record<string, number>;
     const usage = { input: u["input_tokens"] ?? 0, output: u["output_tokens"] ?? 0, cacheRead: u["cache_read_input_tokens"] ?? 0, cacheWrite: u["cache_creation_input_tokens"] ?? 0 };
+    // The command reports no top-level model: it reports the usage of every model it used, by ID. The pinned one, when it is
+    // among them, answered; helpers the command may call on its own (a smaller model) are not the answer.
+    const used = Object.keys((data["modelUsage"] ?? {}) as Record<string, unknown>);
+    const model = used.length === 0 ? undefined : used.includes(call.model) ? call.model : used[0];
+    const reported = model ? { model } : {};
     const reason = data["stop_reason"] as string | undefined;
-    if (reason === "refusal") return { blocks: [], stop: "refusal", usage };
-    if (reason === "max_tokens") return { blocks: [], stop: "max_tokens", usage };
+    if (reason === "refusal") return { ...reported, blocks: [], stop: "refusal", usage };
+    if (reason === "max_tokens") return { ...reported, blocks: [], stop: "max_tokens", usage };
     const structured = data["structured_output"];
     if (call.tools) {
       const answer = structured as { action: string; tool: string; input: string; text: string } | undefined;
@@ -105,12 +110,12 @@ export class ClaudeCodeProvider implements Provider {
         } catch {
           input = { $unparsed: answer.input };
         }
-        return { blocks: [{ type: "tool_use", id: `tu_${++this.uses}`, name: answer.tool, input }], stop: "tool_use", usage };
+        return { ...reported, blocks: [{ type: "tool_use", id: `tu_${++this.uses}`, name: answer.tool, input }], stop: "tool_use", usage };
       }
-      return { blocks: [{ type: "text", text: answer.text }], stop: "end", usage };
+      return { ...reported, blocks: [{ type: "text", text: answer.text }], stop: "end", usage };
     }
     const text = structured !== undefined && structured !== null ? JSON.stringify(structured) : String(data["result"] ?? "");
-    return { blocks: [{ type: "text", text }], stop: "end", usage };
+    return { ...reported, blocks: [{ type: "text", text }], stop: "end", usage };
   }
 
   private spawn(args: string[], stdin: string, cwd: string): Promise<string> {

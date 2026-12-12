@@ -58,6 +58,7 @@ export class AnthropicProvider implements Provider {
       else if (block.type === "tool_use") blocks.push({ type: "tool_use", id: block.id, name: block.name, input: block.input });
     }
     return {
+      model: message.model,
       blocks,
       raw: message.content,
       stop: STOPS[message.stop_reason ?? "end_turn"] ?? "end",
