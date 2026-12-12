@@ -76,3 +76,5 @@
 5. E0 on a copy, with you at the questions and the packets; measures; report with the recomputed estimates.
 
 Each step keeps `npm test` green; decisions from 0055 on. Stop and report at the end of M7 or at one of E0's stops.
+
+**Answers, 2026-12-12.** The owner approved the study with the recommendation on every question: only the scenario writer writes the scenarios of a feature; in E0 the owner reads the packets and answers the questions live, and the simulated key signs only after their "approve"; the measure with the `anthropic` provider is skipped and the report says so; P3's threshold is 0.8. E0's cap is $25, to be made configurable (the copy's `budgets.run`).
