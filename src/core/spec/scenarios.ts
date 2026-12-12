@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stringify } from "yaml";
-import { runScenarios } from "../interpreter/run.js";
+import { runScenarios, type ScenarioResult } from "../interpreter/run.js";
 import { apply, record } from "../ir/operations.js";
 import type { ModelRunner } from "../model/runner.js";
 import { DATA_RULE, quoted } from "../model/quote.js";
@@ -245,6 +245,37 @@ export interface ProposeResult {
   /** How each new scenario runs on the draft as it is: a failure is a disagreement between the intent and the IR, for G2. */
   runs: { id: string; ok: boolean; failure?: string }[];
   refused: string[];
+  /** Scenarios whose port answers were completed once, after they stopped at a call the writer could not foresee (0059 §9). */
+  repaired: string[];
+}
+
+const PORT_ITEM = (OUTPUT.properties.scenarios.items.properties as Obj)["ports"] as Obj;
+const PORTS_OUTPUT = {
+  type: "object",
+  required: ["scenarios"],
+  additionalProperties: false,
+  properties: { scenarios: { type: "array", items: { type: "object", required: ["id", "ports"], additionalProperties: false, properties: { id: { type: "string" }, ports: PORT_ITEM } } } },
+};
+
+/**
+ * A failure of plumbing, not of behavior: the scenario stopped at a call to an operation it already answers elsewhere, made
+ * once more than it answered or in another order. Anything else (a screen, a state, a condition, an argument) is behavior.
+ */
+export function plumbingCall(scenario: Obj, result: ScenarioResult): string | undefined {
+  const message = result.failure?.message ?? "";
+  const called = /^(\S+) is called and the scenario has no answer left$/.exec(message)?.[1] ?? /^(\S+) is called, but the next answer of the scenario is for \S+$/.exec(message)?.[1];
+  if (!called) return undefined;
+  return asArray<Obj>(scenario["ports"]).some((p) => p["operation"] === called) ? called : undefined;
+}
+
+/** Whether `after` only inserts answers without `expect` into `before`: every answer of `before` kept, unchanged and in order. */
+export function onlyInserts(before: Obj[], after: Obj[]): boolean {
+  let i = 0;
+  for (const answer of after) {
+    if (i < before.length && hashOf(answer) === hashOf(before[i])) i++;
+    else if (asArray(answer["expect"]).length > 0) return false;
+  }
+  return i === before.length;
 }
 
 /**
@@ -266,7 +297,7 @@ export async function proposeScenarios(runner: ModelRunner, root: string, irId: 
     messages: [{ role: "user", content: context }],
     output: { schema: OUTPUT },
   });
-  const result: ProposeResult = { ir: irId, added: [], runs: [], refused: [] };
+  const result: ProposeResult = { ir: irId, added: [], runs: [], refused: [], repaired: [] };
   const existing = asArray<Obj>(file.data["scenarios"]);
   const ids = new Set(existing.map((s) => s["id"]));
   const fresh: Obj[] = [];
@@ -289,6 +320,7 @@ export async function proposeScenarios(runner: ModelRunner, root: string, irId: 
     fresh.push(s);
   }
   if (fresh.length === 0) return result;
+  await completePorts(runner, ws, file, existing, fresh, result);
   const op = { kind: "set" as const, by: "scenario" as const, set: [{ path: ["scenarios"], value: [...existing, ...fresh] }] };
   const before = file.source.text;
   const after = apply(before, op)!;
@@ -324,4 +356,47 @@ export function lockedProblems(ws: Workspace, file: IrFile): { index: number; me
 /** The locks a freeze sets: every scenario of the version gets the hash of what it says. */
 export function locksOf(file: IrFile): { path: (string | number)[]; value: string }[] {
   return asArray<Obj>(file.data["scenarios"]).map((s, i) => ({ path: ["scenarios", i, "lock"], value: scenarioHash(s) }));
+}
+
+/**
+ * Runs the new scenarios on the draft; those that stopped at a call they could not foresee go back to the writer once, with
+ * the calls the feature made, to add answers and nothing else. The program keeps a repair only if it inserts answers without
+ * `expect` and the schema takes it; a scenario that fails on behavior never goes back (0059 §9).
+ */
+async function completePorts(runner: ModelRunner, ws: Workspace, file: IrFile, existing: Obj[], fresh: Obj[], result: ProposeResult): Promise<void> {
+  const draft = { ...file, data: { ...file.data, scenarios: [...existing, ...fresh] } };
+  const stopped = runScenarios(ws, draft)
+    .map((run) => ({ run, scenario: fresh.find((s) => s["id"] === run.id) }))
+    .filter((x): x is { run: ScenarioResult; scenario: Obj } => x.scenario !== undefined && !x.run.ok && plumbingCall(x.scenario, x.run) !== undefined);
+  if (stopped.length === 0) return;
+  const listed = stopped.map(({ run, scenario }) => ({
+    scenario: toFlat(scenario),
+    callsMade: run.records.flatMap((r) => r.calls.map((c) => c.operation)),
+    stoppedAt: plumbingCall(scenario, run),
+    failure: run.failure!.message,
+  }));
+  const reply = await runner.call<{ scenarios: Obj[] }>({
+    role: "scenarioWriter",
+    label: `scenario.propose.ports:${file.id}`,
+    ir: file.id,
+    system: [{ text: `${prompt("scenario-ports")}\n\n${prompt("ir-semantics")}\n\n${DATA_RULE}`, cache: true }],
+    messages: [{ role: "user", content: quoted("stopped scenarios", stringify(listed)) }],
+    output: { schema: PORTS_OUTPUT },
+  });
+  for (const answer of reply.output?.scenarios ?? []) {
+    const index = fresh.findIndex((s) => s["id"] === answer["id"]);
+    if (index < 0 || !stopped.some((x) => x.scenario["id"] === answer["id"])) continue;
+    const before = asArray<Obj>(fresh[index]!["ports"]);
+    const after = asArray<Obj>(toScenario({ ports: answer["ports"] })["ports"]);
+    if (!onlyInserts(before, after)) continue;
+    const candidate: Obj = { ...fresh[index]!, ports: after };
+    const at = `/scenarios/${existing.length + index}`;
+    const all = fresh.map((s, i) => (i === index ? candidate : s));
+    const wrong = validateIrText(apply(file.source.text, { kind: "set", by: "scenario", set: [{ path: ["scenarios"], value: [...existing, ...all] }] })!, file.path).filter(
+      (d) => d.severity === "error" && (d.message.startsWith(`${at}/`) || d.message.startsWith(`${at} `)),
+    );
+    if (wrong.length > 0) continue;
+    fresh[index] = candidate;
+    result.repaired.push(candidate["id"] as string);
+  }
 }

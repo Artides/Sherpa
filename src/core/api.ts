@@ -600,6 +600,7 @@ export async function evalRun(session: Session, options: EvalOptions & { accept?
       return {
         proposed: result.added,
         refused: result.refused,
+        repaired: result.repaired,
         onSeeded: runScenarios(ws, seeded).map((r) => ({ id: r.id, ok: r.ok })),
         onCorrect: onCorrect.map((r) => ({ id: r.id, ok: r.ok, covers: asArray<string>(proposed.find((s) => s["id"] === r.id)?.["covers"]) })),
         elements: [...asArray<Obj>(seeded.data["useCases"]), ...asArray<Obj>(seeded.data["errors"])].map((e) => String(e["id"])),

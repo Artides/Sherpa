@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
 import { readLog } from "../src/core/ir/operations.js";
-import { ContextRefused, contextProblems, scenarioContext, toFlat, vocabularyOf } from "../src/core/spec/scenarios.js";
+import { ContextRefused, contextProblems, onlyInserts, scenarioContext, toFlat, vocabularyOf } from "../src/core/spec/scenarios.js";
 import { Workspace } from "../src/core/workspace.js";
 import { IR, briefed, edit, freeze, sampleCopy, sampleScenarios, type Override } from "./support/stand-in.js";
 
@@ -72,6 +72,62 @@ describe("scenario propose", () => {
     expect(api.irReplay(session.root, "notes.feature").ok).toBe(true);
     const added = Workspace.load(session.root).file("notes.feature")!.data["scenarios"].find((s: any) => s.id === "archiveFromList");
     expect(added).toMatchObject({ origin: { type: "decision", ref: "D-005" }, start: { entry: "main" }, steps: [{ expect: { screen: "NoteList", state: "loaded", visible: ["noteRows"] } }, { send: "archiveTapped", with: { note: expect.any(String) } }, { expect: { where: ["isEmpty"] } }] });
+  });
+});
+
+describe("a scenario that stops at a call it could not foresee (0059 §9)", () => {
+  const archive = [expectStep("loaded"), sendStep("archiveTapped", [{ name: "note", value: '{"id": "n1", "title": "Milk", "body": "", "status": "saved"}' }]), expectStep("loaded", { where: ["isEmpty"] })];
+  // The writer did not foresee that the list loads again after an archive: two answers, three calls.
+  const unforeseen = { ...flat("archiveFromList", archive), ports: flat("x", []).ports.slice(0, 2) };
+  const fullPorts = flat("x", []).ports;
+  const ports =
+    (answer: object[]): Override =>
+    (call) =>
+      call.label.startsWith("scenario.propose.ports:") ? { label: call.label, output: { scenarios: [{ id: "archiveFromList", ports: answer }] } } : undefined;
+  const both =
+    (a: Override, b: Override): Override =>
+    (call) =>
+      a(call) ?? b(call);
+
+  it("goes back to the writer once with the calls made, and keeps a repair that only adds answers", async () => {
+    const session = await briefed(both(writer([unforeseen]), ports(fullPorts)));
+    const result = await api.scenarioPropose(session, "notes.feature");
+    expect(result.repaired).toEqual(["archiveFromList"]);
+    expect(result.runs).toEqual([{ id: "archiveFromList", ok: true }]);
+    const call = session.provider.calls.find((c) => c.label.startsWith("scenario.propose.ports:"))!;
+    expect(JSON.stringify(call.messages)).toContain("store.list");
+    expect(session.provider.calls.filter((c) => c.label.startsWith("scenario.propose.ports:"))).toHaveLength(1);
+  });
+
+  it("refuses a repair that changes, moves or removes an answer, or adds one with expect", async () => {
+    const changed = [{ ...fullPorts[0]!, returns: "[]" }, fullPorts[1]!, fullPorts[2]!];
+    const judging = [fullPorts[0]!, fullPorts[1]!, { ...fullPorts[2]!, expect: ["true"] }];
+    for (const answer of [changed, judging, [fullPorts[1]!, fullPorts[0]!, fullPorts[2]!]]) {
+      const session = await briefed(both(writer([unforeseen]), ports(answer)));
+      const result = await api.scenarioPropose(session, "notes.feature");
+      expect(result.repaired).toEqual([]);
+      expect(result.runs[0]).toMatchObject({ id: "archiveFromList", ok: false });
+    }
+  });
+
+  it("never sends back a failure of behavior, or a call to an operation the scenario never answers", async () => {
+    const wrongState = flat("archiveShowsNotice", [expectStep("failed")]);
+    const neverSaves = { ...flat("archiveWithoutSave", archive), ports: fullPorts.slice(0, 1) };
+    const session = await briefed(both(writer([wrongState, neverSaves]), ports(fullPorts)));
+    const result = await api.scenarioPropose(session, "notes.feature");
+    expect(result.repaired).toEqual([]);
+    expect(result.runs.every((r) => !r.ok)).toBe(true);
+    expect(session.provider.calls.some((c) => c.label.startsWith("scenario.propose.ports:"))).toBe(false);
+  });
+
+  it("onlyInserts: every answer kept in order; added answers carry no expect", () => {
+    const a = { operation: "s.list", returns: "[]" };
+    const b = { operation: "s.save", expect: ["x"], returns: "{}" };
+    expect(onlyInserts([a, b], [a, b, a])).toBe(true);
+    expect(onlyInserts([a, b], [a, a, b])).toBe(true);
+    expect(onlyInserts([a, b], [b, a])).toBe(false);
+    expect(onlyInserts([a, b], [a])).toBe(false);
+    expect(onlyInserts([a], [a, b])).toBe(false);
   });
 });
 

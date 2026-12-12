@@ -16,7 +16,7 @@ export interface EvalEngine {
   /** Opens a draft of a frozen IR, seeds a defect and its findings, and lets the reviser answer them. */
   revise(root: string, artifact: string, seed: { edits: Obj[]; findings: Obj[] }): Promise<{ answers: { finding: string; exit: string; status: string }[]; refused: string[]; diagnostics: unknown[]; text: string; replayed: boolean }>;
   /** Opens a draft of a frozen feature without its scenarios, seeds a defect, and lets the scenario writer propose; runs what it proposed on the seeded draft and on the feature as it was. */
-  scenarios(root: string, artifact: string, seed: { edits: Obj[] }): Promise<{ proposed: string[]; refused: string[]; onSeeded: { id: string; ok: boolean }[]; onCorrect: { id: string; ok: boolean; covers: string[] }[]; elements: string[] }>;
+  scenarios(root: string, artifact: string, seed: { edits: Obj[] }): Promise<{ proposed: string[]; refused: string[]; repaired?: string[]; onSeeded: { id: string; ok: boolean }[]; onCorrect: { id: string; ok: boolean; covers: string[] }[]; elements: string[] }>;
   costOf(root: string): { costUsd: number; calls: number };
   note?(entry: Obj): void;
 }
@@ -256,6 +256,8 @@ async function runCase(c: Obj, root: string, engine: EvalEngine, keep: boolean):
         artifact: c["artifact"],
         proposed: result.proposed,
         refused: result.refused,
+        // Answers completed after the scenario stopped at a call it could not foresee (0059 §9): a cost, not a quality.
+        repaired: result.repaired ?? [],
         catches,
         invalid: result.onCorrect.filter((r) => !r.ok).map((r) => r.id),
         uncovered: result.elements.filter((e) => !covered.has(e)),
