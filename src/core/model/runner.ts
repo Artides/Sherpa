@@ -79,6 +79,16 @@ export function costOf(prices: Obj, usage: Usage): number {
  * The only way the engine calls a model. Before a call it checks that the model is pinned,
  * that the prompt carries no secret and that the budgets allow it; after it, it writes the run log.
  */
+class TimedOut extends Error {}
+
+/** The call's answer, or TimedOut once `ms` have passed (real time, whatever clock the run reads). */
+function withTimeout<T>(work: Promise<T>, ms: number | undefined): Promise<T> {
+  if (ms === undefined) return work;
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new TimedOut()), ms)));
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 export class ModelRunner {
   private readonly paths: Paths;
   private readonly now: () => Date;
@@ -143,6 +153,7 @@ export class ModelRunner {
       messages: request.messages,
       ...(request.tools ? { tools: request.tools } : {}),
       ...(request.output ? { output: request.output } : {}),
+      ...(role["timeoutMs"] ? { timeoutMs: role["timeoutMs"] as number } : {}),
     };
     const promptHash = hashOf({ system: call.system, messages: call.messages.map((m) => ({ role: m.role, content: m.content })), tools: call.tools, output: call.output, maxTokens: call.maxTokens, effort: call.effort });
     const base: Obj = { label: request.label, role: request.role, model, provider: provider.id, promptHash, ...(request.ir ? { ir: request.ir } : {}), ...(request.gate ? { gate: request.gate } : {}) };
@@ -182,8 +193,10 @@ export class ModelRunner {
     const started = this.now().getTime();
     for (let attempt = 0; result === undefined; attempt++) {
       try {
-        result = await provider.call(call);
+        result = await withTimeout(provider.call(call), call.timeoutMs);
       } catch (error) {
+        // A call that ran past the time of its role is refused, not tried again: the same call would take as long (0054).
+        if (error instanceof TimedOut) this.stop(base, "timeout", `the call ${request.label} took more than ${call.timeoutMs! / 1000} s, the time of the role ${request.role}`, false, { timeoutMs: call.timeoutMs });
         if (!(error instanceof ProviderUnavailable)) throw error;
         if (attempt >= retries) this.stop(base, "provider-unavailable", `the provider ${provider.id} is unavailable after ${attempt + 1} tries: ${error.message}`, true);
         const wait = error.retryAfterMs ?? 1000 * 2 ** attempt;

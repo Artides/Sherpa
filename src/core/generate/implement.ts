@@ -35,6 +35,21 @@ export interface IrOutcome {
   defect?: { test: string; reason: string };
   /** Regions of a regenerated file that changed although their IR element did not. */
   outside?: { unit: string; region: string }[];
+  /** The check failed only in files no model of this IR may write: a person looks, and no attempt is spent (0054). */
+  triage?: { stage: string; files: string[] };
+  /** Wall-clock time spent on this IR. */
+  durationMs?: number;
+}
+
+/**
+ * Before any repair: when the format, the linter or the build fails and every problem names a file, none of them a unit the
+ * models of this IR write, a repair cannot touch the cause. The files it names, or nothing when the repair may go on.
+ */
+export function triageOf(check: CheckResult, writable: ReadonlySet<string>): { stage: string; files: string[] } | undefined {
+  if (check.ok || !["format", "lint", "build"].includes(check.stage ?? "")) return undefined;
+  if (check.problems.length === 0 || check.problems.some((p) => !p.file)) return undefined;
+  const files = [...new Set(check.problems.map((p) => normalize(p.file!)))];
+  return files.some((f) => writable.has(f)) ? undefined : { stage: check.stage!, files };
 }
 
 export interface GenerateResult {
@@ -344,6 +359,13 @@ export class Implementer {
       revalidating.clear();
       check = await this.check(ir);
     }
+    const triage = triageOf(check, new Set(models.map((u) => normalize(u.path))));
+    if (triage) {
+      outcome.check = check;
+      outcome.triage = triage;
+      outcome.status = "needs-human";
+      return outcome;
+    }
     if (!check.ok) check = await this.repair(ir, "implementer", (limits["implementerAttempts"] as number | undefined) ?? 3, check, outcome);
     if (!check.ok && !outcome.gap && !outcome.defect) check = await this.repair(ir, "escalationImplementer", (limits["escalationAttempts"] as number | undefined) ?? 2, check, outcome);
     outcome.check = check;
@@ -420,7 +442,9 @@ export async function generate(ctx: GateContext, target: string, only?: string, 
       stopped.add(file.id);
       continue;
     }
+    const started = performance.now();
     const outcome = await implementer.implement(file.id);
+    outcome.durationMs = Math.round(performance.now() - started);
     if (outcome.status !== "done") stopped.add(file.id);
     irs.push(outcome);
   }

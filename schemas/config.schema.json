@@ -347,6 +347,11 @@
           "description": "The provider of this role, when it is not the default one.",
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "timeoutMs": {
+          "description": "How long one call of this role may take. Past it the call is refused with the reason timeout, and not tried again.",
+          "type": "integer",
+          "minimum": 1000
         }
       },
       "additionalProperties": false

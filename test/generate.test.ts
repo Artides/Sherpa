@@ -346,6 +346,15 @@ describe("sherpa generate", () => {
     expect(api.generatePlan(session.root, "ios").units.find((u) => u["path"] === "Sources/NotesDomain/NoteLifecycle.swift")!["state"]).not.toBe("current");
   });
 
+  it("a build that fails only in files no model of the IR writes goes to a person, with no attempt spent", async () => {
+    const session = await frozenSample((call) => (call.label.startsWith("repair:") ? { label: call.label, toolCalls: [{ name: "check", input: {} }] } : undefined));
+    session.tools.build = { code: 65, output: `${join(session.root, GEN)}/Package.swift:3:1: error: the tools version is not supported` };
+    const result = await api.generateRun(session, "ios", "notes.domain");
+    expect(result.irs[0]).toMatchObject({ ir: "notes.domain", status: "needs-human", attempts: [], triage: { stage: "build", files: ["Package.swift"] } });
+    expect(session.provider.calls.filter((c) => c.label.startsWith("repair:"))).toEqual([]);
+    expect(api.metrics(session.root).generation).toMatchObject({ ios: { needsHuman: 1 } });
+  });
+
   it("a failing test counts as a failed check, and the implementer cannot change the test: it reports a defect and a person decides", async () => {
     const session = await frozenSample((call) => (call.label.startsWith("repair:") ? { label: call.label, toolCalls: [{ name: "report_test_defect", input: { test: "test_createANote", reason: "The test expects a title the IR does not give." } }] } : undefined));
     session.tools.test = { code: 65, output: `Test Case '-[NotesDomainTests.DomainTests test_invariants]' failed (0.1 seconds).\n${join(session.root, GEN)}/Tests/NotesDomainTests/DomainTests.swift:20: error: -[NotesDomainTests.DomainTests test_invariants] : XCTAssertEqual failed` };

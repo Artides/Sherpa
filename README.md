@@ -154,7 +154,7 @@ Every command takes `--root <dir>` (the repository that holds `.sherpa/`) and `-
 | `sherpa drift [--target <target>] [--restore]` | Says where generated code is not what the engine wrote; `--restore` puts back what needs no model |
 | `sherpa hook install` | A git pre-commit hook that refuses a commit while generated code is edited by hand |
 | `sherpa eval [--case <id,…>] [--keep] [--accept [--key <file>]]` · `sherpa eval --check` | G0: runs the golden cases and compares with the accepted baseline; `--accept` signs a passing result as the new baseline, with an owner's key; `--check` says what changed since |
-| `sherpa metrics [--run <run>]` | Cost by role, model and gate, first-pass and test rates, what each gate decided, the state of each target |
+| `sherpa metrics [--run <run>]` | Cost by role, model and gate, first-pass and test rates, what each gate decided, the state of each target; how long gates and generation took, the lead time from a gate that waits for a person to the approval of that packet, and what people did (decisions: signed approvals; interactions: signed answers), per IR and in all |
 | `sherpa serve [--port <port> [--host <host>] [--token <token>]]` | The same use cases over JSON-RPC 2.0 |
 | `sherpa status` | Briefs, IR files, approvals, open findings, each target, the last G4, cost |
 

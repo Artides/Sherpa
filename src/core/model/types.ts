@@ -42,6 +42,8 @@ export interface ProviderCall {
   tools?: ToolSpec[];
   /** The JSON Schema the answer must follow. Inside the subset every provider supports: no recursion, no oneOf, no not. */
   output?: { schema: object };
+  /** How long the call may take, from `roles.<role>.timeoutMs`. The runner gives up after it; a provider may stop its work then. */
+  timeoutMs?: number;
 }
 
 export interface ProviderResult {
@@ -76,7 +78,7 @@ export class ProviderUnavailable extends Error {
   }
 }
 
-export type StopCode = "unpinned-model" | "model-mismatch" | "redaction" | "budget" | "provider-unavailable" | "refusal" | "truncated" | "output" | "capability" | "iterations";
+export type StopCode = "unpinned-model" | "model-mismatch" | "redaction" | "budget" | "provider-unavailable" | "refusal" | "truncated" | "output" | "capability" | "iterations" | "timeout";
 
 /** A model call the engine refused or could not finish. `pause` says the run can resume later as it is. */
 export class RunStop extends Error {

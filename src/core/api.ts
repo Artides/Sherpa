@@ -41,7 +41,7 @@ import { appendDecision } from "./spec/decisions.js";
 import { interview } from "./spec/interview.js";
 import { writeIr } from "./spec/writer.js";
 import { Paths, listFiles, readLines, writeText, writeYaml } from "./store.js";
-import { sha256, type Obj } from "./util.js";
+import { hashOf, sha256, type Obj } from "./util.js";
 import { Workspace } from "./workspace.js";
 
 /**
@@ -163,7 +163,7 @@ export function irBump(root: string, id: string, level: Level) {
 }
 
 /** What the run log keeps of a gate that ran: enough to count build and test rates, findings and stops later. */
-function gateRecord(result: GateResult): Obj {
+function gateRecord(result: GateResult, durationMs?: number): Obj {
   const diagnostics = result.layers.flatMap((l) => l.diagnostics);
   const findings = result.layers.flatMap((l) => l.findings);
   return {
@@ -176,21 +176,28 @@ function gateRecord(result: GateResult): Obj {
     rules: [...new Set(diagnostics.filter((d) => d.severity === "error").map((d) => d.ruleId))].sort(),
     findings: findings.map((f) => ({ id: f.id, severity: f.severity, status: f.status })),
     ...(result.approval ? { approval: result.approval } : {}),
+    // The packet's hash ties a gate that waits for a person to the approval that ends the wait: the lead time (0054).
+    ...(result.packet ? { packetHash: hashOf(result.packet) } : {}),
+    ...(durationMs !== undefined ? { durationMs } : {}),
   };
 }
 
+const since = (started: number) => Math.round(performance.now() - started);
+
 export async function gateRun(session: Session, gate: string, artifact: string) {
   const ctx = await contextOf(session);
+  const started = performance.now();
   const result = await runGate(ctx, gate, artifact);
-  ctx.runner!.record(gateRecord(result));
+  ctx.runner!.record(gateRecord(result, since(started)));
   return result;
 }
 
 /** Runs a gate and gives what a person would approve: its packet and the packet's hash. */
 export async function gatePacket(session: Session, gate: string, artifact: string) {
   const ctx = await contextOf(session);
+  const started = performance.now();
   const out = await packetOf(ctx, gate, artifact);
-  ctx.runner!.record(gateRecord(out.result));
+  ctx.runner!.record(gateRecord(out.result, since(started)));
   // A behavior packet is read as text, computed from the object that is hashed and signed.
   return { ...out, ...(out.packet?.["kind"] === "behavior" ? { text: renderPacket(out.packet as unknown as BehaviorPacket) } : {}) };
 }
@@ -204,8 +211,9 @@ export async function gateApprove(session: Session, gate: string, artifact: stri
   // A subject that waits for an answer, or is parked, is not approved meanwhile (0053).
   checkWaiting(session.root, artifact.split("@")[0]!, session.now?.() ?? new Date());
   const ctx = await contextOf(session);
+  const started = performance.now();
   const out = await approve(ctx, gate, artifact, packetHash, signingKey(key));
-  ctx.runner!.record(gateRecord(out.result));
+  ctx.runner!.record(gateRecord(out.result, since(started)));
   if (out.approval) ctx.runner!.record({ event: "approval", gate, artifact, ir: artifact.split("@")[0], approval: out.approval.id, by: out.approval.by });
   return out;
 }
@@ -395,6 +403,8 @@ export async function generateRun(session: Session, target: string, only?: strin
       testsPassed: o.check?.tests.filter((t) => t.passed).length ?? 0,
       ...(o.gap ? { gap: o.gap } : {}),
       ...(o.defect ? { defect: o.defect } : {}),
+      ...(o.triage ? { triage: o.triage } : {}),
+      durationMs: o.durationMs,
     });
   }
   return result;

@@ -354,6 +354,13 @@ describe("what the engine says about a project", () => {
     expect(m.gates.G2.pass).toBeGreaterThan(3);
     expect(m.irs.map((i: any) => i.ir ?? i.id).sort()).toEqual(["notes.app", "notes.domain", "notes.feature", "notes.note-store"]);
     expect(m.targets.ios.writtenBy).toEqual({ "claude-haiku-5-5": 10 });
+    // Durations of gates and generation, the wait for people (here none: the test clock stands still), what people did.
+    expect(m.durations.G2.runs).toBeGreaterThan(3);
+    expect(m.durations["generate:ios"].runs).toBe(4);
+    expect(m.leadTime.count).toBeGreaterThan(3);
+    expect(m.leadTime.medianMs).toBe(0);
+    expect(m.people.decisions).toBeGreaterThanOrEqual(m.leadTime.count);
+    expect(m.irs.find((i: any) => i.id === "notes.domain").decisions).toBeGreaterThan(0);
     // One run alone: the same shape, without the state of the targets.
     const one = api.metrics(session.root, "test") as any;
     expect(one.run).toBe("test");

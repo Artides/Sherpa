@@ -80,7 +80,7 @@ export class OpenAICompatibleProvider implements Provider {
         method: "POST",
         headers: { "content-type": "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(this.timeoutMs),
+        signal: AbortSignal.timeout(call.timeoutMs ?? this.timeoutMs),
       });
     } catch (error) {
       // The server is not there, or did not answer in time: the engine waits and tries again, then pauses.

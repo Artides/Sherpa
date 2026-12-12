@@ -133,7 +133,8 @@ describe("G0, the eval suite", () => {
     const again = await run(session);
     expect(again.baseline).toMatchObject({ acceptedBy: "sample-developer", changed: [] });
     expect(again.regressed).toEqual([]);
-  });
+    // About 26 s alone; under the whole suite in parallel it passed 60 s (M6b).
+  }, 180000);
 
   it("says which of the things G0 watches changed since the baseline: a rule, a pack, a model", async () => {
     const { session, mode } = await suite();

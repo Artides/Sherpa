@@ -69,7 +69,7 @@ export class ClaudeCodeProvider implements Provider {
       const args = ["-p", "--model", call.model, "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "", "--no-session-persistence", "--system-prompt-file", join(dir, "system.txt"), "--output-format", "json"];
       if (schema) args.push("--json-schema", JSON.stringify(schema));
       if (call.effort) args.push("--effort", call.effort);
-      const out = await (this.options.run ?? ((a, stdin) => this.spawn(a, stdin, dir)))(args, transcript(call.messages));
+      const out = await (this.options.run ?? ((a, stdin) => this.spawn(a, stdin, dir, call.timeoutMs)))(args, transcript(call.messages));
       return this.read(out, call);
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -118,7 +118,7 @@ export class ClaudeCodeProvider implements Provider {
     return { ...reported, blocks: [{ type: "text", text }], stop: "end", usage };
   }
 
-  private spawn(args: string[], stdin: string, cwd: string): Promise<string> {
+  private spawn(args: string[], stdin: string, cwd: string, timeoutMs = this.options.timeoutMs ?? 600000): Promise<string> {
     // The login of the command is used, never an API key that happens to be in the environment.
     const env = { ...process.env };
     for (const name of ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"]) delete env[name];
@@ -128,8 +128,8 @@ export class ClaudeCodeProvider implements Provider {
       let err = "";
       const timer = setTimeout(() => {
         child.kill();
-        reject(new ProviderUnavailable(`the command did not answer in ${(this.options.timeoutMs ?? 600000) / 1000} s`));
-      }, this.options.timeoutMs ?? 600000);
+        reject(new ProviderUnavailable(`the command did not answer in ${timeoutMs / 1000} s`));
+      }, timeoutMs);
       child.stdout.on("data", (d) => (out += d));
       child.stderr.on("data", (d) => (err += d));
       child.on("error", (error) => {

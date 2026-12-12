@@ -159,6 +159,20 @@ describe("the model runner", () => {
     expect(t.log().at(-1)).toMatchObject({ event: "paused", reason: "provider-unavailable" });
   });
 
+  it("refuses a call that runs past the time of its role, and does not try it again", async () => {
+    const t = setup([], (c) => (c.roles.verifier.timeoutMs = 1000));
+    let tries = 0;
+    t.provider.call = async (call) => {
+      tries++;
+      expect(call.timeoutMs).toBe(1000);
+      return new Promise(() => undefined);
+    };
+    const stop = await stopOf(t.runner.call(t.request()));
+    expect(stop).toMatchObject({ code: "timeout", pause: false });
+    expect(tries).toBe(1);
+    expect(t.log().at(-1)).toMatchObject({ event: "refused", reason: "timeout", timeoutMs: 1000, role: "verifier" });
+  });
+
   it("refuses an answer that does not follow its schema, a refusal and a cut answer", async () => {
     const t = setup([
       { label: "t.bad", output: { ok: "yes" } },
