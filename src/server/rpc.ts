@@ -105,6 +105,7 @@ export const METHODS: Record<string, Method> = {
   },
   "gate.packet": { artifact: artifactOf, run: (p, s) => api.gatePacket(s, text(p, "gate"), artifactOf(p)) },
   "approvers.list": { reads: true, run: (_p, s) => api.approversList(s.root) },
+  "approvers.simulate": { run: (_p, s) => api.approversSimulate(s.root) },
   "approvers.sign": { run: (p, s) => api.approversSign(s.root, text(p, "people"), optional(p, "key")) },
   "approvers.trust": { run: (_p, s) => api.approversTrust(s.root) },
   "approvals.ratify": { run: (p, s) => api.approvalsRatify(s.root, optional(p, "key")) },

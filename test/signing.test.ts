@@ -7,7 +7,7 @@ import { loadApprovers, rolesFor, signApprovers } from "../src/core/approvers.js
 import { acceptedModels } from "../src/core/eval/run.js";
 import { loadApprovals } from "../src/core/gates/approvals.js";
 import { PEOPLE, OWNER, REVIEWER, STRANGER, approveAs, proposal, rootHash, signedProject } from "./support/signers.js";
-import { briefed, sampleCopy } from "./support/stand-in.js";
+import { NOW, briefed, sampleCopy, standIn } from "./support/stand-in.js";
 
 const G1_RECORD = (root: string) => join(root, ".sherpa/approvals", `${loadApprovals(root).find((a) => a.gate === "G1")!.id}.yaml`);
 const VERSION = (root: string, n: number) => join(root, ".sherpa/approvers", `${String(n).padStart(4, "0")}.yaml`);
@@ -123,5 +123,17 @@ describe("what was made before M6a", () => {
     const baseline = join(session.root, ".sherpa/evals/baseline.yaml");
     writeFileSync(baseline, readFileSync(baseline, "utf8").replace("acceptedBy:", "acceptedBy: x\nformerly:"));
     expect(() => acceptedModels(session.root)).toThrow(/no owner ratified it/);
+  });
+
+  it("a simulated signer stands in for the approvers on a copy that has none, and never over a real chain", async () => {
+    const root = sampleCopy({ unsigned: true });
+    const sim = api.approversSimulate(root, NOW());
+    expect(sim).toMatchObject({ person: "simulated-owner", roles: ["owner", "platform-expert:ios", "platform-expert:android", "port-owner:notes.note-store"] });
+    expect(api.approversList(root)).toMatchObject({ ok: true });
+    const session = { root, provider: standIn(root), runId: "test", now: NOW };
+    await api.interviewRun(session, "notes", api.interviewFixture(join(root, "fixtures", "interview.yaml")));
+    const { packetHash } = await api.gatePacket(session, "G1", "notes");
+    expect((await api.gateApprove(session, "G1", "notes", packetHash!, sim.key)).approval).toMatchObject({ by: "simulated-owner" });
+    expect(() => api.approversSimulate(root, NOW())).toThrow(/already has an approvers file/);
   });
 });

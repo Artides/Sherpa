@@ -20,6 +20,7 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   approvers list                                            who may approve, and whether the approvers file holds and is trusted here
   approvers sign <people.yaml> [--key <file>]               sign the next version of the approvers file (an owner's key)
   approvers trust                                           trust, in your settings, the first version of this project's approvers file
+  approvers simulate                                        on a copy with no approvers file: a throwaway signer, simulated-owner, with every role
   approvals ratify [--key <file>]                           accept once, as an owner, the approvals and the G0 baseline made before M6a
   question close <brief|IR> <id> [--answer <text>] [--convention <text>] [--key <file>]
                                                             close an open question of a brief (Q-n) or one the reviser asked
@@ -306,6 +307,11 @@ async function main(argv: string[]): Promise<number> {
   if (command === "approvers sign") {
     const result = api.approversSign(root, word(2, "the file of people"), flags.get("key"));
     out(result, () => console.log(`${result.path} written, version ${result.version}${result.root ? `; its root is ${result.root}: run "sherpa approvers trust" on every machine that approves` : ""}`));
+    return 0;
+  }
+  if (command === "approvers simulate") {
+    const result = api.approversSimulate(root);
+    out(result, () => console.log(`simulated-owner signs here with ${result.key} (${result.roles.join(", ")}); ${result.ratified} record(s) ratified. Not a person: never for a real project`));
     return 0;
   }
   if (command === "approvers trust") {

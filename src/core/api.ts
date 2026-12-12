@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
@@ -9,7 +10,7 @@ import { answerFinding, decideFinding, loadFindings, type Finding } from "./gate
 import { allQuestions, checkWaiting, closeIrQuestion, inbox, notify, reopenQuestion } from "./questions.js";
 import { answerRoles, signAnswer } from "./answers.js";
 import { approve, bumpIr, freezeIr, packetOf, runGate, writeViews } from "./gates/freeze.js";
-import { loadSettings, saveSettings, signingKey } from "./signing.js";
+import { loadSettings, saveSettings, settingsDir, signingKey } from "./signing.js";
 import { drafts, record as recordOperation, replay, type Replayed } from "./ir/operations.js";
 import { mergeFindings, settle } from "./gates/findings.js";
 import { reviseIr } from "./spec/reviser.js";
@@ -41,7 +42,7 @@ import { appendDecision } from "./spec/decisions.js";
 import { interview } from "./spec/interview.js";
 import { writeIr } from "./spec/writer.js";
 import { Paths, listFiles, readLines, writeText, writeYaml } from "./store.js";
-import { hashOf, sha256, type Obj } from "./util.js";
+import { asArray, hashOf, sha256, type Obj } from "./util.js";
 import { Workspace } from "./workspace.js";
 
 /**
@@ -571,6 +572,33 @@ export function approversSign(root: string, proposal: string, key?: string): { p
   const people = parse(readFileSync(isAbsolute(proposal) ? proposal : join(root, proposal), "utf8")) as Person[] | { people: Person[] };
   const result = signApprovers(root, Array.isArray(people) ? people : people.people, signingKey(key));
   return { ...result, path: relative(root, result.path) };
+}
+
+/**
+ * A simulated signer, for work on copies until the real approvers exist (follow-up of M6b): a throwaway key in the settings
+ * directory, one person "simulated-owner" with every role the project has, the approvers file signed and trusted with it, and
+ * what came before M6a ratified. Refused where an approvers file already exists, so it never covers a real chain; every
+ * record it signs says `by: simulated-owner`.
+ */
+export function approversSimulate(root: string, now = new Date()): { key: string; person: string; roles: string[]; ratified: number } {
+  if (existsSync(join(approversDir(root), "0001.yaml"))) throw new Error("this project already has an approvers file; a simulated signer is only for a project without one");
+  const dir = join(settingsDir(), "simulated", sha256(root).slice(7, 23));
+  mkdirSync(dir, { recursive: true });
+  const key = join(dir, "key");
+  if (!existsSync(key)) {
+    const made = spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-C", "sherpa-simulated-owner", "-f", key]);
+    if (made.status !== 0) throw new Error(`ssh-keygen could not make the simulated key: ${made.stderr}`);
+  }
+  const ws = Workspace.load(root);
+  const targets = asArray<string>(ws.config?.["targets"]);
+  const ports = ws.files.filter((f) => f.kind === "port").map((f) => f.id);
+  const roles = ["owner", ...targets.map((t) => `platform-expert:${t}`), ...ports.map((p) => `port-owner:${p}`)];
+  const people = join(dir, "people.json");
+  writeFileSync(people, JSON.stringify([{ id: "simulated-owner", name: "Simulated owner (not a person)", key: readFileSync(`${key}.pub`, "utf8").trim(), roles }]));
+  approversSign(root, people, key);
+  approversTrust(root);
+  const ratified = approvalsRatify(root, key, now).records;
+  return { key, person: "simulated-owner", roles, ratified };
 }
 
 /** Trusts, in this person's settings and never in the repository, the first version of this project's approvers file. */
