@@ -135,7 +135,8 @@ export function closeQuestion(root: string, briefId: string, questionId: string,
 export function transcriptText(turns: readonly Obj[], numbers?: readonly number[]): string {
   return turns
     .filter((t) => !numbers || numbers.includes(t["n"]))
-    .map((t) => `[${t["n"]}] ${t["by"]}: ${t["text"]}`)
+    // A read-back is marked, and an answer that picked an option says which (0081).
+    .map((t) => `[${t["n"]}] ${t["by"]}${t["kind"] === "readback" ? " (read-back)" : ""}: ${t["text"]}${t["chose"] ? ` (chose: ${t["chose"]})` : ""}`)
     .join("\n");
 }
 

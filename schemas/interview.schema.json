@@ -15,7 +15,25 @@
       "items": {
         "type": "object",
         "required": ["n", "by", "text"],
-        "properties": { "n": { "type": "integer", "minimum": 1 }, "by": { "enum": ["interviewer", "developer"] }, "text": { "type": "string", "minLength": 1 } },
+        "properties": {
+          "n": { "type": "integer", "minimum": 1 },
+          "by": { "enum": ["interviewer", "developer"] },
+          "text": { "type": "string", "minLength": 1 },
+          "kind": { "description": "An interviewer's turn: a question (the default) or a read-back of what it understood, which the developer confirms or corrects.", "enum": ["question", "readback"] },
+          "options": { "description": "A question's options, which the developer may pick by number.", "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "default": { "description": "The option the interviewer proposes; the developer picks it with \"default\".", "type": "string", "minLength": 1 },
+          "points": {
+            "description": "A read-back's points, each citing the developer's turns it rests on.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["statement", "turns"],
+              "properties": { "statement": { "type": "string", "minLength": 1 }, "turns": { "type": "array", "items": { "type": "integer", "minimum": 1 } } },
+              "additionalProperties": false
+            }
+          },
+          "chose": { "description": "A developer's answer that picked an option by number or as the default: the option's text.", "type": "string", "minLength": 1 }
+        },
         "additionalProperties": false
       }
     }

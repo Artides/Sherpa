@@ -270,7 +270,7 @@ export function behaviorPacket(ws: Workspace, file: IrFile, inputs: PacketInputs
   if (inputs.highRisk) reasons.push(`The file is high risk${asArray<string>(risk?.["reasons"]).length > 0 ? `: ${asArray<string>(risk?.["reasons"]).map((r) => prose(words, r)).join("; ")}` : ""}.`);
   if (file.kind === "port") reasons.push(`It is a port to code people write (rung L4): its owner, ${prose(words, file.data["owner"])}, signs.`);
   if (inputs.lowered) reasons.push(`Its risk was lowered from ${inputs.lowered.from} to ${inputs.lowered.to}.`);
-  const exception = reasons.length > 0 ? { reasons, signer: file.kind === "port" ? "the owner of the port, or an owner of the project" : "an owner of the project" } : null;
+  const exception = reasons.length > 0 ? { reasons, signer: file.kind === "port" ? "the owner of the port, who writes its modules (its port owner in the approvers file)" : "an owner of the project" } : null;
 
   const survivors = inputs.mutation?.survivors ?? [];
   const packet: BehaviorPacket = {
