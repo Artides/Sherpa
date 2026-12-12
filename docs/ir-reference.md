@@ -305,7 +305,7 @@ What every IR file starts with.
 
 | Field | Required | Type | Meaning |
 |---|---|---|---|
-| `sherpa` | yes | `"0.1"` | The version of the IR format. |
+| `sherpa` | yes | `"0.1"` \| `"0.2"` | The version of the IR format a file is written in. 0.2 only adds optional fields to 0.1, so a 0.1 file reads as it is: a new file is written at 0.2, and a file keeps its version until its next one (decision 0104). |
 | `kind` | yes | `"domain"` \| `"feature"` \| `"port"` \| `"composition"` |  |
 | `id` | yes | [irId](#common-irid) |  |
 | `version` | yes | [semver](#common-semver) |  |

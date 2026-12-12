@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "sherpa://schemas/ir/0.1/composition.schema.json",
+  "$id": "sherpa://schemas/ir/0.2/composition.schema.json",
   "title": "Sherpa IR: composition",
   "description": "The app shell: which features exist, where the app starts, which native module implements each port, and how features reach each other. Nothing is wired implicitly.",
   "allOf": [{ "$ref": "common.schema.json#/$defs/header" }],

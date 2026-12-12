@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "sherpa://schemas/ir/0.1/domain.schema.json",
+  "$id": "sherpa://schemas/ir/0.2/domain.schema.json",
   "title": "Sherpa IR: domain",
   "description": "Shared business concepts: entities, value objects, enums, invariants, domain state machines, domain errors and events. A domain IR names no screen, no port and no platform.",
   "allOf": [{ "$ref": "common.schema.json#/$defs/header" }],

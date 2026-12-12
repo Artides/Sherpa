@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "sherpa://schemas/ir/0.1/port.schema.json",
+  "$id": "sherpa://schemas/ir/0.2/port.schema.json",
   "title": "Sherpa IR: port",
   "description": "A capability a feature needs from the platform (L4). The engine generates the platform interface, a fake and contract tests; a human-owned module in `native/<target>/` implements it.",
   "allOf": [{ "$ref": "common.schema.json#/$defs/header" }],

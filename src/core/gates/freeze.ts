@@ -131,6 +131,9 @@ export async function freezeIr(ctx: GateContext, irId: string): Promise<{ result
  * Opens a new version of a frozen IR. The frozen version stays as it is; the working file becomes a draft
  * of the new version, and the impact report says what the change touches.
  */
+/** The version of the IR format the engine writes; a file written at an earlier one keeps it until its next version (0104). */
+export const IR_FORMAT = "0.2";
+
 export function bumpIr(root: string, irId: string, level: Level): { version: string; impact: Impact; report: string } {
   const ws = Workspace.load(root);
   const file = ws.file(irId);
@@ -139,7 +142,7 @@ export function bumpIr(root: string, irId: string, level: Level): { version: str
   if (!(ws.frozen.get(irId) ?? []).some((c) => c.version === file.version)) throw new Error(`the frozen copy of ${irId} ${file.version} is missing; run "sherpa ir freeze ${irId}" again first`);
   const version = bumped(file.version, level);
   const impact = impactOf(ws, irId, file.version, version);
-  writeText(join(root, file.path), applyAndRecord(root, file.path, { kind: "set", by: "bump", set: [{ path: ["version"], value: version }, { path: ["status"], value: "draft" }], remove: [["frozen"]] }));
+  writeText(join(root, file.path), applyAndRecord(root, file.path, { kind: "set", by: "bump", set: [{ path: ["sherpa"], value: IR_FORMAT }, { path: ["version"], value: version }, { path: ["status"], value: "draft" }], remove: [["frozen"]] }));
   const report = join(new Paths(root).dir, "reports", `impact-${irId}-${version}.yaml`);
   writeYaml(report, impact, "Impact report of a new version. Written by the engine.");
   return { version, impact, report: ws.rel(report) };

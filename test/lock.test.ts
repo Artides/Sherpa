@@ -1,3 +1,4 @@
+import { Workspace } from "../src/core/workspace.js";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -63,6 +64,8 @@ describe("the lock: the hash of the body, what a file was validated under, and c
     const feature = Object.keys(before).filter((p) => before[p].ir === "notes.feature");
     expect(feature.length).toBeGreaterThan(5);
     for (const path of feature) expect(after[path].content, path).toBe(before[path].content);
+    // The next version is written at format 0.2, and that alone moves no walk and no test (0104).
+    expect(Workspace.load(session.root).file("notes.feature")!.data["sherpa"]).toBe("0.2");
   });
 
   it("a new guide of the pack checks the code again on its bytes: no model call, the file stays, and it is valid under the new key", async () => {

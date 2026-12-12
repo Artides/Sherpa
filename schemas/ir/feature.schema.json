@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "sherpa://schemas/ir/0.1/feature.schema.json",
+  "$id": "sherpa://schemas/ir/0.2/feature.schema.json",
   "title": "Sherpa IR: feature",
   "description": "One vertical feature: use cases, a view-state contract and a semantic view per screen, the navigation graph, error handling, acceptance scenarios and non-functional requirements. It names no platform API, no layout and no style.",
   "allOf": [{ "$ref": "common.schema.json#/$defs/header" }],

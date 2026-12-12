@@ -196,13 +196,15 @@ class Generator {
 }
 
 /**
- * The seed of a file's walks: the hash of what the IR says, without its version and its freeze record. A new version
+ * The seed of a file's walks: the hash of what the IR says, without its version, its format version and its freeze record. A new version
  * that changes no element keeps its walks, and the tests and the code hash with them (D3); any change to an element
  * gives other walks.
  */
 export function walkSeed(data: Obj): string {
+  // The format version is how the file is written, not what it says: every file is seeded as written at 0.1, so a file
+  // moved to 0.2 keeps its walks and the seeds of 0.1 files do not move (0104).
   const { version: _v, ...content } = data;
-  return irHash(content);
+  return irHash({ ...content, sherpa: "0.1" });
 }
 
 /** The random walks of a feature IR: WALKS distinct walks from seeds derived from the IR hash. Throws for another kind. */
