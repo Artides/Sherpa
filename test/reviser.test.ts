@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { Workspace } from "../src/core/workspace.js";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -7,7 +7,7 @@ import * as api from "../src/core/api.js";
 import { loadFindings, mergeFindings, settle } from "../src/core/gates/findings.js";
 import { readLog } from "../src/core/ir/operations.js";
 import { resolve } from "../src/core/spec/reviser.js";
-import { IR, NOW, briefed, edit, freeze, type Override } from "./support/stand-in.js";
+import { EXAMPLE, IR, NOW, briefed, edit, freeze, sampleCopy, type Override } from "./support/stand-in.js";
 import { OWNER } from "./support/signers.js";
 
 const FEATURE = IR("notes.feature");
@@ -254,5 +254,43 @@ describe("a second question on the same finding (0059 §12)", () => {
     const second = api.questionClose(session.root, "notes.feature", FINDING, { key: OWNER, answer: "As often as they like." }, NOW());
     expect(second.decision).not.toBe(first.decision);
     expect(() => api.questionClose(session.root, "notes.feature", FINDING, { key: OWNER, answer: "Again." }, NOW())).toThrow(/already answered, by /);
+  });
+});
+
+describe("the plan's exit (0059 §14)", () => {
+  const gateEvent = (at: string) => JSON.stringify({ at, run: "r", event: "gate", gate: "G2", artifact: "notes.feature", ir: "notes.feature", status: "fail", layers: [{ layer: 1 }, { layer: 2 }, { layer: 3 }] });
+  const flag = (id: string, blocks: boolean) => ({ id, check: "probe", layer: "probe" as const, element: "loadError", message: "a guess", evidence: { kind: "quote" as const, quote: "id: loadError" }, blocks, verified: true });
+
+  it("after three reviews of a version, what still blocks goes to a person; an advisory note stays as it is", async () => {
+    const { reviewsSpent } = await import("../src/core/gates/g2.js");
+    const { loadApprovals } = await import("../src/core/gates/approvals.js");
+    // The sample as committed: its feature has G2 approvals, and the version after the last one is the one under review.
+    const session = { root: sampleCopy() };
+    cpSync(join(EXAMPLE, ".sherpa/approvals"), join(session.root, ".sherpa/approvals"), { recursive: true });
+    const ws = () => Workspace.load(session.root);
+    const approved = loadApprovals(session.root).filter((a) => a.gate === "G2" && a.artifact === "notes.feature").map((a) => a.at).sort().at(-1);
+    mkdirSync(join(session.root, ".sherpa/runs"), { recursive: true });
+    const later = new Date(Date.parse(approved!) + 60_000).toISOString();
+    // An event before the last approval of the IR belongs to the version before.
+    writeFileSync(join(session.root, ".sherpa/runs/r.jsonl"), [gateEvent("2000-01-01T00:00:00.000Z"), gateEvent(later), gateEvent(later)].join("\n") + "\n");
+    expect(reviewsSpent(ws(), session.root, "notes.feature")).toBeUndefined();
+    writeFileSync(join(session.root, ".sherpa/runs/r.jsonl"), [gateEvent(later), gateEvent(later), gateEvent(later)].join("\n") + "\n");
+    const spent = reviewsSpent(ws(), session.root, "notes.feature")!;
+    expect(spent).toMatch(/reviewed this version 3 time\(s\)/);
+    mergeFindings(session.root, "G2", "notes.feature", "sha256:1", settle([flag("g2.guess:old", true)]), ["probe"], 2, NOW());
+    const merged = mergeFindings(session.root, "G2", "notes.feature", "sha256:2", settle([flag("g2.guess:old", true), flag("g2.guess:new", true), flag("g2.guess:note", false)]), ["probe"], 2, NOW(), undefined, spent);
+    expect(Object.fromEntries(merged.map((f) => [f.id, f.status]))).toEqual({ "g2.guess:old": "escalated", "g2.guess:new": "escalated", "g2.guess:note": "open" });
+    expect(merged.find((f) => f.id === "g2.guess:new")!.rounds.at(-1)).toMatchObject({ by: "reviewer", evidence: spent });
+  });
+
+  it("eight questions of the reviser on a version are the exit too", async () => {
+    const { reviewsSpent } = await import("../src/core/gates/g2.js");
+    const session = await briefed();
+    mkdirSync(join(session.root, ".sherpa/questions"), { recursive: true });
+    const ask = (n: number) => ({ finding: `g2.guess:q${n}`, question: `Question ${n}?`, options: [], default: "yes", at: new Date(Date.now() + 60_000).toISOString() });
+    writeFileSync(join(session.root, ".sherpa/questions/notes.feature.yaml"), stringify([1, 2, 3, 4, 5, 6, 7].map(ask)));
+    expect(reviewsSpent(Workspace.load(session.root), session.root, "notes.feature")).toBeUndefined();
+    writeFileSync(join(session.root, ".sherpa/questions/notes.feature.yaml"), stringify([1, 2, 3, 4, 5, 6, 7, 8].map(ask)));
+    expect(reviewsSpent(Workspace.load(session.root), session.root, "notes.feature")).toMatch(/asked 8 question\(s\)/);
   });
 });

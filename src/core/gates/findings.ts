@@ -78,7 +78,7 @@ function save(root: string, gate: string, artifact: string, findings: Finding[],
  * after the last round it is escalated to a person. A person's decision holds while the artifact does not change, or, when
  * `elementHashOf` is given, while the element the finding is about does not change.
  */
-export function mergeFindings(root: string, gate: string, artifact: string, artifactHash: string, fresh: ReturnType<typeof settle>, layers: readonly Finding["layer"][], maxRounds: number, now: Date, elementHashOf?: (element: string) => string | undefined): Finding[] {
+export function mergeFindings(root: string, gate: string, artifact: string, artifactHash: string, fresh: ReturnType<typeof settle>, layers: readonly Finding["layer"][], maxRounds: number, now: Date, elementHashOf?: (element: string) => string | undefined, spent?: string): Finding[] {
   const stored = loadFindings(root, gate, artifact);
   const date = now.toISOString();
   const merged: Finding[] = stored.filter((f) => !layers.includes(f.layer));
@@ -88,7 +88,8 @@ export function mergeFindings(root: string, gate: string, artifact: string, arti
     const elementHash = elementHashOf?.(f.element);
     const hashed = elementHash ? { elementHash } : {};
     if (!prior) {
-      merged.push({ ...f, status: "open", artifactHash, rounds: [flag], ...hashed });
+      const late = spent !== undefined && f.severity === "blocking";
+      merged.push({ ...f, status: late ? "escalated" : "open", artifactHash, rounds: late ? [flag, { by: "reviewer", action: "flag", evidence: spent, date }] : [flag], ...hashed });
       continue;
     }
     // A person decided on this element, and the element is as it was: the decision holds though the file changed elsewhere.
@@ -102,6 +103,11 @@ export function mergeFindings(root: string, gate: string, artifact: string, arti
     } else if ((prior.status === "upheld" || prior.status === "dismissed" || prior.status === "accepted") && !same) {
       rounds = [...rounds, flag];
       status = "open";
+    }
+    // The rounds or questions the plan allows for this version are spent: what still blocks goes to a person (0059 §14).
+    if (spent && f.severity === "blocking" && (status === "open" || status === "accepted" || status === "rejected")) {
+      status = "escalated";
+      rounds = [...rounds, { by: "reviewer", action: "flag", evidence: spent, date }];
     }
     merged.push({ ...f, status, artifactHash, rounds, ...hashed });
   }

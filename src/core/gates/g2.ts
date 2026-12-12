@@ -3,7 +3,8 @@ import { mutationReport } from "../interpreter/mutate.js";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
 import { toMarkdown } from "../projections/markdown.js";
-import { stringify } from "yaml";
+import { parse, stringify } from "yaml";
+import { runEvents } from "../metrics.js";
 import { usesWire } from "../generate/view.js";
 import { hasErrors, type Diagnostic } from "../diagnostics.js";
 import { runScenarios } from "../interpreter/run.js";
@@ -517,13 +518,14 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
   if (!ctx.runner) throw new Error("G2 needs a model for its verifier and probe layers");
 
   const downgraded: Obj[] = [];
-  let findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(await verify(ctx, s, downgraded)), ["verifier"], rounds, ctx.now(), elementHashOf(file.data));
+  const spent = reviewsSpent(ws, ctx.root, irId);
+  let findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(await verify(ctx, s, downgraded)), ["verifier"], rounds, ctx.now(), elementHashOf(file.data), spent);
   const verifier = findings.filter((f) => f.layer === "verifier");
   layers.push({ layer: 2, name: "verifier", status: statusOf(verifier), diagnostics: [], findings: verifier });
   if (statusOf(verifier) !== "pass") return gateOf("G2", irId, s.hash, layers);
 
   const probed = await probe(ctx, s);
-  findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(probed.flags), ["probe"], rounds, ctx.now(), elementHashOf(file.data));
+  findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(probed.flags), ["probe"], rounds, ctx.now(), elementHashOf(file.data), spent);
   const guesses = findings.filter((f) => f.layer === "probe");
   const probeStatus = hasErrors(probed.diagnostics) ? "fail" : statusOf(guesses);
   layers.push({ layer: 3, name: "implementer-proxy probe", status: probeStatus, diagnostics: probed.diagnostics, findings: guesses });
@@ -540,7 +542,7 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
   let reviewed: Finding[] = [];
   if (high) {
     const flags = await riskReview(ctx, { gate: "G2", ir: irId, artifact: irId, reasons: lowered ? [`high risk in version ${ws.previousFrozen(file.id, file.version)!.version}, lowered to ${risk["level"]} in this one`] : asArray<string>(risk["reasons"]), review: "review-risk-spec", sources: s.texts, known: elementIds(file) });
-    findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(flags), ["risk"], rounds, ctx.now(), elementHashOf(file.data));
+    findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(flags), ["risk"], rounds, ctx.now(), elementHashOf(file.data), spent);
     reviewed = findings.filter((f) => f.layer === "risk");
   }
   layers.push({ layer: 4, name: "risk-based review", status: statusOf(reviewed), diagnostics: [], findings: reviewed, ...(high ? {} : { note: "not required: this file is not high risk" }) });
@@ -612,4 +614,21 @@ export function packetLanguage(ws: Workspace, file: IrFile, text: string): Diagn
 export function irTextLanguage(ws: Workspace, file: IrFile): Diagnostic[] {
   const behavior = behaviorPacket(ws, file, { assumptions: asArray<Obj>(file.data["assumptions"]).map((a) => ({ statement: String(a["statement"]) })), findings: [], highRisk: false });
   return packetLanguage(ws, file, renderPacket(behavior));
+}
+
+/**
+ * Whether the plan's exit is reached for the version of an IR under review: G2 has reviewed it with its models `limits.g2Reviews`
+ * times (default 3), or the reviser has asked `limits.reviserQuestions` questions about it (default 8), since the last G2
+ * approval of the IR. Then every blocking finding still open goes to a person, with this text as the reason (0059 §14).
+ */
+export function reviewsSpent(ws: Workspace, root: string, irId: string): string | undefined {
+  const limits = (ws.config?.["limits"] as Obj | undefined) ?? {};
+  const maxReviews = (limits["g2Reviews"] as number | undefined) ?? 3;
+  const maxQuestions = (limits["reviserQuestions"] as number | undefined) ?? 8;
+  const since = loadApprovals(root).filter((a) => a.gate === "G2" && a.artifact === irId).map((a) => a.at).sort().at(-1) ?? "";
+  const reviews = runEvents(root).filter((e) => e["event"] === "gate" && e["gate"] === "G2" && e["artifact"] === irId && String(e["at"] ?? "") > since && asArray(e["layers"]).length >= 2).length;
+  const path = join(root, ".sherpa", "questions", `${irId}.yaml`);
+  const questions = existsSync(path) ? asArray<Obj>(parse(readFileSync(path, "utf8"))).filter((q) => String(q["at"] ?? "") > since).length : 0;
+  if (reviews < maxReviews && questions < maxQuestions) return undefined;
+  return `the plan's exit: G2 reviewed this version ${reviews} time(s) and the reviser asked ${questions} question(s) about it (limits ${maxReviews} and ${maxQuestions}); a person decides what still blocks`;
 }
