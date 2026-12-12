@@ -67,8 +67,10 @@ describe("the operation log: every draft is the end of a chain of recorded opera
     await freeze(session, "notes.domain");
     const frozen = readLog(session.root, DOMAIN).at(-1)!;
     expect(frozen.op).toMatchObject({ kind: "set", by: "freeze" });
-    // A frozen file is not replayed: its bytes are in the frozen copy.
+    // A frozen file is not among the drafts replayed; named, it replays the chain that ended in its freeze (0059 §20).
     expect(api.irReplay(session.root).files.map((f) => f.file)).not.toContain(DOMAIN);
+    const chain = readLog(session.root, DOMAIN).length;
+    expect(api.irReplay(session.root, "notes.domain")).toMatchObject({ ok: true, files: [{ operations: chain }] });
     api.irBump(session.root, "notes.domain", "minor");
     const bump = readLog(session.root, DOMAIN).at(-1)!;
     expect(bump).toMatchObject({ from: frozen.to, op: { kind: "set", by: "bump", remove: [["frozen"]] } });
@@ -82,6 +84,6 @@ describe("the operation log: every draft is the end of a chain of recorded opera
     const session = await briefed();
     writeFileSync(logPath(session.root, DOMAIN), "");
     expect(await rulesOfG2(session, "notes.domain")).toContain("ir/hand-edited");
-    expect(api.irReplay(session.root, "notes.domain").files[0]!.problem).toBe("no operation since the last freeze");
+    expect(api.irReplay(session.root, "notes.domain").files[0]!.problem).toBe("no operation is recorded for this file");
   });
 });
