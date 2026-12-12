@@ -28,3 +28,5 @@ Total $1.655 against "about $1" in the study: two runs were lost to the engine's
 **What stays.** The scenario writer stays on Opus in the sample's config: on run 3 it is the one with nothing invalid, at about twice Sonnet's cost for one call per feature. The case is not in the sample's accepted baseline: a new baseline needs the owner's signature (real signatures are the final follow-up), so P7 reports the scenario writer's case as not in the baseline until then.
 
 **Limits.** One seeded defect, one run per model: a sample, not a rate. Recall is 0 or 1 per case.
+
+**Addendum, same day: a seeded case opens a minor version.** The cases `revise` and `scenario` opened a patch version of the frozen feature. A seeded defect changes behavior, so once it is fixed the vectors differ from the frozen version's and `version/patch` refuses the draft: the first real run of `notes-revise-seeded` (E0's G0, $0.204) scored `clean: 0` for that reason alone, after a correct patch and a correct rejection. The stand-in had hidden it, and a test counted on it. Both cases now open a minor version.

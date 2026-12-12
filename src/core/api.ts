@@ -546,7 +546,7 @@ export async function evalRun(session: Session, options: EvalOptions & { accept?
     revise: async (root, artifact, seed) => {
       // A new version of the frozen file is the draft the reviser works on; the seeded defect is recorded as an operation.
       const path = Workspace.load(root).file(artifact)?.path ?? fail(`there is no IR ${artifact}`);
-      bumpIr(root, artifact, "patch");
+      bumpIr(root, artifact, "minor"); // a seeded defect changes behavior: a patch version would fail version/patch once it is fixed
       const before = readFileSync(join(root, path), "utf8");
       let text = before;
       for (const e of seed.edits) {
@@ -563,7 +563,7 @@ export async function evalRun(session: Session, options: EvalOptions & { accept?
     scenarios: async (root, artifact, seed) => {
       // A new version of the frozen feature, its scenarios taken away and the defect seeded, recorded as one operation.
       const path = Workspace.load(root).file(artifact)?.path ?? fail(`there is no IR ${artifact}`);
-      bumpIr(root, artifact, "patch");
+      bumpIr(root, artifact, "minor"); // a seeded defect changes behavior: a patch version would fail version/patch once it is fixed
       const before = readFileSync(join(root, path), "utf8");
       const bare = applyOperation(before, { kind: "set", by: "scenario", set: [{ path: ["scenarios"], value: [] }] })!;
       let text = bare;

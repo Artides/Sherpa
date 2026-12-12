@@ -142,6 +142,8 @@ describe("the golden case of the reviser", () => {
     );
     const [c] = ((await api.evalRun(session, { cases: ["notes-revise-seeded"] })) as any).cases;
     expect(c.metrics).toMatchObject({ agreement: 0.5, fixed: 0.5 });
-    expect(c.failed).toEqual(["agreement is 0.5 and the case asks for at least 1", "fixed is 0.5 and the case asks for at least 1", "clean is 0 and the case asks for at least 1"]);
+    expect(c.failed).toEqual(["agreement is 0.5 and the case asks for at least 1", "fixed is 0.5 and the case asks for at least 1"]);
+    // The draft stays clean: the seeded defect is one the deterministic checks accept, and the case opens a minor version (0058).
+    expect(c.metrics.clean).toBe(1);
   });
 });
