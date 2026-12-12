@@ -12,6 +12,7 @@ import type { ModelRunner } from "../model/runner.js";
 import { prompt } from "../prompts.js";
 import { Workspace } from "../workspace.js";
 import { authorsText, loadLogs } from "./decisions.js";
+import { refuseHandContext } from "../hand/record.js";
 
 /** One operation of the reviser, as it returns it: addressed by element, never by line. */
 export interface Patch {
@@ -139,6 +140,8 @@ export async function reviseIr(runner: ModelRunner, root: string, irId: string, 
     `The team's conventions:\n\n${existsSync(conventions) ? quoted(".sherpa/conventions.yaml", readFileSync(conventions, "utf8")) : "none"}`,
     `The open findings:\n\n${quoted("findings", stringify(open.map((f) => ({ id: f.id, check: f.check, element: f.element, message: f.message, evidence: f.evidence.quote ?? f.evidence.detail ?? "" })), { lineWidth: 0 }))}`,
   ].join("\n\n");
+  // Code people write is never an input of the reviser (0090).
+  refuseHandContext(root, sources, "the reviser");
   // The operations, all or none: each is checked and applied in order to the bytes the one before gave. Two attempts:
   // operations a program refuses go back to the reviser once, with the reasons (0059).
   const draft = file;
@@ -247,6 +250,7 @@ export async function repairDraft(runner: ModelRunner, root: string, irId: strin
     `The decision log in force:\n\n${logs.map((log) => quoted(log.loaded.source.file, authorsText(log))).join("\n\n") || "none"}`,
     `The open findings, from the deterministic checks: each must be patched.\n\n${quoted("findings", stringify(findings, { lineWidth: 0 }))}`,
   ].join("\n\n");
+  refuseHandContext(root, sources, "the reviser");
   const reply = await runner.call<{ answers: Answer[]; operations: Patch[] }>({
     role: "irReviser",
     label,

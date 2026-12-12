@@ -12,6 +12,7 @@ import { oracleProblems } from "../interpreter/oracle.js";
 import { Workspace, type IrFile } from "../workspace.js";
 import { loadApprovals } from "./approvals.js";
 import { codeHashOf } from "./g3.js";
+import { handProblems } from "../hand/record.js";
 import { gateOf, type GateContext, type GateResult, type LayerResult } from "./gate.js";
 
 function diagnostic(file: string, ruleId: string, message: string, severity: Diagnostic["severity"] = "error"): Diagnostic {
@@ -82,7 +83,10 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
   for (const [target, implementer] of implementers) {
     const entries = driftOfPlan(ws, implementer.plan);
     status[target]!["drift"] = entries.length;
-    for (const e of entries) drift.push(diagnostic(e.path, e.state === "stale" || e.state === "stub" || e.state === "revalidate" ? `g4/${e.state}` : "g4/drift", e.state === "stale" || e.state === "stub" || e.state === "revalidate" ? e.message : `${e.message}${e.restorable ? "; sherpa drift --restore puts the engine's file back" : ""}`));
+    const waiting = new Set(["stale", "stub", "revalidate", "needs-revalidation", "in-change"]);
+    for (const e of entries) drift.push(diagnostic(e.path, waiting.has(e.state) ? `g4/${e.state}` : "g4/drift", waiting.has(e.state) ? e.message : `${e.message}${e.restorable ? "; sherpa drift --restore puts the engine's file back" : ""}`));
+    // Code people write: no escalation open, every record signed (0090). The cap waits for a person at layer 4.
+    for (const p of handProblems(ws.root, target, ws.config).filter((p) => !p.waits)) drift.push(diagnostic(`${implementer.plan.root}/${p.path}`, p.rule, p.message));
   }
   // The stored oracles of the app and of every IR below it are what the engine computes, under its own oracle version.
   for (const ir of [file, ...below]) for (const p of oracleProblems(ws, ir)) drift.push(diagnostic(p.file, p.rule, p.message));
@@ -178,13 +182,17 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
     status[target]!["g3"] = mine;
     open.push(...mine.open);
   }
+  // Over the cap of units of code people keep, an owner decides (0090).
+  const capped = targets.flatMap((target) => handProblems(ws.root, target, ws.config).filter((p) => p.waits).map((p) => diagnostic(file.path, p.rule, p.message, "warning")));
+  const pending = open.length > 0 || capped.length > 0;
+  const notes = [...(open.length > 0 ? [`the code of ${open.join(", ")} has no approval at G3 for what is on disk; a person gives it with "sherpa approve G3"`] : []), ...capped.map((d) => d.message)];
   layers.push({
     layer: 4,
     name: "pipeline",
-    status: open.length > 0 ? "needs-human" : "pass",
-    diagnostics: [],
+    status: pending ? "needs-human" : "pass",
+    diagnostics: capped,
     findings: [],
-    ...(open.length > 0 ? { note: `the code of ${open.join(", ")} has no approval at G3 for what is on disk; a person gives it with "sherpa approve G3"` } : {}),
+    ...(notes.length > 0 ? { note: notes.join("; ") } : {}),
   });
-  return done({ targets: status, parity: parityPacket, complete: open.length === 0 });
+  return done({ targets: status, parity: parityPacket, complete: !pending });
 }

@@ -8,6 +8,7 @@ import { codeHashOf } from "./gates/g3.js";
 import { driftOfPlan, targetsOf } from "./generate/drift.js";
 import { planTarget } from "./generate/plan.js";
 import { readLock, stateOf } from "./generate/write.js";
+import { handCounts } from "./hand/hand.js";
 import { Paths, listFiles } from "./store.js";
 import type { Obj } from "./util.js";
 import { Workspace } from "./workspace.js";
@@ -180,6 +181,8 @@ export function metricsOf(root: string, run?: string): Obj {
           units: { total: plan.units.length, template: plan.units.filter((u) => u.writer === "template").length, data: plan.units.filter((u) => u.writer === "data").length, model: plan.units.filter((u) => u.writer === "model").length },
           states,
           drift: driftOfPlan(ws, plan, lock).filter((e) => e.state === "edited" || e.state === "missing" || e.state === "unknown").length,
+          // Code people write and keep (0090): by rung and by reason, with the escalations open.
+          hand: handCounts(root)[target] ?? { seed: 0, unit: 0, byReason: {}, escalations: 0, declared: 0, retired: 0 },
           writtenBy: Object.fromEntries([...new Set(written)].sort().map((m) => [m, written.filter((w) => w === m).length])),
           g3: Object.fromEntries(
             plan.files.map((file) => {

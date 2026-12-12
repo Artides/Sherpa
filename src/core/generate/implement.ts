@@ -12,7 +12,8 @@ import { Adapter, problemsOf, readingOf, testsOf, type Exec, type Problem, type 
 import { planTarget, sliceText, type Plan, type Unit } from "./plan.js";
 import { codeRules, regionsOf, staticProblems } from "./static.js";
 import { moduleOf, namesOf } from "./view.js";
-import { fileOf, materialize, previousPath, read, recordModelUnit, stateOf, writeLock, type Lock } from "./write.js";
+import { entryOf, fileOf, materialize, previousPath, read, recordModelUnit, stateOf, writeLock, type Lock } from "./write.js";
+import { loadHand, proposalPath, saveHand, type Choice, type HandFile } from "../hand/record.js";
 
 export interface CheckResult {
   ok: boolean;
@@ -28,7 +29,10 @@ export interface IrOutcome {
   ir: string;
   status: "done" | "gap" | "test-defect" | "needs-human" | "skipped";
   /** Units by how they came to be: reused as they were, taken from the cache, or written by a model. */
-  units: { unit: string; path: string; how: "current" | "revalidated" | "cache" | "model" | "repair"; model?: string }[];
+  /** person: code a person wrote, kept as it is; renewed: the same, checked again under a new key (0090); in-change: an edit declared, left alone; proposal: written in minimal-diff from a person's code that failed. */
+  units: { unit: string; path: string; how: "current" | "revalidated" | "cache" | "model" | "repair" | "person" | "renewed" | "in-change" | "proposal" | "escalated"; model?: string }[];
+  /** Code people write that failed its checks and waits for its owner's decision (0090). */
+  escalations?: { unit: string; path: string; kind: "contract" | "outside"; default: Choice }[];
   attempts: { role: RoleName; checks: number }[];
   check?: CheckResult;
   gap?: { element: string; question: string };
@@ -88,6 +92,8 @@ export class Implementer {
   readonly reading: Reading;
   lock: Lock;
   private readonly system: Part[];
+  /** The paths of the files a person holds in the IR being generated: kept as they are, out of any model's reach. */
+  private held = new Set<string>();
 
   constructor(
     private readonly ctx: GateContext,
@@ -210,7 +216,8 @@ export class Implementer {
 
   /** The agent loop of the engine for one IR: the model reads, rewrites its units and asks for checks, through tools that enforce the limits. */
   private async repair(ir: string, role: RoleName, attempts: number, first: CheckResult, outcome: IrOutcome): Promise<CheckResult> {
-    const writable = new Map(this.unitsOf(ir).filter((u) => u.writer === "model").map((u) => [normalize(u.path), u]));
+    // A file a person holds is never written, read or shown here: a model sees a person's code only as the previous file of minimal-diff (0090).
+    const writable = new Map(this.unitsOf(ir).filter((u) => u.writer === "model" && !this.held.has(u.path)).map((u) => [normalize(u.path), u]));
     const rootPrefix = `${this.plan.root}/`;
     const inside = (path: unknown): string => {
       const text = String(path ?? "");
@@ -231,7 +238,9 @@ export class Implementer {
     ];
     const handlers: Record<string, ToolHandler> = {
       read_file: (input) => {
-        const path = join(this.ws.root, this.plan.root, inside((input as Obj)["path"]));
+        const local = inside((input as Obj)["path"]);
+        if (this.held.has(local)) throw new Error("refused: that file is code a person wrote; its stub is what you may know of it");
+        const path = join(this.ws.root, this.plan.root, local);
         if (!existsSync(path)) throw new Error("there is no such file");
         return readFileSync(path, "utf8");
       },
@@ -270,7 +279,7 @@ export class Implementer {
       quoted(file.path, file.source.text),
       ...this.unitsOf(ir)
         .filter((u) => u.writer === "model")
-        .map((u) => quoted(`${this.plan.root}/${u.path}`, read(this.ws, this.plan, u) ?? "")),
+        .map((u) => (this.held.has(u.path) ? quoted(`${this.plan.root}/${u.path} (stub: a person holds this file)`, u.content) : quoted(`${this.plan.root}/${u.path}`, read(this.ws, this.plan, u) ?? ""))),
     ].join("\n\n");
     while (checks < attempts && !last.ok && !outcome.gap && !outcome.defect) {
       const before = checks;
@@ -300,8 +309,34 @@ export class Implementer {
     let fresh = 0;
     // Units whose bytes stay and are checked again: only how they are written changed, not what they are about.
     const revalidating = new Set<string>();
+    // Code people write (0090): held as it is; checked again when its key changed; a seed written again; a unit escalated.
+    const hand = this.options.cold ? undefined : loadHand(this.ws.root, this.plan.target);
+    const renewing = new Set<string>();
+    const seeds = new Set<string>();
+    const escalating = new Set<string>();
+    this.held = new Set();
+    const open = models.filter((u) => hand?.files[u.path]?.status === "escalated");
+    if (open.length > 0) {
+      // A person decides first: nothing is written or checked for this IR while one of its files waits for its owner.
+      for (const unit of open) {
+        const record = hand!.files[unit.path]!;
+        outcome.units.push({ unit: unit.id, path: unit.path, how: "escalated" });
+        (outcome.escalations ??= []).push({ unit: unit.id, path: unit.path, kind: record.escalation!.kind, default: record.escalation!.default });
+      }
+      outcome.status = "needs-human";
+      return outcome;
+    }
     for (const unit of models) {
       const state = stateOf(this.ws, this.plan, this.lock, unit);
+      if (hand && (state === "person" || state === "needs-revalidation" || state === "in-change")) {
+        if (state !== "in-change") this.restamp(unit);
+        if (state === "needs-revalidation") renewing.add(unit.id);
+        this.held.add(unit.path);
+        outcome.units.push({ unit: unit.id, path: unit.path, how: state === "in-change" ? "in-change" : "person" });
+        continue;
+      }
+      // A seed that gave way to the IR is written again from its bytes, and what the model changes outside the change blocks.
+      if (hand?.files[unit.path]?.status === "stale") seeds.add(unit.id);
       if (state === "revalidate" && !this.options.cold) {
         this.restamp(unit);
         revalidating.add(unit.id);
@@ -359,40 +394,133 @@ export class Implementer {
       revalidating.clear();
       check = await this.check(ir);
     }
+    // A person's code checked again under a new key and failed: the IR wins over a seed, and a unit escalates.
+    if (!check.ok && renewing.size > 0) {
+      const at = this.ctx.now().toISOString();
+      for (const unit of models.filter((u) => renewing.has(u.id))) {
+        const record = hand!.files[unit.path]!;
+        const old = read(this.ws, this.plan, unit) ?? "";
+        previous.set(unit.id, old);
+        this.held.delete(unit.path);
+        const problems = check.problems.slice(0, 20).map((p) => `${p.file ?? "(build)"}${p.line ? `:${p.line}` : ""}: ${p.message}`);
+        if (record.rung === "seed") {
+          record.status = "stale";
+          record.events.push({ at, event: "stale", key: unit.key, stage: check.stage, problems });
+          seeds.add(unit.id);
+        } else {
+          record.status = "escalated";
+          record.escalation = { kind: "contract", at, ...(check.stage ? { stage: check.stage } : {}), problems, options: ["keep", "accept", "adapt"], default: "adapt" };
+          record.events.push({ at, event: "escalated", key: unit.key, stage: check.stage, problems });
+          escalating.add(unit.id);
+        }
+        saveHand(this.ws.root, this.plan.target, hand!);
+        const written = await this.write(unit, old);
+        if (written.gap) {
+          outcome.gap = written.gap;
+          outcome.status = "gap";
+          this.settleEscalations(models, escalating, outcome, false, hand);
+          return outcome;
+        }
+        this.put(unit, written.content!);
+        fresh++;
+        const index = outcome.units.findIndex((u) => u.unit === unit.id);
+        outcome.units[index] = { unit: unit.id, path: unit.path, how: record.rung === "seed" ? "model" : "proposal", model: this.modelOf("implementer") };
+      }
+      renewing.clear();
+      check = await this.check(ir);
+    }
     const triage = triageOf(check, new Set(models.map((u) => normalize(u.path))));
     if (triage) {
       outcome.check = check;
       outcome.triage = triage;
       outcome.status = "needs-human";
+      this.settleEscalations(models, escalating, outcome, false, hand);
       return outcome;
     }
     if (!check.ok) check = await this.repair(ir, "implementer", (limits["implementerAttempts"] as number | undefined) ?? 3, check, outcome);
     if (!check.ok && !outcome.gap && !outcome.defect) check = await this.repair(ir, "escalationImplementer", (limits["escalationAttempts"] as number | undefined) ?? 2, check, outcome);
     outcome.check = check;
     outcome.status = outcome.gap ? "gap" : outcome.defect ? "test-defect" : check.ok ? "done" : "needs-human";
+    this.settleEscalations(models, escalating, outcome, check.ok, hand);
     if (!check.ok) return outcome;
 
     // What passed is what the key gives from now on.
+    const at = this.ctx.now().toISOString();
     for (const unit of models) {
+      // An escalated unit stands as its stub until its owner decides.
+      if (escalating.has(unit.id)) continue;
       const how = outcome.units.find((u) => u.unit === unit.id);
+      if (how?.how === "in-change") continue;
+      if (how?.how === "person") {
+        // A person's bytes: never cached as a model's output. Checked again under a new key and passed: renewed by a program, no escalation.
+        if (renewing.has(unit.id)) {
+          const record = hand!.files[unit.path]!;
+          this.lock.files[unit.path] = { ...this.lock.files[unit.path]!, validatedUnder: unit.key, ...(unit.inputs ? { inputs: unit.inputs, process: unit.process! } : {}) };
+          record.key = unit.key;
+          record.events.push({ at, event: "renewed", key: unit.key, evidence: { stage: "test", tests: check.tests.length, passed: check.tests.filter((t) => t.passed).length } });
+          how.how = "renewed";
+        }
+        this.remember(unit);
+        continue;
+      }
       const model = how?.model ?? this.modelOf("implementer");
       // A unit checked again keeps the key it was generated under; it is now validated under this one.
       recordModelUnit(this.ws, this.plan, this.lock, unit, model, revalidating.has(unit.id) ? this.lock.files[unit.path]?.input : undefined);
       writeText(cachePath(this.ctx.root, unit.key), JSON.stringify({ content: read(this.ws, this.plan, unit), model }));
       rmSync(previousPath(this.ctx.root, this.plan.target, unit.path), { force: true });
       const old = previous.get(unit.id);
+      const outside: string[] = [];
       if (old) {
         const [before, after] = [regionsOf(old), regionsOf(read(this.ws, this.plan, unit) ?? "")];
         const oldSlice = this.sliceMemory(unit);
         for (const [region, text] of before) {
-          if (after.get(region) !== undefined && after.get(region) !== text && oldSlice && !oldSlice.changed.includes(region)) (outcome.outside ??= []).push({ unit: unit.id, region });
+          if (after.get(region) !== undefined && after.get(region) !== text && oldSlice && !oldSlice.changed.includes(region)) {
+            (outcome.outside ??= []).push({ unit: unit.id, region });
+            outside.push(region);
+          }
+        }
+      }
+      if (seeds.has(unit.id) && hand?.files[unit.path]) {
+        const record = hand.files[unit.path]!;
+        if (outside.length > 0) {
+          // On a seed, a region the model changed outside its changed element blocks: the expert's code is not rewritten in silence.
+          record.status = "escalated";
+          record.escalation = { kind: "outside", at, problems: outside.map((r) => `the region ${r} changed although its element did not`), regions: outside, options: ["accept", "adapt"], default: "adapt" };
+          record.events.push({ at, event: "escalated", kind: "outside", regions: outside });
+          (outcome.escalations ??= []).push({ unit: unit.id, path: unit.path, kind: "outside", default: "adapt" });
+          outcome.status = "needs-human";
+        } else {
+          // The IR won and the model's file keeps nothing it was not asked to change: it is the engine's from now on.
+          delete hand.files[unit.path];
+          hand.retired.push({ ...record, events: [...record.events, { at, event: "superseded", by: "implementer" }] });
         }
       }
       this.remember(unit);
     }
+    if (hand && (seeds.size > 0 || renewing.size > 0)) saveHand(this.ws.root, this.plan.target, hand);
     void fresh;
     writeLock(this.ws, this.plan, this.lock);
     return outcome;
+  }
+
+  /**
+   * An escalated unit: what the implementer wrote from the person's bytes is put aside as the proposal, its stub goes into
+   * the tree, and the owner decides (keep, accept, adapt) with a default: accept when the proposal passed, else adapt.
+   */
+  private settleEscalations(models: readonly Unit[], escalating: ReadonlySet<string>, outcome: IrOutcome, passed: boolean, hand: HandFile | undefined): void {
+    if (escalating.size === 0 || !hand) return;
+    for (const unit of models.filter((u) => escalating.has(u.id))) {
+      const record = hand.files[unit.path]!;
+      const proposal = read(this.ws, this.plan, unit) ?? "";
+      writeText(proposalPath(this.ws.root, this.plan.target, unit.path), proposal);
+      writeText(fileOf(this.ws, this.plan, unit), unit.content);
+      this.lock.files[unit.path] = { ...entryOf(this.plan, unit, unit.content), input: "stub", validatedUnder: "stub" };
+      record.escalation = { ...record.escalation!, proposal: this.ws.rel(proposalPath(this.ws.root, this.plan.target, unit.path)), proposalPasses: passed, default: passed ? "accept" : "adapt" };
+      (outcome.escalations ??= []).push({ unit: unit.id, path: unit.path, kind: "contract", default: record.escalation.default });
+    }
+    saveHand(this.ws.root, this.plan.target, hand);
+    writeLock(this.ws, this.plan, this.lock);
+    outcome.status = outcome.status === "done" ? "needs-human" : outcome.status;
   }
 
   /** The slice a file was last written from, kept beside the cache: what tells which elements changed since. */

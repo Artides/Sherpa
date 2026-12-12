@@ -16,6 +16,7 @@ import { rulesFor, Workspace } from "../workspace.js";
 import { loadBrief } from "./brief.js";
 import { authorsText, loadLogs } from "./decisions.js";
 import { repairDraft } from "./reviser.js";
+import { refuseHandContext } from "../hand/record.js";
 
 const FILES_SCHEMA = {
   type: "object",
@@ -160,6 +161,8 @@ function alreadyWritten(root: string, written: string[]): string {
 /** One call of the writer for one kind of file: what it may write, written and recorded; what it may not, refused. */
 async function writeKind(runner: ModelRunner, root: string, briefId: string, kind: (typeof KINDS)[number], attempt: number, system: { text: string; cache: boolean }[], content: string, before: string[]): Promise<{ files: string[]; refused: Diagnostic[] }> {
   const paths = new Paths(root);
+  // Code people write is never an input of the IR writer (0090).
+  refuseHandContext(root, content, "the IR writer");
   const result = await runner.call<{ files: { name: string; yaml: string }[] }>({
     role: "irWriter",
     label: `ir.write:${briefId}:${kind}:${attempt}`,

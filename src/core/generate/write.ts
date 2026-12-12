@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { writeText } from "../store.js";
 import { sha256, type Obj } from "../util.js";
 import type { Workspace } from "../workspace.js";
+import { loadHand, recordProblem, type Rung } from "../hand/record.js";
 import { NOT_GENERATED, type Plan, type Unit } from "./plan.js";
 
 export const LOCK = "sherpa.lock.json";
@@ -24,6 +25,9 @@ export interface LockEntry {
   content: string;
   /** For a unit a model wrote: the model. */
   model?: string;
+  /** A person wrote these bytes and a signed record keeps them (0090): a seed or a unit. Absent: the engine wrote them. */
+  origin?: "person";
+  rung?: Rung;
 }
 
 export interface Lock {
@@ -103,21 +107,30 @@ export function entryOf(plan: Plan, unit: Unit, content: string, model?: string,
   };
 }
 
-export type UnitState = "current" | "revalidate" | "stale" | "stub" | "missing" | "edited";
+export type UnitState = "current" | "revalidate" | "stale" | "stub" | "missing" | "edited" | "person" | "needs-revalidation" | "in-change";
 
 /**
  * Where a unit stands on disk. current: the file is what the engine wrote, and its checks passed under this key.
  * revalidate: a model wrote it, and only how it is written changed (model, prompts, guide, rules, pack version), not what it is
  * about: its bytes are checked again before anyone writes them again. stale: what it is about changed.
  * stub: a model has not written it yet. edited: someone changed it by hand.
+ * Code people write (0090): person: a person's bytes a signed record keeps, checked under this key. needs-revalidation: the
+ * same bytes, and the key changed: generate checks them again. in-change: an edit declared as work in progress, not adopted.
+ * A person's file whose record is missing, does not hold or says other bytes is edited.
  */
 export function stateOf(ws: Workspace, plan: Plan, lock: Lock, unit: Unit): UnitState {
   const content = read(ws, plan, unit);
   const entry = lock.files[unit.path];
   if (content === undefined) return "missing";
-  if (!entry) return "edited";
-  if (entry.content !== contentHash(lock, plan, content)) return "edited";
+  const hand = loadHand(ws.root, plan.target);
+  if (!entry || entry.content !== contentHash(lock, plan, content)) return hand.declared[unit.path] ? "in-change" : "edited";
   if (unit.writer === "model" && content.includes(NOT_GENERATED)) return "stub";
+  if (entry.origin === "person") {
+    const record = hand.files[unit.path];
+    if (!record || record.content !== entry.content || recordProblem(ws.root, record) !== undefined) return "edited";
+    if (record.status === "stale") return "stale";
+    return (entry.validatedUnder ?? entry.input) === unit.key ? "person" : "needs-revalidation";
+  }
   if ((entry.validatedUnder ?? entry.input) === unit.key) return "current";
   if (unit.writer === "model" && entry.inputs !== undefined && entry.inputs === unit.inputs) return "revalidate";
   return "stale";
@@ -174,6 +187,12 @@ export function materialize(ws: Workspace, plan: Plan): { lock: Lock; changed: s
 /** Records a file a model wrote, after the formatter ran on it. */
 export function recordModelUnit(ws: Workspace, plan: Plan, lock: Lock, unit: Unit, model: string, input?: string): void {
   lock.files[unit.path] = entryOf(plan, unit, read(ws, plan, unit) ?? "", model, input);
+}
+
+/** Records a person's file: its bytes as they are, validated under the key of the plan (0090). */
+export function recordPersonUnit(ws: Workspace, plan: Plan, lock: Lock, unit: Unit, rung: Rung, input?: string): void {
+  const { model: _model, ...entry } = entryOf(plan, unit, read(ws, plan, unit) ?? "", undefined, input);
+  lock.files[unit.path] = { ...entry, origin: "person", rung };
 }
 
 export function summaryOf(ws: Workspace, plan: Plan, lock: Lock): Obj[] {
