@@ -113,3 +113,5 @@ Riskiest first, as the brief says.
 6. **The readability test packets** (ten, sealed key), the sample's walks written once, G3 of the sample ready to be approved again.
 
 Each step keeps `npm test` green; tests first for the lint, the oracle checks, `trace/walk` and the signed answers; decisions from 0050 on. No model call is planned except the defect-seeding agent of the readability test (a Claude Code subagent; no API cost).
+
+**Answers, 2026-12-12.** The owner approved this study and chose the recommendation on questions 1 to 4: packets in English; waiting and parked on the question's subject until M13; no notification configured, proved by a test script; the walks kill at least 80% of the non-invalid mutants. Question 5 was not asked separately: the recommendation holds (the readability test at the end of M6b, with the new G3 approval), and the owner may take it earlier once the packets exist.
