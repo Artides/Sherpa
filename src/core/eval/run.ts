@@ -310,7 +310,7 @@ export function summaryOf(cases: readonly Obj[]): Obj {
 /** How far a number may move against the accepted one before it is a regression. Models are not deterministic; a baseline is one sample. */
 export const TOLERANCE = { firstPassBuildRate: 0.2, testPassRate: 0.02, specGapsPerIr: 0.1, verifierAgreement: 0.15, probeRecall: 0.34, reviseAgreement: 0.34, reviseFixed: 0.34, scenarioRecall: 0.34, scenarioValid: 0.2, costPerIr: 0.5 } as const;
 
-export function regressions(summary: Obj, baseline: Obj | undefined): string[] {
+export function regressions(summary: Obj, baseline: Obj | undefined, cases?: readonly Obj[]): string[] {
   const accepted = baseline?.["summary"] as Obj | undefined;
   if (!accepted) return [];
   const out: string[] = [];
@@ -320,7 +320,13 @@ export function regressions(summary: Obj, baseline: Obj | undefined): string[] {
   }
   const [gaps, gapsThen] = [summary["specGapsPerIr"] as number | null, accepted["specGapsPerIr"] as number | null];
   if (typeof gapsThen === "number" && typeof gaps === "number" && gaps > gapsThen + TOLERANCE.specGapsPerIr) out.push(`specGapsPerIr rose from ${gapsThen} to ${gaps}`);
-  const [cost, costThen] = [summary["costPerIr"] as number | null, accepted["costPerIr"] as number | null];
+  // The cost is compared over the cases both runs have: a case added since is not a rise in cost (0058).
+  const before = new Map(asArray<Obj>(baseline?.["cases"]).map((c) => [c["id"], (c["metrics"] as Obj | undefined)?.["costPerIr"] as number | null | undefined]));
+  const common = (cases ?? []).filter((c) => before.has(c["id"]));
+  const [cost, costThen] =
+    cases && before.size > 0
+      ? [mean(common.map((c) => (c["metrics"] as Obj | undefined)?.["costPerIr"] as number | null | undefined)), mean(common.map((c) => before.get(c["id"])))]
+      : [summary["costPerIr"] as number | null, accepted["costPerIr"] as number | null];
   if (typeof costThen === "number" && typeof cost === "number" && costThen > 0 && cost > costThen * (1 + TOLERANCE.costPerIr)) out.push(`costPerIr rose from $${costThen} to $${cost} (more than ${TOLERANCE.costPerIr * 100}% above the accepted baseline)`);
   return out;
 }
@@ -341,7 +347,7 @@ export async function runEval(root: string, engine: EvalEngine, options: EvalOpt
   const partial = chosen.length < all.length;
   const failed = cases.flatMap((c) => asArray<string>(c["failed"]).map((f) => `${c["id"]}: ${f}`));
   // A part of the suite says nothing about the numbers of the whole: it is compared case by case only.
-  const regressed = partial ? [] : regressions(summary, baseline);
+  const regressed = partial ? [] : regressions(summary, baseline, cases);
   const config = parse(readFileSync(join(root, ".sherpa", "config.yaml"), "utf8")) as Obj;
   return {
     gate: "G0",

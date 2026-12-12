@@ -30,3 +30,5 @@ Total $1.655 against "about $1" in the study: two runs were lost to the engine's
 **Limits.** One seeded defect, one run per model: a sample, not a rate. Recall is 0 or 1 per case.
 
 **Addendum, same day: a seeded case opens a minor version.** The cases `revise` and `scenario` opened a patch version of the frozen feature. A seeded defect changes behavior, so once it is fixed the vectors differ from the frozen version's and `version/patch` refuses the draft: the first real run of `notes-revise-seeded` (E0's G0, $0.204) scored `clean: 0` for that reason alone, after a correct patch and a correct rejection. The stand-in had hidden it, and a test counted on it. Both cases now open a minor version.
+
+**Addendum: cost is compared over the common cases.** The first full suite with the new cases (E0's copy, $0.937) passed every floor and failed only on `costPerIr rose from $0.027 to $0.129`: the mean now held two cases on Opus that the baseline did not have. A regression of cost is now measured over the cases both runs have (here $0.0268 then, $0.0345 now, inside the 50% tolerance); a new case's cost is the new baseline's to record.

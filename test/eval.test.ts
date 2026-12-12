@@ -197,3 +197,14 @@ describe("G0, the eval suite", () => {
     expect(result.failed[0]).toMatch(/the case did not run: the case verifier edits .sherpa\/ir\/notes.feature.yaml at a text that occurs 0 time\(s\)/);
   });
 });
+
+describe("G0's cost against the baseline", () => {
+  it("is compared over the cases both runs have: a case added since is not a rise", async () => {
+    const { regressions } = await import("../src/core/eval/run.js");
+    const baseline = { summary: { costPerIr: 0.01 }, cases: [{ id: "a", metrics: { costPerIr: 0.01 } }] };
+    const added = [{ id: "a", metrics: { costPerIr: 0.012 } }, { id: "b", metrics: { costPerIr: 0.5 } }];
+    expect(regressions({ costPerIr: 0.256 }, baseline, added)).toEqual([]);
+    const dearer = [{ id: "a", metrics: { costPerIr: 0.02 } }, { id: "b", metrics: { costPerIr: 0.5 } }];
+    expect(regressions({ costPerIr: 0.26 }, baseline, dearer)).toEqual(["costPerIr rose from $0.01 to $0.02 (more than 50% above the accepted baseline)"]);
+  });
+});
