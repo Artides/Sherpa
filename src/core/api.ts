@@ -843,7 +843,10 @@ export function policyShowG3(root: string, id: string, target?: string): G3Verdi
  */
 export async function evalCanary(session: Session, options: EvalOptions = {}): Promise<{ canary: Canary; path: string; result: Obj }> {
   const now = session.now ?? (() => new Date());
-  const result = (await evalRun(session, { ...options, cases: canaryCases(session.root, options.projectOnly === true) })) as Obj;
+  // `--case` narrows the canary to the cases named among those it would run.
+  const canary = canaryCases(session.root, options.projectOnly === true);
+  const cases = options.cases ? canary.filter((id) => options.cases!.includes(id)) : canary;
+  const result = (await evalRun(session, { ...options, cases })) as Obj;
   const written = writeCanary(session.root, result, now());
   return { canary: written.canary, path: relative(session.root, written.path), result };
 }

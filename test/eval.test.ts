@@ -228,5 +228,10 @@ describe("the canary of G0 (0072)", () => {
     const { judgesOf } = await import("../src/core/policy.js");
     const [probe] = judgesOf(session.root, ["implementerProxy"]);
     expect(probe).toMatchObject({ state: "drifted", evidence: expect.stringMatching(/^the canary of .* found probe: recall is 0/) });
+    // `--case` narrows the canary to the cases named; the interview case measures the interviewer.
+    const narrow = await api.evalCanary(session, { projectOnly: true, cases: ["verifier"] });
+    expect(narrow.canary.cases.map((c) => c.id)).toEqual(["verifier"]);
+    const { CASE_ROLES } = await import("../src/core/eval/run.js");
+    expect(CASE_ROLES["interview"]).toEqual(["interviewer"]);
   });
 });

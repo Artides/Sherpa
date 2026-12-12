@@ -109,6 +109,7 @@ export const CASE_ROLES: Record<string, string[]> = {
   risk: ["highRiskReviewer"],
   write: ["irWriter"],
   repair: ["escalationImplementer"],
+  interview: ["interviewer"],
 };
 
 /** The shared groups of the fingerprint and the roles a change to each binds (0070). */

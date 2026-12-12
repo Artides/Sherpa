@@ -72,7 +72,7 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   eval [--case <id,...>] [--keep] [--accept [--key <file>]]  G0: run the golden cases against the accepted baseline; --accept signs a passing result as the new one
   eval --check                                              say whether anything G0 watches changed since the baseline
   eval --blocked                                            the roles a real run may not call now, each with what changed since the baseline
-  eval --canary [--keep]                                    run the judges' cases again and compare each with the baseline; accepts nothing
+  eval --canary [--case <ids>] [--keep]                     run the judges' cases again and compare each with the baseline; accepts nothing
   serve [--port <port> [--host <host>] [--token <token>]]   the same use cases over JSON-RPC 2.0: stdio, or WebSocket on a port
   status
 
@@ -295,7 +295,7 @@ async function main(argv: string[]): Promise<number> {
       return Object.keys(result).length === 0 ? 0 : 1;
     }
     if (flags.has("canary")) {
-      const result = await api.evalCanary(session, { keep: flags.has("keep") });
+      const result = await api.evalCanary(session, { ...(flags.has("case") ? { cases: flags.get("case")!.split(",") } : {}), keep: flags.has("keep") });
       out(result, () => {
         for (const c of result.canary.cases) {
           console.log(`${c.id} (${c.kind}): ${c.problems.length > 0 ? "fell" : "holds"}  ${JSON.stringify(c.metrics ?? {})}`);

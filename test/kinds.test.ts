@@ -26,9 +26,9 @@ describe("the new kinds of G0 case (0077)", () => {
   it("the engine's suite has a case for each, and every role that judges or writes is measured by one", () => {
     const kinds = new Set(loadCases(process.cwd()).map((c) => c["kind"]));
     for (const kind of ["skill", "risk", "write", "repair"]) expect(kinds.has(kind), kind).toBe(true);
-    // The interviewer is measured at G1 by a person, as before.
+    // The interviewer too, by the interview case (0081), besides the person who reads the brief at G1.
     const measured = new Set([...kinds].flatMap((k) => CASE_ROLES[k as string] ?? []));
-    expect(Object.keys(ROLE_PROMPTS).filter((r) => !measured.has(r))).toEqual(["interviewer"]);
+    expect(Object.keys(ROLE_PROMPTS).filter((r) => !measured.has(r))).toEqual([]);
   });
 
   it("scores the verifier at G3, the high-risk reviewer and the IR writer by their labels, each on a copy", async () => {
