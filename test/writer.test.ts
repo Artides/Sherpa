@@ -111,6 +111,16 @@ describe("the IR writer", () => {
     expect(api.irCheck(session.root).diagnostics.filter((d) => d.ruleId !== "scenario/coverage")).toEqual([]);
   });
 
+  it("asks the writer again, not the reviser, when two files share an ID", async () => {
+    const clash = sampleIrFiles().map((f) => (f.name === "notes.feature.yaml" ? { name: f.name, yaml: f.yaml.replace(/^id: notes\.feature$/m, "id: notes.domain") } : f));
+    const session = await ready(answering(clash, sampleIrFiles()));
+    const result = await api.irWrite(session, "notes");
+    expect(result).toMatchObject({ ok: true });
+    const labels = session.provider.calls.map((c) => c.label).filter((l) => l.startsWith("ir.write"));
+    expect(labels).toContain("ir.write:notes:feature:2");
+    expect(labels.some((l) => l.startsWith("ir.write.repair:"))).toBe(false);
+  });
+
   it("stops after the attempts the configuration allows, and says what is still wrong", async () => {
     const session = await ready(both(answering(broken()), repairing(false)));
     const result = await api.irWrite(session, "notes");

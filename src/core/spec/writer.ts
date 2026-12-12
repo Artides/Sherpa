@@ -102,7 +102,8 @@ export async function writeIr(runner: ModelRunner, root: string, briefId: string
     let diagnostics: Diagnostic[] = [];
     for (let attempt = 1; attempt <= attempts; attempt++) {
       last = Math.max(last, attempt);
-      const repairable = attempt > 1 && mine.length > 0 && mine.every((p) => parses(p)) && diagnostics.every((d) => !d.ruleId.startsWith("writer/"));
+      // A clash of IDs between files is not a repair of one file: the writer names its files again.
+      const repairable = attempt > 1 && mine.length > 0 && mine.every((p) => parses(p)) && diagnostics.every((d) => !d.ruleId.startsWith("writer/") && d.ruleId !== "ids/file" && d.ruleId !== "link/cycle");
       if (repairable) {
         // From the second attempt a file that exists is repaired with the reviser's operations, never written whole again.
         const ws = Workspace.load(root);
