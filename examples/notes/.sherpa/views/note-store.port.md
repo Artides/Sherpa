@@ -74,9 +74,9 @@ Gives every stored note, saved and archived, most recently stored first. Origin:
 | --- | --- | --- | --- | --- |
 |  | `list<domain.Note>` | Unavailable | suspending, 5000 ms | call any, completion caller |
 
-| Condition | When | Expression | Description |
-| --- | --- | --- | --- |
-| `noDrafts` | after | `result.all(n, n.status != "draft" && n.id != "")` | Every note given back has been stored. |
+| Condition | When | Expression | Description | Origin |
+| --- | --- | --- | --- | --- |
+| `noDrafts` | after | `result.all(n, n.status != "draft" && n.id != "")` | Every note given back has been stored. |  |
 
 ### Save a note (`save`)
 
@@ -86,14 +86,16 @@ Stores a note. A note with an empty ID is new and gets one; otherwise the stored
 | --- | --- | --- | --- | --- |
 | note: domain.Note | `domain.Note` | Unavailable | suspending, 5000 ms | call any, completion caller |
 
-| Condition | When | Expression | Description |
-| --- | --- | --- | --- |
-| `notDraft` | before | `note.status != "draft"` | The note carries the status saved or archived. |
-| `hasId` | after | `result.id != ""` | The stored note has an ID. |
-| `keepsId` | after | `note.id == "" \\|\\| result.id == note.id` | A note that had an ID keeps it. |
-| `sameContent` | after | `result.title == note.title && result.body == note.body && result.status == note.status` | Title, body and status are stored as given. |
+| Condition | When | Expression | Description | Origin |
+| --- | --- | --- | --- | --- |
+| `notDraft` | before | `note.status != "draft"` | The note carries the status saved or archived. |  |
+| `hasId` | after | `result.id != ""` | The stored note has an ID. |  |
+| `keepsId` | after | `note.id == "" \|\| result.id == note.id` | A note that had an ID keeps it. |  |
+| `sameContent` | after | `result.title == note.title && result.body == note.body && result.status == note.status` | Title, body and status are stored as given. |  |
 
 ## States: Note store states
+
+The store is always ready; an operation that fails leaves it ready. Origin: inference from D-004, D-009.
 
 ```mermaid
 stateDiagram-v2
@@ -103,9 +105,9 @@ stateDiagram-v2
   ready --> ready: save
 ```
 
-| State | Title | Description |
-| --- | --- | --- |
-| `ready` | Ready | Every operation may be called. |
+| State | Title | On entry | Description |
+| --- | --- | --- | --- |
+| `ready` | Ready |  | Every operation may be called. |
 
 | Event | Parameters | Description |
 | --- | --- | --- |
