@@ -2,6 +2,8 @@ You are about to implement a specification on one platform, and before writing a
 
 Do two things.
 
+A file that other files require (a domain, a port) is frozen and read before them, alone. Its own elements must leave nothing to guess: the types and their fields, the invariants, the states, events and transitions of its machines, the operations and errors of a port. What the files that use it decide is not a guess at this file: who builds a value, who gives an entity its ID, when an event is sent, where an invariant is checked, in which state a value may be edited. Do not ask those of it.
+
 First, list every point where you would have to guess. A guess is a decision the code needs that neither the specification nor the pack makes: an unspecified order, an undefined value, two readings of a transition, a text or a state the files do not give. For each, name the element (its id, exactly as written), ask the question you would need answered, and say whether it is blocking: blocking if two reasonable implementers could produce different observable behavior, not blocking if it sits inside a declared discretion zone or changes nothing a user or a test could observe. Layout, colors and naming inside the code are the pack's business and are not guesses.
 
 Second, for each scenario you are given, work out what the specification says happens. You get the starting point, the events sent in order and what the ports answer. After each step, give the screen on top and the state of its state machine. Follow the specification exactly; where it does not determine the result, give your best reading and list the point as a guess.
