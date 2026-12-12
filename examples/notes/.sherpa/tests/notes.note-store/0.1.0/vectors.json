@@ -1,4 +1,5 @@
 {
+  "oracle": "1.0.0",
   "ir": "notes.note-store",
   "version": "0.1.0",
   "irHash": "sha256:f5743acbe4ec93d0a47a7f68de3ccbae124b531c2588aa091d4276d196f5f023",
@@ -110,7 +111,7 @@
             "note": {
               "id": "Sample",
               "title": "Sample",
-              "body": "a",
+              "body": " ",
               "status": "saved"
             }
           }
@@ -126,7 +127,7 @@
             "note": {
               "id": "Sample",
               "title": "Sample",
-              "body": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "body": "a",
               "status": "saved"
             }
           }
@@ -142,7 +143,7 @@
             "note": {
               "id": "Sample",
               "title": "Sample",
-              "body": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "body": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
               "status": "saved"
             }
           }
@@ -151,6 +152,22 @@
     },
     {
       "id": "save-8",
+      "calls": [
+        {
+          "operation": "save",
+          "args": {
+            "note": {
+              "id": "Sample",
+              "title": "Sample",
+              "body": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "status": "saved"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "save-9",
       "calls": [
         {
           "operation": "save",
@@ -166,7 +183,7 @@
       ]
     },
     {
-      "id": "save-9",
+      "id": "save-10",
       "calls": [
         {
           "operation": "save",
@@ -182,7 +199,7 @@
       ]
     },
     {
-      "id": "save-10",
+      "id": "save-11",
       "calls": [
         {
           "operation": "save",
@@ -198,7 +215,7 @@
       ]
     },
     {
-      "id": "save-11",
+      "id": "save-12",
       "calls": [
         {
           "operation": "save",
@@ -214,7 +231,23 @@
       ]
     },
     {
-      "id": "save-12",
+      "id": "save-13",
+      "calls": [
+        {
+          "operation": "save",
+          "args": {
+            "note": {
+              "id": " ",
+              "title": "Sample",
+              "body": "Sample",
+              "status": "saved"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "save-14",
       "calls": [
         {
           "operation": "save",
@@ -230,7 +263,7 @@
       ]
     },
     {
-      "id": "save-13",
+      "id": "save-15",
       "calls": [
         {
           "operation": "save",
@@ -246,7 +279,7 @@
       ]
     },
     {
-      "id": "save-14",
+      "id": "save-16",
       "calls": [
         {
           "operation": "save",

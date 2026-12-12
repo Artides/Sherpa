@@ -45,6 +45,21 @@ type Outcome = { ok: true; value: unknown } | { ok: false; error: string };
 
 const MAX_DISPATCHES = 1000;
 
+/**
+ * A port call with no scripted answer, offered to whoever draws answers (the random walks): the port, the operation,
+ * the arguments, and a check of a candidate result against the output type and the postconditions.
+ */
+export interface DrawCall {
+  ref: string;
+  port: IrFile;
+  operation: Obj;
+  args: Obj;
+  valid: (result: unknown) => boolean;
+}
+
+/** Gives the answer to append to the scenario's script, or nothing when it has none. */
+export type Draw = (call: DrawCall) => Obj | undefined;
+
 /** The reference semantics of a feature IR: runs one scenario and records every step. */
 export class Interpreter {
   private readonly cel: Cel;
@@ -56,6 +71,8 @@ export class Interpreter {
   constructor(
     private readonly ws: Workspace,
     private readonly file: IrFile,
+    /** Only for the random walks: answers a call the scenario does not script. Written scenarios never have one. */
+    private readonly draw?: Draw,
   ) {
     this.cel = new Cel(ws.resolver(file));
   }
@@ -249,7 +266,21 @@ export class Interpreter {
     for (const pre of asArray<Obj>(operation["preconditions"])) {
       if (check(pre["expr"], scope, args, `precondition ${pre["id"]} of ${ref}`) !== true) this.fail(`${ref} is called against its precondition ${pre["id"]}`);
     }
-    const answer = this.answers.shift();
+    let answer = this.answers.shift();
+    if (!answer && this.draw) {
+      const valid = (result: unknown): boolean => {
+        if (cel.conforms(result, operation["output"])) return false;
+        const postScope = { ...scope, result: operation["output"] };
+        return asArray<Obj>(operation["postconditions"]).every((post) => {
+          try {
+            return cel.evaluate(post["expr"], postScope, { ...args, result }) === true;
+          } catch {
+            return false;
+          }
+        });
+      };
+      answer = this.draw({ ref, port, operation, args, valid });
+    }
     if (!answer) this.fail(`${ref} is called and the scenario has no answer left`);
     if (answer["operation"] !== ref) this.fail(`${ref} is called, but the next answer of the scenario is for ${answer["operation"]}`);
     for (const expr of asArray<string>(answer["expect"])) {

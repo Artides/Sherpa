@@ -14,6 +14,7 @@ import { reviseIr } from "./spec/reviser.js";
 import { approversDir, loadApprovers, signApprovers, type Person } from "./approvers.js";
 import type { GateContext, GateResult } from "./gates/gate.js";
 import { buildVectors } from "./interpreter/vectors.js";
+import { rewriteOracle, type OracleKind, type OracleRewrite } from "./interpreter/oracle.js";
 import { checkWorkspace } from "./ir/checks.js";
 import { irHash } from "./ir/link.js";
 import { writeLinks } from "./ir/link-write.js";
@@ -398,6 +399,11 @@ export function packInstall(root: string, target: string, force = false): { path
 
 /** What generating a target would write, and where every unit stands. Calls no model. */
 /** Rewrites the locks of the format before M6a. Refuses, and writes nothing for that target, when a file is not what its lock says. */
+/** Rewrites a stored oracle of a frozen IR (vectors or walks) with the engine's oracle version: an explicit event that reopens G3. */
+export function oracleWrite(root: string, id: string, kind: OracleKind): OracleRewrite {
+  return rewriteOracle(Workspace.load(root), id, kind);
+}
+
 export function lockMigrate(root: string, target?: string): { ok: boolean; targets: Migration[] } {
   const ws = Workspace.load(root);
   const targets = (target ? [target] : targetsOf(ws)).map((t) => migrateLock(ws, planTarget(ws, t)));

@@ -95,6 +95,8 @@ export const METHODS: Record<string, Method> = {
   "pack.install": { run: (p, s) => api.packInstall(s.root, text(p, "target"), p["force"] === true) },
   "generate.plan": { reads: true, run: (p, s) => api.generatePlan(s.root, text(p, "target")) },
   "generate.run": { artifact: (p) => `${optional(p, "ir") ?? "*"}@${optional(p, "target") ?? ""}`, run: (p, s) => ((p as Record<string, unknown> | undefined)?.["cold"] === true ? api.generateCold(s, text(p, "target"), optional(p, "ir")) : api.generateRun(s, text(p, "target"), optional(p, "ir"))) },
+  "vectors.write": { artifact: (p) => optional(p, "id"), run: (p, s) => api.oracleWrite(s.root, text(p, "id"), "vectors") },
+  "walks.write": { artifact: (p) => optional(p, "id"), run: (p, s) => api.oracleWrite(s.root, text(p, "id"), "walks") },
   "lock.migrate": { run: (p, s) => api.lockMigrate(s.root, optional(p, "target")) },
   "generate.reuse": { run: (p, s) => api.generateReuse(s.root, text(p, "from")) },
   "drift.check": { reads: true, run: (p, s) => api.driftCheck(s.root, optional(p, "target")) },

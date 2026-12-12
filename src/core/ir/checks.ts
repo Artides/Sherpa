@@ -580,6 +580,8 @@ function checkFeature(c: Check): void {
   const covered = new Set<string>();
   asArray<Obj>(d["scenarios"]).forEach((scenario, i) => {
     const at: Path = ["scenarios", i];
+    // The engine names the random walks walk01, walk02…, beside the written scenarios in the same tests.
+    if (/^walk\d+$/.test(String(scenario["id"]))) c.add([...at, "id"], "walks/reserved", `${scenario["id"]} is the name of a random walk; give the scenario another ID`);
     asArray<string>(scenario["covers"]).forEach((id, j) => {
       covered.add(id);
       if (!coverable.includes(id)) c.add([...at, "covers", j], "ref/unresolved", `${id} is neither a use case nor an error of the feature`);

@@ -133,6 +133,24 @@ describe("G4, the gate of an app", () => {
     expect((gate.packet as any).targets).toMatchObject({ ios: { drift: 2 }, android: { drift: 1 } });
   });
 
+  it("layer 1 fails on a stored oracle edited by hand, or computed by another oracle version, of the app or of an IR below it", async () => {
+    const session = await app();
+    const walks = join(session.root, ".sherpa/tests/notes.feature/0.1.0/walks.json");
+    const data = JSON.parse(readFileSync(walks, "utf8"));
+    data.walks[0].records[0].screen = "Elsewhere";
+    writeFileSync(walks, `${JSON.stringify(data, null, 2)}\n`);
+    const edited = await api.gateRun(session, "G4", "notes.app");
+    expect(layers(edited)).toEqual([["drift", "fail"]]);
+    // The tests generated from the stored walks are out of date too: the oracle is what failed.
+    expect(rules(edited, 1)).toContain("oracle/edited");
+    api.oracleWrite(session.root, "notes.feature", "walks");
+    const vectors = join(session.root, ".sherpa/tests/notes.app/0.1.0/vectors.json");
+    writeFileSync(vectors, readFileSync(vectors, "utf8").replace(/"oracle": "[^"]+"/, '"oracle": "0.9.0"'));
+    const version = rules(await api.gateRun(session, "G4", "notes.app"), 1);
+    expect(version).toContain("oracle/version");
+    expect(version).not.toContain("oracle/edited");
+  });
+
   it("layer 1 tells a changed input from drift: code generated from other inputs waits for sherpa generate", async () => {
     const session = await app();
     const pack = join(session.root, ".sherpa/packs/ios/templates/Errors.swift.tpl");

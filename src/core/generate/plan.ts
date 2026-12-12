@@ -105,7 +105,28 @@ export function generable(ws: Workspace, pack: Pack): IrFile[] {
 function vectorsOf(ws: Workspace, file: IrFile): string {
   const path = join(new Paths(ws.root).tests(file.id, file.version), "vectors.json");
   if (!existsSync(path)) throw new Error(`${file.id} ${file.version} is frozen and has no vectors at ${path}`);
-  return readFileSync(path, "utf8");
+  const text = readFileSync(path, "utf8");
+  const walks = walksOf(ws, file);
+  if (walks.length === 0) return text;
+  // The walks' records join the written scenarios' in the vectors the tests read, each under its walk's ID.
+  const vectors = JSON.parse(text) as Obj;
+  return `${JSON.stringify({ ...vectors, scenarios: [...asArray(vectors["scenarios"]), ...walks.map((w) => ({ id: w["id"], records: w["records"] }))] }, null, 2)}\n`;
+}
+
+/** The stored walks of a frozen feature, or none: read as they are, never computed here (oracle.ts checks them). */
+export function walksOf(ws: Workspace, file: IrFile): Obj[] {
+  return asArray<Obj>(walksFileOf(ws, file)?.["walks"]);
+}
+
+export function walksFileOf(ws: Workspace, file: IrFile): Obj | undefined {
+  if (file.kind !== "feature") return undefined;
+  const path = join(new Paths(ws.root).tests(file.id, file.version), "walks.json");
+  if (!existsSync(path)) return undefined;
+  try {
+    return JSON.parse(readFileSync(path, "utf8")) as Obj;
+  } catch {
+    return undefined;
+  }
 }
 
 /** The elements one unit definition makes units from, and what a model must trace in each. */
@@ -205,6 +226,11 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
     if (def["kind"] !== file.kind) continue;
     if (def["when"] !== undefined && view[def["when"]] !== true) continue;
     for (const item of elementsOf(def, view)) {
+      // The feature's own scenario tests get one test per walk too: a change in the engine, not in the pack's template.
+      if (def["id"] === "scenarioTests") {
+        const walks = walksOf(ws, file).map((w) => ({ id: w["id"], title: w["title"] }));
+        if (walks.length > 0) item.scope = { ...item.scope, scenarios: [...asArray<Obj>(view["scenarios"]), ...walks] };
+      }
       if (def["writer"] === "data") add(def, item.element, item.scope, { data: def["data"] === "contractCases" ? `${view["contractCases"]}\n` : def["data"] === "featureVectors" ? (item.scope["$vectors"] as string) : vectors });
       else add(def, item.element, item.scope, { template: def["writer"] === "model" ? def["stub"] : def["template"] }, item.slice, item.trace);
     }

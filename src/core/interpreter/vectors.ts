@@ -3,6 +3,7 @@ import { isIgnored, isTerminal, statesOf } from "../ir/scopes.js";
 import { asArray, type Obj } from "../util.js";
 import type { IrFile, Workspace } from "../workspace.js";
 import { runScenarios, type StepRecord } from "./run.js";
+import { ORACLE_VERSION } from "./walks.js";
 import { contractCases, invariantVectors, type ContractCase, type InvariantVector } from "./samples.js";
 
 export interface MachineVector {
@@ -14,6 +15,8 @@ export interface MachineVector {
 }
 
 export interface Vectors {
+  /** The oracle version that computed them (walks.ts, ORACLE_VERSION). */
+  oracle: string;
   ir: string;
   version: string;
   irHash: string;
@@ -59,6 +62,7 @@ export function buildVectors(ws: Workspace, file: IrFile): Vectors {
         })
       : [];
   return {
+    oracle: ORACLE_VERSION,
     ir: file.id,
     version: file.version,
     irHash: irHash(file.data),

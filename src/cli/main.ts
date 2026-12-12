@@ -33,6 +33,8 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   ir vectors <IR>                                           the test vectors the core computes
   ir freeze <IR>                                            run G2 and freeze
   ir bump <IR> <patch|minor|major>                          open a new version of a frozen IR
+  vectors write <IR>                                         compute the frozen IR's vectors again with this engine's oracle, show what changes; reopens G3
+  walks write <IR>                                           compute the frozen feature's random walks again with this engine's oracle, show what changes; reopens G3
   ir revise <IR>                                            the reviser answers the open findings of G2: operations on elements, a rejection with evidence, or a question
   ir replay [<IR>]                                          apply the recorded operations of the drafts again, with no model, and compare the bytes
   pack install <target> [--force]                           copy a pack of the engine into .sherpa/packs
@@ -291,6 +293,15 @@ async function main(argv: string[]): Promise<number> {
       if (result.files.length === 0) console.log("no draft to replay");
     });
     return result.ok ? 0 : 1;
+  }
+  if (command === "vectors write" || command === "walks write") {
+    const result = api.oracleWrite(root, word(2, "the IR"), words[0] === "walks" ? "walks" : "vectors");
+    out(result, () => {
+      console.log(result.changed ? `${result.file} written` : `${result.file} unchanged`);
+      for (const r of result.records) console.log(`  changed: ${r}`);
+      if (result.changed) console.log(`the tests of ${result.ir} change at the next "sherpa generate", and G3 opens again`);
+    });
+    return 0;
   }
   if (command === "lock migrate") {
     const result = api.lockMigrate(root, flags.get("target"));

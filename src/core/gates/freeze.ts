@@ -2,7 +2,7 @@ import { applyAndRecord } from "../ir/operations.js";
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseDocument } from "yaml";
-import { buildVectors } from "../interpreter/vectors.js";
+import { computeOracles } from "../interpreter/oracle.js";
 import { irHash } from "../ir/link.js";
 import { bumped, impactOf, type Impact, type Level } from "../ir/version.js";
 import { graphProblems, projectDependencies, projectFile } from "../projections/graph.js";
@@ -99,7 +99,7 @@ export async function freezeIr(ctx: GateContext, irId: string): Promise<{ result
   const file = ws.file(irId)!;
   const paths = new Paths(ctx.root);
   const hash = irHash(file.data);
-  const vectors = buildVectors(ws, file);
+  const oracles = computeOracles(ws, file);
   let text = file.source.text;
   if (file.data["status"] !== "frozen") {
     text = applyAndRecord(ctx.root, file.path, { kind: "set", by: "freeze", set: [{ path: ["status"], value: "frozen" }, { path: ["frozen"], value: { hash, approval: result.approval, at: ctx.now().toISOString() } }] }, { at: ctx.now() });
@@ -110,8 +110,10 @@ export async function freezeIr(ctx: GateContext, irId: string): Promise<{ result
   writeText(copy, text);
   files.push(ws.rel(copy));
   const tests = paths.tests(irId, file.version);
-  writeText(join(tests, "vectors.json"), `${JSON.stringify(vectors, null, 2)}\n`);
-  files.push(ws.rel(join(tests, "vectors.json")));
+  for (const [kind, bytes] of Object.entries(oracles)) {
+    writeText(join(tests, `${kind}.json`), bytes);
+    files.push(ws.rel(join(tests, `${kind}.json`)));
+  }
   if (file.kind === "feature") {
     writeYaml(join(tests, "scenarios.yaml"), { ir: irId, version: file.version, irHash: hash, scenarios: asArray(file.data["scenarios"]) }, "Acceptance scenarios, frozen with their IR. Written by the engine.");
     files.push(ws.rel(join(tests, "scenarios.yaml")));

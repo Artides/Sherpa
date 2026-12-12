@@ -3,7 +3,8 @@ import { join, resolve } from "node:path";
 import type { Diagnostic } from "../diagnostics.js";
 import { linesWith, type Problem } from "../generate/adapter.js";
 import { Implementer } from "../generate/implement.js";
-import { sliceText, type Unit } from "../generate/plan.js";
+import { sliceText, walksFileOf, walksOf, type Unit } from "../generate/plan.js";
+import { oracleProblems } from "../interpreter/oracle.js";
 import { skillItems } from "../generate/static.js";
 import { moduleOf } from "../generate/view.js";
 import { read, stateOf, readLock, type Lock } from "../generate/write.js";
@@ -119,11 +120,20 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     }
   }
 
-  // Every scenario maps to a test.
+  // The stored oracles are what the engine computes from the frozen IR, under its own oracle version.
+  for (const p of oracleProblems(ws, file)) diagnostics.push(diagnostic(p.file, p.rule, p.message));
+
+  // Every scenario maps to a test, and so does every walk of the feature.
   const tests = units.find((u) => u.kind === "scenarioTests");
   const scenarios = asArray<Obj>(file.data["scenarios"]).map((s) => s["id"] as string);
+  const testText = tests ? (read(ws, plan, tests) ?? "") : "";
   for (const id of scenarios) {
-    if (!tests || !new RegExp(`\\btest_${id}\\b`).test(read(ws, plan, tests) ?? "")) diagnostics.push(diagnostic(tests ? at(tests) : file.path, "trace/scenario", `the scenario ${id} has no test`));
+    if (!tests || !new RegExp(`\\btest_${id}\\b`).test(testText)) diagnostics.push(diagnostic(tests ? at(tests) : file.path, "trace/scenario", `the scenario ${id} has no test`));
+  }
+  const walkSeed = walksFileOf(ws, file)?.["seed"] as string | undefined;
+  const walks = walksOf(ws, file).map((w) => w["id"] as string);
+  for (const id of walks) {
+    if (!tests || !new RegExp(`\\btest_${id}\\b`).test(testText)) diagnostics.push(diagnostic(tests ? at(tests) : file.path, "trace/walk", `the walk ${id} has no test`));
   }
 
   let passed: string[] = [];
@@ -133,6 +143,7 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     passed = check.tests.filter((t) => t.passed).map((t) => t.name);
     if (!check.ok) diagnostics.push(...fromProblems(plan.root, check.stage!, check.problems));
     for (const id of scenarios) if (check.ok && !passed.includes(`test_${id}`)) diagnostics.push(diagnostic(at(tests!), "trace/scenario", `the test of the scenario ${id} did not run`));
+    for (const id of walks) if (check.ok && !passed.includes(`test_${id}`)) diagnostics.push(diagnostic(at(tests!), "trace/walk", `the test of the walk ${id} did not run`));
 
     // A port: the module people own passes the contract on what it really does.
     if (check.ok && file.kind === "port") {
@@ -242,7 +253,9 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     files: units.map((u) => ({ path: at(u), unit: u.id, writer: u.writer, ...(lock.files[u.path]?.model ? { model: lock.files[u.path]!.model } : {}) })),
     elements: trace,
     scenarios: scenarios.map((id) => ({ scenario: id, test: `${tests ? at(tests) : ""}#test_${id}`, passed: passed.includes(`test_${id}`) })),
-    tests: passed,
+    // The walks in one line: how many, from which seed, how many passed.
+    ...(walks.length > 0 ? { walks: { count: walks.length, seed: walkSeed, passed: walks.filter((id) => passed.includes(`test_${id}`)).length } } : {}),
+    tests: passed.filter((name) => !walks.includes(name.replace(/^test_/, ""))),
     ...(contract ? { contract } : {}),
   };
   const reportPath = join(new Paths(ctx.root).dir, "reports", `trace-${irId}-${target}.yaml`);
@@ -255,7 +268,7 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     code: codeHash,
     report: ws.rel(reportPath),
     files: { program: units.filter((u) => u.writer !== "model").length, model: units.filter((u) => u.writer === "model").map((u) => ({ path: at(u), model: lock.files[u.path]?.model })) },
-    traced: { elements: trace.length, scenarios: scenarios.length, tests: passed.length },
+    traced: { elements: trace.length, scenarios: scenarios.length, ...(walks.length > 0 ? { walks: walks.length } : {}), tests: passed.length },
     findings: advisory([...findings, ...reviewed]).map(summary),
     ...(contract ? { contract } : {}),
     risk: { level: risk["level"], review: high ? `run by the high-risk reviewer: ${reviewed.length} finding(s), none blocking` : "not required" },

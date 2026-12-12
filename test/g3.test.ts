@@ -83,8 +83,10 @@ describe("G3 layer 1, deterministic", () => {
     expect(rules(await api.gateRun(session, "G3", "notes.feature@ios"))).toEqual(["g3/test"]);
     session.tools.test = { code: 0, output: "Test Case '-[NotesFeatureTests.ScenarioTests test_createANote]' passed (0.1 seconds)." };
     const gate = await api.gateRun(session, "G3", "notes.feature@ios");
-    expect(new Set(rules(gate))).toEqual(new Set(["trace/scenario"]));
-    expect(gate.layers[0]!.diagnostics.length).toBe(11);
+    expect(new Set(rules(gate))).toEqual(new Set(["trace/scenario", "trace/walk"]));
+    expect(gate.layers[0]!.diagnostics.filter((d) => d.ruleId === "trace/scenario").length).toBe(11);
+    // The walks' tests did not run either: each is named.
+    expect(gate.layers[0]!.diagnostics.filter((d) => d.ruleId === "trace/walk").length).toBe(30);
   });
 
   it("checks what the hand-written module of a port really does against the postconditions of the IR", async () => {

@@ -8,6 +8,7 @@ import { closureOf } from "../generate/view.js";
 import { readLock } from "../generate/write.js";
 import { Paths, writeYaml } from "../store.js";
 import { asArray, canonicalJson, hashOf, type Obj } from "../util.js";
+import { oracleProblems } from "../interpreter/oracle.js";
 import { Workspace, type IrFile } from "../workspace.js";
 import { loadApprovals } from "./approvals.js";
 import { codeHashOf } from "./g3.js";
@@ -83,6 +84,8 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
     status[target]!["drift"] = entries.length;
     for (const e of entries) drift.push(diagnostic(e.path, e.state === "stale" || e.state === "stub" || e.state === "revalidate" ? `g4/${e.state}` : "g4/drift", e.state === "stale" || e.state === "stub" || e.state === "revalidate" ? e.message : `${e.message}${e.restorable ? "; sherpa drift --restore puts the engine's file back" : ""}`));
   }
+  // The stored oracles of the app and of every IR below it are what the engine computes, under its own oracle version.
+  for (const ir of [file, ...below]) for (const p of oracleProblems(ws, ir)) drift.push(diagnostic(p.file, p.rule, p.message));
   layers.push({ layer: 1, name: "drift", status: drift.length > 0 ? "fail" : "pass", diagnostics: drift, findings: [] });
   if (drift.length > 0) return done({ targets: status, complete: false });
 
