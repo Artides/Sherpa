@@ -1,7 +1,7 @@
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parse } from "yaml";
+import { parse, stringify } from "yaml";
 import * as api from "../src/core/api.js";
 import { loadFindings, mergeFindings, settle } from "../src/core/gates/findings.js";
 import { readLog } from "../src/core/ir/operations.js";
@@ -184,5 +184,26 @@ describe("the reviser told why its operations were refused", () => {
     expect(result).toMatchObject({ ok: true, applied: 1, refused: [] });
     const second = session.provider.calls.find((c) => c.label === "ir.revise:notes.feature:2")!;
     expect(JSON.stringify(second.messages)).toContain("A program refused your operations of the first attempt");
+  });
+});
+
+describe("a person's decision on a finding (0059)", () => {
+  it("holds while the element it is about does not change, though the file changes elsewhere", async () => {
+    const { elementHashOf } = await import("../src/core/gates/g2.js");
+    const session = await briefed();
+    const flag = { id: "g2.rule:TR-2:archived", check: "TR-2", layer: "verifier" as const, element: "archived", message: "archived breaks TR-2", evidence: { kind: "quote" as const, quote: "archived" }, blocks: true, verified: true };
+    const v1 = { values: [{ id: "archived", description: "Put away for good." }], other: { id: "x", description: "one" } };
+    mergeFindings(session.root, "G2", "notes.domain", "sha256:1", settle([flag]), ["verifier"], 2, NOW(), elementHashOf(v1));
+    // A person's dismissal, as the file records it (the signed decision is tested with the findings commands).
+    const path = join(session.root, ".sherpa", "findings", "G2-notes.domain.yaml");
+    const stored = parse(readFileSync(path, "utf8"));
+    stored.findings[0].status = "dismissed";
+    writeFileSync(path, stringify(stored));
+    const elsewhere = { ...v1, other: { id: "x", description: "two" } };
+    const [kept] = mergeFindings(session.root, "G2", "notes.domain", "sha256:2", settle([flag]), ["verifier"], 2, NOW(), elementHashOf(elsewhere));
+    expect(kept!.status).toBe("dismissed");
+    const changed = { ...elsewhere, values: [{ id: "archived", description: "Put away; can be restored." }] };
+    const [reopened] = mergeFindings(session.root, "G2", "notes.domain", "sha256:3", settle([flag]), ["verifier"], 2, NOW(), elementHashOf(changed));
+    expect(reopened!.status).toBe("open");
   });
 });

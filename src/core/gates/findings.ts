@@ -22,6 +22,8 @@ export interface Finding {
   status: "open" | "accepted" | "rejected" | "escalated" | "upheld" | "dismissed";
   artifactHash: string;
   rounds: { by: "reviewer" | "author" | "human"; action: "flag" | "accept" | "reject" | "uphold" | "dismiss"; evidence?: string; decision?: string; date: string }[];
+  /** The hash of the element the finding is about, when the review last raised it: a person's decision holds while it does not change (0059). */
+  elementHash?: string;
 }
 
 /** What a review check hands in, before the engine has looked at its evidence. */
@@ -73,20 +75,25 @@ function save(root: string, gate: string, artifact: string, findings: Finding[],
 /**
  * Joins the findings of a new review with what was answered before. A finding the review no longer
  * produces is gone. A finding the author rejected and the review produces again opens a new round;
- * after the last round it is escalated to a person. A person's decision holds while the artifact does not change.
+ * after the last round it is escalated to a person. A person's decision holds while the artifact does not change, or, when
+ * `elementHashOf` is given, while the element the finding is about does not change.
  */
-export function mergeFindings(root: string, gate: string, artifact: string, artifactHash: string, fresh: ReturnType<typeof settle>, layers: readonly Finding["layer"][], maxRounds: number, now: Date): Finding[] {
+export function mergeFindings(root: string, gate: string, artifact: string, artifactHash: string, fresh: ReturnType<typeof settle>, layers: readonly Finding["layer"][], maxRounds: number, now: Date, elementHashOf?: (element: string) => string | undefined): Finding[] {
   const stored = loadFindings(root, gate, artifact);
   const date = now.toISOString();
   const merged: Finding[] = stored.filter((f) => !layers.includes(f.layer));
   for (const f of fresh.kept) {
     const prior = stored.find((s) => s.id === f.id);
     const flag = { by: "reviewer" as const, action: "flag" as const, date };
+    const elementHash = elementHashOf?.(f.element);
+    const hashed = elementHash ? { elementHash } : {};
     if (!prior) {
-      merged.push({ ...f, status: "open", artifactHash, rounds: [flag] });
+      merged.push({ ...f, status: "open", artifactHash, rounds: [flag], ...hashed });
       continue;
     }
-    const same = prior.artifactHash === artifactHash;
+    // A person decided on this element, and the element is as it was: the decision holds though the file changed elsewhere.
+    const personDecided = prior.status === "upheld" || prior.status === "dismissed";
+    const same = prior.artifactHash === artifactHash || (personDecided && elementHash !== undefined && prior.elementHash === elementHash);
     let status = prior.status;
     let rounds = prior.rounds;
     if (prior.status === "rejected") {
@@ -96,7 +103,7 @@ export function mergeFindings(root: string, gate: string, artifact: string, arti
       rounds = [...rounds, flag];
       status = "open";
     }
-    merged.push({ ...f, status, artifactHash, rounds });
+    merged.push({ ...f, status, artifactHash, rounds, ...hashed });
   }
   save(root, gate, artifact, merged, fresh.discarded);
   return merged;

@@ -517,13 +517,13 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
   if (!ctx.runner) throw new Error("G2 needs a model for its verifier and probe layers");
 
   const downgraded: Obj[] = [];
-  let findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(await verify(ctx, s, downgraded)), ["verifier"], rounds, ctx.now());
+  let findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(await verify(ctx, s, downgraded)), ["verifier"], rounds, ctx.now(), elementHashOf(file.data));
   const verifier = findings.filter((f) => f.layer === "verifier");
   layers.push({ layer: 2, name: "verifier", status: statusOf(verifier), diagnostics: [], findings: verifier });
   if (statusOf(verifier) !== "pass") return gateOf("G2", irId, s.hash, layers);
 
   const probed = await probe(ctx, s);
-  findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(probed.flags), ["probe"], rounds, ctx.now());
+  findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(probed.flags), ["probe"], rounds, ctx.now(), elementHashOf(file.data));
   const guesses = findings.filter((f) => f.layer === "probe");
   const probeStatus = hasErrors(probed.diagnostics) ? "fail" : statusOf(guesses);
   layers.push({ layer: 3, name: "implementer-proxy probe", status: probeStatus, diagnostics: probed.diagnostics, findings: guesses });
@@ -540,7 +540,7 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
   let reviewed: Finding[] = [];
   if (high) {
     const flags = await riskReview(ctx, { gate: "G2", ir: irId, artifact: irId, reasons: lowered ? [`high risk in version ${ws.previousFrozen(file.id, file.version)!.version}, lowered to ${risk["level"]} in this one`] : asArray<string>(risk["reasons"]), review: "review-risk-spec", sources: s.texts, known: elementIds(file) });
-    findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(flags), ["risk"], rounds, ctx.now());
+    findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(flags), ["risk"], rounds, ctx.now(), elementHashOf(file.data));
     reviewed = findings.filter((f) => f.layer === "risk");
   }
   layers.push({ layer: 4, name: "risk-based review", status: statusOf(reviewed), diagnostics: [], findings: reviewed, ...(high ? {} : { note: "not required: this file is not high risk" }) });
@@ -573,4 +573,24 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
     ...(mutation ? { mutation: { score: mutation.score, survivors: mutation.survivors.map((m) => [...m.path]) } } : {}),
   };
   return { ...gateOf("G2", irId, s.hash, layers, packet, approval?.id), signals };
+}
+
+/**
+ * The hash of an element of an IR file, by the ID a finding names: every object of the file with that ID (the last part
+ * of a dotted name), so that a change to any of them reopens a person's decision on it. Undefined when none has it.
+ */
+export function elementHashOf(data: Obj): (element: string) => string | undefined {
+  return (element) => {
+    const id = element.split(".").at(-1)!;
+    const found: unknown[] = [];
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) node.forEach(walk);
+      else if (node && typeof node === "object") {
+        if ((node as Obj)["id"] === id) found.push(node);
+        Object.values(node as Obj).forEach(walk);
+      }
+    };
+    walk(data);
+    return found.length > 0 ? hashOf(found) : undefined;
+  };
 }

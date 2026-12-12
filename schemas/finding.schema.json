@@ -37,6 +37,7 @@
         },
         "status": { "description": "open: waits for the author. accepted: the author will fix it. rejected: the author rejected it with evidence. escalated: a person must decide. upheld, dismissed: a person decided.", "enum": ["open", "accepted", "rejected", "escalated", "upheld", "dismissed"] },
         "artifactHash": { "description": "The hash of the artifact when the finding was last produced.", "type": "string" },
+        "elementHash": { "description": "The hash of the element the finding is about, when it was last produced: a person's decision holds while it does not change.", "type": "string" },
         "rounds": {
           "type": "array",
           "items": {
