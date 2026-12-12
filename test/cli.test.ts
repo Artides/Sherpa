@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -108,6 +108,17 @@ describe("the command line", () => {
     expect(sherpa(root, ["ir", "graph", "--json"]).json()).toMatchObject({ ok: true, problems: [] });
     expect(sherpa(root, ["ir", "view", "--json"]).json().written.length).toBe(5);
     expect(JSON.parse(sherpa(root, ["ir", "vectors", "notes.feature"]).out).scenarios.length).toBe(12);
+  });
+
+  it("exits 3 on a file that waits for an answer, and lists what waits in the inbox", () => {
+    const root = sampleCopy();
+    mkdirSync(join(root, ".sherpa/questions"), { recursive: true });
+    writeFileSync(join(root, ".sherpa/questions/notes.feature.yaml"), stringify([{ finding: "g2.rule:TR-2:loadError", question: "Does a failed load offer a retry?", options: ["yes", "no"], default: "yes", at: new Date().toISOString() }]));
+    const waiting = sherpa(root, ["ir", "freeze", "notes.feature", "--json"]);
+    expect(waiting.code).toBe(3);
+    expect(waiting.json()).toMatchObject({ status: "waiting", subject: "notes.feature", questions: [{ id: "g2.rule:TR-2:loadError" }] });
+    expect(sherpa(root, ["inbox", "list"]).out).toMatch(/^sample-developer: notes.feature g2.rule:TR-2:loadError open, due \d{4}-\d{2}-\d{2}: Does a failed load offer a retry\?$/m);
+    expect(sherpa(root, ["inbox", "notify"]).out).toMatch(/no notify.command in your settings: \d+ event\(s\) not told/);
   });
 
   it("exits 2 on a command it does not know, 4 when a run pauses and 5 when a call is refused", () => {

@@ -6,7 +6,8 @@ import { parse } from "yaml";
 import { hasErrors, type Diagnostic } from "./diagnostics.js";
 import { POLICY, findApproval, loadApprovals, ratify } from "./gates/approvals.js";
 import { answerFinding, decideFinding, loadFindings, type Finding } from "./gates/findings.js";
-import { signAnswer, answerRoles } from "./answers.js";
+import { allQuestions, checkWaiting, closeIrQuestion, inbox, notify, reopenQuestion } from "./questions.js";
+import { answerRoles, signAnswer } from "./answers.js";
 import { approve, bumpIr, freezeIr, packetOf, runGate, writeViews } from "./gates/freeze.js";
 import { loadSettings, saveSettings, signingKey } from "./signing.js";
 import { drafts, record as recordOperation, replay, type Replayed } from "./ir/operations.js";
@@ -136,11 +137,13 @@ export async function irWrite(session: Session, briefId: string) {
 
 /** The reviser answers the open findings of G2 on a draft: operations on its elements, a rejection with evidence, or a question. */
 export async function irRevise(session: Session, id: string) {
+  checkWaiting(session.root, id, session.now?.() ?? new Date());
   const ctx = await contextOf(session);
   return reviseIr(ctx.runner!, session.root, id, ctx.now());
 }
 
 export async function irFreeze(session: Session, id: string) {
+  checkWaiting(session.root, id, session.now?.() ?? new Date());
   return freezeIr(await contextOf(session), id);
 }
 
@@ -198,6 +201,8 @@ export async function gatePacket(session: Session, gate: string, artifact: strin
  */
 export async function gateApprove(session: Session, gate: string, artifact: string, packetHash: string, key?: string) {
   if (POLICY.test(key ?? "")) throw new Error("a policy does not approve: only freeze writes its record");
+  // A subject that waits for an answer, or is parked, is not approved meanwhile (0053).
+  checkWaiting(session.root, artifact.split("@")[0]!, session.now?.() ?? new Date());
   const ctx = await contextOf(session);
   const out = await approve(ctx, gate, artifact, packetHash, signingKey(key));
   ctx.runner!.record(gateRecord(out.result));
@@ -258,9 +263,32 @@ export function decisionAdd(root: string, log: string, decision: string, options
   return { id: appendDecision(root, log, signAnswer(root, entry, signingKey(options.key), answerRoles(), now), now) };
 }
 
-/** An owner closes an open question of a brief, signed; with `convention`, the answer also becomes a convention. */
-export function questionClose(root: string, briefId: string, questionId: string, how: { answer?: string; convention?: string; key?: string }, now = new Date()): { decision: string; convention?: string } {
+/**
+ * An owner closes an open question, signed: one of a brief, or one the reviser asked about an IR (by the finding it was asked
+ * on). With `convention`, the answer to a question of a brief also becomes a convention.
+ */
+export function questionClose(root: string, subject: string, questionId: string, how: { answer?: string; convention?: string; key?: string }, now = new Date()): { decision: string; convention?: string } {
+  if (Workspace.load(root).file(subject)) {
+    if (how.convention !== undefined) throw new Error("a convention comes from the answer to a question of a brief");
+    return closeIrQuestion(root, subject, questionId, { ...(how.answer !== undefined ? { answer: how.answer } : {}), key: signingKey(how.key) }, now);
+  }
+  const briefId = subject;
   return closeQuestion(root, briefId, questionId, { ...(how.answer !== undefined ? { answer: how.answer } : {}), ...(how.convention !== undefined ? { convention: how.convention } : {}), key: signingKey(how.key) }, now);
+}
+
+/** What waits for each person: the open and parked questions, by person, with their due dates. */
+export function inboxList(root: string, now = new Date()) {
+  return { entries: inbox(root, now), questions: allQuestions(root, now).filter((q) => q.status !== "closed") };
+}
+
+/** Tells, through the command of the user's settings, what was born, fell due or was parked since last time. */
+export function inboxNotify(root: string, now = new Date()) {
+  return notify(root, now);
+}
+
+/** Lets a parked question wait again, signed by an owner. */
+export function inboxReopen(root: string, subject: string, questionId: string, key?: string, now = new Date()) {
+  return reopenQuestion(root, subject, questionId, signingKey(key), now);
 }
 
 /** Stores a snapshot of a documentation page, so that a citation can be checked again without the web. */

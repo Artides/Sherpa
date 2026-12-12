@@ -2,6 +2,7 @@ import * as api from "../core/api.js";
 import type { Level } from "../core/ir/version.js";
 import { RunStop } from "../core/model/types.js";
 import type { Obj } from "../core/util.js";
+import { Waiting } from "../core/questions.js";
 
 /** One connected client: something that takes messages. */
 export interface Peer {
@@ -63,6 +64,9 @@ export const METHODS: Record<string, Method> = {
       return api.interviewRun(s, text(p, "brief"), input);
     },
   },
+  "inbox.list": { reads: true, run: (_p, s) => api.inboxList(s.root) },
+  "inbox.notify": { run: (_p, s) => api.inboxNotify(s.root) },
+  "inbox.reopen": { run: (p, s) => api.inboxReopen(s.root, text(p, "subject"), text(p, "question"), optional(p, "key")) },
   "question.close": {
     run: (p, s) => {
       noBy(p);
@@ -211,7 +215,7 @@ export class RpcServer {
       return answer({ result });
     } catch (error) {
       if (error instanceof InvalidParams) return answer({ error: { code: ERRORS.params, message: error.message } });
-      const stop = error instanceof RunStop ? { stop: error.code, paused: error.pause } : {};
+      const stop = error instanceof RunStop ? { stop: error.code, paused: error.pause } : error instanceof Waiting ? { waiting: error.status, subject: error.subject, questions: error.questions.map((q) => q.id) } : {};
       return answer({ error: { code: ERRORS.engine, message: (error as Error).message, data: stop } });
     }
   }

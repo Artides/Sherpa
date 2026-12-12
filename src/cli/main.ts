@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { stringify } from "yaml";
 import * as api from "../core/api.js";
+import { Waiting } from "../core/questions.js";
 import type { Diagnostic } from "../core/diagnostics.js";
 import type { GateResult } from "../core/gates/gate.js";
 import { RunStop } from "../core/model/types.js";
@@ -20,9 +21,13 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   approvers sign <people.yaml> [--key <file>]               sign the next version of the approvers file (an owner's key)
   approvers trust                                           trust, in your settings, the first version of this project's approvers file
   approvals ratify [--key <file>]                           accept once, as an owner, the approvals and the G0 baseline made before M6a
-  question close <brief> <Q-n> [--answer <text>] [--convention <text>] [--key <file>]
-                                                            close an open question (its default without --answer), signed;
+  question close <brief|IR> <id> [--answer <text>] [--convention <text>] [--key <file>]
+                                                            close an open question of a brief (Q-n) or one the reviser asked
+                                                            about an IR (by its finding), signed; its default without --answer;
                                                             with --convention the answer also becomes a convention of the team
+  inbox list                                                what waits for each person, with due dates
+  inbox notify                                              run notify.command of your settings for what was born, due or parked
+  inbox reopen <brief|IR> <id> [--key <file>]               let a parked question wait again
   decision add <log> <text> [--supersedes <D-n>] [--side spec|code] [--touches <a,b>] [--key <file>]
                                                             append a signed decision to a decision log
   finding list <G1|G2|G3> <artifact>
@@ -158,6 +163,24 @@ async function main(argv: string[]): Promise<number> {
     noBy();
     const result = api.questionClose(root, word(2, "the brief"), word(3, "the question"), { ...(flags.has("answer") ? { answer: flags.get("answer")! } : {}), ...(flags.has("convention") ? { convention: flags.get("convention")! } : {}), ...(flags.has("key") ? { key: flags.get("key")! } : {}) });
     out(result, () => console.log(`closed by ${result.decision}${result.convention ? `; convention ${result.convention}` : ""}`));
+    return 0;
+  }
+  if (command === "inbox list") {
+    const result = api.inboxList(root);
+    out(result, () => {
+      if (result.entries.length === 0) console.log("nothing waits for anyone");
+      for (const e of result.entries) console.log(`${e.person}: ${e.subject} ${e.question} ${e.status}${e.due ? `, due ${e.due.slice(0, 10)}` : ""}${e.delegated ? " (delegated)" : ""}: ${e.text}`);
+    });
+    return 0;
+  }
+  if (command === "inbox notify") {
+    const result = api.inboxNotify(root);
+    out(result, () => console.log(result.command ? `${result.events.length - result.failed.length} told, ${result.failed.length} failed` : `no notify.command in your settings: ${result.events.length} event(s) not told`));
+    return result.failed.length > 0 ? 1 : 0;
+  }
+  if (command === "inbox reopen") {
+    const result = api.inboxReopen(root, word(2, "the subject"), word(3, "the question"), flags.get("key"));
+    out(result, () => console.log(`reopened by ${result.decision}, due ${result.due.slice(0, 10)}`));
     return 0;
   }
   if (command === "decision add") {
@@ -441,6 +464,11 @@ main(process.argv.slice(2)).then(
     if (error instanceof Usage) {
       console.error(error.message ? `${error.message}\n\n${USAGE}` : USAGE);
       process.exitCode = 2;
+    } else if (error instanceof Waiting) {
+      // Exit 3: the subject waits for a person (a question), or is parked until one is reopened.
+      if (json) console.log(JSON.stringify({ status: error.status, subject: error.subject, questions: error.questions.map((q) => ({ id: q.id, due: q.due })), message: error.message }, null, 2));
+      else console.error(error.message);
+      process.exitCode = 3;
     } else if (error instanceof RunStop) {
       if (json) console.log(JSON.stringify({ status: error.pause ? "paused" : "refused", reason: error.code, message: error.message }, null, 2));
       else console.error(`${error.pause ? "paused" : "refused"} (${error.code}): ${error.message}`);

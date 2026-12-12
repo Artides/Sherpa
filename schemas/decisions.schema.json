@@ -118,6 +118,11 @@
             "description": "The convention this answer made, by its ID in .sherpa/conventions.yaml.",
             "type": "string",
             "pattern": "^C-[0-9]+$"
+          },
+          "reopens": {
+            "description": "The parked question this entry lets wait again, from its date.",
+            "type": "string",
+            "minLength": 1
           }
         },
         "additionalProperties": false

@@ -59,6 +59,8 @@ export function verify(data: string, signature: string, namespace: Namespace, pu
 export interface UserSettings {
   key?: string;
   trustedRoots?: string[];
+  /** Run by "sherpa inbox notify" once per event, the event as JSON on its input. Only ever read from here, never from a project. */
+  notify?: { command?: string };
 }
 
 export function settingsDir(): string {

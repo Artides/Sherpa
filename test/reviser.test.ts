@@ -7,6 +7,7 @@ import { loadFindings, mergeFindings, settle } from "../src/core/gates/findings.
 import { readLog } from "../src/core/ir/operations.js";
 import { resolve } from "../src/core/spec/reviser.js";
 import { IR, NOW, briefed, edit, freeze, type Override } from "./support/stand-in.js";
+import { OWNER } from "./support/signers.js";
 
 const FEATURE = IR("notes.feature");
 const LOAD_ERROR = "screens/NoteList/view/nodes/loadError";
@@ -95,6 +96,9 @@ describe("the reviser", () => {
     expect(asked).toMatchObject({ ok: true, answers: [{ exit: "needs-intent", status: "open" }], questions: [{ finding: FINDING, default: "retry" }] });
     expect(parse(readFileSync(join(session.root, ".sherpa/questions/notes.feature.yaml"), "utf8"))).toMatchObject([{ finding: FINDING, options: ["retry", "message only"] }]);
 
+    // The draft now waits for a person (0053); a signed answer lets the reviser go on.
+    await expect(api.irRevise(session, "notes.feature")).rejects.toThrow(/notes.feature waits for a person/);
+    api.questionClose(session.root, "notes.feature", FINDING, { key: OWNER, answer: "retry" }, NOW());
     rmSync(join(session.root, ".sherpa/cache/calls"), { recursive: true, force: true });
     const quoted = await api.irRevise(session, "notes.feature");
     expect(quoted.answers).toEqual([{ finding: FINDING, exit: "reject", status: "rejected" }]);

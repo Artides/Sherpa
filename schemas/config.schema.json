@@ -238,6 +238,16 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "questionDays": {
+          "description": "Working days a question waits for its owner before every owner may answer it and, on a file a policy may attest, its default is assumed. Default 3.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "changeWaitDays": {
+          "description": "Working days after a question is born with no answer before its subject is parked, until someone reopens the question. Default 10.",
+          "type": "integer",
+          "minimum": 1
         }
       },
       "additionalProperties": false

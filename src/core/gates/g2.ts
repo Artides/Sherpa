@@ -13,6 +13,7 @@ import { DATA_RULE, containsQuote, quoted } from "../model/quote.js";
 import { prompt } from "../prompts.js";
 import { loadBrief, overdueQuestions, statements, type Brief } from "../spec/brief.js";
 import { loadLog, logKept, type DecisionLog } from "../spec/decisions.js";
+import { assumedDefaults } from "../questions.js";
 import { asArray, hashOf, type Obj } from "../util.js";
 import { rulesFor, Workspace, type IrFile } from "../workspace.js";
 import { findApproval, loadApprovals } from "./approvals.js";
@@ -539,7 +540,7 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
 
   // What a person approves: the behavior packet, in words (R1), never the IR text. Its language is checked before it is shown.
   const behavior = behaviorPacket(ws, file, {
-    assumptions: [...asArray<Obj>(file.data["assumptions"]).map((a) => ({ statement: String(a["statement"]) })), ...downgraded.map((d) => ({ statement: String(d["statement"] ?? ""), reason: String(d["reason"] ?? "") }))],
+    assumptions: [...asArray<Obj>(file.data["assumptions"]).map((a) => ({ statement: String(a["statement"]) })), ...downgraded.map((d) => ({ statement: String(d["statement"] ?? ""), reason: String(d["reason"] ?? "") })), ...assumedDefaults(ctx.root, irId, ctx.now())],
     findings: advisory(findings).map((f) => ({ id: f.id, message: f.message })),
     ...(high ? { review: `the high-risk reviewer read it: ${reviewed.length} finding(s), none blocking` } : {}),
     ...(mutation ? { mutation } : {}),
