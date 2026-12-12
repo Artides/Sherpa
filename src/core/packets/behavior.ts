@@ -33,7 +33,7 @@ export interface BehaviorPacket {
   findings: string[];
   risk: string;
   ladder: string[];
-  mutants: { score: number; tried: number; noticed: number; unnoticed: string[] } | null;
+  mutants: { score: number; tried: number; noticed: number; unnoticed: string[]; equivalent?: string[] } | null;
   /** Why a person, and which person, must sign it; present only for a file a policy may never attest. */
   exception: { reasons: string[]; signer: string } | null;
   /** Conditions the packet could not put in words: present means the packet is not complete. */
@@ -227,6 +227,14 @@ function mutantWords(words: Words, id: string): string {
       return `If ${t} meant its opposite`;
     case "dropCheck":
       return `If ${words.name(owner).toLowerCase()} no longer made the check “${words.name(name)}”`;
+    case "negateVisible":
+      return `If ${t} showed when it is hidden, and the other way round`;
+    case "dropVisible":
+      return `If ${t} always showed`;
+    case "negateEnabled":
+      return `If ${t} could be used when it cannot, and the other way round`;
+    case "swapError":
+      return `If the step “${words.name(name)}” of ${words.name(owner).toLowerCase()} gave another failure`;
     default:
       return "If a part of the file changed";
   }
@@ -303,7 +311,7 @@ export function behaviorPacket(ws: Workspace, file: IrFile, inputs: PacketInputs
     findings: inputs.findings.map((f) => findingWords(words, f)),
     risk: `${riskText}.`,
     ladder,
-    mutants: inputs.mutation ? { score: Number(inputs.mutation.score.toFixed(3)), tried: inputs.mutation.total - inputs.mutation.invalid, noticed: inputs.mutation.caught, unnoticed: survivors.map((m) => `${mutantWords(words, m.id)}, no scenario would notice.`) } : null,
+    mutants: inputs.mutation ? { score: Number(inputs.mutation.score.toFixed(3)), tried: inputs.mutation.total - inputs.mutation.invalid, noticed: inputs.mutation.caught, unnoticed: survivors.map((m) => `${mutantWords(words, m.id)}, no scenario would notice.`), ...(inputs.mutation.equivalent?.length ? { equivalent: inputs.mutation.equivalent.map((m) => `${mutantWords(words, m.id)}, nothing anyone could see would change: so declared, and no random walk shows otherwise.`) } : {}) } : null,
     exception,
     unrendered: [...new Set(words.unrendered)],
     references: {
@@ -317,6 +325,7 @@ export function behaviorPacket(ws: Workspace, file: IrFile, inputs: PacketInputs
       ...(inputs.findings.some((f) => !inWords(words, f)) ? { findingTexts: Object.fromEntries(inputs.findings.filter((f) => !inWords(words, f)).map((f) => [f.id, f.message])) } : {}),
       risk: { level, ...(inputs.lowered ? { lowered: inputs.lowered } : {}), review: inputs.highRisk ? "run" : "not required" },
       ...(survivors.length > 0 ? { unnoticed: survivors.map((m) => m.id) } : {}),
+      ...(inputs.mutation?.equivalent?.length ? { equivalent: inputs.mutation.equivalent.map((m) => ({ mutant: m.id, reason: m.reason, by: m.by })) } : {}),
       ...(words.unrendered.length > 0 ? { unrendered: [...new Set(words.unrendered)] } : {}),
     },
   };
@@ -365,6 +374,7 @@ export function renderPacket(p: BehaviorPacket): string {
   if (p.mutants) {
     out.push("## How well the scenarios catch mistakes", "", `They notice ${Math.round(p.mutants.score * 100)}% of the small changes tried on the file.`, "");
     if (p.mutants.unnoticed.length > 0) out.push(...p.mutants.unnoticed.map((m) => `- ${m}`), "");
+    if (p.mutants.equivalent?.length) out.push("Left out of that share:", "", ...p.mutants.equivalent.map((m) => `- ${m}`), "");
   }
   if (p.unrendered.length > 0) out.push("## Not said in words", "", `${p.unrendered.length} condition(s) could not be put in words; they are in the references. This packet is not complete.`, "");
   out.push(REFERENCES, "", "```json", JSON.stringify(p.references, null, 2), "```", "");

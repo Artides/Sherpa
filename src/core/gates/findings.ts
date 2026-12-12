@@ -2,6 +2,7 @@ import { Paths, readYaml, writeYaml } from "../store.js";
 import { asArray, type Obj } from "../util.js";
 import { answerRoles, signAnswer } from "../answers.js";
 import { appendDecision } from "../spec/decisions.js";
+import { loadCases } from "../eval/run.js";
 
 export interface Evidence {
   kind: "quote" | "check";
@@ -78,7 +79,15 @@ function save(root: string, gate: string, artifact: string, findings: Finding[],
  * after the last round it is escalated to a person. A person's decision holds while the artifact does not change, or, when
  * `elementHashOf` is given, while the element the finding is about does not change.
  */
-export function mergeFindings(root: string, gate: string, artifact: string, artifactHash: string, fresh: ReturnType<typeof settle>, layers: readonly Finding["layer"][], maxRounds: number, now: Date, elementHashOf?: (element: string) => string | undefined): Finding[] {
+/** The kind of G0 case that measures the judge of a layer at a gate. */
+export function judgeKind(gate: string, layer: Finding["layer"]): string {
+  return layer === "probe" ? "probe" : layer === "risk" ? "risk" : gate === "G3" ? "skill" : "verifier";
+}
+
+export function mergeFindings(root: string, gate: string, artifact: string, artifactHash: string, given: ReturnType<typeof settle>, layers: readonly Finding["layer"][], maxRounds: number, now: Date, elementHashOf?: (element: string) => string | undefined): Finding[] {
+  // A judge no G0 case measures is unmeasured: what it finds is advisory, never blocking (0076).
+  const measured = new Set(loadCases(root).map((c) => c["kind"] as string));
+  const fresh = { ...given, kept: given.kept.map((f) => (f.severity === "blocking" && !measured.has(judgeKind(gate, f.layer)) ? { ...f, severity: "advisory" as const } : f)) };
   const stored = loadFindings(root, gate, artifact);
   const date = now.toISOString();
   const merged: Finding[] = stored.filter((f) => !layers.includes(f.layer));

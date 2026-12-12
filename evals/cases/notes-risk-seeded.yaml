@@ -1,0 +1,18 @@
+# Golden case of G0 for the high-risk reviewer (0077). A defect that only shows across two files: the note store's save
+# fails with Unavailable (the port says so), and the feature's editNote no longer maps that error, so a failure of the
+# store while a note is edited reaches no state of the screen. Each file alone reads as it should. The reviewer reads
+# the feature with the files it requires, as G2 has it read a high-risk file.
+id: notes-risk-seeded
+title: The high-risk reviewer finds an error of the port that the feature no longer maps
+kind: risk
+artifact: notes.feature
+edits:
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "      - id: storeChanged\n        title: Store the note\n        description: Asks the store to replace the note.\n        call: {operation: store.save, with: {note: toStore}, as: stored, errors: {Unavailable: StorageFailed}}\n"
+    replace: "      - id: storeChanged\n        title: Store the note\n        description: Asks the store to replace the note.\n        call: {operation: store.save, with: {note: toStore}, as: stored, errors: {}}\n"
+labels:
+  # The finding names the use case or its step.
+  - {match: '^g2\.risk:[a-z]+:(editNote|storeChanged)$', expect: present, severity: blocking}
+  - {match: '^g2\.risk:[a-z]+:(createNote|storeIt|archiveNote|storeArchived|listNotes)$', expect: absent}
+expect:
+  recall: 1

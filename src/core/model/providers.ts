@@ -24,10 +24,18 @@ export function providerNames(): string[] {
   return [...factories.keys()];
 }
 
+/** The resolvers made from a configuration: the providers a real run uses. A provider a test or a recording gives is not one. */
+const configured = new WeakSet<object>();
+
+/** Whether the provider of a runner is the configuration's: then G0 binds the calls it makes, group by group (0070). */
+export function isConfigured(provider: unknown): boolean {
+  return typeof provider === "function" && configured.has(provider);
+}
+
 /** Gives the provider of a name, made once, with the settings of the configuration. */
 export function providerResolver(config: Obj): (name: string) => Promise<Provider> {
   const made = new Map<string, Promise<Provider>>();
-  return (name) => {
+  const resolve = (name: string): Promise<Provider> => {
     let provider = made.get(name);
     if (!provider) {
       // The settings may name the adapter, so that two servers of one kind have two names.
@@ -40,4 +48,6 @@ export function providerResolver(config: Obj): (name: string) => Promise<Provide
     }
     return provider;
   };
+  configured.add(resolve);
+  return resolve;
 }

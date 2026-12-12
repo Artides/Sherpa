@@ -150,7 +150,7 @@ describe("G0, the eval suite", () => {
     expect(api.evalCheck(session.root).changed).toEqual(["packs"]);
     const config = join(session.root, ".sherpa/config.yaml");
     writeFileSync(config, readFileSync(config, "utf8").replace("implementer: {model: claude-haiku-5-5", "implementer: {model: claude-sonnet-5-5"));
-    expect(api.evalCheck(session.root).changed).toEqual(["packs", "models"]);
+    expect(api.evalCheck(session.root).changed).toEqual(["packs", "models", "role:implementer"]);
   });
 
   it("a model the accepted baseline did not measure is not used for real until G0 ran with it", async () => {
@@ -206,5 +206,27 @@ describe("G0's cost against the baseline", () => {
     expect(regressions({ costPerIr: 0.256 }, baseline, added)).toEqual([]);
     const dearer = [{ id: "a", metrics: { costPerIr: 0.02 } }, { id: "b", metrics: { costPerIr: 0.5 } }];
     expect(regressions({ costPerIr: 0.26 }, baseline, dearer)).toEqual(["costPerIr rose from $0.01 to $0.02 (more than 50% above the accepted baseline)"]);
+  });
+});
+
+describe("the canary of G0 (0072)", () => {
+  it("runs the judges' cases again, accepts nothing, and makes P7 fail for a role whose case fell", async () => {
+    const { session, mode } = await suite();
+    Object.assign(mode, seeded);
+    await run(session, { accept: OWNER });
+    const baseline = readFileSync(join(session.root, ".sherpa/evals/baseline.yaml"), "utf8");
+    const quiet = await api.evalCanary(session, { projectOnly: true });
+    // The generate case is not a judge's: the canary leaves it out.
+    expect(quiet.canary.cases.map((c) => c.id)).toEqual(["probe", "verifier"]);
+    expect(quiet.canary).toMatchObject({ status: "pass", roles: {} });
+    // The probe misses the seeded ambiguity now, under the same model ID.
+    mode.guess = undefined;
+    const loud = await api.evalCanary(session, { projectOnly: true });
+    expect(loud.canary.status).toBe("fail");
+    expect(loud.canary.roles["implementerProxy"]).toEqual(["probe: recall is 0 and the case asks for at least 1", "probe: agreement fell from 1 to 0", "probe: recall fell from 1 to 0"]);
+    expect(readFileSync(join(session.root, ".sherpa/evals/baseline.yaml"), "utf8")).toBe(baseline);
+    const { judgesOf } = await import("../src/core/policy.js");
+    const [probe] = judgesOf(session.root, ["implementerProxy"]);
+    expect(probe).toMatchObject({ state: "drifted", evidence: expect.stringMatching(/^the canary of .* found probe: recall is 0/) });
   });
 });

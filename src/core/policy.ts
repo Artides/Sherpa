@@ -1,7 +1,8 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parse, parseDocument } from "yaml";
-import { baselineProblem, changedSince, loadBaseline, loadCases, shortOf } from "./eval/run.js";
+import { baselineProblem, blockedRoles, loadBaseline, loadCases, shortOf } from "./eval/run.js";
+import { canaryOf } from "./eval/canary.js";
 import { loadApprovals } from "./gates/approvals.js";
 import { loadFindings } from "./gates/findings.js";
 import type { GateResult } from "./gates/gate.js";
@@ -235,20 +236,26 @@ function elementOf(file: IrFile, path: (string | number)[]): string | undefined 
 }
 
 /** For each judge role: measured over its floors by the accepted baseline, under them, drifted from it, or never measured. */
-export function judgesOf(root: string, roles: string[]): PolicyInputs["judges"] {
+export function judgesOf(root: string, roles: string[], kindOf: Record<string, string> = JUDGES): PolicyInputs["judges"] {
   const baseline = loadBaseline(root);
   const problem = baseline ? baselineProblem(root) : "there is no accepted baseline";
-  const drift = baseline ? changedSince(root, baseline).filter((g) => g === "prompts" || g === "models" || g === "cases") : [];
+  // By the judge's own group when the baseline has the role groups (0070); before them, any change of prompts, models or cases (0057).
+  const blocked = baseline && !problem ? blockedRoles(root, baseline) : {};
+  const canary = canaryOf(root);
   const config = existsSync(join(root, ".sherpa", "config.yaml")) ? (parse(readFileSync(join(root, ".sherpa", "config.yaml"), "utf8")) as Obj) : {};
   const cases = loadCases(root);
   return roles.map((role) => {
-    const mine = cases.filter((c) => c["kind"] === JUDGES[role]);
+    const mine = cases.filter((c) => c["kind"] === kindOf[role]);
     if (mine.length === 0) return { role, state: "unmeasured" as const, evidence: `no G0 case measures it` };
     if (problem) return { role, state: "drifted" as const, evidence: `G0's baseline does not count: ${problem}` };
     const model = ((config["roles"] as Obj | undefined)?.[role] as Obj | undefined)?.["model"];
     const measured = (baseline!["models"] as Obj | undefined)?.[role];
     if (measured !== model) return { role, state: "drifted" as const, evidence: `the baseline measured ${measured ?? "no model"}, the role now runs ${model}` };
+    const drift = blocked[role] ?? [];
     if (drift.length > 0) return { role, state: "drifted" as const, evidence: `G0 has not seen the ${drift.join(", ")} in use` };
+    // The last canary since the baseline: a case of the role that fell under its floor or regressed (0072).
+    const fell = canary?.roles[role];
+    if (fell && fell.length > 0) return { role, state: "drifted" as const, evidence: `the canary of ${canary!.at} found ${fell.join("; ")}` };
     const short = mine.flatMap((c) => {
       const run = asArray<Obj>(baseline!["cases"]).find((b) => b["id"] === c["id"]);
       return run ? shortOf(c["expect"] as Record<string, number> | undefined, run["metrics"] as Obj).map((s) => `${c["id"]}: ${s}`) : [`${c["id"]} is not in the accepted baseline`];
@@ -268,4 +275,129 @@ export function writeVerdict(root: string, verdict: Verdict): string {
 export function loadVerdict(root: string, ir: string, version: string): Verdict | undefined {
   const path = policyPath(root, ir, version);
   return existsSync(path) ? (parseDocument(readFileSync(path, "utf8")).toJS() as Verdict) : undefined;
+}
+
+/**
+ * The policy's verdict on the code of an IR on one target, at G3 (D-12, 0075): could a program have approved it in a person's
+ * place? Eight conditions from what the engine recorded; written beside the person's approval, in shadow.
+ */
+export type G3Condition = Omit<Condition, "id"> & { id: "Q1" | "Q2" | "Q3" | "Q4" | "Q5" | "Q6" | "Q7" | "Q8" };
+
+export interface G3Verdict {
+  ir: string;
+  version: string;
+  target: string;
+  code: string;
+  verdict: "attest" | "refuse" | "unmeasured";
+  shadow: true;
+  approval: string | null;
+  at: string;
+  conditions: G3Condition[];
+}
+
+export interface G3Inputs {
+  ir: string;
+  version: string;
+  target: string;
+  code: string;
+  /** Q1: errors of G3's first layer. */
+  layer1: string[];
+  /** Q2: blocking findings of the verifier open, and findings of the high-risk reviewer. */
+  openBlocking: string[];
+  /** Q3: what makes this code one a person must read (high risk, a port and its module, code people own). */
+  exceptions: string[];
+  /** Q4: the units that did not pass on their first writing in the last generation; null when no generation of this IR is on record. */
+  repaired: string[] | null;
+  /** Q5: regions a model changed outside the element that changed. */
+  outside: string[];
+  /** Q6: the G3 verifier, measured by a G0 case of kind `skill`. */
+  judge: PolicyInputs["judges"][number];
+  /** Q7: the policy's verdict on the IR at G2. */
+  g2: Verdict["verdict"] | null;
+  /** Q8 */
+  exhausted: string[];
+}
+
+const G3_TITLES: Record<G3Condition["id"], string> = {
+  Q1: "the deterministic checks are clean: every file current, the oracles, the trace, the build and the tests",
+  Q2: "no blocking finding of the verifier is open and the high-risk reviewer found nothing",
+  Q3: "nothing makes this code an exception a person must read",
+  Q4: "every unit passed on its first writing, with no repair",
+  Q5: "no model changed a region outside the element that changed",
+  Q6: "the G3 verifier is measured by G0 over its floor, on what G0 accepted",
+  Q7: "the policy did not refuse the IR at G2",
+  Q8: "no attempt limit or budget ran out",
+};
+
+/** The G3 verdict from its inputs: a pure function. */
+export function g3Verdict(inputs: G3Inputs, meta: { approval: string | null; at: string }): G3Verdict {
+  const condition = (id: G3Condition["id"], holds: Holds, evidence: string[]): G3Condition => ({ id, title: G3_TITLES[id], holds, evidence });
+  const plain = (id: G3Condition["id"], problems: string[], fine: string): G3Condition => condition(id, problems.length === 0 ? "holds" : "fails", problems.length === 0 ? [fine] : problems);
+  const conditions = [
+    plain("Q1", inputs.layer1, "the first layer of G3 is clean"),
+    plain("Q2", inputs.openBlocking, "no blocking finding is open"),
+    plain("Q3", inputs.exceptions, "not high risk, not a port, no code people own"),
+    inputs.repaired === null ? condition("Q4", "unmeasured", ["no generation of this IR on this target is on record"]) : plain("Q4", inputs.repaired.map((u) => `${u} needed a repair`), "every unit passed on its first writing"),
+    plain("Q5", inputs.outside.map((r) => `a region outside the changed element changed: ${r}`), "no region outside the changed element changed"),
+    condition("Q6", inputs.judge.state === "over" ? "holds" : inputs.judge.state === "unmeasured" ? "unmeasured" : "fails", [`${inputs.judge.role}: ${inputs.judge.evidence}`]),
+    inputs.g2 === null ? condition("Q7", "unmeasured", ["no verdict of the policy at G2 on this version"]) : inputs.g2 === "refuse" ? condition("Q7", "fails", ["the policy refused the IR at G2"]) : condition("Q7", "holds", [`the policy's verdict at G2 is ${inputs.g2}`]),
+    plain("Q8", inputs.exhausted, "no attempt limit or budget ran out"),
+  ];
+  const verdict = conditions.some((c) => c.holds === "fails") ? "refuse" : conditions.some((c) => c.holds === "unmeasured") ? "unmeasured" : "attest";
+  return { ir: inputs.ir, version: inputs.version, target: inputs.target, code: inputs.code, verdict, shadow: true, approval: meta.approval, at: meta.at, conditions };
+}
+
+/** Gathers what the G3 verdict reads, for the code G3 just passed on. */
+export function g3Inputs(ws: Workspace, file: IrFile, target: string, result: GateResult): G3Inputs {
+  const root = ws.root;
+  const report = join(root, ".sherpa", "reports", `generate-${target}.yaml`);
+  const outcome = existsSync(report) ? asArray<Obj>((parse(readFileSync(report, "utf8")) as Obj | null)?.["irs"]).find((o) => o["ir"] === file.id) : undefined;
+  const failedChecks = asArray<Obj>(outcome?.["attempts"]).reduce((n, a) => n + ((a["checks"] as number | undefined) ?? 0), 0);
+  const repaired = outcome
+    ? [...new Set([...asArray<Obj>(outcome["units"]).filter((u) => u["how"] === "repair").map((u) => String(u["unit"])), ...(failedChecks > 0 ? [`${file.id}, whose checks failed ${failedChecks} time(s),`] : [])])]
+    : null;
+  const risk = (file.data["risk"] ?? {}) as Obj;
+  const exceptions = [
+    ...(risk["level"] === "high" ? ["the IR is high risk: a person reads its code"] : []),
+    ...(file.kind === "port" ? ["a port (L4): its module is written by people and checked against the contract"] : []),
+  ];
+  const findings = result.layers.flatMap((l) => l.findings);
+  const since = (file.data["frozen"] as Obj | undefined)?.["at"] as string | undefined;
+  const stops = runEvents(root)
+    .filter((e) => e["ir"] === file.id && (e["event"] === "paused" || e["event"] === "refused") && ["budget", "iterations", "timeout"].includes(String(e["reason"])) && (!since || String(e["at"]) > since))
+    .map((e) => `the run ${e["run"]} stopped on ${e["reason"]}: ${e["message"]}`);
+  return {
+    ir: file.id,
+    version: file.version,
+    target,
+    code: result.artifactHash,
+    layer1: (result.layers[0]?.diagnostics ?? []).filter((d) => d.severity === "error").map((d) => `${d.ruleId}: ${d.message}`),
+    openBlocking: findings.filter((f) => (f.layer === "verifier" && f.severity === "blocking" && f.status === "open") || f.layer === "risk").map((f) => `${f.id}: ${f.message}`),
+    exceptions,
+    repaired,
+    outside: asArray<Obj>(outcome?.["outside"]).map((o) => `${o["unit"]} ${o["region"]}`),
+    judge: judgesOf(root, ["verifier"], { verifier: "skill" })[0]!,
+    g2: loadVerdict(root, file.id, file.version)?.verdict ?? null,
+    exhausted: stops,
+  };
+}
+
+export const g3PolicyPath = (root: string, ir: string, target: string, code: string): string => join(root, ".sherpa", "policy", "g3", `${ir}@${target}-${code.replace(/^sha256:/, "").slice(0, 12)}.yaml`);
+
+/** Writes the G3 verdict once per code hash; a verdict already there is kept as it was written. */
+export function writeG3Verdict(root: string, verdict: G3Verdict): string {
+  const path = g3PolicyPath(root, verdict.ir, verdict.target, verdict.code);
+  if (!existsSync(path)) writeYaml(path, verdict, "The policy's verdict at G3, in shadow: it decided nothing. Written by the engine (0075).");
+  return path;
+}
+
+/** The G3 verdicts on an IR, on one target or all, oldest first. */
+export function loadG3Verdicts(root: string, ir: string, target?: string): G3Verdict[] {
+  const dir = join(root, ".sherpa", "policy", "g3");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((name) => name.startsWith(`${ir}@`) && name.endsWith(".yaml"))
+    .map((name) => parseDocument(readFileSync(join(dir, name), "utf8")).toJS() as G3Verdict)
+    .filter((v) => v.ir === ir && (!target || v.target === target))
+    .sort((a, b) => a.at.localeCompare(b.at));
 }

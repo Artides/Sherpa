@@ -256,7 +256,7 @@ export function walkSelfTest(ws: Workspace, file: IrFile, walks: WalksFile): Wal
   const baseScenarios = observe(runAll(file.data, scenarios));
   const baseWalks = observe(runAll(file.data, walkList));
   const report: WalkSelfTest = { counted: 0, byWalks: 0, byScenarios: 0, onlyScenarios: [], score: 1 };
-  for (const mutant of mutantsOf(file)) {
+  for (const mutant of mutantsOf(file).filter((m) => m.observable !== false)) {
     const data = structuredClone(file.data);
     mutant.apply(data);
     let s: ScenarioResult[];

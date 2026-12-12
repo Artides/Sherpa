@@ -376,14 +376,14 @@ describe("G2, the gate that freezes an IR file", () => {
     await freeze(session, "notes.domain", "notes.note-store");
     const result = await api.gateRun(session, "G2", "notes.feature");
     const mutation = result.packet!["mutants"] as { score: number; tried: number; noticed: number; unnoticed: string[] };
-    expect(mutation).toMatchObject({ tried: 59, noticed: 53, score: 0.898 });
+    expect(mutation).toMatchObject({ tried: 87, noticed: 78, score: 0.897 });
     expect(mutation.unnoticed).toContain("If “Leave after saving” on Note editor led to another state, no scenario would notice.");
     const unnoticed = (result.packet!["references"] as any).unnoticed as string[];
     expect(unnoticed).toContain("retarget:NoteEdit.leaveAfterSave");
     // The scenario invalidEditIsRejected, added at 0.2.0 of the sample, notices this one.
     expect(unnoticed).not.toContain("dropCheck:editNote.validateChanged");
     const warnings = result.layers[0]!.diagnostics.filter((d) => d.ruleId === "scenario/mutation-survivor");
-    expect(warnings).toHaveLength(6);
+    expect(warnings).toHaveLength(9);
     expect(warnings.every((d) => d.severity === "warning" && d.file === IR("notes.feature"))).toBe(true);
     expect(result.layers[0]!.status).toBe("pass");
   });
@@ -395,7 +395,7 @@ describe("G2, the gate that freezes an IR file", () => {
     const high = await api.gateRun(session, "G2", "notes.feature");
     expect(layer(high)).toBe("deterministic: fail");
     expect(high.layers[0]!.diagnostics.filter((d) => d.severity === "error").map((d) => d.ruleId)).toEqual(["scenario/mutation"]);
-    expect(high.layers[0]!.diagnostics.find((d) => d.ruleId === "scenario/mutation")!.message).toMatch(/53 of 59 small changes to the IR \(90%\); limits.mutationScore asks for 95%/);
+    expect(high.layers[0]!.diagnostics.find((d) => d.ruleId === "scenario/mutation")!.message).toMatch(/78 of 87 small changes to the IR \(90%\); limits.mutationScore asks for 95%/);
 
     // Fewer scenarios notice less: with three scenarios of eleven, far less is noticed.
     edit(session.root, ".sherpa/config.yaml", (c) => delete c.limits.mutationScore);
@@ -410,7 +410,7 @@ describe("G2, the gate that freezes an IR file", () => {
 
   it("a file without scenarios has nothing to measure, and a change that cannot run is left out of the score", async () => {
     const ws = Workspace.load(sampleCopy());
-    expect(mutationReport(ws, ws.file("notes.domain")!)).toEqual({ total: 0, caught: 0, invalid: 0, survivors: [], score: 1 });
+    expect(mutationReport(ws, ws.file("notes.domain")!)).toEqual({ total: 0, caught: 0, invalid: 0, survivors: [], score: 1, unobservable: [], equivalent: [] });
     expect(mutantsOf(ws.file("notes.feature")!).map((m) => m.id)).toContain("negateGuard:NoteEdit.saveNew");
   });
 
