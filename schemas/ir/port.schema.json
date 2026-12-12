@@ -8,6 +8,10 @@
   "properties": {
     "kind": { "const": "port" },
     "owner": { "description": "Who owns the native modules: a person or a team.", "type": "string", "minLength": 1 },
+    "optional": {
+      "description": "A hook with a contract: a target may have no module, and the pack then generates a default that answers each operation with its `default` and pushes no event. The default holds the contract. Its risk class is its own (D-15): high only for personal data, concurrency, security or another class the project lists as high.",
+      "type": "boolean"
+    },
     "approval": {
       "description": "Every port needs a human approval at G2.",
       "type": "object",
@@ -54,6 +58,16 @@
               "timeoutMs": { "description": "After this the operation ends with the error named by `onTimeout`.", "type": "integer", "minimum": 1 },
               "onTimeout": { "$ref": "common.schema.json#/$defs/localId" }
             },
+            "additionalProperties": false
+          },
+          "default": {
+            "description": "For an optional port: what the generated default answers. `returns` is a constant (it reads no input, so the pack writes it as a value); `fails` is one of the operation's errors. An operation whose output is `unit` returns nothing by default.",
+            "type": "object",
+            "properties": {
+              "returns": { "$ref": "common.schema.json#/$defs/cel" },
+              "fails": { "$ref": "common.schema.json#/$defs/localId" }
+            },
+            "oneOf": [{ "required": ["returns"] }, { "required": ["fails"] }],
             "additionalProperties": false
           },
           "threading": {

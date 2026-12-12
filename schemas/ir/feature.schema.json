@@ -87,10 +87,37 @@
         },
         "unevaluatedProperties": false
       }
+    },
+    "hooks": {
+      "description": "Neutral hooks: places where one platform may refine what the user sees (a visual detail, an animation, an accessibility refinement, a performance measure) without changing anything the IR observes. A hook has no contract; its body, when a platform has one, is a module people own under `native/<target>/hooks/`, and the default the pack generates does nothing. Vectors, walks and view tests must observe the same with the body and with the default.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/hook" }
     }
   },
   "unevaluatedProperties": false,
   "$defs": {
+    "hook": {
+      "description": "A neutral hook: a name, where it is attached and why the IR cannot say it. No platform name may appear in it.",
+      "allOf": [{ "$ref": "common.schema.json#/$defs/element" }],
+      "required": ["at", "purpose", "reason"],
+      "properties": {
+        "at": {
+          "description": "Where the hook is attached, in a closed vocabulary the pack translates: a node of a screen's view, or a moment of a screen's life.",
+          "type": "object",
+          "required": ["screen"],
+          "properties": {
+            "screen": { "$ref": "common.schema.json#/$defs/localId" },
+            "node": { "description": "A node of the screen's view, by ID: the hook refines how it is shown.", "$ref": "common.schema.json#/$defs/localId" },
+            "on": { "description": "appear and disappear: the screen comes on top or leaves it. foreground and background: the app comes to the front or goes behind while the screen is on top.", "enum": ["appear", "disappear", "foreground", "background"] }
+          },
+          "oneOf": [{ "required": ["node"] }, { "required": ["on"] }],
+          "additionalProperties": false
+        },
+        "purpose": { "enum": ["visual", "animation", "accessibility", "performance"] },
+        "reason": { "description": "Why the IR cannot say it: what makes it one platform's refinement and not behavior.", "type": "string", "minLength": 1 }
+      },
+      "unevaluatedProperties": false
+    },
     "useCase": {
       "description": "One thing the feature does for the user, as a flow of steps.",
       "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],

@@ -14,6 +14,7 @@ import { eventOf, fieldScope, isIgnored, screenScope, splitRef, statesOf, subjec
 import { checkProvenance } from "./provenance.js";
 import { parseType, type TypeExpr } from "./types.js";
 import { checkVersion } from "./version.js";
+import { defaultProblems } from "../interpreter/defaults.js";
 
 type Path = (string | number)[];
 
@@ -250,15 +251,38 @@ function checkPort(c: Check): void {
     if (!ids(machine["events"]).includes(id)) c.add(["stateMachine", "events"], "port/machine-events", `the state machine does not say when ${id} may happen`);
   }
 
+  // An optional port (a hook with a contract, M14, 0102) may have no module on a target: its generated default stands in there.
+  const optional = c.data["optional"] === true;
   for (const target of asArray<string>(c.ws.config?.["targets"])) {
-    if (!c.data["implementations"]?.[target]) c.add(["implementations"], "port/implementation", `the port has no implementation for the target ${target}`);
+    if (!optional && !c.data["implementations"]?.[target]) c.add(["implementations"], "port/implementation", `the port has no implementation for the target ${target}`);
   }
   if (!asArray<Obj>(c.data["ladder"]).some((l) => l["rung"] === "L4")) {
     c.add(["ladder"], "ladder/justification", "a port sits on L4 and its ladder entry must say why each higher rung failed");
   }
-  if (c.data["approval"]?.["request"] && c.data["risk"]?.["level"] !== "high") {
-    c.add(["risk"], "risk/port", "a port is high risk");
+  if (optional) {
+    asArray<Obj>(c.data["operations"]).forEach((op, i) => {
+      const fails = op["default"]?.["fails"];
+      if (fails !== undefined && !asArray(op["errors"]).includes(fails)) c.add(["operations", i, "default", "fails"], "port/optional-default", `the default of ${op["id"]} fails with ${fails}, which the operation does not declare`);
+    });
+    if (!c.out.some((d) => d.severity === "error")) {
+      for (const p of defaultProblems(c.ws, c.file)) {
+        const i = asArray<Obj>(c.data["operations"]).findIndex((o) => o["id"] === p.operation);
+        c.add(i >= 0 ? ["operations", i] : ["optional"], "port/optional-default", p.message);
+      }
+    }
   }
+  // D-15 (b): an optional port is high risk only for a sensitive class; any other port is high risk.
+  const reasons = asArray<string>(c.data["risk"]?.["reasons"]);
+  const sensitive = reasons.filter((r) => sensitiveRisk(c.ws).includes(r));
+  if (c.data["approval"]?.["request"] && c.data["risk"]?.["level"] !== "high" && (!optional || sensitive.length > 0)) {
+    c.add(["risk"], "risk/port", optional ? `an optional port classified ${sensitive.join(", ")} is high risk` : "a port is high risk");
+  }
+}
+
+/** The risk classes that make an optional port high risk (D-15 b): personal data, concurrency, security, and the project's high classes other than being a port. */
+function sensitiveRisk(ws: Workspace): string[] {
+  const project = asArray<string>((ws.config?.["risk"] as Obj | undefined)?.["high"]).filter((r) => !["native-port", "l4-port"].includes(r));
+  return [...new Set(["personal-data", "concurrency", "security", ...project])];
 }
 
 function checkComposition(c: Check): void {
@@ -643,6 +667,16 @@ function checkFeature(c: Check): void {
       if (!topLevel.includes(id)) c.add(["discretion", i, "scope", j], "ref/unresolved", `there is no element ${id}`);
     });
   });
+
+  // Neutral hooks (M14, 0101): attached to a screen of this feature, and to a node of that screen's view.
+  asArray<Obj>(d["hooks"]).forEach((hook, i) => {
+    const at = (hook["at"] ?? {}) as Obj;
+    const screen = screens.find((s) => s["id"] === at["screen"]);
+    if (!screen) return c.add(["hooks", i, "at", "screen"], "hook/at", `the hook ${hook["id"]} is attached to ${at["screen"]}, which is not a screen of the feature`);
+    if (at["node"] === undefined) return;
+    const nodes = [...walkNodes((screen["view"] as Obj | undefined)?.["nodes"], [])].map((n) => n.node["id"]);
+    if (!nodes.includes(at["node"])) c.add(["hooks", i, "at", "node"], "hook/at", `the hook ${hook["id"]} is attached to the node ${at["node"]}, which is not in the view of ${screen["id"]}`);
+  });
 }
 
 function checkStrings(c: Check): void {
@@ -810,7 +844,20 @@ function checkPlatformNames(c: Check): void {
     const hit = pattern.exec(text);
     if (hit) c.add(path, "l0/platform-name", `"${hit[0]}" is the name of a platform API; the core IR names no platform`);
   }
+  // A hook is where one platform's code attaches, so its name is where a platform name would slip in: its ID is read
+  // word by word, in any case (M14, 0101).
+  asArray<Obj>(c.data["hooks"]).forEach((hook, i) => {
+    const id = String(hook["id"] ?? "");
+    const words = id.split(/(?<=[a-z0-9])(?=[A-Z])|[^A-Za-z0-9]+/).filter(Boolean);
+    const spaced = words.map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" ");
+    const word = words.find((w) => HOOK_PLATFORM_WORDS.includes(w.toLowerCase()));
+    const named = pattern.exec(spaced) ?? pattern.exec(words.map((w) => w[0]!.toUpperCase() + w.slice(1)).join(""));
+    if (word || named) c.add(["hooks", i, "id"], "l0/platform-name", `the hook ${id} carries "${word ?? named![0]}", the name of a platform; a hook is named for what it refines, not where`);
+  });
 }
+
+/** Platform words a hook's ID may not contain, compared word by word and ignoring case. */
+const HOOK_PLATFORM_WORDS = ["swiftui", "uikit", "appkit", "ios", "ipados", "macos", "watchos", "xcode", "swift", "objc", "android", "androidx", "jetpack", "compose", "composable", "kotlin", "gradle", "activity", "fragment"];
 
 function checkUses(c: Check): void {
   asArray<Obj>(c.data["requires"]).forEach((requirement, i) => {

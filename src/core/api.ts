@@ -47,6 +47,7 @@ import { writeIr } from "./spec/writer.js";
 import { Paths, listFiles, readLines, writeText, writeYaml } from "./store.js";
 import { asArray, hashOf, sha256, type Obj } from "./util.js";
 import { Workspace } from "./workspace.js";
+import { viewVectors, type ViewVectors } from "./interpreter/views.js";
 
 /**
  * The use cases of the engine, one function each. The command line calls them and prints what they
@@ -688,4 +689,10 @@ export function evalCheck(root: string): { ok: boolean; changed: string[]; basel
   const baseline = loadBaseline(root);
   const changed = changedSince(root, baseline);
   return { ok: changed.length === 0, changed, baseline: baseline ? { acceptedBy: baseline["acceptedBy"], acceptedAt: baseline["acceptedAt"], summary: baseline["summary"], models: baseline["models"] } : null, cases: loadCases(root).map((c) => c["id"] as string) };
+}
+
+/** The accessibility tree the view tests of a feature must read after every step of its scenarios (M14, 0100). Calls no model. */
+export function viewVectorsOf(root: string, id: string): ViewVectors {
+  const ws = Workspace.load(root);
+  return viewVectors(ws, ws.file(id) ?? fail(`there is no IR ${id}`));
 }
