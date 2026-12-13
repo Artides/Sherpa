@@ -172,7 +172,12 @@ Every command takes `--root <dir>` (the repository that holds `.sherpa/`) and `-
 | `sherpa eval --blocked` | The roles a real run may not call now, each with the groups of G0's fingerprint that changed since the accepted baseline; exits with 1 when any is blocked |
 | `sherpa eval --canary [--keep]` | Runs the judges' cases again with the models as they are and compares each with the same case of the accepted baseline. It accepts nothing and blocks nothing: the result is written under `.sherpa/evals/canary/`, and the policy's P7 reads a role whose case fell as drifted until a new baseline is accepted |
 | `sherpa metrics [--run <run>]` | Cost by role, model and gate, first-pass and test rates, what each gate decided, the state of each target; how long gates and generation took, the lead time from a gate that waits for a person to the approval of that packet, and what people did (decisions: signed approvals; interactions: signed answers), per IR and in all |
-| `sherpa serve [--port <port> [--host <host>] [--token <token>]]` | The same use cases over JSON-RPC 2.0 |
+| `sherpa ir read <ir> [--view yaml\|markdown]` | An IR file's text, or its Markdown view, with the version of the file (`sha256:` of its bytes) |
+| `sherpa ir refs <ir> <element>` | Where a top-level element is named: its declaration, the references in its file and in the files that require it, and the prose that mentions it, each with its line |
+| `sherpa ir rename <ir> <element> <new>` | Renames a top-level element of a draft and its references, by recorded operations, and links the dependents again. Tried first on a copy: refused when the file is frozen (`rename/frozen`), the name is taken (`rename/collision`) or also names something deeper (`rename/ambiguous`), a frozen file uses it (`rename/frozen-dependent`), or a check fails after (`rename/breaks`); exit 5 |
+| `sherpa serve [--port <port> [--host <host>] [--token <token>] [--token-file <file>]] [--watch <seconds>]` | The same use cases over JSON-RPC 2.0, for an IDE: [the protocol](docs/protocol.md) |
+| `sherpa workspace` | Everything an IDE's tree shows, in one answer: briefs, IRs with the versions of their files, the last run of each gate, findings, approvals, changes, the inbox, code people write |
+| `sherpa file read <path>` | A file of the project with its version; not `.git/`, not the cache, not a link out of the root, at most 4 MiB |
 | `sherpa status` | Briefs, IR files, approvals, open findings, each target, the last G4, cost |
 
 Exit status: 0 done or passed, 1 failed, 2 usage, 3 waits for a person, 4 paused (budget, provider), 5 refused (redaction).
@@ -184,20 +189,17 @@ Exit status: 0 done or passed, 1 failed, 2 usage, 3 waits for a person, 4 paused
 
 ## The server
 
-`sherpa serve` speaks JSON-RPC 2.0 on standard input and output, one message per line. With `--port` it serves WebSocket on `127.0.0.1` and prints the address with its token on standard error; a client connects to `ws://127.0.0.1:<port>/?token=<token>`.
+`sherpa serve` is how an IDE drives the engine: every use case of the CLI is a JSON-RPC 2.0 method, and [the protocol](docs/protocol.md) is the reference to code against (transport, handshake, every method with its parameters, result, errors and exit code, every event, examples). In short:
 
-There is one method per use case, named like its command: `status`, `interview.run`, `gate.run`, `gate.approve`, `finding.list`, `finding.answer`, `finding.decide`, `ir.write`, `ir.check`, `ir.freeze`, `generate.plan`, `generate.run`, `drift.check`, `eval.run`, `metrics` and the rest (`generate --cold --proof` is `generate.coldProof`, `policy show --gate G3` is `policy.showG3`, `replay` is `replay.run`, `eval --blocked` and `eval --canary` are `eval.blocked` and `eval.canary`); `rpc.methods` lists them. Parameters are named as the command names them (`{"gate": "G3", "artifact": "notes.feature", "target": "ios"}`).
+- **Transport.** Standard input and output, one message per line; or WebSocket with `--port`, on `127.0.0.1`, with a token (`?token=` or `Authorization: Bearer`), written with the URL to `--token-file` (mode 0600) and to standard error.
+- **Handshake.** The first call of every connection is `rpc.hello {"protocol": "1.0"}`; a version of another major, or of a later minor, is refused. `rpc.describe` gives the method table as data.
+- **Methods** are named like their commands (`gate.run`, `ir.freeze`, `change.check`, …; `generate --cold --proof` is `generate.coldProof`, `policy show --gate G3` is `policy.showG3`, `replay` is `replay.run`). Parameters are named; an unknown one is refused.
+- **Order and concurrency.** Writes run one at a time, in order; reads are answered at once. A write may name the version of the artifact it was based on (`base`); a stale one is refused with the live version (-32001).
+- **Long calls** report `progress` and are cancelled with `rpc.cancel`, as a pause (exit 4).
+- **Events**: `stage`, `progress`, `finding`, `approval`, `waiting`, `workspace`, `inbox`, `log`; the periodic check (`--watch`, 30 s) tells changes made outside the server and the inbox's changes.
+- **Signing** happens on the server's machine with the person's key, named by its path (best, an agent-held key confirmed per use); key material is refused, and a connection that is not on this machine cannot sign.
 
-Every client receives every event as a notification of the method `event`, with `params.type`:
-
-| `type` | When | Carries |
-| --- | --- | --- |
-| `stage` | a call that changes the project started, finished or failed | `method`, `artifact`, `phase`, `status` |
-| `finding` | a gate found something, or a person answered or decided a finding | `gate`, `artifact`, `id`, `severity`, `status` |
-| `approval` | a person approved at a gate | `gate`, `artifact`, `approval`, `by` |
-| `log` | an entry was written to the run log | `entry`: a model call with tokens and cost, a retry, a stop, a gate, a generation |
-
-Calls that change the project run one at a time, in order; calls that only read are answered at once.
+`scripts/ide-client.ts` is a client with no CLI that runs a change from the hand edit to G4 through the server.
 
 ## Layout
 
@@ -211,7 +213,7 @@ Calls that change the project run one at a time, in order; calls that only read 
 | `evals/cases/` | The golden cases of G0, run on a copy of the sample |
 | `src/core/` | The library. `api.ts` is its surface; no module assumes a terminal |
 | `src/cli/` | The `sherpa` command |
-| `src/server/` | The JSON-RPC server: `rpc.ts` the methods and events, `serve.ts` stdio and WebSocket |
+| `src/server/` | The JSON-RPC server: `rpc.ts` the method table, the events and the handshake; `serve.ts` stdio and WebSocket; `protocol-doc.ts` the generated sections of `docs/protocol.md` (`npx tsx scripts/protocol.ts`) |
 | `examples/steps/` | The pilot (M10), a step counter with a sensor port, as far as no model and no signature is needed: configuration without machine values (`limits.interviewReadBack: 4`), rules, the owner's decisions, the interview fixture, and the host apps with their permissions under `app/ios` and `app/android` |
 | `examples/notes/` | The sample app's repository: `.sherpa/` with configuration, rules, decisions, the frozen IR, strings, tokens, views, tests and approvals; `generated/ios/` and `generated/android/` written by the engine; `native/ios/NoteStore` and `native/android/notestore` written by people; `fixtures/` with the interview and the recorded answers |
 | `scripts/` | `demo.sh`, the sample from the recorded interview to G4 on a temporary copy; `demo-m1.sh`, its spec side alone, which needs no platform tool; `schema-reference.ts`, the generator of the IR reference; `replay.ts`, what the CI's `replay` job runs on a clean clone |
