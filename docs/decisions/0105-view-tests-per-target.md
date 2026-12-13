@@ -2,6 +2,8 @@
 
 2026-12-13 · integration · amends 0100 and M14 question 3 (`docs/m14/study-m14.md` §3). The owner chose the option below.
 
+> **Amended by 0140 q8 and 0148 (M16).** iOS view tests are to become hosted unit tests in a generated test host, turned on only after 0105's five seeded defects are measured there. M16 did not run that measure (0148), so iOS stays off as this decision left it.
+
 **Context.** M14 wrote both packs' view test templates without running them (0100, Limits). At integration they ran on the sample:
 
 - **Android.** Once a type error of the template was fixed (`key(it.jsonObject)`), the Compose rule under Robolectric reads the semantics tree. There are 12 scenarios, 56 steps, and every tree is the one the IR says.

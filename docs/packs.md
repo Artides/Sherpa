@@ -109,9 +109,24 @@ Units of kind `composition` turn a composition IR into the code that holds an ap
 
 The module of a composition depends on the module of every IR it requires, directly or not. While one of those has no frozen copy at the version the composition asks for, the composition waits and nothing is written for it. A composition the pack writes with programs alone is not probed at G2 for that target: no implementer reads it.
 
+## The app (M16)
+
+A pack that has `deliver.app` makes an app of every composition whose `app.targets` names it (0145). `deliver` holds what the app forms share:
+
+- `capabilities.<capability>` and `data.<kind>`: what each neutral capability and data kind of a port becomes on the target. `declares` by kind (`usage` keys, `permission`s, `background` modes), `apis` (regular expressions of the calls that need it, read at G3), `entitlement`, `category` (the privacy category). A pack needs an entry for every capability and kind an app on it uses (`app/lowering`); an entry may be `{}`.
+- `reasons.<api>`: required-reason APIs, with `type`, `apis` and the `codes` a mark may give (`privacy/reason`).
+- `marks`: the JSON Schema of `annotations.marks.<target>` (`ladder/mark`); `icons`: the roles and their least sizes; `ignore`: globs that are never drift (`**/xcuserdata/**`); `floors`: dated store rules, checked at G5.
+- `app.units`: template and data units of kind composition (`from: ir`, `app.language`, `app.icon`; `data: asset` for a PNG, `privacy`, `release`), `app.adapter` (`buildApp`, `release`, `declared`, `package`, `launch`), `app.implicit` (what the build tools add on their own, `*` matches), `app.ids` (stable identifiers for a format such as Xcode's), `app.check` (the name of G4's fifth layer).
+
+Templates of app units see `app` (the facts: `name`, `Product`, `Module`, `languages`, `ports` and `owned` with `factory` and `fromRoot`, `capabilities`, `data`, `usage`, `permissions`, `background`, `privacyData`, `reasons`, `icon`, `launchColor`, `ids`), `settings` (the project's values), `is.<field>.<value>` for a project enum, and, in a `release` unit only, `release` (`version`, `build`, `appId.debug|release`, `debugSuffix`, `placeholder`, `is`) and `identity`, from the release record (0142). A port's `{Port}Environment` and the module's `make{Port}(environment)` (`read.factory`, 0144) let the generated entry make every module.
+
+## Settings and tools
+
+`settings.<field>` declares every value a command or template needs, with its `scope` (`identity`, `project`, `machine`, `person`, `secret`), `type`, `group` and optionally `pattern`, `values`, `perEnvironment`, `unique`, `default`, `from` and `provide: tool` (0141). `sherpa target show` says where each comes from. `environments` names the pack's configuration for `debug` and `release`. `tools.<name>: {version, url, sha256, program}` pins a program the engine downloads into the user's cache and checks (`sherpa tools ensure`). `release.checks` are G5's checks of this machine: each prints `SHERPA-CHECK` lines, and `equals` names an identity field the printed `value` must equal.
+
 ## The adapter
 
-Commands may use `{root}` (the generated code), `{work}` (a build folder outside git), `{pack}`, `{files}` (the files to format or lint, one argument each) or `{fileList}` (the same in one argument, separated by commas), the names of the IR under test (`{module}`, `{slug}`, `{package}`), `{native}` (the module people own, for `contract`), and any key of `adapters.<target>` in the project's configuration. For iOS that is `destination`, the simulator; for Android, `gradle` and `sdk`. A value that starts with `~/` is under the home folder.
+Commands may use `{root}` (the generated code), `{work}` (a build folder outside git), `{pack}`, `{node}` (the program that runs the engine, for a pack's scripts), `{files}` (the files to format or lint, one argument each) or `{fileList}` (the same in one argument, separated by commas), the names of the IR under test (`{module}`, `{slug}`, `{package}`, `{Product}`), `{native}` (the module people own, for `contract`), and any setting of the pack (`{destination}`, `{gradle}`, `{sdk}`). A value that starts with `~/` is under the home folder. A secret never goes in `run`: a command's `env` names it as `{secret:<field>}` (`pack/secret-in-argv`). The config's `adapters.<target>` still resolves for one engine version, deprecated; a machine value there is refused.
 
 ## Reading the target
 
