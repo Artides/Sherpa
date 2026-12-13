@@ -1,7 +1,7 @@
 # The SwiftUI pack: how a frozen IR becomes a Swift package under generated/ios.
 sherpa: "0.1"
 target: ios
-version: 0.2.0
+version: 0.3.0
 title: SwiftUI
 language: swift
 platform: {ios: "17.0", swift: "6.0", xcode: "27.1"}
@@ -40,6 +40,7 @@ units:
   - {id: port, kind: port, from: ir, path: "Sources/{Module}/{Port}.swift", writer: template, template: templates/Port.swift.tpl}
   - {id: fake, kind: port, from: ir, path: "Sources/{Module}/Fake{Port}.swift", writer: template, template: templates/Fake.swift.tpl}
   - {id: contract, kind: port, from: ir, path: "Sources/{Module}/{Port}Contract.swift", writer: template, template: templates/Contract.swift.tpl}
+  - {id: environment, kind: port, from: ir, path: "Sources/{Module}/{Port}Environment.swift", writer: template, template: templates/Environment.swift.tpl}
   - {id: portDefault, kind: port, from: ir, when: optional, path: "Sources/{Module}/Default{Port}.swift", writer: template, template: templates/Default.swift.tpl}
 
   - {id: featureWire, kind: feature, from: ir, when: usesWire, path: "Sources/{Module}/Wire.swift", writer: template, template: templates/Wire.swift.tpl}
@@ -67,8 +68,22 @@ lowering:
   motion.route: {template: templates/Flow.swift.tpl}
   motion.transition: {template: templates/Flow.swift.tpl}
 
+# Every value a command or a template needs, by scope (M16, 0141): `sherpa target show ios` says where each comes from.
+settings:
+  destination: {scope: machine, type: string, group: build, flag: --destination, description: "The simulator to build and test on, as xcodebuild's -destination, e.g. platform=iOS Simulator,name=<a simulator of yours>."}
+  team: {scope: identity, type: string, pattern: "[A-Z0-9]{10}", group: release, flag: --team, description: "The Apple Developer team that signs and publishes the app."}
+  signing: {scope: identity, type: enum, values: [automatic, manual], default: automatic, group: release, description: "Whether Xcode manages the signing certificates and profiles (automatic) or they are given (manual)."}
+  appId: {scope: identity, type: string, pattern: "[A-Za-z][A-Za-z0-9-]*(\\.[A-Za-z0-9-]+)+", perEnvironment: true, unique: true, group: release, flag: --app-id, description: "The bundle identifier, one per environment."}
+  devices: {scope: project, type: enum, values: [iphone, universal], default: universal, group: build, description: "The devices the app runs on: the iPhone only, or the iPhone and the iPad."}
+  profile: {scope: machine, type: file, perEnvironment: true, group: publish, description: "For manual signing: the provisioning profile on this machine."}
+  signingIdentity: {scope: machine, type: string, group: publish, description: "For manual signing: the name of the certificate in this machine's keychain."}
+  ascKey: {scope: secret, type: secret, group: publish, description: "The App Store Connect API key (.p8), for the online checks: a reference only."}
+  ascKeyId: {scope: person, type: string, pattern: "[A-Z0-9]{10}", group: publish, description: "The id of the App Store Connect API key."}
+  ascIssuer: {scope: person, type: string, group: publish, description: "The issuer id of the App Store Connect API key."}
+environments: {debug: Debug, release: Release}
+
 # {root} is the generated package, {module} the module of the IR under test, {work} a build folder outside git,
-# {destination} the simulator: adapters.ios.destination in the project's configuration.
+# {destination} the simulator, a machine setting.
 adapter:
   build: {run: [xcodebuild, build-for-testing, -scheme, SherpaGenerated-Package, -destination, "{destination}", -derivedDataPath, "{work}/derived", -quiet], cwd: "{root}"}
   test: {run: [xcodebuild, test-without-building, -scheme, SherpaGenerated-Package, -destination, "{destination}", -derivedDataPath, "{work}/derived", "-only-testing:{module}Tests"], cwd: "{root}"}
@@ -98,9 +113,105 @@ read:
   dependency: '\.package\(\s*(?:name|url|path):\s*"(?<name>[^"]+)"'
   dependencyFiles: 'Package\.swift$'
   moduleImport: "{Module}"
+  # The factory the module people own exports (M16, 0144): G3 of the port refuses a module without it (port/provider).
+  factory: 'public\s+func\s+make{Port}\s*\(\s*environment\s*:'
+  declared: SHERPA-DECLARED
 
 dependencies: []
 names: ["\\bUI[A-Z][A-Za-z]+", "\\bNS[A-Z][A-Za-z]+", "\\bSwiftUI\\b", "\\bUserDefaults\\b", "\\bCoreData\\b"]
 architecture: architecture.yaml
 rules: rules
 skills: skills
+
+# The app (M16, 0143-0147): what each neutral capability and data kind becomes on iOS, the dated rules of the App Store,
+# and the project the engine writes from a composition. Xcode's property-list project format (objectVersion 77): the JSON
+# format of Xcode 27.2 (project.xcproj) is not read by Xcode 27.1, which the pack pins (measured, 0145).
+deliver:
+  capabilities:
+    motion: {declares: {usage: [NSMotionUsageDescription]}, apis: ['\bCMMotionActivityManager\b', '\bCMPedometer\b', '\bCMMotionManager\b']}
+    location: {declares: {usage: [NSLocationWhenInUseUsageDescription]}, apis: ['\bCLLocationManager\b']}
+    camera: {declares: {usage: [NSCameraUsageDescription]}, apis: ['\bAVCaptureDevice\b', '\bAVCaptureSession\b']}
+    microphone: {declares: {usage: [NSMicrophoneUsageDescription]}, apis: ['\bAVAudioRecorder\b', '\brequestRecordPermission\b', '\bAVAudioApplication\b']}
+    photos: {declares: {usage: [NSPhotoLibraryUsageDescription]}, apis: ['\bPHPhotoLibrary\b']}
+    contacts: {declares: {usage: [NSContactsUsageDescription]}, apis: ['\bCNContactStore\b']}
+    calendar: {declares: {usage: [NSCalendarsFullAccessUsageDescription]}, apis: ['\bEKEventStore\b']}
+    health: {declares: {usage: [NSHealthShareUsageDescription, NSHealthUpdateUsageDescription]}, entitlement: com.apple.developer.healthkit, apis: ['\bHKHealthStore\b']}
+    notifications: {declares: {}, apis: ['\bUNUserNotificationCenter\b']}
+    network: {declares: {}, apis: ['\bURLSession\b', '\bNWConnection\b']}
+    local-network: {declares: {usage: [NSLocalNetworkUsageDescription]}, apis: ['\bNWBrowser\b', '\bNetServiceBrowser\b']}
+    bluetooth: {declares: {usage: [NSBluetoothAlwaysUsageDescription]}, apis: ['\bCBCentralManager\b', '\bCBPeripheralManager\b']}
+    biometrics: {declares: {usage: [NSFaceIDUsageDescription]}, apis: ['\bLAContext\b']}
+    speech: {declares: {usage: [NSSpeechRecognitionUsageDescription]}, apis: ['\bSFSpeechRecognizer\b']}
+    background.fetch: {declares: {background: [fetch]}, apis: ['\bBGAppRefreshTask\b']}
+    background.processing: {declares: {background: [processing]}, apis: ['\bBGProcessingTask\b']}
+    background.location: {declares: {usage: [NSLocationAlwaysAndWhenInUseUsageDescription], background: [location]}, apis: ['allowsBackgroundLocationUpdates']}
+    background.audio: {declares: {background: [audio]}, apis: []}
+    background.after-restart: {declares: {}, apis: []}
+  data:
+    name: {category: NSPrivacyCollectedDataTypeName}
+    email: {category: NSPrivacyCollectedDataTypeEmailAddress}
+    phone: {category: NSPrivacyCollectedDataTypePhoneNumber}
+    address: {category: NSPrivacyCollectedDataTypePhysicalAddress}
+    location.precise: {category: NSPrivacyCollectedDataTypePreciseLocation}
+    location.coarse: {category: NSPrivacyCollectedDataTypeCoarseLocation}
+    health: {category: NSPrivacyCollectedDataTypeHealth}
+    fitness: {category: NSPrivacyCollectedDataTypeFitness}
+    financial: {category: NSPrivacyCollectedDataTypeOtherFinancialInfo}
+    contacts: {category: NSPrivacyCollectedDataTypeContacts}
+    user-content: {category: NSPrivacyCollectedDataTypeOtherUserContent}
+    photos: {category: NSPrivacyCollectedDataTypePhotosorVideos}
+    audio: {category: NSPrivacyCollectedDataTypeAudioData}
+    browsing: {category: NSPrivacyCollectedDataTypeBrowsingHistory}
+    search: {category: NSPrivacyCollectedDataTypeSearchHistory}
+    identifiers.user: {category: NSPrivacyCollectedDataTypeUserID}
+    identifiers.device: {category: NSPrivacyCollectedDataTypeDeviceID}
+    purchases: {category: NSPrivacyCollectedDataTypePurchaseHistory}
+    usage: {category: NSPrivacyCollectedDataTypeProductInteraction}
+    diagnostics: {category: NSPrivacyCollectedDataTypeOtherDiagnosticData}
+    other: {category: NSPrivacyCollectedDataTypeOtherDataTypes}
+  # Required-reason APIs: code that uses one needs a mark of its port giving the reason (privacy/reason, G3).
+  reasons:
+    userDefaults: {type: NSPrivacyAccessedAPICategoryUserDefaults, apis: ['\bUserDefaults\b'], codes: [CA92.1, 1C8F.1, C56D.1, AC6B.1]}
+    fileTimestamp: {type: NSPrivacyAccessedAPICategoryFileTimestamp, apis: ['\.creationDate\b', '\.modificationDate\b', '\bcontentModificationDateKey\b', '\bcreationDateKey\b', '\bgetattrlist\b'], codes: [DDA9.1, C617.1, 3B52.1, 0A2A.1]}
+    systemBootTime: {type: NSPrivacyAccessedAPICategorySystemBootTime, apis: ['\bsystemUptime\b', '\bmach_absolute_time\b'], codes: [35F9.1, 8FFB.1, 3D61.1]}
+    diskSpace: {type: NSPrivacyAccessedAPICategoryDiskSpace, apis: ['\bvolumeAvailableCapacity', '\bsystemFreeSize\b', '\bstatfs\b'], codes: [85F4.1, E174.1, 7D9E.1, B728.1]}
+    activeKeyboards: {type: NSPrivacyAccessedAPICategoryActiveKeyboards, apis: ['\bactiveInputModes\b'], codes: [3EC4.1, 54BD.1]}
+  marks: marks.schema.json
+  icons:
+    flat: {size: 1024, opaque: true}
+  # What Xcode leaves in a project a person opened: never drift.
+  ignore: ["**/xcuserdata/**", "**/*.xcuserstate", "**/project.xcworkspace/**", "**/.DS_Store"]
+  floors:
+    - {id: sdk-27, after: "2027-04-01", description: "App Store uploads are built with the iOS 27 SDK or later", platform: xcode, atLeast: "27.0"}
+    - {id: min-ios-13, after: "2026-01-01", description: "App Store apps run on iOS 13 or later", platform: ios, atLeast: "13.0"}
+  app:
+    check: project
+    ids: [project, target, mainGroup, productsGroup, appFolder, configGroup, product, sources, frameworks, resources, pkgGenerated, cfgProjDebug, cfgProjRelease, cfgTgtDebug, cfgTgtRelease, listProj, listTgt, baseXcconfig, releaseXcconfig, infoPlist, entitlements, depRoot, bfRoot, pkg, dep, bf, depPort, bfPort]
+    # What Xcode adds to every product on its own: never project/extra.
+    implicit: []
+    units:
+      - {id: appProject, from: ir, path: "App/{Product}.xcodeproj/project.pbxproj", writer: template, template: templates/app/project.pbxproj.tpl}
+      - {id: appScheme, from: ir, path: "App/{Product}.xcodeproj/xcshareddata/xcschemes/{Product}.xcscheme", writer: template, template: templates/app/scheme.xcscheme.tpl}
+      - {id: appEntry, from: ir, path: "App/{Product}/{Product}App.swift", writer: template, template: templates/app/App.swift.tpl}
+      - {id: appInfo, from: ir, path: App/Info.plist, writer: template, template: templates/app/Info.plist.tpl}
+      - {id: appDisplayName, from: app.language, path: "App/{Product}/{language}.lproj/InfoPlist.strings", writer: template, template: templates/app/InfoPlist.strings.tpl}
+      - {id: appPrivacy, from: ir, path: "App/{Product}/PrivacyInfo.xcprivacy", writer: data, data: privacy, template: templates/app/PrivacyInfo.xcprivacy.tpl}
+      - {id: appEntitlements, from: ir, when: hasEntitlements, path: "App/{Product}.entitlements", writer: template, template: templates/app/entitlements.tpl}
+      - {id: appAssets, from: ir, path: "App/{Product}/Assets.xcassets/Contents.json", writer: template, template: templates/app/assets.json.tpl}
+      - {id: appIconSet, from: ir, path: "App/{Product}/Assets.xcassets/AppIcon.appiconset/Contents.json", writer: template, template: templates/app/appiconset.json.tpl}
+      - {id: appIcon, from: ir, when: hasIcon, path: "App/{Product}/Assets.xcassets/AppIcon.appiconset/icon.png", writer: data, data: asset, asset: flat}
+      - {id: appLaunch, from: ir, path: "App/{Product}/Assets.xcassets/LaunchBackground.colorset/Contents.json", writer: template, template: templates/app/colorset.json.tpl}
+      - {id: appBase, from: ir, path: App/Config/Base.xcconfig, writer: template, template: templates/app/Base.xcconfig.tpl}
+      - {id: appRelease, from: ir, path: App/Config/Release.xcconfig, writer: data, data: release, template: templates/app/Release.xcconfig.tpl}
+      - {id: appExport, from: ir, path: App/ExportOptions.plist, writer: data, data: release, template: templates/app/ExportOptions.plist.tpl}
+    adapter:
+      buildApp: {run: [xcodebuild, build, -project, "App/{Product}.xcodeproj", -scheme, "{Product}", -configuration, Debug, -destination, "generic/platform=iOS Simulator", -derivedDataPath, "{work}/derived-app", CODE_SIGNING_ALLOWED=NO, -quiet], cwd: "{root}", timeoutSeconds: 1800}
+      release: {run: [xcodebuild, archive, -project, "App/{Product}.xcodeproj", -scheme, "{Product}", -configuration, Release, -destination, "generic/platform=iOS", -derivedDataPath, "{work}/derived-app", -archivePath, "{work}/{Product}.xcarchive", CODE_SIGNING_ALLOWED=NO, -quiet], cwd: "{root}", timeoutSeconds: 1800}
+      declared: {run: ["{node}", "{pack}/scripts/declared.mjs", "{work}/{Product}.xcarchive/Products/Applications/{Product}.app"], cwd: "{root}"}
+      package: {run: ["{node}", "{pack}/scripts/package.mjs", "{root}", "{work}", "{Product}"], cwd: "{root}", timeoutSeconds: 3600}
+      launch: {run: ["{node}", "{pack}/scripts/launch.mjs", "{work}/derived-app", "{Product}", "{destination}"], cwd: "{root}"}
+
+# The checks of this machine before a release (G5's local layer, 0147): each prints SHERPA-CHECK lines.
+release:
+  checks:
+    - {id: signing, run: ["{node}", "{pack}/scripts/check-signing.mjs", "{signing}", "{team}"], cwd: "{root}", group: release}

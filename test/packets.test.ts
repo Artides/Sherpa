@@ -132,6 +132,15 @@ describe("approving a packet", () => {
     expect((await api.gateRun(session, "G2", "notes.note-store")).status).toBe("needs-human");
   });
 
+  it("a capability new in a version, or its purpose said in other words, is a reason a person signs (P6, M16)", async () => {
+    const session = await briefed();
+    await freeze(session, "notes.domain");
+    edit(session.root, IR("note-store.port"), (d) => (d.capabilities = [{ capability: "background.after-restart", purpose: { en: "Keeps your notes in order after the phone restarts.", it: "Tiene in ordine le note dopo il riavvio." } }]));
+    const port = await api.gatePacket(session, "G2", "notes.note-store");
+    expect((port.packet as any).exception.reasons).toContainEqual("It asks the person for background after restart, new in this version.");
+    expect((port.packet as any).unrendered).toEqual([]);
+  });
+
   it("a frozen file keeps the approval its freeze recorded, though the packet now has another form", async () => {
     // The sample as it is: frozen, with the approvals of its freezes, ratified by an owner.
     const root = mkdtempSync(join(tmpdir(), "sherpa-"));

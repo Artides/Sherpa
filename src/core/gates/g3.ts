@@ -1,14 +1,15 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Diagnostic } from "../diagnostics.js";
-import { linesWith, type Problem } from "../generate/adapter.js";
+import { linesWith, problemsOf, type Problem } from "../generate/adapter.js";
 import { Implementer } from "../generate/implement.js";
 import { sliceText, walksFileOf, walksOf, type Unit } from "../generate/plan.js";
 import { oracleProblems } from "../interpreter/oracle.js";
 import { skillItems } from "../generate/static.js";
 import { moduleOf } from "../generate/view.js";
 import { read, stateOf, readLock, type Lock } from "../generate/write.js";
-import type { IrFile, Pack } from "../workspace.js";
+import type { IrFile, Pack, Workspace } from "../workspace.js";
+import { appFacts, deliveryOf, portReasons } from "../app.js";
 import { hookBodies, hookProblems, hooksHash, observationDifferences, observationsOf } from "./hooks.js";
 import { viewObservationProblems, type ViewVectors } from "../interpreter/views.js";
 import { defaultAnswer } from "../interpreter/defaults.js";
@@ -64,7 +65,61 @@ export function codeHashOf(root: string, units: readonly Unit[], lock: Lock, fil
   const dir = module ? resolve(root, module) : undefined;
   // The bodies of a feature's neutral hooks are code people own, as a port's module is (M14, 0101).
   const hooks = hooksHash(root, pack, file);
-  return hashOf({ files: units.map((u) => [u.path, lock.files[u.path]?.content ?? ""]), ...(dir && existsSync(dir) ? { native: folderHash(dir) } : {}), ...(hooks ? { hooks } : {}) });
+  return hashOf({ files: hashed(units, file).map((u) => [u.path, lock.files[u.path]?.content ?? ""]), ...(dir && existsSync(dir) ? { native: folderHash(dir) } : {}), ...(hooks ? { hooks } : {}) });
+}
+
+/**
+ * The units an approval at G3 is bound to, of those given: a unit of the project only for the kinds its `gates` name (0145),
+ * and never a `release` unit, whose values G5 approves (0142).
+ */
+export function hashed(units: readonly Unit[], file: IrFile): Unit[] {
+  return units.filter((u) => u.data !== "release" && (u.ir || !u.gates || u.gates.includes(file.kind)));
+}
+
+/**
+ * What G3 reads in code people own, against what the IR declares (M16, 0144). capability/undeclared: a source uses an API the
+ * pack ties to a capability the port does not declare, or a hook body uses one at all. privacy/reason: a source uses a
+ * required-reason API and no mark of the port gives a reason. port/provider: a port's module on a target that delivers an app
+ * exports no factory.
+ */
+export function deliveryProblems(ws: Workspace, pack: Pack, file: IrFile, target: string, sources: RegExp): { file: string; rule: string; message: string; line: number }[] {
+  const deliver = (pack.manifest["deliver"] ?? {}) as Obj;
+  const out: { file: string; rule: string; message: string; line: number }[] = [];
+  const files: { path: string; text: string }[] = [];
+  const module = file.kind === "port" ? ((file.data["implementations"] as Obj | undefined)?.[target]?.["module"] as string | undefined) : undefined;
+  if (module) files.push(...sourceFiles(resolve(ws.root, module), sources).map((f) => ({ path: `${module}/${f.path}`, text: f.text })));
+  const bodies = hookBodies(ws.root, pack, file);
+  for (const body of bodies) files.push(body);
+  const declared = new Set(asArray<Obj>(file.data["capabilities"]).map((c) => c["capability"] as string));
+  const marks = portReasons(file, target);
+  const lineOf = (text: string, at: number): number => text.slice(0, at).split("\n").length;
+  for (const source of files) {
+    const isBody = bodies.some((b) => b.path === source.path);
+    for (const [capability, entry] of Object.entries((deliver["capabilities"] ?? {}) as Record<string, Obj>)) {
+      if (!isBody && declared.has(capability)) continue;
+      for (const api of asArray<string>(entry["apis"])) {
+        const m = new RegExp(api, "m").exec(source.text);
+        if (!m) continue;
+        out.push({ file: source.path, rule: "capability/undeclared", line: lineOf(source.text, m.index), message: isBody ? `the hook body uses ${m[0].trim()}, which needs ${capability}; a hook refines a view and asks the platform for nothing: a capability belongs to a port` : `the module uses ${m[0].trim()}, which needs ${capability}, and ${file.id} does not declare it: add {capability: ${capability}, purpose: …} to the port's capabilities` });
+        break;
+      }
+    }
+    for (const [reason, entry] of Object.entries((deliver["reasons"] ?? {}) as Record<string, Obj>)) {
+      if (marks[reason]?.length) continue;
+      for (const api of asArray<string>(entry["apis"])) {
+        const m = new RegExp(api, "m").exec(source.text);
+        if (!m) continue;
+        out.push({ file: source.path, rule: "privacy/reason", line: lineOf(source.text, m.index), message: `the code uses ${m[0].trim()}, a required-reason API (${reason}), and no mark of ${file.id} on ${target} gives its reason: add annotations.marks.${target}.reasons.${reason}: [${asArray<string>(entry["codes"]).join(" | ")}]` });
+        break;
+      }
+    }
+  }
+  const factory = (pack.manifest["read"] as Obj | undefined)?.["factory"] as string | undefined;
+  if (module && factory && deliver["app"] && existsSync(resolve(ws.root, module))) {
+    const pattern = new RegExp(factory.replaceAll("{Port}", namesOf(file.id).Port), "m");
+    if (!files.some((f) => !bodies.some((b) => b.path === f.path) && pattern.test(f.text))) out.push({ file: module, rule: "port/provider", line: 1, message: `the module exports no factory make${namesOf(file.id).Port}(environment): the generated app makes the module only through it (0144)` });
+  }
+  return out;
 }
 
 /** The source files of a module people wrote, without what a build leaves behind. */
@@ -101,7 +156,7 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
   }
   const lock = readLock(ws, plan);
   implementer.lock = lock;
-  const units = [...plan.units.filter((u) => !u.ir), ...implementer.unitsOf(irId)];
+  const units = [...plan.units.filter((u) => !u.ir && (!u.gates || u.gates.includes(file.kind))), ...implementer.unitsOf(irId)];
   const at = (unit: Unit): string => `${plan.root}/${unit.path}`;
   const diagnostics: Diagnostic[] = [];
 
@@ -151,6 +206,9 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     if (!tests || !new RegExp(`\\btest_${id}\\b`).test(testText)) diagnostics.push(diagnostic(tests ? at(tests) : file.path, "trace/walk", `the walk ${id} has no test`));
   }
 
+  // What the module people own, and the bodies of hooks, ask the platform for (M16, 0144): read before any tool runs.
+  for (const p of deliveryProblems(ws, plan.pack, file, target, implementer.reading.sources)) diagnostics.push(diagnostic(p.file, p.rule, p.message, p.line));
+
   // The bodies of the feature's neutral hooks, read before any tool runs (M14, 0101).
   const bodies = hookBodies(ws.root, plan.pack, file).map((b) => b.path);
   for (const p of hookProblems(ws.root, plan.pack, file, implementer.reading)) diagnostics.push(diagnostic(p.file, p.rule, p.message, p.line));
@@ -159,6 +217,7 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
   let contract: Obj | undefined;
   let views: Obj | undefined;
   let hooks: Obj | undefined;
+  let app: Obj | undefined;
   if (diagnostics.length === 0) {
     const check = await implementer.check(irId);
     passed = check.tests.filter((t) => t.passed).map((t) => t.name);
@@ -186,6 +245,16 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
         for (const d of differences.slice(0, 20)) diagnostics.push(diagnostic(bodies[0]!, "hook/observation", `a neutral hook changes what is observed: ${d}`));
         if (differences.length === 0 && ran.code !== 0) diagnostics.push(diagnostic(bodies[0]!, "hook/tests", `the tests with the hooks' bodies fail: ${ran.output.trim().slice(-600)}`));
         hooks = { bodies, observations: differences.length === 0 ? "identical" : `${differences.length} difference(s)` };
+      }
+    }
+
+    // A composition a target delivers as an app: the app builds, in debug, with no device and no signing (M16, 0146).
+    if (check.ok && file.kind === "composition" && deliveryOf(ws, file, target) === "app") {
+      const built = await implementer.adapter.run("buildApp", { ...namesOf(irId), module: moduleOf(irId), Product: appFacts(ws, file, target).Product });
+      app = { build: built.code === 0 ? "pass" : "fail" };
+      if (built.code !== 0) {
+        const problems = problemsOf(built.output, implementer.adapter.root, implementer.reading);
+        diagnostics.push(...fromProblems(plan.root, "build-app", problems.length > 0 ? problems : [{ message: `the app does not build: ${built.output.trim().slice(-1200) || `exit ${built.code}`}` }]));
       }
     }
 
@@ -239,7 +308,7 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
   }
 
   const bodiesHash = hooksHash(ws.root, plan.pack, file);
-  const codeHash = hashOf({ files: units.map((u) => [u.path, lock.files[u.path]?.content ?? ""]), ...(contract?.["hash"] ? { native: contract["hash"] } : {}), ...(bodiesHash ? { hooks: bodiesHash } : {}) });
+  const codeHash = hashOf({ files: hashed(units, file).map((u) => [u.path, lock.files[u.path]?.content ?? ""]), ...(contract?.["hash"] ? { native: contract["hash"] } : {}), ...(bodiesHash ? { hooks: bodiesHash } : {}) });
   const layers: LayerResult[] = [{ layer: 1, name: "deterministic", status: diagnostics.length > 0 ? "fail" : "pass", diagnostics, findings: [] }];
   if (diagnostics.length > 0) return gateOf("G3", artifact, codeHash, layers);
   if (!ctx.runner) throw new Error("G3 needs a model for its verifier layer");
@@ -291,6 +360,7 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     ...(contract ? { contract } : {}),
     ...(views ? { views } : {}),
     ...(hooks ? { hooks } : {}),
+    ...(app ? { app } : {}),
   };
   const reportPath = join(new Paths(ctx.root).dir, "reports", `trace-${irId}-${target}.yaml`);
   writeYaml(reportPath, JSON.parse(JSON.stringify(report)), "Where each element of the IR is in the generated code. Written by the engine at G3.");
@@ -307,6 +377,7 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     ...(contract ? { contract } : {}),
     ...(views ? { views } : {}),
     ...(hooks ? { hooks } : {}),
+    ...(app ? { app } : {}),
     risk: { level: risk["level"], review: high ? `run by the high-risk reviewer: ${reviewed.length} finding(s), none blocking` : "not required" },
   };
   const approval = findApproval(ctx.root, "G3", artifact, codeHash, packet);

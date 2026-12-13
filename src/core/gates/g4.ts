@@ -4,12 +4,13 @@ import { linesWith } from "../generate/adapter.js";
 import { driftOfPlan } from "../generate/drift.js";
 import { Implementer } from "../generate/implement.js";
 import { waitingOf } from "../generate/plan.js";
-import { closureOf } from "../generate/view.js";
+import { closureOf, moduleOf, namesOf } from "../generate/view.js";
 import { readLock } from "../generate/write.js";
 import { Paths, writeYaml } from "../store.js";
 import { asArray, canonicalJson, hashOf, type Obj } from "../util.js";
 import { oracleProblems } from "../interpreter/oracle.js";
-import { Workspace, type IrFile } from "../workspace.js";
+import { Workspace, type IrFile, type Pack } from "../workspace.js";
+import { appFacts, deliveryOf, type AppFacts } from "../app.js";
 import { loadApprovals } from "./approvals.js";
 import { codeHashOf } from "./g3.js";
 import { handProblems } from "../hand/record.js";
@@ -175,7 +176,7 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
     const mine = { approved: [] as string[], open: [] as string[] };
     for (const ir of implementer.plan.files.filter((f) => f.id === irId || below.some((b) => b.id === f.id))) {
       const artifact = `${ir.id}@${target}`;
-      const units = [...implementer.plan.units.filter((u) => !u.ir), ...implementer.unitsOf(ir.id)];
+      const units = [...implementer.plan.units.filter((u) => !u.ir && (!u.gates || u.gates.includes(ir.kind))), ...implementer.unitsOf(ir.id)];
       const hash = codeHashOf(ctx.root, units, lock, ir, target, implementer.plan.pack);
       (approvals.some((a) => a.gate === "G3" && a.artifact === artifact && a.artifactHash === hash) ? mine.approved : mine.open).push(artifact);
     }
@@ -194,5 +195,78 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
     findings: [],
     ...(notes.length > 0 ? { note: notes.join("; ") } : {}),
   });
-  return done({ targets: status, parity: parityPacket, complete: !pending });
+  if (pending) return done({ targets: status, parity: parityPacket, complete: false });
+
+  // Layer 5, for a target that delivers the composition (M16, 0146): reproducible, with the pinned tools and nothing else.
+  const delivering = targets.filter((t) => deliveryOf(ws, file, t) !== undefined);
+  if (delivering.length === 0) return done({ targets: status, parity: parityPacket, complete: true });
+  const project: Diagnostic[] = [];
+  const delivered: Obj = {};
+  for (const target of delivering) {
+    const implementer = implementers.get(target)!;
+    const facts = appFacts(ws, file, target);
+    implementer.adapter.env = "release";
+    const names = { ...namesOf(irId), module: moduleOf(irId), Product: facts.Product };
+    const built = await implementer.adapter.run("release", names);
+    if (built.code !== 0) {
+      project.push(diagnostic(implementer.plan.root, "project/release", `${target}: the unsigned release build fails: ${built.output.trim().slice(-1200) || `exit ${built.code}`}`));
+      delivered[target] = { release: "fail" };
+      continue;
+    }
+    const read = await implementer.adapter.run("declared", names);
+    const compared = declaredProblems(implementer.plan.pack, facts, read.output);
+    for (const p of compared.problems) project.push(diagnostic(implementer.plan.root, p.rule, `${target}: ${p.message}`, p.severity));
+    if (read.code !== 0 && compared.seen === 0) project.push(diagnostic(implementer.plan.root, "project/declared", `${target}: the product's declarations could not be read: ${read.output.trim().slice(-600) || `exit ${read.code}`}`));
+    delivered[target] = { release: "pass", declared: compared.seen, expected: compared.expected, ...(facts.placeholderIcon ? { icon: "placeholder" } : {}) };
+  }
+  const check = (((ws.packs.get(delivering[0]!)?.manifest["deliver"] as Obj | undefined)?.["app"] as Obj | undefined)?.["check"] as string | undefined) ?? "project";
+  const projectFailed = project.some((d) => d.severity === "error");
+  layers.push({ layer: 5, name: check, status: projectFailed ? "fail" : "pass", diagnostics: project, findings: [] });
+  return done({ targets: status, parity: parityPacket, [check]: delivered, complete: !projectFailed });
+}
+
+/**
+ * What a built product declares against what the IR derives (M16, 0146): the pack's `declared` command prints one fact per line,
+ * `SHERPA-DECLARED {"kind": …, "value": …}`, and the engine compares, as with SHERPA-OBSERVED. A derived value the product lacks
+ * is project/undeclared; a value of a compared kind nobody explains is project/extra, unless the pack lists it as `implicit`
+ * (what the build tools add). A placeholder icon is a warning here and refused at G5.
+ */
+export function declaredProblems(pack: Pack, facts: AppFacts, output: string): { problems: { rule: string; message: string; severity: Diagnostic["severity"] }[]; seen: number; expected: number } {
+  const deliver = (pack.manifest["deliver"] ?? {}) as Obj;
+  const marker = (((pack.manifest["read"] as Obj | undefined)?.["declared"] as string | undefined) ?? "SHERPA-DECLARED") + " ";
+  const seen = new Map<string, Set<string>>();
+  let count = 0;
+  for (const line of linesWith(output, marker)) {
+    try {
+      const fact = JSON.parse(line) as Obj;
+      const kind = String(fact["kind"]);
+      (seen.get(kind) ?? seen.set(kind, new Set()).get(kind)!).add(String(fact["value"]));
+      count++;
+    } catch {
+      // A line cut by the tool is no fact; what is missing is reported below.
+    }
+  }
+  const compared = new Set<string>();
+  for (const table of ["capabilities", "data"]) for (const entry of Object.values((deliver[table] ?? {}) as Record<string, Obj>)) for (const kind of Object.keys((entry["declares"] ?? {}) as Obj)) compared.add(kind);
+  const implicit = asArray<string>((deliver["app"] as Obj | undefined)?.["implicit"]).map((p) => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replaceAll("*", ".*")}$`));
+  const isImplicit = (kind: string, value: string): boolean => implicit.some((r) => r.test(value) || r.test(`${kind}:${value}`));
+  const problems: { rule: string; message: string; severity: Diagnostic["severity"] }[] = [];
+  let expected = 0;
+  for (const [kind, values] of Object.entries(facts.declares)) {
+    for (const value of values) {
+      expected++;
+      if (!seen.get(kind)?.has(value)) problems.push({ rule: "project/undeclared", message: `the IR derives the ${kind} ${value} (${facts.capabilities.filter((c) => asArray<string>(c.declares[kind]).includes(value)).map((c) => c.capability).join(", ") || "a data use"}), and the built product does not declare it`, severity: "error" });
+    }
+  }
+  for (const kind of compared) {
+    for (const value of seen.get(kind) ?? []) {
+      if (facts.declares[kind]?.includes(value) || isImplicit(kind, value)) continue;
+      problems.push({ rule: "project/extra", message: `the built product declares the ${kind} ${value}, which no capability of the IR explains and the pack does not list as implicit`, severity: "error" });
+    }
+  }
+  const categories = new Set(facts.data.filter((d) => d.leaves && d.category).map((d) => d.category!));
+  for (const category of categories) if (seen.has("privacy") && !seen.get("privacy")!.has(category)) problems.push({ rule: "project/undeclared", message: `the privacy declarations of the product lack ${category}, which the IR's data uses derive`, severity: "error" });
+  if (seen.get("name") && !seen.get("name")!.has(facts.name)) problems.push({ rule: "project/name", message: `the product is named ${[...seen.get("name")!].join(", ")}, and the composition names the app ${facts.name}`, severity: "error" });
+  if (facts.placeholderIcon || seen.get("icon")?.has("placeholder")) problems.push({ rule: "project/icon", message: "the app has a placeholder icon: bind app.icon to a png asset before G5, which refuses it", severity: "warning" });
+  return { problems, seen: count, expected };
 }

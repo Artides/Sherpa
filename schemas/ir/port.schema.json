@@ -94,6 +94,16 @@
         "unevaluatedProperties": false
       }
     },
+    "capabilities": {
+      "description": "What the port's modules ask the platform for (M16). An app inherits the capabilities of the ports it wires, on each target that has a module; the packs derive every permission, usage text and privacy declaration from them. G3 refuses a module that uses a capability the port does not declare (capability/undeclared).",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/capabilityUse" }
+    },
+    "data": {
+      "description": "The kinds of data the port's modules handle (M16), from which the packs derive the app's privacy declarations.",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/dataUse" }
+    },
     "stateMachine": {
       "description": "The states of the port. Its events are the port's operations and events: a transition says in which states an operation may be called.",
       "allOf": [

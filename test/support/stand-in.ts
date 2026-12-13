@@ -1,10 +1,11 @@
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runScenarios } from "../../src/core/interpreter/run.js";
 import { ScriptedProvider, type ScriptedAnswer } from "../../src/core/model/scripted.js";
 import type { ProviderCall } from "../../src/core/model/types.js";
 import { Workspace } from "../../src/core/workspace.js";
+import { settingsDir } from "../../src/core/signing.js";
 import { BRIEF, QUESTIONS } from "./notes.js";
 
 export const REPO = join(__dirname, "..", "..");
@@ -51,10 +52,9 @@ function bareCopy(options: { packs?: boolean; ir?: boolean; real?: boolean } = {
     const path = join(root, ".sherpa", "ir", name);
     writeFileSync(path, asDraft(readFileSync(path, "utf8")));
   }
-  // The sample names no machine value (0082, M10 question 6): no Gradle, which the engine would download, nor a
-  // simulator. A test never downloads, and its tools are stand-ins that read neither.
-  const config = join(root, ".sherpa", "config.yaml");
-  writeFileSync(config, readFileSync(config, "utf8").replace(/^  android:\n(?!    gradle:)/m, "  android:\n    gradle: /opt/stand-in/gradle-8.11.1/bin/gradle\n").replace(/^adapters:\n(?!  ios:)/m, 'adapters:\n  ios:\n    destination: "platform=iOS Simulator,name=stand-in"\n'));
+  // The sample names no machine value (0082, M10 question 6, 0141): the stand-in machine's values are in this run's machine
+  // settings, outside every copy. A test never downloads, and its tools are stand-ins that read neither.
+  standInMachine();
   // The tests of the code side run on the sample as it is, with the real packs. Nothing generated yet.
   if (options.real) {
     rmSync(join(root, "generated"), { recursive: true, force: true });
@@ -71,6 +71,15 @@ function bareCopy(options: { packs?: boolean; ir?: boolean; real?: boolean } = {
   if (options.packs !== false) cpSync(join(REPO, "test", "fixtures", "packs"), join(root, ".sherpa", "packs"), { recursive: true });
   if (options.ir === false) rmSync(join(root, ".sherpa", "ir"), { recursive: true, force: true });
   return root;
+}
+
+/** This run's machine settings (M16, 0141): a simulator, a Gradle and an SDK that only the stand-in tools read. Written once. */
+export function standInMachine(): void {
+  if (!process.env["SHERPA_HOME"]) throw new Error("the stand-in machine is written only under this run's SHERPA_HOME");
+  const path = join(settingsDir(), "machine.yaml");
+  if (existsSync(path)) return;
+  mkdirSync(settingsDir(), { recursive: true });
+  writeFileSync(path, 'ios:\n  destination: "platform=iOS Simulator,name=stand-in"\nandroid:\n  gradle: /opt/stand-in/gradle-8.11.1/bin/gradle\n  sdk: /opt/stand-in/android-sdk\n');
 }
 
 /** The data elements of a prompt: what the engine quoted, by source. */

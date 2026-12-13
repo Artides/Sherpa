@@ -19,6 +19,7 @@ import { recordApproval, type Approval } from "./approvals.js";
 import { runG1 } from "./g1.js";
 import { runG3 } from "./g3.js";
 import { runG4 } from "./g4.js";
+import { runG5 } from "./g5.js";
 import { runG2 } from "./g2.js";
 import type { GateContext, GateResult } from "./gate.js";
 
@@ -33,14 +34,19 @@ export function runGate(ctx: GateContext, gate: string, artifact: string): Promi
     return runG3(ctx, ir, target);
   }
   if (gate === "G4") return runG4(ctx, artifact);
-  throw new Error(`there is no gate ${gate} to run on an artifact; G1, G2, G3 and G4 are. G0 runs with sherpa eval`);
+  // G5, the release of an app on one target (M16, 0147): <composition>@<target>[:<env>].
+  if (gate === "G5") {
+    if (!artifact.includes("@")) throw new Error(`G5 runs on a composition and a target, written <composition>@<target>; got ${artifact}`);
+    return runG5(ctx, artifact);
+  }
+  throw new Error(`there is no gate ${gate} to run on an artifact; G1, G2, G3, G4 and G5 are. G0 runs with sherpa eval`);
 }
 
 /** What a person is shown before approving: the packet of the gate's human layer and its hash, or nothing when the gate is not there. */
 export async function packetOf(ctx: GateContext, gate: string, artifact: string): Promise<{ result: GateResult; packet?: Obj; packetHash?: string }> {
   const result = await runGate(ctx, gate, artifact);
   const last = result.layers.at(-1)!;
-  if (result.status === "pass" || last.name !== "human" || !result.packet) return { result };
+  if (result.status === "pass" || (last.name !== "human" && last.name !== "approval") || !result.packet) return { result };
   return { result, packet: result.packet, packetHash: hashOf(result.packet) };
 }
 

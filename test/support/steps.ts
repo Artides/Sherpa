@@ -15,7 +15,7 @@ const FIXTURE = join(REPO, "test", "fixtures", "steps");
  */
 export function pilotCopy(): string {
   const root = mkdtempSync(join(tmpdir(), "sherpa-steps-"));
-  cpSync(STEPS, root, { recursive: true, filter: (from) => !/\/(app|\.sherpa\/cache|\.sherpa\/runs)$/.test(from) });
+  cpSync(STEPS, root, { recursive: true, filter: (from) => !/\/(\.sherpa\/cache|\.sherpa\/runs)$/.test(from) });
   cpSync(join(REPO, "test", "fixtures", "packs"), join(root, ".sherpa", "packs"), { recursive: true });
   for (const name of readdirSync(FIXTURE).filter((n) => n.endsWith(".yaml"))) {
     cpSync(join(FIXTURE, name), join(root, ".sherpa", "ir", name));

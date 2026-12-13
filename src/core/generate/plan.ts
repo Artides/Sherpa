@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { stringify } from "yaml";
 import { Paths } from "../store.js";
 import { asArray, hashOf, sha256, type Obj } from "../util.js";
@@ -7,8 +8,11 @@ import { prompt } from "../prompts.js";
 import { rulesFor, type IrFile, type Pack, type Workspace } from "../workspace.js";
 import { codeRules } from "./static.js";
 import { render } from "./template.js";
-import { closureOf, irView, moduleOf, namesOf, usesWire } from "./view.js";
+import { closureOf, irView, moduleOf, namesOf, usesWire, viewTestsOn } from "./view.js";
 import { viewVectors } from "../interpreter/views.js";
+import { appFacts, deliveryOf, type AppFacts } from "../app.js";
+import { recordHead, identityValue } from "../release.js";
+import { resolveSetting, settingsOf } from "../settings.js";
 
 export type Writer = "template" | "data" | "model";
 
@@ -41,6 +45,14 @@ export interface Unit {
   wire?: string;
   /** For the view of a screen with neutral hooks (M14): how the pack calls them. */
   hooks?: string;
+  /** For a data unit: what it holds (vectors, asset, privacy, release…). A `release` unit is outside the G3 hash (0142). */
+  data?: string;
+  /** For a binary data unit (an asset): its bytes. `content` is then empty. */
+  bytes?: Buffer;
+  /** For a unit of the project: the kinds of IR whose G3 hash holds it. Absent: every kind (0145). */
+  gates?: string[];
+  /** A unit of the delivered project (deliver.<form>.units), made from a composition (M16). */
+  project?: boolean;
 }
 
 export interface Plan {
@@ -171,6 +183,12 @@ function elementsOf(def: Obj, view: Obj): { element?: string; scope: Obj; slice?
       });
     case "strings.language":
       return asArray<Obj>(view["strings"]?.["languages"]).map((l) => ({ element: l["language"], scope: l }));
+    case "app.language":
+      // One unit per language of the app (M16): the texts the platform shows for it, such as the purposes of its capabilities.
+      return asArray<Obj>(view["app"]?.["languageViews"]).map((l) => ({ element: l["language"], scope: l }));
+    case "app.icon":
+      // One unit per icon role of the app that has an asset (M16).
+      return asArray<Obj>(view["app"]?.["icon"]).map((r) => ({ element: r["role"], scope: r }));
     case "composition.feature":
       // One unit per feature of the app: the feature as its own templates see it, reached through the root.
       return asArray<Obj>(view["$features"]).map((f) => ({ element: f["alias"], scope: f }));
@@ -190,6 +208,7 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
     $routes: file.data["navigation"]?.["routes"],
     $strings: asArray<Obj>(file.data["strings"]?.["keys"]).map((k) => ({ id: k["id"], args: k["args"] })),
   };
+  if (file.kind === "composition" && deliveryOf(ws, file, pack.target) === "app") Object.assign(view, appScope(ws, pack, file));
   if (file.kind === "composition") {
     view["$features"] = asArray<Obj>(base["features"]).map((f) => {
       const feature = ws.files.find((x) => x.id === f["ir"])!;
@@ -210,11 +229,21 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
   const hooksGuidePath = join(pack.dir, (pack.manifest["skills"] as string | undefined) ?? "skills", "hooks.md");
   const hooksGuide = view["hasHooks"] === true && existsSync(hooksGuidePath) ? readFileSync(hooksGuidePath, "utf8") : undefined;
 
-  const add = (def: Obj, element: string | undefined, scope: Obj, body: { template?: string; data?: string }, slice?: Obj, trace?: string[]): void => {
-    const path = fill(def["path"], { ...names, Id: element ? element[0]!.toUpperCase() + element.slice(1) : "", id: element ?? "", language: element ?? "", qualifier: (scope["qualifier"] as string | undefined) ?? "" });
+  // What only a release unit reads (0142): the record's head. Every other unit is made without it, so a release or a team
+  // change makes no other unit stale, on this target or another.
+  const withoutRecord = (({ release: _r, identity: _i, ...rest }: Obj) => rest)(view);
+  const add = (def: Obj, element: string | undefined, scope: Obj, body: { template?: string; data?: string; bytes?: Buffer }, slice?: Obj, trace?: string[]): void => {
+    const seen = def["data"] === "release" ? view : withoutRecord;
+    const path = fill(def["path"], { ...names, ...(view["app"] ? { Product: view["app"]["Product"] as string } : {}), Id: element ? element[0]!.toUpperCase() + element.slice(1) : "", id: element ?? "", language: element ?? "", qualifier: (scope["qualifier"] as string | undefined) ?? "", role: element ?? "" });
     const id = [file.id, def["id"], ...(element ? [element] : [])].join("/");
     const writer = (def["writer"] ?? "template") as Writer;
     const source = body.template !== undefined ? packText(pack, body.template) : "";
+    if (body.bytes !== undefined) {
+      // A binary copy of an asset: no header, its key its bytes (M16).
+      const key = sha256(body.bytes);
+      units.push({ id: [file.id, def["id"], ...(element ? [element] : [])].join("/"), kind: def["id"], ir: file.id, version: file.version, ...(element ? { element } : {}), path, writer: "data", test: false, key, header: "", content: "", bytes: body.bytes, data: "asset", project: true });
+      return;
+    }
     const hooks = writer === "model" && slice?.["hooks"] !== undefined ? hooksGuide : undefined;
     // The key keeps the value it had before its two halves were recorded, so the cache and the reuse of 0039 stay valid.
     const halves = writer === "model" ? { inputs: hashOf({ slice, stub: source, path, ...(wire ? { wire } : {}), ...(hooks ? { hooks } : {}) }), process: hashOf({ implementer, pack: version }) } : undefined;
@@ -223,12 +252,17 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
         ? sha256(body.data!)
         : writer === "model"
           ? hashOf({ slice, stub: source, pack: version, path, implementer, ...(wire ? { wire } : {}), ...(hooks ? { hooks } : {}) })
-          : hashOf({ template: source, scope: plainScope({ ...view, ...scope }), pack: version, path });
+          : hashOf({ template: source, scope: plainScope({ ...seen, ...scope }), pack: version, path });
     // A data unit's key is its content; a template unit's key must not carry the vectors of another IR.
     const stamp = `ir ${file.id}@${file.version} unit ${def["id"]}${element ? `/${element}` : ""} input ${key.slice(7, 19)} pack ${pack.target}@${version}`;
     const header = (pack.manifest["header"] as string).replace("{stamp}", stamp);
-    const content = writer === "data" ? body.data! : render(source, { ...view, ...scope, header, headerText: header.replace(/^\W+/, "") }, body.template);
-    units.push({ id, kind: def["id"], ir: file.id, version: file.version, ...(element ? { element } : {}), path, writer, test: def["test"] === true, key, ...(halves ?? {}), header, content, ...(slice ? { slice } : {}), ...(trace ? { trace } : {}), ...(writer === "model" && wire ? { wire } : {}), ...(hooks ? { hooks } : {}) });
+    const content = writer === "data" ? body.data! : render(source, { ...seen, ...scope, header, headerText: header.replace(/^\W+/, "") }, body.template);
+    units.push({ id, kind: def["id"], ir: file.id, version: file.version, ...(element ? { element } : {}), path, writer, test: def["test"] === true, key, ...(halves ?? {}), header, content, ...(slice ? { slice } : {}), ...(trace ? { trace } : {}), ...(writer === "model" && wire ? { wire } : {}), ...(hooks ? { hooks } : {}), ...(writer === "data" && def["data"] ? { data: def["data"] as string } : {}), ...(def["project"] ? { project: true } : {}) });
+  };
+  /** A data unit the engine computes and a pack template spells (privacy, release): its key is its bytes, as any data unit's. */
+  const addRendered = (def: Obj, element: string | undefined, scope: Obj): void => {
+    const text = render(packText(pack, def["template"]), { ...(def["data"] === "release" ? view : withoutRecord), ...scope }, def["template"]);
+    add({ ...def, writer: "data" }, element, scope, { data: text });
   };
 
   for (const def of asArray<Obj>(pack.manifest["units"])) {
@@ -242,6 +276,24 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
       }
       if (def["writer"] === "data") add(def, item.element, item.scope, { data: def["data"] === "contractCases" ? `${view["contractCases"]}\n` : def["data"] === "featureVectors" ? (item.scope["$vectors"] as string) : def["data"] === "views" ? `${JSON.stringify(viewVectors(ws, file), null, 2)}\n` : vectors });
       else add(def, item.element, item.scope, { template: def["writer"] === "model" ? def["stub"] : def["template"] }, item.slice, item.trace);
+    }
+  }
+  // The delivered project (M16): the units of the pack's delivery form, made from the composition. Template and data only.
+  const form = deliveryOf(ws, file, pack.target);
+  if (form) {
+    for (const raw of asArray<Obj>((pack.manifest["deliver"] as Obj)[form]?.["units"])) {
+      const def: Obj = { ...raw, kind: "composition", project: true };
+      if (def["writer"] === "model") throw new Error(`the pack ${pack.target} makes the project unit ${def["id"]} with a model; a project is written by programs only`);
+      if (def["when"] !== undefined && view[def["when"]] !== true) continue;
+      for (const item of elementsOf(def, view)) {
+        if (def["writer"] === "data" && def["data"] === "asset") {
+          const role = (def["asset"] as string | undefined) ?? item.element;
+          const found = asArray<Obj>(view["app"]["icon"]).concat(view["app"]["launch"]?.["mark"] ? [view["app"]["launch"]["mark"]] : []).find((r) => r["role"] === role);
+          if (!found) continue;
+          add(def, item.element, item.scope, { bytes: readFileSync(join(ws.root, found["path"])) });
+        } else if (def["writer"] === "data") addRendered(def, item.element, item.scope);
+        else add(def, item.element, item.scope, { template: def["template"] });
+      }
     }
   }
   for (const [rule, lowering] of Object.entries((pack.manifest["lowering"] ?? {}) as Record<string, Obj>)) {
@@ -303,13 +355,14 @@ export function planTarget(ws: Workspace, target: string): Plan {
     };
   });
   const wire = modules.some((m) => m.usesWire);
+  const delivers = files.some((f) => deliveryOf(ws, f, target) === "app");
   for (const def of asArray<Obj>(pack.manifest["units"]).filter((u) => u["from"] === "workspace")) {
-    if (def["when"] !== undefined && !(def["when"] === "usesWire" && wire)) continue;
+    if (def["when"] !== undefined && !((def["when"] === "usesWire" && wire) || (def["when"] === "deliversApp" && delivers) || (def["when"] === "viewTests" && viewTestsOn(ws, target)))) continue;
     const source = packText(pack, def["template"]);
     const scope = { packageName: "SherpaGenerated", sourceLanguage, modules, dependencies: pack.manifest["dependencies"], platform: pack.manifest["platform"], ...(wire ? { usesWire: true } : {}) };
     const key = hashOf({ template: source, scope, pack: pack.manifest["version"] });
     const header = (pack.manifest["header"] as string).replace("{stamp}", `unit ${def["id"]} input ${key.slice(7, 19)} pack ${target}@${pack.manifest["version"]}`);
-    units.unshift({ id: `workspace/${def["id"]}`, kind: def["id"], path: def["path"], writer: "template", test: false, key, header, content: render(source, { ...scope, header, headerText: header.replace(/^\W+/, "") }, def["template"]) });
+    units.unshift({ id: `workspace/${def["id"]}`, kind: def["id"], path: def["path"], writer: "template", test: false, key, header, content: render(source, { ...scope, header, headerText: header.replace(/^\W+/, "") }, def["template"]), ...(def["gates"] ? { gates: asArray<string>(def["gates"]) } : {}) });
   }
   const paths = new Map<string, string>();
   for (const unit of units) {
@@ -326,4 +379,104 @@ export function planTarget(ws: Workspace, target: string): Plan {
 /** The slice of a model unit as the implementer reads it. */
 export function sliceText(unit: Unit): string {
   return stringify(unit.slice, { lineWidth: 0 });
+}
+
+/**
+ * The units an IR's G3 approval is bound to (0145): its own, and the units of the project whose `gates` name its kind (all of
+ * them when a unit names none). A `release` unit is in no hash: who the app belongs to and which release it is are approved at
+ * G5, and a team change or a release cut reopens no G3 (0142).
+ */
+export function gateUnits(plan: Plan, file: IrFile): Unit[] {
+  return [...plan.units.filter((u) => !u.ir && (!u.gates || u.gates.includes(file.kind))), ...plan.units.filter((u) => u.ir === file.id)].filter((u) => u.data !== "release");
+}
+
+/** The placeholder identity of an app with no release record (study §3.3): nobody's team is guessed. */
+export function placeholderIdentity(facts: Pick<AppFacts, "slug">): { appId: { debug: string; release: string }; version: string; build: number } {
+  const id = `local.sherpa.${facts.slug.replace(/[^a-z0-9]/g, "")}`;
+  return { appId: { debug: `${id}.debug`, release: id }, version: "0.0.0", build: 0 };
+}
+
+/** What the units of an app see (M16): its facts, the release record's head or the placeholder, and the project's settings. */
+function appScope(ws: Workspace, pack: Pack, file: IrFile): Obj {
+  const facts = appFacts(ws, file, pack.target);
+  const head = recordHead(ws.root, file.id);
+  const placeholder = placeholderIdentity(facts);
+  const identity: Obj = {};
+  const project: Obj = {};
+  for (const def of settingsOf(pack)) {
+    if (def.scope === "identity") {
+      const value = def.perEnvironment ? { debug: identityValue(head, pack.target, def.field, "debug") ?? "", release: identityValue(head, pack.target, def.field, "release") ?? "" } : (identityValue(head, pack.target, def.field) ?? def.default ?? "");
+      identity[def.field] = value;
+    }
+    if (def.scope === "project") project[def.field] = resolveSetting(ws, pack, def).value ?? def.default ?? "";
+  }
+  const linked = head !== undefined;
+  const appId = (identity["appId"] as Obj | undefined) ?? {};
+  const release = {
+    version: head?.release?.version ?? placeholder.version,
+    build: head?.release?.build ?? placeholder.build,
+    appId: { debug: appId["debug"] || placeholder.appId.debug, release: appId["release"] || placeholder.appId.release },
+    linked,
+    placeholder: !linked,
+    record: head ? head.version : 0,
+  };
+  // A format that only adds a suffix to the debug identity (Android's applicationIdSuffix) reads it here.
+  const debugId = release.appId.debug as string;
+  const releaseId = release.appId.release as string;
+  (release as Obj)["debugSuffix"] = debugId.startsWith(`${releaseId}.`) ? debugId.slice(releaseId.length) : "";
+  const languageViews = facts.languages.map((language) => ({
+    language,
+    isSource: language === facts.sourceLanguage,
+    qualifier: language === facts.sourceLanguage ? "" : `-${language}`,
+    name: facts.name,
+    purposes: facts.capabilities.flatMap((c) => Object.entries(c.declares).flatMap(([kind, keys]) => (kind === "usage" ? keys.map((key) => ({ key, text: quoteText(c.purposes[language] ?? c.purpose) })) : []))),
+  }));
+  const usage = facts.capabilities.flatMap((c) => asArray<string>(c.declares["usage"]).map((key) => ({ key, text: xmlText(c.purpose), capability: c.capability })));
+  const permissions = asArray<string>(facts.declares["permission"]).map((name) => ({ name }));
+  const background = asArray<string>(facts.declares["background"]).map((mode) => ({ mode }));
+  const privacyData = facts.data.filter((d) => d.leaves).map((d) => ({ ...d, category: d.category ?? "" }));
+  const reasons = Object.entries(facts.reasons).map(([id, codes]) => ({ id, type: (((pack.manifest["deliver"] as Obj | undefined)?.["reasons"] as Obj | undefined)?.[id]?.["type"] as string | undefined) ?? id, codes: codes.map((code) => ({ code })) }));
+  // Stable identifiers a project format needs, from the composition and a name (an Xcode object id): the same on every run.
+  const idOf = (name: string): string => createHash("sha256").update(`${file.id}/${name}`).digest("hex").slice(0, 24).toUpperCase();
+  const idNames = asArray<string>(((pack.manifest["deliver"] as Obj | undefined)?.["app"] as Obj | undefined)?.["ids"]);
+  const ids = Object.fromEntries(idNames.map((n) => [n, idOf(n)]));
+  const root = pack.manifest["root"] as string;
+  const ports = facts.ports.map((p) => ({
+    ...p,
+    ids: Object.fromEntries(idNames.map((n) => [n, idOf(`${p.as}/${n}`)])),
+    // The module people own, from the generated root: a project under it adds one ../ per folder it is in.
+    ...(p.module ? { fromRoot: relative(root, p.module) } : {}),
+  }));
+  const owned = ports.filter((p) => p.module);
+  // An enum setting as flags a template can test: is.<field>.<value> (a template compares nothing).
+  const is: Obj = {};
+  const identityIs: Obj = {};
+  for (const def of settingsOf(pack).filter((d) => d.type === "enum")) {
+    const value = def.scope === "identity" ? identity[def.field] : project[def.field];
+    if (typeof value === "string" && value) (def.scope === "identity" ? identityIs : is)[def.field] = { [value]: true };
+  }
+  (release as Obj)["is"] = identityIs;
+  // The launch colour as the components a format wants: #RRGGBB or #RRGGBBAA, in hex.
+  const hex = /^#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})?$/.exec(facts.launch?.color ?? "");
+  const launchColor = hex ? { red: hex[1]!.toUpperCase(), green: hex[2]!.toUpperCase(), blue: hex[3]!.toUpperCase(), alpha: (parseInt(hex[4] ?? "FF", 16) / 255).toFixed(3), argb: `#${(hex[4] ?? "FF").toUpperCase()}${hex[1]}${hex[2]}${hex[3]}`.toUpperCase() } : undefined;
+  return {
+    is,
+    app: { ...facts, ports, owned, ids, ...(launchColor ? { launchColor } : {}), languageViews, usage, permissions, background, privacyData, reasons, hasReasons: reasons.length > 0, hasPrivacyData: privacyData.length > 0, entitlementList: facts.entitlements.map((e) => ({ key: e })) },
+    release,
+    identity,
+    settings: project,
+    deliversApp: true,
+    ...(facts.icon.some((r) => r.role === "flat") ? { hasIcon: true } : {}),
+    ...(facts.launch?.mark ? { hasLaunchMark: true } : {}),
+    ...(facts.entitlements.length > 0 ? { hasEntitlements: true } : {}),
+    ...(facts.capabilities.length > 0 ? { hasCapabilities: true } : {}),
+  };
+}
+
+function quoteText(text: string): string {
+  return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
+}
+
+function xmlText(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }

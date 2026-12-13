@@ -16,6 +16,12 @@ approval: {request: D-002}
 implementations:
   ios: {module: native/ios/StepSensor}
   android: {module: native/android/stepsensor}
+# What the app asks the person for, and why (M16, 0143): it replaces the usage text and permissions of the deleted hosts (0083).
+capabilities:
+  - capability: motion
+    purpose: {en: Counts the steps you take each day.}
+  - capability: background.after-restart
+    purpose: {en: Keeps counting your steps after the phone restarts.}
 
 ladder:
   - element: StepSensor

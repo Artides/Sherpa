@@ -49,10 +49,32 @@ const PATTERNS: { kind: string; re: RegExp; confirm?: (match: string) => boolean
   { kind: "card-number", re: /\b(?:[0-9][ -]?){12,18}[0-9]\b/g, confirm: (m) => luhn(m.replace(/[ -]/g, "")) },
 ];
 
+/**
+ * The values of the secrets this process resolved (M16): a secret a pack setting names reaches a tool only through its
+ * environment, and none of its bytes may leave in a prompt, a log, a finding or a message.
+ */
+const KNOWN = new Set<string>();
+
+/** Adds a resolved secret to the list every prompt and every tool output is checked against. Short values are not secrets. */
+export function registerSecret(value: string): void {
+  if (value.length >= 4) KNOWN.add(value);
+}
+
+/** The text with every known secret replaced. */
+export function redactKnown(text: string): string {
+  let out = text;
+  for (const secret of KNOWN) out = out.split(secret).join("[secret]");
+  return out;
+}
+
 /** The secrets and personal data in the texts of a prompt. A prompt with one is never sent. */
 export function findLeaks(texts: readonly string[]): Leak[] {
   const leaks: Leak[] = [];
   texts.forEach((text, index) => {
+    for (const secret of KNOWN) {
+      const at = text.indexOf(secret);
+      if (at >= 0) leaks.push({ kind: "secret", text: index, offset: at });
+    }
     for (const { kind, re, confirm } of PATTERNS) {
       for (const match of text.matchAll(re)) {
         if (confirm && !confirm(match[0])) continue;

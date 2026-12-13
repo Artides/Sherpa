@@ -20,3 +20,8 @@ dependencies: []
 names: []
 rules: rules
 skills: skills
+# What the stub says capabilities become (M16): nothing, so the spec side can use any the sample does.
+deliver:
+  capabilities:
+    motion: {}
+    background.after-restart: {}

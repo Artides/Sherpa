@@ -12,7 +12,28 @@
       "required": ["name", "targets"],
       "properties": {
         "name": { "description": "The name of the app, as shown to the user.", "type": "string", "minLength": 1 },
-        "targets": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/target" }, "minItems": 1, "uniqueItems": true }
+        "targets": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/target" }, "minItems": 1, "uniqueItems": true },
+        "icon": {
+          "description": "The app's icon (M16), by role, each an L2 asset of format png: flat, the whole icon; foreground and monochrome, the layers of an adaptive icon. Optional until G5: without it a pack writes a placeholder, which G4 warns about and G5 refuses.",
+          "type": "object",
+          "required": ["flat"],
+          "properties": {
+            "flat": { "$ref": "common.schema.json#/$defs/localId" },
+            "foreground": { "$ref": "common.schema.json#/$defs/localId" },
+            "monochrome": { "$ref": "common.schema.json#/$defs/localId" }
+          },
+          "additionalProperties": false
+        },
+        "launch": {
+          "description": "How the app looks while it starts (M16): a background colour, the path of a DTCG colour token, and optionally a mark, an L2 asset of format png.",
+          "type": "object",
+          "required": ["background"],
+          "properties": {
+            "background": { "type": "string", "pattern": "^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$" },
+            "mark": { "$ref": "common.schema.json#/$defs/localId" }
+          },
+          "additionalProperties": false
+        }
       },
       "additionalProperties": false
     },

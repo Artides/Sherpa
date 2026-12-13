@@ -318,6 +318,20 @@ export function behaviorPacket(ws: Workspace, file: IrFile, inputs: PacketInputs
   if (inputs.highRisk) reasons.push(`The file is high risk${asArray<string>(risk?.["reasons"]).length > 0 ? `: ${asArray<string>(risk?.["reasons"]).map((r) => prose(words, r)).join("; ")}` : ""}.`);
   if (file.kind === "port") reasons.push(`It is a port to code people write (rung L4): its owner, ${prose(words, file.data["owner"])}, signs.`);
   if (inputs.lowered) reasons.push(`Its risk was lowered from ${inputs.lowered.from} to ${inputs.lowered.to}.`);
+  // What the app asks of the person and does with their data, new in this version or said in other words (M16, 0140 q10).
+  const usesOf = (data: Obj | undefined): { capabilities: Map<string, string>; data: Set<string> } => ({
+    capabilities: new Map(asArray<Obj>(data?.["capabilities"]).map((c) => [String(c["capability"]), JSON.stringify(c["purpose"] ?? {})])),
+    data: new Set(asArray<Obj>(data?.["data"]).map((d) => `${d["kind"]}${d["leaves"] ? ", leaving the device" : ""}${d["linked"] ? ", linked to the person" : ""}${d["tracking"] ? ", tracking" : ""}`)),
+  });
+  // A packet is in words: `background.after-restart` is said "background after restart".
+  const said = (id: string): string => id.replace(/[.-]/g, " ");
+  const usesNow = usesOf(file.data);
+  const usesBefore = usesOf(previous?.data);
+  for (const [capability, purpose] of usesNow.capabilities) {
+    if (!usesBefore.capabilities.has(capability)) reasons.push(`It asks the person for ${said(capability)}, new in this version.`);
+    else if (usesBefore.capabilities.get(capability) !== purpose) reasons.push(`It says in other words why it asks for ${said(capability)}.`);
+  }
+  for (const use of usesNow.data) if (!usesBefore.data.has(use)) reasons.push(`It handles ${said(use)}, new in this version.`);
   const exception = reasons.length > 0 ? { reasons, signer: file.kind === "port" ? "the owner of the port, who writes its modules (its port owner in the approvers file)" : "an owner of the project" } : null;
 
   const survivors = inputs.mutation?.survivors ?? [];

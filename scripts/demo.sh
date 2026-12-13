@@ -27,7 +27,8 @@ cp -R "$REPO/examples/notes/." "$WORK"
 # Back to the beginning: no brief, no IR file, no approval, no generated code.
 for made in ir views briefs approvals findings tests reports runs cache; do rm -rf "$WORK/.sherpa/$made"; done
 rm -rf "$WORK/generated"
-node -e 'const f=process.argv[1],d=process.argv[2],fs=require("fs");fs.writeFileSync(f,fs.readFileSync(f,"utf8").replace(/^adapters:\n/m,`adapters:\n  ios:\n    destination: ${JSON.stringify(d)}\n`))' "$WORK/.sherpa/config.yaml" "$SHERPA_IOS_DESTINATION"
+# The simulator is a machine setting (0141): the resolver reads SHERPA_IOS_DESTINATION from the environment.
+export SHERPA_IOS_DESTINATION
 SHERPA="${SHERPA:-node $REPO/node_modules/tsx/dist/cli.mjs $REPO/src/cli/main.ts}"
 sherpa() { echo; echo "\$ sherpa $*"; $SHERPA "$@" --root "$WORK"; }
 IRS="notes.domain notes.note-store notes.feature notes.app"
