@@ -6,17 +6,9 @@
 
 ## 0. In one paragraph
 
-Sherpa's deliverable becomes, on each target whose pack has a `project` section, a native app project that can be built, signed and published. Only neutral facts go into the IR: on the composition, the display name (it exists), the icon and the launch look; on ports, `capabilities` and `data` uses. Every permission, usage text and privacy declaration is derived from those facts by the pack, never written twice. Every other value a target needs is a **setting declared by its pack**, in one of five scopes (`identity`, `project`, `machine`, `person`, `secret`). The engine knows the scopes, never the fields. This one settings model replaces `adapters`. The values that say whose app it is (team, app ids per environment, upload certificate) and which release it is (version, build) live in **one owner-signed release record per app**, a chain built like the approvers file. Generated **release units**, a small data file per target, carry them into the project's bytes; those units are outside the G3 code hash. Machine, person and secret values reach the tools only when a command runs. G4 gains a reproducible fifth layer, `project`: an unsigned release build, and a comparison of what the product declares with what the IR derives. A new **G5** holds everything that depends on a machine, a secret or the date: the record, store floors, local signing checks, the signed package, and the owner's approval. `sherpa target show|link|unlink|secret|check` handles settings, and `sherpa release cut|show` handles versions. Pinned tools move into packs. 0041 is superseded, and the host apps go.
+Sherpa's deliverable becomes, on each target whose pack has `deliver.app`, a native app project that can be built, signed and published. Only neutral facts go into the IR: on the composition, the display name (it exists), the icon and the launch look; on ports, `capabilities` and `data` uses. Every permission, usage text and privacy declaration is derived from those facts by the pack, never written twice. Every other value a target needs is a **setting declared by its pack**, in one of five scopes (`identity`, `project`, `machine`, `person`, `secret`). The engine knows the scopes, never the fields. This one settings model replaces `adapters`. The values that say whose app it is (team, app ids per environment, upload certificate) and which release it is (version, build) live in **one owner-signed release record per app**, a chain built like the approvers file. Generated **release units**, a small data file per target, carry them into the project's bytes; those units are outside the G3 code hash. Machine, person and secret values reach the tools only when a command runs. G4 gains a reproducible fifth layer, `project`: an unsigned release build, and a comparison of what the product declares with what the IR derives. A new **G5** holds everything that depends on a machine, a secret or the date: the record, store floors, local signing checks, the signed package, and the owner's approval. `sherpa target show|link|unlink|secret|check` handles settings, and `sherpa release cut|show` handles versions. Pinned tools move into packs. 0041 is superseded, and the host apps go.
 
-**Delivery is a first-class choice** (§3.9–§3.10; the owner extended 0140 question 1). For each target, the interview asks whether the product is an **app** to publish or a **library** for an app someone already has. The brief records the answer, G1 approves it, and the config's `delivery` takes its default from the brief. Both forms are deliveries of one pack capability, `deliver`.
-
-A library delivers:
-- a declared public surface, derived from the composition and checked against the built code;
-- a semantic version computed from the IR's own version levels;
-- a pack-declared registry form (a Swift package tag or an XCFramework; an AAR with POM on Maven);
-- a wiring entry and a guide, with the derived declarations the consuming app must carry.
-
-In place of G4's `project` layer, a library is checked by a generated, never-shipped **consumer app** that uses only the public surface. Its publishing is G5's library variant, on the same signed record.
+**M16 delivers the app only** (the owner narrowed the scope after 0140). It is Sherpa's first deliverable ready for mobile app development. Library delivery is designed and deferred to **M17** (`docs/m17/study-m17.md`, which starts from the text moved out of this study). M16 leaves the door open in the cheap, explicit ways listed in §3.9, so that M17 is additive and breaks nothing.
 
 ## 1. Where the milestone sits, and why
 
@@ -33,12 +25,13 @@ In place of G4's `project` layer, a library is checked by a generated, never-shi
 - **One bump of everything, together** [P]. The G0 fingerprint hashes the whole `schemas/` tree, which blocks every role, and the pack folders, which block the implementer and the verifier (`src/core/eval/run.ts:73-81`, M9's groups) [V]. The pack version is in every model unit's key (`src/core/generate/plan.ts:220-225`) [V]. So M16 lands in one merge:
   - every schema change: IR (additive at format 0.2, no format bump), config, pack and release record;
   - one pack bump of both packs, 0.2.0 → 0.3.0;
-  - the prompt changes: the IR writer learns `capabilities` and `data`; the interviewer and the brief writer learn delivery (§3.9);
-  - the `notes-interview-vague` case gains its delivery label.
+  - one prompt change: the IR writer learns `capabilities` and `data`. The interviewer and brief-writer prompts and the `notes-interview-vague` case do not change in M16 (they change in M17).
+
+  **The interviewer is still blocked until the re-acceptance** [V]. Its own role group does not change, but the `schemas` group blocks every role (`SHARED = {schemas: "all", …}`, `src/core/eval/run.ts:116`), and M16 changes schemas. Nothing is added by this: the one re-acceptance of the M10 run re-runs every case anyway, `notes-interview-vague` included, unchanged.
   
   After that merge:
   - the sample `examples/notes` is regenerated once, with no model call (template and data units are written; model units are revalidated by a build, as in M6a);
-  - G0 is re-accepted once. That re-acceptance is the one the M10 run already plans and budgets ($1.5–3, `docs/m10/study-m10.md` §5 step 2), and it also covers `notes-interview-vague`.
+  - G0 is re-accepted once. That re-acceptance is the one the M10 run already plans and budgets ($1.5–3, `docs/m10/study-m10.md` §5 step 2), and it also covers `notes-interview-vague` as M10 wrote it.
   
   No frozen IR file of the sample changes (§3.1: the identifier is no longer IR, and the icon is optional until G5).
 
@@ -111,14 +104,14 @@ In place of G4's `project` layer, a library is checked by a generated, never-shi
   - They reach a child process only through its environment: a command names one as `{secret:<field>}` in an `env` map, and naming one in `run` or `cwd` is `pack/secret-in-argv`.
   - They are added to the run's redaction list (`src/core/model/redact.ts`).
   - They never cross JSON-RPC: `target.secret` takes a reference.
-- [P] **Pack `deliver`**, with two forms, `app` and `library` (§3.9–§3.10). The shared part holds the items below; each form adds its own units and commands. In the rest of this study, "`project`" means the `app` form (A §1.3). The shared part holds:
+- [P] **Pack `deliver`**, with one form in M16, `app` (A's `project`, A §1.3). `library` becomes a second form in M17 (§3.9). The shared part sits at the `deliver` level, not inside `app`; the form adds its own units and commands. In the rest of this study, "`project`" means the `app` form. The shared part holds:
   - the capability and data tables, with `declares` (an explicit `{}` for nothing) and `apis` patterns;
   - the privacy categories, and `marks`, the mark schema;
   - the icon roles;
   - `ignore`, the tool state that drift, copies and G0's tree hash skip, which replaces the three hard-coded lists of §2;
-  - `store` floors, with dates.
+  - `floors`, the form's dated rules (the stores', for an app).
   
-  New adapter commands for the `app` form: `buildApp`, `release` (unsigned), `declared`, `package` (signed, G5 only), and `launch` (optional). New `read.declared`. The `library` form's commands: `buildLibrary`, `stage`, `buildConsumer`, `declared` and `package` (§3.10).
+  New adapter commands for the `app` form: `buildApp`, `release` (unsigned), `declared`, `package` (signed, G5 only), and `launch` (optional). New `read.declared`. They live under `deliver.app`.
 - [P] **Pack `tools`**: `{name: {version, url, sha256, program}}`, with one generic `ensureTool`. A setting with `provide: tool` gets the pinned download. The hash is the one shipped with the installed pack, which G0's `packs` group covers, so 0082's guarantee holds.
 
 ### 3.3 One signed record per app: identity and release
@@ -169,7 +162,7 @@ signature: "-----BEGIN SSH SIGNATURE-----…"
   - Hook bodies (M14) are compiled into the app (this answers M14 question 4).
   - `Default{Port}` is passed by the generated entry (0102).
   - Runtime permission requests go through the environment's requester, from inside the module.
-  - There is no free app-level folder, and template units stay non-adoptable (0090). Library delivery is the other first-class form (§3.10).
+  - There is no free app-level folder, and template units stay non-adoptable (0090). Library delivery comes in M17 (§3.9).
 - [P] **iOS view tests** (question 8): a generated test host, with one hosted test bundle per feature. The `viewTests` units move from `Tests/{Module}Tests/` to `App/TestHost/{Module}ViewTests/`. They use the same `SHERPA-VIEW` lines and the same comparator as Android.
 
 ### 3.5 Gates
@@ -185,7 +178,7 @@ signature: "-----BEGIN SSH SIGNATURE-----…"
 - [P] **G5, release**, on a frozen composition, a target and an environment (default `release`). Its layers:
   1. `record`: the chain holds, an owner signed it, every required `identity` and `project` field is present and matches its pattern, app ids are distinct per environment, the release units on disk carry exactly the head's values, `release/monotonic` holds, and the icon is not a placeholder. Pure: it joins `replay`.
   2. `g4`: G4 is complete for the composition.
-  3. `store`: the pack's dated floors. A floor whose date has passed fails; one due within 90 days warns.
+  3. `floors`: the dated rules of the pack's form (the stores, for an app). A floor whose date has passed fails; one due within 90 days warns.
   4. `local`: the pack's `release.checks` scripts print `SHERPA-CHECK` lines (identity in the keychain, profile matching the team, app id and entitlements, keystore certificate equal to `uploadCert`, expiry dates). These are bound to the machine's fingerprints, valid until the earliest expiry, and never part of a lock or a replay.
   5. `package`: a signed archive and export, or a signed bundle, into `{work}/dist`, with the artifact hash.
   6. `online`, only with `--online` (question 5).
@@ -211,25 +204,6 @@ signature: "-----BEGIN SSH SIGNATURE-----…"
 - RPC: `target.show|link|unlink|secret|check`, `release.cut|show`, `tools.ensure` (it replaces `tools.gradle`, `rpc.ts:139`). G5 goes through `gate.run|packet|approve`. A fifth event type, `release`, is sent after `target.*` and `release.*` calls. The periodic check in `serve` belongs to M15.
 - Exit codes are the house ones: 1 fail, 3 a person must act, 5 refused, 2 unknown field.
 
-### 3.6a The library's variants of §3.5 and §3.6
-
-- **G3 of a library composition.** `buildLibrary`, plus `library/surface`. The pack's existing `read.public` (`packs/ios/pack.yaml:96`) finds the public declarations in the library's sources, and the engine compares them with `api.json` (§3.10). A public declaration outside the surface is `library/extra-public`; a surface element with no declaration is `library/missing-public`.
-- **G4, layer 5 `consumer`**, in place of `project` (§3.10).
-- **G5, library variant.**
-  - `record`: the coordinates are present and `release/semver` holds.
-  - `registry`, in place of `store`: the pack's dated registry rules (for example, Maven Central's signed artifacts with sources and javadoc jars; a semver tag for a Swift package).
-  - `local`: the registry credential references resolve, and the signing key is present.
-  - `package`: a source archive and the tag to push, a zipped XCFramework with its checksum, or an AAR with POM, sources and signature.
-  - `online`: the coordinates are free and the version is not yet published.
-  - The approval packet also says what the consumer must declare.
-  
-  The upload itself is out of scope, as it is for apps.
-- **CLI.**
-  - `release cut <composition>` with no `--version` proposes the semver minimum, and refuses a version below it.
-  - `target link ios --set coordinates=…` and `--set registry=…` set identity fields.
-  - `target secret android registryToken --prompt` records a registry credential.
-  - `status` and `target show` give each target's delivery and its source (`brief`, `config` or `default`), so the IDE sees it over RPC without a new method.
-
 ### 3.7 Scaling to another platform
 
 A future pack (web, desktop, watch) delivers a project when it has `project`. Its contract:
@@ -239,16 +213,16 @@ A future pack (web, desktop, watch) delivers a project when it has `project`. It
 - `buildApp`, `release`, `declared` and `read.declared`, with `package` for G5 and `launch` optional;
 - icon roles from the neutral set;
 - a mark schema;
-- `ignore`, `store` floors with dates, `settings` with scopes, `tools`, and `release.checks`;
+- `ignore`, `floors` with dates, `settings` with scopes, `tools`, and `release.checks`;
 - optionally `embeds: <target>`, a watch app inside the phone's, where the engine only orders the builds.
 
 The engine does not change: a web pack's `domain` is an `identity` field, its `deployToken` a `secret`.
 
-The `library` form is the same contract. A web pack's library is an npm package: a `package.json` release unit, a consumer page built against the package's exports, the npm registry as `registry`, and an `npmToken` secret. A desktop pack declares its own forms the same way. A pack may offer one form or both. A delivery its pack does not offer is `delivery/unsupported`, at G1 and at `generate`.
+A `library` form (M17) uses the same contract, under `deliver.library`, for mobile, web (an npm package) and desktop alike.
 
 ### 3.8 The Android floor
 
-The 0.3.0 bump moves the pack to `compileSdk` and `targetSdk` 36, with an AGP that supports 36; whether 8.9.1 does is the first measurement. The pack's `store` floors then say:
+The 0.3.0 bump moves the pack to `compileSdk` and `targetSdk` 36, with an AGP that supports 36; whether 8.9.1 does is the first measurement. The pack's `floors` then say:
 
 - `{after: "2026-08-31", targetSdk: 36}`;
 - `{after: "2027-08-31", targetSdk: 37}`;
@@ -257,72 +231,22 @@ The 0.3.0 bump moves the pack to `compileSdk` and `targetSdk` 36, with an AGP th
 
 Targeting 36 changes runtime behaviour (orientation and resizability are ignored on large screens, and predictive back). So 0105's Android measure, 5 of 5 seeded defects found, is run again after the bump.
 
-### 3.9 Who chooses the delivery, and when
+### 3.9 The open door: what M16 does now so that library delivery is additive
 
-- [V] Today the brief has no targets and no delivery (`schemas/brief.schema.json`: `sherpa: "0.1"`, `additionalProperties: false`). The interviewer prompt speaks of "one feature of a mobile app" and lists six things a brief needs (`prompts/interviewer.md`). The interviewer's G0 role group holds `interviewer.md` and `brief-writer.md` (`src/core/eval/run.ts:90`). Recordings answer a call by its label, not by its prompt (`src/core/model/scripted.ts:55`), so a prompt change leaves the notes recording valid.
-- [P] **The brief.** A new optional section, `delivery: [{target, form: app | library, turns}]`, has one entry per target and cites the developer's turns as every statement does. A developer who cannot answer yet gets an open question with `closesAt: G1` and the default `app`. The section is additive at the brief's version 0.1.
-- [P] **The interview.**
-  - `interviewer.md` gains one bullet among the six: how each platform's code is delivered, as an app to publish or as a library for an app the developer already has. The question uses 0081's options and default; the default is an app.
-  - `brief-writer.md` says how to write `delivery`.
-  - The read-back covers it like any other answer.
-- [P] **G1.**
-  - `brief/delivery`, by program: every target of the config has an entry, and each entry cites a developer turn.
-  - `delivery/unsupported`: the target's pack does not offer that form.
-  - Each entry goes to the trace verifier as a statement (`g1.trace`), so an invented choice becomes a finding.
-  - The packet says it in words ("on iOS, a library for an app you already have; on Android, an app to publish"), and the G1 approval covers it.
-- [P] **The config.** `delivery: {<target>: app | library}` is optional. Without it, the brief's value applies; without a brief entry, the default is `app`, so the notes sample does not change. A config value that differs from the approved brief is `delivery/mismatch`, an error at `ir check`, at `generate` and at G4. The config is unsigned, so it cannot override a choice approved at G1. A new choice means a new brief version, through G1. The composition's brief is its `origin`.
-- [P] **G0 and the fingerprint.**
-  - The two prompt changes alter the `prompts` group and the interviewer's role group, so the interviewer and the brief writer are blocked until re-acceptance.
-  - The brief schema alters the `schemas` group. That already happens in M16's batch.
-  - `notes-interview-vague` gains a label `delivery` with floor 1: each target is settled by a cited turn, or left open with the default `app`. Its scripted developer gains one more `{default: true}`, which alters the `cases` group.
-  - The `interview` kind's scorer (`run.ts:400-430`) gains the label.
-  - All of this falls in the one re-acceptance of §1, with roughly $0.3–0.6 more of interview runs.
+M16 does only what follows for the library. Each item says what it costs.
 
-### 3.10 The library delivery
+| # | What M16 does | Why it keeps the door open | Cost |
+|---|---|---|---|
+| 1 | The pack capability is `deliver`, with the shared part (capability and data tables, privacy, marks, `ignore`, `settings`, `tools`) at the `deliver` level and the app's units and commands under `deliver.app` | `library` becomes one more key beside `app`, and the shared tables are not duplicated | Nothing: it is naming and nesting |
+| 2 | One engine seam, `deliveryOf(ws, composition, target)`, which returns `"app"` in M16. The project units, G3's `buildApp`, G4's layer 5 and G5's layers all ask it which form's commands to run | M17 adds a branch and moves no call site | A little: one function and its call sites, about half a day |
+| 3 | **No `delivery` key in the config yet; `app` is implied.** This is more canonical than a key that admits one value. A one-value enum says nothing a reader can act on, and since the config schema is closed (`additionalProperties: false`), adding the key in M17 is an additive schema change, the house rule | Old configs stay valid in M17 | Nothing |
+| 4 | **No `delivery` section in the brief, and the interviewer does not ask.** The brief schema is closed too, so M17's optional `delivery` section is additive. A brief without it (notes) means `app` | The notes brief, its G1 approval and the recording stay valid | Nothing |
+| 5 | The release record is keyed by composition (`.sherpa/release/<composition>/`). Its `targets.<t>` is an open map validated against the pack's `identity` settings, not a fixed schema. `release.build` is required only when the form's pack settings declare it (an app does) | A library's `coordinates` and `registry` are new pack settings in M17. They need no change to the record's schema, and a library needs no build number | Nothing for the map; a little for `build` being declared by the pack rather than required by the engine |
+| 6 | G4's layer 5 is named by the form: the layer runs `deliver.<form>.check` and is reported under the form's check name (`project` for an app). G5's layers are generic: `record`, `g4`, `floors` (the form's dated rules: the stores for an app), `local`, `package`, `online`, `approval` | M17 adds `consumer` as the library's layer 5, and registry rules as its floors, without renaming a layer the tests assert | Nothing: it is naming. `floors` replaces the word `store` |
+| 7 | The generated app entry is a function, `make{App}(environment)`, with `SherpaEnvironment` and its public initializer, called from a thin platform `main`. It is not a body inside `main` | In M17 the library's public wiring entry is this same function, made public | A little: the shape of two templates |
+| 8 | `appFacts` stays neutral and per target | M17's `INTEGRATION.md` and the consumer's `declared` are made from it | Nothing |
 
-- [P] **The public surface: derived, declared and checked.** In library delivery the composition is the library. The engine computes its surface:
-  - the composition's root and its root view;
-  - one public wiring entry, `make{App}(environment, overrides)`, which is §3.4's app entry turned into a function;
-  - `SherpaEnvironment`, with a public initializer;
-  - each wired port's protocol, contract and `Default{Port}`, and the factories of the modules the library ships;
-  - the domain types those signatures use.
-
-  The surface is written as a data unit, `api.json`: element IDs with their interface snapshots, reusing `snapshotOf` (`src/core/ir/link.ts:41`). Everything else is not part of the contract, and each pack hides it its own way: Swift `package` access in the templates; on Kotlin, a generated `@RequiresOptIn` annotation, because `internal` does not cross Gradle modules. The implementer gets the guide `skills/library.md` only in library delivery, following the pattern of `wire.md` (`plan.ts:207-208`), so the app sample's keys do not move.
-- [P] **The semantic version comes from the IR's own classification.** `checkVersion` already keeps each IR's version level honest (`src/core/ir/version.ts:27-66`) [V]. A patch needs identical vectors, a minor keeps every provided element's snapshot, and anything else is a major. Since the last published version of the record, the library's minimum level is the highest of:
-  - `levelBetween(published, current)` over the IRs in the composition's closure;
-  - the surface's own diff: a removed or changed `api.json` element is major, an added one is minor.
-
-  `release/semver` refuses a cut below that level. One version covers both targets, which keeps them in parity.
-- [P] **The registry form is declared by the pack**, under `deliver.library.forms`.
-  - iOS has two forms:
-    - `spm`: a tagged source package whose `Package.swift` exposes only the surface's modules;
-    - `xcframework`: a binary built with `BUILD_LIBRARY_FOR_DISTRIBUTION`, zipped with a checksum.
-    The default is `spm`; `targets.ios.libraryForm` is a `project`-scope setting.
-  - Android has `maven`: an AAR built with `maven-publish`, a POM (name, licence and SCM URL as `project` settings), sources and javadoc jars, `consumer-rules.pro`, and the AAR's own `AndroidManifest.xml`.
-  - The record carries, per target:
-    - `coordinates`: Maven `group:artifact`, or the Swift package name or registry scope;
-    - `registry`: a URL.
-    Both are `identity` fields. Registry tokens, the Maven signing key and its passphrase are `secret` references.
-- [P] **Ports in a library: what the consuming app gets.**
-  - The modules people own in `native/<target>/` ship inside the library with their factories (§3.4), and `make{App}` wires them all.
-  - A consumer may replace any port through `overrides`. The contract ships as a test kit (`{Port}Contract.observe` is already `public` in `packs/ios/templates/Contract.swift.tpl:15`), so the consumer can run it on its own implementation.
-  - A port the library leaves for the consumer to implement is question 11.
-  - Each target gets a generated `INTEGRATION.md`, a data unit made from `appFacts`. It lists the factories and the environment, each capability the consuming app must declare with its purpose text in every language, the privacy categories, the minimum platform, and how runtime access is requested.
-- [P] **How the derived declarations reach the consumer.**
-  - Android: the AAR's manifest declares the `uses-permission` and `uses-feature` entries derived from the ports, and the consumer's manifest merge brings them in. The consumer check's `declared` step reads the merged manifest to prove it.
-  - iOS: a library cannot carry `Info.plist` usage descriptions. They reach the app only through the guide and a generated `Sherpa-InfoPlist.xcconfig` fragment the consumer includes. The privacy manifest ships as a resource of the package, or inside each framework of the XCFramework. A static library's manifest does not reach the app, so which form does is a measurement (§9 step 1).
-- [P] **The consumer check: G4 layer 5 `consumer`.** It runs for library delivery only, and is reproducible with no secret. The pack writes, from templates, a small app under `generated/<target>/Consumer/`. It is never shipped and is not part of the library product.
-  - It depends on the library **as an outsider would**, through its packaged form. On iOS that is a path dependency on the package product, or the XCFramework. On Android it is the AAR and POM staged into a local repository at `{work}/m2`, never the sources.
-  - It follows `INTEGRATION.md`: the xcconfig fragment and the factories.
-  - It wires `make{App}` with every factory, and overrides one port with a consumer stub that passes its contract.
-
-  Three checks follow:
-  1. `library/consumer-build`: it builds, so any use of something outside the surface fails to compile.
-  2. `declared`, on the consumer's product: every derived capability and privacy category is present (`library/undeclared`), and nothing that no port explains arrives through the library (`library/extra`).
-  3. `library/override`: the stub's contract run passes.
-
-  The consumer app is also the sample for the wiring guide. It compiles at every G4, so the guide cannot go stale.
-- [P] **What a library does not get:** no icon, launch look, store floors or G4 `project` layer. `app.icon` and `app.launch` are ignored, with a note.
+Not done in M16: the brief and interview change; the public surface and `api.json`; semver; registry forms; the consumer check; G5's library variant; the library fixture. They are M17's (`docs/m17/study-m17.md`).
 
 ## 4. Conflicts between A and B, resolved
 
@@ -340,13 +264,13 @@ Targeting 36 changes runtime behaviour (orientation and resizability are ignored
 | Who signs the record | Owner, through the cut | Owner, with `guard: platform-expert` for some fields | Owner (question 3) | One rule is simpler. In a one-person project it is the same person |
 | Online checks, periodic check | — | `--online`; serve every 24 h | `--online` in M16; the periodic check in M15 | M15 owns `serve` |
 | An icon for the sample | A new `notes.app` version now | — | Optional until G5; a placeholder warns at G4 and fails at G5 | No frozen file of the sample changes |
-| Library delivery (owner's extension) | An opt-out in the config (A Q4) | — | A first-class form: chosen in the brief, approved at G1, `deliver.library` in the pack, a consumer check at G4, a library variant of G5 | A choice of what is delivered is intent, so it belongs in the brief; the unsigned config cannot override it |
+| Library delivery (owner's extension, then narrowed) | An opt-out in the config (A Q4) | — | Deferred to M17 as a first-class form; M16 only keeps the door open (§3.9) | The MVP is the app (owner) |
 
 ## 5. Conflicts with recorded decisions
 
 | Decision or text | What it says | What M16 changes |
 |---|---|---|
-| 0041 | Hosts are people's; the Xcode project and the activity are rejected ("a signing team is nobody's to guess", "the constructor of every module") | Superseded: the team is linked and signed; the factories answer the constructors; the template answers the format; library delivery stays as an option |
+| 0041 | Hosts are people's; the Xcode project and the activity are rejected ("a signing team is nobody's to guess", "the constructor of every module") | Superseded: the team is linked and signed; the factories answer the constructors; the template answers the format; library delivery comes in M17 |
 | 0023, 0028 (`Root.swift.tpl:8-9`) | No app shell; "whoever hosts the app creates the modules" | One shell per pack; the generated entry makes them. The template comment is left alone, so the root's key does not move |
 | 0029 | G4 is the last gate | G4 gains layer 5. G5 follows, for distribution only |
 | 0046 | Two signed chains | A third, the release record, under the same trust root |
@@ -360,10 +284,7 @@ Targeting 36 changes runtime behaviour (orientation and resizability are ignored
 | 0090 | Template units cannot be adopted | Unchanged, now also said of project files |
 | Plan §5.2 line 278 | Platform facts in the hosts until marks have lowering | Marks get a schema and lowering; most facts become L0 capabilities |
 | `docs/parallel.md` | Machine values never in the config, kept by hand | A check, `settings/out-of-scope` |
-| 0140 question 1 | Library delivery is an opt-out in the config | Amended in place, with the owner's approval: a first-class choice made in the brief (§3.9) |
-| 0019, 0081 (interview), brief schema | A brief has no delivery | An optional `delivery` section, asked with options and a default, traced at G1 |
-| 0028 "whoever hosts the app creates the modules" | Hosts wire | In a library, the consumer calls one generated `make{App}`; in an app, the entry does |
-| IR versions (`version.ts`) | A level per IR | Also the minimum semver of a published library (`release/semver`) |
+| 0140 question 1 | Library delivery is an opt-out in the config | Amended: the app only in M16; the library is M17, with the open door of §3.9 |
 
 ## 6. Test-suite impact (verified)
 
@@ -393,14 +314,8 @@ Targeting 36 changes runtime behaviour (orientation and resizability are ignored
 | `test/fixtures/packs/*/pack.yaml` | Unchanged | A pack without `settings` or `project` works as today |
 | `views`, `walks`, `mutants`, `cold-proof`, `replay` tests | Unchanged | No CEL in project units. `replay` gains the record layer only as one more line |
 | `scripts/demo.sh:23,30` (working tree) | `:30`, the `node -e` patch, is deleted: the resolver reads `SHERPA_IOS_DESTINATION`. `:23` may become `sherpa target check ios --group build` | Machine values arrive by scope |
-| `schemas/brief.schema.json`, `test/questions.test.ts`, `test/gates.test.ts` (G1), `test/flow.test.ts` | The notes brief with no `delivery` still passes G1 (defaults to `app`). New: `brief/delivery` for a missing target or an uncited entry; `delivery/unsupported`; an invented delivery found by the trace verifier with a stand-in answer; the packet's sentence | §3.9 |
-| `test/eval.test.ts` (kind `interview`), `evals/cases/notes-interview-vague.yaml` | The `delivery` label is scored by program; the case gains its answer and floor | G0 case (§3.9) |
-| `test/g0-groups.test.ts` | Holds: no new prompt file, and both prompts already belong to the interviewer role | Role table (`run.ts:90`) |
-| `examples/notes/fixtures/recording.yaml` | Unchanged: answers match by label, and the brief without `delivery` stays valid | `scripted.ts:55` |
-| `test/model.test.ts:89` neighbours | `delivery/mismatch` when the config differs from the brief | §3.9 |
-| `test/server.test.ts` (`status`) | `status.targets.<t>.delivery` with its source | IDE over RPC |
-| `test/support/code-side.ts` | Also `buildLibrary`, `stage`, `buildConsumer` and a library `declared`, with override hooks to seed `library/undeclared` and `library/extra` | Consumer check |
-| New `library.test.ts` on `test/fixtures/library/` | `api.json` derived; `library/extra-public` and `library/missing-public`; `release/semver` (a major change cut as a minor is refused); `library/consumer-build`; `library/undeclared`; `library/override`; `INTEGRATION.md` lists every capability; the G5 library variant up to `needs-human`; registry secrets never in argv | §3.10 |
+| New, for the open door (§3.9) | `deliveryOf` returns `app` for each target of the sample, and G4's layer 5 and G5's layers are reached through it; the layer names `project` and `floors` are asserted as M17 keeps them for apps | Items 2 and 6 |
+| `prompts/interviewer.md`, `brief-writer.md`, `evals/cases/notes-interview-vague.yaml`, `test/eval.test.ts`, `examples/notes/fixtures/recording.yaml` | Unchanged in M16 | The delivery choice is M17's |
 
 ## 7. Plan and decision assertions that become simpler, more canonical or obsolete
 
@@ -420,15 +335,10 @@ Targeting 36 changes runtime behaviour (orientation and resizability are ignored
 | `rolesFor` (`approvers.ts:144`) | Owner for every other gate | **Already right** for G5 |
 | Android pack below Play's floor (§2, §3.8) | `compileSdk 35`, hosts at `targetSdk 35`; the floor has been 36 since 2026-08-31 | **Dated floors** in the pack, checked at G5 |
 | M10 study §1.5 "a program check is left as a follow-up" | Follow-up | **Done** by M16 |
-| 0041's "the generated code is libraries" and README "The sample as an app" | Libraries, implicitly, with no contract for outsiders | **Canonical**: a library is a declared delivery with a surface, a semver and a consumer check; an app is the other delivery |
-| Embedding in an existing app (0041's brownfield case) | A host written by hand, outside every gate | **Gated**: the consumer app is generated and compiled at G4, and the wiring guide is proved by it |
-| The opt-out of 0140 question 1 | A config key | **Intent** in the brief, approved at G1 |
-
-**A fixture for library delivery.** `examples/notes` stays an app, and so does the pilot, whose permissions are part of the app story. A third committed sample is not worth its upkeep. Instead, `test/fixtures/library/` holds the notes brief with `delivery: library` on both targets (a recorded interview turn) and a `libraryCopy()` helper that builds it over a notes copy. It is measured once on a copy with real Xcode and Gradle (§9 step 1).
 
 ## 8. Questions for the owner
 
-1. **Supersede 0041; app or library is chosen per target.** *Answered, then extended by the owner.* The engine writes the app or the library, as the brief records for each target (§3.9). The default is an app. People keep their modules (each with a factory) and hook bodies, and have no app-level folder. A library is first-class: it has a surface, a semver, a registry form, a consumer check and G5 (§3.10).
+1. **Supersede 0041: the engine writes the app.** *Answered (0140), then narrowed by the owner:* M16 delivers the app on every target whose pack has `deliver.app`. People keep their modules (each with a factory) and hook bodies, and have no app-level folder. Library delivery is M17, and M16 keeps the door open (§3.9).
 2. **Where identity and version live.** [Recommended] One owner-signed release record per app, outside the IR, carried into the project by `release` units outside the G3 hash. *Alternative:* the identifier and the version in the composition IR. That needs no new chain, but every team change or release is a new IR version through G2–G4.
 3. **Who signs a record version.** [Recommended] An owner, for every change. *Alternative:* a platform expert of the target for fields that do not re-point ownership (signing style, store app id) and for version cuts; team, app ids and upload certificate stay with the owner.
 4. **The release check.** [Recommended] G4 gains a reproducible layer `project`, and a new G5 holds what depends on machine, secret or date, with an owner's approval. *Alternative:* everything in G4's layer 5, skipped when no record exists. G4 would then depend on the machine and the date, and CI would need secrets to call it complete.
@@ -439,11 +349,10 @@ Targeting 36 changes runtime behaviour (orientation and resizability are ignored
 9. **The pilot's real run waits for M16.** [Recommended] Yes. The pilot's port is then written with `capabilities`, the hosts never ship, and G0 is accepted once for M10 and M16 together. The cost is about 3–4 weeks of delay. *Alternative:* run the pilot now with its hosts and migrate later: a second G0 run ($1.5–3), a new port version with G2 and risk review again ($1–2.5), and G3 again on both targets.
 10. **New capabilities and P6.** [Recommended] A capability or data use new in a version, or a changed purpose text, is a P6 exception that a person signs. *Alternative:* information in the packet only, so the policy may attest it.
 
-Questions 1–10 are answered with their recommended options (0140).
+Questions 1–10 are answered with their recommended options (0140). Question 11, on libraries, moved to M17 with its answer.
 
-11. **May a library leave a port for the consuming app to implement?** (new) [Recommended] No, in M16: every port ships its module and factory, as in an app, and the consumer may still override any port through `overrides`, with the contract test kit. Then all L4 code in a published library has a port owner's G2 and G3, and a risk review. *Alternative:* `implementations.<target>: {by: consumer}` for library delivery only. The library ships no module for that port, and G3 checks the contract only on the consumer app's stub. The G5 packet would then say "implemented by the consuming app, not checked by Sherpa". This is more flexible for SDK-style libraries, but no risk review covers the real implementation. Changes: one IR field, `port/implementation`, and the consumer template.
 
-Decided here without a question: the CLI naming (§3.6); the composition, not a new `app` kind, for the app facts; the factories; tools in the packs; the deny-lists kept in the core; one library version for both targets; `spm` as the default iOS form; `delivery/mismatch` as an error; no third committed sample; decisions 0140–0149.
+Decided here without a question: the CLI naming (§3.6); the composition, not a new `app` kind, for the app facts; the factories; tools in the packs; the deny-lists kept in the core; no `delivery` key until M17 (§3.9 item 3); decisions 0140–0149.
 
 ## 9. Order of work
 
@@ -451,38 +360,31 @@ Decided here without a question: the CLI naming (§3.6); the composition, not a 
    - A hand-written template project for notes, built and archived unsigned with the pinned Xcode, in JSON and property-list formats.
    - A hosted view test on one screen.
    - `bundleRelease` with R8, the merged manifest read back, and `targetSdk 36` with the pinned AGP.
-   - Library, on the fixture's copy:
-     - the consumer app built against the `spm` product and against an XCFramework;
-     - which of the two makes the library's privacy manifest appear in the consumer app's privacy report;
-     - the AAR staged in `{work}/m2`, with its permissions in the consumer's merged manifest;
-     - a Kotlin `@RequiresOptIn` boundary refusing an outsider's use.
 2. **Tests first, the negatives**, one rule each:
    - `settings/out-of-scope`, `pack/secret-in-argv`;
    - a record that is edited, out of order, or signed by a non-owner; `target.secret` with a value;
    - `capability/undeclared`, `app/lowering`, `app/purpose`, `l0/platform-name` in a purpose, `app/icon`, `ladder/mark`, `port/provider`;
    - `project/undeclared`, `project/extra`, `release/monotonic`, a passed store floor;
    - a keystore that is not `uploadCert`; a G5 approval that stops counting when a fingerprint or the record head changes;
-   - `xcuserdata/` ignored, and an edited project file reported `edited`;
-   - `brief/delivery`, `delivery/unsupported`, `delivery/mismatch`;
-   - `library/extra-public`, `library/missing-public`, `release/semver`, `library/consumer-build`, `library/undeclared`, `library/extra`, `library/override`.
-3. **Schemas, in one batch**: IR (additive at 0.2), the brief (`delivery`, additive at 0.1), config (`targets.<t>`, `delivery: app | library`, `release.online`, `adapters` deprecated), pack (`settings`, `environments`, `deliver.app` and `deliver.library`, `tools`, `release.checks`, command `env`), `release.schema.json` (with library coordinates and registry). The prompts `interviewer.md` and `brief-writer.md`, and the case `notes-interview-vague`, change in the same batch.
+   - `xcuserdata/` ignored, and an edited project file reported `edited`.
+3. **Schemas, in one batch**: IR (additive at 0.2), config (`targets.<t>`, `release.online`, `adapters` deprecated; no `delivery` key, §3.9), pack (`settings`, `environments`, `deliver` with `deliver.app`, `tools`, `release.checks`, command `env`), `release.schema.json` (`targets.<t>` an open map validated against the packs' settings; `build` as the form declares). The brief schema, the interviewer and brief-writer prompts and `notes-interview-vague` do not change.
 4. **Engine**:
    - the resolver and the secret backends (`keychain`, `env`, `file`);
    - `Adapter` reading the resolver;
    - `gradle.ts` → `tools.ts`;
    - the release record and its chain;
    - `appFacts`;
+   - `deliveryOf`, returning `app` (§3.9 item 2);
    - project units, binary data units, `gates:` on workspace units, pack `ignore`;
    - `codeHashOf` skipping `release` units;
    - the commands in `api.ts` (added, not reordered).
    
    The integrator adds the CLI lines, RPC methods and README rows (`docs/parallel.md`).
 5. **Packs 0.3.0**, both at once:
-   - iOS: the project template, entry, plist, privacy manifest, assets, xcconfigs, test host;
+   - iOS: the project template, entry (`make{App}(environment)` called from a thin `main`, §3.9 item 7), plist, privacy manifest, assets, xcconfigs, test host;
    - Android: the app build, manifest, R8, icons, entry and requester, `targetSdk 36`;
-   - both: `settings`, `tools`, `release/*.sh`, `store` floors;
-   - both, `deliver.library`: the surface lowering (Swift `package` access; Kotlin opt-in), `skills/library.md`, the registry forms (`spm`, `xcframework`, `maven`), `INTEGRATION.md`, the iOS xcconfig fragment, the consumer app templates, and the registry checks.
-6. **Gates**: the G1 delivery rules, the G2 rules, the G3 port and composition rules (with `library/surface`), G4 layer 5 (`project` or `consumer`), and G5 with its library variant.
+   - both: `settings`, `tools`, `release/*.sh`, `floors`;
+6. **Gates**: the G2 rules, the G3 port and composition rules, G4 layer 5 `project` reached through `deliveryOf`, and G5 with generic layer names (§3.9 item 6).
 7. **Migration, once**:
    - notes: factories in `native/`, `app/` deleted, the sample regenerated with no model call, `adapters` removed from its config, `demo.sh:30` deleted;
    - steps: the fixture port with capabilities, the writer's prompt, `app/` deleted, D-004 superseded in the decisions log, the device checklist without its crash line;
@@ -492,7 +394,7 @@ Decided here without a question: the CLI naming (§3.6); the composition, not a 
 ## 10. Cost and measurements
 
 - **The owner removed the spending cap on model runs** (0140). Every run still reports what it cost, and the figures below are estimates to report against, not limits.
-- **Building calls no model.** Everything is schemas, programs and templates, tested with the stand-in, the fake tools and a stand-in `security`. Estimate: 27–31 days of agent work. App delivery takes 19–22 of them (the first table); library delivery and the delivery choice add 8–9 (the second).
+- **Building calls no model.** Everything is schemas, programs and templates, tested with the stand-in, the fake tools and a stand-in `security`. Estimate: 20–23 days of agent work: the app's 19–22, plus half a day to a day for the open door of §3.9 (items 2, 5 and 7; the rest is naming). The library's 8–9 days are M17's.
 
   | Part | Days |
   |---|---|
@@ -504,14 +406,8 @@ Decided here without a question: the CLI naming (§3.6); the composition, not a 
   | Android pack | 2.5 |
   | Gates G2–G5 | 3 |
   | Migration and docs | 1.5 |
+  | Open door (§3.9) | 0.5–1 |
 
-  | Library delivery | Days |
-  |---|---|
-  | Brief, interviewer and brief-writer prompts, G1 rules, G0 case label | 1.5 |
-  | `deliver` contract, the surface and `api.json`, semver | 2 |
-  | Library units and registry forms, both packs | 2.5 |
-  | Consumer check (templates, staging, `declared`) | 2 |
-  | G5 library variant, fixture | 1 |
 
 - **Machine measurements, $0 in models.**
   - §9 step 1: about half a day of Xcode and Gradle.
@@ -520,14 +416,12 @@ Decided here without a question: the CLI naming (§3.6); the composition, not a 
   - G4 layer 5 on both targets of the sample.
 - **Model measurements: $2–5.**
   - G3 of `notes.app` and `notes.note-store` on both targets, on a copy: verifiers and the port's risk review (Fable, $0.3–0.5 a read). This is the G3 that `docs/followups.md` item 3 already asks to redo.
-  - The G0 re-acceptance rides M10's budget ($1.5–3), plus about $0.3–0.6 for the interview case's delivery label. The pilot's measure, whether the writer declares `motion` unprompted, is inside M10's $7–17.
-  - The library fixture's measurement calls no model: its G3 and G5 run on a copy with recorded answers. The library measurements of §9 step 1 are machine time only, about half a day more.
+  - The G0 re-acceptance rides M10's budget ($1.5–3); `notes-interview-vague` runs in it unchanged. The pilot's measure, whether the writer declares `motion` unprompted, is inside M10's $7–17.
 - **Human hours: 3.** The answers here, and reading the measurements. With real keys: linking a record and one G5 approval, which wait for the signatures follow-up.
 - **To report**, in three numbers (dollars, machine minutes, human decisions and minutes):
   - the cost of `generate` and of G4 layer 5 against today's G4;
   - the wall time of an unsigned archive and of `bundleRelease`;
-  - the number of G3 approvals reopened in the sample (expected: 4 of 8);
-  - the wall time of the consumer check, and the size of the library artifacts.
+  - the number of G3 approvals reopened in the sample (expected: 4 of 8).
 
 ## 11. Stop rule
 
@@ -538,6 +432,4 @@ Stop and bring the choice to the owner when:
 - regenerating the sample reopens a G3 approval other than those of `notes.app` and `notes.note-store`, or calls a model;
 - a secret value appears in argv, a log, a finding, `--json` or an RPC message in any test;
 - G4 layer 5 needs anything but the pinned tools, so that it is no longer reproducible on a clean Mac without keys;
-- the consumer app cannot be built against the packaged library alone on a target (it needs the sources, or reaches a non-surface symbol): library delivery for that target waits;
-- on iOS, neither the `spm` form nor the XCFramework brings the library's privacy manifest into the consumer app's report: the iOS library form waits;
-- the work passes 35 days. There is no dollar stop (0140); cost is reported.
+- the work passes 25 days. There is no dollar stop (0140); cost is reported.

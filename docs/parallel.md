@@ -14,9 +14,10 @@ Decided with the owner on 2026-12-12, after M7's E0. The plan of `docs/review/3-
 | F | data, blind | M9's suite of seeded IR defects (40, of which 15 held out) | — |
 | G | data, blind | M8's 10 changes with expectations held aside | — |
 | later | `s/m13-change` | M13, after D and A are merged | 0110–0119 |
-| H | `s/m16-project` | M16: the native project or library as the deliverable (app or library chosen per target in the brief; app facts in the IR, pack `project` units, the end of the host apps of 0041), pack-declared settings with scopes in place of `adapters`, secrets by reference, one owner-signed release record per app, G4 layer `project`, G5, `target`/`release`/`tools ensure` commands; study `docs/m16/study-m16.md`. After B, C, D and E are integrated; **before** the integrator's M10 real run and before M15. Its schema changes, the one pack bump to 0.3.0 and the writer's prompt land in one merge, so the sample is regenerated once and G0 re-accepted once, in the M10 run | 0140–0149 |
+| H | `s/m16-project` | M16, the MVP's app delivery: the native app project as the deliverable (app facts in the IR, pack `deliver.app` units, the end of the host apps of 0041), pack-declared settings with scopes in place of `adapters`, secrets by reference, one owner-signed release record per app, G4 layer `project`, G5, the `target`, `release` and `tools ensure` commands, and the open door to the library (study §3.9); study `docs/m16/study-m16.md`. After B, C, D and E are integrated; **before** the integrator's M10 real run and before M15. Its schema changes, the one pack bump to 0.3.0 and the writer's prompt land in one merge, so the sample is regenerated once and G0 re-accepted once, in the M10 run | 0140–0149 |
 | later | `s/m15-server` | M15, after M13 and M16 | 0120–0129 |
 | later | — | M11, after C and A, and go/no-go 1 | 0130–0139 |
+| later | `s/m17-library` | M17: library delivery (the choice in the interview and the brief, the public surface, semver, registry forms, the consumer check, G5's library variant); study `docs/m17/study-m17.md`. After M16, and after M15 (it must not delay the MVP); it may run beside M11 and M13 | 0150–0159 |
 
 M7's report and its decisions use 0059.
 

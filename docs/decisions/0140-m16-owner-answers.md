@@ -2,13 +2,18 @@
 
 2026-12-13 · M16 (`docs/m16/study-m16.md` §8) · the owner accepted the recommended option of every question. The study is the source of the design; this file records only what was chosen. The stream's own decisions take 0141–0149 as they are written.
 
-1. **0041 is superseded: the engine writes the app.** It does so on every target whose pack has `project`, by default. People keep their modules in `native/<target>/`, each with one factory, and the bodies of their hooks. There is no app-level folder of people's code.
-   - **Extended by the owner the same day:** library delivery is a first-class choice, not an opt-out.
-     - The interview asks, for each target, whether to deliver an app or a library. The brief records the answer, and G1 approves it.
-     - `delivery: app | library` in the config takes its default from the brief. A value that differs from the brief is `delivery/mismatch`.
-     - A library has a declared public surface, a semver derived from the IR's version levels, and a pack-declared registry form.
-     - It is checked at G4 by a generated consumer app, and released through G5's library variant (study §3.9–§3.10).
-     - A library may not leave a port to the consuming app (question 11): every port ships its module behind the generated `make{App}(environment, overrides)`. The consumer may override a port and check it with the contract test kit.
+1. **0041 is superseded: the engine writes the app.** It does so on every target whose pack has `deliver.app`. People keep their modules in `native/<target>/`, each with one factory, and the bodies of their hooks. There is no app-level folder of people's code.
+   - **The library is deferred to M17** (`docs/m17/study-m17.md`). The owner first made library delivery a first-class choice, then narrowed M16 to the app: "the MVP should just allow the app implementation", with the door left open. The library design is unchanged and moves to M17: the choice in the interview and the brief, a public surface, a semver, registry forms, a consumer check at G4, and G5's library variant.
+   - **What M16 does to keep the door open** (study §3.9):
+     1. The pack capability is `deliver`, with the form `app` and the shared tables at the `deliver` level.
+     2. One engine seam, `deliveryOf`, returns `app`.
+     3. The config has no `delivery` key yet; `app` is implied, and adding the key later is additive.
+     4. The brief has no `delivery` section, and the interviewer does not ask; adding them later is additive.
+     5. The release record's `targets.<t>` is an open map validated against the packs' settings, and the build number is required only when the form declares it.
+     6. G4's layer 5 is named by the form (`project` for an app), and G5's layers have generic names (`floors`, not `store`).
+     7. The app's entry is a function, `make{App}(environment)`.
+     8. `appFacts` stays neutral.
+   - **Question 11, answered for M17:** a library may not leave a port to the consuming app. Every port ships its module behind the generated `make{App}(environment, overrides)`. The consumer may override a port and check it with the contract test kit.
 2. **Identity and version live in one owner-signed release record per app, outside the IR.** `release` units carry the values into the project's bytes, outside the G3 hash, so a team change or a new release reopens no G3.
 3. **Only an owner signs a version of the record,** for every change.
 4. **The release check is split.**
