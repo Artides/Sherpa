@@ -51,14 +51,15 @@ function bareCopy(options: { packs?: boolean; ir?: boolean; real?: boolean } = {
     const path = join(root, ".sherpa", "ir", name);
     writeFileSync(path, asDraft(readFileSync(path, "utf8")));
   }
+  // The sample names no machine value (0082, M10 question 6): no Gradle, which the engine would download, nor a
+  // simulator. A test never downloads, and its tools are stand-ins that read neither.
+  const config = join(root, ".sherpa", "config.yaml");
+  writeFileSync(config, readFileSync(config, "utf8").replace(/^  android:\n(?!    gradle:)/m, "  android:\n    gradle: /opt/stand-in/gradle-8.11.1/bin/gradle\n").replace(/^adapters:\n(?!  ios:)/m, 'adapters:\n  ios:\n    destination: "platform=iOS Simulator,name=stand-in"\n'));
   // The tests of the code side run on the sample as it is, with the real packs. Nothing generated yet.
   if (options.real) {
     rmSync(join(root, "generated"), { recursive: true, force: true });
     rmSync(join(root, ".sherpa", "packs"), { recursive: true, force: true });
     cpSync(join(REPO, "packs"), join(root, ".sherpa", "packs"), { recursive: true });
-    // The sample names no Gradle (0082): the engine would download the pinned one. A test never does; the tools are stand-ins.
-    const config = join(root, ".sherpa", "config.yaml");
-    writeFileSync(config, readFileSync(config, "utf8").replace(/^  android:\n(?!    gradle:)/m, "  android:\n    gradle: /opt/stand-in/gradle-8.11.1/bin/gradle\n"));
     return root;
   }
   // The tests of the spec side run on the two targets of the sample with stub packs in place of the real ones.

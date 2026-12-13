@@ -315,7 +315,7 @@ async function main(argv: string[]): Promise<number> {
     out(result, () => {
       for (const c of result.cases) {
         console.log(`${c.id} (${c.kind}): ${c.failed.length > 0 ? "fail" : "pass"}  ${JSON.stringify(c.metrics ?? {})}  $${(c.costUsd ?? 0).toFixed(4)}, ${c.calls ?? 0} call(s)${c.workspace ? `  ${c.workspace}` : ""}`);
-        for (const l of c.labels ?? []) console.log(`  ${l.agrees ? "agrees   " : "DISAGREES"} ${l.expect.padEnd(7)} ${l.match}${l.found.length > 0 ? `  found ${l.found.join(", ")}` : ""}`);
+        for (const l of c.labels ?? []) console.log(`  ${l.agrees ? "agrees   " : "DISAGREES"} ${l.expect.padEnd(7)} ${l.match}${(l.found ?? []).length > 0 ? `  found ${l.found.join(", ")}` : ""}`);
         for (const [target, t] of Object.entries((c.targets ?? {}) as Record<string, any>)) console.log(`  ${target}: ${t.firstPass}/${t.irs} IR(s) passed their first check, ${t.testsPassed}/${t.tests} test(s) passed, ${t.gaps} gap(s)  ${JSON.stringify(t.statuses)}`);
         c.failed.forEach((f: string) => console.log(`  ${f}`));
       }

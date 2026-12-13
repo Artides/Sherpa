@@ -237,7 +237,8 @@ function workingCopy(c: Obj, root: string): string {
   });
   // The project's own models, rules and packs are what is measured, on the golden inputs.
   if (resolve(root) !== resolve(c["base"] as string)) {
-    for (const part of ["config.yaml", "rules", "packs"]) {
+    // Its signers too: who may approve is the measuring project's, so an approval it ratified counts in the copy (0106).
+    for (const part of ["config.yaml", "rules", "packs", "approvers", "ratified.yaml"]) {
       if (!existsSync(join(root, ".sherpa", part))) continue;
       rmSync(join(dir, ".sherpa", part), { recursive: true, force: true });
       cpSync(join(root, ".sherpa", part), join(dir, ".sherpa", part), { recursive: true });

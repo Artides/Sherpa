@@ -7,7 +7,8 @@
 # No model is called. The spec side replays examples/notes/fixtures/recording.yaml, the answers of a stand-in
 # for the models, which also passes the reviews of the code at G3. The code side takes the files models wrote from the generated trees of the repository, by the
 # hash of their inputs, and everything else is written by programs. The build and the tests are real: Xcode with
-# an iOS simulator, a JDK and Gradle, as examples/notes/.sherpa/config.yaml names them under adapters.
+# an iOS simulator, a JDK and Gradle. The simulator is a value of your machine: SHERPA_IOS_DESTINATION, e.g.
+# "platform=iOS Simulator,name=iPhone 18 Pro"; the copy's config gets it, never the repository's.
 # The approvals are signed in the copy with a key made for this run, listed under the name you give.
 set -e
 BY=""; WORK=""
@@ -19,12 +20,14 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$BY" ] || { echo "usage: scripts/demo.sh --by \"<your name>\" [--keep <folder>]" >&2; exit 2; }
+[ -n "${SHERPA_IOS_DESTINATION:-}" ] || { echo "set SHERPA_IOS_DESTINATION to the simulator to build on, e.g. \"platform=iOS Simulator,name=iPhone 18 Pro\"" >&2; exit 2; }
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 [ -n "$WORK" ] && mkdir -p "$WORK" || WORK=$(mktemp -d)
 cp -R "$REPO/examples/notes/." "$WORK"
 # Back to the beginning: no brief, no IR file, no approval, no generated code.
 for made in ir views briefs approvals findings tests reports runs cache; do rm -rf "$WORK/.sherpa/$made"; done
 rm -rf "$WORK/generated"
+node -e 'const f=process.argv[1],d=process.argv[2],fs=require("fs");fs.writeFileSync(f,fs.readFileSync(f,"utf8").replace(/^adapters:\n/m,`adapters:\n  ios:\n    destination: ${JSON.stringify(d)}\n`))' "$WORK/.sherpa/config.yaml" "$SHERPA_IOS_DESTINATION"
 SHERPA="${SHERPA:-node $REPO/node_modules/tsx/dist/cli.mjs $REPO/src/cli/main.ts}"
 sherpa() { echo; echo "\$ sherpa $*"; $SHERPA "$@" --root "$WORK"; }
 IRS="notes.domain notes.note-store notes.feature notes.app"
