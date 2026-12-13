@@ -175,7 +175,7 @@ describe("the command line", () => {
     expect(metrics.code).toBe(0);
     expect(metrics.json()).toMatchObject({ runs: 0, total: { calls: 0, costUsd: 0 } });
     const check = sherpa(root, ["eval", "--check", "--json"]);
-    expect(check.json().cases).toEqual(["notes-generate", "notes-interview-vague", "notes-probe-seeded", "notes-repair-seeded", "notes-revise-seeded", "notes-risk-seeded", "notes-scenario-blind", "notes-verifier-labels", "notes-verify-skill-seeded", "notes-write-golden"]);
+    expect(check.json().cases).toEqual(["notes-diff-questions", "notes-generate", "notes-interview-vague", "notes-probe-seeded", "notes-repair-seeded", "notes-revise-seeded", "notes-risk-seeded", "notes-scenario-blind", "notes-verifier-labels", "notes-verify-skill-seeded", "notes-write-golden"]);
     // The sample's baseline is not signed yet: G0 blocks every role, and says why.
     const blocked = sherpa(root, ["eval", "--blocked", "--json"]);
     expect(blocked.code).toBe(1);
