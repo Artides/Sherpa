@@ -130,7 +130,7 @@
         },
         "diffReader": {
           "$ref": "#/$defs/role",
-          "description": "Reads a hand edit of generated code and states its intent (from M8)."
+          "description": "Reads a hand edit of generated code and asks the person what it means: questions only, never an intent, a scenario or a patch (from M8)."
         }
       }
     },
@@ -261,6 +261,16 @@
         },
         "changeWaitDays": {
           "description": "Working days after a question is born with no answer before its subject is parked, until someone reopens the question. Default 10.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "changeRounds": {
+          "description": "Rounds of the backport loop in one change (intent, scenarios, revise, checks) before an exception packet goes to a person (plan 2.4 step 7). Default 3.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "changeQuestions": {
+          "description": "Questions in one change, the diff reader's, the divergences' and the reviser's together, before an exception packet goes to a person (plan 2.4 step 7). Default 8.",
           "type": "integer",
           "minimum": 1
         },

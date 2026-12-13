@@ -163,6 +163,20 @@ export function standIn(root: string, override?: Override): ScriptedProvider {
         return { label, output: { files: writtenFiles(rest[1]!) } };
       case "scenario.propose":
         return { label, output: { scenarios: sampleScenarios().map(toFlat) } };
+      case "diff.read": {
+        // A careful diff reader (M8): one question on each line the diff adds that sets a value, citing it; with no diff, one on the intent.
+        const diff = data.find((d) => d.source === "diff")?.text;
+        if (diff === undefined) return { label, output: { questions: [{ question: "What should a user notice once this change is made?", options: ["Nothing: the app behaves as before", "Something new, which I will describe"], default: "Nothing: the app behaves as before", about: [], cites: [] }] } };
+        const cites: string[] = [];
+        let [path, line] = ["", 0];
+        for (const t of diff.split("\n")) {
+          if (t.startsWith("+++ ")) path = t.slice(4).replace(/^b\//, "");
+          else if (t.startsWith("@@ ")) line = Number(/\+(\d+)/.exec(t)![1]);
+          else if (t.startsWith("+")) (/^\+\s*\w+ = /.test(t) && cites.push(`${path}:${line}`), line++);
+          else if (t.startsWith(" ")) line++;
+        }
+        return { label, output: { questions: cites.map((cite) => ({ question: "When this happens, a value the user typed or sees changes in a way the specification does not say: is that what you want?", options: ["Yes, keep it", "No, it is a mistake"], default: "No, it is a mistake", about: [], cites: [cite] })) } };
+      }
     }
     return undefined;
   });
@@ -221,3 +235,4 @@ export async function freeze(session: api.Session, ...ids: string[]): Promise<vo
     if (result.status !== "pass") throw new Error(`${id} did not freeze: ${JSON.stringify(result.layers.at(-1))}`);
   }
 }
+
