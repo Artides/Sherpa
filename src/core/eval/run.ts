@@ -8,12 +8,14 @@ import { basename, join, relative, resolve } from "node:path";
 import { parse, stringify } from "yaml";
 import { ENGINE_ROOT } from "../ir/validate.js";
 import { asArray, hashOf, sha256, type Obj } from "../util.js";
+import { openChange } from "../backport/loop.js";
+import { unifiedDiff } from "../backport/diff.js";
 
 /** What running one golden case needs from the engine. Given by the caller so that this module does not depend on the API it is part of. */
 export interface EvalEngine {
   generate(root: string, target: string): Promise<{ irs: { ir: string; status: string; attempts: { checks: number }[]; check?: { tests: { passed: boolean }[] } }[] }>;
   /** Runs one judge or author alone on the copy: the verifier and the probe of G2, and the kinds of 0077 (risk, skill, write, repair). */
-  inspect(root: string, artifact: string, layer: "verifier" | "probe" | "risk" | "skill" | "write" | "repair"): Promise<{ id: string; severity: string }[]>;
+  inspect(root: string, artifact: string, layer: "verifier" | "probe" | "risk" | "skill" | "write" | "repair" | "diff"): Promise<{ id: string; severity: string }[]>;
   /** Opens a draft of a frozen IR, seeds a defect and its findings, and lets the reviser answer them. */
   revise(root: string, artifact: string, seed: { edits: Obj[]; findings: Obj[] }): Promise<{ answers: { finding: string; exit: string; status: string }[]; refused: string[]; diagnostics: unknown[]; text: string; replayed: boolean }>;
   /** Opens a draft of a frozen feature without its scenarios, seeds a defect, and lets the scenario writer propose; runs what it proposed on the seeded draft and on the feature as it was. */
@@ -96,6 +98,7 @@ export const ROLE_PROMPTS: Record<string, string[]> = {
   implementer: ["implementer", "implementer-repair", "ir-semantics"],
   escalationImplementer: ["implementer", "implementer-repair", "ir-semantics"],
   highRiskReviewer: ["review-risk-code", "review-risk-spec", "ir-semantics"],
+  diffReader: ["diff-reader", "ir-semantics"],
 };
 
 /** The roles each kind of G0 case measures. */
@@ -110,6 +113,7 @@ export const CASE_ROLES: Record<string, string[]> = {
   write: ["irWriter"],
   repair: ["escalationImplementer"],
   interview: ["interviewer"],
+  diff: ["diffReader"],
 };
 
 /** The shared groups of the fingerprint and the roles a change to each binds (0070). */
@@ -254,10 +258,39 @@ function workingCopy(c: Obj, root: string): string {
   return dir;
 }
 
+/**
+ * The change of a diff case (0061): each edit of `change.edits` is applied to `change.file` of the target's generated tree, the
+ * diff is computed from the bytes before and after, and the change is opened with the case's intent. Each edit may name the hunk
+ * it makes, which the labels then name. Gives the change's ID.
+ */
+function diffCase(dir: string, c: Obj): string {
+  const change = (c["change"] ?? {}) as Obj;
+  const [, target] = String(c["artifact"]).split("@");
+  if (!target) throw new Error(`the diff case ${c["id"]} names its artifact <ir>@<target>`);
+  const path = join(dir, "generated", target, change["file"] as string);
+  const before = readFileSync(path, "utf8");
+  let after = before;
+  for (const e of asArray<Obj>(change["edits"])) {
+    if (after.split(e["find"] as string).length !== 2) throw new Error(`the case ${c["id"]} edits ${change["file"]} at a text that does not occur once: ${String(e["find"]).slice(0, 80)}`);
+    after = after.replace(e["find"] as string, e["replace"] as string);
+  }
+  writeFileSync(path, after);
+  const opened = openChange(dir, { target, diff: unifiedDiff(change["file"] as string, before, after), ...(c["intent"] !== undefined ? { given: String(c["intent"]) } : {}), id: "CH-1" }, new Date());
+  // The hunks the labels name, by the lines each edit's replacement takes in the file after the change.
+  const hunks: Obj = {};
+  for (const e of asArray<Obj>(change["edits"]).filter((x) => x["hunk"])) {
+    const at = after.indexOf(e["replace"] as string);
+    const first = after.slice(0, at).split("\n").length;
+    hunks[e["hunk"] as string] = { path: change["file"], from: first, to: first + String(e["replace"]).split("\n").length - 1 };
+  }
+  writeFileSync(join(dir, ".sherpa", "changes", opened.id, "hunks.json"), JSON.stringify(hunks));
+  return opened.id;
+}
+
 const rate = (n: number, of: number): number | null => (of > 0 ? Number((n / of).toFixed(3)) : null);
 
 /** The kinds scored by labels on what one role found alone: G2's verifier and probe, and those of 0077. */
-const LABELLED = ["verifier", "probe", "risk", "skill", "write", "repair"] as const;
+const LABELLED = ["verifier", "probe", "risk", "skill", "write", "repair", "diff"] as const;
 
 async function runCase(c: Obj, root: string, engine: EvalEngine, keep: boolean): Promise<Obj> {
   const out: Obj = { id: c["id"], kind: c["kind"] };
@@ -293,7 +326,9 @@ async function runCase(c: Obj, root: string, engine: EvalEngine, keep: boolean):
         calls: cost.calls,
       });
     } else if ((LABELLED as readonly string[]).includes(c["kind"] as string)) {
-      const found = await engine.inspect(dir, c["artifact"] as string, c["kind"] as (typeof LABELLED)[number]);
+      // A diff case opens its change in the copy first: the edit of a generated file, as a diff, with the intent it came with (0061).
+      const artifact = c["kind"] === "diff" ? diffCase(dir, c) : (c["artifact"] as string);
+      const found = await engine.inspect(dir, artifact, c["kind"] as (typeof LABELLED)[number]);
       const labels = asArray<Obj>(c["labels"]).map((label) => {
         const hits = found.filter((f) => new RegExp(label["match"] as string).test(f.id) && (label["severity"] === undefined || f.severity === label["severity"])).map((f) => f.id);
         const present = hits.length > 0;
@@ -477,6 +512,7 @@ export function summaryOf(cases: readonly Obj[]): Obj {
           ["riskRecall", "risk", "recall"],
           ["writeRecall", "write", "recall"],
           ["repairAgreement", "repair", "agreement"],
+          ["diffRecall", "diff", "recall"],
         ] as const
       )
         .filter(([, kind]) => cases.some((c) => c["kind"] === kind))
@@ -488,13 +524,13 @@ export function summaryOf(cases: readonly Obj[]): Obj {
 }
 
 /** How far a number may move against the accepted one before it is a regression. Models are not deterministic; a baseline is one sample. */
-export const TOLERANCE = { firstPassBuildRate: 0.2, testPassRate: 0.02, specGapsPerIr: 0.1, verifierAgreement: 0.15, probeRecall: 0.34, reviseAgreement: 0.34, reviseFixed: 0.34, scenarioRecall: 0.34, scenarioValid: 0.2, interviewOptions: 0.2, interviewReadBack: 0.34, interviewUnknownsOpen: 0.34, skillAgreement: 0.15, riskRecall: 0.34, writeRecall: 0.25, repairAgreement: 0.34, costPerIr: 0.5 } as const;
+export const TOLERANCE = { firstPassBuildRate: 0.2, testPassRate: 0.02, specGapsPerIr: 0.1, verifierAgreement: 0.15, probeRecall: 0.34, reviseAgreement: 0.34, reviseFixed: 0.34, scenarioRecall: 0.34, scenarioValid: 0.2, interviewOptions: 0.2, interviewReadBack: 0.34, interviewUnknownsOpen: 0.34, skillAgreement: 0.15, riskRecall: 0.34, writeRecall: 0.25, repairAgreement: 0.34, diffRecall: 0.34, costPerIr: 0.5 } as const;
 
 export function regressions(summary: Obj, baseline: Obj | undefined, cases?: readonly Obj[]): string[] {
   const accepted = baseline?.["summary"] as Obj | undefined;
   if (!accepted) return [];
   const out: string[] = [];
-  for (const metric of ["firstPassBuildRate", "testPassRate", "verifierAgreement", "probeRecall", "reviseAgreement", "reviseFixed", "scenarioRecall", "scenarioValid", "interviewOptions", "interviewReadBack", "interviewUnknownsOpen", "skillAgreement", "riskRecall", "writeRecall", "repairAgreement"] as const) {
+  for (const metric of ["firstPassBuildRate", "testPassRate", "verifierAgreement", "probeRecall", "reviseAgreement", "reviseFixed", "scenarioRecall", "scenarioValid", "interviewOptions", "interviewReadBack", "interviewUnknownsOpen", "skillAgreement", "riskRecall", "writeRecall", "repairAgreement", "diffRecall"] as const) {
     const [now, then] = [summary[metric] as number | null, accepted[metric] as number | null];
     if (typeof then === "number" && (now === null || now < then - TOLERANCE[metric])) out.push(`${metric} fell from ${then} to ${now} (more than ${TOLERANCE[metric]} below the accepted baseline)`);
   }

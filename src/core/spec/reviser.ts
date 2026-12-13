@@ -13,6 +13,7 @@ import { prompt } from "../prompts.js";
 import { Workspace } from "../workspace.js";
 import { authorsText, loadLogs } from "./decisions.js";
 import { refuseHandContext } from "../hand/record.js";
+import { refuseReaderContext } from "../backport/change.js";
 
 /** One operation of the reviser, as it returns it: addressed by element, never by line. */
 export interface Patch {
@@ -143,6 +144,8 @@ export async function reviseIr(runner: ModelRunner, root: string, irId: string, 
   ].join("\n\n");
   // Code people write is never an input of the reviser (0090).
   refuseHandContext(root, sources, "the reviser");
+  // Nor is the diff reader's output (2.4 step 1, 0060).
+  refuseReaderContext(root, sources, "the reviser");
   // The operations, all or none: each is checked and applied in order to the bytes the one before gave. Two attempts:
   // operations a program refuses go back to the reviser once, with the reasons (0059).
   const draft = file;
@@ -256,6 +259,8 @@ export async function repairDraft(runner: ModelRunner, root: string, irId: strin
     `The open findings, from the deterministic checks: each must be patched.\n\n${quoted("findings", stringify(findings, { lineWidth: 0 }))}`,
   ].join("\n\n");
   refuseHandContext(root, sources, "the reviser");
+  // Nor is the diff reader's output (2.4 step 1, 0060).
+  refuseReaderContext(root, sources, "the reviser");
   const reply = await runner.call<{ answers: Answer[]; operations: Patch[] }>({
     role: "irReviser",
     label,

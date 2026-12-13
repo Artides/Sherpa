@@ -1,0 +1,216 @@
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { parse } from "yaml";
+import { readLock } from "../generate/write.js";
+import { planTarget } from "../generate/plan.js";
+import { writeText, writeYaml } from "../store.js";
+import { asArray, type Obj } from "../util.js";
+import { Workspace } from "../workspace.js";
+import { runHash, runsOf, sharedRun } from "./text.js";
+
+/**
+ * A change backported from code into the IR (plan 2.4): its record, `.sherpa/changes/<CH-n>.yaml`, written by the engine only.
+ * It holds what the loop needs between the steps a person takes: the diff, the reader's questions and the person's answers,
+ * the intent, the Behavior signature, the rounds with their checks and divergences, and the outcome. M13 makes it the Change.
+ */
+
+export type ChangeStatus = "open" | "intent" | "scenarios" | "behavior" | "revised" | "diverged" | "disagree" | "ready" | "neutral" | "exception" | "closed";
+
+export interface ReaderQuestion {
+  question: string;
+  options: string[];
+  default: string;
+  /** The IR elements the question is about, by ID. */
+  about: string[];
+  /** The lines of the diff it cites, as `path:line` of the file after the change. */
+  cites: string[];
+}
+
+export interface ChangeQuestion {
+  id: string;
+  by: "reader" | "divergence" | "exception";
+  question: string;
+  options: string[];
+  default: string;
+  /** For a reader's question. */
+  about?: string[];
+  cites?: string[];
+  /** For a divergence: the cause of its group. */
+  group?: string;
+  answer?: string;
+  answeredAt?: string;
+}
+
+export interface Divergence {
+  scenario: string;
+  step: number;
+  /** The screen and state before the step, and what the step did. */
+  before: { screen: string; state: string };
+  action: string;
+  /** The fields that differ, first the one the group is keyed on. */
+  fields: string[];
+  expected: unknown;
+  observed: unknown;
+}
+
+export interface DivergenceGroup {
+  cause: string;
+  divergences: Divergence[];
+  question: string;
+  status: "open" | "code" | "intent" | "platform";
+}
+
+export interface CheckRecord {
+  at: string;
+  /** C1 in the interpreter: the new scenarios that fail on the last frozen version, and those that do not. */
+  c1: { discriminating: string[]; notDiscriminating: string[] };
+  /** C2: the new scenarios on the code with the draft's vectors; C3: the existing ones. */
+  c2: { passed: string[]; failed: string[] };
+  c3: { passed: string[]; failed: string[] };
+  /** The walks of the draft on the code. */
+  walks: { passed: number; failed: string[] };
+  /** Where the code stopped before the tests: format, rules, lint or build. */
+  stage?: string;
+  problems?: string[];
+  machineMs: number;
+}
+
+export interface Round {
+  n: number;
+  intent: string;
+  proposals: number;
+  added: string[];
+  dropped: string[];
+  refused: string[];
+  behavior?: { hash: string; by: string; at: string; signer?: string; signature?: string; scenarios: string[] };
+  revisions: number;
+  check?: CheckRecord;
+  groups: DivergenceGroup[];
+}
+
+export interface ChangeRecord {
+  id: string;
+  target: string;
+  ir: string;
+  /** The version of the IR the change starts from: its last frozen one. */
+  from: string;
+  opened: string;
+  /** reader: the diff reader reads the diff (2.4); blind: it reads the IR and the intent only (4.2, arm a). */
+  arm: "reader" | "blind";
+  /** The intent the change came with, when it came with one (a one-line intent of E1). */
+  given?: string;
+  files: string[];
+  status: ChangeStatus;
+  reads: { n: number; at: string; kept: number; refused: string[]; withheld: string[] }[];
+  questions: ChangeQuestion[];
+  intent?: { text: string; decision: string; neutral: boolean; at: string };
+  rounds: Round[];
+  exception?: { reasons: string[]; packet: string; hash: string; decided?: { choice: string; by: string; at: string } };
+  outcome?: string;
+  /** What stopped the change, by the step that stopped (4.2, the cause of a failure). */
+  cause?: string;
+}
+
+export const changesDir = (root: string): string => join(root, ".sherpa", "changes");
+export const changePath = (root: string, id: string): string => join(changesDir(root), `${id}.yaml`);
+export const diffPath = (root: string, id: string): string => join(changesDir(root), id, "diff.patch");
+
+export function loadChange(root: string, id: string): ChangeRecord {
+  const path = changePath(root, id);
+  if (!existsSync(path)) throw new Error(`there is no change ${id}`);
+  return parse(readFileSync(path, "utf8")) as ChangeRecord;
+}
+
+export function saveChange(root: string, change: ChangeRecord): void {
+  writeYaml(changePath(root, change.id), JSON.parse(JSON.stringify(change)), "A change backported from code into the IR (plan 2.4). Written by the engine; never edited by hand.");
+}
+
+export function listChanges(root: string): ChangeRecord[] {
+  const dir = changesDir(root);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((n) => /^CH-\d+\.yaml$/.test(n))
+    .sort((a, b) => Number(a.slice(3, -5)) - Number(b.slice(3, -5)))
+    .map((n) => parse(readFileSync(join(dir, n), "utf8")) as ChangeRecord);
+}
+
+export function nextChangeId(root: string): string {
+  const n = listChanges(root).reduce((m, c) => Math.max(m, Number(c.id.slice(3))), 0);
+  return `CH-${n + 1}`;
+}
+
+/** The files a unified diff changes, by their path after the change, relative to the target's root when they are under it. */
+export function filesOfDiff(diff: string, root: string): string[] {
+  const out = new Set<string>();
+  for (const m of diff.matchAll(/^\+\+\+ (?:b\/)?(.+?)\s*$/gm)) if (m[1] !== "/dev/null") out.add(m[1]!.startsWith(`${root}/`) ? m[1]!.slice(root.length + 1) : m[1]!);
+  return [...out];
+}
+
+/** The IRs whose units the files are, by the target's lock and plan. */
+export function irsOfFiles(ws: Workspace, target: string, files: readonly string[]): string[] {
+  const plan = planTarget(ws, target);
+  const lock = readLock(ws, plan);
+  const irs = new Set<string>();
+  for (const path of files) {
+    const unit = plan.units.find((u) => u.path === path);
+    const ir = unit?.ir ?? lock.files[path]?.ir;
+    if (ir) irs.add(ir);
+  }
+  return [...irs];
+}
+
+export function writeDiff(root: string, id: string, diff: string): void {
+  writeText(diffPath(root, id), diff.endsWith("\n") ? diff : `${diff}\n`);
+}
+
+export function readDiff(root: string, id: string): string {
+  return existsSync(diffPath(root, id)) ? readFileSync(diffPath(root, id), "utf8") : "";
+}
+
+/** The limits of one change (plan 2.4 step 7, 6.2): rounds, questions in all, and the calls of each role. */
+export function changeLimits(ws: Workspace): { rounds: number; questions: number; reads: number; proposals: number; revisions: number } {
+  const limits = (ws.config?.["limits"] ?? {}) as Obj;
+  return {
+    rounds: (limits["changeRounds"] as number | undefined) ?? 3,
+    questions: (limits["changeQuestions"] as number | undefined) ?? 8,
+    reads: 3,
+    proposals: 4,
+    revisions: 4,
+  };
+}
+
+/** The reviser's questions on the change's IR since the change opened: they count in the same eight (2.4 step 7). */
+export function reviserQuestionsSince(root: string, ir: string, since: string): number {
+  const path = join(root, ".sherpa", "questions", `${ir}.yaml`);
+  if (!existsSync(path)) return 0;
+  return asArray<Obj>(parse(readFileSync(path, "utf8"))).filter((q) => String(q["at"] ?? "") >= since).length;
+}
+
+export function questionsAsked(root: string, change: ChangeRecord): number {
+  return change.questions.filter((q) => q.by !== "exception").length + reviserQuestionsSince(root, change.ir, change.opened);
+}
+
+/** Every run of words a reader's output holds that the IR it read does not: what no other context may contain (2.4 step 1). */
+export function withheldRuns(root: string): Set<string> {
+  return new Set(listChanges(root).flatMap((c) => c.reads.flatMap((r) => r.withheld)));
+}
+
+/** The runs of a reader's answer that are its own: not already in the IR it was given, nor in the intent it was given. */
+export function ownRuns(texts: readonly string[], seen: readonly string[]): string[] {
+  const known = new Set(seen.flatMap((t) => runsOf(t)).map(runHash));
+  return [...new Set(texts.flatMap((t) => runsOf(t)).map(runHash))].filter((h) => !known.has(h)).sort();
+}
+
+export class ReaderContextRefused extends Error {}
+
+/** Refuses a context that holds a reader's words (`backport/context`): its output enters no other context (2.4 step 1). */
+export function refuseReaderContext(root: string, text: string, role: string): void {
+  const run = sharedRun(text, withheldRuns(root));
+  if (run) throw new ReaderContextRefused(`backport/context: the context of ${role} would hold words of the diff reader ("${run}"): its output enters no other context`);
+}
+
+/** Why the IR may not be frozen yet: its change is open and not ready (2.4: the patch stays a draft until the checks pass). */
+export function freezeBlocked(root: string, irId: string): string | undefined {
+  const open = listChanges(root).find((c) => c.ir === irId && !["ready", "neutral", "closed"].includes(c.status));
+  return open ? `${irId} is the draft of the change ${open.id}, which is ${open.status}: it is frozen only once the change is ready` : undefined;
+}

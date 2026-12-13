@@ -12,6 +12,7 @@ import { Workspace, type IrFile } from "../workspace.js";
 import { loadBrief } from "./brief.js";
 import { conventionsHash, conventionsText } from "./conventions.js";
 import { authorsText, loadLogs } from "./decisions.js";
+import { listChanges, refuseReaderContext } from "../backport/change.js";
 
 /**
  * The scenario writer (R4, 0055). It writes scenarios from the intent and the vocabulary of the IR, never from how the IR does
@@ -118,17 +119,19 @@ export function scenarioContext(ws: Workspace, file: IrFile, intent?: string): s
   // The existing scenarios may hold CEL in `where`: they are scenarios, allowed. The check reads everything else.
   const problems = contextProblems(parts.filter((p) => !p.startsWith("The scenarios it has")).join("\n\n"));
   if (problems.length > 0) throw new ContextRefused(problems.join("; "));
+  // The diff reader's output enters no other context (2.4 step 1): no run of its words, whatever it is called (0060).
+  refuseReaderContext(ws.root, text, "the scenario writer");
   return text;
 }
 
 /** The scenario schema of the feature schema, as the writer reads it. */
-function scenarioSchemaText(): string {
+export function scenarioSchemaText(): string {
   const schema = JSON.parse(readFileSync(join(ENGINE_ROOT, "schemas", "ir", "feature.schema.json"), "utf8"));
   return JSON.stringify(schema["$defs"]["scenario"], null, 1);
 }
 
 /** What the model returns: flat, within what every provider takes (no oneOf); turned into the schema's form by program. */
-const OUTPUT = {
+export const OUTPUT = {
   type: "object",
   required: ["scenarios"],
   additionalProperties: false,
@@ -341,9 +344,14 @@ export async function proposeScenarios(runner: ModelRunner, root: string, irId: 
  */
 export function lockedProblems(ws: Workspace, file: IrFile): { index: number; message: string }[] {
   const previous = ws.previousFrozen(file.id, file.version);
-  if (!previous) return [];
   const now = new Map(asArray<Obj>(file.data["scenarios"]).map((s, i) => [s["id"] as string, { s, i }]));
   const out: { index: number; message: string }[] = [];
+  // A change's Behavior signature locks its new scenarios in the draft (0062): changed or removed, they are refused as a frozen one is.
+  for (const [id, { s, i }] of now) if (s["lock"] !== undefined && scenarioHash(s) !== s["lock"] && !asArray<Obj>(previous?.data["scenarios"]).some((o) => o["id"] === id && o["lock"] === s["lock"])) out.push({ index: i, message: `the scenario ${id} was changed after a person signed it in a Behavior packet` });
+  for (const change of listChanges(ws.root).filter((c) => c.ir === file.id)) {
+    for (const id of change.rounds.flatMap((r) => r.behavior?.scenarios ?? [])) if (!now.has(id) && file.version !== change.from) out.push({ index: -1, message: `the scenario ${id}, signed in the Behavior packet of ${change.id}, was removed` });
+  }
+  if (!previous) return out;
   for (const old of asArray<Obj>(previous.data["scenarios"])) {
     if (!old["lock"]) continue;
     const mine = now.get(old["id"]);

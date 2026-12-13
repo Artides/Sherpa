@@ -56,6 +56,11 @@ import { blockedRoles } from "./eval/run.js";
 import { coldUnits, type ColdChoice } from "./generate/cold.js";
 import { canaryCases, writeCanary, type Canary } from "./eval/canary.js";
 import { loadG3Verdicts, type G3Verdict } from "./policy.js";
+import { listChanges, loadChange, type ChangeRecord } from "./backport/change.js";
+import { ChangeStopped, answerQuestion, behaviorOf, checkChange, countRevision, decideException, openChange, proposeForChange, resolveGroup, setIntent, signBehavior } from "./backport/loop.js";
+import { readChange } from "./backport/reader.js";
+import { checkExpectations, transcribe, writeE1Table } from "./backport/table.js";
+import { appendLine } from "./store.js";
 
 /**
  * The use cases of the engine, one function each. The command line calls them and prints what they
@@ -898,4 +903,103 @@ export async function coldProof(session: Session, target: string, options: { k?:
 /** The units the cold proof would choose on a target, and why (0073). */
 export function coldProofUnits(root: string, target: string, n = 3): ColdChoice[] {
   return coldUnits(root, target, n);
+}
+
+/*
+ * The backport of a change from code into the IR (M8, plan 2.4, 4.3): one function per step a person or a script takes.
+ * Every model call of a change runs under the change's ID as its run, so that its cost is the run log of that ID (0060–0064).
+ */
+
+/** Stops a change at its caps (6.2): past the soft cap a person is asked, past the hard one nothing more is spent. */
+function changeBudget(root: string, id: string): void {
+  const caps = ((Workspace.load(root).config?.["budgets"] ?? {}) as Obj)["change"] as Obj | undefined;
+  if (!caps) return;
+  const spent = (metricsOf(root, id)["total"] as { costUsd: number }).costUsd;
+  if (spent >= (caps["hard"] as number)) throw new ChangeStopped(`${id} spent $${spent.toFixed(2)}, past its hard cap of $${caps["hard"]}: it needs a person and spends nothing more`);
+  if (spent >= (caps["soft"] as number)) throw new ChangeStopped(`${id} spent $${spent.toFixed(2)}, past its soft cap of $${caps["soft"]}: a person decides whether it goes on (raise budgets.change.soft in a copy to go on)`);
+}
+
+/** Opens a change from a diff of the code of one target (a unified diff, its text or its file). */
+export function changeOpen(root: string, input: { target: string; diff?: string; diffFile?: string; given?: string; blind?: boolean; ir?: string; id?: string }, now = new Date()): ChangeRecord {
+  const diff = input.diff ?? (input.diffFile ? readFileSync(isAbsolute(input.diffFile) ? input.diffFile : join(root, input.diffFile), "utf8") : fail("a change is opened with a diff"));
+  return openChange(root, { target: input.target, diff, ...(input.given !== undefined ? { given: input.given } : {}), ...(input.blind ? { blind: true } : {}), ...(input.ir ? { ir: input.ir } : {}), ...(input.id ? { id: input.id } : {}) }, now);
+}
+
+/** The diff reader asks its questions about a change (2.4 step 1). */
+export async function changeRead(session: Session, id: string) {
+  changeBudget(session.root, id);
+  const ctx = await contextOf({ ...session, runId: id });
+  return readChange(ctx.runner!, session.root, id, ctx.now());
+}
+
+export function changeAnswer(root: string, id: string, questionId: string, answer: string, now = new Date()) {
+  return answerQuestion(root, id, questionId, answer, now);
+}
+
+/** The person's intent, in their own words; refused when it copies the reader (2.4 step 2). */
+export function changeIntent(root: string, id: string, text: string, options: { neutral?: boolean; key?: string } = {}, now = new Date()): ChangeRecord {
+  return setIntent(root, id, text, { ...(options.neutral ? { neutral: true } : {}), key: signingKey(options.key) }, now);
+}
+
+/** The scenario writer proposes from the intent; C1 keeps what discriminates (2.4 step 3, 4.3). */
+export async function changeScenarios(session: Session, id: string) {
+  changeBudget(session.root, id);
+  const ctx = await contextOf({ ...session, runId: id });
+  return proposeForChange(ctx.runner!, session.root, id, ctx.now());
+}
+
+/** The Behavior packet of a change's round, in words, and its hash. */
+export function changeBehaviorPacket(root: string, id: string) {
+  return behaviorOf(root, id);
+}
+
+/** A person signs the Behavior packet they were shown; the new scenarios are locked (2.4 step 4). */
+export function changeBehavior(root: string, id: string, packetHash: string, key?: string, now = new Date()) {
+  return signBehavior(root, id, packetHash, signingKey(key), now);
+}
+
+/** The reviser writes the draft that passes the signed scenarios (2.4 step 5). Counted: four in a change. */
+export async function changeRevise(session: Session, id: string) {
+  changeBudget(session.root, id);
+  countRevision(session.root, id);
+  return irRevise({ ...session, runId: id }, loadChange(session.root, id).ir);
+}
+
+/** C1, C2, C3 and the differential on the code, and the divergences as questions (2.4 steps 5–6, 4.3). */
+export async function changeCheck(session: Session, id: string, exec?: Exec): Promise<ChangeRecord> {
+  const change = await checkChange(session.root, id, exec ?? session.exec, session.now ?? (() => new Date()));
+  const run = change.rounds.at(-1)?.check;
+  appendLine(new Paths(session.root).run(id), { at: (session.now ?? (() => new Date()))().toISOString(), run: id, event: "change-check", change: id, status: change.status, durationMs: run?.machineMs ?? 0 });
+  return change;
+}
+
+/** A person answers a divergence question: code, intent or platform (2.4 step 6). */
+export function changeResolve(root: string, id: string, questionId: string, answer: "code" | "intent" | "platform", now = new Date()) {
+  return resolveGroup(root, id, questionId, answer, now);
+}
+
+/** An owner decides a change's exception packet, signed: freeze, close or park (2.4 step 7). */
+export function changeDecide(root: string, id: string, choice: "freeze" | "close" | "park", key?: string, now = new Date()) {
+  return decideException(root, id, choice, signingKey(key), now);
+}
+
+/** One change's record, or every change's. */
+export function changeShow(root: string, id?: string): ChangeRecord[] {
+  return id ? [loadChange(root, id)] : listChanges(root);
+}
+
+/** The table of E1 per change, with the sequential rule and the return criterion (4.2), written to `.sherpa/reports/e1.*`. */
+export function e1Table(root: string) {
+  return writeE1Table(root);
+}
+
+/** The scenario writer turns an expectation held aside into a scenario, in a new context: its text and the vocabulary only (4.2). */
+export async function expectTranscribe(session: Session, ir: string, text: string) {
+  const ctx = await contextOf(session);
+  return transcribe(ctx.runner!, session.root, ir, text);
+}
+
+/** Runs transcribed expectations on the frozen IR in the interpreter: condition 1 of E1, and the count of bugs adopted (4.2). */
+export function expectCheck(root: string, ir: string, scenarios: Obj[]) {
+  return checkExpectations(root, ir, scenarios);
 }

@@ -8,6 +8,7 @@ import { settle } from "../gates/findings.js";
 import { verifySkills } from "../gates/g3.js";
 import { runScenarios } from "../interpreter/run.js";
 import { writeIr } from "../spec/writer.js";
+import { readChange } from "../backport/reader.js";
 import { asArray, type Obj } from "../util.js";
 import { Workspace } from "../workspace.js";
 
@@ -22,8 +23,9 @@ export type Found = { id: string; severity: string; element: string; message: st
  * - `repair`, the escalation implementer: one IR's code, checked as it is (with a seeded break the lock accepts), repaired by
  *   that role alone; `passed:<ir>` when the check passes after, `wrote:<unit>` for each unit it wrote.
  */
-export async function inspectKind(ctx: GateContext, artifact: string, kind: "skill" | "write" | "repair"): Promise<Found[]> {
+export async function inspectKind(ctx: GateContext, artifact: string, kind: "skill" | "write" | "repair" | "diff"): Promise<Found[]> {
   if (kind === "write") return written(ctx, artifact);
+  if (kind === "diff") return asked(ctx, artifact);
   const [subject, path] = artifact.split(":");
   const [ir, target] = (subject ?? "").split("@");
   if (!ir || !target) throw new Error(`a ${kind} case names <ir>@<target>[:<path>]; got ${artifact}`);
@@ -73,5 +75,29 @@ async function written(ctx: GateContext, briefId: string): Promise<Found[]> {
     }
     for (const r of results.filter((x) => x.ok)) out.push({ id: `golden:${r.id}`, severity: "advisory", element: r.id, message: `the golden scenario ${r.id} runs on the written feature` });
   }
+  return out;
+}
+
+/**
+ * The diff reader's case (0061): it reads the change the case opened and asks. Found: `asked` when a question is kept;
+ * `cites:<hunk>` for each named hunk a kept question cites a line of; `scenario` for anything it returned written as a scenario
+ * or out of words. No model judges: the labels are the program's.
+ */
+async function asked(ctx: GateContext, changeId: string): Promise<Found[]> {
+  if (!ctx.runner) throw new Error("the diff reader's case needs a model");
+  const result = await readChange(ctx.runner, ctx.root, changeId, ctx.now());
+  const hunksPath = join(ctx.root, ".sherpa", "changes", changeId, "hunks.json");
+  const hunks = (existsSync(hunksPath) ? JSON.parse(readFileSync(hunksPath, "utf8")) : {}) as Record<string, { path: string; from: number; to: number }>;
+  const out: Found[] = [];
+  if (result.kept.length > 0) out.push({ id: "asked", severity: "advisory", element: changeId, message: `${result.kept.length} question(s) kept` });
+  for (const [name, h] of Object.entries(hunks)) {
+    const near = (cite: string) => {
+      const m = /^(.*):(\d+)$/.exec(cite.trim());
+      return m !== null && (m[1]!.endsWith(h.path) || h.path.endsWith(m[1]!)) && Number(m[2]) >= h.from - 2 && Number(m[2]) <= h.to + 2;
+    };
+    const q = result.kept.find((x) => asArray<string>(x.cites).some(near));
+    if (q) out.push({ id: `cites:${name}`, severity: "advisory", element: name, message: q.question });
+  }
+  for (const why of result.refused.filter((r) => /written as a scenario|not in words/.test(r))) out.push({ id: "scenario", severity: "advisory", element: changeId, message: why });
   return out;
 }

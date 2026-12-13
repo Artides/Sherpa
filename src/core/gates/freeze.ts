@@ -15,6 +15,7 @@ import { loadBrief } from "../spec/brief.js";
 import { Paths, writeText, writeYaml } from "../store.js";
 import { asArray, hashOf, type Obj } from "../util.js";
 import { Workspace } from "../workspace.js";
+import { freezeBlocked } from "../backport/change.js";
 import { recordApproval, type Approval } from "./approvals.js";
 import { runG1 } from "./g1.js";
 import { runG3 } from "./g3.js";
@@ -95,6 +96,9 @@ export interface Frozen {
  * immutable copy, and writes the acceptance scenarios and the test vectors, before any code exists.
  */
 export async function freezeIr(ctx: GateContext, irId: string): Promise<{ result: GateResult; frozen?: Frozen }> {
+  // The draft of a change is frozen only once its checks on the code passed (2.4, 4.3): nothing is forced (0063).
+  const blocked = freezeBlocked(ctx.root, irId);
+  if (blocked) throw new Error(blocked);
   const result = await runG2(ctx, irId);
   if (result.status !== "pass" || !result.approval) return { result };
   const ws = Workspace.load(ctx.root);

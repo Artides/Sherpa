@@ -232,6 +232,23 @@ export class Implementer {
     return { ok: true, problems: [], tests, output: tested.output };
   }
 
+  /**
+   * The build and the tests of one IR, and nothing before them: what a backport's checks run on code a person edited (M8, 4.3),
+   * whose headers, marks and declarations are the person's and are not the engine's to judge there.
+   */
+  async behaviorCheck(ir: string): Promise<CheckResult> {
+    const scheme = { ...namesOf(ir), module: moduleOf(ir) };
+    const built = await this.adapter.run("build", scheme);
+    if (built.code !== 0) {
+      const problems = problemsOf(built.output, this.adapter.root, this.reading);
+      return { ok: false, stage: "build", problems: problems.length > 0 ? problems : [{ message: built.output.slice(-1500) }], tests: [] };
+    }
+    const tested = await this.adapter.run("test", scheme);
+    const tests = testsOf(tested.output, this.reading);
+    const ok = tested.code === 0 && tests.length > 0 && tests.every((t) => t.passed);
+    return { ok, ...(ok ? {} : { stage: "test" }), problems: ok ? [] : problemsOf(tested.output, this.adapter.root, this.reading), tests, output: tested.output };
+  }
+
   /** The agent loop of the engine for one IR: the model reads, rewrites its units and asks for checks, through tools that enforce the limits. */
   private async repair(ir: string, role: RoleName, attempts: number, first: CheckResult, outcome: IrOutcome): Promise<CheckResult> {
     // A file a person holds is never written, read or shown here: a model sees a person's code only as the previous file of minimal-diff (0090).

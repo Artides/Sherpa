@@ -28,6 +28,7 @@ roles:
   highRiskReviewer: {model: claude-fable-5-2, maxTokens: 8000, effort: high}
   irReviser: {model: claude-opus-5-5, maxTokens: 16000, effort: high}
   scenarioWriter: {model: claude-opus-5-5, maxTokens: 16000, effort: high}
+  diffReader: {model: claude-sonnet-5-5, maxTokens: 8000, effort: medium}
 
 budgets: {run: 5, ir: 2, gate: 1.5}
 
