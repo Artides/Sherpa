@@ -83,20 +83,18 @@ The sample is committed frozen, with its code generated under `examples/notes/ge
 
 ### The sample as an app
 
-The generated code is libraries. The app that hosts them is written by people, like the store: it makes the modules people own and hands them to the generated composition root. The sample has both hosts:
+The engine writes the app project too (0145): `sherpa generate` writes `generated/ios/App/Notes.xcodeproj` and the Gradle build `generated/android/app/` beside the libraries, and they include the modules people own under `native/`. Each opens and builds in Xcode or Android Studio as it is:
 
 ```sh
-# iOS: build for the simulator, then install and launch.
-xcodebuild -project examples/notes/app/ios/NotesHost.xcodeproj -scheme NotesHost \
-  -destination "platform=iOS Simulator,name=iPhone 17 Pro Max" -derivedDataPath /tmp/notes-host build
-xcrun simctl install booted /tmp/notes-host/Build/Products/Debug-iphonesimulator/Notes.app
-xcrun simctl launch booted dev.sherpa.sample.notes
+sherpa generate --target ios --root examples/notes
+xcodebuild build -project examples/notes/generated/ios/App/Notes.xcodeproj -scheme Notes -configuration Debug \
+  -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO
 
-# Android: build the debug APK, then install and launch on a running emulator or device.
-(cd examples/notes/app/android && ANDROID_HOME=~/Library/Android/sdk gradle assembleDebug)
-adb install -r examples/notes/app/android/build/outputs/apk/debug/notes-host-debug.apk
-adb shell am start -n dev.sherpa.sample.notes/notes.host.MainActivity
+sherpa generate --target android --root examples/notes
+(cd examples/notes/generated/android/app && ANDROID_HOME=~/Library/Android/sdk gradle assembleDebug)
 ```
+
+The values of this machine (the simulator, Gradle, the Android SDK) are pack settings: `sherpa target link <target> --set <field>=<value> --per-project`, or the environment (`SHERPA_IOS_DESTINATION`, `SHERPA_ANDROID_GRADLE`, `SHERPA_ANDROID_SDK`). `sherpa target show` says where each value comes from. Whose app it is (team, app IDs, upload certificate) and which release (version, build) is the owner-signed release record (`sherpa target link`, `sherpa release cut`), and G5 checks it before a release (0142, 0147).
 
 ## Models
 
@@ -161,7 +159,16 @@ Every command takes `--root <dir>` (the repository that holds `.sherpa/`) and `-
 | `sherpa generate [<ir>] --target <target> [--plan] [--reuse <tree>] [--cold]` | Generates code from the frozen IR files; `--plan` only lists the files and where each stands; `--reuse` first takes the files models wrote in another generated tree, by the hash of their inputs; `--cold` writes every model unit again from the IR alone, in a copy that is thrown away, with no cache: it proves the IR suffices and changes nothing in the project. Exits with 3 when an IR waits for a person: a spec gap, a defect of a test, attempts exhausted, or an escalation of code people write |
 | `sherpa generate --target <target> --cold --proof [--k <n>] [--units <a,b>]` | The cold proof: the units it chooses (those a repair wrote most often in the runs on record, then the longest slices; or the units named) are written from nothing `k` times (default 3), each on a fresh copy, with every other unit as it is. It holds when every run passes its check with no repair of a chosen unit; the report is `.sherpa/reports/cold-proof-<target>.yaml` |
 | `sherpa hand adopt <file> --target <target> --rung seed\|unit [--reason <reason>] [--owner <person>] [--key <file>]` · `hand declare <file> --target <target> [--note <text>]` · `hand decide <file> keep\|accept\|adapt --target <target> [--key <file>]` · `hand cap <ir> --target <target> [--key <file>]` · `hand list` · `hand notify` | Code people write in a generated file, kept by a signed record (`.sherpa/units/`). `adopt` keeps a person's bytes as a seed (they stay while they pass the IR's checks and give way to the IR when they do not; a cold generation of the IR must pass) or as a unit (kept with a reason, `pack-gap`, `model-capability`, `platform-quirk` or `neutral`, and an owner; checked again by a program when its inputs change, escalated to its owner when it fails); never a template, a data file or a test. `declare` marks an edit as work in progress: it passes the hook, and G3 and G4 refuse it until it is adopted or taken back. `decide` is the owner's answer to an escalation: keep the code (refused when it fails the new contract), accept the proposal, or adapt (what the person put in the tree). `cap` is an owner's signed acceptance of more units on one IR and target than `limits.personUnits` (default 2), without which G4 waits. `list` shows every record and the counts; `notify` runs `notify.command` of your settings once per event |
-| `sherpa tools gradle [--version <v>]` | Fetches ahead the Gradle the Android pack pins into your cache (`SHERPA_CACHE` or `~/.cache/sherpa`), refused unless its SHA-256 is the one the engine holds. Without the command the download happens at the first build that needs it; `adapters.android.gradle` in the configuration still wins |
+| `sherpa tools ensure [<target>] [--tool <name>]` | Fetches ahead the tools the packs pin (Gradle for Android) into your cache (`SHERPA_CACHE` or `~/.cache/sherpa`), each refused unless its SHA-256 is the one the pack holds. Without the command the download happens at the first build that needs it |
+| `sherpa tools gradle [--version <v>]` | Deprecated, kept for one version: `sherpa tools ensure android --tool gradle` |
+| `sherpa target show [<target>] [--app <composition>] [--env <env>] [--group <g>]` | Every setting the packs declare, by target: its value or reference, its scope (`identity`, `project`, `machine`, `person`, `secret`) and where it came from |
+| `sherpa target link <target> --set <field>[@<env>]=<value> ... [--app <composition>] [--per-project] [--key <file>]` | Sets settings. An identity field (team, app IDs, upload certificate) writes a new version of the app's release record, signed by an owner; a machine value goes to your settings, for this project with `--per-project` |
+| `sherpa target unlink <target> <field>[@<env>] ... [--app <composition>] [--per-project] [--key <file>]` | Removes settings, the same way |
+| `sherpa target secret <target> <field> (--ref <ref> \| --prompt)` | Records where a secret is (`keychain:`, `env:`, `file:`), never its value; `--prompt` stores it in your OS store. Over the server only `ref` is taken |
+| `sherpa target check [<target>] [--app <composition>] [--env <env>] [--online]` | What G5's record, store floors and local signing checks would say; builds and signs nothing. Exit 0, 1 or 3 as a gate |
+| `sherpa release cut <app> <version> [--key <file>]` | A new version of the release record: the version, and the next build number, the same on every target; an owner signs. A version below the current one is `release/monotonic` |
+| `sherpa release show [<app>]` | The release record's head and history, and why it does not hold, if it does not |
+| `sherpa app facts <composition> --target <target>` | The neutral facts of an app on a target, from which the packs derive permissions, usage texts and privacy declarations: capabilities, data, ports, icon, languages |
 | `sherpa replay` | What `generate` would write, remove and call on every target, computed with no model and no tool, the drift, and the replay of every draft. Exits with 1 when anything would change; the CI runs it on a second clone of the commit (`scripts/replay.ts`) |
 | `sherpa vectors write <ir>` | Computes the vectors of a frozen IR again with the engine's oracle version and rewrites `vectors.json` if they differ, listing the records that change. An explicit event: the tests change at the next `generate`, and G3 opens again. G3 and G4 fail with `oracle/edited` on stored vectors that are not what the engine computes, and with `oracle/version` on vectors of another oracle version, naming this command |
 | `sherpa walks write <ir>` | The same for the random walks of a frozen feature (`walks.json`): 30 walks from a seed derived from the IR's content, each a start, events and port answers drawn from the contract, with the records the interpreter computed. The feature's scenario tests get one test per walk, with no change to a pack's template; G3 fails with `trace/walk` when a walk has no test or its test did not run |
@@ -172,6 +179,7 @@ Every command takes `--root <dir>` (the repository that holds `.sherpa/`) and `-
 | `sherpa eval --blocked` | The roles a real run may not call now, each with the groups of G0's fingerprint that changed since the accepted baseline; exits with 1 when any is blocked |
 | `sherpa eval --canary [--keep]` | Runs the judges' cases again with the models as they are and compares each with the same case of the accepted baseline. It accepts nothing and blocks nothing: the result is written under `.sherpa/evals/canary/`, and the policy's P7 reads a role whose case fell as drifted until a new baseline is accepted |
 | `sherpa metrics [--run <run>]` | Cost by role, model and gate, first-pass and test rates, what each gate decided, the state of each target; how long gates and generation took, the lead time from a gate that waits for a person to the approval of that packet, and what people did (decisions: signed approvals; interactions: signed answers), per IR and in all |
+| `sherpa gate run G5 <composition>@<target>[:<env>]` | The release gate of an app on a target (0147): the release record, store floors, local signing checks, the signed package, and an owner's approval (`gate packet` and `gate approve` take G5 too) |
 | `sherpa ir read <ir> [--view yaml\|markdown]` | An IR file's text, or its Markdown view, with the version of the file (`sha256:` of its bytes) |
 | `sherpa ir refs <ir> <element>` | Where a top-level element is named: its declaration, the references in its file and in the files that require it, and the prose that mentions it, each with its line |
 | `sherpa ir rename <ir> <element> <new>` | Renames a top-level element of a draft and its references, by recorded operations, and links the dependents again. Tried first on a copy: refused when the file is frozen (`rename/frozen`), the name is taken (`rename/collision`) or also names something deeper (`rename/ambiguous`), a frozen file uses it (`rename/frozen-dependent`), or a check fails after (`rename/breaks`); exit 5 |
@@ -196,7 +204,7 @@ Exit status: 0 done or passed, 1 failed, 2 usage, 3 waits for a person, 4 paused
 - **Methods** are named like their commands (`gate.run`, `ir.freeze`, `change.check`, …; `generate --cold --proof` is `generate.coldProof`, `policy show --gate G3` is `policy.showG3`, `replay` is `replay.run`). Parameters are named; an unknown one is refused.
 - **Order and concurrency.** Writes run one at a time, in order; reads are answered at once. A write may name the version of the artifact it was based on (`base`); a stale one is refused with the live version (-32001).
 - **Long calls** report `progress` and are cancelled with `rpc.cancel`, as a pause (exit 4).
-- **Events**: `stage`, `progress`, `finding`, `approval`, `waiting`, `workspace`, `inbox`, `log`; the periodic check (`--watch`, 30 s) tells changes made outside the server and the inbox's changes.
+- **Events**: `stage`, `progress`, `finding`, `approval`, `waiting`, `workspace`, `inbox`, `release`, `log`; the periodic check (`--watch`, 30 s) tells changes made outside the server, the inbox's changes, and store floors and signing material that fall due.
 - **Signing** happens on the server's machine with the person's key, named by its path (best, an agent-held key confirmed per use); key material is refused, and a connection that is not on this machine cannot sign.
 
 `scripts/ide-client.ts` is a client with no CLI that runs a change from the hand edit to G4 through the server.
@@ -214,7 +222,7 @@ Exit status: 0 done or passed, 1 failed, 2 usage, 3 waits for a person, 4 paused
 | `src/core/` | The library. `api.ts` is its surface; no module assumes a terminal |
 | `src/cli/` | The `sherpa` command |
 | `src/server/` | The JSON-RPC server: `rpc.ts` the method table, the events and the handshake; `serve.ts` stdio and WebSocket; `protocol-doc.ts` the generated sections of `docs/protocol.md` (`npx tsx scripts/protocol.ts`) |
-| `examples/steps/` | The pilot (M10), a step counter with a sensor port, as far as no model and no signature is needed: configuration without machine values (`limits.interviewReadBack: 4`), rules, the owner's decisions, the interview fixture, and the host apps with their permissions under `app/ios` and `app/android` |
+| `examples/steps/` | The pilot (M10), a step counter with a sensor port, as far as no model and no signature is needed: configuration without machine values (`limits.interviewReadBack: 4`), rules, the owner's decisions, and the interview fixture |
 | `examples/notes/` | The sample app's repository: `.sherpa/` with configuration, rules, decisions, the frozen IR, strings, tokens, views, tests and approvals; `generated/ios/` and `generated/android/` written by the engine; `native/ios/NoteStore` and `native/android/notestore` written by people; `fixtures/` with the interview and the recorded answers |
 | `scripts/` | `demo.sh`, the sample from the recorded interview to G4 on a temporary copy; `demo-m1.sh`, its spec side alone, which needs no platform tool; `schema-reference.ts`, the generator of the IR reference; `replay.ts`, what the CI's `replay` job runs on a clean clone |
 | `test/` | Tests; `test/support/stand-in.ts` stands in for the models, `test/support/code-side.ts` for the build tools |

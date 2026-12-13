@@ -4,7 +4,8 @@ import * as api from "../core/api.js";
 import type { ChangeRecord } from "../core/backport/change.js";
 import { ChangeStopped } from "../core/backport/loop.js";
 import type { Exec } from "../core/generate/adapter.js";
-import { artifactVersion, changedStamps, stampsOf, versionOfFile } from "../core/ide.js";
+import { artifactVersion, changedStamps, releaseDeadlines, stampsOf, versionOfFile } from "../core/ide.js";
+import { UnknownField } from "../core/targets.js";
 import type { Level } from "../core/ir/version.js";
 import { RenameRefused } from "../core/ir/rename.js";
 import { RunStop } from "../core/model/types.js";
@@ -126,8 +127,10 @@ function changeExit(change: ChangeRecord): number {
 
 // ---- the methods ----
 
-const GATES = ["G1", "G2", "G3", "G4"] as const;
-const gateParams = (approvable = false): Param[] => [oneOfParam("gate", approvable ? ["G1", "G2", "G3"] : GATES, "The gate"), str("artifact", "The brief, the IR, or `<IR>@<target>` for G3; the composition for G4"), TARGET_G3];
+const GATES = ["G1", "G2", "G3", "G4", "G5"] as const;
+const gateParams = (approvable = false): Param[] => [oneOfParam("gate", approvable ? ["G1", "G2", "G3", "G5"] : GATES, "The gate"), str("artifact", "The brief, the IR, or `<IR>@<target>` for G3; the composition for G4; `<composition>@<target>[:<env>]` for G5"), TARGET_G3];
+const ENV = oneOfParam("env", ["debug", "release"], "The environment; release when absent", false);
+const APP = opt("app", "The composition; the only one when absent");
 
 /** The methods of the protocol itself: no command does them, because a command has no connection. */
 const PROTOCOL_METHODS: Record<string, Method> = {
@@ -339,7 +342,24 @@ export const METHODS: Record<string, Method> = {
   "hand.cap": { doc: "An owner accepts, signed, more units of code people write than limits.personUnits", cli: "hand cap <IR> --target <target> [--key <file>]", signs: true, artifact: (p) => optional(p, "ir"), params: [str("target", "The target"), str("ir", "The IR"), KEY], result: "`{ir, target, count, by}`", run: (p, s) => api.handCap(s.root, text(p, "target"), text(p, "ir"), optional(p, "key")) },
   "hand.list": { doc: "Every record of code people write, and the counts per target", cli: "hand list", reads: true, result: "`{records, counts}`", run: (_p, s) => api.handStatus(s.root) },
   "hand.notify": { doc: "Runs notify.command of the person's settings for what happened to code people write", cli: "hand notify", result: "`{command, events, failed}`", exit: exits.failed, run: (_p, s) => api.handNotifyRun(s.root) },
-  "tools.gradle": { doc: "Fetches the Gradle the Android pack pins into the cache, checked against its hash", cli: "tools gradle [--version <v>]", long: true, params: [opt("version", "Another version")], result: "`{version, path, downloaded}`", run: (p, s) => api.toolsGradle(s.root, optional(p, "version")) },
+  "tools.ensure": { doc: "Fetches the tools the packs pin into the person's cache, each checked against its pinned hash; replaces tools.gradle", cli: "tools ensure [<target>] [--tool <name>]", long: true, params: [opt("target", "One target"), opt("tool", "One tool")], result: "`{tools: [{target, name, path, version, downloaded}]}`", run: (p, s) => api.toolsEnsure(s.root, optional(p, "target"), optional(p, "tool")) },
+  "tools.gradle": { doc: "Deprecated alias of tools.ensure for the Gradle the Android pack pins, kept for one version", cli: "tools gradle [--version <v>]", long: true, params: [opt("version", "The pinned version; another is refused")], result: "`{version, path, downloaded}`", run: (p, s) => api.toolsGradle(s.root, optional(p, "version")) },
+  "target.show": { doc: "Every setting the packs declare, by target: value or reference, scope, where it came from", cli: "target show [<target>] [--app <composition>] [--env <env>] [--group <g>]", reads: true, params: [opt("target", "One target"), APP, ENV, opt("group", "One group: build, release or publish")], result: "`{targets: [{target, settings}], problems}`", run: (p, s) => api.targetShow(s.root, optional(p, "target"), { ...some(optional(p, "app"), "app"), ...some(optional(p, "env") as "debug" | "release" | undefined, "env"), ...some(optional(p, "group"), "group") }) },
+  "target.link": {
+    doc: "Sets settings of a target: identity fields as a new owner-signed version of the release record, the others where their scope says",
+    cli: "target link <target> --set <field>[@<env>]=<value> ... [--app <composition>] [--per-project] [--key <file>]",
+    signs: true,
+    artifact: (p) => optional(p, "target"),
+    params: [str("target", "The target"), strings("set", "`<field>[@<env>]=<value>`, one per setting; never a secret, which target.secret records by reference", true), APP, bool("perProject", "A machine value for this project only"), KEY],
+    result: "`{written, record?}`: the settings written, and the record's new version when an identity field changed",
+    run: (p, s) => api.targetLink(s.root, text(p, "target"), p["set"] as string[], { ...some(optional(p, "app"), "app"), ...some(optional(p, "key"), "key"), ...(p["perProject"] === true ? { perProject: true } : {}) }),
+  },
+  "target.unlink": { doc: "Removes settings of a target; identity fields as a new owner-signed version of the release record", cli: "target unlink <target> <field>[@<env>] ... [--app <composition>] [--per-project] [--key <file>]", signs: true, artifact: (p) => optional(p, "target"), params: [str("target", "The target"), strings("fields", "`<field>[@<env>]`, one per setting", true), APP, bool("perProject", "A machine value of this project only"), KEY], result: "`{removed, record?}`", run: (p, s) => api.targetUnlink(s.root, text(p, "target"), p["fields"] as string[], { ...some(optional(p, "app"), "app"), ...some(optional(p, "key"), "key"), ...(p["perProject"] === true ? { perProject: true } : {}) }) },
+  "target.secret": { doc: "Records where a secret is: a reference only (keychain:, env:, file:), never its value; typing the value in is the command line's --prompt", cli: "target secret <target> <field> (--ref <ref> | --prompt)", artifact: (p) => optional(p, "target"), params: [str("target", "The target"), str("field", "The secret setting"), str("ref", "Where the secret is: keychain:<item>, env:<VARIABLE> or file:<path>")], result: "`{field, reference, path}`", run: (p, s) => api.targetSecret(s.root, text(p, "target"), text(p, "field"), { ref: text(p, "ref") }) },
+  "target.check": { doc: "What G5's record, store floors and local layers would say for a target; builds and signs nothing", cli: "target check [<target>] [--app <composition>] [--env <env>] [--online]", long: true, params: [opt("target", "One target"), APP, ENV, bool("online", "Ask the stores too")], result: "`{status, targets: [{target, status, diagnostics, missing}]}`", exit: exits.gate, run: (p, s) => api.targetCheck(s.root, optional(p, "target"), { ...some(optional(p, "app"), "app"), ...some(optional(p, "env") as "debug" | "release" | undefined, "env"), ...(p["online"] === true ? { online: true } : {}) }) },
+  "release.cut": { doc: "A new version of the app's release record, with a new version and the next build number on every target, signed by an owner", cli: "release cut <app> <version> [--key <file>]", signs: true, artifact: (p) => optional(p, "app"), params: [str("app", "The composition"), str("version", "x.y.z, not below the current release"), KEY], result: "`{app, version, build, record}`", run: (p, s) => api.releaseCut(s.root, text(p, "app"), text(p, "version"), optional(p, "key")) },
+  "release.show": { doc: "The release record's head and history, and why it does not hold, if it does not", cli: "release show [<app>]", reads: true, params: [opt("app", "The composition; the only one when absent")], result: "`{app, head?, history, problems}`", run: (p, s) => api.releaseShow(s.root, optional(p, "app")) },
+  "app.facts": { doc: "The neutral facts of an app on a target, as the project templates and G4 read them: capabilities, data, ports, icon, languages", cli: "app facts <composition> --target <target>", reads: true, params: [str("app", "The composition"), str("target", "The target")], result: "The app's facts", run: (p, s) => api.appFactsOf(s.root, text(p, "app"), text(p, "target")) },
   "replay.run": { doc: "What generate would write and call on every target, drift, and the replay of every draft; no model, no tool", cli: "replay", reads: true, result: "`{ok, targets, drift, provenance}`", exit: exits.ok, run: (_p, s) => api.replayRun(s.root) },
   "vectors.write": { doc: "Computes the frozen IR's vectors again with this engine's oracle; reopens G3", cli: "vectors write <IR>", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The frozen IR")], result: "`{ir, file, changed, records}`", run: (p, s) => api.oracleWrite(s.root, text(p, "id"), "vectors") },
   "walks.write": { doc: "Computes the frozen feature's random walks again with this engine's oracle; reopens G3", cli: "walks write <IR>", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The frozen feature")], result: "`{ir, file, changed, records}`", run: (p, s) => api.oracleWrite(s.root, text(p, "id"), "walks") },
@@ -368,17 +388,8 @@ export const METHODS: Record<string, Method> = {
  * refused with -32601 and `data.reserved`; when the milestone lands, the name moves into `METHODS` (and out of here).
  */
 export const RESERVED = {
-  methods: {
-    "target.show": "M16",
-    "target.link": "M16",
-    "target.unlink": "M16",
-    "target.secret": "M16",
-    "target.check": "M16",
-    "release.cut": "M16",
-    "release.show": "M16",
-    "tools.ensure": "M16",
-  } as Record<string, string>,
-  events: { release: "M16" } as Record<string, string>,
+  methods: {} as Record<string, string>,
+  events: {} as Record<string, string>,
   /** A parameter every method may take later: the Change in whose worktree the call runs. Refused today, unless a method declares it. */
   params: { change: "M13" } as Record<string, string>,
 };
@@ -398,6 +409,7 @@ export const EVENTS: EventDoc[] = [
   { type: "waiting", when: "a call ended because a person must act: exit 3", carries: "`call`, `method`, `artifact?`, `reason`, `subject?`, `questions?`" },
   { type: "workspace", when: "files the server watches changed: after a call that changes the project, or at the periodic check for a change no call made", carries: "`changed`: `[{path, version}]` (`version` null when the file went away), `by`: the call's ID or `outside`" },
   { type: "inbox", when: "at the periodic check, an entry of the inbox was born, changed (due, delegated, parked) or went away", carries: "`entries`: `[{change, person, subject, question, status, due?, delegated?, text}]`" },
+  { type: "release", when: "a target.* or release.* call changed a setting or the release record; or, at the periodic check, a store floor or signing material falls due (floors within 90 days, signing within 30)", carries: "after a call: `call`, `method`, `target?`, `app?`, `exit`; at the check: `entries`: `[{kind: floor|signing, target?, artifact?, rule?, expires?, message}]`" },
   { type: "log", when: "an entry was written to the run log", carries: "`entry`: a model call with tokens and cost, a retry, a stop, a gate, a generation" },
 ];
 const EVENT_TYPES = EVENTS.map((e) => e.type);
@@ -548,6 +560,9 @@ export interface PeriodicCheck {
   event: string;
   run(root: string, now: Date): Obj[];
 }
+
+/** The periodic check of signing deadlines and store floors (M16's event `release`). */
+export const RELEASE_CHECK: PeriodicCheck = { event: "release", run: (root, now) => releaseDeadlines(root, now) };
 
 interface Subscriber {
   peer: Peer;
@@ -740,7 +755,7 @@ export class RpcServer {
       if (changes.length > 0) this.emit("inbox", { entries: changes });
     }
     this.inbox = seen;
-    for (const check of this.options.checks ?? []) {
+    for (const check of this.options.checks ?? [RELEASE_CHECK]) {
       const found = check.run(this.root, now);
       const key = JSON.stringify(found);
       if (found.length > 0 && this.lastChecks.get(check.event) !== key) this.emit(check.event, { entries: found });
@@ -790,6 +805,7 @@ export class RpcServer {
         // A finding a person answered or decided is told like one a gate found.
         if (name.startsWith("finding.") && result) this.emit("finding", { gate: params["gate"], artifact: running.artifact, id: result["id"], severity: result["severity"], status: result["status"] });
         if (exit === 3) this.emit("waiting", { ...stage, reason: status ?? "a person must act" }, running);
+        if (name.startsWith("target.") || name.startsWith("release.")) this.emit("release", { call: running.call, method: name, ...some(optional(params, "target"), "target"), ...some(optional(params, "app"), "app"), exit }, running);
         this.looked(running.call);
       }
       return result ?? null;
@@ -883,7 +899,7 @@ function guarded(answer: Obj): Obj {
 
 function exitOf(error: unknown, cancelled = false): number {
   if (cancelled || error instanceof Cancelled) return 4;
-  if (error instanceof InvalidParams) return 2;
+  if (error instanceof InvalidParams || error instanceof UnknownField) return 2;
   if (error instanceof Conflict || error instanceof RenameRefused) return 5;
   if (error instanceof RunStop) return error.pause ? 4 : 5;
   if (error instanceof Waiting || error instanceof ChangeStopped) return 3;
@@ -893,7 +909,7 @@ function exitOf(error: unknown, cancelled = false): number {
 function errorOf(error: unknown, running: Running): Obj {
   const exit = exitOf(error);
   if (error instanceof Cancelled) return { code: ERRORS.cancelled, message: `the call ${running.call} was cancelled: ${error.message}`, data: { exit, cancelled: true, call: running.call, started: running.state !== "queued" } };
-  if (error instanceof InvalidParams) return { code: ERRORS.params, message: error.message, data: { exit } };
+  if (error instanceof InvalidParams || error instanceof UnknownField) return { code: ERRORS.params, message: error.message, data: { exit } };
   if (error instanceof ProtocolMismatch) return { code: ERRORS.protocol, message: error.message, data: { exit: 2, server: PROTOCOL } };
   if (error instanceof Conflict) return { code: ERRORS.conflict, message: error.message, data: { exit, artifact: error.artifact, base: error.base, live: error.live } };
   const data = error instanceof RunStop ? { stop: error.code, paused: error.pause } : error instanceof Waiting ? { waiting: error.status, subject: error.subject, questions: error.questions.map((q) => q.id) } : error instanceof ChangeStopped ? { waiting: "needs-human" } : error instanceof RenameRefused ? { rule: error.rule } : {};

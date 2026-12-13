@@ -11,6 +11,7 @@ import type { Diagnostic } from "../core/diagnostics.js";
 import type { GateResult } from "../core/gates/gate.js";
 import { RunStop } from "../core/model/types.js";
 import { RenameRefused } from "../core/ir/rename.js";
+import { UnknownField } from "../core/targets.js";
 import { RpcServer } from "../server/rpc.js";
 import { serveStdio, serveWebSocket } from "../server/serve.js";
 
@@ -19,8 +20,9 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   interview <brief> [--request <text>] [--answer <text>] [--fixture <file>]   interview the developer and write the brief
   gate run <G1|G2> <brief or IR>                            run a gate
   gate run G3 <IR> --target <target>                        run the gate of the generated code of an IR
-  gate packet <G1|G2|G3> <artifact> [--target <target>]     show what a person approves at a gate, and its hash
-  gate approve <G1|G2|G3> <artifact> [--target <target>] --packet <hash> [--key <file>]  approve that packet, signed with your SSH key
+  gate run G5 <composition>@<target>[:<env>]                run the release gate of an app on a target: record, floors, local signing checks, package
+  gate packet <G1|G2|G3|G5> <artifact> [--target <target>]  show what a person approves at a gate, and its hash
+  gate approve <G1|G2|G3|G5> <artifact> [--target <target>] --packet <hash> [--key <file>]  approve that packet, signed with your SSH key
   approvers list                                            who may approve, and whether the approvers file holds and is trusted here
   approvers sign <people.yaml> [--key <file>]               sign the next version of the approvers file (an owner's key)
   approvers trust                                           trust, in your settings, the first version of this project's approvers file
@@ -83,7 +85,18 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   hand cap <IR> --target <target> [--key <file>]            an owner accepts, signed, more units of code people write than limits.personUnits
   hand list                                                 every record of code people write, and the counts per target
   hand notify                                               run notify.command of your settings for what happened to code people write
-  tools gradle [--version <v>]                              fetch the Gradle the Android pack pins into your cache, checked against its hash
+  tools ensure [<target>] [--tool <name>]                   fetch the tools the packs pin into your cache, each checked against its hash
+  tools gradle [--version <v>]                              deprecated, for one version: tools ensure android --tool gradle
+  target show [<target>] [--app <composition>] [--env <env>] [--group <g>]   every setting: value or reference, scope, where it came from
+  target link <target> --set <field>[@<env>]=<value> ... [--app <composition>] [--per-project] [--key <file>]
+                                                            set settings: identity fields as a new owner-signed version of the release record
+  target unlink <target> <field>[@<env>] ... [--app <composition>] [--per-project] [--key <file>]
+                                                            remove settings; identity fields as a new version of the record
+  target secret <target> <field> (--ref <ref> | --prompt)   where a secret is (keychain:, env:, file:); --prompt stores it in your OS store
+  target check [<target>] [--app <composition>] [--env <env>] [--online]     what G5's record, floors and local layers would say; changes nothing
+  release cut <app> <version> [--key <file>]                a new version of the release record with the next build number, signed by an owner
+  release show [<app>]                                      the release record's head and history
+  app facts <composition> --target <target>                 the neutral facts of an app on a target: capabilities, data, ports, icon, languages
   replay                                                    what generate would write and call on every target, drift, and the replay of every draft; no model, no tool
   lock migrate [--target <target>]                          rewrite the generated trees' locks made before M6a
   gate run G4 <composition IR>                              run the gate of an app: drift, integrated build, parity
@@ -111,7 +124,7 @@ interface Args {
 }
 
 /** The flags that take no value. Every other flag takes the word after it. */
-const SWITCHES = new Set(["json", "plan", "force", "restore", "check", "keep", "accept", "cold", "proof", "canary", "blocked", "blind", "neutral"]);
+const SWITCHES = new Set(["json", "plan", "force", "restore", "check", "keep", "accept", "cold", "proof", "canary", "blocked", "blind", "neutral", "per-project", "online", "prompt"]);
 
 function parseArgs(argv: string[]): Args {
   const words: string[] = [];
@@ -659,8 +672,89 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (command === "tools gradle") {
+    console.error('"sherpa tools gradle" is deprecated and goes in the next version: use "sherpa tools ensure android --tool gradle"');
     const result = await api.toolsGradle(root, flags.get("version"));
     out(result, () => console.log(`Gradle ${result.version}: ${result.path}${result.downloaded ? " (downloaded)" : " (already there)"}`));
+    return 0;
+  }
+  if (command === "tools ensure") {
+    const result = await api.toolsEnsure(root, words[2], flags.get("tool"));
+    out(result, () => result.tools.forEach((t) => console.log(`${t.target} ${t.name} ${t.version}: ${t.path}${t.downloaded ? " (downloaded)" : " (already there)"}`)));
+    return 0;
+  }
+  if (words[0] === "target") {
+    const action = word(1, "the action");
+    const env = flags.get("env");
+    if (env !== undefined && env !== "debug" && env !== "release") return usage("--env is debug or release");
+    const app = flags.has("app") ? { app: flags.get("app")! } : {};
+    if (action === "show") {
+      const result = api.targetShow(root, words[2], { ...app, ...(env ? { env } : {}), ...(flags.has("group") ? { group: flags.get("group")! } : {}) });
+      out(result, () => {
+        for (const t of result.targets) {
+          console.log(`${t.target}:`);
+          for (const s of t.settings) console.log(`  ${String(s["field"]).padEnd(20)} ${String(s["scope"]).padEnd(9)} ${s["value"] ?? s["reference"] ?? "(unset)"}  ${s["source"] ?? ""}`);
+        }
+        result.problems.forEach((p) => console.log(`${p.severity} ${p.rule} ${p.message}`));
+      });
+      return 0;
+    }
+    if (action === "link") {
+      // --set may be given many times.
+      const sets = argv.flatMap((a, i) => (a === "--set" && argv[i + 1] !== undefined ? [argv[i + 1]!] : []));
+      if (sets.length === 0) return usage("target link takes --set <field>[@<env>]=<value>, once per setting");
+      const result = api.targetLink(root, word(2, "the target"), sets, { ...app, ...(flags.has("key") ? { key: flags.get("key")! } : {}), ...(flags.has("per-project") ? { perProject: true } : {}) });
+      out(result, () => {
+        result.written.forEach((w) => console.log(`${w["field"]}${w["env"] ? `@${w["env"]}` : ""} (${w["scope"]}): ${w["path"]}`));
+        if (result.record) console.log(`release record version ${result.record.version}: ${result.record.path}`);
+      });
+      return 0;
+    }
+    if (action === "unlink") {
+      const fields = words.slice(3);
+      if (fields.length === 0) return usage("target unlink takes the fields to remove");
+      const result = api.targetUnlink(root, word(2, "the target"), fields, { ...app, ...(flags.has("key") ? { key: flags.get("key")! } : {}), ...(flags.has("per-project") ? { perProject: true } : {}) });
+      out(result, () => {
+        result.removed.forEach((w) => console.log(`removed ${w["field"]} (${w["scope"]}): ${w["path"]}`));
+        if (result.record) console.log(`release record version ${result.record.version}: ${result.record.path}`);
+      });
+      return 0;
+    }
+    if (action === "secret") {
+      if (flags.has("ref") === flags.has("prompt")) return usage("target secret takes --ref <reference> or --prompt");
+      const result = api.targetSecret(root, word(2, "the target"), word(3, "the field"), flags.has("prompt") ? { prompt: true } : { ref: flags.get("ref")! });
+      out(result, () => console.log(`${result.field}: ${result.reference} (${result.path})`));
+      return 0;
+    }
+    if (action === "check") {
+      const result = await api.targetCheck(root, words[2], { ...app, ...(env ? { env } : {}), ...(flags.has("online") ? { online: true } : {}) });
+      out(result, () => {
+        for (const t of result.targets) {
+          console.log(`${t.target}: ${t.status}`);
+          t.diagnostics.forEach((d) => console.log(`  ${line(d)}`));
+          t.missing.forEach((m) => console.log(`  missing ${m}`));
+        }
+      });
+      return GATE_EXIT[result.status];
+    }
+    return usage(`target ${action} is not a command`);
+  }
+  if (command === "release cut") {
+    const result = api.releaseCut(root, word(2, "the app"), word(3, "the version"), flags.get("key"));
+    out(result, () => console.log(`${result.app} ${result.version}, build ${result.build}: record version ${result.record.version} (${result.record.path})`));
+    return 0;
+  }
+  if (command === "release show") {
+    const result = api.releaseShow(root, words[2]);
+    out(result, () => {
+      console.log(result.head ? `${result.app}: ${JSON.stringify(result.head)}` : `${result.app} has no release record`);
+      console.log(`${result.history.length} version(s)`);
+      result.problems.forEach((p) => console.log(`problem: ${JSON.stringify(p)}`));
+    });
+    return result.problems.length > 0 ? 1 : 0;
+  }
+  if (command === "app facts") {
+    const result = api.appFactsOf(root, word(2, "the composition"), need("target"));
+    out(result, () => console.log(JSON.stringify(result, null, 2)));
     return 0;
   }
   if (words[0] === "replay") {
@@ -839,6 +933,10 @@ main(process.argv.slice(2)).then(
       if (json) console.log(JSON.stringify({ status: "needs-human", message: error.message }, null, 2));
       else console.error(error.message);
       process.exitCode = 3;
+    } else if (error instanceof UnknownField) {
+      if (json) console.log(JSON.stringify({ status: "usage", message: error.message }, null, 2));
+      else console.error(error.message);
+      process.exitCode = 2;
     } else if (error instanceof RenameRefused) {
       if (json) console.log(JSON.stringify({ status: "refused", rule: error.rule, message: error.message }, null, 2));
       else console.error(error.message);

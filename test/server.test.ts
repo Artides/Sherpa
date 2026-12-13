@@ -62,7 +62,7 @@ describe("the JSON-RPC server", () => {
     expect(status.result.irs.map((i: any) => i.id).sort()).toEqual(["notes.app", "notes.domain", "notes.feature", "notes.note-store"]);
     const listed = (await ask("rpc.methods")).result;
     expect(listed.methods).toEqual(Object.keys(METHODS).sort());
-    expect(listed.events).toEqual(["stage", "progress", "finding", "approval", "waiting", "workspace", "inbox", "log"]);
+    expect(listed.events).toEqual(["stage", "progress", "finding", "approval", "waiting", "workspace", "inbox", "release", "log"]);
     expect((await ask("ir.check")).result).toMatchObject({ ok: true });
     // The reading calls the streams of M9, M12 and M14 added: the same answers as their commands.
     expect((await ask("hand.list")).result).toEqual({ records: [], counts: {} });

@@ -39,15 +39,18 @@ describe("the handshake and versions (0120)", () => {
     expect(await a.ask(5, "status")).toMatchObject({ error: { code: -32002 } });
     const greeted = await a.ask(6, "rpc.hello", { protocol: "1.0.0", client: { name: "test-ide", version: "0.1" } });
     expect(greeted.result).toMatchObject({ protocol: "1.0.0", engine: { name: "sherpa" }, capabilities: { cancel: true, progress: true, versions: true, signing: "local" } });
-    expect(greeted.result.reserved.methods["release.cut"]).toBe("M16");
-    expect(greeted.result.reserved.events).toEqual({ release: "M16" });
+    expect(greeted.result.reserved).toEqual({ methods: {}, events: {}, params: { change: "M13" } });
+    expect(greeted.result.methods).toEqual(expect.arrayContaining(["target.show", "release.cut", "tools.ensure", "app.facts"]));
+    expect(greeted.result.events).toContain("release");
     expect((await a.ask(7, "status")).result.briefs[0].id).toBe("notes");
   });
 
-  it("a reserved name is refused and says when it arrives; an unknown parameter is refused, and so is the reserved change", async () => {
+  it("an unknown parameter is refused, and so is the reserved change; a secret's value never comes over the wire", async () => {
     const { a } = await twoClients();
     await a.ask(0, "rpc.hello", hello);
-    expect(await a.ask(1, "target.show", { target: "ios" })).toMatchObject({ error: { code: -32601, data: { reserved: "M16" } } });
+    // M16: a secret is recorded by reference only; its value, or the command line's prompt, is refused before anything runs.
+    expect(await a.ask(8, "target.secret", { target: "ios", field: "apiKey", value: "s3cret" })).toMatchObject({ error: { code: -32602, message: expect.stringMatching(/takes no parameter value/) } });
+    expect(await a.ask(9, "target.secret", { target: "ios", field: "apiKey", prompt: true })).toMatchObject({ error: { code: -32602 } });
     expect(await a.ask(2, "ir.check", { change: "CH-1" })).toMatchObject({ error: { code: -32602, message: "change is reserved: it arrives with M13" } });
     expect(await a.ask(3, "ir.read", { id: "notes.domain", colour: "red" })).toMatchObject({ error: { code: -32602, message: expect.stringMatching(/takes no parameter colour; it takes id, view/) } });
   });
@@ -275,5 +278,30 @@ describe("waits for a person and the inbox (0125)", () => {
     const told = a.events().filter((e) => e.type === "inbox");
     expect(told).toHaveLength(1);
     expect(told[0].entries).toContainEqual(expect.objectContaining({ change: "gone", subject: first.subject, question: first.question }));
+  });
+});
+
+describe("M16 over the server (0125, amended)", () => {
+  it("reads the packs' settings and the release record, and tells a deadline at the periodic check once", async () => {
+    const session = await briefed(undefined, { real: true });
+    let deadlines: object[] = [];
+    const rpc = new RpcServer(session.root, { provider: session.provider, runId: "test", now: NOW }, { checks: [{ event: "release", run: () => deadlines as any }] });
+    const told: any[] = [];
+    const c = rpc.connect({ send: (m) => told.push(m) });
+    const ask = async (id: number, method: string, params?: unknown) => (await c.handle(call(id, method, params))) as any;
+    await ask(0, "rpc.hello", hello);
+    const shown = (await ask(1, "target.show", { target: "ios" })).result;
+    expect(shown.targets[0].target).toBe("ios");
+    expect(shown.targets[0].settings.length).toBeGreaterThan(0);
+    expect(await ask(2, "target.show", { target: "ios", env: "staging" })).toMatchObject({ error: { code: -32602 } });
+    expect((await ask(3, "release.show", { app: "notes.app" })).result).toMatchObject({ app: "notes.app", history: [] });
+    rpc.tick(NOW());
+    deadlines = [{ kind: "floor", target: "android", message: "since 2026-08-31: API 36" }];
+    rpc.tick(NOW());
+    rpc.tick(NOW());
+    const release = told.filter((m) => m.params?.type === "release").map((m) => m.params);
+    expect(release).toEqual([{ type: "release", entries: deadlines }]);
+    // The default check reads the packs' floors and G5's approvals, and runs no tool.
+    expect(Array.isArray((await import("../src/core/ide.js")).releaseDeadlines(session.root, NOW()))).toBe(true);
   });
 });

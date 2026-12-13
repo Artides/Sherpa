@@ -27,8 +27,8 @@ The first call of every connection is `rpc.hello`. Anything before it gets `-320
 ```json
 → {"jsonrpc": "2.0", "id": 0, "method": "rpc.hello", "params": {"protocol": "1.0", "client": {"name": "my-ide", "version": "0.1.0"}}}
 ← {"jsonrpc": "2.0", "id": 0, "result": {"protocol": "1.0.0", "engine": {"name": "sherpa", "version": "0.0.0"}, "root": "/work/notes",
-     "methods": ["approvals.ratify", "…"], "events": ["stage", "progress", "finding", "approval", "waiting", "workspace", "inbox", "log"],
-     "reserved": {"methods": {"target.show": "M16", "…": "…"}, "events": {"release": "M16"}, "params": {"change": "M13"}},
+     "methods": ["approvals.ratify", "…"], "events": ["stage", "progress", "finding", "approval", "waiting", "workspace", "inbox", "release", "log"],
+     "reserved": {"methods": {}, "events": {}, "params": {"change": "M13"}},
      "capabilities": {"cancel": true, "progress": true, "versions": true, "signing": "local", "watchSeconds": 30}}}
 ```
 
@@ -115,6 +115,7 @@ Every event is a notification of the method `event`, with `params.type`. All of 
 | `waiting` | a call ended because a person must act: exit 3 | `call`, `method`, `artifact?`, `reason`, `subject?`, `questions?` |
 | `workspace` | files the server watches changed: after a call that changes the project, or at the periodic check for a change no call made | `changed`: `[{path, version}]` (`version` null when the file went away), `by`: the call's ID or `outside` |
 | `inbox` | at the periodic check, an entry of the inbox was born, changed (due, delegated, parked) or went away | `entries`: `[{change, person, subject, question, status, due?, delegated?, text}]` |
+| `release` | a target.* or release.* call changed a setting or the release record; or, at the periodic check, a store floor or signing material falls due (floors within 90 days, signing within 30) | after a call: `call`, `method`, `target?`, `app?`, `exit`; at the check: `entries`: `[{kind: floor\|signing, target?, artifact?, rule?, expires?, message}]` |
 | `log` | an entry was written to the run log | `entry`: a model call with tokens and cost, a retry, a stop, a gate, a generation |
 <!-- /generated:events -->
 
@@ -159,35 +160,28 @@ Cancelling a long call:
 
 A change, from the hand edit to the frozen IR: `change.open` → `change.read` → `change.answer` for each kept question → `change.intent` (signed) → `change.scenarios` → `change.packet` → `change.behavior` (signed, with the packet's hash) → `change.revise` → `change.check` → `gate.packet` / `gate.approve` G2 → `ir.freeze` → `generate.run` → `gate.packet` / `gate.approve` G3 for each target → `gate.run` G4. `scripts/ide-client.ts` runs that sequence as a client with no CLI, and `test/ide-client.test.ts` runs it on a copy of the sample.
 
-## 11. What arrives later
+## 11. The app's delivery (M16), and what arrives later
 
-Names that arrive later are reserved now, so that a client written today does not take them for something else. A call of a reserved method gets `-32601` with `data.reserved`. When the milestone lands, the name moves into the method table and out of this list, as a minor version.
+**M16** is in the table: `target.show|link|unlink|secret|check` (pack settings, the release record's identity fields), `release.cut|show` (the app's version and build number), `tools.ensure` (the tools the packs pin; `tools.gradle` is a deprecated alias kept for one version), `app.facts`, and G5 through `gate.run|packet|approve` with the artifact `<composition>@<target>[:<env>]`. A secret never crosses the wire: `target.secret` takes only a reference (`keychain:`, `env:`, `file:`), and the command line's `--prompt` has no method. Identity fields and `release.cut` sign with an owner's key, as in §7. After a `target.*` or `release.*` call the server sends `release`. The periodic check sends it too, when a store floor of a pack is past or within 90 days, or when the signing material G5's last approval names expires within 30 days (`RELEASE_CHECK` in `rpc.ts`).
 
-- **M16**, the app's delivery: `target.*`, `release.*`, `tools.ensure` (which replaces `tools.gradle`), G5 through `gate.run|packet|approve`, and the event `release`, sent after `target.*` and `release.*` calls and by the periodic check for signing deadlines (`PeriodicCheck` in `rpc.ts`).
-- **M13**, the Change: new `change.*` methods are added to the `change` family, and the parameter `change` (the Change in whose worktree a call runs) is reserved on every method that does not declare it.
+Names that arrive later are reserved, so that a client written today does not take them for something else. A call of a reserved method gets `-32601` with `data.reserved`. When the milestone lands, the name moves into the method table and out of this list, as a minor version.
+
+- **M13**, the Change: new `change.*` methods join the `change` family (open, read, answer, intent, scenarios, packet, behavior, revise, check, resolve, decide, show today), as a minor version. The parameter `change` (the Change in whose worktree a call runs) is reserved on every method that does not declare it.
 
 <!-- generated:reserved -->
 | Name | What | Arrives with |
 | --- | --- | --- |
-| `target.show` | method | M16 |
-| `target.link` | method | M16 |
-| `target.unlink` | method | M16 |
-| `target.secret` | method | M16 |
-| `target.check` | method | M16 |
-| `release.cut` | method | M16 |
-| `release.show` | method | M16 |
-| `tools.ensure` | method | M16 |
-| `release` | event | M16 |
 | `change` | parameter of every method that does not declare it | M13 |
 <!-- /generated:reserved -->
 
 ## 12. Methods
 
 <!-- generated:methods -->
-80 methods, protocol 1.0.0.
+89 methods, protocol 1.0.0.
 
 | Method | Kind | Command |
 | --- | --- | --- |
+| [`app.facts`](#m-app-facts) | reads, answered at once | `sherpa app facts <composition> --target <target>` |
 | [`approvals.ratify`](#m-approvals-ratify) | writes, in the queue; signs | `sherpa approvals ratify [--key <file>]` |
 | [`approvers.list`](#m-approvers-list) | reads, answered at once | `sherpa approvers list` |
 | [`approvers.sign`](#m-approvers-sign) | writes, in the queue; signs | `sherpa approvers sign <people.yaml> [--key <file>]` |
@@ -257,6 +251,8 @@ Names that arrive later are reserved now, so that a client written today does no
 | [`policy.show`](#m-policy-show) | writes, in the queue | `sherpa policy show <IR> [--version <v>]` |
 | [`policy.showG3`](#m-policy-showG3) | reads, answered at once | `sherpa policy show <IR> --gate G3 [--target <target>]` |
 | [`question.close`](#m-question-close) | writes, in the queue; signs | `sherpa question close <brief\|IR> <id> [--answer <text>] [--convention <text>] [--key <file>]` |
+| [`release.cut`](#m-release-cut) | writes, in the queue; signs | `sherpa release cut <app> <version> [--key <file>]` |
+| [`release.show`](#m-release-show) | reads, answered at once | `sherpa release show [<app>]` |
 | [`replay.run`](#m-replay-run) | reads, answered at once | `sherpa replay` |
 | [`rpc.cancel`](#m-rpc-cancel) | reads, answered at once | — |
 | [`rpc.describe`](#m-rpc-describe) | reads, answered at once | — |
@@ -264,10 +260,32 @@ Names that arrive later are reserved now, so that a client written today does no
 | [`rpc.methods`](#m-rpc-methods) | reads, answered at once | — |
 | [`scenario.propose`](#m-scenario-propose) | writes, in the queue; long: cancellable, with progress | `sherpa scenario propose <IR> [--intent <text>]` |
 | [`status`](#m-status) | reads, answered at once | `sherpa status` |
+| [`target.check`](#m-target-check) | writes, in the queue; long: cancellable, with progress | `sherpa target check [<target>] [--app <composition>] [--env <env>] [--online]` |
+| [`target.link`](#m-target-link) | writes, in the queue; signs | `sherpa target link <target> --set <field>[@<env>]=<value> ... [--app <composition>] [--per-project] [--key <file>]` |
+| [`target.secret`](#m-target-secret) | writes, in the queue | `sherpa target secret <target> <field> (--ref <ref> \| --prompt)` |
+| [`target.show`](#m-target-show) | reads, answered at once | `sherpa target show [<target>] [--app <composition>] [--env <env>] [--group <g>]` |
+| [`target.unlink`](#m-target-unlink) | writes, in the queue; signs | `sherpa target unlink <target> <field>[@<env>] ... [--app <composition>] [--per-project] [--key <file>]` |
+| [`tools.ensure`](#m-tools-ensure) | writes, in the queue; long: cancellable, with progress | `sherpa tools ensure [<target>] [--tool <name>]` |
 | [`tools.gradle`](#m-tools-gradle) | writes, in the queue; long: cancellable, with progress | `sherpa tools gradle [--version <v>]` |
 | [`vectors.write`](#m-vectors-write) | writes, in the queue | `sherpa vectors write <IR>` |
 | [`walks.write`](#m-walks-write) | writes, in the queue | `sherpa walks write <IR>` |
 | [`workspace.state`](#m-workspace-state) | reads, answered at once | `sherpa workspace` |
+
+### app
+
+#### <a id="m-app-facts"></a>`app.facts`
+
+The neutral facts of an app on a target, as the project templates and G4 read them: capabilities, data, ports, icon, languages.
+
+- **Command:** `sherpa app facts <composition> --target <target>`
+- **Kind:** reads, answered at once
+- **Result:** The app's facts
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `app` | string | yes | The composition |
+| `target` | string | yes | The target |
 
 ### approvals
 
@@ -691,8 +709,8 @@ Accepts or rejects a finding, with evidence.
 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `gate` | `"G1"` \| `"G2"` \| `"G3"` | yes | The gate |
-| `artifact` | string | yes | The brief, the IR, or `<IR>@<target>` for G3; the composition for G4 |
+| `gate` | `"G1"` \| `"G2"` \| `"G3"` \| `"G5"` | yes | The gate |
+| `artifact` | string | yes | The brief, the IR, or `<IR>@<target>` for G3; the composition for G4; `<composition>@<target>[:<env>]` for G5 |
 | `target` | string | no | The target, for G3: the artifact is then `<IR>@<target>` |
 | `id` | string | yes | The finding |
 | `action` | `"accept"` \| `"reject"` | yes | The answer |
@@ -710,8 +728,8 @@ Upholds or dismisses a finding, with a reason, signed.
 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `gate` | `"G1"` \| `"G2"` \| `"G3"` | yes | The gate |
-| `artifact` | string | yes | The brief, the IR, or `<IR>@<target>` for G3; the composition for G4 |
+| `gate` | `"G1"` \| `"G2"` \| `"G3"` \| `"G5"` | yes | The gate |
+| `artifact` | string | yes | The brief, the IR, or `<IR>@<target>` for G3; the composition for G4; `<composition>@<target>[:<env>]` for G5 |
 | `target` | string | no | The target, for G3: the artifact is then `<IR>@<target>` |
 | `id` | string | yes | The finding |
 | `action` | `"uphold"` \| `"dismiss"` | yes | The decision |
@@ -730,8 +748,8 @@ The findings of a gate on an artifact.
 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `gate` | `"G1"` \| `"G2"` \| `"G3"` | yes | The gate |
-| `artifact` | string | yes | The brief, the IR, or `<IR>@<target>` for G3; the composition for G4 |
+| `gate` | `"G1"` \| `"G2"` \| `"G3"` \| `"G5"` | yes | The gate |
+| `artifact` | string | yes | The brief, the IR, or `<IR>@<target>` for G3; the composition for G4; `<composition>@<target>[:<env>]` for G5 |
 | `target` | string | no | The target, for G3: the artifact is then `<IR>@<target>` |
 
 ### gate
@@ -747,8 +765,8 @@ Approves the packet a person was shown, signed with their SSH key.
 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `gate` | `"G1"` \| `"G2"` \| `"G3"` | yes | The gate |
-| `artifact` | string | yes | The brief, the IR, or `<IR>@<target>` for G3; the composition for G4 |
+| `gate` | `"G1"` \| `"G2"` \| `"G3"` \| `"G5"` | yes | The gate |
+| `artifact` | string | yes | The brief, the IR, or `<IR>@<target>` for G3; the composition for G4; `<composition>@<target>[:<env>]` for G5 |
 | `target` | string | no | The target, for G3: the artifact is then `<IR>@<target>` |
 | `packet` | string | yes | The hash of the packet shown, from gate.packet |
 | `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
@@ -765,8 +783,8 @@ What a person approves at a gate, and its hash.
 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `gate` | `"G1"` \| `"G2"` \| `"G3"` | yes | The gate |
-| `artifact` | string | yes | The brief, the IR, or `<IR>@<target>` for G3; the composition for G4 |
+| `gate` | `"G1"` \| `"G2"` \| `"G3"` \| `"G5"` | yes | The gate |
+| `artifact` | string | yes | The brief, the IR, or `<IR>@<target>` for G3; the composition for G4; `<composition>@<target>[:<env>]` for G5 |
 | `target` | string | no | The target, for G3: the artifact is then `<IR>@<target>` |
 
 #### <a id="m-gate-run"></a>`gate.run`
@@ -780,8 +798,8 @@ Runs a gate.
 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `gate` | `"G1"` \| `"G2"` \| `"G3"` \| `"G4"` | yes | The gate |
-| `artifact` | string | yes | The brief, the IR, or `<IR>@<target>` for G3; the composition for G4 |
+| `gate` | `"G1"` \| `"G2"` \| `"G3"` \| `"G4"` \| `"G5"` | yes | The gate |
+| `artifact` | string | yes | The brief, the IR, or `<IR>@<target>` for G3; the composition for G4; `<composition>@<target>[:<env>]` for G5 |
 | `target` | string | no | The target, for G3: the artifact is then `<IR>@<target>` |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
@@ -1285,6 +1303,36 @@ Closes an open question of a brief (Q-n) or one the reviser asked about an IR, s
 | `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
+### release
+
+#### <a id="m-release-cut"></a>`release.cut`
+
+A new version of the app's release record, with a new version and the next build number on every target, signed by an owner.
+
+- **Command:** `sherpa release cut <app> <version> [--key <file>]`
+- **Kind:** writes, in the queue; signs
+- **Result:** `{app, version, build, record}`
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `app` | string | yes | The composition |
+| `version` | string | yes | x.y.z, not below the current release |
+| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+
+#### <a id="m-release-show"></a>`release.show`
+
+The release record's head and history, and why it does not hold, if it does not.
+
+- **Command:** `sherpa release show [<app>]`
+- **Kind:** reads, answered at once
+- **Result:** `{app, head?, history, problems}`
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `app` | string | no | The composition; the only one when absent |
+
 ### replay
 
 #### <a id="m-replay-run"></a>`replay.run`
@@ -1381,11 +1429,108 @@ Where the project stands: briefs, IRs, targets, G4 and model cost.
 
 No parameters.
 
+### target
+
+#### <a id="m-target-check"></a>`target.check`
+
+What G5's record, store floors and local layers would say for a target; builds and signs nothing.
+
+- **Command:** `sherpa target check [<target>] [--app <composition>] [--env <env>] [--online]`
+- **Kind:** writes, in the queue; long: cancellable, with progress
+- **Result:** `{status, targets: [{target, status, diagnostics, missing}]}`
+- **Exit:** 0 pass, 1 fail, 3 needs a person
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `target` | string | no | One target |
+| `app` | string | no | The composition; the only one when absent |
+| `env` | `"debug"` \| `"release"` | no | The environment; release when absent |
+| `online` | boolean | no | Ask the stores too |
+
+#### <a id="m-target-link"></a>`target.link`
+
+Sets settings of a target: identity fields as a new owner-signed version of the release record, the others where their scope says.
+
+- **Command:** `sherpa target link <target> --set <field>[@<env>]=<value> ... [--app <composition>] [--per-project] [--key <file>]`
+- **Kind:** writes, in the queue; signs
+- **Result:** `{written, record?}`: the settings written, and the record's new version when an identity field changed
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `target` | string | yes | The target |
+| `set` | string[] | yes | `<field>[@<env>]=<value>`, one per setting; never a secret, which target.secret records by reference |
+| `app` | string | no | The composition; the only one when absent |
+| `perProject` | boolean | no | A machine value for this project only |
+| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+
+#### <a id="m-target-secret"></a>`target.secret`
+
+Records where a secret is: a reference only (keychain:, env:, file:), never its value; typing the value in is the command line's --prompt.
+
+- **Command:** `sherpa target secret <target> <field> (--ref <ref> | --prompt)`
+- **Kind:** writes, in the queue
+- **Result:** `{field, reference, path}`
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `target` | string | yes | The target |
+| `field` | string | yes | The secret setting |
+| `ref` | string | yes | Where the secret is: keychain:<item>, env:<VARIABLE> or file:<path> |
+
+#### <a id="m-target-show"></a>`target.show`
+
+Every setting the packs declare, by target: value or reference, scope, where it came from.
+
+- **Command:** `sherpa target show [<target>] [--app <composition>] [--env <env>] [--group <g>]`
+- **Kind:** reads, answered at once
+- **Result:** `{targets: [{target, settings}], problems}`
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `target` | string | no | One target |
+| `app` | string | no | The composition; the only one when absent |
+| `env` | `"debug"` \| `"release"` | no | The environment; release when absent |
+| `group` | string | no | One group: build, release or publish |
+
+#### <a id="m-target-unlink"></a>`target.unlink`
+
+Removes settings of a target; identity fields as a new owner-signed version of the release record.
+
+- **Command:** `sherpa target unlink <target> <field>[@<env>] ... [--app <composition>] [--per-project] [--key <file>]`
+- **Kind:** writes, in the queue; signs
+- **Result:** `{removed, record?}`
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `target` | string | yes | The target |
+| `fields` | string[] | yes | `<field>[@<env>]`, one per setting |
+| `app` | string | no | The composition; the only one when absent |
+| `perProject` | boolean | no | A machine value of this project only |
+| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+
 ### tools
+
+#### <a id="m-tools-ensure"></a>`tools.ensure`
+
+Fetches the tools the packs pin into the person's cache, each checked against its pinned hash; replaces tools.gradle.
+
+- **Command:** `sherpa tools ensure [<target>] [--tool <name>]`
+- **Kind:** writes, in the queue; long: cancellable, with progress
+- **Result:** `{tools: [{target, name, path, version, downloaded}]}`
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `target` | string | no | One target |
+| `tool` | string | no | One tool |
 
 #### <a id="m-tools-gradle"></a>`tools.gradle`
 
-Fetches the Gradle the Android pack pins into the cache, checked against its hash.
+Deprecated alias of tools.ensure for the Gradle the Android pack pins, kept for one version.
 
 - **Command:** `sherpa tools gradle [--version <v>]`
 - **Kind:** writes, in the queue; long: cancellable, with progress
@@ -1394,7 +1539,7 @@ Fetches the Gradle the Android pack pins into the cache, checked against its has
 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `version` | string | no | Another version |
+| `version` | string | no | The pinned version; another is refused |
 
 ### vectors
 

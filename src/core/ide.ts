@@ -4,6 +4,8 @@ import { changesDir } from "./backport/change.js";
 import { Paths, listFiles, readLines } from "./store.js";
 import { sha256, type Obj } from "./util.js";
 import { Workspace } from "./workspace.js";
+import { floorsLayer } from "./gates/g5.js";
+import { loadApprovals } from "./gates/approvals.js";
 
 /**
  * What an IDE reads from the engine (M15): versions of artifacts, files of the project, and the stamps by which the server tells
@@ -116,4 +118,24 @@ export function allFindings(root: string): { gate: string; artifact: string; pat
     const dash = name.indexOf("-");
     return { gate: name.slice(0, dash), artifact: name.slice(dash + 1), path: relative(root, path), findings: [] as Obj[] };
   });
+}
+
+/**
+ * The deadlines of an app's release, for the periodic check of `serve` (M16's event `release`): store floors that are past or
+ * within 90 days, and signing material (certificates, profiles) that G5's last approval says expires within 30 days. Pure: no
+ * tool runs, nothing is fetched.
+ */
+export function releaseDeadlines(root: string, now: Date): Obj[] {
+  const ws = Workspace.load(root);
+  const out: Obj[] = [];
+  for (const pack of ws.packs.values()) {
+    if (!(pack.manifest["deliver"] as Obj | undefined)?.["app"]) continue;
+    for (const d of floorsLayer(pack, now)) out.push({ kind: "floor", target: pack.target, rule: d.ruleId, severity: d.severity, message: d.message });
+  }
+  const soon = new Date(now.getTime() + 30 * 86_400_000).toISOString().slice(0, 10);
+  for (const a of loadApprovals(root).filter((x) => x.gate === "G5")) {
+    const expires = a.packet?.["expires"];
+    if (typeof expires === "string" && expires.slice(0, 10) <= soon) out.push({ kind: "signing", artifact: a.artifact, approval: a.id, expires, message: `the signing material G5 approved for ${a.artifact} is valid until ${expires}` });
+  }
+  return out;
 }
