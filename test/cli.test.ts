@@ -176,7 +176,7 @@ describe("the command line", () => {
     expect(metrics.code).toBe(0);
     expect(metrics.json()).toMatchObject({ runs: 0, total: { calls: 0, costUsd: 0 } });
     const check = sherpa(root, ["eval", "--check", "--json"]);
-    expect(check.json().cases).toEqual(["notes-diff-questions", "notes-generate", "notes-interview-vague", "notes-probe-seeded", "notes-repair-seeded", "notes-revise-seeded", "notes-risk-seeded", "notes-scenario-blind", "notes-verifier-labels", "notes-verify-skill-seeded", "notes-write-golden"]);
+    expect(check.json().cases).toEqual(["notes-brief-merge-stable", "notes-diff-questions", "notes-generate", "notes-interview-delta", "notes-interview-vague", "notes-ir-propose-beside-frozen", "notes-probe-seeded", "notes-repair-seeded", "notes-revise-seeded", "notes-risk-seeded", "notes-scenario-blind", "notes-verifier-labels", "notes-verify-skill-seeded", "notes-write-golden"]);
     // The sample's baseline is not signed yet: G0 blocks every role, and says why.
     const blocked = sherpa(root, ["eval", "--blocked", "--json"]);
     expect(blocked.code).toBe(1);
@@ -213,15 +213,24 @@ describe("the command line", () => {
     const patch = join(root, "edit.patch");
     writeFileSync(patch, unifiedDiff(model, before, after));
 
-    expect(sherpa(root, ["change", "open", "ios"]).code).toBe(2);
-    const opened = sherpa(root, ["change", "open", "ios", "--diff-file", patch, "--intent", "Changing the title clears any failure.", "--json"]);
+    expect(sherpa(root, ["flow", "open", "ios"]).code).toBe(2);
+    const opened = sherpa(root, ["flow", "open", "ios", "--diff-file", patch, "--intent", "Changing the title clears any failure.", "--json"]);
     expect(opened.code, opened.out + opened.err).toBe(0);
     expect(opened.json()).toMatchObject({ id: "CH-1", target: "ios", ir: "notes.feature", arm: "reader", status: "open", given: "Changing the title clears any failure.", files: [model] });
     // One change at a time on an IR.
     expect(sherpa(root, ["change", "open", "ios", "--diff-file", patch]).code).toBe(1);
 
-    const shown = sherpa(root, ["change", "show", "CH-1", "--json"]);
+    const shown = sherpa(root, ["flow", "show", "CH-1", "--json"]);
     expect(shown.code, shown.err).toBe(0);
+    expect(shown.err).not.toMatch(/deprecated/);
+    // The flow says where it stands and what runs next; nobody must act yet.
+    const status = sherpa(root, ["flow", "status", "CH-1", "--json"]);
+    expect(status.code, status.err).toBe(0);
+    expect(status.json()).toMatchObject({ id: "CH-1", flow: "B", mode: "code", phase: "diff", next: "read", waiting: null, change: { id: "CH-1" } });
+    // The 1.0 command stays one version, and says it goes.
+    const old = sherpa(root, ["change", "show", "CH-1", "--json"]);
+    expect(old.code).toBe(0);
+    expect(old.err).toMatch(/"sherpa change" is deprecated; it is "sherpa flow"/);
     expect(shown.json()).toMatchObject([{ id: "CH-1", status: "open", questions: [], rounds: [] }]);
     expect(sherpa(root, ["change", "show"]).out).toMatch(/^CH-1 on ios: notes\.feature from \S+, reader arm, open$/m);
     expect(sherpa(root, ["change", "resolve", "CH-1", "Q1", "maybe"]).code).toBe(2);

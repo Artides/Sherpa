@@ -59,7 +59,7 @@ const MEASURED = {
 };
 
 /** The brief as a model returns it: the same content as the brief schema, inside the subset structured output supports. */
-const BRIEF_WIRE_SCHEMA = {
+export const BRIEF_WIRE_SCHEMA = {
   type: "object",
   required: ["title", "domain", "expectedResult", "guardrails", "outOfScope", "nonFunctional", "openQuestions"],
   properties: {
@@ -112,21 +112,26 @@ const BRIEF_WIRE_SCHEMA = {
 export interface Transcript {
   id: string;
   turns: Obj[];
+  /** The first turn's number: 1, or where an incremental interview goes on from (0172). */
+  from?: number;
 }
 
 export function loadTranscript(root: string, id: string): Transcript | undefined {
   const loaded = readYaml(root, new Paths(root).interview(id), "interview.schema.json");
   if (!loaded) return undefined;
   if (loaded.diagnostics.length > 0) throw new Error(`${loaded.source.file} is not valid: ${loaded.diagnostics[0]!.message}`);
-  return { id, turns: asArray<Obj>(loaded.data["turns"]) };
+  return { id, turns: asArray<Obj>(loaded.data["turns"]), ...(typeof loaded.data["from"] === "number" ? { from: loaded.data["from"] } : {}) };
 }
 
 /** Appends a turn to the transcript. The transcript is append-only and is the only memory of the interview. */
 export function addTurn(root: string, id: string, by: "interviewer" | "developer", text: string, more: Obj = {}): Transcript {
   if (text.trim() === "") throw new Error("a turn has text");
-  const turns = loadTranscript(root, id)?.turns ?? [];
-  turns.push({ n: turns.length + 1, by, text: text.trim(), ...more });
-  writeYaml(new Paths(root).interview(id), { sherpa: "0.1", kind: "interview", id, turns }, "Interview transcript. Append-only.");
+  const loaded = loadTranscript(root, id);
+  const turns = loaded?.turns ?? [];
+  // An incremental interview numbers its turns on from the chain's last (0172).
+  const from = loaded?.from ?? 1;
+  turns.push({ n: from + turns.length, by, text: text.trim(), ...more });
+  writeYaml(new Paths(root).interview(id), { sherpa: "0.1", kind: "interview", id, ...(from !== 1 ? { from } : {}), turns }, from !== 1 ? "Interview transcript of an incremental interview (0172). Append-only." : "Interview transcript. Append-only.");
   return { id, turns };
 }
 

@@ -104,7 +104,9 @@ function fallBehind(root: string, change: ChangeRecord, why: string, now: Date):
     voided.push({ what: "result", at, why, approvals });
     delete change.result;
   }
-  return { ...change, voided, before: change.status, status: "behind" };
+  // A packet staged for a signature is void with the decisions: it is asked for again after the rebase.
+  const { asked: _asked, ...rest } = change;
+  return { ...rest, voided, before: change.status, status: "behind" };
 }
 
 /**

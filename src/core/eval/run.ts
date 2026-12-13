@@ -22,6 +22,8 @@ export interface EvalEngine {
   scenarios(root: string, artifact: string, seed: { edits: Obj[] }): Promise<{ proposed: string[]; refused: string[]; repaired?: string[]; onSeeded: { id: string; ok: boolean }[]; onCorrect: { id: string; ok: boolean; covers: string[] }[]; elements: string[] }>;
   /** Runs an interview from a request with a scripted developer, and writes the brief; gives the transcript and the brief (0081). */
   interview?(root: string, input: { id: string; request: string; ask: (question: string, turn: Obj) => Promise<string>; readBack: number; questions: number }): Promise<{ turns: Obj[]; brief?: Obj }>;
+  /** An incremental interview on the copy's brief with a scripted developer, the merge, and with `propose` G1 then the IR writer beside the frozen files (0172). */
+  delta?(root: string, input: { brief: string; request: string; ask: (question: string, turn: Obj) => string; propose: boolean }): Promise<{ turns: Obj[]; before: Obj; after?: Obj; refused?: string[]; written?: { ok: boolean; files: string[]; edited: string[] }; frozenBefore: Record<string, string>; frozenAfter: Record<string, string> }>;
   costOf(root: string): { costUsd: number; calls: number };
   note?(entry: Obj): void;
 }
@@ -89,8 +91,8 @@ export function fingerprint(root: string): Record<string, string> {
  * holds every file to a role.
  */
 export const ROLE_PROMPTS: Record<string, string[]> = {
-  interviewer: ["interviewer", "brief-writer"],
-  irWriter: ["ir-writer", "ir-semantics"],
+  interviewer: ["interviewer", "brief-writer", "interviewer-delta", "brief-delta-writer"],
+  irWriter: ["ir-writer", "ir-semantics", "ir-delta"],
   irReviser: ["ir-reviser", "ir-semantics"],
   scenarioWriter: ["scenario-writer", "scenario-ports", "ir-semantics"],
   verifier: ["verify-contradictions", "verify-coverage", "verify-fact", "verify-rule", "verify-trace", "verify-skill", "ir-semantics"],
@@ -114,6 +116,7 @@ export const CASE_ROLES: Record<string, string[]> = {
   repair: ["escalationImplementer"],
   interview: ["interviewer"],
   diff: ["diffReader"],
+  delta: ["interviewer", "irWriter"],
 };
 
 /** The shared groups of the fingerprint and the roles a change to each binds (0070). */
@@ -409,6 +412,9 @@ async function runCase(c: Obj, root: string, engine: EvalEngine, keep: boolean):
     } else if (c["kind"] === "interview") {
       if (!engine.interview) throw new Error("this engine cannot run an interview case");
       Object.assign(out, await interviewCase(c, dir, engine));
+    } else if (c["kind"] === "delta") {
+      if (!engine.delta) throw new Error("this engine cannot run an incremental interview case");
+      Object.assign(out, await deltaCase(c, dir, engine));
     } else throw new Error(`the case ${c["id"]} is of the kind ${c["kind"]}, which the eval suite does not know`);
     // The floors a case sets itself: below them the case fails whatever the baseline says.
     out["failed"] = shortOf(c["expect"] as Record<string, number> | undefined, out["metrics"] as Obj);
@@ -421,6 +427,47 @@ async function runCase(c: Obj, root: string, engine: EvalEngine, keep: boolean):
   }
   engine.note?.({ event: "eval", case: c["id"], kind: c["kind"], failed: out["failed"], metrics: out["metrics"] });
   return out;
+}
+
+/**
+ * An incremental interview case (0172), labelled by program. `interview`: the interviewer stops within the case's questions, and
+ * asks nothing the brief settles (each `settled` pattern matches no question). `merge`: the merged brief keeps every old entry
+ * byte for byte, its new IDs continue the old ones, and each cites the new transcript. `propose`: the writer's files are new,
+ * no frozen file changed, and they pass the checks.
+ */
+async function deltaCase(c: Obj, dir: string, engine: EvalEngine): Promise<Obj> {
+  const script = [...asArray<unknown>(c["answers"])];
+  const ask = (_q: string, turn: Obj): string => {
+    if (turn["kind"] === "readback") return DEVELOPER.yes;
+    const next = script.shift() as Obj | string | undefined;
+    if (next === undefined) return DEVELOPER.done;
+    if (typeof next === "object" && next["default"]) return DEVELOPER.default;
+    return String(next);
+  };
+  const measure = String(c["measure"] ?? "interview");
+  const run = await engine.delta!(dir, { brief: String(c["brief"] ?? "notes"), request: String(c["request"]), ask, propose: measure === "propose" });
+  const questions = run.turns.filter((t) => t["by"] === "interviewer" && t["kind"] !== "readback");
+  const settled = asArray<string>(c["settled"]).map((p) => new RegExp(p, "i"));
+  const sections = ["expectedResult", "guardrails", "outOfScope", "nonFunctional", "openQuestions"];
+  const kept = (s: string) => {
+    const old = asArray<Obj>(run.before[s]);
+    const now = asArray<Obj>(run.after?.[s]);
+    return old.every((o) => {
+      const mine = now.find((n) => n["id"] === o["id"]);
+      return mine !== undefined && (mine["interview"] !== undefined || JSON.stringify(mine) === JSON.stringify(o));
+    });
+  };
+  const turns = new Set(run.turns.map((t) => t["n"] as number));
+  const added = sections.flatMap((s) => asArray<Obj>(run.after?.[s]).filter((x) => x["interview"] !== undefined));
+  const frozenSame = Object.entries(run.frozenBefore).every(([path, hash]) => run.frozenAfter[path] === hash);
+  const metrics: Obj =
+    measure === "interview"
+      ? { stops: questions.length <= ((c["questions"] as number | undefined) ?? 6) ? 1 : 0, notSettled: rate(settled.filter((p) => !questions.some((q) => p.test(String(q["text"])))).length, settled.length) }
+      : measure === "merge"
+        ? { stable: run.after && sections.every(kept) ? 1 : 0, continues: run.refused ? 0 : 1, cites: rate(added.filter((x) => asArray<number>(x["turns"]).every((n) => turns.has(n))).length, added.length) }
+        : { beside: frozenSame && (run.written?.files.length ?? 0) > 0 ? 1 : 0, loads: run.written?.ok ? 1 : 0 };
+  const cost = engine.costOf(dir);
+  return { questions: questions.length, added: added.map((x) => x["id"]), ...(run.refused ? { refused: run.refused } : {}), ...(run.written ? { written: run.written } : {}), metrics: { ...metrics, costPerIr: Number(cost.costUsd.toFixed(6)) }, costUsd: Number(cost.costUsd.toFixed(6)), calls: cost.calls };
 }
 
 const mean = (values: (number | null | undefined)[]): number | null => {

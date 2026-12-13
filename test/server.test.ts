@@ -46,14 +46,27 @@ describe("the JSON-RPC server", () => {
       if (words[0] === "eval") return command.includes("--check") ? ["eval.check"] : command.includes("--blocked") ? ["eval.blocked"] : command.includes("--canary") ? ["eval.canary"] : ["eval.run"];
       if (words[0] === "finding" && words[1] === "accept|reject") return ["finding.answer"];
       if (words[0] === "finding" && words[1] === "uphold|dismiss") return ["finding.decide"];
-      if (words[0] === "change" && words[1]!.includes("|")) return words[1]!.split("|").map((step) => `change.${step}`);
+      // The two flows (0171): create, spec and code start one; a step of several names is each of them.
+      if (words[0] === "flow" && ["create", "spec", "code"].includes(words[1]!)) return ["flow.start"];
+      if (words[0] === "flow" && words[1]!.includes("|")) return words[1]!.split("|").map((step) => `flow.${step}`);
+      // The deprecated `change <step>` is every alias at once: they are checked against their flow method below.
+      if (words[0] === "change" && words.length === 1) return [];
       return [`${words[0]}.${words[1]}`];
     };
     expect(commands.length).toBeGreaterThan(25);
     const needed = new Set(commands.flatMap(methodsOf));
     expect([...needed].filter((m) => !(m in METHODS))).toEqual([]);
-    // And nothing is served that the CLI cannot do.
-    expect(Object.keys(METHODS).filter((m) => !needed.has(m) && METHODS[m]!.cli !== null)).toEqual([]);
+    // And nothing is served that the CLI cannot do, but the deprecated aliases of 1.0 (0171).
+    expect(Object.keys(METHODS).filter((m) => !needed.has(m) && METHODS[m]!.cli !== null && !METHODS[m]!.deprecated)).toEqual([]);
+    // Every alias is a flow method, with the same run; only change.start keeps the run of 1.0, whose intent is a given line.
+    const aliases = Object.entries(METHODS).filter(([, m]) => m.deprecated && m.deprecated !== "tools.ensure");
+    expect(aliases.map(([n]) => n).every((n) => n.startsWith("change."))).toBe(true);
+    expect(Object.keys(METHODS).filter((m) => m.startsWith("change.") && !METHODS[m]!.deprecated)).toEqual([]);
+    for (const [name, m] of aliases) {
+      expect(m.deprecated, name).toBe(`flow.${name.slice("change.".length)}`);
+      expect(METHODS[m.deprecated!], name).toBeDefined();
+      if (name !== "change.start") expect(m.run, name).toBe(METHODS[m.deprecated!]!.run);
+    }
     // Only the methods of the protocol itself have no command: a command has no connection to greet, cancel or describe.
     expect(Object.keys(METHODS).filter((m) => METHODS[m]!.cli === null).sort()).toEqual(["rpc.cancel", "rpc.describe", "rpc.hello", "rpc.methods"]);
   });
@@ -217,7 +230,7 @@ describe("the transports", () => {
       const hello = until(1);
       socket.send(call(0, "rpc.hello", { protocol: "1.0", events: ["stage"] }));
       await hello;
-      expect(got[0].result).toMatchObject({ protocol: "1.0.0", capabilities: { signing: "local" } });
+      expect(got[0].result).toMatchObject({ protocol: "1.1.0", capabilities: { signing: "local" } });
       const three = until(4);
       socket.send(call(1, "ir.link"));
       await three;

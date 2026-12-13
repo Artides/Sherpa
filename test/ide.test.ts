@@ -32,13 +32,13 @@ describe("the handshake and versions (0120)", () => {
   it("refuses every call of a connection before rpc.hello, and a version it does not speak", async () => {
     const { a } = await twoClients();
     expect(await a.ask(1, "status")).toMatchObject({ id: 1, error: { code: -32002, data: { exit: 2 } } });
-    expect(await a.ask(2, "rpc.hello", { protocol: "2.0" })).toMatchObject({ error: { code: -32003, data: { server: "1.0.0", exit: 2 } } });
+    expect(await a.ask(2, "rpc.hello", { protocol: "2.0" })).toMatchObject({ error: { code: -32003, data: { server: "1.1.0", exit: 2 } } });
     // A minor version the server does not have yet is a client that expects what is not here.
     expect(await a.ask(3, "rpc.hello", { protocol: "1.9" })).toMatchObject({ error: { code: -32003 } });
     expect(await a.ask(4, "rpc.hello", { protocol: "one" })).toMatchObject({ error: { code: -32602 } });
     expect(await a.ask(5, "status")).toMatchObject({ error: { code: -32002 } });
     const greeted = await a.ask(6, "rpc.hello", { protocol: "1.0.0", client: { name: "test-ide", version: "0.1" } });
-    expect(greeted.result).toMatchObject({ protocol: "1.0.0", engine: { name: "sherpa" }, capabilities: { cancel: true, progress: true, versions: true, signing: "local" } });
+    expect(greeted.result).toMatchObject({ protocol: "1.1.0", engine: { name: "sherpa" }, capabilities: { cancel: true, progress: true, versions: true, signing: "local" } });
     expect(greeted.result.reserved).toEqual({ methods: {}, events: {}, params: { change: "a later minor version" } });
     expect(greeted.result.methods).toEqual(expect.arrayContaining(["target.show", "release.cut", "tools.ensure", "app.facts"]));
     expect(greeted.result.events).toContain("release");

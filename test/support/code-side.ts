@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { Exec } from "../../src/core/generate/adapter.js";
 import type { ScriptedAnswer } from "../../src/core/model/scripted.js";
 import type { ProviderCall } from "../../src/core/model/types.js";
@@ -89,6 +89,12 @@ function testRun(tools: FakeTools, target: "ios" | "android", dir: string, data:
 }
 
 /** Stands in for swift format and xcodebuild, and for Gradle with ktlint and JUnit: every command passes unless the test says otherwise, and every scenario test is reported as passed. */
+/** The project a folder is in: the nearest folder above it with a configuration. */
+function projectOf(cwd: string): string | undefined {
+  for (let dir = cwd; dir !== dirname(dir); dir = dirname(dir)) if (existsSync(join(dir, ".sherpa", "config.yaml"))) return dir;
+  return undefined;
+}
+
 export function fakeTools(given: string): FakeTools {
   const tools: FakeTools = {
     ran: [],
@@ -97,7 +103,7 @@ export function fakeTools(given: string): FakeTools {
     build: { code: 0, output: "" },
     exec: async (program, args, options) => {
       // The project the command runs in: the one given, or a copy of it when the command runs there.
-      const root = /^(.*)\/generated\/(?:ios|android)(?:\/|$)/.exec(options.cwd)?.[1] ?? given;
+      const root = /^(.*)\/generated\/(?:ios|android)(?:\/|$)/.exec(options.cwd)?.[1] ?? projectOf(options.cwd) ?? given;
       // Gradle, as the Android pack runs it: env ANDROID_HOME=… gradle -p <dir> … <task> [-P…].
       const task = program === "/usr/bin/env" ? args.find((a) => /^(:[\w-]+:sherpa(Build|Test)|ktlintFiles|test|assembleDebug|bundleRelease)$/.test(a)) : undefined;
       const gradle = task === undefined ? undefined : task.endsWith("sherpaBuild") ? "build" : task.endsWith("sherpaTest") ? "test" : task === "test" ? "contract" : task === "assembleDebug" ? "buildApp" : task === "bundleRelease" ? "release" : args.includes("-Pformat=true") ? "format" : "lint";

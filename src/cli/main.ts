@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parse, stringify } from "yaml";
 import * as api from "../core/api.js";
+import * as flow from "../core/flow/flow.js";
 import { Waiting } from "../core/questions.js";
 import type { ChangeRecord } from "../core/backport/change.js";
 import { ChangeStopped } from "../core/backport/loop.js";
@@ -35,28 +36,35 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
                                                             about an IR (by its finding), signed; its default without --answer;
                                                             with --convention the answer also becomes a convention of the team
   scenario propose <IR> [--intent <text>]                   the scenario writer adds scenarios to a draft feature, from the intent
-  change open <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]
-                                                            open a change from a diff of a target's code (its text, or its file)
-  change read|scenarios|revise|check <CH-n>                 one step of the backport: the diff reader asks, the scenario writer
-                                                            proposes, the reviser revises, the checks run on the code
-  change show [<CH-n>]                                      a change's record, or every change's
-  change answer <CH-n> <Q> <answer>                         answer a question of the diff reader
-  change intent <CH-n> <text> [--neutral] [--key <file>]    the person's intent, in their own words, signed
-  change packet <CH-n>                                      the Behavior packet of a change, in words, and its hash
-  change behavior <CH-n> <hash> [--key <file>]              sign the Behavior packet you were shown; its new scenarios are locked
-  change resolve <CH-n> <Q> code|intent|platform            answer a divergence: the code is right, the intent is, or the platform
-  change decide <CH-n> freeze|close|park [--key <file>]     an owner decides a change's exception packet, signed
-  change start <target> <patch>|--diff-file <file> [--branch] [--worktree <dir>] [--intent <text>] [--blind] [--ir <id>]
-  change start --spec <IR> [--branch] [--worktree <dir>]    start a Change (M13): Code mode from a diff, the token rung first;
-                                                            Spec mode on a frozen feature; a worktree's Change lives in it
-  change verify <CH-n>                                      the deterministic checks on the draft block, the judges advise
-  change result-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]
-                                                            the Result packet, staged in a copy and told in words, and its hash
-  change result <CH-n> <hash> [--fate ...] [--reason ...] [--key <file>]
-                                                            the Result decision, signed once: freeze, code and G3 approvals
-  change ready <CH-n>                                       G4 on the app and every decision holds: the Change is done
-  change status|rebase|count|cost <CH-n>                    where a Change stands; take its new base; its decisions and
-                                                            interactions; its dollars, machine minutes and people
+  flow create <brief> --request <text>                      flow A the first time: an interview for a new app, then G1, the IR,
+                                                            G2, one Result (freeze, code on both targets, G3) and G4
+  flow create --irs <a,b>                                   flow A the first time from drafts made with ir edit
+  flow spec <intent> --ir <IR> [--key <file>]               flow A on a frozen feature, from your intent (signed)
+  flow spec --ir <IR>                                       flow A from your direct edit of a draft (ir bump, then ir edit)
+  flow spec <request> --brief <brief>                       flow A for a new feature: an incremental interview on the brief
+  flow code <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>] [--branch] [--worktree <dir>]
+                                                            flow B: your edit of a target's code, to the specification and back
+  flow status <CH-n>                                        where a flow stands: its phase, who must act and on what, its next step
+  flow next <CH-n> [--fate discarded|platform-only] [--reason <text>]
+                                                            run the flow's one next machine step; a neutral edit's fate
+  flow answer <CH-n> <answer> [--question <Q>]              answer what the flow asks: the interviewer, or the diff reader
+  flow approve <CH-n> <hash> [--fate ...] [--reason ...] [--key <file>]
+                                                            sign what the flow waits for: the brief, Behavior, or the Result
+  flow intent <CH-n> <text> [--neutral] [--key <file>]      your intent, in your own words, signed
+  flow resolve <CH-n> <Q> code|intent|platform              answer a divergence: the code is right, the intent is, or the platform
+  flow decide <CH-n> freeze|close|park [--key <file>]       an owner decides a flow's exception packet, signed
+  flow show [<CH-n>]                                        a flow's record, or every flow's
+  flow rebase|count|cost <CH-n>                             take its new base; its decisions and interactions; its three numbers
+  flow open <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]
+                                                            advanced: open M8's record from a diff, without the token rung
+  flow read|scenarios|revise|check|verify|ready|packet <CH-n>
+                                                            advanced: one machine step by its name (flow next runs the right one)
+  flow behavior <CH-n> <hash> [--key <file>]                advanced: sign the Behavior packet (flow approve does it)
+  flow result-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]
+                                                            advanced: the Result packet, staged in a copy and told in words
+  flow result <CH-n> <hash> [--fate ...] [--reason ...] [--key <file>]
+                                                            advanced: the Result decision (flow approve does it)
+  change <step> ...                                         deprecated: the same as flow <step>, kept for one version (0171)
   e1 table                                                  E1's table per change, written to .sherpa/reports/e1.*
   expect transcribe <IR> <file>                             the scenario writer turns an expectation held aside into scenarios
   expect check <IR> <file>                                  run transcribed scenarios on the frozen IR in the interpreter
@@ -82,6 +90,7 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   ir views <IR>                                             the accessibility tree the view tests of a feature must read after each step
   ir freeze <IR>                                            run G2 and freeze
   ir bump <IR> <patch|minor|major>                          open a new version of a frozen IR
+  ir edit <IR> <operations.yaml>                            your direct edit of a draft: operations on its elements, recorded as yours
   vectors write <IR>                                         compute the frozen IR's vectors again with this engine's oracle, show what changes; reopens G3
   walks write <IR>                                           compute the frozen feature's random walks again with this engine's oracle, show what changes; reopens G3
   ir revise <IR>                                            the reviser answers the open findings of G2: operations on elements, a rejection with evidence, or a question
@@ -176,6 +185,16 @@ function changeExit(change: ChangeRecord): number {
   if (change.status === "exception" || change.status === "diverged" || change.status === "behind") return 3;
   if (change.status === "disagree") return open ? 3 : 1;
   return 0;
+}
+
+function printFlow(s: flow.FlowStatus): void {
+  console.log(`${s.id}: flow ${s.flow} (${s.mode}, from ${s.entry}), phase ${s.phase}, step ${s.step}${s.behind ? `; behind its base: ${s.behind}` : ""}`);
+  if (s.waiting) {
+    console.log(`  waits for the ${s.waiting.who}: ${s.waiting.what}${s.waiting.subject ? ` on ${s.waiting.subject}` : ""}${s.waiting.why ? ` (${s.waiting.why})` : ""}; with ${s.waiting.act}`);
+    for (const q of s.waiting.questions ?? []) console.log(`  ${q.id} (${q.by}): ${q.question}${q.options ? ` [${q.options.join(" | ")}]` : ""}${q.default ? ` default ${q.default}` : ""}`);
+    if (s.waiting.packet) console.log(`  packet ${s.waiting.packet}\n  to sign it: sherpa flow approve ${s.id} ${s.waiting.packet}`);
+  } else if (s.next) console.log(`  next: sherpa flow next ${s.id} (${s.next})`);
+  console.log(`  ${s.count.decisions} decision(s), ${s.count.interactions} interaction(s)`);
 }
 
 function printChange(change: ChangeRecord): void {
@@ -289,6 +308,49 @@ async function main(argv: string[]): Promise<number> {
       if (result.added.length === 0) console.log("no scenario added");
     });
     return 0;
+  }
+  if (words[0] === "change") console.error("note: \"sherpa change\" is deprecated; it is \"sherpa flow\" (0171) and goes for good in the next version");
+  if (words[0] === "flow") {
+    const step = word(1, "the step");
+    const now = new Date();
+    const steps = (): api.Session => {
+      const controller = new AbortController();
+      process.once("SIGINT", () => controller.abort());
+      return { ...session, signal: controller.signal, ...(json ? {} : { onProgress: (p) => console.error(`... ${p.step}: ${p.what}`) }) };
+    };
+    const shown = (s: flow.FlowStatus): number => {
+      out(s, () => printFlow(s));
+      return s.behind || (s.waiting && s.phase !== "done") ? 3 : changeExit(s.change);
+    };
+    if (step === "create" || step === "spec" || step === "code") {
+      const list = (name: string) => (flags.has(name) ? flags.get(name)!.split(",").map((x) => x.trim()).filter(Boolean) : undefined);
+      const input: Parameters<typeof flow.flowStart>[1] =
+        step === "create"
+          ? { mode: "create", ...(words[2] && !flags.has("irs") ? { brief: words[2] } : {}), ...(flags.has("request") ? { request: flags.get("request")! } : {}), ...(list("irs") ? { irs: list("irs")! } : {}) }
+          : step === "spec"
+            ? { mode: "spec", ...(flags.has("ir") ? { ir: flags.get("ir")! } : {}), ...(list("irs") ? { irs: list("irs")! } : {}), ...(flags.has("brief") ? { brief: flags.get("brief")!, ...(words[2] ? { request: words[2] } : {}) } : words[2] ? { intent: words[2] } : {}), ...(flags.has("key") ? { key: flags.get("key")! } : {}) }
+            : { mode: "code", target: word(2, "the target"), ...(words[3] ? { diff: words[3] } : flags.has("diff-file") ? { diffFile: resolve(flags.get("diff-file")!) } : usage("flow code takes the diff: its text, or --diff-file <file>")), ...(flags.has("intent") ? { intent: flags.get("intent")! } : {}), ...(flags.has("blind") ? { blind: true } : {}), ...(flags.has("ir") ? { ir: flags.get("ir")! } : {}) };
+      const change = flow.flowStart(root, { ...input, ...(flags.has("branch") ? { branch: true } : {}), ...(flags.has("worktree") ? { worktree: resolve(flags.get("worktree")!) } : {}) }, now);
+      if (change.worktree) console.error(`the flow lives in ${change.worktree}: run its next steps there (--root ${change.worktree})`);
+      return shown(flow.flowStatus(change.worktree ?? root, change.id, now));
+    }
+    if (step === "status") return shown(flow.flowStatus(root, word(2, "the flow"), now));
+    if (step === "next") {
+      const fate = flags.get("fate");
+      if (fate !== undefined && fate !== "absorbed" && fate !== "discarded" && fate !== "platform-only") return usage("the fate is absorbed, discarded or platform-only");
+      const result = await flow.flowNext(steps(), word(2, "the flow"), { ...(fate ? { fate } : {}), ...(flags.has("reason") ? { reason: flags.get("reason")! } : {}) });
+      if (!json) console.log(result.ran ? `ran ${result.ran}` : "nothing ran: a person acts first");
+      return shown(result.status);
+    }
+    if (step === "answer") return shown(flow.flowAnswer(root, word(2, "the flow"), word(3, "the answer"), flags.get("question"), now));
+    if (step === "approve") {
+      noBy();
+      const fate = flags.get("fate");
+      if (fate !== undefined && fate !== "absorbed" && fate !== "discarded" && fate !== "platform-only") return usage("the fate is absorbed, discarded or platform-only");
+      return shown(await flow.flowApprove(steps(), word(2, "the flow"), word(3, "the packet's hash"), { ...(flags.has("key") ? { key: flags.get("key")! } : {}), ...(fate ? { fate } : {}), ...(flags.has("reason") ? { reason: flags.get("reason")! } : {}) }));
+    }
+    // Every other step is the Change's own, under its new name.
+    words[0] = "change";
   }
   if (words[0] === "change") {
     const action = word(1, "the step");
@@ -1014,6 +1076,16 @@ async function main(argv: string[]): Promise<number> {
           if (frozen) console.log(`frozen: ${frozen.ir} ${frozen.version} ${frozen.hash}`);
         });
         return GATE_EXIT[result.status];
+      }
+      case "edit": {
+        const operations = parse(readFileSync(resolve(word(3, "the file of operations")), "utf8"));
+        const result = api.irEdit(root, word(2, "the IR"), Array.isArray(operations) ? operations : operations?.operations ?? []);
+        out(result, () => {
+          result.refused.forEach((r) => console.log(`refused: ${r}`));
+          result.diagnostics.forEach((d) => console.log(line(d)));
+          console.log(`${result.ir}: ${result.applied} operation(s) applied`);
+        });
+        return result.ok ? 0 : 1;
       }
       case "bump": {
         const level = word(3, "the level");
