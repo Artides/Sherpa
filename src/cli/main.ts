@@ -109,6 +109,9 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   target check [<target>] [--app <composition>] [--env <env>] [--online]     what G5's record, floors and local layers would say; changes nothing
   release cut <app> <version> [--key <file>]                a new version of the release record with the next build number, signed by an owner
   release show [<app>]                                      the release record's head and history
+  release propose [<app>]                                   what the next release must at least be, and why; cuts nothing (also: release cut <app>)
+  delivery show [<app>]                                     how each target delivers the composition: app or library form, and from where
+  library surface <app> --target <target>                   a library's public surface on a target, as its api.json holds it
   app facts <composition> --target <target>                 the neutral facts of an app on a target: capabilities, data, ports, icon, languages
   replay                                                    what generate would write and call on every target, drift, and the replay of every draft; no model, no tool
   lock migrate [--target <target>]                          rewrite the generated trees' locks made before M6a
@@ -837,6 +840,11 @@ async function main(argv: string[]): Promise<number> {
     }
     return usage(`target ${action} is not a command`);
   }
+  if (command === "release propose" || (command === "release cut" && words[3] === undefined)) {
+    const result = api.releasePropose(root, words[2]);
+    out(result, () => console.log(JSON.stringify(result, null, 2)));
+    return 0;
+  }
   if (command === "release cut") {
     const result = api.releaseCut(root, word(2, "the app"), word(3, "the version"), flags.get("key"));
     out(result, () => console.log(`${result.app} ${result.version}, build ${result.build}: record version ${result.record.version} (${result.record.path})`));
@@ -850,6 +858,16 @@ async function main(argv: string[]): Promise<number> {
       result.problems.forEach((p) => console.log(`problem: ${JSON.stringify(p)}`));
     });
     return result.problems.length > 0 ? 1 : 0;
+  }
+  if (command === "delivery show") {
+    const result = api.deliveryShow(root, words[2]);
+    out(result, () => Object.entries(result.targets).forEach(([t, d]) => console.log(`${t}: ${d.form} (from ${d.source})${d.offered ? "" : ", not offered by the pack"}`)));
+    return 0;
+  }
+  if (command === "library surface") {
+    const result = api.librarySurfaceOf(root, word(2, "the composition"), need("target"));
+    out(result, () => console.log(JSON.stringify(result, null, 2)));
+    return 0;
   }
   if (command === "app facts") {
     const result = api.appFactsOf(root, word(2, "the composition"), need("target"));

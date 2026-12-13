@@ -11,3 +11,5 @@
 - `changeReady` refuses unless every decision's signature holds, the Result was applied, and G4 passes on every composition that holds the IR. At most two decisions on the normal path.
 
 **Limits.** A Result stopped part way keeps what it froze (a freeze is not undone) and is marked not applied; ask for its packet again. A third decision exists only on M8's exception path.
+
+**Confirmed at integration.** The dependent composition gets a minor, not the study's patch: a patch is refused when the vectors change. Taken by the integrator on the owner's standing instruction, to be reviewed.

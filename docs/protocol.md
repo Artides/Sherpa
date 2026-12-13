@@ -181,7 +181,7 @@ Names that arrive later are reserved, so that a client written today does not ta
 ## 12. Methods
 
 <!-- generated:methods -->
-98 methods, protocol 1.0.0.
+101 methods, protocol 1.0.0.
 
 | Method | Kind | Command |
 | --- | --- | --- |
@@ -213,6 +213,7 @@ Names that arrive later are reserved, so that a client written today does not ta
 | [`change.status`](#m-change-status) | reads, answered at once | `sherpa change status <CH-n>` |
 | [`change.verify`](#m-change-verify) | writes, in the queue; long: cancellable, with progress | `sherpa change verify <CH-n>` |
 | [`decision.add`](#m-decision-add) | writes, in the queue; signs | `sherpa decision add <log> <text> [--supersedes <D-n>] [--side spec\|code] [--touches <a,b>] [--key <file>]` |
+| [`delivery.show`](#m-delivery-show) | reads, answered at once | `sherpa delivery show [<app>]` |
 | [`drift.check`](#m-drift-check) | reads, answered at once | `sherpa drift [--target <target>]` |
 | [`drift.restore`](#m-drift-restore) | writes, in the queue | `sherpa drift [--target <target>] --restore` |
 | [`e1.table`](#m-e1-table) | writes, in the queue | `sherpa e1 table` |
@@ -258,6 +259,7 @@ Names that arrive later are reserved, so that a client written today does not ta
 | [`ir.view`](#m-ir-view) | writes, in the queue | `sherpa ir view` |
 | [`ir.views`](#m-ir-views) | reads, answered at once | `sherpa ir views <IR>` |
 | [`ir.write`](#m-ir-write) | writes, in the queue; long: cancellable, with progress | `sherpa ir write <brief>` |
+| [`library.surface`](#m-library-surface) | reads, answered at once | `sherpa library surface <app> --target <t>` |
 | [`lock.migrate`](#m-lock-migrate) | writes, in the queue | `sherpa lock migrate [--target <target>]` |
 | [`metrics`](#m-metrics) | reads, answered at once | `sherpa metrics [--run <run>]` |
 | [`pack.install`](#m-pack-install) | writes, in the queue | `sherpa pack install <target> [--force]` |
@@ -265,6 +267,7 @@ Names that arrive later are reserved, so that a client written today does not ta
 | [`policy.showG3`](#m-policy-showG3) | reads, answered at once | `sherpa policy show <IR> --gate G3 [--target <target>]` |
 | [`question.close`](#m-question-close) | writes, in the queue; signs | `sherpa question close <brief\|IR> <id> [--answer <text>] [--convention <text>] [--key <file>]` |
 | [`release.cut`](#m-release-cut) | writes, in the queue; signs | `sherpa release cut <app> <version> [--key <file>]` |
+| [`release.propose`](#m-release-propose) | reads, answered at once | `sherpa release propose [<app>]` |
 | [`release.show`](#m-release-show) | reads, answered at once | `sherpa release show [<app>]` |
 | [`replay.run`](#m-replay-run) | reads, answered at once | `sherpa replay` |
 | [`rpc.cancel`](#m-rpc-cancel) | reads, answered at once | — |
@@ -704,6 +707,21 @@ Appends a signed decision to a decision log.
 | `touches` | string[] | no | What it touches |
 | `change` | string | no | The change it belongs to |
 | `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+
+### delivery
+
+#### <a id="m-delivery-show"></a>`delivery.show`
+
+How each target delivers the composition (app or library form) and where that comes from: the brief, the config or the default (M17).
+
+- **Command:** `sherpa delivery show [<app>]`
+- **Kind:** reads, answered at once
+- **Result:** `{app, targets: {<t>: {form, source, offered, brief?, config?}}}`
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `app` | string | no | The composition; the only one when absent |
 
 ### drift
 
@@ -1356,6 +1374,22 @@ Generates the IR files from an approved brief.
 | --- | --- | --- | --- |
 | `brief` | string | yes | The approved brief |
 
+### library
+
+#### <a id="m-library-surface"></a>`library.surface`
+
+The public surface of a library on a target, as its api.json holds it (M17).
+
+- **Command:** `sherpa library surface <app> --target <t>`
+- **Kind:** reads, answered at once
+- **Result:** the surface: the modules and their public declarations
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `app` | string | yes | The composition |
+| `target` | string | yes | The target |
+
 ### lock
 
 #### <a id="m-lock-migrate"></a>`lock.migrate`
@@ -1468,6 +1502,19 @@ A new version of the app's release record, with a new version and the next build
 | `app` | string | yes | The composition |
 | `version` | string | yes | x.y.z, not below the current release |
 | `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+
+#### <a id="m-release-propose"></a>`release.propose`
+
+What the next release of a library must at least be, and why; for an app, the owner's choice (M17).
+
+- **Command:** `sherpa release propose [<app>]`
+- **Kind:** reads, answered at once
+- **Result:** the proposal: the least version and its reasons
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `app` | string | no | The composition; the only one when absent |
 
 #### <a id="m-release-show"></a>`release.show`
 
