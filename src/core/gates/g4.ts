@@ -10,7 +10,10 @@ import { Paths, writeYaml } from "../store.js";
 import { asArray, canonicalJson, hashOf, type Obj } from "../util.js";
 import { oracleProblems } from "../interpreter/oracle.js";
 import { Workspace, type IrFile, type Pack } from "../workspace.js";
-import { appFacts, deliveryOf, type AppFacts } from "../app.js";
+import { appFacts, deliveryChoiceProblems, deliveryOf, type AppFacts } from "../app.js";
+import { exposedFiles, libraryName, surfaceProblems } from "../library.js";
+import { checkObservation } from "../interpreter/samples.js";
+import { readFileSync } from "node:fs";
 import { loadApprovals } from "./approvals.js";
 import { codeHashOf } from "./g3.js";
 import { handProblems } from "../hand/record.js";
@@ -89,6 +92,8 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
     // Code people write: no escalation open, every record signed (0090). The cap waits for a person at layer 4.
     for (const p of handProblems(ws.root, target, ws.config).filter((p) => !p.waits)) drift.push(diagnostic(`${implementer.plan.root}/${p.path}`, p.rule, p.message));
   }
+  // How each target delivers the composition: the config agrees with the brief approved at G1, and the pack offers the form (M17).
+  for (const d of deliveryChoiceProblems(ws).filter((d) => d.file === file.path || d.ruleId === "delivery/mismatch")) drift.push(d);
   // The stored oracles of the app and of every IR below it are what the engine computes, under its own oracle version.
   for (const ir of [file, ...below]) for (const p of oracleProblems(ws, ir)) drift.push(diagnostic(p.file, p.rule, p.message));
   layers.push({ layer: 1, name: "drift", status: drift.length > 0 ? "fail" : "pass", diagnostics: drift, findings: [] });
@@ -197,16 +202,28 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
   });
   if (pending) return done({ targets: status, parity: parityPacket, complete: false });
 
-  // Layer 5, for a target that delivers the composition (M16, 0146): reproducible, with the pinned tools and nothing else.
+  // Layer 5, for a target that delivers the composition (M16, 0146; M17): reproducible, with the pinned tools and nothing else.
+  // An app is checked by its unsigned release build (project); a library by a consumer app that uses its packaged form (consumer).
   const delivering = targets.filter((t) => deliveryOf(ws, file, t) !== undefined);
   if (delivering.length === 0) return done({ targets: status, parity: parityPacket, complete: true });
   const project: Diagnostic[] = [];
   const delivered: Obj = {};
+  const checks = new Set<string>();
   for (const target of delivering) {
     const implementer = implementers.get(target)!;
+    const form = deliveryOf(ws, file, target)!;
     const facts = appFacts(ws, file, target);
+    const deliver = (implementer.plan.pack.manifest["deliver"] ?? {}) as Obj;
+    checks.add((((deliver[form] as Obj | undefined)?.["check"] as string | undefined) ?? (form === "app" ? "project" : "consumer")));
+    implementer.adapter.form = form;
     implementer.adapter.env = "release";
-    const names = { ...namesOf(irId), module: moduleOf(irId), Product: facts.Product };
+    const names: Record<string, string> = { ...namesOf(irId), module: moduleOf(irId), Product: facts.Product, ...(form === "library" ? { Library: libraryName(ws, file, target) } : {}) };
+    if (form === "library") {
+      const result = await consumerCheck(ws, implementer, file, target, facts, names);
+      project.push(...result.diagnostics);
+      delivered[target] = result.packet;
+      continue;
+    }
     const built = await implementer.adapter.run("release", names);
     if (built.code !== 0) {
       project.push(diagnostic(implementer.plan.root, "project/release", `${target}: the unsigned release build fails: ${built.output.trim().slice(-1200) || `exit ${built.code}`}`));
@@ -219,10 +236,67 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
     if (read.code !== 0 && compared.seen === 0) project.push(diagnostic(implementer.plan.root, "project/declared", `${target}: the product's declarations could not be read: ${read.output.trim().slice(-600) || `exit ${read.code}`}`));
     delivered[target] = { release: "pass", declared: compared.seen, expected: compared.expected, ...(facts.placeholderIcon ? { icon: "placeholder" } : {}) };
   }
-  const check = (((ws.packs.get(delivering[0]!)?.manifest["deliver"] as Obj | undefined)?.["app"] as Obj | undefined)?.["check"] as string | undefined) ?? "project";
+  // One name per form: project for an app, consumer for a library; a composition delivered both ways names both.
+  const check = [...checks].join("+");
   const projectFailed = project.some((d) => d.severity === "error");
   layers.push({ layer: 5, name: check, status: projectFailed ? "fail" : "pass", diagnostics: project, findings: [] });
   return done({ targets: status, parity: parityPacket, [check]: delivered, complete: !projectFailed });
+}
+
+/**
+ * G4's layer 5 for a library (M17, study §3.2): the library's surface still holds; its packaged form is staged where an outsider
+ * finds it; a generated consumer app that uses only the surface builds against it (library/consumer-build); what the consumer's
+ * product declares is what the app facts derive (library/undeclared, library/extra); and the consumer's own implementation of
+ * the port it overrides passes the port's contract (library/override).
+ */
+async function consumerCheck(ws: Workspace, implementer: Implementer, file: IrFile, target: string, facts: AppFacts, names: Record<string, string>): Promise<{ diagnostics: Diagnostic[]; packet: Obj }> {
+  const out: Diagnostic[] = [];
+  const root = implementer.plan.root;
+  const surface = surfaceProblems(ws, file, target, exposedFiles(ws, file, target, implementer.plan.units, root));
+  for (const p of surface) out.push(diagnostic(p.file, p.rule, `${target}: ${p.message}`));
+  const staged = await implementer.adapter.run("stage", names);
+  if (staged.code !== 0) {
+    out.push(diagnostic(root, "library/stage", `${target}: the library could not be put in its packaged form: ${staged.output.trim().slice(-1200) || `exit ${staged.code}`}`));
+    return { diagnostics: out, packet: { stage: "fail" } };
+  }
+  const built = await implementer.adapter.run("buildConsumer", names);
+  if (built.code !== 0) {
+    out.push(diagnostic(root, "library/consumer-build", `${target}: the consumer app does not build against the packaged library alone: ${built.output.trim().slice(-1200) || `exit ${built.code}`}`));
+    return { diagnostics: out, packet: { stage: "pass", consumer: "fail" } };
+  }
+  const read = await implementer.adapter.run("declared", names);
+  const compared = declaredProblems(implementer.plan.pack, facts, read.output, "library");
+  for (const p of compared.problems) out.push(diagnostic(root, p.rule, `${target}: ${p.message}`, p.severity));
+  if (read.code !== 0 && compared.seen === 0) out.push(diagnostic(root, "library/declared", `${target}: the consumer's declarations could not be read: ${read.output.trim().slice(-600) || `exit ${read.code}`}`));
+  // The port the consumer overrides: its own implementation, run through the contract the library ships as a test kit.
+  const port = facts.ports.find((p) => p.module) ?? facts.ports[0];
+  let override: Obj = { port: port?.ir ?? null };
+  if (port) {
+    const ran = await implementer.adapter.run("override", { ...names, port: port.Port, portModule: port.Module });
+    const portFile = ws.file(port.ir)!;
+    const seen = linesWith(ran.output, "SHERPA-CONTRACT ").flatMap((line) => {
+      try {
+        return [JSON.parse(line) as Obj];
+      } catch {
+        return [];
+      }
+    });
+    const cases = asArray<Obj>((JSON.parse(readFileSync(join(new Paths(ws.root).tests(portFile.id, portFile.version), "vectors.json"), "utf8")) as Obj)["cases"]);
+    let checked = 0;
+    if (seen.length === 0) out.push(diagnostic(root, "library/override", `${target}: the contract of ${port.ir} did not run on the consumer's own implementation: ${ran.output.trim().slice(-600) || `exit ${ran.code}`}`));
+    else {
+      for (const item of cases) {
+        for (const [index, call] of asArray<Obj>(item["calls"]).entries()) {
+          const observation = seen.find((o) => o["case"] === item["id"] && o["call"] === index);
+          const problem = !observation ? "the consumer's implementation gave no observation" : checkObservation(ws, portFile, observation);
+          if (problem) out.push(diagnostic(root, "library/override", `${target}: the consumer's ${port.Port} breaks the contract the library ships, case ${item["id"]}, call ${index} (${call["operation"]}): ${problem}`));
+          else checked++;
+        }
+      }
+    }
+    override = { port: port.ir, calls: checked };
+  }
+  return { diagnostics: out, packet: { stage: "pass", consumer: "pass", declared: compared.seen, expected: compared.expected, surface: surface.length === 0 ? "pass" : "fail", override } };
 }
 
 /**
@@ -231,8 +305,10 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
  * is project/undeclared; a value of a compared kind nobody explains is project/extra, unless the pack lists it as `implicit`
  * (what the build tools add). A placeholder icon is a warning here and refused at G5.
  */
-export function declaredProblems(pack: Pack, facts: AppFacts, output: string): { problems: { rule: string; message: string; severity: Diagnostic["severity"] }[]; seen: number; expected: number } {
+export function declaredProblems(pack: Pack, facts: AppFacts, output: string, form: "app" | "library" = "app"): { problems: { rule: string; message: string; severity: Diagnostic["severity"] }[]; seen: number; expected: number } {
   const deliver = (pack.manifest["deliver"] ?? {}) as Obj;
+  // The same comparison for a library's consumer app (M17), under the library's rule names; an app's icon is no library's concern.
+  const rule = (name: string): string => (form === "library" ? `library/${name}` : `project/${name}`);
   const marker = (((pack.manifest["read"] as Obj | undefined)?.["declared"] as string | undefined) ?? "SHERPA-DECLARED") + " ";
   const seen = new Map<string, Set<string>>();
   let count = 0;
@@ -248,24 +324,25 @@ export function declaredProblems(pack: Pack, facts: AppFacts, output: string): {
   }
   const compared = new Set<string>();
   for (const table of ["capabilities", "data"]) for (const entry of Object.values((deliver[table] ?? {}) as Record<string, Obj>)) for (const kind of Object.keys((entry["declares"] ?? {}) as Obj)) compared.add(kind);
-  const implicit = asArray<string>((deliver["app"] as Obj | undefined)?.["implicit"]).map((p) => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replaceAll("*", ".*")}$`));
+  const implicit = asArray<string>((deliver[form] as Obj | undefined)?.["implicit"]).map((p) => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replaceAll("*", ".*")}$`));
   const isImplicit = (kind: string, value: string): boolean => implicit.some((r) => r.test(value) || r.test(`${kind}:${value}`));
   const problems: { rule: string; message: string; severity: Diagnostic["severity"] }[] = [];
   let expected = 0;
   for (const [kind, values] of Object.entries(facts.declares)) {
     for (const value of values) {
       expected++;
-      if (!seen.get(kind)?.has(value)) problems.push({ rule: "project/undeclared", message: `the IR derives the ${kind} ${value} (${facts.capabilities.filter((c) => asArray<string>(c.declares[kind]).includes(value)).map((c) => c.capability).join(", ") || "a data use"}), and the built product does not declare it`, severity: "error" });
+      if (!seen.get(kind)?.has(value)) problems.push({ rule: rule("undeclared"), message: `the IR derives the ${kind} ${value} (${facts.capabilities.filter((c) => asArray<string>(c.declares[kind]).includes(value)).map((c) => c.capability).join(", ") || "a data use"}), and the built ${form === "library" ? "consumer app" : "product"} does not declare it${form === "library" ? ": the library's INTEGRATION.md says the consuming app declares it" : ""}`, severity: "error" });
     }
   }
   for (const kind of compared) {
     for (const value of seen.get(kind) ?? []) {
       if (facts.declares[kind]?.includes(value) || isImplicit(kind, value)) continue;
-      problems.push({ rule: "project/extra", message: `the built product declares the ${kind} ${value}, which no capability of the IR explains and the pack does not list as implicit`, severity: "error" });
+      problems.push({ rule: rule("extra"), message: `the built ${form === "library" ? "consumer app" : "product"} declares the ${kind} ${value}, which no capability of the IR explains and the pack does not list as implicit${form === "library" ? ": the library brings it" : ""}`, severity: "error" });
     }
   }
   const categories = new Set(facts.data.filter((d) => d.leaves && d.category).map((d) => d.category!));
-  for (const category of categories) if (seen.has("privacy") && !seen.get("privacy")!.has(category)) problems.push({ rule: "project/undeclared", message: `the privacy declarations of the product lack ${category}, which the IR's data uses derive`, severity: "error" });
+  for (const category of categories) if (seen.has("privacy") && !seen.get("privacy")!.has(category)) problems.push({ rule: rule("undeclared"), message: `the privacy declarations of the product lack ${category}, which the IR's data uses derive`, severity: "error" });
+  if (form === "library") return { problems, seen: count, expected };
   if (seen.get("name") && !seen.get("name")!.has(facts.name)) problems.push({ rule: "project/name", message: `the product is named ${[...seen.get("name")!].join(", ")}, and the composition names the app ${facts.name}`, severity: "error" });
   if (facts.placeholderIcon || seen.get("icon")?.has("placeholder")) problems.push({ rule: "project/icon", message: "the app has a placeholder icon: bind app.icon to a png asset before G5, which refuses it", severity: "warning" });
   return { problems, seen: count, expected };

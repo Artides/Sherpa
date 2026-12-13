@@ -15,7 +15,17 @@
       "required": ["version"],
       "properties": {
         "version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
-        "build": { "type": "integer", "minimum": 0, "maximum": 2100000000 }
+        "build": { "type": "integer", "minimum": 0, "maximum": 2100000000 },
+        "surface": {
+          "description": "For a composition some target delivers as a library (M17): what this release published, so the next cut's least semantic version can be computed (release/semver). The versions of the IR files of the composition's closure, and the hash of each element of the public surface.",
+          "type": "object",
+          "required": ["closure", "elements"],
+          "properties": {
+            "closure": { "type": "object", "additionalProperties": { "type": "string" } },
+            "elements": { "type": "object", "additionalProperties": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" } }
+          },
+          "additionalProperties": false
+        }
       },
       "additionalProperties": false
     },

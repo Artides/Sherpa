@@ -42,6 +42,14 @@ export interface FakeTools {
   checks?: Record<string, any[]>;
   /** What the package command prints; by default an artifact it writes under {work}/dist. */
   packaged?: { code: number; output: string };
+  /** A library's commands (M17): what building it, staging it and building its consumer app give; they pass by default. */
+  buildLibrary?: { code: number; output: string };
+  stage?: { code: number; output: string };
+  buildConsumer?: { code: number; output: string };
+  /** Changes the SHERPA-CONTRACT lines the consumer's own implementation of the port it overrides gives (M17). */
+  override?: (lines: string[]) => string[];
+  /** The arguments and the environment of every command run, in order (M17: a secret is never in the arguments). */
+  calls: { name: string; args: string[]; env?: Record<string, string> }[];
 }
 
 /** The names of the passed tests of a folder of generated tests, and what a faithful implementation prints while they run. */
@@ -85,6 +93,7 @@ export function fakeTools(given: string): FakeTools {
   const tools: FakeTools = {
     ran: [],
     cwds: [],
+    calls: [],
     build: { code: 0, output: "" },
     exec: async (program, args, options) => {
       // The project the command runs in: the one given, or a copy of it when the command runs there.
@@ -94,7 +103,10 @@ export function fakeTools(given: string): FakeTools {
       const gradle = task === undefined ? undefined : task.endsWith("sherpaBuild") ? "build" : task.endsWith("sherpaTest") ? "test" : task === "test" ? "contract" : task === "assembleDebug" ? "buildApp" : task === "bundleRelease" ? "release" : args.includes("-Pformat=true") ? "format" : "lint";
       // The pack's scripts (M16): node <pack>/scripts/<name>.mjs …
       const script = program === process.execPath ? /scripts\/([\w-]+)\.mjs$/.exec(args[0] ?? "")?.[1] : undefined;
+      // A library's steps (M17): node <pack>/scripts/library.mjs <step> …
+      const step = script === "library" ? ({ build: "buildLibrary", stage: "stage", consumer: "buildConsumer", declared: "declared", override: "override", package: "packageLibrary" } as Record<string, string>)[args[1] ?? ""] : undefined;
       const name =
+        step ??
         gradle ??
         (script === "declared" ? "declared" : script === "package" ? "package" : script?.startsWith("check-") ? `check` : script === "launch" ? "launch" : undefined) ??
         (program === "swift" ? args[1]! : args[0] === "build-for-testing" ? "build" : args[0] === "test" ? "contract" : args[0] === "build" && args.includes("-project") ? "buildApp" : args[0] === "archive" ? "release" : "test");
@@ -102,6 +114,24 @@ export function fakeTools(given: string): FakeTools {
       const hooks = args.some((a) => /SHERPA_HOOKS=on|sherpa\.hooks=on/.test(a));
       tools.ran.push(name === "test" && hooks ? "testHooks" : name);
       tools.cwds.push(options.cwd);
+      tools.calls.push({ name, args: [...args], ...(options.env ? { env: { ...options.env } } : {}) });
+      if (name === "buildLibrary") return { ...(tools.buildLibrary ?? { code: 0, output: "" }), timedOut: false };
+      if (name === "stage") return { ...(tools.stage ?? { code: 0, output: "" }), timedOut: false };
+      if (name === "buildConsumer") return { ...(tools.buildConsumer ?? { code: 0, output: "" }), timedOut: false };
+      if (name === "packageLibrary") {
+        if (tools.packaged) return { ...tools.packaged, timedOut: false };
+        const dist = join(args[4]!, "dist");
+        mkdirSync(dist, { recursive: true });
+        const file = join(dist, "library.zip");
+        writeFileSync(file, `a library package made at ${options.cwd}`);
+        return { code: 0, output: `SHERPA-ARTIFACT ${JSON.stringify({ path: file })}`, timedOut: false };
+      }
+      if (name === "override") {
+        // The consumer's own implementation hands each call to the module the library ships, which does what the port says.
+        const vectors = JSON.parse(readFileSync(join(root, ".sherpa/tests/notes.note-store/0.1.0/vectors.json"), "utf8"));
+        const lines = vectors.cases.flatMap((c: any) => c.calls.map((call: any, index: number) => JSON.stringify({ case: c.id, call: index, operation: call.operation, args: call.args, result: call.operation === "save" ? { ...call.args.note, id: call.args.note.id || "new-1" } : [] })));
+        return { code: 0, output: (tools.override?.(lines) ?? lines).map((l: string) => `SHERPA-CONTRACT ${l}`).join("\n"), timedOut: false };
+      }
       if (name === "build") return { ...tools.build, timedOut: false };
       if (name === "buildApp") return { ...(tools.buildApp ?? { code: 0, output: "" }), timedOut: false };
       if (name === "release") return { ...(tools.release ?? { code: 0, output: "" }), timedOut: false };

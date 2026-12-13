@@ -44,6 +44,8 @@ export interface SettingDef {
   provide?: "tool";
   flag?: string;
   unique?: boolean;
+  /** A setting of one delivery form only (M17: `deliver.library.settings`); absent, a setting of the pack, which an app needs. */
+  form?: "library";
 }
 
 export interface Resolved {
@@ -69,7 +71,10 @@ export interface SettingProblem {
 }
 
 export function settingsOf(pack: Pack): SettingDef[] {
-  return Object.entries((pack.manifest["settings"] ?? {}) as Record<string, Obj>).map(([field, def]) => ({ field, ...(def as Omit<SettingDef, "field">) }));
+  const own = Object.entries((pack.manifest["settings"] ?? {}) as Record<string, Obj>).map(([field, def]) => ({ field, ...(def as Omit<SettingDef, "field">) }));
+  // The library form's own settings (M17): coordinates, registry, its credentials. One resolver reads them all.
+  const library = ((((pack.manifest["deliver"] as Obj | undefined)?.["library"] as Obj | undefined)?.["settings"] ?? {}) as Record<string, Obj>);
+  return [...own, ...Object.entries(library).filter(([field]) => !own.some((d) => d.field === field)).map(([field, def]) => ({ field, ...(def as Omit<SettingDef, "field">), form: "library" as const }))];
 }
 
 export function settingOf(pack: Pack, field: string): SettingDef | undefined {
@@ -261,6 +266,8 @@ export function packSecretProblems(pack: Pack): string[] {
   const commands: [string, Obj][] = [
     ...Object.entries((pack.manifest["adapter"] ?? {}) as Record<string, Obj>),
     ...Object.entries((((pack.manifest["deliver"] as Obj | undefined)?.["app"] as Obj | undefined)?.["adapter"] ?? {}) as Record<string, Obj>),
+    ...Object.entries((((pack.manifest["deliver"] as Obj | undefined)?.["library"] as Obj | undefined)?.["adapter"] ?? {}) as Record<string, Obj>),
+    ...asArray<Obj>(((pack.manifest["deliver"] as Obj | undefined)?.["library"] as Obj | undefined)?.["checks"]).map((c) => [`check ${c["id"]}`, c] as [string, Obj]),
     ...asArray<Obj>((pack.manifest["release"] as Obj | undefined)?.["checks"]).map((c) => [`check ${c["id"]}`, c] as [string, Obj]),
   ];
   for (const [name, command] of commands) {

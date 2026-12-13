@@ -462,13 +462,23 @@ async function interviewCase(c: Obj, dir: string, engine: EvalEngine): Promise<O
       since = [];
     } else if (t["by"] === "developer" && i > 0 && turns[i - 1]!["by"] === "interviewer" && turns[i - 1]!["kind"] !== "readback") since.push(t["n"] as number);
   }
-  const sections = ["expectedResult", "guardrails", "outOfScope", "nonFunctional", "openQuestions"];
+  const sections = ["expectedResult", "guardrails", "outOfScope", "nonFunctional", "openQuestions", "delivery"];
   // An open question counts only with a default: a question nobody can close is no plan.
   const cites = (n: number, only?: string) => sections.filter((s) => !only || s === only).some((s) => asArray<Obj>(brief?.[s]).some((x) => asArray<number>(x["turns"]).includes(n) && (s !== "openQuestions" || String(x["default"] ?? "").trim() !== "")));
   const open = (n: number) => cites(n, "openQuestions") || cites(n - 1, "openQuestions");
   const of = (kind: string) => [...kinds].filter(([, k]) => k === kind).map(([n]) => n);
   const unknowns = of("unknown");
   const defaults = of("default").filter((n) => turns.find((t) => t["n"] === n)?.["chose"] !== undefined);
+  // Delivery (M17): each target of the project is settled by an entry that cites a turn of the developer, or left open by a
+  // question whose default is an app (study §3.1).
+  const configPath = join(dir, ".sherpa", "config.yaml");
+  const projectTargets = existsSync(configPath) ? asArray<string>(((parse(readFileSync(configPath, "utf8")) ?? {}) as Obj)["targets"]) : [];
+  const developerTurns = new Set(turns.filter((t) => t["by"] === "developer").map((t) => t["n"] as number));
+  const settled = projectTargets.filter((target) => {
+    const entry = asArray<Obj>(brief?.["delivery"]).find((d) => d["target"] === target);
+    if (entry && asArray<number>(entry["turns"]).some((n) => developerTurns.has(n))) return true;
+    return asArray<Obj>(brief?.["openQuestions"]).some((q) => /deliver|library|app to publish/i.test(String(q["question"])) && /\bapp\b/i.test(String(q["default"] ?? "")));
+  });
   const cost = engine.costOf(dir);
   return {
     brief: brief ? "written" : "none",
@@ -480,6 +490,7 @@ async function interviewCase(c: Obj, dir: string, engine: EvalEngine): Promise<O
       readBack: rate(backs.filter((b) => b.missing.length === 0).length, backs.length),
       unknownsOpen: rate(unknowns.filter(open).length, unknowns.length),
       defaultsKept: rate(defaults.filter((n) => cites(n)).length, defaults.length),
+      delivery: rate(settled.length, projectTargets.length),
       costPerIr: Number(cost.costUsd.toFixed(6)),
     },
     costUsd: Number(cost.costUsd.toFixed(6)),

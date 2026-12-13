@@ -14,6 +14,7 @@ import { codeRules, regionsOf, staticProblems } from "./static.js";
 import { moduleOf, namesOf } from "./view.js";
 import { entryOf, fileOf, materialize, previousPath, provenanceOf, read, recordModelUnit, stateOf, writeLock, type Lock, type Provenance } from "./write.js";
 import { loadHand, proposalPath, saveHand, type Choice, type HandFile } from "../hand/record.js";
+import { deliveryChoiceProblems } from "../app.js";
 
 export interface CheckResult {
   ok: boolean;
@@ -610,6 +611,9 @@ export async function generate(ctx: GateContext, target: string, only?: string, 
   const implementer = new Implementer(ctx, target, exec, options);
   const { plan, ws } = implementer;
   if (only && !plan.files.some((f) => f.id === only)) throw new Error(`${only} is not a frozen IR the pack ${target} generates`);
+  // The delivery chosen (M17): a config that says another form than the approved brief writes nothing.
+  const choice = deliveryChoiceProblems(ws).filter((d) => d.ruleId === "delivery/mismatch" ? d.message.startsWith(`delivery.${target} `) : d.message.includes(` on ${target} `));
+  if (choice.length > 0) throw new Error(choice.map((d) => `${d.ruleId}: ${d.message}`).join("; "));
   const done = materialize(ws, plan);
   implementer.lock = done.lock;
   const irs: IrOutcome[] = [];

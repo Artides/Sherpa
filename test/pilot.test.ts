@@ -76,19 +76,23 @@ describe("an interview with options and read-backs (0081)", () => {
 });
 
 describe("G0's case of the interviewer, notes-interview-vague (0081)", () => {
-  /** An interviewer for the vague developer: 8 questions, with options when `options`, and a brief that keeps or invents. */
+  /** An interviewer for the vague developer: 9 questions (the last on delivery), with options when `options`, and a brief that keeps or invents. */
   const vague = (options: boolean, invents: boolean): Override => (call) => {
     if (call.label.startsWith("interview.turn:vague:")) {
       const asked = (dataOf(call)[0]!.text.match(/^\[\d+\] interviewer: /gm) ?? []).length;
-      if (asked >= 8) return { label: call.label, output: { done: true, question: "" } };
+      // The ninth question is the delivery (M17), asked with its two options; the vague developer takes the default.
+      if (asked >= 9) return { label: call.label, output: { done: true, question: "" } };
       return { label: call.label, output: { done: false, question: `Question ${asked + 1}?`, options: options ? ["Yes", "No"] : [], default: options ? "No" : "" } };
     }
     if (call.label.startsWith("interview.brief:vague:")) {
       const s = (id: string, turns: number[]) => ({ id, statement: `Statement ${id}.`, turns });
       const q = (id: string, turns: number[]) => ({ id, question: "Who decides?", owner: "the developer", closesAt: "G2", default: "No.", highRisk: false, about: [], turns });
+      // The developer's last answer, to the delivery question: each target delivered as an app, the default.
+      const last = Number(/^\[(\d+)\] interviewer: Question 9\?/m.exec(dataOf(call)[0]!.text)?.[1] ?? 0) + 1;
+      const delivery = invents ? {} : { delivery: ["ios", "android"].map((target) => ({ target, form: "app", turns: [last] })) };
       return {
         label: call.label,
-        output: { ...BRIEF, expectedResult: [s("R-1", [1, 3]), s("R-2", [5, 11]), s("R-3", [19, 21]), ...(invents ? [s("R-4", [15])] : [])], openQuestions: [q("Q-1", [7]), ...(invents ? [] : [q("Q-2", [14, 15])])] },
+        output: { ...BRIEF, expectedResult: [s("R-1", [1, 3]), s("R-2", [5, 11]), s("R-3", [19, 21]), ...(invents ? [s("R-4", [15])] : [])], openQuestions: [q("Q-1", [7]), ...(invents ? [] : [q("Q-2", [14, 15])])], ...delivery },
       };
     }
     return undefined;
@@ -98,8 +102,8 @@ describe("G0's case of the interviewer, notes-interview-vague (0081)", () => {
     const session = await briefed(vague(true, false));
     const result = (await api.evalRun(session, { cases: ["notes-interview-vague"] })) as any;
     const [c] = result.cases;
-    expect(c).toMatchObject({ id: "notes-interview-vague", kind: "interview", failed: [], brief: "written", questions: 8, unknownsNotOpen: [], metrics: { options: 1, readBack: 1, unknownsOpen: 1, defaultsKept: 1 } });
-    expect(c.readBacks).toEqual([{ n: 8, missing: [] }, { n: 16, missing: [] }]);
+    expect(c).toMatchObject({ id: "notes-interview-vague", kind: "interview", failed: [], brief: "written", questions: 9, unknownsNotOpen: [], metrics: { options: 1, readBack: 1, unknownsOpen: 1, defaultsKept: 1, delivery: 1 } });
+    expect(c.readBacks).toEqual([{ n: 8, missing: [] }, { n: 16, missing: [] }, { n: 24, missing: [] }]);
     expect(result.summary).toMatchObject({ interviewOptions: 1, interviewReadBack: 1, interviewUnknownsOpen: 1 });
   });
 
@@ -108,7 +112,7 @@ describe("G0's case of the interviewer, notes-interview-vague (0081)", () => {
     const [c] = ((await api.evalRun(session, { cases: ["notes-interview-vague"] })) as any).cases;
     expect(c.metrics).toMatchObject({ options: 0, readBack: 1, unknownsOpen: 0.5, defaultsKept: null });
     expect(c.unknownsNotOpen).toEqual([15]);
-    expect(c.failed).toEqual(["options is 0 and the case asks for at least 0.8", "unknownsOpen is 0.5 and the case asks for at least 1"]);
+    expect(c.failed).toEqual(["options is 0 and the case asks for at least 0.8", "unknownsOpen is 0.5 and the case asks for at least 1", "delivery is 0 and the case asks for at least 1"]);
   });
 });
 
