@@ -11,7 +11,7 @@
 - **Isolation.** Every run of eight words of what the reader returned, less the runs already in the IR and the intent it was given, is kept by hash in the change's record. `refuseReaderContext` (`backport/context`) refuses any context of the scenario writer, the reviser and its repair, and the transcription of an expectation that holds one such run, before the call.
 - **The answers** to the reader's questions stay in the change's record. They are interactions, never decisions of the log, so the authors never read them (question 3).
 
-**Taken by the integrator on the owner's standing instruction, to be reviewed:** study questions 3 (answers in the record only) and 6 (a question out of words is dropped, with no retry).
+**Taken by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160):** study questions 3 (answers in the record only) and 6 (a question out of words is dropped, with no retry).
 
 **What was checked** (`test/backport.test.ts`). The reader sees the diff and the IR; the blind arm sees neither diff nor code. Questions out of words, with one option, with a foreign default, written as a scenario, or past five are refused, each with its reason. The scenario writer's context is refused when an intent carries the reader's words; the decision log holds the intent and no question or answer.
 

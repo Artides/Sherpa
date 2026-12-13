@@ -13,6 +13,6 @@
 - **Behavior-neutral** (question 7): the change closes `neutral`, with no IR operation, when the frozen vectors and walks hold on the edited code and the person said `--neutral` or nothing new discriminated.
 - **Caps** (question 9): `budgets.change` is read from the change's run log before each model step; past the soft cap a person is asked, past the hard cap nothing more is spent.
 
-**Taken by the integrator on the owner's standing instruction, to be reviewed:** study questions 1, 2, 5, 7, 8, 9 and 10, each as recommended.
+**Taken by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160):** study questions 1, 2, 5, 7, 8, 9 and 10, each as recommended.
 
 **What was checked** (`test/backport.test.ts`): a copy refused and a quotation passing; a non-discriminating scenario left out, and no draft opened when nothing discriminates; a revise that retitles a signed scenario failing layer 1 with `scenario/locked`; ten questions and one round past its limit each ending at an exception packet, closed by an owner; a refactor closing `neutral` with the IR file unchanged.

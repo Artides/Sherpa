@@ -18,4 +18,4 @@
 
 **Limits.** `secret-service:` (Linux) references are recognized and refused as not read yet. `flag` (pack sugar such as `--team`) is declared and shown but parsed by the command line, which is the integrator's.
 
-**Engine decisions not in 0140.** Taken by the integrator on the owner's standing instruction, to be reviewed. The config key is `settings.<target>` (above), not the study's `targets.<t>`; the config's `adapters.<target>` still resolves for one engine version, deprecated, and a machine value there is refused.
+**Engine decisions not in 0140.** Taken by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160). The config key is `settings.<target>` (above), not the study's `targets.<t>`; the config's `adapters.<target>` still resolves for one engine version, deprecated, and a machine value there is refused.

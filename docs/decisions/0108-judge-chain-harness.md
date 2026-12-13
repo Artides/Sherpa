@@ -1,6 +1,6 @@
 # 0108 The harness of M9's deciding measure: the judge chain on F's suite and on twenty sound files
 
-2026-12-13 · integration · answers M9's question 7 (`docs/m9/study-m9.md`), which stream B did not get to. The integrator took the decision on the owner's standing instruction (2026-12-13: go on autonomously, review later); to be reviewed.
+2026-12-13 · integration · answers M9's question 7 (`docs/m9/study-m9.md`), which stream B did not get to. The integrator took the decision on the owner's standing instruction (2026-12-13: go on autonomously, review later); (approved by the owner on 2026-12-13, 0160).
 
 **What `scripts/judges.ts` does.**
 - **The chain.** It is G2's chain: the verifier and the probe on every file, and the high-risk reviewer on a file whose `risk.level` is high (`inspectG2`, as G0's cases call it). Each reading runs in a new copy of a base whose G0 baseline counts, so no answer comes from the call cache. A case is read three times (`--readings`).

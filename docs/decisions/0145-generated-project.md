@@ -13,4 +13,4 @@
 
 **Limits.** The iOS test host for hosted view tests (0140 q8) is not generated: the measure was not run (0148), so iOS view tests stay off as 0105 left them.
 
-**Engine decisions not in 0140.** Taken by the integrator on the owner's standing instruction, to be reviewed. The Android app is a separate Gradle build (above), so `targetSdk` 36 moves without the feature modules' compileSdk 35 (0105's run is unchanged). The pack's `ignore` globs match a file or folder name anywhere in the tree.
+**Engine decisions not in 0140.** Taken by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160). The Android app is a separate Gradle build (above), so `targetSdk` 36 moves without the feature modules' compileSdk 35 (0105's run is unchanged). The pack's `ignore` globs match a file or folder name anywhere in the tree.

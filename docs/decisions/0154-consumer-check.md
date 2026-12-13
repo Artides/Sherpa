@@ -1,6 +1,6 @@
 # 0154 G4 layer 5 `consumer`: an app the engine writes uses the library as an outsider would
 
-2026-12-13 · M17 · study §3.2. Details taken by the integrator on the owner's standing instruction, to be reviewed.
+2026-12-13 · M17 · study §3.2. Details taken by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160).
 
 **Decision.**
 

@@ -2,7 +2,7 @@
 
 2026-12-13 · M13 · plan §M13; brief §Verify; study m13 §1.6, §3 question 8.
 
-**Decision.** Taken by the integrator on the owner's standing instruction, to be reviewed.
+**Decision.** Taken by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160).
 
 - Blocking: G2's deterministic layer on the draft (its error diagnostics), the draft's own scenarios in the interpreter (`scenario/fails`), the replay of its recorded operations (`ir/replay`).
 - Advisory: the findings of G2's later layers, each with whether a program checked its evidence.

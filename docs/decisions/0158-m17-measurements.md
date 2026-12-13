@@ -12,4 +12,4 @@
 
 **For the owner.** (a) Accept: the surface is the contract (documented in `INTEGRATION.md`, versioned by `release/semver`), and what else is reachable is outside it, as with any Swift package or AAR that does not lower access. (b) Lower access in library delivery only: library-only variants of the feature and composition templates (Swift `package`, a Kotlin `@RequiresOptIn` marker), so the app's keys do not move but a project switching to a library reopens G3 for those units. (c) Hide at staging: rewrite access in the staged copy, which keeps every key but makes the published code differ from the reviewed code. The integrator recommends (a) now and (b) as a follow-up.
 
-**Taken.** (a), by the integrator on the owner's standing instruction, to be reviewed: the declared surface is the contract; (b) stays the follow-up.
+**Taken.** (a), by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160): the declared surface is the contract; (b) stays the follow-up.

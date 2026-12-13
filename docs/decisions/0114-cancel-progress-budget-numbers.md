@@ -2,7 +2,7 @@
 
 2026-12-13 · M13 · plan §M13, 6.2; study m13 §1.7, §1.8, §3 questions 9, 10.
 
-**Decision.** Taken by the integrator on the owner's standing instruction, to be reviewed.
+**Decision.** Taken by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160).
 
 - Every long step of a Change takes an `AbortSignal`. It is read between parts and passed to tool runs; a model call in flight finishes and its answer is cached. A cancelled step throws `ChangeCancelled` and leaves the Change at its last step done.
 - Progress: `{event: "progress", change, step, done, of, what, at}` through `onProgress` and the session's `onEvent`. The RPC server maps `rpc.cancel` to the signal and forwards `progress` (M15's file).

@@ -6,4 +6,4 @@
 
 **Decision.** M15 builds no switch. The verdicts in shadow stay readable over the server (`policy.show`, `policy.showG3`). The counters and the activation of G3 by policy go after M13, with the same counters as R6, its calibration and its deactivation on a single real defect.
 
-**Taken by the integrator on the owner's standing instruction, to be reviewed.**
+**Taken by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160).**

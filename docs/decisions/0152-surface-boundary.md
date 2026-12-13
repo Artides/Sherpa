@@ -1,6 +1,6 @@
 # 0152 The surface is hidden at the packaging boundary, and checked at G3
 
-2026-12-13 · M17 · study §3.2, §3.3, §10. Taken by the integrator on the owner's standing instruction, to be reviewed.
+2026-12-13 · M17 · study §3.2, §3.3, §10. Taken by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160).
 
 **Decision.**
 

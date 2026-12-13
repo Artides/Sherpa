@@ -1,6 +1,6 @@
 # 0156 The packs' library form, and one version bump at integration
 
-2026-12-13 · M17 · study §8 step 5. Taken by the integrator on the owner's standing instruction, to be reviewed.
+2026-12-13 · M17 · study §8 step 5. Taken by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160).
 
 **Decision.**
 

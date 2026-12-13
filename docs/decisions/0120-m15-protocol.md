@@ -13,7 +13,7 @@
 - **Exit codes.** Every error carries `data.exit`, the CLI's exit code. Every finished stage carries `exit`, from the method's rule. Errors: `-32001` conflict (5), `-32002` hello first (2), `-32003` protocol (2), `-32004` remote signing (5), `-32800` cancelled (4), plus JSON-RPC's own codes (2) and `-32000` for the engine (1; 3, 4 or 5 according to `data`).
 - **Authentication.** The token of 0033 may also come as `Authorization: Bearer`. `serve --token-file <file>` writes the URL and the token with mode 0600.
 
-**Taken by the integrator on the owner's standing instruction, to be reviewed:** study questions 1 to 10, each with its recommended option:
+**Taken by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160):** study questions 1 to 10, each with its recommended option:
 1. the handshake is mandatory on every connection;
 2. signing stays on the server's machine, and a detached flow waits for a minor version (0123);
 3. a cancellation is a pause (0121);

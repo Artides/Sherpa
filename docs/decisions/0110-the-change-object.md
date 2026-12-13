@@ -2,7 +2,7 @@
 
 2026-12-13 · M13 · plan §M13; study m13 §1.1, §3 questions 6, 7, 11.
 
-**Decision.** Taken by the integrator on the owner's standing instruction, to be reviewed.
+**Decision.** Taken by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160).
 
 - A Change is M8's record (`.sherpa/changes/CH-n.yaml`) with fields added: `mode` (code or spec), `base` (the frozen IRs by hash, and in git the base branch and its commit), `branch`, `worktree`, `route`, `ladder`, `token`, `verify`, `result`, `shown`, `voided`, `made`. Statuses added: `token`, `result`, `behind`, `done`.
 - Code mode opens from a diff and tries the token rung first, by program (0112). Spec mode opens on a frozen feature with no diff: the loop without the reader and without the checks on code; Verify makes it ready (0113).

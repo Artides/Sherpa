@@ -1,6 +1,6 @@
 # 0155 G5 of a library, its settings and its registry forms
 
-2026-12-13 · M17 · study §3.2, §3.3. Details taken by the integrator on the owner's standing instruction, to be reviewed.
+2026-12-13 · M17 · study §3.2, §3.3. Details taken by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160).
 
 **Decision.**
 
