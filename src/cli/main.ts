@@ -7,6 +7,8 @@ import * as api from "../core/api.js";
 import { Waiting } from "../core/questions.js";
 import type { ChangeRecord } from "../core/backport/change.js";
 import { ChangeStopped } from "../core/backport/loop.js";
+import { ChangeBehind } from "../core/change/base.js";
+import { ChangeCancelled } from "../core/change/session.js";
 import type { Diagnostic } from "../core/diagnostics.js";
 import type { GateResult } from "../core/gates/gate.js";
 import { RunStop } from "../core/model/types.js";
@@ -44,6 +46,17 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   change behavior <CH-n> <hash> [--key <file>]              sign the Behavior packet you were shown; its new scenarios are locked
   change resolve <CH-n> <Q> code|intent|platform            answer a divergence: the code is right, the intent is, or the platform
   change decide <CH-n> freeze|close|park [--key <file>]     an owner decides a change's exception packet, signed
+  change start <target> <patch>|--diff-file <file> [--branch] [--worktree <dir>] [--intent <text>] [--blind] [--ir <id>]
+  change start --spec <IR> [--branch] [--worktree <dir>]    start a Change (M13): Code mode from a diff, the token rung first;
+                                                            Spec mode on a frozen feature; a worktree's Change lives in it
+  change verify <CH-n>                                      the deterministic checks on the draft block, the judges advise
+  change result-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]
+                                                            the Result packet, staged in a copy and told in words, and its hash
+  change result <CH-n> <hash> [--fate ...] [--reason ...] [--key <file>]
+                                                            the Result decision, signed once: freeze, code and G3 approvals
+  change ready <CH-n>                                       G4 on the app and every decision holds: the Change is done
+  change status|rebase|count|cost <CH-n>                    where a Change stands; take its new base; its decisions and
+                                                            interactions; its dollars, machine minutes and people
   e1 table                                                  E1's table per change, written to .sherpa/reports/e1.*
   expect transcribe <IR> <file>                             the scenario writer turns an expectation held aside into scenarios
   expect check <IR> <file>                                  run transcribed scenarios on the frozen IR in the interpreter
@@ -124,7 +137,7 @@ interface Args {
 }
 
 /** The flags that take no value. Every other flag takes the word after it. */
-const SWITCHES = new Set(["json", "plan", "force", "restore", "check", "keep", "accept", "cold", "proof", "canary", "blocked", "blind", "neutral", "per-project", "online", "prompt"]);
+const SWITCHES = new Set(["json", "plan", "force", "restore", "check", "keep", "accept", "cold", "proof", "canary", "blocked", "blind", "neutral", "per-project", "online", "prompt", "branch"]);
 
 function parseArgs(argv: string[]): Args {
   const words: string[] = [];
@@ -157,7 +170,7 @@ const GATE_EXIT = { pass: 0, fail: 1, "needs-human": 3 } as const;
 /** A change waits for a person on an exception packet or an open divergence; a build that disagrees with nothing to ask fails. */
 function changeExit(change: ChangeRecord): number {
   const open = change.questions.some((q) => q.by === "divergence" && !q.answer);
-  if (change.status === "exception" || change.status === "diverged") return 3;
+  if (change.status === "exception" || change.status === "diverged" || change.status === "behind") return 3;
   if (change.status === "disagree") return open ? 3 : 1;
   return 0;
 }
@@ -288,6 +301,22 @@ async function main(argv: string[]): Promise<number> {
       out(change, () => printChange(change));
       return changeExit(change);
     }
+    if (action === "start") {
+      const spec = flags.get("spec");
+      if (spec === undefined && !words[3] && !flags.has("diff-file")) return usage("a Code Change starts with a diff: its text, or --diff-file <file>; a Spec Change with --spec <IR>");
+      const change = api.changeStart(root, {
+        ...(spec !== undefined ? { mode: "spec" as const, ir: spec } : { target: word(2, "the target"), ...(words[3] ? { diff: words[3] } : { diffFile: resolve(flags.get("diff-file")!) }), ...(flags.has("ir") ? { ir: flags.get("ir")! } : {}) }),
+        ...(flags.has("intent") ? { given: flags.get("intent")! } : {}),
+        ...(flags.has("blind") ? { blind: true } : {}),
+        ...(flags.has("branch") ? { branch: true } : {}),
+        ...(flags.has("worktree") ? { worktree: resolve(flags.get("worktree")!) } : {}),
+      });
+      out(change, () => {
+        printChange(change);
+        if (change.worktree) console.log(`the Change lives in ${change.worktree}: run its next steps there (--root ${change.worktree})`);
+      });
+      return changeExit(change);
+    }
     if (action === "show") {
       const changes = api.changeShow(root, words[2]);
       out(changes, () => (changes.length === 0 ? console.log("no change is open or recorded") : changes.forEach(printChange)));
@@ -295,6 +324,17 @@ async function main(argv: string[]): Promise<number> {
     }
     const id = word(2, "the change");
     const latest = (): ChangeRecord => api.changeShow(root, id)[0]!;
+    // A Change's long step: Ctrl-C cancels it between its parts (exit 4), and each part is told on stderr.
+    const steps = (): api.Session => {
+      const controller = new AbortController();
+      process.once("SIGINT", () => controller.abort());
+      return { ...session, signal: controller.signal, ...(flags.has("json") ? {} : { onProgress: (p) => console.error(`... ${p.step}: ${p.what}`) }) };
+    };
+    const fateOf = () => {
+      const fate = flags.get("fate");
+      if (fate !== undefined && fate !== "absorbed" && fate !== "discarded" && fate !== "platform-only") return usage("the fate is absorbed, discarded or platform-only");
+      return { ...(fate ? { fate: fate as "absorbed" | "discarded" | "platform-only" } : {}), ...(flags.has("reason") ? { reason: flags.get("reason")! } : {}) };
+    };
     switch (action) {
       case "read": {
         const result = await api.changeRead(session, id);
@@ -362,6 +402,65 @@ async function main(argv: string[]): Promise<number> {
         const change = api.changeResolve(root, id, word(3, "the question"), answer);
         out(change, () => printChange(change));
         return changeExit(change);
+      }
+      case "verify": {
+        const result = await api.changeVerify(steps(), id);
+        out(result, () => {
+          for (const b of result.blocking) console.log(`blocks: ${b.check}: ${b.message}`);
+          for (const a of result.advisory) console.log(`advice: ${a.id} (${a.severity}${a.verified ? ", evidence checked" : ""}): ${a.message}`);
+          console.log(`${id}: Verify ${result.ok ? "passes" : "fails"} on ${result.hash.slice(0, 19)}; now ${latest().status}`);
+        });
+        return result.ok ? 0 : 1;
+      }
+      case "result-packet": {
+        const packet = await api.changeResultPacket(steps(), id, fateOf());
+        out(packet, () => {
+          console.log(packet.text);
+          packet.problems.forEach((p) => console.log(`not in words: ${p}`));
+          console.log(`packet ${packet.hash}\nto sign it: sherpa change result ${id} ${packet.hash}`);
+        });
+        return packet.problems.length > 0 ? 1 : 0;
+      }
+      case "result": {
+        noBy();
+        const change = await api.changeResult(steps(), id, word(3, "the packet's hash"), { ...fateOf(), ...(flags.has("key") ? { key: flags.get("key")! } : {}) });
+        out(change, () => printChange(change));
+        return changeExit(change);
+      }
+      case "ready": {
+        const result = await api.changeReady(steps(), id);
+        out(result, () => {
+          for (const g of result.g4) console.log(`G4 ${g.artifact}: ${g.status}`);
+          console.log(`${id}: ${result.change.status}; ${result.count.decisions} decision(s), ${result.count.interactions} interaction(s), at most ${result.count.humanMinutes} human minute(s)`);
+        });
+        return changeExit(result.change);
+      }
+      case "status": {
+        const result = api.changeStatus(root, id);
+        out(result, () => {
+          printChange(result.change);
+          if (result.behind) console.log(`behind its base: ${result.behind}; to go on: sherpa change rebase ${id}`);
+          console.log(`${result.count.decisions} decision(s), ${result.count.interactions} interaction(s)`);
+        });
+        return result.behind ? 3 : changeExit(result.change);
+      }
+      case "rebase": {
+        const change = api.changeRebase(root, id);
+        out(change, () => printChange(change));
+        return changeExit(change);
+      }
+      case "count": {
+        const count = api.changeCount(root, id);
+        out(count, () => {
+          for (const i of count.items) console.log(`${i.kind}: ${i.what}${i.holds ? "" : " (no longer holds)"}, ${i.minutes} min`);
+          console.log(`${count.decisions} decision(s), ${count.interactions} interaction(s), at most ${count.humanMinutes} human minute(s)`);
+        });
+        return 0;
+      }
+      case "cost": {
+        const cost = api.changeCost(root, id);
+        out(cost, () => console.log(`${id}: $${cost.costUsd.toFixed(4)}, ${cost.machineMinutes} machine minute(s); ${cost.people.decisions} decision(s), ${cost.people.interactions} interaction(s), at most ${cost.people.humanMinutes} human minute(s)`));
+        return 0;
       }
       case "decide": {
         noBy();
@@ -933,6 +1032,15 @@ main(process.argv.slice(2)).then(
       if (json) console.log(JSON.stringify({ status: "needs-human", message: error.message }, null, 2));
       else console.error(error.message);
       process.exitCode = 3;
+    } else if (error instanceof ChangeBehind) {
+      // Exit 3: the base of the Change moved; a person rebases it.
+      if (json) console.log(JSON.stringify({ status: "behind", message: error.message }, null, 2));
+      else console.error(error.message);
+      process.exitCode = 3;
+    } else if (error instanceof ChangeCancelled) {
+      if (json) console.log(JSON.stringify({ status: "cancelled", message: error.message }, null, 2));
+      else console.error(error.message);
+      process.exitCode = 4;
     } else if (error instanceof UnknownField) {
       if (json) console.log(JSON.stringify({ status: "usage", message: error.message }, null, 2));
       else console.error(error.message);

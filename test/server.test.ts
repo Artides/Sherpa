@@ -30,7 +30,11 @@ describe("the JSON-RPC server", () => {
       .map((line) => line.trim().split(/\s{2,}/)[0]!);
     // How a command line is named as a method: its words, with the forms the CLI folds into one command spelled out.
     const methodsOf = (command: string): string[] => {
-      const words = command.split(" ").filter((w) => /^[a-z0-9|]+$/i.test(w) && !/^G\d/.test(w));
+      // A step of two words is a method in camel case: result-packet is change.resultPacket.
+      const words = command
+        .split(" ")
+        .filter((w) => /^[a-z0-9|-]+$/i.test(w) && !w.startsWith("-") && !/^G\d/.test(w))
+        .map((w) => w.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase()));
       if (words[0] === "serve") return [];
       if (words[0] === "status" || words[0] === "metrics") return [words[0]];
       if (words[0] === "workspace") return ["workspace.state"];

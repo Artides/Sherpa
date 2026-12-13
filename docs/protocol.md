@@ -28,7 +28,7 @@ The first call of every connection is `rpc.hello`. Anything before it gets `-320
 → {"jsonrpc": "2.0", "id": 0, "method": "rpc.hello", "params": {"protocol": "1.0", "client": {"name": "my-ide", "version": "0.1.0"}}}
 ← {"jsonrpc": "2.0", "id": 0, "result": {"protocol": "1.0.0", "engine": {"name": "sherpa", "version": "0.0.0"}, "root": "/work/notes",
      "methods": ["approvals.ratify", "…"], "events": ["stage", "progress", "finding", "approval", "waiting", "workspace", "inbox", "release", "log"],
-     "reserved": {"methods": {}, "events": {}, "params": {"change": "M13"}},
+     "reserved": {"methods": {}, "events": {}, "params": {"change": "a later minor version"}},
      "capabilities": {"cancel": true, "progress": true, "versions": true, "signing": "local", "watchSeconds": 30}}}
 ```
 
@@ -52,7 +52,9 @@ The first call of every connection is `rpc.hello`. Anything before it gets `-320
   - A **queued** call never starts. Its answer is `-32800` with `data.started: false`.
   - A **running** call stops at its next model call, at its next tool run (a tool already running gets SIGTERM), or as soon as a provider call under way is no longer waited for. Its answer is `-32800` with `data.started: true`, and its stage ends with phase `cancelled`.
   - A cancellation is a **pause** (exit 4). Model calls already answered stay in the call cache, and the same call, sent again, resumes from them. Files the call wrote before it stopped stay as they are, as after a pause for budget. Program work between two model calls (mutants, walks) is not cut short.
+  - A step of a Change (`change.verify`, `change.resultPacket`, `change.result`, `change.ready`, and the M8 steps) also stops between its parts. Its answer is the same `-32800`, and the Change stays at its last step done (0114).
 - `progress` is sent for each entry a long call writes to the run log. It carries the model calls so far, their cost so far, and the step (the entry's event and its label).
+- A step of a Change sends `progress` as each of its parts starts, through the same event. It adds `change`, `step` (the Change's step), `done` and `of` (the parts done, and the parts the step knows of), `what` and `at`. There is one mechanism: `rpc.cancel` aborts the call's signal, which the Change's step reads, and the step's parts come back as `progress`.
 
 ## 5. Waits for a person
 
@@ -109,10 +111,10 @@ Every event is a notification of the method `event`, with `params.type`. All of 
 | `type` | When | Carries |
 | --- | --- | --- |
 | `stage` | a call that changes the project started, finished, failed or was cancelled | `call`, `method`, `artifact?`, `phase` (started, finished, failed, cancelled), `status?`, `exit?`, `message?`; `request` to the connection that made the call |
-| `progress` | a long call wrote an entry of the run log: a model call, a retry, a gate, a generation | `call`, `method`, `artifact?`, `calls` (model calls so far), `costUsd` (so far), `step` (the entry's event and label); `request` to its connection |
+| `progress` | a long call wrote an entry of the run log (a model call, a retry, a gate, a generation), or a Change's step started one of its parts | `call`, `method`, `artifact?`, `calls` (model calls so far), `costUsd` (so far), `step` (the entry's event and label, or the Change's step); for a Change's part also `change`, `done`, `of` (parts done and parts known), `what`, `at`; `request` to its connection |
 | `finding` | a gate found something, or a person answered or decided a finding | `gate`, `artifact`, `id`, `severity`, `status` |
 | `approval` | a person approved at a gate | `gate`, `artifact`, `approval`, `by` |
-| `waiting` | a call ended because a person must act: exit 3 | `call`, `method`, `artifact?`, `reason`, `subject?`, `questions?` |
+| `waiting` | a call ended because a person must act (a question, a cap, an exception packet, a Change behind its base): exit 3 | `call`, `method`, `artifact?`, `reason`, `subject?`, `questions?` |
 | `workspace` | files the server watches changed: after a call that changes the project, or at the periodic check for a change no call made | `changed`: `[{path, version}]` (`version` null when the file went away), `by`: the call's ID or `outside` |
 | `inbox` | at the periodic check, an entry of the inbox was born, changed (due, delegated, parked) or went away | `entries`: `[{change, person, subject, question, status, due?, delegated?, text}]` |
 | `release` | a target.* or release.* call changed a setting or the release record; or, at the periodic check, a store floor or signing material falls due (floors within 90 days, signing within 30) | after a call: `call`, `method`, `target?`, `app?`, `exit`; at the check: `entries`: `[{kind: floor\|signing, target?, artifact?, rule?, expires?, message}]` |
@@ -160,24 +162,26 @@ Cancelling a long call:
 
 A change, from the hand edit to the frozen IR: `change.open` → `change.read` → `change.answer` for each kept question → `change.intent` (signed) → `change.scenarios` → `change.packet` → `change.behavior` (signed, with the packet's hash) → `change.revise` → `change.check` → `gate.packet` / `gate.approve` G2 → `ir.freeze` → `generate.run` → `gate.packet` / `gate.approve` G3 for each target → `gate.run` G4. `scripts/ide-client.ts` runs that sequence as a client with no CLI, and `test/ide-client.test.ts` runs it on a copy of the sample.
 
-## 11. The app's delivery (M16), and what arrives later
+## 11. The app's delivery (M16), the Change (M13), and what arrives later
 
 **M16** is in the table: `target.show|link|unlink|secret|check` (pack settings, the release record's identity fields), `release.cut|show` (the app's version and build number), `tools.ensure` (the tools the packs pin; `tools.gradle` is a deprecated alias kept for one version), `app.facts`, and G5 through `gate.run|packet|approve` with the artifact `<composition>@<target>[:<env>]`. A secret never crosses the wire: `target.secret` takes only a reference (`keychain:`, `env:`, `file:`), and the command line's `--prompt` has no method. Identity fields and `release.cut` sign with an owner's key, as in §7. After a `target.*` or `release.*` call the server sends `release`. The periodic check sends it too, when a store floor of a pack is past or within 90 days, or when the signing material G5's last approval names expires within 30 days (`RELEASE_CHECK` in `rpc.ts`).
 
+**M13**, the Change, is in the table too (0110–0114). A Change starts with `change.start`, in Code mode (from a diff, where the token rung is tried first) or in Spec mode (`mode: "spec"` on a frozen feature). It goes through M8's steps above, then `change.verify` → `change.resultPacket` → `change.result` (one signature over the packet's hash: the freeze, the code and every G3 approval it named) → `change.ready` (G4; the Change is `done`). `change.status`, `change.rebase`, `change.count` and `change.cost` read where it stands, take a new base, and give its decisions, interactions and three numbers. A Change that waits for a person (a cap, an exception packet, a base that moved) ends with exit 3 and a `waiting` event. A Change started with `worktree` lives in that worktree: its later steps go to a server started there (`sherpa serve --root <worktree>`).
+
 Names that arrive later are reserved, so that a client written today does not take them for something else. A call of a reserved method gets `-32601` with `data.reserved`. When the milestone lands, the name moves into the method table and out of this list, as a minor version.
 
-- **M13**, the Change: new `change.*` methods join the `change` family (open, read, answer, intent, scenarios, packet, behavior, revise, check, resolve, decide, show today), as a minor version. The parameter `change` (the Change in whose worktree a call runs) is reserved on every method that does not declare it.
+- The parameter `change` (the Change in whose worktree a call runs, so that one server serves both folders) is reserved on every method that does not declare it.
 
 <!-- generated:reserved -->
 | Name | What | Arrives with |
 | --- | --- | --- |
-| `change` | parameter of every method that does not declare it | M13 |
+| `change` | parameter of every method that does not declare it | a later minor version |
 <!-- /generated:reserved -->
 
 ## 12. Methods
 
 <!-- generated:methods -->
-89 methods, protocol 1.0.0.
+98 methods, protocol 1.0.0.
 
 | Method | Kind | Command |
 | --- | --- | --- |
@@ -190,15 +194,24 @@ Names that arrive later are reserved, so that a client written today does not ta
 | [`change.answer`](#m-change-answer) | writes, in the queue | `sherpa change answer <CH-n> <Q> <answer>` |
 | [`change.behavior`](#m-change-behavior) | writes, in the queue; signs | `sherpa change behavior <CH-n> <hash> [--key <file>]` |
 | [`change.check`](#m-change-check) | writes, in the queue; long: cancellable, with progress | `sherpa change check <CH-n>` |
+| [`change.cost`](#m-change-cost) | reads, answered at once | `sherpa change cost <CH-n>` |
+| [`change.count`](#m-change-count) | reads, answered at once | `sherpa change count <CH-n>` |
 | [`change.decide`](#m-change-decide) | writes, in the queue; signs | `sherpa change decide <CH-n> freeze\|close\|park [--key <file>]` |
 | [`change.intent`](#m-change-intent) | writes, in the queue; signs | `sherpa change intent <CH-n> <text> [--neutral] [--key <file>]` |
 | [`change.open`](#m-change-open) | writes, in the queue | `sherpa change open <target> <patch>\|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]` |
 | [`change.packet`](#m-change-packet) | reads, answered at once | `sherpa change packet <CH-n>` |
 | [`change.read`](#m-change-read) | writes, in the queue; long: cancellable, with progress | `sherpa change read <CH-n>` |
+| [`change.ready`](#m-change-ready) | writes, in the queue; long: cancellable, with progress | `sherpa change ready <CH-n>` |
+| [`change.rebase`](#m-change-rebase) | writes, in the queue | `sherpa change rebase <CH-n>` |
 | [`change.resolve`](#m-change-resolve) | writes, in the queue | `sherpa change resolve <CH-n> <Q> code\|intent\|platform` |
+| [`change.result`](#m-change-result) | writes, in the queue; long: cancellable, with progress; signs | `sherpa change result <CH-n> <hash> [--fate absorbed\|discarded\|platform-only] [--reason <text>] [--key <file>]` |
+| [`change.resultPacket`](#m-change-resultPacket) | writes, in the queue; long: cancellable, with progress | `sherpa change result-packet <CH-n> [--fate absorbed\|discarded\|platform-only] [--reason <text>]` |
 | [`change.revise`](#m-change-revise) | writes, in the queue; long: cancellable, with progress | `sherpa change revise <CH-n>` |
 | [`change.scenarios`](#m-change-scenarios) | writes, in the queue; long: cancellable, with progress | `sherpa change scenarios <CH-n>` |
 | [`change.show`](#m-change-show) | reads, answered at once | `sherpa change show [<CH-n>]` |
+| [`change.start`](#m-change-start) | writes, in the queue | `sherpa change start <target> <patch>\|--diff-file <file> [--branch] [--worktree <dir>] [--intent <text>] [--blind] [--ir <id>] · change start --spec <IR> [--branch] [--worktree <dir>]` |
+| [`change.status`](#m-change-status) | reads, answered at once | `sherpa change status <CH-n>` |
+| [`change.verify`](#m-change-verify) | writes, in the queue; long: cancellable, with progress | `sherpa change verify <CH-n>` |
 | [`decision.add`](#m-decision-add) | writes, in the queue; signs | `sherpa decision add <log> <text> [--supersedes <D-n>] [--side spec\|code] [--touches <a,b>] [--key <file>]` |
 | [`drift.check`](#m-drift-check) | reads, answered at once | `sherpa drift [--target <target>]` |
 | [`drift.restore`](#m-drift-restore) | writes, in the queue | `sherpa drift [--target <target>] --restore` |
@@ -392,12 +405,38 @@ The three checks on the code: C2, C3 and the walks.
 - **Command:** `sherpa change check <CH-n>`
 - **Kind:** writes, in the queue; long: cancellable, with progress
 - **Result:** The change's record
-- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence), 1 when the code disagrees with nothing to ask, else 0
+- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0
 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` | string | yes | The change |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
+
+#### <a id="m-change-cost"></a>`change.cost`
+
+The three numbers of a Change: dollars, machine minutes and people.
+
+- **Command:** `sherpa change cost <CH-n>`
+- **Kind:** reads, answered at once
+- **Result:** `{change, costUsd, machineMinutes, people}`
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `id` | string | yes | The Change |
+
+#### <a id="m-change-count"></a>`change.count`
+
+The decisions and interactions of a Change, with human minutes (an upper estimate).
+
+- **Command:** `sherpa change count <CH-n>`
+- **Kind:** reads, answered at once
+- **Result:** `{decisions, interactions, humanMinutes, items}`
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `id` | string | yes | The Change |
 
 #### <a id="m-change-decide"></a>`change.decide`
 
@@ -422,7 +461,7 @@ The person's intent, in their own words, signed.
 - **Command:** `sherpa change intent <CH-n> <text> [--neutral] [--key <file>]`
 - **Kind:** writes, in the queue; signs
 - **Result:** The change's record
-- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence), 1 when the code disagrees with nothing to ask, else 0
+- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0
 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -439,7 +478,7 @@ Opens a change from a diff of a target's code.
 - **Command:** `sherpa change open <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]`
 - **Kind:** writes, in the queue
 - **Result:** The change's record
-- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence), 1 when the code disagrees with nothing to ask, else 0
+- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0
 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -477,6 +516,34 @@ The diff reader reads the change and asks.
 | `id` | string | yes | The change, CH-n |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
+#### <a id="m-change-ready"></a>`change.ready`
+
+G4 on every composition that holds the IR, every decision holds, the base did not move: the Change is done; refused otherwise.
+
+- **Command:** `sherpa change ready <CH-n>`
+- **Kind:** writes, in the queue; long: cancellable, with progress
+- **Result:** `{change, g4, count}`
+- **Exit:** 0 when the Change is done, else as its record
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `id` | string | yes | The Change |
+| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
+
+#### <a id="m-change-rebase"></a>`change.rebase`
+
+Takes the new base of a Change that is behind and sends it back to the first decision it lost.
+
+- **Command:** `sherpa change rebase <CH-n>`
+- **Kind:** writes, in the queue
+- **Result:** The Change's record
+- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `id` | string | yes | The Change |
+| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
+
 #### <a id="m-change-resolve"></a>`change.resolve`
 
 Answers a divergence: the code is right, the intent is, or the platform.
@@ -484,7 +551,7 @@ Answers a divergence: the code is right, the intent is, or the platform.
 - **Command:** `sherpa change resolve <CH-n> <Q> code|intent|platform`
 - **Kind:** writes, in the queue
 - **Result:** The change's record
-- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence), 1 when the code disagrees with nothing to ask, else 0
+- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0
 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -492,6 +559,39 @@ Answers a divergence: the code is right, the intent is, or the platform.
 | `question` | string | yes | The divergence's question |
 | `answer` | `"code"` \| `"intent"` \| `"platform"` | yes | Which is right |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
+
+#### <a id="m-change-result"></a>`change.result`
+
+The Result decision: one signature over the packet's hash, then the freeze, the code and every G3 approval it named.
+
+- **Command:** `sherpa change result <CH-n> <hash> [--fate absorbed|discarded|platform-only] [--reason <text>] [--key <file>]`
+- **Kind:** writes, in the queue; long: cancellable, with progress; signs
+- **Result:** The Change's record
+- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `id` | string | yes | The Change |
+| `packet` | string | yes | The hash of the Result packet shown |
+| `fate` | `"absorbed"` \| `"discarded"` \| `"platform-only"` | no | What becomes of the hand code; the engine's choice when absent |
+| `reason` | string | no | A platform-only outcome's reason |
+| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
+
+#### <a id="m-change-resultPacket"></a>`change.resultPacket`
+
+The Result packet: everything the Change does after its loop, staged in a copy and told in words, and its hash (0111).
+
+- **Command:** `sherpa change result-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]`
+- **Kind:** writes, in the queue; long: cancellable, with progress
+- **Result:** `{text, hash, result, problems}`
+- **Exit:** 1 when the packet is not in words, else 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `id` | string | yes | The Change |
+| `fate` | `"absorbed"` \| `"discarded"` \| `"platform-only"` | no | What becomes of the hand code; the engine's choice when absent |
+| `reason` | string | no | A platform-only outcome's reason: neutral or platform-quirk |
 
 #### <a id="m-change-revise"></a>`change.revise`
 
@@ -533,6 +633,55 @@ A change's record, or every change's.
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` | string | no | The change; absent: every one |
+
+#### <a id="m-change-start"></a>`change.start`
+
+Starts a Change (M13, 0110): Code mode from a diff of one target's code, the token rung tried first; Spec mode on a frozen feature, with no diff.
+
+- **Command:** `sherpa change start <target> <patch>|--diff-file <file> [--branch] [--worktree <dir>] [--intent <text>] [--blind] [--ir <id>] · change start --spec <IR> [--branch] [--worktree <dir>]`
+- **Kind:** writes, in the queue
+- **Result:** The Change's record
+- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `mode` | `"code"` \| `"spec"` | no | code (the default) or spec |
+| `target` | string | no | Code mode: the target whose code was edited |
+| `diff` | string | no | Code mode: the diff, as text |
+| `diffFile` | string (path) | no | Code mode: the diff, as a file |
+| `ir` | string | no | Spec mode: the frozen feature; Code mode: the IR it backports into, when the lock cannot say |
+| `intent` | string | no | The one line the Change comes with |
+| `blind` | boolean | no | The blind arm of E1 |
+| `branch` | boolean | no | Makes the branch change/<CH-n> and works on it |
+| `worktree` | string (path) | no | Makes a git worktree there on change/<CH-n>; the Change lives in it, so its later steps go to a server on that folder |
+| `id` | string | no | The Change's ID; the next CH-n when absent |
+
+#### <a id="m-change-status"></a>`change.status`
+
+Where a Change stands: its record, whether its base moved, and its counts.
+
+- **Command:** `sherpa change status <CH-n>`
+- **Kind:** reads, answered at once
+- **Result:** `{change, behind?, count}`
+- **Exit:** 3 when the Change is behind its base or waits for a person, 1 when it disagrees, else 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `id` | string | yes | The Change |
+
+#### <a id="m-change-verify"></a>`change.verify`
+
+Verify: the deterministic checks on the draft block, the judges' findings advise (0113); in Spec mode a pass makes the Change ready.
+
+- **Command:** `sherpa change verify <CH-n>`
+- **Kind:** writes, in the queue; long: cancellable, with progress
+- **Result:** `{at, hash, ok, blocking, advisory, machineMs}`
+- **Exit:** 0 when `ok`, else 1
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `id` | string | yes | The Change |
+| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 ### decision
 

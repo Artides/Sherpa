@@ -39,7 +39,7 @@ describe("the handshake and versions (0120)", () => {
     expect(await a.ask(5, "status")).toMatchObject({ error: { code: -32002 } });
     const greeted = await a.ask(6, "rpc.hello", { protocol: "1.0.0", client: { name: "test-ide", version: "0.1" } });
     expect(greeted.result).toMatchObject({ protocol: "1.0.0", engine: { name: "sherpa" }, capabilities: { cancel: true, progress: true, versions: true, signing: "local" } });
-    expect(greeted.result.reserved).toEqual({ methods: {}, events: {}, params: { change: "M13" } });
+    expect(greeted.result.reserved).toEqual({ methods: {}, events: {}, params: { change: "a later minor version" } });
     expect(greeted.result.methods).toEqual(expect.arrayContaining(["target.show", "release.cut", "tools.ensure", "app.facts"]));
     expect(greeted.result.events).toContain("release");
     expect((await a.ask(7, "status")).result.briefs[0].id).toBe("notes");
@@ -51,7 +51,7 @@ describe("the handshake and versions (0120)", () => {
     // M16: a secret is recorded by reference only; its value, or the command line's prompt, is refused before anything runs.
     expect(await a.ask(8, "target.secret", { target: "ios", field: "apiKey", value: "s3cret" })).toMatchObject({ error: { code: -32602, message: expect.stringMatching(/takes no parameter value/) } });
     expect(await a.ask(9, "target.secret", { target: "ios", field: "apiKey", prompt: true })).toMatchObject({ error: { code: -32602 } });
-    expect(await a.ask(2, "ir.check", { change: "CH-1" })).toMatchObject({ error: { code: -32602, message: "change is reserved: it arrives with M13" } });
+    expect(await a.ask(2, "ir.check", { change: "CH-1" })).toMatchObject({ error: { code: -32602, message: "change is reserved: it arrives with a later minor version" } });
     expect(await a.ask(3, "ir.read", { id: "notes.domain", colour: "red" })).toMatchObject({ error: { code: -32602, message: expect.stringMatching(/takes no parameter colour; it takes id, view/) } });
   });
 

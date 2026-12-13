@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import * as api from "../core/api.js";
 import type { ChangeRecord } from "../core/backport/change.js";
 import { ChangeStopped } from "../core/backport/loop.js";
+import { ChangeBehind } from "../core/change/base.js";
+import { ChangeCancelled } from "../core/change/session.js";
 import type { Exec } from "../core/generate/adapter.js";
 import { artifactVersion, changedStamps, releaseDeadlines, stampsOf, versionOfFile } from "../core/ide.js";
 import { UnknownField } from "../core/targets.js";
@@ -92,6 +94,8 @@ const bool = (name: string, doc: string): Param => ({ name, type: "boolean", doc
 const oneOfParam = (name: string, values: readonly string[], doc: string, required = true): Param => ({ name, type: "string", values, ...(required ? { required } : {}), doc });
 const strings = (name: string, doc: string, required = false): Param => ({ name, type: "strings", ...(required ? { required } : {}), doc });
 const pathParam = (name: string, doc: string, required = true): Param => ({ name, type: "path", ...(required ? { required } : {}), doc });
+const FATE: Param = oneOfParam("fate", ["absorbed", "discarded", "platform-only"], "What becomes of the hand code; the engine's choice when absent", false);
+const choiceOf = (p: Obj) => ({ ...(optional(p, "fate") ? { fate: optional(p, "fate") as "absorbed" | "discarded" | "platform-only" } : {}), ...some(optional(p, "reason"), "reason") });
 const KEY: Param = { name: "key", type: "string", doc: "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself" };
 const TARGET_G3: Param = opt("target", "The target, for G3: the artifact is then `<IR>@<target>`");
 
@@ -112,7 +116,7 @@ const exits = {
   gate: { doc: "0 pass, 1 fail, 3 needs a person", of: (r: any) => GATE_EXIT[r?.status ?? r?.result?.status] ?? 1 } as Exit,
   ok: { doc: "0 when `ok`, else 1", of: (r: any) => (r?.ok ? 0 : 1) } as Exit,
   failed: { doc: "1 when a notification failed, else 0", of: (r: any) => ((r?.failed?.length ?? 0) > 0 ? 1 : 0) } as Exit,
-  change: { doc: "3 when the change waits for a person (an exception packet, an open divergence), 1 when the code disagrees with nothing to ask, else 0", of: (r: any) => changeExit(r as ChangeRecord) } as Exit,
+  change: { doc: "3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0", of: (r: any) => changeExit(r as ChangeRecord) } as Exit,
   latestChange: { doc: "as the change's record after the step: 3 waits for a person, 1 disagrees, else 0", of: (_r: any, p: Obj, root: string) => changeExit(api.changeShow(root, text(p, "id"))[0]!) } as Exit,
   pass: { doc: "0 when `status` is pass, else 1", of: (r: any) => (r?.status === "pass" || r?.canary?.status === "pass" ? 0 : 1) } as Exit,
 };
@@ -120,7 +124,7 @@ const exits = {
 /** A change waits for a person on an exception packet or an open divergence; a build that disagrees with nothing to ask fails. */
 function changeExit(change: ChangeRecord): number {
   const open = change.questions.some((q) => q.by === "divergence" && !q.answer);
-  if (change.status === "exception" || change.status === "diverged") return 3;
+  if (change.status === "exception" || change.status === "diverged" || change.status === "behind") return 3;
   if (change.status === "disagree") return open ? 3 : 1;
   return 0;
 }
@@ -216,6 +220,51 @@ export const METHODS: Record<string, Method> = {
   "change.resolve": { doc: "Answers a divergence: the code is right, the intent is, or the platform", cli: "change resolve <CH-n> <Q> code|intent|platform", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), str("question", "The divergence's question"), oneOfParam("answer", ["code", "intent", "platform"], "Which is right")], result: "The change's record", exit: exits.change, run: (p, s) => api.changeResolve(s.root, text(p, "id"), text(p, "question"), text(p, "answer") as "code" | "intent" | "platform") },
   "change.decide": { doc: "An owner decides a change's exception packet, signed", cli: "change decide <CH-n> freeze|close|park [--key <file>]", signs: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), oneOfParam("choice", ["freeze", "close", "park"], "The decision"), KEY], result: "The change's record", run: (p, s) => api.changeDecide(s.root, text(p, "id"), text(p, "choice") as "freeze" | "close" | "park", optional(p, "key")) },
   "change.show": { doc: "A change's record, or every change's", cli: "change show [<CH-n>]", reads: true, params: [opt("id", "The change; absent: every one")], result: "A list of change records", run: (p, s) => api.changeShow(s.root, optional(p, "id")) },
+  "change.start": {
+    doc: "Starts a Change (M13, 0110): Code mode from a diff of one target's code, the token rung tried first; Spec mode on a frozen feature, with no diff",
+    cli: "change start <target> <patch>|--diff-file <file> [--branch] [--worktree <dir>] [--intent <text>] [--blind] [--ir <id>] · change start --spec <IR> [--branch] [--worktree <dir>]",
+    artifact: (p) => optional(p, "ir") ?? optional(p, "target"),
+    params: [
+      oneOfParam("mode", ["code", "spec"], "code (the default) or spec", false),
+      opt("target", "Code mode: the target whose code was edited"),
+      opt("diff", "Code mode: the diff, as text"),
+      pathParam("diffFile", "Code mode: the diff, as a file", false),
+      opt("ir", "Spec mode: the frozen feature; Code mode: the IR it backports into, when the lock cannot say"),
+      opt("intent", "The one line the Change comes with"),
+      bool("blind", "The blind arm of E1"),
+      bool("branch", "Makes the branch change/<CH-n> and works on it"),
+      pathParam("worktree", "Makes a git worktree there on change/<CH-n>; the Change lives in it, so its later steps go to a server on that folder", false),
+      opt("id", "The Change's ID; the next CH-n when absent"),
+    ],
+    result: "The Change's record",
+    exit: exits.change,
+    run: (p, s) => {
+      const spec = optional(p, "mode") === "spec";
+      if (!spec && !optional(p, "diff") && !optional(p, "diffFile")) throw new InvalidParams("a Code Change starts with diff (its text) or diffFile");
+      if (!spec && !optional(p, "target")) throw new InvalidParams("a Code Change names the target whose code was edited");
+      if (spec && !optional(p, "ir")) throw new InvalidParams("a Spec Change names the frozen feature, ir");
+      return api.changeStart(s.root, {
+        ...(spec ? { mode: "spec" as const } : {}),
+        ...some(optional(p, "target"), "target"),
+        ...some(optional(p, "diff"), "diff"),
+        ...some(optional(p, "diffFile"), "diffFile"),
+        ...some(optional(p, "ir"), "ir"),
+        ...some(optional(p, "intent"), "given"),
+        ...some(optional(p, "worktree"), "worktree"),
+        ...some(optional(p, "id"), "id"),
+        ...(p["blind"] === true ? { blind: true } : {}),
+        ...(p["branch"] === true ? { branch: true } : {}),
+      });
+    },
+  },
+  "change.verify": { doc: "Verify: the deterministic checks on the draft block, the judges' findings advise (0113); in Spec mode a pass makes the Change ready", cli: "change verify <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The Change")], result: "`{at, hash, ok, blocking, advisory, machineMs}`", exit: exits.ok, run: (p, s) => api.changeVerify(s, text(p, "id")) },
+  "change.resultPacket": { doc: "The Result packet: everything the Change does after its loop, staged in a copy and told in words, and its hash (0111)", cli: "change result-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]", long: true, artifact: (p) => optional(p, "id"), params: [str("id", "The Change"), FATE, opt("reason", "A platform-only outcome's reason: neutral or platform-quirk")], result: "`{text, hash, result, problems}`", exit: { doc: "1 when the packet is not in words, else 0", of: (r: any) => ((r?.problems?.length ?? 0) > 0 ? 1 : 0) }, run: (p, s) => api.changeResultPacket(s, text(p, "id"), choiceOf(p)) },
+  "change.result": { doc: "The Result decision: one signature over the packet's hash, then the freeze, the code and every G3 approval it named", cli: "change result <CH-n> <hash> [--fate absorbed|discarded|platform-only] [--reason <text>] [--key <file>]", long: true, signs: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The Change"), str("packet", "The hash of the Result packet shown"), FATE, opt("reason", "A platform-only outcome's reason"), KEY], result: "The Change's record", exit: exits.change, run: (p, s) => api.changeResult(s, text(p, "id"), text(p, "packet"), { ...choiceOf(p), ...some(optional(p, "key"), "key") }) },
+  "change.ready": { doc: "G4 on every composition that holds the IR, every decision holds, the base did not move: the Change is done; refused otherwise", cli: "change ready <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The Change")], result: "`{change, g4, count}`", exit: { doc: "0 when the Change is done, else as its record", of: (r: any) => changeExit(r?.change as ChangeRecord) }, run: (p, s) => api.changeReady(s, text(p, "id")) },
+  "change.status": { doc: "Where a Change stands: its record, whether its base moved, and its counts", cli: "change status <CH-n>", reads: true, params: [str("id", "The Change")], result: "`{change, behind?, count}`", exit: { doc: "3 when the Change is behind its base or waits for a person, 1 when it disagrees, else 0", of: (r: any) => (r?.behind ? 3 : changeExit(r?.change as ChangeRecord)) }, run: (p, s) => api.changeStatus(s.root, text(p, "id")) },
+  "change.rebase": { doc: "Takes the new base of a Change that is behind and sends it back to the first decision it lost", cli: "change rebase <CH-n>", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The Change")], result: "The Change's record", exit: exits.change, run: (p, s) => api.changeRebase(s.root, text(p, "id")) },
+  "change.count": { doc: "The decisions and interactions of a Change, with human minutes (an upper estimate)", cli: "change count <CH-n>", reads: true, params: [str("id", "The Change")], result: "`{decisions, interactions, humanMinutes, items}`", run: (p, s) => api.changeCount(s.root, text(p, "id")) },
+  "change.cost": { doc: "The three numbers of a Change: dollars, machine minutes and people", cli: "change cost <CH-n>", reads: true, params: [str("id", "The Change")], result: "`{change, costUsd, machineMinutes, people}`", run: (p, s) => api.changeCost(s.root, text(p, "id")) },
   "e1.table": { doc: "E1's table per change, written to .sherpa/reports/e1.*", cli: "e1 table", result: "`{rows, report, table}`", run: (_p, s) => api.e1Table(s.root) },
   "expect.transcribe": { doc: "The scenario writer turns an expectation held aside into scenarios", cli: "expect transcribe <IR> <file>", long: true, artifact: (p) => optional(p, "ir"), params: [str("ir", "The frozen IR"), str("text", "The expectation, as text")], result: "`{scenarios, refused}`", run: (p, s) => api.expectTranscribe(s, text(p, "ir"), text(p, "text")) },
   "expect.check": { doc: "Runs transcribed scenarios on the frozen IR in the interpreter", cli: "expect check <IR> <file>", reads: true, params: [str("ir", "The frozen IR"), { name: "scenarios", type: "objects", required: true, doc: "The scenarios to run" }], result: "`{ir, version, results}`", exit: { doc: "0 when every scenario passes, else 1", of: (r: any) => ((r?.results ?? []).every((x: any) => x.ok) ? 0 : 1) }, run: (p, s) => api.expectCheck(s.root, text(p, "ir"), p["scenarios"] as Obj[]) },
@@ -390,8 +439,12 @@ export const METHODS: Record<string, Method> = {
 export const RESERVED = {
   methods: {} as Record<string, string>,
   events: {} as Record<string, string>,
-  /** A parameter every method may take later: the Change in whose worktree the call runs. Refused today, unless a method declares it. */
-  params: { change: "M13" } as Record<string, string>,
+  /**
+   * A parameter every method may take later: the Change in whose worktree the call runs. M13 keeps a worktree's Change in the
+   * worktree, so today its steps go to a server started on that folder (`sherpa serve --root <worktree>`). Refused, unless a
+   * method declares it.
+   */
+  params: { change: "a later minor version" } as Record<string, string>,
 };
 
 export interface EventDoc {
@@ -403,10 +456,10 @@ export interface EventDoc {
 /** Every event, sent as a notification of the method `event` with `params.type`. */
 export const EVENTS: EventDoc[] = [
   { type: "stage", when: "a call that changes the project started, finished, failed or was cancelled", carries: "`call`, `method`, `artifact?`, `phase` (started, finished, failed, cancelled), `status?`, `exit?`, `message?`; `request` to the connection that made the call" },
-  { type: "progress", when: "a long call wrote an entry of the run log: a model call, a retry, a gate, a generation", carries: "`call`, `method`, `artifact?`, `calls` (model calls so far), `costUsd` (so far), `step` (the entry's event and label); `request` to its connection" },
+  { type: "progress", when: "a long call wrote an entry of the run log (a model call, a retry, a gate, a generation), or a Change's step started one of its parts", carries: "`call`, `method`, `artifact?`, `calls` (model calls so far), `costUsd` (so far), `step` (the entry's event and label, or the Change's step); for a Change's part also `change`, `done`, `of` (parts done and parts known), `what`, `at`; `request` to its connection" },
   { type: "finding", when: "a gate found something, or a person answered or decided a finding", carries: "`gate`, `artifact`, `id`, `severity`, `status`" },
   { type: "approval", when: "a person approved at a gate", carries: "`gate`, `artifact`, `approval`, `by`" },
-  { type: "waiting", when: "a call ended because a person must act: exit 3", carries: "`call`, `method`, `artifact?`, `reason`, `subject?`, `questions?`" },
+  { type: "waiting", when: "a call ended because a person must act (a question, a cap, an exception packet, a Change behind its base): exit 3", carries: "`call`, `method`, `artifact?`, `reason`, `subject?`, `questions?`" },
   { type: "workspace", when: "files the server watches changed: after a call that changes the project, or at the periodic check for a change no call made", carries: "`changed`: `[{path, version}]` (`version` null when the file went away), `by`: the call's ID or `outside`" },
   { type: "inbox", when: "at the periodic check, an entry of the inbox was born, changed (due, delegated, parked) or went away", carries: "`entries`: `[{change, person, subject, question, status, due?, delegated?, text}]`" },
   { type: "release", when: "a target.* or release.* call changed a setting or the release record; or, at the periodic check, a store floor or signing material falls due (floors within 90 days, signing within 30)", carries: "after a call: `call`, `method`, `target?`, `app?`, `exit`; at the check: `entries`: `[{kind: floor|signing, target?, artifact?, rule?, expires?, message}]`" },
@@ -716,6 +769,11 @@ export class RpcServer {
   }
 
   private onLog(entry: Obj, running?: Running): void {
+    // A Change's step tells its parts (0114) through the same listener: one progress event, with the step's fields added.
+    if (entry["event"] === "progress") {
+      if (running) this.emit("progress", { call: running.call, method: running.method, ...some(running.artifact, "artifact"), calls: running.calls, costUsd: running.costUsd, change: entry["change"], step: entry["step"], done: entry["done"], of: entry["of"], what: entry["what"], at: entry["at"] }, running);
+      return;
+    }
     this.emit("log", { entry });
     if (entry["event"] === "gate") {
       for (const f of (entry["findings"] ?? []) as Obj[]) this.emit("finding", { gate: entry["gate"], artifact: entry["artifact"], ...f });
@@ -810,10 +868,10 @@ export class RpcServer {
       }
       return result ?? null;
     } catch (error) {
-      const cancelled = signal.aborted || error instanceof Cancelled || (error instanceof RunStop && error.code === "cancelled");
+      const cancelled = signal.aborted || error instanceof Cancelled || error instanceof ChangeCancelled || (error instanceof RunStop && error.code === "cancelled");
       if (!method.reads) {
         this.emit("stage", { ...stage, phase: cancelled ? "cancelled" : "failed", message: (error as Error).message, exit: exitOf(error, cancelled) }, running);
-        if (!cancelled && (error instanceof Waiting || error instanceof ChangeStopped)) this.emit("waiting", { ...stage, reason: (error as Error).message, ...(error instanceof Waiting ? { subject: error.subject, questions: error.questions.map((q) => q.id) } : {}) }, running);
+        if (!cancelled && (error instanceof Waiting || error instanceof ChangeStopped || error instanceof ChangeBehind)) this.emit("waiting", { ...stage, reason: (error as Error).message, ...(error instanceof Waiting ? { subject: error.subject, questions: error.questions.map((q) => q.id) } : {}) }, running);
         this.looked(running.call);
       }
       throw cancelled ? new Cancelled((error as Error).message) : error;
@@ -898,11 +956,11 @@ function guarded(answer: Obj): Obj {
 }
 
 function exitOf(error: unknown, cancelled = false): number {
-  if (cancelled || error instanceof Cancelled) return 4;
+  if (cancelled || error instanceof Cancelled || error instanceof ChangeCancelled) return 4;
   if (error instanceof InvalidParams || error instanceof UnknownField) return 2;
   if (error instanceof Conflict || error instanceof RenameRefused) return 5;
   if (error instanceof RunStop) return error.pause ? 4 : 5;
-  if (error instanceof Waiting || error instanceof ChangeStopped) return 3;
+  if (error instanceof Waiting || error instanceof ChangeStopped || error instanceof ChangeBehind) return 3;
   return 1;
 }
 
@@ -912,6 +970,6 @@ function errorOf(error: unknown, running: Running): Obj {
   if (error instanceof InvalidParams || error instanceof UnknownField) return { code: ERRORS.params, message: error.message, data: { exit } };
   if (error instanceof ProtocolMismatch) return { code: ERRORS.protocol, message: error.message, data: { exit: 2, server: PROTOCOL } };
   if (error instanceof Conflict) return { code: ERRORS.conflict, message: error.message, data: { exit, artifact: error.artifact, base: error.base, live: error.live } };
-  const data = error instanceof RunStop ? { stop: error.code, paused: error.pause } : error instanceof Waiting ? { waiting: error.status, subject: error.subject, questions: error.questions.map((q) => q.id) } : error instanceof ChangeStopped ? { waiting: "needs-human" } : error instanceof RenameRefused ? { rule: error.rule } : {};
+  const data = error instanceof RunStop ? { stop: error.code, paused: error.pause } : error instanceof Waiting ? { waiting: error.status, subject: error.subject, questions: error.questions.map((q) => q.id) } : error instanceof ChangeStopped ? { waiting: "needs-human" } : error instanceof ChangeBehind ? { waiting: "behind" } : error instanceof RenameRefused ? { rule: error.rule } : {};
   return { code: ERRORS.engine, message: (error as Error).message, data: { exit, ...data } };
 }
