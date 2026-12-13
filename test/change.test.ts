@@ -12,6 +12,8 @@ import type { ProviderCall } from "../src/core/model/types.js";
 import { runScenarios } from "../src/core/interpreter/run.js";
 import { Workspace } from "../src/core/workspace.js";
 import { RpcServer } from "../src/server/rpc.js";
+import { flowNext, flowStart, flowStatus } from "../src/core/flow/flow.js";
+import { drive } from "./support/flow.js";
 import { irHash } from "../src/core/ir/link.js";
 import { parse, stringify } from "yaml";
 import { fakeTools, frozenSample, type FakeTools } from "./support/code-side.js";
@@ -386,6 +388,81 @@ describe("Spec mode, Verify, cancellation", () => {
     await expect(api.changeResultPacket(session, change.id)).rejects.toThrow(ChangeCancelled);
     expect(progress[0]).toMatchObject({ change: change.id, step: expect.any(String), done: 0 });
     expect(loadChange(s.root, change.id).status).toBe("token");
+  });
+});
+
+describe("the two flows on an app at G4 (0170)", () => {
+  const INTENT = "Once the user changes the title after a failed save, the notice of the failure goes away.";
+
+  it("flow A from a typed intent: Behavior, then one Result; the IDE loop is status and next", async () => {
+    const s = copy();
+    script = {
+      "scenario.propose:": (call) => ({ label: call.label, output: { scenarios: [CLEARS] } }),
+      "ir.revise.repair:": (call) => ({ label: call.label, output: { answers: [], operations: [PATCH] } }),
+    };
+    probeOn(s);
+    const started = flowStart(s.root, { mode: "spec", ir: "notes.feature", intent: INTENT, key: OWNER }, NOW());
+    expect(started).toMatchObject({ mode: "spec", entry: "intent", status: "intent" });
+    expect(flowStatus(s.root, started.id, NOW())).toMatchObject({ flow: "A", phase: "ir", next: "scenarios" });
+    const { phases, acts, last } = await drive(s, started.id);
+    expect(phases).toEqual(["ir", "g2", "g4", "done"]);
+    expect(acts).toEqual(["approve behavior", "approve result"]);
+    expect(last.count.decisions).toBe(2);
+  });
+
+  it("flow A from a direct IR edit: the person's operations on a new version, then Verify, one Result and G4", async () => {
+    const s = copy();
+    script = {};
+    probeOn(s);
+    api.irBump(s.root, "notes.feature", "minor");
+    // A frozen file is not edited; the draft is, with the engine's operations, recorded as the person's.
+    const edited = api.irEdit(s.root, "notes.feature", [{ op: "replace", at: PATCH.at, yaml: PATCH.yaml }], NOW());
+    expect(edited).toMatchObject({ applied: 1, refused: [] });
+    expect(api.irEdit(s.root, "notes.feature", [{ op: "replace", at: "screens/Nowhere/viewState", yaml: "{}" }], NOW()).applied).toBe(0);
+    expect(api.irReplay(s.root, "notes.feature").ok).toBe(true);
+    const started = flowStart(s.root, { mode: "spec", ir: "notes.feature" }, NOW());
+    expect(started).toMatchObject({ mode: "spec", entry: "ir-edit", status: "revised", from: "0.1.0" });
+    expect(flowStatus(s.root, started.id, NOW())).toMatchObject({ phase: "g2", next: "verify", waiting: null });
+    const { phases, acts, last } = await drive(s, started.id);
+    expect(phases).toEqual(["g2", "g4", "done"]);
+    expect(acts).toEqual(["approve result"]);
+    expect(last.count.decisions).toBe(1);
+    expect(Workspace.load(s.root).file("notes.feature")!.version).toBe("0.2.0");
+  });
+
+  it("flow B: a token's value, and a backport through its checks, by the same loop", async () => {
+    const s = copy();
+    script = {};
+    const token = flowStart(s.root, { mode: "code", target: "ios", diff: editToken(s.root) }, NOW());
+    expect(flowStatus(s.root, token.id, NOW())).toMatchObject({ flow: "B", phase: "g2", next: "result-packet" });
+    expect((await drive(s, token.id)).phases).toEqual(["g2", "g4", "done"]);
+
+    const t = copy();
+    script = {
+      "scenario.propose:": (call) => ({ label: call.label, output: { scenarios: [CLEARS] } }),
+      "ir.revise.repair:": (call) => ({ label: call.label, output: { answers: [], operations: [PATCH] } }),
+    };
+    probeOn(t);
+    const backport = flowStart(t.root, { mode: "code", target: "ios", diff: editByHand(t.root) }, NOW());
+    expect(flowStatus(t.root, backport.id, NOW())).toMatchObject({ phase: "diff", next: "read" });
+    const driven = await drive(t, backport.id, { answers: ["Yes, keep it", "Yes, keep it", "Yes, keep it"], intent: INTENT });
+    expect(driven.phases).toEqual(["diff", "backport", "g2", "g4", "done"]);
+    expect(driven.acts.filter((a) => a.startsWith("approve"))).toEqual(["approve behavior", "approve result"]);
+  });
+
+  it("a flow behind its base waits for a rebase, and its decisions are void", async () => {
+    const s = copy();
+    script = {};
+    const started = flowStart(s.root, { mode: "code", target: "ios", diff: editToken(s.root) }, NOW());
+    await flowNext(s, started.id);
+    expect(flowStatus(s.root, started.id, NOW()).waiting).toMatchObject({ what: "approve", approve: "result" });
+    // Someone else freezes a new version meanwhile: the base moved.
+    api.irBump(s.root, "notes.domain", "patch");
+    await freeze(s, "notes.domain");
+    expect(flowStatus(s.root, started.id, NOW())).toMatchObject({ step: "rebase", next: null, waiting: { what: "rebase", act: "flow.rebase" } });
+    expect((await flowNext(s, started.id)).ran).toBeNull();
+    api.changeRebase(s.root, started.id, NOW());
+    expect(flowStatus(s.root, started.id, NOW())).toMatchObject({ next: "result-packet" });
   });
 });
 

@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
-import { IdeClient, RpcError, changeSequence } from "../scripts/ide-client.js";
+import { IdeClient, RpcError, flowSequence } from "../scripts/ide-client.js";
 import { unifiedDiff } from "../src/core/backport/diff.js";
 import { runScenarios } from "../src/core/interpreter/run.js";
 import type { ScriptedAnswer } from "../src/core/model/scripted.js";
@@ -43,14 +43,14 @@ const CLEARS = {
 const PATCH = { file: FEATURE, op: "replace", at: "screens/NoteEdit/viewState/transitions/editTitle/assign", yaml: `{title: value, failure: '""'}` };
 
 describe("an IDE client with no CLI, through sherpa serve (M15's acceptance)", () => {
-  it("runs a change from the hand edit to G4, every approval signed over the server, and cancels a long call", async () => {
+  it("runs flow B from the hand edit to G4 by flow.status and flow.next, every signature over the server, and cancels a long call", async () => {
     const s = await frozenSample((call) => answering(call));
     await freeze(s, "notes.app");
     const rpc = new RpcServer(s.root, { provider: s.provider, runId: "ide", now: NOW, exec: s.tools.exec });
     const [input, output] = [new PassThrough(), new PassThrough()];
     const served = serveStdio(rpc, input, output);
     const client = IdeClient.overStreams(output, input);
-    expect((await client.hello()).protocol).toBe("1.0.0");
+    expect((await client.hello()).protocol).toBe("1.1.0");
 
     // The first generation, cancelled at its first model call; then run again to its end.
     let cancel: Promise<any> | undefined;
@@ -83,20 +83,20 @@ describe("an IDE client with no CLI, through sherpa serve (M15's acceptance)", (
         return { label: call.label, output: { guesses: [], predictions } };
       },
     };
-    const done = await changeSequence(client, { target: "ios", diff: unifiedDiff(MODEL, before, after), key: OWNER, answer: () => "Yes, keep it", composition: "notes.app" });
-    expect(done["status"]).toBe("ready");
-    expect(done["frozen"]).toMatchObject({ ir: "notes.feature" });
-    expect(done["generate@ios"]).toBe(true);
-    expect(done["G3@ios"]).toBe("pass");
-    expect(["pass", "fail", "needs-human"]).toContain(done["G4"]);
+    const intent = "Once the user changes the title after a failed save, the notice of the failure goes away.";
+    const done = await flowSequence(client, { start: { mode: "code", target: "ios", diff: unifiedDiff(MODEL, before, after) }, key: OWNER, answer: () => "Yes, keep it", intent });
+    // Flow B, driven by the status alone: the diff, the backport, G2 and the Result, G4.
+    expect(done).toMatchObject({ phase: "done", status: "done", phases: ["diff", "backport", "g2", "g4", "done"] });
     const methods = (done["steps"] as { method: string }[]).map((x) => x.method);
-    expect(methods.slice(0, 2)).toEqual(["change.open", "change.read"]);
-    expect(methods).toEqual(expect.arrayContaining(["change.intent", "change.behavior", "change.check", "gate.approve", "ir.freeze", "generate.run", "gate.run"]));
+    expect(methods[0]).toBe("flow.start");
+    expect(new Set(methods)).toEqual(new Set(["flow.start", "flow.next", "flow.answer", "flow.intent", "flow.approve"]));
+    // Two signatures of the person: Behavior and the Result, each over the packet the status showed.
+    expect(methods.filter((m) => m === "flow.approve").length).toBe(2);
+    expect(done["count"]).toMatchObject({ decisions: 2 });
     // Every signature was made on this machine with a key named by its path: nothing of it went back to the client.
     expect(JSON.stringify(client.events)).not.toMatch(/PRIVATE KEY/);
-    expect(client.events.filter((e) => e["type"] === "approval").map((e) => e["gate"])).toEqual(["G2", "G3"]);
     const state = await client.call("workspace.state");
-    expect(state.changes[0]).toMatchObject({ status: "ready" });
+    expect(state.changes[0]).toMatchObject({ status: "done" });
     input.end();
     await served;
   }, 900_000);

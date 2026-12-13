@@ -10,7 +10,7 @@ const cell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ");
 const typeOf = (p: Param) => (p.values ? p.values.map((v) => `\`"${v}"\``).join(" \\| ") : p.type === "strings" ? "string[]" : p.type === "objects" ? "object[]" : p.type === "path" ? "string (path)" : p.type === "id" ? "string \\| number" : p.type);
 
 function methods(): string {
-  const table = describe()["methods"] as { name: string; doc: string; cli: string | null; params: Param[]; result: string; reads: boolean; long: boolean; signs: boolean; exit: string }[];
+  const table = describe()["methods"] as { name: string; doc: string; cli: string | null; params: Param[]; result: string; reads: boolean; long: boolean; signs: boolean; exit: string; replacedBy?: string }[];
   const families = [...new Set(table.map((m) => m.name.split(".")[0]!))];
   const out: string[] = [`${table.length} methods, protocol ${PROTOCOL}.`, ""];
   out.push("| Method | Kind | Command |", "| --- | --- | --- |");
@@ -34,8 +34,8 @@ function methods(): string {
 
 const anchor = (name: string) => `m-${name.replace(/\./g, "-")}`;
 
-function kind(m: { reads: boolean; long: boolean; signs: boolean }): string {
-  return [m.reads ? "reads, answered at once" : "writes, in the queue", ...(m.long ? ["long: cancellable, with progress"] : []), ...(m.signs ? ["signs"] : [])].join("; ");
+function kind(m: { reads: boolean; long: boolean; signs: boolean; replacedBy?: string }): string {
+  return [...(m.replacedBy ? [`deprecated: use \`${m.replacedBy}\``] : []), m.reads ? "reads, answered at once" : "writes, in the queue", ...(m.long ? ["long: cancellable, with progress"] : []), ...(m.signs ? ["signs"] : [])].join("; ");
 }
 
 function events(): string {

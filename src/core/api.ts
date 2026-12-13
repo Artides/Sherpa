@@ -13,10 +13,10 @@ import { proposeScenarios } from "./spec/scenarios.js";
 import { loadVerdict, type Verdict } from "./policy.js";
 import { approve, bumpIr, freezeIr, packetOf, runGate, writeViews } from "./gates/freeze.js";
 import { loadSettings, saveSettings, settingsDir, signingKey } from "./signing.js";
-import { apply as applyOperation, drafts, readLog, record as recordOperation, replay, type Replayed } from "./ir/operations.js";
+import { apply as applyOperation, drafts, readLog, record as recordOperation, replay, type Operation, type Replayed } from "./ir/operations.js";
 import { runScenarios } from "./interpreter/run.js";
 import { mergeFindings, settle } from "./gates/findings.js";
-import { repairDraft, reviseIr } from "./spec/reviser.js";
+import { operationOf, repairDraft, reviseIr, schemaAdded, type Patch } from "./spec/reviser.js";
 import { approversDir, loadApprovers, signApprovers, type Person } from "./approvers.js";
 import type { GateContext, GateResult } from "./gates/gate.js";
 import { buildVectors } from "./interpreter/vectors.js";
@@ -227,6 +227,39 @@ export function irReplay(root: string, id?: string): { ok: boolean; files: Repla
   if (id && !path) throw new Error(`there is no IR ${id}`);
   const replayed = (path ? [path] : drafts(root)).map((f) => replay(root, f));
   return { ok: replayed.every((r) => r.ok), files: replayed };
+}
+
+/**
+ * A person's direct edit of a draft (0170, flow A's entry `ir-edit`): the reviser's operations, typed by a person or sent by
+ * an IDE, applied all or none and recorded as the person's. A frozen file is refused: it gets a new version first (`ir bump`).
+ */
+export function irEdit(root: string, id: string, patches: Patch[], now = new Date()): { ir: string; applied: number; refused: string[]; diagnostics: Diagnostic[]; ok: boolean } {
+  const ws = Workspace.load(root);
+  const file = ws.file(id) ?? fail(`there is no IR ${id}`);
+  if (file.data["status"] === "frozen") throw new Error(`${id} is frozen: open a new version first ("ir bump"), then edit the draft`);
+  const refused: string[] = [];
+  let text = file.source.text;
+  const steps: { before: string; after: string; op: Extract<Operation, { kind: "set" }> }[] = [];
+  for (const patch of patches) {
+    if ((patch.file ?? file.path) !== file.path) {
+      refused.push(`${patch.file}: this edit is of ${file.path}`);
+      continue;
+    }
+    try {
+      const op = { ...operationOf(text, { ...patch, file: file.path }), by: "edit" as const };
+      const after = applyOperation(text, op)!;
+      steps.push({ before: text, after, op });
+      text = after;
+    } catch (e) {
+      refused.push(`${patch.op} ${patch.at}: ${(e as Error).message}`);
+    }
+  }
+  refused.push(...schemaAdded(file.source.text, text, file.path));
+  if (refused.length > 0) return { ir: id, applied: 0, refused, diagnostics: [], ok: false };
+  for (const step of steps) recordOperation(root, file.path, step.before, step.after, step.op, { role: "person", at: now });
+  if (steps.length > 0) writeText(join(root, file.path), text);
+  const diagnostics = checkWorkspace(Workspace.load(root)).filter((d) => d.file === file.path && d.severity === "error");
+  return { ir: id, applied: steps.length, refused: [], diagnostics, ok: diagnostics.length === 0 };
 }
 
 export function irBump(root: string, id: string, level: Level) {

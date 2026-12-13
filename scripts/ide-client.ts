@@ -5,7 +5,7 @@
 //   npx tsx scripts/ide-client.ts --root <copy> --change <diff> --target ios --key <key.pub>
 //                                                                        a change from the hand edit to G4; this calls models
 //
-// `test/ide-client.test.ts` runs `changeSequence` on a copy of the sample, with stand-ins for the models and the tools.
+// `test/ide-client.test.ts` runs `flowSequence` on a copy of the sample, with stand-ins for the models and the tools.
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import { join, resolve } from "node:path";
@@ -75,58 +75,51 @@ export class IdeClient {
   }
 
   hello(): Promise<Json> {
-    return this.call("rpc.hello", { protocol: "1.0", client: { name: "ide-client", version: "1.0.0" } });
+    return this.call("rpc.hello", { protocol: "1.1", client: { name: "ide-client", version: "1.1.0" } });
   }
 }
 
-export interface ChangeOptions {
-  target: string;
-  /** The diff of the hand edit, as text. */
-  diff: string;
+export interface FlowOptions {
+  /** How the flow starts: `flow.start`'s parameters (flow B: `{mode: "code", target, diff}`). */
+  start: Json;
   key: string;
-  /** How the client answers a question of the diff reader. */
+  /** How the client answers a question the flow asks (the interviewer, the diff reader); its default when absent. */
   answer?: (question: Json) => string;
-  /** Every target G3 is approved on, after the change's IR is frozen; the change's own target when absent. */
-  targets?: string[];
-  composition?: string;
+  /** The person's intent, when the flow asks for it. */
+  intent?: string;
 }
 
 /**
- * The sequence of a change through the server, as an IDE drives it: open the change, read it, answer, intent (signed),
- * scenarios, the Behavior packet signed, revise, the checks, G2 approved and the freeze, generate, G3 approved per target, G4.
- * Every step is a method; every approval is of a packet the client was shown.
+ * A flow through the server, as an IDE drives it (0171, docs/ide-guide.md): `flow.start`, then a loop on `flow.status`. While
+ * nobody must act, `flow.next` runs the one next machine step; when someone must, `waiting` says who and what, and the client
+ * acts: `flow.answer` for each question, `flow.intent`, or `flow.approve` over the packet the status showed. No step is
+ * hard-coded: the order is the engine's.
  */
-export async function changeSequence(client: IdeClient, options: ChangeOptions): Promise<Json> {
+export async function flowSequence(client: IdeClient, options: FlowOptions): Promise<Json> {
   const steps: Json[] = [];
+  const phases: string[] = [];
   const step = async (method: string, params: Json) => {
     const result = await client.call(method, params);
     steps.push({ method, result });
     return result;
   };
-  const change = await step("change.open", { target: options.target, diff: options.diff });
-  const id = change.id as string;
-  const read = await step("change.read", { id });
-  for (const q of read.kept) await step("change.answer", { id, question: q.id, answer: options.answer?.(q) ?? q.default });
-  await step("change.intent", { id, text: "Once the user changes the title after a failed save, the notice of the failure goes away.", key: options.key });
-  await step("change.scenarios", { id });
-  const packet = await step("change.packet", { id });
-  await step("change.behavior", { id, packet: packet.hash, key: options.key });
-  await step("change.revise", { id });
-  const checked = await step("change.check", { id });
-  const ir = checked.ir as string;
-  const approve = async (gate: string, artifact: string, target?: string) => {
-    const shown = await step("gate.packet", { gate, artifact, ...(target ? { target } : {}) });
-    return shown.packetHash ? step("gate.approve", { gate, artifact, ...(target ? { target } : {}), packet: shown.packetHash, key: options.key }) : shown;
-  };
-  await approve("G2", ir);
-  const frozen = await step("ir.freeze", { id: ir });
-  const results: Json = { change: id, status: checked.status, frozen: frozen.frozen };
-  for (const target of options.targets ?? [options.target]) {
-    results[`generate@${target}`] = (await step("generate.run", { target })).ok;
-    results[`G3@${target}`] = (await approve("G3", ir, target)).result?.status;
+  const started = await step("flow.start", options.start);
+  const id = started.id as string;
+  for (let i = 0; i < 100; i++) {
+    const status = await client.call("flow.status", { id });
+    if (phases.at(-1) !== status.phase) phases.push(status.phase);
+    if (status.phase === "done") return { flow: id, phase: status.phase, status: status.change.status, phases, count: status.count, steps };
+    const waiting = status.waiting;
+    if (!waiting) {
+      await step("flow.next", { id });
+      continue;
+    }
+    if (waiting.what === "answer" && waiting.act === "flow.answer") for (const q of waiting.questions ?? []) await step("flow.answer", { id, question: q.id, answer: options.answer?.(q) ?? q.default ?? "default" });
+    else if (waiting.what === "intent" && options.intent) await step("flow.intent", { id, text: options.intent, key: options.key });
+    else if (waiting.what === "approve") await step("flow.approve", { id, packet: waiting.packet, key: options.key });
+    else return { flow: id, phase: status.phase, status: status.change.status, phases, waiting, steps };
   }
-  if (options.composition) results["G4"] = (await step("gate.run", { gate: "G4", artifact: options.composition })).status;
-  return { ...results, steps };
+  throw new Error(`${id} did not end`);
 }
 
 async function main(): Promise<void> {
@@ -145,7 +138,7 @@ async function main(): Promise<void> {
   const diff = flag("change");
   if (diff) {
     const { readFileSync } = await import("node:fs");
-    const done = await changeSequence(client, { target: flag("target") ?? "ios", diff: readFileSync(diff, "utf8"), key: flag("key") ?? "" });
+    const done = await flowSequence(client, { start: { mode: "code", target: flag("target") ?? "ios", diff: readFileSync(diff, "utf8") }, key: flag("key") ?? "", ...(flag("intent") ? { intent: flag("intent")! } : {}) });
     console.log(JSON.stringify({ ...done, steps: done["steps"].map((s: Json) => s["method"]) }, null, 2));
   }
   child.stdin.end();

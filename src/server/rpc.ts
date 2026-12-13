@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import * as api from "../core/api.js";
+import * as flow from "../core/flow/flow.js";
 import type { ChangeRecord } from "../core/backport/change.js";
 import { ChangeStopped } from "../core/backport/loop.js";
 import { ChangeBehind } from "../core/change/base.js";
@@ -20,7 +21,7 @@ import type { Obj } from "../core/util.js";
  */
 
 /** The version of the protocol: a minor version adds methods, events or optional parameters; a major one removes or changes. */
-export const PROTOCOL = "1.0.0";
+export const PROTOCOL = "1.1.0";
 
 /** One connected client: something that takes messages. */
 export interface Peer {
@@ -71,6 +72,8 @@ export interface Method {
   /** What the stage events name as the artifact of the call. */
   artifact?: (params: Obj) => string | undefined;
   exit?: Exit;
+  /** The method this one is a deprecated alias of: it answers as that one does, for one version (0171). */
+  deprecated?: string;
   run: Handler;
 }
 
@@ -195,9 +198,103 @@ export const METHODS: Record<string, Method> = {
   "policy.show": { doc: "The policy's verdict at each freeze, in shadow: P1–P8 with their evidence", cli: "policy show <IR> [--version <v>]", params: [str("ir", "The IR"), opt("version", "Only this version")], result: "A list of verdicts", run: (p, s) => api.policyShow(s.root, text(p, "ir"), optional(p, "version")) },
   "policy.showG3": { doc: "The policy's verdict on the code of an IR at G3, in shadow, per target", cli: "policy show <IR> --gate G3 [--target <target>]", reads: true, params: [str("ir", "The IR"), opt("target", "Only this target")], result: "A list of verdicts", run: (p, s) => api.policyShowG3(s.root, text(p, "ir"), optional(p, "target")) },
   "scenario.propose": { doc: "The scenario writer adds scenarios to a draft feature, from the intent", cli: "scenario propose <IR> [--intent <text>]", long: true, base: (p) => optional(p, "ir"), artifact: (p) => optional(p, "ir"), params: [str("ir", "The draft feature"), opt("intent", "What the scenarios are for")], result: "`{added, runs, refused}`", run: (p, s) => api.scenarioPropose(s, text(p, "ir"), optional(p, "intent")) },
-  "change.open": {
+  // ---- the two flows (0170, 0171): one contiguous block. `change.*` are the deprecated aliases of these, made below. ----
+  "flow.start": {
+    doc: "Starts a flow (0170): A from the specification (create: a new app from an interview or drafts; spec: an intent on a frozen feature, a direct IR edit, or a new feature by an incremental interview), B from a diff of one target's code",
+    cli: "flow create <brief> --request <text> · flow create --irs <a,b> · flow spec <intent> --ir <IR> [--key <file>] · flow spec --ir <IR> · flow spec <request> --brief <brief> · flow code <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>] [--branch] [--worktree <dir>]",
+    signs: true,
+    artifact: (p) => optional(p, "ir") ?? optional(p, "brief") ?? optional(p, "target"),
+    params: [
+      oneOfParam("mode", ["create", "spec", "code"], "create, spec, or code (the default, flow B)", false),
+      opt("brief", "create: the brief the interview writes; spec with no IR: the brief an incremental interview adds to"),
+      opt("request", "create, or spec with a brief: what the developer asks for, the interview's first turn"),
+      strings("irs", "create from drafts, or spec on several drafts: the IR files, by ID"),
+      opt("target", "code: the target whose code was edited"),
+      opt("diff", "code: the diff, as text"),
+      pathParam("diffFile", "code: the diff, as a file", false),
+      opt("ir", "spec: the frozen feature an intent changes, or the draft a person edited; code: the IR it backports into, when the lock cannot say"),
+      opt("intent", "spec on a frozen feature: the intent, recorded and signed at once; code: the one line the Change comes with"),
+      bool("blind", "The blind arm of E1"),
+      bool("branch", "Makes the branch change/<CH-n> and works on it"),
+      pathParam("worktree", "Makes a git worktree there on change/<CH-n>; the flow lives in it, so its later steps go to a server on that folder", false),
+      opt("id", "The flow's ID; the next CH-n when absent"),
+      KEY,
+    ],
+    result: "The flow's record (the Change underneath)",
+    exit: exits.change,
+    run: (p, s) => {
+      const mode = (optional(p, "mode") ?? "code") as "create" | "spec" | "code";
+      if (mode === "code" && !optional(p, "diff") && !optional(p, "diffFile")) throw new InvalidParams("flow B starts with diff (its text) or diffFile");
+      if (mode === "code" && !optional(p, "target")) throw new InvalidParams("flow B names the target whose code was edited");
+      if (mode === "spec" && !optional(p, "ir") && !p["irs"] && !optional(p, "brief")) throw new InvalidParams("flow A on an existing app names the feature (ir), the drafts (irs), or the brief an incremental interview adds to (brief)");
+      if (mode === "create" && !optional(p, "brief") && !p["irs"] && !optional(p, "request")) throw new InvalidParams("a creation names its brief (with request), or the drafts it freezes (irs)");
+      return flow.flowStart(s.root, {
+        mode,
+        ...some(optional(p, "brief"), "brief"),
+        ...some(optional(p, "request"), "request"),
+        ...some(p["irs"] as string[] | undefined, "irs"),
+        ...some(optional(p, "target"), "target"),
+        ...some(optional(p, "diff"), "diff"),
+        ...some(optional(p, "diffFile"), "diffFile"),
+        ...some(optional(p, "ir"), "ir"),
+        ...some(optional(p, "intent"), "intent"),
+        ...some(optional(p, "worktree"), "worktree"),
+        ...some(optional(p, "id"), "id"),
+        ...some(optional(p, "key"), "key"),
+        ...(p["blind"] === true ? { blind: true } : {}),
+        ...(p["branch"] === true ? { branch: true } : {}),
+      }, s.now?.() ?? new Date());
+    },
+  },
+  "flow.status": {
+    doc: "Where a flow stands: its phase on the shared spine, its step, who must act and on what (`waiting`, with `questions?`), its one next machine step, and the record underneath",
+    cli: "flow status <CH-n>",
+    reads: true,
+    params: [str("id", "The flow, CH-n")],
+    result: "`{id, mode, flow, entry, phase, step, waiting: {who, what, act, subject?, approve?, packet?, questions?, why?} | null, next, change, behind?, count}`; `change` is the record, as `change.status` gave it",
+    exit: { doc: "3 when a person must act or the flow is behind its base, 1 when it disagrees, else 0", of: (r: any) => (r?.behind || (r?.waiting && r.phase !== "done") ? 3 : changeExit(r?.change as ChangeRecord)) },
+    run: (p, s) => flow.flowStatus(s.root, text(p, "id"), s.now?.() ?? new Date()),
+  },
+  "flow.next": {
+    doc: "Runs the one next machine step of a flow (the interviewer, G1's packet, the IR writer, the scenario writer, the reviser, Verify, the diff reader, the checks, the Result packet, G4) and says who must act after it; runs nothing while a person must act",
+    cli: "flow next <CH-n>",
+    long: true,
+    base: (p) => optional(p, "id"),
+    artifact: (p) => optional(p, "id"),
+    params: [str("id", "The flow"), FATE, opt("reason", "A platform-only outcome's reason: neutral or platform-quirk")],
+    result: "`{ran, result?, status}`: the step run (null when a person must act first), what it gave, and the flow's status after it",
+    exit: { doc: "3 when a person must act after the step, else as the flow's record", of: (r: any) => (r?.status?.waiting && r.status.phase !== "done" ? 3 : changeExit(r?.status?.change as ChangeRecord)) },
+    run: (p, s) => flow.flowNext(s, text(p, "id"), choiceOf(p)),
+  },
+  "flow.answer": {
+    doc: "Answers what the flow asks: the interviewer's question, or a question of the diff reader",
+    cli: "flow answer <CH-n> <answer> [--question <Q>]",
+    base: (p) => optional(p, "id"),
+    artifact: (p) => optional(p, "id"),
+    params: [str("id", "The flow"), str("answer", "The answer, in the person's words, a number of an option, or default"), opt("question", "The question's ID (T-n of the interview, Q-n of the reader); needed when several are open")],
+    result: "The flow's status after the answer",
+    run: (p, s) => {
+      const c = api.changeShow(s.root, text(p, "id"))[0]!;
+      // A 1.0 client answers the diff reader with change.answer: the question, then the answer, and gets the question back.
+      if ((c.mode ?? "code") === "code" && optional(p, "question")) return api.changeAnswer(s.root, text(p, "id"), text(p, "question"), text(p, "answer"), s.now?.() ?? new Date());
+      return flow.flowAnswer(s.root, text(p, "id"), text(p, "answer"), optional(p, "question"), s.now?.() ?? new Date());
+    },
+  },
+  "flow.approve": {
+    doc: "Signs what the flow waits for: the brief at G1, the Behavior packet, or the Result (one signature: the freezes, the code of both targets and every G3 approval); the packet is the one the person was shown",
+    cli: "flow approve <CH-n> <hash> [--fate absorbed|discarded|platform-only] [--reason <text>] [--key <file>]",
+    long: true,
+    signs: true,
+    base: (p) => optional(p, "id"),
+    artifact: (p) => optional(p, "id"),
+    params: [str("id", "The flow"), str("packet", "The hash of the packet shown, as `flow.status` gave it in `waiting.packet`"), FATE, opt("reason", "A platform-only outcome's reason"), KEY],
+    result: "The flow's status after the signature",
+    exit: { doc: "3 when a person must act after it, else 0", of: (r: any) => (r?.waiting && r.phase !== "done" ? 3 : 0) },
+    run: (p, s) => flow.flowApprove(s, text(p, "id"), text(p, "packet"), { ...choiceOf(p), ...some(optional(p, "key"), "key") }),
+  },
+  "flow.open": {
     doc: "Opens a change from a diff of a target's code",
-    cli: "change open <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]",
+    cli: "flow open <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]",
     artifact: (p) => optional(p, "target"),
     params: [str("target", "The target whose code was edited"), opt("diff", "The diff, as text"), pathParam("diffFile", "The diff, as a file", false), opt("intent", "The one line the change comes with"), bool("blind", "The blind arm of E1: the reader gets the IR and the intent only"), opt("ir", "The IR it backports into, when the lock cannot say")],
     result: "The change's record",
@@ -209,62 +306,23 @@ export const METHODS: Record<string, Method> = {
       return api.changeOpen(s.root, { target: text(p, "target"), ...(diff ? { diff } : { diffFile: diffFile! }), ...some(optional(p, "intent"), "given"), ...(p["blind"] === true ? { blind: true } : {}), ...some(optional(p, "ir"), "ir") });
     },
   },
-  "change.read": { doc: "The diff reader reads the change and asks", cli: "change read <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change, CH-n")], result: "`{kept, refused}`: the questions kept, and why others were dropped", exit: exits.latestChange, run: (p, s) => api.changeRead(s, text(p, "id")) },
-  "change.answer": { doc: "Answers a question of the diff reader", cli: "change answer <CH-n> <Q> <answer>", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), str("question", "The question's ID"), str("answer", "The answer")], result: "The question, answered", run: (p, s) => api.changeAnswer(s.root, text(p, "id"), text(p, "question"), text(p, "answer")) },
-  "change.intent": { doc: "The person's intent, in their own words, signed", cli: "change intent <CH-n> <text> [--neutral] [--key <file>]", signs: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), str("text", "The intent"), bool("neutral", "The person means no change of behavior"), KEY], result: "The change's record", exit: exits.change, run: (p, s) => api.changeIntent(s.root, text(p, "id"), text(p, "text"), { ...(p["neutral"] === true ? { neutral: true } : {}), ...some(optional(p, "key"), "key") }) },
-  "change.scenarios": { doc: "The scenario writer proposes the change's scenarios; those that discriminate nothing are left out", cli: "change scenarios <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change")], result: "`{added, dropped, refused, status}`", exit: exits.latestChange, run: (p, s) => api.changeScenarios(s, text(p, "id")) },
-  "change.packet": { doc: "The Behavior packet of a change, in words, and its hash", cli: "change packet <CH-n>", reads: true, params: [str("id", "The change")], result: "`{text, hash, problems}`", exit: { doc: "1 when the packet is not in words, else 0", of: (r: any) => ((r?.problems?.length ?? 0) > 0 ? 1 : 0) }, run: (p, s) => api.changeBehaviorPacket(s.root, text(p, "id")) },
-  "change.behavior": { doc: "Signs the Behavior packet the person was shown; its new scenarios are locked", cli: "change behavior <CH-n> <hash> [--key <file>]", signs: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), str("packet", "The hash of the packet shown"), KEY], result: "The round, with its Behavior signature", run: (p, s) => api.changeBehavior(s.root, text(p, "id"), text(p, "packet"), optional(p, "key")) },
-  "change.revise": { doc: "The reviser revises the draft for the change", cli: "change revise <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change")], result: "`{answers, questions, refused, applied, ok}`", exit: { doc: "1 when the revision failed, else as the change's record", of: (r: any, p: Obj, root: string) => (r?.ok ? exits.latestChange.of(r, p, root) : 1) }, run: (p, s) => api.changeRevise(s, text(p, "id")) },
-  "change.check": { doc: "The three checks on the code: C2, C3 and the walks", cli: "change check <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change")], result: "The change's record", exit: exits.change, run: (p, s) => api.changeCheck(s, text(p, "id")) },
-  "change.resolve": { doc: "Answers a divergence: the code is right, the intent is, or the platform", cli: "change resolve <CH-n> <Q> code|intent|platform", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), str("question", "The divergence's question"), oneOfParam("answer", ["code", "intent", "platform"], "Which is right")], result: "The change's record", exit: exits.change, run: (p, s) => api.changeResolve(s.root, text(p, "id"), text(p, "question"), text(p, "answer") as "code" | "intent" | "platform") },
-  "change.decide": { doc: "An owner decides a change's exception packet, signed", cli: "change decide <CH-n> freeze|close|park [--key <file>]", signs: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), oneOfParam("choice", ["freeze", "close", "park"], "The decision"), KEY], result: "The change's record", run: (p, s) => api.changeDecide(s.root, text(p, "id"), text(p, "choice") as "freeze" | "close" | "park", optional(p, "key")) },
-  "change.show": { doc: "A change's record, or every change's", cli: "change show [<CH-n>]", reads: true, params: [opt("id", "The change; absent: every one")], result: "A list of change records", run: (p, s) => api.changeShow(s.root, optional(p, "id")) },
-  "change.start": {
-    doc: "Starts a Change (M13, 0110): Code mode from a diff of one target's code, the token rung tried first; Spec mode on a frozen feature, with no diff",
-    cli: "change start <target> <patch>|--diff-file <file> [--branch] [--worktree <dir>] [--intent <text>] [--blind] [--ir <id>] · change start --spec <IR> [--branch] [--worktree <dir>]",
-    artifact: (p) => optional(p, "ir") ?? optional(p, "target"),
-    params: [
-      oneOfParam("mode", ["code", "spec"], "code (the default) or spec", false),
-      opt("target", "Code mode: the target whose code was edited"),
-      opt("diff", "Code mode: the diff, as text"),
-      pathParam("diffFile", "Code mode: the diff, as a file", false),
-      opt("ir", "Spec mode: the frozen feature; Code mode: the IR it backports into, when the lock cannot say"),
-      opt("intent", "The one line the Change comes with"),
-      bool("blind", "The blind arm of E1"),
-      bool("branch", "Makes the branch change/<CH-n> and works on it"),
-      pathParam("worktree", "Makes a git worktree there on change/<CH-n>; the Change lives in it, so its later steps go to a server on that folder", false),
-      opt("id", "The Change's ID; the next CH-n when absent"),
-    ],
-    result: "The Change's record",
-    exit: exits.change,
-    run: (p, s) => {
-      const spec = optional(p, "mode") === "spec";
-      if (!spec && !optional(p, "diff") && !optional(p, "diffFile")) throw new InvalidParams("a Code Change starts with diff (its text) or diffFile");
-      if (!spec && !optional(p, "target")) throw new InvalidParams("a Code Change names the target whose code was edited");
-      if (spec && !optional(p, "ir")) throw new InvalidParams("a Spec Change names the frozen feature, ir");
-      return api.changeStart(s.root, {
-        ...(spec ? { mode: "spec" as const } : {}),
-        ...some(optional(p, "target"), "target"),
-        ...some(optional(p, "diff"), "diff"),
-        ...some(optional(p, "diffFile"), "diffFile"),
-        ...some(optional(p, "ir"), "ir"),
-        ...some(optional(p, "intent"), "given"),
-        ...some(optional(p, "worktree"), "worktree"),
-        ...some(optional(p, "id"), "id"),
-        ...(p["blind"] === true ? { blind: true } : {}),
-        ...(p["branch"] === true ? { branch: true } : {}),
-      });
-    },
-  },
-  "change.verify": { doc: "Verify: the deterministic checks on the draft block, the judges' findings advise (0113); in Spec mode a pass makes the Change ready", cli: "change verify <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The Change")], result: "`{at, hash, ok, blocking, advisory, machineMs}`", exit: exits.ok, run: (p, s) => api.changeVerify(s, text(p, "id")) },
-  "change.resultPacket": { doc: "The Result packet: everything the Change does after its loop, staged in a copy and told in words, and its hash (0111)", cli: "change result-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]", long: true, artifact: (p) => optional(p, "id"), params: [str("id", "The Change"), FATE, opt("reason", "A platform-only outcome's reason: neutral or platform-quirk")], result: "`{text, hash, result, problems}`", exit: { doc: "1 when the packet is not in words, else 0", of: (r: any) => ((r?.problems?.length ?? 0) > 0 ? 1 : 0) }, run: (p, s) => api.changeResultPacket(s, text(p, "id"), choiceOf(p)) },
-  "change.result": { doc: "The Result decision: one signature over the packet's hash, then the freeze, the code and every G3 approval it named", cli: "change result <CH-n> <hash> [--fate absorbed|discarded|platform-only] [--reason <text>] [--key <file>]", long: true, signs: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The Change"), str("packet", "The hash of the Result packet shown"), FATE, opt("reason", "A platform-only outcome's reason"), KEY], result: "The Change's record", exit: exits.change, run: (p, s) => api.changeResult(s, text(p, "id"), text(p, "packet"), { ...choiceOf(p), ...some(optional(p, "key"), "key") }) },
-  "change.ready": { doc: "G4 on every composition that holds the IR, every decision holds, the base did not move: the Change is done; refused otherwise", cli: "change ready <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The Change")], result: "`{change, g4, count}`", exit: { doc: "0 when the Change is done, else as its record", of: (r: any) => changeExit(r?.change as ChangeRecord) }, run: (p, s) => api.changeReady(s, text(p, "id")) },
-  "change.status": { doc: "Where a Change stands: its record, whether its base moved, and its counts", cli: "change status <CH-n>", reads: true, params: [str("id", "The Change")], result: "`{change, behind?, count}`", exit: { doc: "3 when the Change is behind its base or waits for a person, 1 when it disagrees, else 0", of: (r: any) => (r?.behind ? 3 : changeExit(r?.change as ChangeRecord)) }, run: (p, s) => api.changeStatus(s.root, text(p, "id")) },
-  "change.rebase": { doc: "Takes the new base of a Change that is behind and sends it back to the first decision it lost", cli: "change rebase <CH-n>", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The Change")], result: "The Change's record", exit: exits.change, run: (p, s) => api.changeRebase(s.root, text(p, "id")) },
-  "change.count": { doc: "The decisions and interactions of a Change, with human minutes (an upper estimate)", cli: "change count <CH-n>", reads: true, params: [str("id", "The Change")], result: "`{decisions, interactions, humanMinutes, items}`", run: (p, s) => api.changeCount(s.root, text(p, "id")) },
-  "change.cost": { doc: "The three numbers of a Change: dollars, machine minutes and people", cli: "change cost <CH-n>", reads: true, params: [str("id", "The Change")], result: "`{change, costUsd, machineMinutes, people}`", run: (p, s) => api.changeCost(s.root, text(p, "id")) },
+  "flow.read": { doc: "The diff reader reads the change and asks", cli: "flow read <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change, CH-n")], result: "`{kept, refused}`: the questions kept, and why others were dropped", exit: exits.latestChange, run: (p, s) => api.changeRead(s, text(p, "id")) },
+  "flow.intent": { doc: "The person's intent, in their own words, signed", cli: "flow intent <CH-n> <text> [--neutral] [--key <file>]", signs: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), str("text", "The intent"), bool("neutral", "The person means no change of behavior"), KEY], result: "The change's record", exit: exits.change, run: (p, s) => api.changeIntent(s.root, text(p, "id"), text(p, "text"), { ...(p["neutral"] === true ? { neutral: true } : {}), ...some(optional(p, "key"), "key") }) },
+  "flow.scenarios": { doc: "The scenario writer proposes the change's scenarios; those that discriminate nothing are left out", cli: "flow scenarios <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change")], result: "`{added, dropped, refused, status}`", exit: exits.latestChange, run: (p, s) => api.changeScenarios(s, text(p, "id")) },
+  "flow.packet": { doc: "The Behavior packet of a change, in words, and its hash", cli: "flow packet <CH-n>", reads: true, params: [str("id", "The change")], result: "`{text, hash, problems}`", exit: { doc: "1 when the packet is not in words, else 0", of: (r: any) => ((r?.problems?.length ?? 0) > 0 ? 1 : 0) }, run: (p, s) => api.changeBehaviorPacket(s.root, text(p, "id")) },
+  "flow.behavior": { doc: "Signs the Behavior packet the person was shown; its new scenarios are locked", cli: "flow behavior <CH-n> <hash> [--key <file>]", signs: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), str("packet", "The hash of the packet shown"), KEY], result: "The round, with its Behavior signature", run: (p, s) => api.changeBehavior(s.root, text(p, "id"), text(p, "packet"), optional(p, "key")) },
+  "flow.revise": { doc: "The reviser revises the draft for the change", cli: "flow revise <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change")], result: "`{answers, questions, refused, applied, ok}`", exit: { doc: "1 when the revision failed, else as the change's record", of: (r: any, p: Obj, root: string) => (r?.ok ? exits.latestChange.of(r, p, root) : 1) }, run: (p, s) => api.changeRevise(s, text(p, "id")) },
+  "flow.check": { doc: "The three checks on the code: C2, C3 and the walks", cli: "flow check <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change")], result: "The change's record", exit: exits.change, run: (p, s) => api.changeCheck(s, text(p, "id")) },
+  "flow.resolve": { doc: "Answers a divergence: the code is right, the intent is, or the platform", cli: "flow resolve <CH-n> <Q> code|intent|platform", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), str("question", "The divergence's question"), oneOfParam("answer", ["code", "intent", "platform"], "Which is right")], result: "The change's record", exit: exits.change, run: (p, s) => api.changeResolve(s.root, text(p, "id"), text(p, "question"), text(p, "answer") as "code" | "intent" | "platform") },
+  "flow.decide": { doc: "An owner decides a change's exception packet, signed", cli: "flow decide <CH-n> freeze|close|park [--key <file>]", signs: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), oneOfParam("choice", ["freeze", "close", "park"], "The decision"), KEY], result: "The change's record", run: (p, s) => api.changeDecide(s.root, text(p, "id"), text(p, "choice") as "freeze" | "close" | "park", optional(p, "key")) },
+  "flow.show": { doc: "A change's record, or every change's", cli: "flow show [<CH-n>]", reads: true, params: [opt("id", "The change; absent: every one")], result: "A list of change records", run: (p, s) => api.changeShow(s.root, optional(p, "id")) },
+  "flow.verify": { doc: "Verify: the deterministic checks on the draft block, the judges' findings advise (0113); in Spec mode a pass makes the Change ready", cli: "flow verify <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The Change")], result: "`{at, hash, ok, blocking, advisory, machineMs}`", exit: exits.ok, run: (p, s) => api.changeVerify(s, text(p, "id")) },
+  "flow.resultPacket": { doc: "The Result packet: everything the Change does after its loop, staged in a copy and told in words, and its hash (0111)", cli: "flow result-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]", long: true, artifact: (p) => optional(p, "id"), params: [str("id", "The Change"), FATE, opt("reason", "A platform-only outcome's reason: neutral or platform-quirk")], result: "`{text, hash, result, problems}`", exit: { doc: "1 when the packet is not in words, else 0", of: (r: any) => ((r?.problems?.length ?? 0) > 0 ? 1 : 0) }, run: (p, s) => api.changeResultPacket(s, text(p, "id"), choiceOf(p)) },
+  "flow.result": { doc: "The Result decision: one signature over the packet's hash, then the freeze, the code and every G3 approval it named", cli: "flow result <CH-n> <hash> [--fate absorbed|discarded|platform-only] [--reason <text>] [--key <file>]", long: true, signs: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The Change"), str("packet", "The hash of the Result packet shown"), FATE, opt("reason", "A platform-only outcome's reason"), KEY], result: "The Change's record", exit: exits.change, run: (p, s) => api.changeResult(s, text(p, "id"), text(p, "packet"), { ...choiceOf(p), ...some(optional(p, "key"), "key") }) },
+  "flow.ready": { doc: "G4 on every composition that holds the IR, every decision holds, the base did not move: the Change is done; refused otherwise", cli: "flow ready <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The Change")], result: "`{change, g4, count}`", exit: { doc: "0 when the Change is done, else as its record", of: (r: any) => changeExit(r?.change as ChangeRecord) }, run: (p, s) => api.changeReady(s, text(p, "id")) },
+  "flow.rebase": { doc: "Takes the new base of a Change that is behind and sends it back to the first decision it lost", cli: "flow rebase <CH-n>", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The Change")], result: "The Change's record", exit: exits.change, run: (p, s) => api.changeRebase(s.root, text(p, "id")) },
+  "flow.count": { doc: "The decisions and interactions of a Change, with human minutes (an upper estimate)", cli: "flow count <CH-n>", reads: true, params: [str("id", "The Change")], result: "`{decisions, interactions, humanMinutes, items}`", run: (p, s) => api.changeCount(s.root, text(p, "id")) },
+  "flow.cost": { doc: "The three numbers of a Change: dollars, machine minutes and people", cli: "flow cost <CH-n>", reads: true, params: [str("id", "The Change")], result: "`{change, costUsd, machineMinutes, people}`", run: (p, s) => api.changeCost(s.root, text(p, "id")) },
   "e1.table": { doc: "E1's table per change, written to .sherpa/reports/e1.*", cli: "e1 table", result: "`{rows, report, table}`", run: (_p, s) => api.e1Table(s.root) },
   "expect.transcribe": { doc: "The scenario writer turns an expectation held aside into scenarios", cli: "expect transcribe <IR> <file>", long: true, artifact: (p) => optional(p, "ir"), params: [str("ir", "The frozen IR"), str("text", "The expectation, as text")], result: "`{scenarios, refused}`", run: (p, s) => api.expectTranscribe(s, text(p, "ir"), text(p, "text")) },
   "expect.check": { doc: "Runs transcribed scenarios on the frozen IR in the interpreter", cli: "expect check <IR> <file>", reads: true, params: [str("ir", "The frozen IR"), { name: "scenarios", type: "objects", required: true, doc: "The scenarios to run" }], result: "`{ir, version, results}`", exit: { doc: "0 when every scenario passes, else 1", of: (r: any) => ((r?.results ?? []).every((x: any) => x.ok) ? 0 : 1) }, run: (p, s) => api.expectCheck(s.root, text(p, "ir"), p["scenarios"] as Obj[]) },
@@ -324,6 +382,7 @@ export const METHODS: Record<string, Method> = {
   "ir.freeze": { doc: "Runs G2 and freezes", cli: "ir freeze <IR>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The IR")], result: "`{result, frozen}`: the gate's result, and what was frozen", exit: exits.gate, run: (p, s) => api.irFreeze(s, text(p, "id")) },
   "ir.revise": { doc: "The reviser answers the open findings of G2", cli: "ir revise <IR>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The draft")], result: "`{ok, answers, questions, refused, applied, diagnostics}`", exit: exits.ok, run: (p, s) => api.irRevise(s, text(p, "id")) },
   "ir.replay": { doc: "Applies the recorded operations of the drafts again, with no model, and compares the bytes", cli: "ir replay [<IR>]", reads: true, params: [opt("id", "One IR")], result: "`{ok, files}`", exit: exits.ok, run: (p, s) => api.irReplay(s.root, optional(p, "id")) },
+  "ir.edit": { doc: "A person's direct edit of a draft (0170): operations on its elements, applied all or none and recorded as the person's; a frozen IR gets a new version first", cli: "ir edit <IR> <operations.yaml>", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The draft"), { name: "operations", type: "objects", required: true, doc: "`[{op: replace|add|remove, at, yaml}]`, as the reviser writes them: `at` a path of IDs and keys, `yaml` the new value" }], result: "`{ir, applied, refused, diagnostics, ok}`", exit: exits.ok, run: (p, s) => api.irEdit(s.root, text(p, "id"), p["operations"] as never, s.now?.() ?? new Date()) },
   "ir.bump": { doc: "Opens a new version of a frozen IR", cli: "ir bump <IR> <patch|minor|major>", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The frozen IR"), oneOfParam("level", ["patch", "minor", "major"], "The level")], result: "`{version, impact, report}`", run: (p, s) => api.irBump(s.root, text(p, "id"), text(p, "level") as Level) },
   "gate.run": { doc: "Runs a gate", cli: "gate run <G1|G2|G3|G4> <artifact> [--target <target>]", long: true, base: artifactOf, artifact: artifactOf, params: gateParams(), result: "The gate's result: `{gate, artifact, status, layers, packet?, approval?}`", exit: exits.gate, run: (p, s) => api.gateRun(s, text(p, "gate"), artifactOf(p)) },
   "gate.approve": {
@@ -436,6 +495,61 @@ export const METHODS: Record<string, Method> = {
 };
 
 /**
+ * The deprecated aliases of protocol 1.0 (0171): `change.<step>` is `flow.<step>`, the same method with the same run, kept for
+ * one version and marked in `rpc.describe`. `change.start` keeps its own run: a 1.0 client's `intent` there is the one line a
+ * Change comes with, where `flow.start` records a Spec flow's intent, signed.
+ */
+const CHANGE_CLI: Record<string, string> = {
+  answer: "change answer <CH-n> <Q> <answer>",
+};
+const OWN_RUN: Record<string, Method> = {
+  start: {
+    doc: "Starts a Change (M13, 0110): Code mode from a diff of one target's code, the token rung tried first; Spec mode on a frozen feature, with no diff",
+    cli: "change start <target> <patch>|--diff-file <file> [--branch] [--worktree <dir>] [--intent <text>] [--blind] [--ir <id>] · change start --spec <IR> [--branch] [--worktree <dir>]",
+    artifact: (p) => optional(p, "ir") ?? optional(p, "target"),
+    params: [
+      oneOfParam("mode", ["code", "spec"], "code (the default) or spec", false),
+      opt("target", "Code mode: the target whose code was edited"),
+      opt("diff", "Code mode: the diff, as text"),
+      pathParam("diffFile", "Code mode: the diff, as a file", false),
+      opt("ir", "Spec mode: the frozen feature; Code mode: the IR it backports into, when the lock cannot say"),
+      opt("intent", "The one line the Change comes with"),
+      bool("blind", "The blind arm of E1"),
+      bool("branch", "Makes the branch change/<CH-n> and works on it"),
+      pathParam("worktree", "Makes a git worktree there on change/<CH-n>; the Change lives in it, so its later steps go to a server on that folder", false),
+      opt("id", "The Change's ID; the next CH-n when absent"),
+    ],
+    result: "The Change's record",
+    exit: exits.change,
+    run: (p, s) => {
+      const spec = optional(p, "mode") === "spec";
+      if (!spec && !optional(p, "diff") && !optional(p, "diffFile")) throw new InvalidParams("a Code Change starts with diff (its text) or diffFile");
+      if (!spec && !optional(p, "target")) throw new InvalidParams("a Code Change names the target whose code was edited");
+      if (spec && !optional(p, "ir")) throw new InvalidParams("a Spec Change names the frozen feature, ir");
+      return api.changeStart(s.root, {
+        ...(spec ? { mode: "spec" as const } : {}),
+        ...some(optional(p, "target"), "target"),
+        ...some(optional(p, "diff"), "diff"),
+        ...some(optional(p, "diffFile"), "diffFile"),
+        ...some(optional(p, "ir"), "ir"),
+        ...some(optional(p, "intent"), "given"),
+        ...some(optional(p, "worktree"), "worktree"),
+        ...some(optional(p, "id"), "id"),
+        ...(p["blind"] === true ? { blind: true } : {}),
+        ...(p["branch"] === true ? { branch: true } : {}),
+      });
+    },
+  },
+};
+for (const [name, m] of Object.entries(METHODS).filter(([n]) => n.startsWith("flow."))) {
+  const step = name.slice("flow.".length);
+  if (step === "next" || step === "approve") continue;
+  const own = OWN_RUN[step];
+  METHODS[`change.${step}`] = { ...(own ?? m), doc: `Deprecated alias of ${name}, for one version (0171). ${(own ?? m).doc}`, cli: own?.cli ?? CHANGE_CLI[step] ?? m.cli!.replace(/^flow /, "change "), deprecated: name };
+}
+
+
+/**
  * Names kept for what arrives later, so that a client written now does not take them for something else. A call of one is
  * refused with -32601 and `data.reserved`; when the milestone lands, the name moves into `METHODS` (and out of here).
  */
@@ -515,6 +629,7 @@ export function describe(): Obj {
         long: m.long === true,
         signs: m.signs === true,
         exit: m.exit?.doc ?? "0",
+        ...(m.deprecated ? { deprecated: true, replacedBy: m.deprecated } : {}),
       };
     }),
     events: EVENTS,

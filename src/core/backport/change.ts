@@ -17,6 +17,9 @@ import { runHash, runsOf, sharedRun } from "./text.js";
 export type ChangeStatus = "open" | "intent" | "scenarios" | "behavior" | "revised" | "diverged" | "disagree" | "ready" | "neutral" | "exception" | "closed" | "token" | "result" | "behind" | "done";
 
 /** The statuses in which a change no longer holds its IR open: another may start, and freeze is not refused because of it. */
+/** The IR files a Change makes or changes: its list, or its one IR. */
+export const irsOf = (change: ChangeRecord): string[] => change.irs ?? [change.ir];
+
 export const SETTLED: readonly ChangeStatus[] = ["ready", "neutral", "closed", "done"];
 
 export interface ReaderQuestion {
@@ -113,7 +116,22 @@ export interface ChangeRecord {
   /** What stopped the change, by the step that stopped (4.2, the cause of a failure). */
   cause?: string;
   /** M13 (0110–0114): the Change. Every field below is optional, so a record of M8 reads as a Change in Code mode. */
-  mode?: "code" | "spec";
+  mode?: "code" | "spec" | "create";
+  /**
+   * How the flow was entered (0170): an interview (a new app), an incremental interview on an existing app, a direct edit of
+   * the IR (a draft the person made with the engine's operations), a typed intent on a frozen feature, or a diff of the code.
+   */
+  entry?: "interview" | "interview-delta" | "ir-edit" | "intent" | "diff";
+  /** The IR files the flow makes or changes, in the order they freeze; absent: `ir` alone. */
+  irs?: string[];
+  /** The brief the flow's interview writes or adds to. */
+  brief?: string;
+  /** The G1 approval the flow's brief got, signed by a person: a decision of the flow (0170). */
+  g1?: { approval: string; hash: string; at: string };
+  /** The packet the flow last staged for a person to sign, by what it is for (0171): what `flow.approve` signs. */
+  asked?: { what: "brief" | "behavior" | "result"; packet: string; at: string; fate?: string; reason?: string };
+  /** The machine steps of the flow done, in order (`flow.next`): what the next step is read from. */
+  steps?: string[];
   base?: ChangeBase;
   /** The branch the Change works on, and its worktree when it has one. */
   branch?: string;
@@ -271,6 +289,6 @@ export function refuseReaderContext(root: string, text: string, role: string): v
 
 /** Why the IR may not be frozen yet: its change is open and not ready (2.4: the patch stays a draft until the checks pass). */
 export function freezeBlocked(root: string, irId: string): string | undefined {
-  const open = listChanges(root).find((c) => c.ir === irId && !SETTLED.includes(c.status) && c.status !== "result");
+  const open = listChanges(root).find((c) => (c.irs ?? [c.ir]).includes(irId) && !SETTLED.includes(c.status) && c.status !== "result");
   return open ? `${irId} is the draft of the change ${open.id}, which is ${open.status}: it is frozen only once the change is ready` : undefined;
 }

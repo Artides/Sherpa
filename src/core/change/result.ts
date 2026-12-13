@@ -24,7 +24,7 @@ import { locksOf } from "../spec/scenarios.js";
 import { Paths, writeText, writeYaml } from "../store.js";
 import { asArray, hashOf, satisfies, type Obj } from "../util.js";
 import { Workspace } from "../workspace.js";
-import { loadChange, saveChange, type ChangeRecord, type ResultRecord } from "../backport/change.js";
+import { irsOf, loadChange, saveChange, type ChangeRecord, type ResultRecord } from "../backport/change.js";
 import { changeRoles } from "../backport/loop.js";
 import { guard } from "./base.js";
 import { ChangeCancelled, Steps, cancellable, type ChangeSession, type Opener } from "./session.js";
@@ -63,6 +63,8 @@ export interface ResultObject {
   g4: { artifact: string; layers: [string, string][] }[];
   files: string[];
   audit: string[];
+  /** Verify on the drafts (0113), shown in the packet that approves their G2: its blocking checks passed, the judges' notes advise. */
+  verify?: { hash: string; ok: boolean; blocking: number; advisory: number };
 }
 
 const NOTHING_AFTER = new Set(["platform-only", "discarded"]);
@@ -70,17 +72,17 @@ const NOTHING_AFTER = new Set(["platform-only", "discarded"]);
 /** Which step the Change may take Result from, and why not. */
 export function resultRefusal(change: ChangeRecord): string | undefined {
   if (change.status === "token" || change.status === "neutral" || change.status === "ready") {
-    if (change.mode === "spec" && change.status === "ready" && !change.verify?.ok) return `${change.id} is a Spec Change: its draft goes to Result once Verify passed`;
+    if ((change.mode === "spec" || change.mode === "create") && change.status === "ready" && !change.verify?.ok) return `${change.id} is a ${change.mode === "create" ? "creation" : "Spec Change"}: its draft goes to Result once Verify passed`;
     return undefined;
   }
   if (change.status === "disagree") return `${change.id} is disagree: code and intent disagree, and nothing is forced (4.3); answer its divergences or revise the draft`;
-  if (change.mode === "spec") return `${change.id} is ${change.status}: a Spec Change goes to Result once Verify passed on its draft`;
+  if (change.mode === "spec" || change.mode === "create") return `${change.id} is ${change.status}: a ${change.mode === "create" ? "creation" : "Spec Change"} goes to Result once Verify passed on its drafts`;
   if (["open", "intent", "scenarios", "behavior", "revised", "diverged"].includes(change.status)) return `${change.id} is ${change.status}: a backport goes to Result only after its checks on the code passed (4.3)`;
   return `${change.id} is ${change.status}: there is no Result to give`;
 }
 
 export function fateOf(change: ChangeRecord, choice: ResultChoice): { fate: Fate; reason?: string } {
-  if (change.mode === "spec" || change.files.length === 0) {
+  if (change.mode === "spec" || change.mode === "create" || change.files.length === 0) {
     if (choice.fate) throw new Error(`${change.id} has no code a person wrote: there is no fate to choose`);
     return { fate: "none" };
   }
@@ -197,17 +199,17 @@ async function carry(ctx: GateContext, change: ChangeRecord, fate: Fate, reason:
   const root = ctx.root;
   const ws0 = Workspace.load(root);
   const targets = asArray<string>(ws0.config?.["targets"]);
-  const route = change.mode === "spec" ? "spec" : change.status === "token" ? "token" : fate === "platform-only" ? "platform-only" : fate === "discarded" ? "neutral" : "backport";
-  const out: ResultObject = { change: change.id, mode: change.mode ?? "code", route, fate, ...(reason ? { reason } : {}), target: change.target, intent: change.intent?.text ?? change.given ?? null, token: change.token?.edits ?? [], g2: [], policy: [], dependents: [], generated: {}, g3: [], g4: [], files: change.files, audit: [] };
+  const route = change.mode === "spec" ? "spec" : change.mode === "create" ? "create" : change.status === "token" ? "token" : fate === "platform-only" ? "platform-only" : fate === "discarded" ? "neutral" : "backport";
+  const out: ResultObject = { change: change.id, mode: change.mode ?? "code", route, fate, ...(reason ? { reason } : {}), target: change.target, intent: change.intent?.text ?? change.given ?? null, token: change.token?.edits ?? [], g2: [], policy: [], dependents: [], generated: {}, g3: [], g4: [], files: change.files, audit: [], ...(change.verify ? { verify: { hash: change.verify.hash, ok: change.verify.ok, blocking: change.verify.blocking.length, advisory: change.verify.advisory.length } } : {}) };
   const made: string[] = [];
 
-  // The draft, then what depends on it out of its range: frozen in order.
-  if (ws0.file(change.ir)?.data["status"] !== "frozen") await freezeStep(ctx, change.ir, out, made, steps, applying);
+  // The drafts, in the order they freeze, then what depends on the Change's IR out of its range.
+  for (const irId of irsOf(change)) if (Workspace.load(root).file(irId)?.data["status"] !== "frozen") await freezeStep(ctx, irId, out, made, steps, applying);
   let ws = Workspace.load(root);
   const now = ws.file(change.ir)!;
-  if (now.version !== change.from) {
+  if (change.from !== "" && now.version !== change.from) {
     const level = levelBetween(change.from, now.version) === "major" ? "major" : "minor";
-    for (const dependent of ws.dependents(change.ir)) {
+    for (const dependent of ws.dependents(change.ir).filter((d) => !irsOf(change).includes(d.id))) {
       const at = asArray<Obj>(dependent.data["requires"]).findIndex((r) => r["ir"] === change.ir);
       const requirement = asArray<Obj>(dependent.data["requires"])[at]!;
       if (dependent.data["status"] === "frozen" && requirement["snapshot"]?.["version"] === now.version) continue;
@@ -330,6 +332,7 @@ export function resultText(root: string, change: ChangeRecord, r: ResultObject):
   if (r.audit.length > 0) lines.push(...r.audit);
   if (r.route === "neutral" || r.route === "platform-only") lines.push("- Nothing a user sees changes: the frozen specification, its scenarios and its walks hold on the edited code.");
   lines.push("");
+  if (r.verify) lines.push(`- Verify ${r.verify.ok ? "passed" : "did not pass"} on the draft: the checks a program makes ${r.verify.blocking === 0 ? "found nothing that blocks" : `found ${r.verify.blocking} thing(s) that block`}${r.verify.advisory > 0 ? `, and the reviewers left ${r.verify.advisory} note(s) that advise` : ""}.`, "");
   lines.push("## The policy", "");
   if (r.policy.length === 0) lines.push("Nothing is frozen, so the policy has nothing to say.");
   for (const p of r.policy) lines.push(`- In shadow it would ${p.verdict === "attest" ? "attest this freeze" : p.verdict === "refuse" ? "not attest this freeze" : "not be able to say"}${p.failing.length > 0 ? `; it does not hold: ${p.failing.join("; ")}` : ""}. It decides nothing yet: you do.`);
