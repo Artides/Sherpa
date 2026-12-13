@@ -1,9 +1,12 @@
 #!/usr/bin/env node
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { stringify } from "yaml";
+import { parse, stringify } from "yaml";
 import * as api from "../core/api.js";
 import { Waiting } from "../core/questions.js";
+import type { ChangeRecord } from "../core/backport/change.js";
+import { ChangeStopped } from "../core/backport/loop.js";
 import type { Diagnostic } from "../core/diagnostics.js";
 import type { GateResult } from "../core/gates/gate.js";
 import { RunStop } from "../core/model/types.js";
@@ -27,6 +30,20 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
                                                             about an IR (by its finding), signed; its default without --answer;
                                                             with --convention the answer also becomes a convention of the team
   scenario propose <IR> [--intent <text>]                   the scenario writer adds scenarios to a draft feature, from the intent
+  change open <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]
+                                                            open a change from a diff of a target's code (its text, or its file)
+  change read|scenarios|revise|check <CH-n>                 one step of the backport: the diff reader asks, the scenario writer
+                                                            proposes, the reviser revises, the checks run on the code
+  change show [<CH-n>]                                      a change's record, or every change's
+  change answer <CH-n> <Q> <answer>                         answer a question of the diff reader
+  change intent <CH-n> <text> [--neutral] [--key <file>]    the person's intent, in their own words, signed
+  change packet <CH-n>                                      the Behavior packet of a change, in words, and its hash
+  change behavior <CH-n> <hash> [--key <file>]              sign the Behavior packet you were shown; its new scenarios are locked
+  change resolve <CH-n> <Q> code|intent|platform            answer a divergence: the code is right, the intent is, or the platform
+  change decide <CH-n> freeze|close|park [--key <file>]     an owner decides a change's exception packet, signed
+  e1 table                                                  E1's table per change, written to .sherpa/reports/e1.*
+  expect transcribe <IR> <file>                             the scenario writer turns an expectation held aside into scenarios
+  expect check <IR> <file>                                  run transcribed scenarios on the frozen IR in the interpreter
   policy show <IR> [--version <v>]                          the policy's verdict at each freeze, in shadow: P1-P8 with their evidence
   policy show <IR> --gate G3 [--target <target>]            the policy's verdict on the code of an IR at G3, in shadow, per target
   inbox list                                                what waits for each person, with due dates
@@ -84,7 +101,7 @@ interface Args {
 }
 
 /** The flags that take no value. Every other flag takes the word after it. */
-const SWITCHES = new Set(["json", "plan", "force", "restore", "check", "keep", "accept", "cold", "proof", "canary", "blocked"]);
+const SWITCHES = new Set(["json", "plan", "force", "restore", "check", "keep", "accept", "cold", "proof", "canary", "blocked", "blind", "neutral"]);
 
 function parseArgs(argv: string[]): Args {
   const words: string[] = [];
@@ -113,6 +130,25 @@ function printGate(result: GateResult): void {
 }
 
 const GATE_EXIT = { pass: 0, fail: 1, "needs-human": 3 } as const;
+
+/** A change waits for a person on an exception packet or an open divergence; a build that disagrees with nothing to ask fails. */
+function changeExit(change: ChangeRecord): number {
+  const open = change.questions.some((q) => q.by === "divergence" && !q.answer);
+  if (change.status === "exception" || change.status === "diverged") return 3;
+  if (change.status === "disagree") return open ? 3 : 1;
+  return 0;
+}
+
+function printChange(change: ChangeRecord): void {
+  console.log(`${change.id} on ${change.target}: ${change.ir} from ${change.from}, ${change.arm} arm, ${change.status}${change.outcome ? `; ${change.outcome}` : ""}`);
+  if (change.intent) console.log(`  intent (${change.intent.decision}${change.intent.neutral ? ", neutral" : ""}): ${change.intent.text}`);
+  for (const r of change.rounds) {
+    console.log(`  round ${r.n}: ${r.proposals} proposal(s), ${r.revisions} revision(s); added ${r.added.join(", ") || "none"}${r.dropped.length > 0 ? `; not discriminating ${r.dropped.join(", ")}` : ""}${r.behavior ? `; Behavior signed by ${r.behavior.by}` : ""}`);
+    if (r.check) console.log(`    C2 ${r.check.c2.passed.length} passed, ${r.check.c2.failed.length} failed; C3 ${r.check.c3.passed.length} passed, ${r.check.c3.failed.length} failed; walks ${r.check.walks.passed} passed, ${r.check.walks.failed.length} failed${r.check.stage ? `; stopped at the ${r.check.stage}` : ""}`);
+  }
+  for (const q of change.questions) console.log(`  ${q.id} (${q.by}) ${q.answer ? `answered: ${q.answer}` : `open, default ${q.default}`}: ${q.question}${q.answer ? "" : ` [${q.options.join(" | ")}]`}`);
+  if (change.exception && !change.exception.decided) console.log(`${change.exception.packet}\nto decide it: sherpa change decide ${change.id} freeze|close|park`);
+}
 
 async function main(argv: string[]): Promise<number> {
   const { words, flags } = parseArgs(argv);
@@ -214,6 +250,128 @@ async function main(argv: string[]): Promise<number> {
       if (result.added.length === 0) console.log("no scenario added");
     });
     return 0;
+  }
+  if (words[0] === "change") {
+    const action = word(1, "the step");
+    if (action === "open") {
+      if (!words[3] && !flags.has("diff-file")) return usage("a change is opened with a diff: its text, or --diff-file <file>");
+      const change = api.changeOpen(root, {
+        target: word(2, "the target"),
+        ...(words[3] ? { diff: words[3] } : { diffFile: resolve(flags.get("diff-file")!) }),
+        ...(flags.has("intent") ? { given: flags.get("intent")! } : {}),
+        ...(flags.has("blind") ? { blind: true } : {}),
+        ...(flags.has("ir") ? { ir: flags.get("ir")! } : {}),
+      });
+      out(change, () => printChange(change));
+      return changeExit(change);
+    }
+    if (action === "show") {
+      const changes = api.changeShow(root, words[2]);
+      out(changes, () => (changes.length === 0 ? console.log("no change is open or recorded") : changes.forEach(printChange)));
+      return 0;
+    }
+    const id = word(2, "the change");
+    const latest = (): ChangeRecord => api.changeShow(root, id)[0]!;
+    switch (action) {
+      case "read": {
+        const result = await api.changeRead(session, id);
+        out(result, () => {
+          for (const q of result.kept) console.log(`${q.id}: ${q.question} [${q.options.join(" | ")}] default ${q.default}`);
+          for (const r of result.refused) console.log(`dropped: ${r}`);
+          if (result.kept.length === 0) console.log("the diff reader asked nothing that was kept");
+        });
+        return changeExit(latest());
+      }
+      case "answer": {
+        const result = api.changeAnswer(root, id, word(3, "the question"), word(4, "the answer"));
+        out(result, () => console.log(`${result.id}: ${result.answer}`));
+        return 0;
+      }
+      case "intent": {
+        noBy();
+        const change = api.changeIntent(root, id, word(3, "the intent"), { ...(flags.has("neutral") ? { neutral: true } : {}), ...(flags.has("key") ? { key: flags.get("key")! } : {}) });
+        out(change, () => console.log(`${change.id}: intent recorded as ${change.intent?.decision}, round ${change.rounds.at(-1)?.n ?? 0}; next: sherpa change scenarios ${change.id}`));
+        return changeExit(change);
+      }
+      case "scenarios": {
+        const result = await api.changeScenarios(session, id);
+        out(result, () => {
+          console.log(result.added.length > 0 ? `added ${result.added.join(", ")}` : "no scenario added");
+          if (result.dropped.length > 0) console.log(`not discriminating, left out: ${result.dropped.join(", ")}`);
+          for (const r of result.refused) console.log(`refused ${r}`);
+          console.log(`${id}: ${result.status}`);
+        });
+        return changeExit(latest());
+      }
+      case "packet": {
+        const packet = api.changeBehaviorPacket(root, id);
+        out(packet, () => {
+          console.log(packet.text);
+          packet.problems.forEach((p) => console.log(`not in words: ${p}`));
+          console.log(`packet ${packet.hash}\nto sign it: sherpa change behavior ${id} ${packet.hash}`);
+        });
+        return packet.problems.length > 0 ? 1 : 0;
+      }
+      case "behavior": {
+        noBy();
+        const round = api.changeBehavior(root, id, word(3, "the packet's hash"), flags.get("key"));
+        out(round, () => console.log(`${id} round ${round.n}: Behavior signed by ${round.behavior?.by}; locked ${round.behavior?.scenarios.join(", ")}`));
+        return 0;
+      }
+      case "revise": {
+        const result = await api.changeRevise(session, id);
+        out(result, () => {
+          for (const a of result.answers) console.log(`${a.finding}: ${a.exit} (${a.status})`);
+          for (const q of result.questions) console.log(`question on ${q.finding}: ${q.question} [${q.options.join(" | ")}] default ${q.default}`);
+          for (const r of result.refused) console.log(`refused: ${r}`);
+          console.log(`${result.applied} operation(s) applied`);
+        });
+        return result.ok ? changeExit(latest()) : 1;
+      }
+      case "check": {
+        const change = await api.changeCheck(session, id);
+        out(change, () => printChange(change));
+        return changeExit(change);
+      }
+      case "resolve": {
+        const answer = word(4, "the answer");
+        if (answer !== "code" && answer !== "intent" && answer !== "platform") return usage("a divergence is answered code, intent or platform");
+        const change = api.changeResolve(root, id, word(3, "the question"), answer);
+        out(change, () => printChange(change));
+        return changeExit(change);
+      }
+      case "decide": {
+        noBy();
+        const choice = word(3, "the choice");
+        if (choice !== "freeze" && choice !== "close" && choice !== "park") return usage("the choice is freeze, close or park");
+        const change = api.changeDecide(root, id, choice, flags.get("key"));
+        out(change, () => printChange(change));
+        return 0;
+      }
+    }
+    return usage(`change ${action} is not a command`);
+  }
+  if (command === "e1 table") {
+    const result = api.e1Table(root);
+    out(result, () => console.log(`${readFileSync(resolve(root, result.table), "utf8")}written to ${result.report} and ${result.table}`));
+    return 0;
+  }
+  if (command === "expect transcribe") {
+    const result = await api.expectTranscribe(session, word(2, "the IR"), readFileSync(resolve(word(3, "the file of the expectation")), "utf8"));
+    out(result, () => {
+      console.log(result.scenarios.length > 0 ? stringify({ scenarios: result.scenarios }, { lineWidth: 0 }) : "no scenario: the vocabulary cannot say it");
+      for (const r of result.refused) console.log(`refused ${r}`);
+    });
+    return 0;
+  }
+  if (command === "expect check") {
+    const scenarios = ((parse(readFileSync(resolve(word(3, "the file of scenarios")), "utf8")) ?? {}) as { scenarios?: Record<string, unknown>[] }).scenarios ?? [];
+    const result = api.expectCheck(root, word(2, "the IR"), scenarios);
+    out(result, () => {
+      for (const r of result.results) console.log(`${r.id}: ${r.ok ? "passes" : `fails (${r.failure})`} on ${result.ir} ${result.version}`);
+      if (result.results.length === 0) console.log("no scenario to run");
+    });
+    return result.results.every((r) => r.ok) ? 0 : 1;
   }
   if (command === "inbox list") {
     const result = api.inboxList(root);
@@ -618,6 +776,11 @@ main(process.argv.slice(2)).then(
     } else if (error instanceof Waiting) {
       // Exit 3: the subject waits for a person (a question), or is parked until one is reopened.
       if (json) console.log(JSON.stringify({ status: error.status, subject: error.subject, questions: error.questions.map((q) => ({ id: q.id, due: q.due })), message: error.message }, null, 2));
+      else console.error(error.message);
+      process.exitCode = 3;
+    } else if (error instanceof ChangeStopped) {
+      // Exit 3: a change stopped at a limit or a cap of its cost, and a person decides whether it goes on.
+      if (json) console.log(JSON.stringify({ status: "needs-human", message: error.message }, null, 2));
       else console.error(error.message);
       process.exitCode = 3;
     } else if (error instanceof RunStop) {

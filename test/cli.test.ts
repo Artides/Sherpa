@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { parse, stringify } from "yaml";
 import * as api from "../src/core/api.js";
 import { EXAMPLE, NOW, REPO, asDraft, edit, sampleCopy, standIn } from "./support/stand-in.js";
+import { unifiedDiff } from "../src/core/backport/diff.js";
 import { approveAs } from "./support/signers.js";
 import { OWNER, STRANGER } from "./support/signers.js";
 
@@ -200,6 +201,36 @@ describe("the command line", () => {
     expect(unknown.code).toBe(1);
     expect(unknown.json().message).toMatch(/there is no eval case nothing/);
   }, 240000);
+
+  it("opens a change from a diff of the committed sample's code and shows it, with no model", () => {
+    const root = mkdtempSync(join(tmpdir(), "sherpa-cli-"));
+    cpSync(EXAMPLE, root, { recursive: true, filter: (from) => !/\/(\.sherpa\/(cache|runs)|\.swiftpm|\.build|build|\.gradle)$/.test(from) });
+    const model = "Sources/NotesFeature/NoteEditModel.swift";
+    const before = readFileSync(join(root, "generated/ios", model), "utf8");
+    const after = before.replace("      failure = nextFailure\n", '      failure = ""\n');
+    expect(after).not.toBe(before);
+    writeFileSync(join(root, "generated/ios", model), after);
+    const patch = join(root, "edit.patch");
+    writeFileSync(patch, unifiedDiff(model, before, after));
+
+    expect(sherpa(root, ["change", "open", "ios"]).code).toBe(2);
+    const opened = sherpa(root, ["change", "open", "ios", "--diff-file", patch, "--intent", "Changing the title clears any failure.", "--json"]);
+    expect(opened.code, opened.out + opened.err).toBe(0);
+    expect(opened.json()).toMatchObject({ id: "CH-1", target: "ios", ir: "notes.feature", arm: "reader", status: "open", given: "Changing the title clears any failure.", files: [model] });
+    // One change at a time on an IR.
+    expect(sherpa(root, ["change", "open", "ios", "--diff-file", patch]).code).toBe(1);
+
+    const shown = sherpa(root, ["change", "show", "CH-1", "--json"]);
+    expect(shown.code, shown.err).toBe(0);
+    expect(shown.json()).toMatchObject([{ id: "CH-1", status: "open", questions: [], rounds: [] }]);
+    expect(sherpa(root, ["change", "show"]).out).toMatch(/^CH-1 on ios: notes\.feature from \S+, reader arm, open$/m);
+    expect(sherpa(root, ["change", "resolve", "CH-1", "Q1", "maybe"]).code).toBe(2);
+    expect(sherpa(root, ["change", "frob", "CH-1"]).code).toBe(2);
+    expect(sherpa(root, ["change", "packet", "CH-1", "--json"]).json().message).toMatch(/no new scenario to sign/);
+    const table = sherpa(root, ["e1", "table", "--json"]);
+    expect(table.code, table.err).toBe(0);
+    expect(table.json().rows).toMatchObject([{ change: "CH-1", status: "open" }]);
+  }, 120000);
 
   it("refuses to run a model role on a model that is not pinned", () => {
     const root = sampleCopy();

@@ -3,6 +3,7 @@ import type { Level } from "../core/ir/version.js";
 import { RunStop } from "../core/model/types.js";
 import type { Obj } from "../core/util.js";
 import { Waiting } from "../core/questions.js";
+import { ChangeStopped } from "../core/backport/loop.js";
 
 /** One connected client: something that takes messages. */
 export interface Peer {
@@ -67,6 +68,35 @@ export const METHODS: Record<string, Method> = {
   "policy.show": { run: (p, s) => api.policyShow(s.root, text(p, "ir"), optional(p, "version")) },
   "policy.showG3": { reads: true, run: (p, s) => api.policyShowG3(s.root, text(p, "ir"), optional(p, "target")) },
   "scenario.propose": { artifact: (p) => optional(p, "ir"), run: (p, s) => api.scenarioPropose(s, text(p, "ir"), optional(p, "intent")) },
+  "change.open": {
+    artifact: (p) => optional(p, "target"),
+    run: (p, s) => {
+      const diff = optional(p, "diff");
+      const diffFile = optional(p, "diffFile");
+      if (!diff && !diffFile) throw new InvalidParams("a change is opened with diff (its text) or diffFile");
+      return api.changeOpen(s.root, { target: text(p, "target"), ...(diff ? { diff } : { diffFile: diffFile! }), ...(optional(p, "intent") ? { given: optional(p, "intent")! } : {}), ...(p["blind"] === true ? { blind: true } : {}), ...(optional(p, "ir") ? { ir: optional(p, "ir")! } : {}) });
+    },
+  },
+  "change.read": { artifact: (p) => optional(p, "id"), run: (p, s) => api.changeRead(s, text(p, "id")) },
+  "change.answer": { artifact: (p) => optional(p, "id"), run: (p, s) => api.changeAnswer(s.root, text(p, "id"), text(p, "question"), text(p, "answer")) },
+  "change.intent": { artifact: (p) => optional(p, "id"), run: (p, s) => noBy(p) ?? api.changeIntent(s.root, text(p, "id"), text(p, "text"), { ...(p["neutral"] === true ? { neutral: true } : {}), ...(optional(p, "key") ? { key: optional(p, "key")! } : {}) }) },
+  "change.scenarios": { artifact: (p) => optional(p, "id"), run: (p, s) => api.changeScenarios(s, text(p, "id")) },
+  "change.packet": { reads: true, run: (p, s) => api.changeBehaviorPacket(s.root, text(p, "id")) },
+  "change.behavior": { artifact: (p) => optional(p, "id"), run: (p, s) => noBy(p) ?? api.changeBehavior(s.root, text(p, "id"), text(p, "packet"), optional(p, "key")) },
+  "change.revise": { artifact: (p) => optional(p, "id"), run: (p, s) => api.changeRevise(s, text(p, "id")) },
+  "change.check": { artifact: (p) => optional(p, "id"), run: (p, s) => api.changeCheck(s, text(p, "id")) },
+  "change.resolve": { artifact: (p) => optional(p, "id"), run: (p, s) => api.changeResolve(s.root, text(p, "id"), text(p, "question"), oneOf(p, "answer", ["code", "intent", "platform"] as const)) },
+  "change.decide": { artifact: (p) => optional(p, "id"), run: (p, s) => noBy(p) ?? api.changeDecide(s.root, text(p, "id"), oneOf(p, "choice", ["freeze", "close", "park"] as const), optional(p, "key")) },
+  "change.show": { reads: true, run: (p, s) => api.changeShow(s.root, optional(p, "id")) },
+  "e1.table": { run: (_p, s) => api.e1Table(s.root) },
+  "expect.transcribe": { artifact: (p) => optional(p, "ir"), run: (p, s) => api.expectTranscribe(s, text(p, "ir"), text(p, "text")) },
+  "expect.check": {
+    reads: true,
+    run: (p, s) => {
+      if (!Array.isArray(p["scenarios"])) throw new InvalidParams("scenarios is required and is a list");
+      return api.expectCheck(s.root, text(p, "ir"), p["scenarios"] as Obj[]);
+    },
+  },
   "inbox.list": { reads: true, run: (_p, s) => api.inboxList(s.root) },
   "inbox.notify": { run: (_p, s) => api.inboxNotify(s.root) },
   "inbox.reopen": { run: (p, s) => api.inboxReopen(s.root, text(p, "subject"), text(p, "question"), optional(p, "key")) },
@@ -241,7 +271,7 @@ export class RpcServer {
       return answer({ result });
     } catch (error) {
       if (error instanceof InvalidParams) return answer({ error: { code: ERRORS.params, message: error.message } });
-      const stop = error instanceof RunStop ? { stop: error.code, paused: error.pause } : error instanceof Waiting ? { waiting: error.status, subject: error.subject, questions: error.questions.map((q) => q.id) } : {};
+      const stop = error instanceof RunStop ? { stop: error.code, paused: error.pause } : error instanceof Waiting ? { waiting: error.status, subject: error.subject, questions: error.questions.map((q) => q.id) } : error instanceof ChangeStopped ? { waiting: "needs-human" } : {};
       return answer({ error: { code: ERRORS.engine, message: (error as Error).message, data: stop } });
     }
   }

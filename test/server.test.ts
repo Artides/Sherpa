@@ -30,7 +30,7 @@ describe("the JSON-RPC server", () => {
       .map((line) => line.trim().split(/\s{2,}/)[0]!);
     // How a command line is named as a method: its words, with the forms the CLI folds into one command spelled out.
     const methodsOf = (command: string): string[] => {
-      const words = command.split(" ").filter((w) => /^[a-z|]+$/i.test(w) && !/^G\d/.test(w));
+      const words = command.split(" ").filter((w) => /^[a-z0-9|]+$/i.test(w) && !/^G\d/.test(w));
       if (words[0] === "serve") return [];
       if (words[0] === "status" || words[0] === "metrics") return [words[0]];
       if (words[0] === "interview") return ["interview.run"];
@@ -41,6 +41,7 @@ describe("the JSON-RPC server", () => {
       if (words[0] === "eval") return command.includes("--check") ? ["eval.check"] : command.includes("--blocked") ? ["eval.blocked"] : command.includes("--canary") ? ["eval.canary"] : ["eval.run"];
       if (words[0] === "finding" && words[1] === "accept|reject") return ["finding.answer"];
       if (words[0] === "finding" && words[1] === "uphold|dismiss") return ["finding.decide"];
+      if (words[0] === "change" && words[1]!.includes("|")) return words[1]!.split("|").map((step) => `change.${step}`);
       return [`${words[0]}.${words[1]}`];
     };
     expect(commands.length).toBeGreaterThan(25);
