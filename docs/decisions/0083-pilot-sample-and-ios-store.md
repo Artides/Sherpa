@@ -2,6 +2,8 @@
 
 2026-12-12 · M10 · `docs/m5/answers.md` §3, §6, §7; `docs/review/4-decisioni.md` §4.1; `docs/m10/study-m10.md` §1.3, §1.5, §1.6, questions 3, 4, 5, 8.
 
+> **Amended by 0143 (M16).** Permissions and usage texts no longer live in hosts: a port declares `capabilities`, the packs lower them, G3 checks the code (`capability/undeclared`) and G4 the product (`project/undeclared`). The steps pilot's hosts are deleted; its port fixture is to declare `motion` and `background.after-restart` when the pilot is written again (open, 0149).
+
 **Decision.**
 
 - **`examples/steps`** holds what needs no model and no signature: its config (no value of one machine: no simulator, no Gradle path; read-back every 4 answers), its rules, its decision log (the owner's choices, `source: brief`, and the file IDs the hosts are written against), the developer's side of the interview (`fixtures/interview.yaml`, written from the owner's answers for the owner to confirm) and the host apps. No brief, no IR, no approval, no generated code, no recorded answers: the interviewer writes the brief and the IR writer the IR in the integrator's run, and every approval is made there.

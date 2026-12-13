@@ -2,6 +2,8 @@
 
 2026-12-12 · M14 · plan §5.2, D-15 (b) of `docs/review/4-decisioni.md`; `docs/m14/study-m14.md` §1.2, questions 6 and 7. Amends the port rules of M2 (`port/implementation`, `risk/port`).
 
+> **Amended by 0144 (M16).** The generated app entry, not a host, passes `Default{Port}()` for an optional port with no module on a target.
+
 **Context.** A capability with an observable effect that only one platform offers needs a contract, as any port; but the other platform must still build, and the IR must still say what happens there.
 
 **Decision.**

@@ -44,7 +44,9 @@ import { closeQuestion, loadBrief, openQuestions } from "./spec/brief.js";
 import { appendDecision } from "./spec/decisions.js";
 import { interview } from "./spec/interview.js";
 import { loadTranscript } from "./spec/interview.js";
-import { ensureGradle } from "./generate/gradle.js";
+import { ensureTool, pinOf } from "./generate/tools.js";
+import * as targets from "./targets.js";
+import { appFacts } from "./app.js";
 import { writeIr } from "./spec/writer.js";
 import { Paths, listFiles, readLines, writeText, writeYaml } from "./store.js";
 import { asArray, hashOf, sha256, type Obj } from "./util.js";
@@ -812,14 +814,15 @@ export async function evalInterview(session: Session, input: { id: string; reque
 }
 
 /**
- * Fetches ahead the Gradle a pack pins (0082), into the user's cache, checked against the hash the engine holds: the version
- * given, else the one the project's Android pack pins.
+ * Fetches ahead the Gradle a pack pins, into the user's cache, checked against the hash the installed pack holds (0082, amended
+ * by M16: the pin is the pack's `tools.gradle`). Kept for one engine version beside `tools ensure`, which replaces it.
  */
 export async function toolsGradle(root: string, version?: string): Promise<{ path: string; version: string; downloaded: boolean }> {
-  const pinned = (Workspace.load(root).packs.get("android")?.manifest["platform"] as Obj | undefined)?.["gradle"] as string | undefined;
-  const wanted = version ?? pinned;
-  if (!wanted) throw new Error("no Gradle version given, and the project has no Android pack that pins one");
-  return ensureGradle(wanted);
+  const found = pinOf(Workspace.load(root).packs.values(), "gradle");
+  if (!found) throw new Error("the project has no pack that pins Gradle (tools.gradle)");
+  if (version && version !== found.pin.version) throw new Error(`the pack ${found.pack.target} pins Gradle ${found.pin.version}, not ${version}; a pin changes with the pack, through G0`);
+  const { path, version: got, downloaded } = await ensureTool("gradle", found.pin);
+  return { path, version: got, downloaded };
 }
 
 // M9: determinism and measured judges (stream B). Added functions only.
@@ -1002,4 +1005,53 @@ export async function expectTranscribe(session: Session, ir: string, text: strin
 /** Runs transcribed expectations on the frozen IR in the interpreter: condition 1 of E1, and the count of bugs adopted (4.2). */
 export function expectCheck(root: string, ir: string, scenarios: Obj[]) {
   return checkExpectations(root, ir, scenarios);
+}
+
+// M16: the app's delivery and release identity (stream H). Added functions only; the command line and the RPC methods are the
+// integrator's (docs/parallel.md).
+
+/** Every setting a pack declares, by target: value or reference, scope, where it came from (0141). */
+export function targetShow(root: string, target?: string, options: { app?: string; env?: "debug" | "release"; group?: string } = {}) {
+  return targets.targetShow(root, target, options);
+}
+
+/** Sets settings: identity fields as a new owner-signed version of the release record, the others where their scope says (0141, 0142). */
+export function targetLink(root: string, target: string, sets: string[], options: { app?: string; key?: string; perProject?: boolean } = {}) {
+  return targets.targetLink(root, target, sets, options);
+}
+
+export function targetUnlink(root: string, target: string, fields: string[], options: { app?: string; key?: string; perProject?: boolean } = {}) {
+  return targets.targetUnlink(root, target, fields, options);
+}
+
+/** Where a secret is: a reference only. Over RPC only `ref`; `prompt` is for the command line. */
+export function targetSecret(root: string, target: string, field: string, how: { ref?: string; prompt?: boolean }) {
+  return targets.targetSecret(root, target, field, how);
+}
+
+/** What G5's record, floors and local layers would say; changes nothing. */
+export function targetCheck(root: string, target?: string, options: { app?: string; env?: "debug" | "release"; online?: boolean } = {}) {
+  return targets.targetCheck(root, target, options);
+}
+
+/** A new version of the release record with the next build number (0142). */
+export function releaseCut(root: string, app: string, version: string, key?: string) {
+  return targets.releaseCut(root, app, version, key);
+}
+
+export function releaseShow(root: string, app?: string) {
+  return targets.releaseShow(root, app);
+}
+
+/** Fetches the tools the packs pin (0141, amends 0082); replaces toolsGradle. */
+export function toolsEnsure(root: string, target?: string, tool?: string) {
+  return targets.toolsEnsure(root, target, tool);
+}
+
+/** The neutral facts of an app on a target, as the project templates and G4 read them (0143). */
+export function appFactsOf(root: string, app: string, target: string) {
+  const ws = Workspace.load(root);
+  const file = ws.file(app);
+  if (!file || file.kind !== "composition") throw new Error(`there is no composition ${app}`);
+  return appFacts(ws, file, target);
 }

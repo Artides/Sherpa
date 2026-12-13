@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Exec } from "../../src/core/generate/adapter.js";
 import type { ScriptedAnswer } from "../../src/core/model/scripted.js";
@@ -32,6 +32,16 @@ export interface FakeTools {
   observed?: (target: "ios" | "android", line: any, hooks: boolean) => any;
   /** Changes the accessibility tree a view test says it read at a step (`SHERPA-VIEW`); gives nothing to drop the line (M14). */
   view?: (target: "ios" | "android", line: any, hooks: boolean) => any;
+  /** What the app's debug build gives (M16, G3 of a composition); passes by default. */
+  buildApp?: { code: number; output: string };
+  /** What the unsigned release build gives (M16, G4 layer 5); passes by default. */
+  release?: { code: number; output: string };
+  /** Changes the facts the built product declares (`SHERPA-DECLARED`), which by default are exactly what the IR derives. */
+  declared?: (target: "ios" | "android", facts: { kind: string; value: string }[]) => { kind: string; value: string }[];
+  /** What a release check prints (`SHERPA-CHECK`), by check id; by default one passing line with a fingerprint. */
+  checks?: Record<string, any[]>;
+  /** What the package command prints; by default an artifact it writes under {work}/dist. */
+  packaged?: { code: number; output: string };
 }
 
 /** The names of the passed tests of a folder of generated tests, and what a faithful implementation prints while they run. */
@@ -80,14 +90,45 @@ export function fakeTools(given: string): FakeTools {
       // The project the command runs in: the one given, or a copy of it when the command runs there.
       const root = /^(.*)\/generated\/(?:ios|android)(?:\/|$)/.exec(options.cwd)?.[1] ?? given;
       // Gradle, as the Android pack runs it: env ANDROID_HOME=… gradle -p <dir> … <task> [-P…].
-      const task = program === "/usr/bin/env" ? args.find((a) => /^(:[\w-]+:sherpa(Build|Test)|ktlintFiles|test)$/.test(a)) : undefined;
-      const gradle = task === undefined ? undefined : task.endsWith("sherpaBuild") ? "build" : task.endsWith("sherpaTest") ? "test" : task === "test" ? "contract" : args.includes("-Pformat=true") ? "format" : "lint";
-      const name = gradle ?? (program === "swift" ? args[1]! : args[0] === "build-for-testing" ? "build" : args[0] === "test" ? "contract" : "test");
+      const task = program === "/usr/bin/env" ? args.find((a) => /^(:[\w-]+:sherpa(Build|Test)|ktlintFiles|test|assembleDebug|bundleRelease)$/.test(a)) : undefined;
+      const gradle = task === undefined ? undefined : task.endsWith("sherpaBuild") ? "build" : task.endsWith("sherpaTest") ? "test" : task === "test" ? "contract" : task === "assembleDebug" ? "buildApp" : task === "bundleRelease" ? "release" : args.includes("-Pformat=true") ? "format" : "lint";
+      // The pack's scripts (M16): node <pack>/scripts/<name>.mjs …
+      const script = program === process.execPath ? /scripts\/([\w-]+)\.mjs$/.exec(args[0] ?? "")?.[1] : undefined;
+      const name =
+        gradle ??
+        (script === "declared" ? "declared" : script === "package" ? "package" : script?.startsWith("check-") ? `check` : script === "launch" ? "launch" : undefined) ??
+        (program === "swift" ? args[1]! : args[0] === "build-for-testing" ? "build" : args[0] === "test" ? "contract" : args[0] === "build" && args.includes("-project") ? "buildApp" : args[0] === "archive" ? "release" : "test");
       // The tests with the bodies of the neutral hooks in place (M14): the pack's testHooks command.
       const hooks = args.some((a) => /SHERPA_HOOKS=on|sherpa\.hooks=on/.test(a));
       tools.ran.push(name === "test" && hooks ? "testHooks" : name);
       tools.cwds.push(options.cwd);
       if (name === "build") return { ...tools.build, timedOut: false };
+      if (name === "buildApp") return { ...(tools.buildApp ?? { code: 0, output: "" }), timedOut: false };
+      if (name === "release") return { ...(tools.release ?? { code: 0, output: "" }), timedOut: false };
+      if (name === "launch") return { code: 0, output: "", timedOut: false };
+      if (name === "declared") {
+        // The product declares what the IR derives: the engine's own facts, which a test may change.
+        const target = /generated\/(ios|android)/.exec(options.cwd)?.[1] as "ios" | "android";
+        const facts = api.appFactsOf(root, "notes.app", target);
+        const derived = Object.entries(facts.declares).flatMap(([kind, values]) => values.map((value) => ({ kind, value })));
+        const all = [{ kind: "name", value: facts.name }, ...derived, ...(target === "ios" ? [{ kind: "privacy", value: "manifest" }, ...facts.data.filter((d) => d.leaves && d.category).map((d) => ({ kind: "privacy", value: d.category! }))] : [])];
+        const out = tools.declared ? tools.declared(target, all) : all;
+        return { code: 0, output: out.map((f) => `SHERPA-DECLARED ${JSON.stringify(f)}`).join("\n"), timedOut: false };
+      }
+      if (name === "check") {
+        const id = /check-([\w-]+)\.mjs$/.exec(args[0]!)![1]!;
+        const lines = tools.checks?.[id] ?? [{ ok: true, fingerprint: `sha256:${"a".repeat(64)}`, expires: "2027-12-31" }];
+        return { code: 0, output: lines.map((l) => `SHERPA-CHECK ${JSON.stringify(l)}`).join("\n"), timedOut: false };
+      }
+      if (name === "package") {
+        if (tools.packaged) return { ...tools.packaged, timedOut: false };
+        const work = args[2]!;
+        const dist = join(work, "dist");
+        mkdirSync(dist, { recursive: true });
+        const file = join(dist, /ios/.test(args[0]!) ? "app.ipa" : "app-release.aab");
+        writeFileSync(file, `a signed package made at ${options.cwd}`);
+        return { code: 0, output: `SHERPA-ARTIFACT ${JSON.stringify({ path: file })}`, timedOut: false };
+      }
       if (name === "test" && gradle) {
         if (tools.test) return { ...tools.test, timedOut: false };
         const slug = task!.split(":")[1]!;

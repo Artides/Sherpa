@@ -1,12 +1,12 @@
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { writeText } from "../store.js";
-import { sha256 } from "../util.js";
-import { Workspace } from "../workspace.js";
+import { asArray, sha256, type Obj } from "../util.js";
+import { Workspace, type Pack } from "../workspace.js";
 import { canonicalPath } from "../hand/record.js";
 import { cachePath } from "./implement.js";
 import { planTarget, type Plan, type Unit } from "./plan.js";
-import { LOCK, contentHash, fileOf, read, readLock, stateOf, type Lock, type UnitState } from "./write.js";
+import { LOCK, contentHash, fileOf, readForHash, readLock, stateOf, type Lock, type UnitState } from "./write.js";
 
 /**
  * One way the generated tree of a target is not what the engine would write from the frozen inputs.
@@ -24,16 +24,24 @@ export interface DriftEntry {
   message: string;
 }
 
-/** Not part of what the engine wrote: the output of builds and the folders tools keep for themselves. */
+/** Not part of what the engine wrote: the output of builds. A pack names the rest its tools keep for themselves (`deliver.ignore`, 0145). */
 const BUILD_OUTPUT = new Set(["build", "DerivedData"]);
 
-function filesUnder(dir: string, rel = ""): string[] {
+/** The names a pack's tools keep for themselves: xcuserdata, a .xcuserstate, local.properties. A `*` matches any characters. */
+export function ignoredBy(pack: Pack | undefined): (name: string) => boolean {
+  // A glob names a file or folder anywhere in the tree (`**/xcuserdata/**`, `*.xcuserstate`): it is matched on each name.
+  const patterns = asArray<string>((pack?.manifest["deliver"] as Obj | undefined)?.["ignore"]).map((g) => g.replace(/^\*\*\//, "").replace(/\/\*\*$/, "")).map((p) => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`));
+  return (name) => BUILD_OUTPUT.has(name) || patterns.some((p) => p.test(name));
+}
+
+function filesUnder(dir: string, ignored: (name: string) => boolean, rel = ""): string[] {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .sort()
     .flatMap((name) => {
       const full = join(dir, name);
-      if (statSync(full).isDirectory()) return name.startsWith(".") || BUILD_OUTPUT.has(name) ? [] : filesUnder(full, `${rel}${name}/`);
+      if (ignored(name)) return [];
+      if (statSync(full).isDirectory()) return name.startsWith(".") ? [] : filesUnder(full, ignored, `${rel}${name}/`);
       return [`${rel}${name}`];
     });
 }
@@ -50,7 +58,8 @@ const SAY: Record<DriftEntry["state"], string> = {
 };
 
 /** What the engine would write for a unit without a model, if it can say. For a person's file: its canonical copy. */
-function engineContent(root: string, plan: Plan, unit: Unit, lock: Lock): string | undefined {
+function engineContent(root: string, plan: Plan, unit: Unit, lock: Lock): string | Buffer | undefined {
+  if (unit.bytes !== undefined) return unit.bytes;
   if (unit.writer !== "model") return unit.content;
   if (lock.files[unit.path]?.origin === "person") {
     const copy = canonicalPath(root, plan.target, unit.path);
@@ -82,11 +91,12 @@ export function driftOfPlan(ws: Workspace, plan: Plan, lock: Lock = readLock(ws,
     out.push({ target: plan.target, path: at(unit.path), unit: unit.id, state, restorable: drifted && (lock.files[unit.path]?.validatedUnder ?? lock.files[unit.path]?.input) === unit.key && engineContent(ws.root, plan, unit, lock) !== undefined, message: SAY[state] });
   }
   const planned = new Set(plan.units.map((u) => u.path));
-  for (const path of filesUnder(join(ws.root, plan.root))) {
+  for (const path of filesUnder(join(ws.root, plan.root), ignoredBy(plan.pack))) {
     if (path === LOCK || planned.has(path)) continue;
     // A file the engine wrote for an IR that is being revised: it stays as it was written until the new version is frozen and generated.
     const entry = lock.files[path];
-    if (entry && entry.content === contentHash(lock, plan, readFileSync(join(ws.root, plan.root, path), "utf8"))) {
+    const bytes = readFileSync(join(ws.root, plan.root, path));
+    if (entry && (entry.content === contentHash(lock, plan, bytes.toString("utf8")) || entry.content === contentHash(lock, plan, bytes))) {
       out.push({ target: plan.target, path: at(path), unit: entry.unit, state: "stale", restorable: false, message: "the file was generated from an IR that is not frozen at that version now; sherpa generate settles it once the IR is frozen" });
       continue;
     }
@@ -126,8 +136,9 @@ export function restoreDrift(root: string, target?: string): { restored: string[
         left.push(entry);
         continue;
       }
-      writeText(fileOf(ws, plan, unit), content);
-      if (contentHash(lock, plan, read(ws, plan, unit) ?? "") === lock.files[unit.path]?.content) restored.push(entry.path);
+      if (typeof content === "string") writeText(fileOf(ws, plan, unit), content);
+      else writeFileSync(fileOf(ws, plan, unit), content);
+      if (contentHash(lock, plan, readForHash(ws, plan, unit) ?? "") === lock.files[unit.path]?.content) restored.push(entry.path);
       else left.push(entry);
     }
   }
