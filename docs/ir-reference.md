@@ -263,11 +263,44 @@ L2: an asset authored in a specialist tool, with the interface its sidecar manif
 | `title` | yes | string, at least 1 character(s) |  |
 | `description` | yes | string, at least 1 character(s) |  |
 | `path` | yes | string, at least 1 character(s) |  |
-| `format` | yes | `"rive"` \| `"lottie"` \| `"dtcg"` \| `"strings"` \| `"vector"` |  |
+| `format` | yes | `"rive"` \| `"lottie"` \| `"dtcg"` \| `"strings"` \| `"vector"` \| `"png"` | png: a raster image, such as an app icon (M16). |
 | `formatVersion` | yes | string, at least 1 character(s) |  |
 | `hash` | yes | [hash](#common-hash) |  |
 | `manifest` |  | string | Path of the sidecar manifest that declares the asset's inputs. |
 | `origin` |  | [origin](#common-origin) |  |
+
+### <a id="common-capability"></a>capability
+
+What an app may ask the platform for, in neutral words (M16). Each pack says what a capability declares on its target (`deliver.capabilities`); the list is closed, so a capability no pack lowers is caught at G2 (app/lowering).
+
+Type: `"motion"` \| `"location"` \| `"camera"` \| `"microphone"` \| `"photos"` \| `"contacts"` \| `"calendar"` \| `"health"` \| `"notifications"` \| `"network"` \| `"local-network"` \| `"bluetooth"` \| `"biometrics"` \| `"speech"` \| `"background.fetch"` \| `"background.processing"` \| `"background.location"` \| `"background.audio"` \| `"background.after-restart"`
+
+### <a id="common-capabilityuse"></a>capabilityUse
+
+A capability a port uses (M16): what for, in every language of the app, as the person who is asked will read it.
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `capability` | yes | [capability](#common-capability) |  |
+| `purpose` | yes | map of string, at least 1 character(s) | Why the app asks, by language code: shown by the platform when it asks the person. Written for the person, naming no platform. |
+| `required` |  | boolean | The app cannot do its work without it. Absent: the app works, with less, when the person says no. |
+
+### <a id="common-datakind"></a>dataKind
+
+A kind of data an app handles, in neutral words (M16). Each pack says how it declares it (`deliver.data`).
+
+Type: `"name"` \| `"email"` \| `"phone"` \| `"address"` \| `"location.precise"` \| `"location.coarse"` \| `"health"` \| `"fitness"` \| `"financial"` \| `"contacts"` \| `"user-content"` \| `"photos"` \| `"audio"` \| `"browsing"` \| `"search"` \| `"identifiers.user"` \| `"identifiers.device"` \| `"purchases"` \| `"usage"` \| `"diagnostics"` \| `"other"`
+
+### <a id="common-datause"></a>dataUse
+
+A kind of data a port handles (M16): whether it leaves the device, whether it is linked to the person, whether it tracks them.
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `kind` | yes | [dataKind](#common-datakind) |  |
+| `leaves` | yes | boolean | The data leaves the device. |
+| `linked` | yes | boolean | The data is linked to the person. |
+| `tracking` | yes | boolean | The data is used to track the person across apps of others. |
 
 ### <a id="common-variance"></a>variance
 
@@ -357,6 +390,8 @@ Has everything of [header](#common-header), and:
 | `operations` | yes | list of object {input, output, errors, preconditions, postconditions, timing, default, threading}, at least 1 |  |
 | `errors` | yes | list of [errorDef](#common-errordef) |  |
 | `events` |  | list of object {fields} | What the port pushes to its users. |
+| `capabilities` |  | list of [capabilityUse](#common-capabilityuse) | What the port's modules ask the platform for (M16). An app inherits the capabilities of the ports it wires, on each target that has a module; the packs derive every permission, usage text and privacy declaration from them. G3 refuses a module that uses a capability the port does not declare (capability/undeclared). |
+| `data` |  | list of [dataUse](#common-datause) | The kinds of data the port's modules handle (M16), from which the packs derive the app's privacy declarations. |
 | `stateMachine` | yes | [sourcedElement](#common-sourcedelement) & [machineBody](#common-machinebody) | The states of the port. Its events are the port's operations and events: a transition says in which states an operation may be called. |
 
 ## Feature IR
@@ -497,7 +532,7 @@ Has everything of [header](#common-header), and:
 | Field | Required | Type | Meaning |
 |---|---|---|---|
 | `kind` |  | `"composition"` |  |
-| `app` | yes | object {name, targets} |  |
+| `app` | yes | object {name, targets, icon, launch} |  |
 | `features` | yes | list of object {feature}, at least 1 |  |
 | `entry` | yes | object {to, with} | Where the app starts. |
 | `wiring` | yes | list of object {port, consumers, scope} | One element per port a feature requires. |

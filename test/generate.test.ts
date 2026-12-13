@@ -8,6 +8,7 @@ import { publicNames, regionsOf } from "../src/core/generate/static.js";
 import { TemplateError, render } from "../src/core/generate/template.js";
 import { frozenSample, writtenFrom } from "./support/code-side.js";
 import { edit, freeze, IR } from "./support/stand-in.js";
+import { settingsDir } from "../src/core/signing.js";
 
 const GEN = "generated/ios";
 const text = (root: string, path: string) => readFileSync(join(root, path), "utf8");
@@ -380,10 +381,27 @@ describe("sherpa generate", () => {
     await expect(api.generateRun(session, "ios", "notes.app")).rejects.toThrow(/not a frozen IR the pack ios generates/);
   });
 
-  it("needs the simulator named in the configuration, and says where to put it", async () => {
+  it("needs the simulator, a machine setting, and says how to set it (0141)", async () => {
     const session = await frozenSample();
-    edit(session.root, ".sherpa/config.yaml", (d) => delete d.adapters);
-    await expect(api.generateRun(session, "ios", "notes.domain")).rejects.toThrow(/set adapters\.ios\.destination in \.sherpa\/config\.yaml/);
+    const machine = join(settingsDir(), "machine.yaml");
+    const before = readFileSync(machine, "utf8");
+    writeFileSync(machine, before.replace(/^ios:\n  destination: .*\n/m, ""));
+    try {
+      await expect(api.generateRun(session, "ios", "notes.domain")).rejects.toThrow(/needs \{destination\}; set it with sherpa target link ios --set destination=<value> or SHERPA_IOS_DESTINATION/);
+    } finally {
+      writeFileSync(machine, before);
+    }
+  });
+
+  it("refuses a machine value in the configuration: settings/out-of-scope (0141)", async () => {
+    const session = await frozenSample();
+    edit(session.root, ".sherpa/config.yaml", (d) => (d.adapters = { ios: { destination: "platform=iOS Simulator,name=mine" } }));
+    await expect(api.generateRun(session, "ios", "notes.domain")).rejects.toThrow(/settings\/out-of-scope: adapters\.ios\.destination is a machine value/);
+    edit(session.root, ".sherpa/config.yaml", (d) => {
+      delete d.adapters;
+      d.settings = { ios: { destination: "platform=iOS Simulator,name=mine" } };
+    });
+    await expect(api.generateRun(session, "ios", "notes.domain")).rejects.toThrow(/settings\/out-of-scope: settings\.ios\.destination is a machine value/);
   });
 
   it("removes the files of units that no longer exist", async () => {

@@ -342,8 +342,26 @@
       "description": "Generate view tests: for each feature, the packs write a test that renders each screen at every step of the scenarios and reads its accessibility tree, and G3 compares it with the tree the engine computes from the IR. Off by default. `true` for every target, or the list of the targets that have them, while a pack cannot yet read its platform's tree (0105).",
       "oneOf": [{ "type": "boolean" }, { "type": "array", "items": { "type": "string" }, "uniqueItems": true }]
     },
+    "settings": {
+      "description": "The values of this project that a pack declares with the scope `project` (M16), by target and field, e.g. `settings.ios.deploymentFamily`. A field of another scope found here is refused (settings/out-of-scope): who the app belongs to is in the signed release record, and values of a machine, a person or a secret never are in the repository.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": { "pattern": "^[a-z][A-Za-z0-9]*$" },
+        "additionalProperties": {
+          "oneOf": [{ "type": "string" }, { "type": "object", "description": "By environment, e.g. {debug: ..., release: ...}.", "additionalProperties": { "type": "string" } }]
+        }
+      }
+    },
+    "release": {
+      "description": "How G5 treats a release (M16). online: advisory (the default) runs the stores' online checks only with --online and never blocks; required makes them a blocking layer of G5.",
+      "type": "object",
+      "properties": { "online": { "enum": ["advisory", "required"] } },
+      "additionalProperties": false
+    },
     "adapters": {
-      "description": "Values the commands of a pack need on this project, by target: for ios, `destination`, the simulator to build and test on.",
+      "description": "Deprecated (M16): the values of a pack's commands are pack settings with scopes, resolved from the environment, your machine settings and the release record (`sherpa target show`). Still read for one engine version, with the warning config/adapters-deprecated; a machine value here is refused (settings/out-of-scope).",
       "type": "object",
       "additionalProperties": {
         "type": "object",

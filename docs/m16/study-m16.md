@@ -90,7 +90,7 @@ Sherpa's deliverable becomes, on each target whose pack has `deliver.app`, a nat
 - [P] **Pack `settings`.** Every field a command or a template needs is declared with `scope`, `type` (`string`, `enum`, `path`, `secret`, `file`), `pattern`, `perEnvironment`, `group` (`build`, `release`, `publish`), `default` or `from` (`env:ANDROID_HOME`, …), `provide: tool`, and `flag`. Pack `environments` maps neutral `debug` and `release` to the pack's configurations. The engine reads scopes and types and knows no field.
 - [P] **Where each scope lives.**
   - `identity`: the release record (§3.3).
-  - `project`: `targets.<t>.<field>` in `.sherpa/config.yaml`.
+  - `project`: `settings.<t>.<field>` in `.sherpa/config.yaml`. *Corrected while building (0141): the study said `targets.<t>`, but the config's `targets` is already the list of targets, so the key is `settings`.*
   - `machine`: `<settings>/machine.yaml`, or `<settings>/projects/<root-hash>.yaml` for one project.
   - `person`: `<settings>/settings.yaml`.
   - `secret`: a reference only (`keychain:`, `env:`, `file:`; `secret-service:` next; `wincred:` later).
@@ -367,7 +367,7 @@ Decided here without a question: the CLI naming (§3.6); the composition, not a 
    - `project/undeclared`, `project/extra`, `release/monotonic`, a passed store floor;
    - a keystore that is not `uploadCert`; a G5 approval that stops counting when a fingerprint or the record head changes;
    - `xcuserdata/` ignored, and an edited project file reported `edited`.
-3. **Schemas, in one batch**: IR (additive at 0.2), config (`targets.<t>`, `release.online`, `adapters` deprecated; no `delivery` key, §3.9), pack (`settings`, `environments`, `deliver` with `deliver.app`, `tools`, `release.checks`, command `env`), `release.schema.json` (`targets.<t>` an open map validated against the packs' settings; `build` as the form declares). The brief schema, the interviewer and brief-writer prompts and `notes-interview-vague` do not change.
+3. **Schemas, in one batch**: IR (additive at 0.2), config (`settings.<t>`, corrected from `targets.<t>` by 0141; `release.online`, `adapters` deprecated; no `delivery` key, §3.9), pack (`settings`, `environments`, `deliver` with `deliver.app`, `tools`, `release.checks`, command `env`), `release.schema.json` (`targets.<t>` an open map validated against the packs' settings; `build` as the form declares). The brief schema, the interviewer and brief-writer prompts and `notes-interview-vague` do not change.
 4. **Engine**:
    - the resolver and the secret backends (`keychain`, `env`, `file`);
    - `Adapter` reading the resolver;

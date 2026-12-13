@@ -807,8 +807,32 @@ function checkLadder(c: Check): void {
     if (annotations["assets"] && !justified(id, "L2")) c.add([...path, "annotations", "assets"], "ladder/justification", `${id} sits on L2 and no ladder entry says why the higher rungs failed`);
     if (annotations["marks"]) {
       if (!justified(id, "L3")) c.add([...path, "annotations", "marks"], "ladder/justification", `${id} sits on L3 and no ladder entry says why the higher rungs failed`);
-      for (const target of Object.keys(annotations["marks"] as Obj)) {
-        if (!c.ws.packs.get(target)) c.add([...path, "annotations", "marks", target], "ladder/lowering", `the target ${target} has no pack to check this mark`);
+      for (const [target, mark] of Object.entries(annotations["marks"] as Obj)) {
+        const pack = c.ws.packs.get(target);
+        if (!pack) {
+          c.add([...path, "annotations", "marks", target], "ladder/lowering", `the target ${target} has no pack to check this mark`);
+          continue;
+        }
+        // A mark is lowered by its pack (M16, the lowering plan §5.2 waited for): it is valid against the pack's mark schema.
+        const schemaPath = (pack.manifest["marks"] ?? (pack.manifest["deliver"] as Obj | undefined)?.["marks"]) as string | undefined;
+        if (!schemaPath) {
+          c.add([...path, "annotations", "marks", target], "ladder/mark", `the pack ${target} declares no mark schema, so a mark on ${target} cannot be lowered`);
+          continue;
+        }
+        const full = join(pack.dir, schemaPath);
+        if (!existsSync(full)) {
+          c.add([...path, "annotations", "marks", target], "ladder/mark", `the pack ${target} names the mark schema ${schemaPath}, which it does not have`);
+          continue;
+        }
+        const validate = new Ajv2020({ allErrors: true, strict: true, strictTypes: false }).compile(JSON.parse(readFileSync(full, "utf8")) as object);
+        if (!validate(mark)) c.add([...path, "annotations", "marks", target], "ladder/mark", `the mark of ${id} on ${target} is not one the pack lowers: ${(validate.errors ?? []).map((e) => `${e.instancePath || "/"} ${e.message}`).join("; ")}`);
+        else {
+          const reasons = ((pack.manifest["deliver"] as Obj | undefined)?.["reasons"] ?? {}) as Record<string, Obj>;
+          for (const [reason, codes] of Object.entries(((mark as Obj)["reasons"] ?? {}) as Record<string, string[]>)) {
+            if (!reasons[reason]) c.add([...path, "annotations", "marks", target, "reasons", reason], "ladder/mark", `the pack ${target} knows no required-reason API ${reason}`);
+            else for (const code of codes) if (!asArray<string>(reasons[reason]["codes"]).includes(code)) c.add([...path, "annotations", "marks", target, "reasons", reason], "ladder/mark", `${code} is not a reason the pack ${target} accepts for ${reason} (${asArray<string>(reasons[reason]["codes"]).join(", ")})`);
+          }
+        }
       }
     }
   }
@@ -830,9 +854,122 @@ function* l0Strings(value: unknown, path: Path): Generator<{ text: string; path:
     for (let i = 0; i < value.length; i++) yield* l0Strings(value[i], [...path, i]);
   } else if (value !== null && typeof value === "object") {
     for (const [key, item] of Object.entries(value)) {
-      if (["marks", "citations", "implementations", "origin", "requires", "assets", "app"].includes(key)) continue;
+      if (["marks", "citations", "implementations", "origin", "requires", "assets"].includes(key)) continue;
+      // The targets of an app are named by their packs; the rest of what the app says is L0, its purposes included (M16).
+      if (key === "targets" && path.length === 1 && path[0] === "app") continue;
       yield* l0Strings(item, [...path, key]);
     }
+  }
+}
+
+/** The size and transparency of a PNG, from its header, or why it is not one. */
+export function pngHeader(bytes: Buffer): { width: number; height: number; alpha: boolean } | string {
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (bytes.length < 33 || signature.some((b, i) => bytes[i] !== b)) return "it is not a PNG";
+  if (bytes.toString("latin1", 12, 16) !== "IHDR") return "it has no PNG header";
+  const colour = bytes[25]!;
+  // 4 and 6 carry an alpha channel; a palette or a grey image is transparent when it has a tRNS chunk.
+  const alpha = colour === 4 || colour === 6 || bytes.includes(Buffer.from("tRNS", "latin1"));
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20), alpha };
+}
+
+/**
+ * The app's facts at G2 (M16, 0143). app/lowering: every capability and data kind a port declares has an entry in the pack of
+ * each target it has a module on, and in each pack an app delivers on. app/purpose: a capability says why, in the source
+ * language and, for an app, in every language of its catalogs. app/icon: a bound icon is a square PNG, large enough, and the
+ * flat one opaque. app/launch: the launch background is a colour token the app's assets hold.
+ */
+function checkApp(c: Check): void {
+  const lowered = (target: string, table: "capabilities" | "data", id: string): boolean | undefined => {
+    const pack = c.ws.packs.get(target);
+    if (!pack) return undefined;
+    return Boolean(((pack.manifest["deliver"] as Obj | undefined)?.[table] as Obj | undefined)?.[id]);
+  };
+  if (c.file.kind === "port") {
+    const targets = Object.keys((c.data["implementations"] ?? {}) as Obj);
+    asArray<Obj>(c.data["capabilities"]).forEach((use, i) => {
+      for (const target of targets) if (lowered(target, "capabilities", use["capability"]) === false) c.add(["capabilities", i, "capability"], "app/lowering", `the pack ${target} does not say what ${use["capability"]} declares (deliver.capabilities), so no app can ask for it there`);
+      const purpose = (use["purpose"] ?? {}) as Obj;
+      const source = Object.keys(purpose)[0];
+      if (!source || Object.values(purpose).some((t) => typeof t !== "string" || t.trim() === "")) c.add(["capabilities", i, "purpose"], "app/purpose", `${use["capability"]} needs a purpose: why the app asks, as the person will read it`);
+    });
+    const seen = new Set<string>();
+    asArray<Obj>(c.data["capabilities"]).forEach((use, i) => {
+      if (seen.has(use["capability"])) c.add(["capabilities", i], "app/purpose", `${use["capability"]} is declared twice`);
+      seen.add(use["capability"]);
+    });
+    asArray<Obj>(c.data["data"]).forEach((use, i) => {
+      for (const target of targets) if (lowered(target, "data", use["kind"]) === false) c.add(["data", i, "kind"], "app/lowering", `the pack ${target} does not say how ${use["kind"]} is declared (deliver.data)`);
+      if (use["tracking"] === true && use["linked"] !== true) c.add(["data", i], "app/lowering", `${use["kind"]} tracks the person but is not linked to them: data that tracks a person is linked to them`);
+    });
+    return;
+  }
+  if (c.file.kind !== "composition") return;
+  const app = (c.data["app"] ?? {}) as Obj;
+  const targets = asArray<string>(app["targets"]);
+  // The languages of the app, from its features' catalogs.
+  const languages = new Set<string>();
+  for (const r of asArray<Obj>(c.data["requires"])) {
+    const provider = c.ws.providerOf(c.file, r);
+    if (provider?.kind !== "feature") continue;
+    const strings = provider.data["strings"] as Obj | undefined;
+    const asset = asArray<Obj>(provider.data["assets"]).find((a) => a["id"] === strings?.["catalog"]);
+    const path = asset ? join(c.ws.root, asset["path"]) : undefined;
+    const catalog = path && existsSync(path) ? parseCatalog(readFileSync(path, "utf8")) : undefined;
+    if (catalog && typeof catalog !== "string") for (const l of catalog.languages) languages.add(l);
+  }
+  asArray<Obj>(c.data["wiring"]).forEach((w, i) => {
+    const r = asArray<Obj>(c.data["requires"]).find((x) => x["as"] === w["port"]);
+    const port = r ? c.ws.providerOf(c.file, r) : undefined;
+    if (!port || port.kind !== "port") return;
+    for (const use of asArray<Obj>(port.data["capabilities"])) {
+      for (const target of targets) {
+        const module = ((port.data["implementations"] as Obj | undefined)?.[target] as Obj | undefined)?.["module"];
+        if (module && lowered(target, "capabilities", use["capability"]) === false) c.add(["wiring", i], "app/lowering", `${port.id} asks for ${use["capability"]}, and the pack ${target} does not say what it declares`);
+      }
+      const missing = [...languages].filter((l) => !String((use["purpose"] as Obj | undefined)?.[l] ?? "").trim());
+      if (missing.length > 0) c.add(["wiring", i], "app/purpose", `${port.id} asks for ${use["capability"]} without saying why in ${missing.join(", ")}, a language of the app`);
+    }
+    for (const use of asArray<Obj>(port.data["data"])) {
+      for (const target of targets) {
+        const module = ((port.data["implementations"] as Obj | undefined)?.[target] as Obj | undefined)?.["module"];
+        if (module && lowered(target, "data", use["kind"]) === false) c.add(["wiring", i], "app/lowering", `${port.id} handles ${use["kind"]}, and the pack ${target} does not say how it is declared`);
+      }
+    }
+  });
+  const assets = asArray<Obj>(c.data["assets"]);
+  for (const [role, id] of Object.entries((app["icon"] ?? {}) as Record<string, string>)) {
+    const asset = assets.find((a) => a["id"] === id);
+    if (!asset) {
+      c.add(["app", "icon", role], "app/icon", `the ${role} icon is ${id}, which is not an asset of the composition`);
+      continue;
+    }
+    if (asset["format"] !== "png") {
+      c.add(["app", "icon", role], "app/icon", `the ${role} icon ${id} is ${asset["format"]}, and an icon is a png`);
+      continue;
+    }
+    const full = join(c.ws.root, asset["path"]);
+    if (!existsSync(full)) continue;
+    const header = pngHeader(readFileSync(full));
+    if (typeof header === "string") c.add(["app", "icon", role], "app/icon", `${asset["path"]}: ${header}`);
+    else {
+      const least = role === "flat" ? 1024 : 432;
+      if (header.width !== header.height) c.add(["app", "icon", role], "app/icon", `${asset["path"]} is ${header.width}×${header.height}; an icon is square`);
+      else if (header.width < least) c.add(["app", "icon", role], "app/icon", `${asset["path"]} is ${header.width} pixels wide; the ${role} icon is at least ${least}`);
+      if (role === "flat" && header.alpha) c.add(["app", "icon", role], "app/icon", `${asset["path"]} has an alpha channel; the flat icon is opaque, as the stores want it`);
+    }
+  }
+  const launch = app["launch"] as Obj | undefined;
+  if (launch) {
+    const known = assets.filter((a) => a["format"] === "dtcg").some((a) => {
+      const full = join(c.ws.root, a["path"]);
+      if (!existsSync(full)) return false;
+      let node: unknown = JSON.parse(readFileSync(full, "utf8"));
+      for (const part of String(launch["background"]).split(".")) node = (node as Obj | undefined)?.[part];
+      return typeof (node as Obj | undefined)?.["$value"] === "string";
+    });
+    if (!known) c.add(["app", "launch", "background"], "app/launch", `the launch background ${launch["background"]} is not a colour token of the composition's assets`);
+    if (launch["mark"] && !assets.some((a) => a["id"] === launch["mark"] && a["format"] === "png")) c.add(["app", "launch", "mark"], "app/launch", `the launch mark ${launch["mark"]} is not a png asset of the composition`);
   }
 }
 
@@ -909,6 +1046,7 @@ export function checkFile(ws: Workspace, file: IrFile): Diagnostic[] {
       break;
   }
   checkAssets(c);
+  checkApp(c);
   checkLadder(c);
   checkPlatformNames(c);
   checkUses(c);

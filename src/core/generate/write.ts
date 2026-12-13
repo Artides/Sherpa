@@ -1,6 +1,6 @@
-import { existsSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
-import { writeText } from "../store.js";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { ensureDir, writeText } from "../store.js";
 import { sha256, type Obj } from "../util.js";
 import type { Workspace } from "../workspace.js";
 import { loadHand, recordProblem, type Rung } from "../hand/record.js";
@@ -70,8 +70,9 @@ export function bodyOf(content: string, mark: string): string {
   return content;
 }
 
-/** The hash a lock of this format keeps for a file. */
-export function contentHash(lock: Lock, plan: Plan, content: string): string {
+/** The hash a lock of this format keeps for a file. A binary file (an asset, M16) is hashed as its bytes. */
+export function contentHash(lock: Lock, plan: Plan, content: string | Buffer): string {
+  if (typeof content !== "string") return sha256(content);
   return lock.format === LOCK_FORMAT ? sha256(bodyOf(content, headerMark(plan))) : sha256(content);
 }
 
@@ -105,8 +106,15 @@ export function read(ws: Workspace, plan: Plan, unit: Unit): string | undefined 
   return existsSync(path) ? readFileSync(path, "utf8") : undefined;
 }
 
+/** A unit's file as the lock hashes it: bytes for a binary unit, text for every other. */
+export function readForHash(ws: Workspace, plan: Plan, unit: Unit): string | Buffer | undefined {
+  const path = fileOf(ws, plan, unit);
+  if (!existsSync(path)) return undefined;
+  return unit.bytes !== undefined ? readFileSync(path) : readFileSync(path, "utf8");
+}
+
 /** The lock entry of a file the engine has just written or checked: validated under the key of the plan. `input` stays the key it was generated under when given. */
-export function entryOf(plan: Plan, unit: Unit, content: string, model?: string, input?: string, provenance: Provenance = {}): LockEntry {
+export function entryOf(plan: Plan, unit: Unit, content: string | Buffer, model?: string, input?: string, provenance: Provenance = {}): LockEntry {
   return {
     unit: unit.id,
     ...(unit.ir ? { ir: unit.ir, version: unit.version! } : {}),
@@ -114,7 +122,7 @@ export function entryOf(plan: Plan, unit: Unit, content: string, model?: string,
     input: input ?? unit.key,
     validatedUnder: unit.key,
     ...(unit.inputs ? { inputs: unit.inputs, process: unit.process! } : {}),
-    content: sha256(bodyOf(content, headerMark(plan))),
+    content: typeof content === "string" ? sha256(bodyOf(content, headerMark(plan))) : sha256(content),
     ...(model ? { model } : {}),
     ...(model ? provenanceOf(provenance) : {}),
   };
@@ -132,12 +140,12 @@ export type UnitState = "current" | "revalidate" | "stale" | "stub" | "missing" 
  * A person's file whose record is missing, does not hold or says other bytes is edited.
  */
 export function stateOf(ws: Workspace, plan: Plan, lock: Lock, unit: Unit): UnitState {
-  const content = read(ws, plan, unit);
+  const content = readForHash(ws, plan, unit);
   const entry = lock.files[unit.path];
   if (content === undefined) return "missing";
   const hand = loadHand(ws.root, plan.target);
   if (!entry || entry.content !== contentHash(lock, plan, content)) return hand.declared[unit.path] ? "in-change" : "edited";
-  if (unit.writer === "model" && content.includes(NOT_GENERATED)) return "stub";
+  if (unit.writer === "model" && typeof content === "string" && content.includes(NOT_GENERATED)) return "stub";
   if (entry.origin === "person") {
     const record = hand.files[unit.path];
     if (!record || record.content !== entry.content || recordProblem(ws.root, record) !== undefined) return "edited";
@@ -179,6 +187,16 @@ export function materialize(ws: Workspace, plan: Plan): { lock: Lock; changed: s
       writeText(fileOf(ws, plan, unit), unit.content);
       lock.files[unit.path] = { ...entryOf(plan, unit, unit.content), input: "stub", validatedUnder: "stub" };
       changed.push(unit.path);
+      continue;
+    }
+    if (unit.bytes !== undefined) {
+      const on = readForHash(ws, plan, unit);
+      if (!(on instanceof Buffer) || !on.equals(unit.bytes)) {
+        ensureDir(dirname(fileOf(ws, plan, unit)));
+        writeFileSync(fileOf(ws, plan, unit), unit.bytes);
+        changed.push(unit.path);
+      }
+      lock.files[unit.path] = entryOf(plan, unit, unit.bytes);
       continue;
     }
     if (current !== unit.content) {

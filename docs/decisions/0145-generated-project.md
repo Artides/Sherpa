@@ -1,0 +1,16 @@
+# 0145 The generated project: `deliver.app`, project units, a property-list Xcode project, a separate Android app build
+
+2026-12-13 · M16 · study §3.4, §3.7–§3.9; owner's answers 0140 (q1, q7). Supersedes 0041 (host apps); amends 0023/0028 (no app shell).
+
+**Decision.**
+
+- A pack delivers an app when it has `deliver.app`: `units` (template or data only, never a model), `adapter` (`buildApp`, `release`, `declared`, `package`, `launch`), `implicit`, `check` (the name of G4's layer 5), `ids` (stable identifiers a format needs, 24 hex digits from the composition and a name). `deliveryOf(ws, composition, target)` returns `"app"` when the composition's `app.targets` names the target and the pack has `deliver.app`; every caller asks it (study §3.9 item 2).
+- Units: `from: app.language` (one per language of the app) and `app.icon`; `data: asset` (the bytes of a PNG, no header, keyed by their hash), `data: privacy` and `data: release` (rendered through a template, no header). `release` units are outside the G3 hash (0142). Workspace units may say which gates they belong to (`gates:`). `deliver.ignore` globs are never drift (`xcuserdata/`, `local.properties`). Templates see `app.*` (the facts, the ports and owned modules with `fromRoot`, `ids`, `launchColor`), `release.*`, `identity.*`, `settings.*` and `is.<field>.<value>` for an enum setting.
+- **iOS**: `generated/ios/App/<Product>.xcodeproj` in the **property-list format** (objectVersion 77, a synchronized folder), referencing the generated package `..` and each module people own as local packages; `Info.plist`, `InfoPlist.strings` per language, `PrivacyInfo.xcprivacy` always, `Assets.xcassets`, `Base.xcconfig`, and the release units `Release.xcconfig` and `ExportOptions.plist`. Measured (0148): Xcode 27.2's JSON format (`project.xcproj`) also builds, but Xcode 26.6 cannot open it ("missing its project.pbxproj"), and the pack pins Xcode 27.1; the property list opens in both. XcodeGen was not needed.
+- **Android**: `generated/android/app/`, a Gradle build of its own that includes the generated build and each module people own (`includeBuild`, `native:<module>` substituted), with the same AGP as the generated build (one AGP per build) and `compileSdk`/`targetSdk` 36 only there; `release.properties` carries identity and version; the debug identity is a suffix of the release one; `versionCode` is at least 1; R8 and resource shrinking on the release build; locale config generated; an adaptive icon with a placeholder until `app.icon` is bound.
+- The pack versions are 0.3.0. Its comment-free formats (JSON, plists) carry no header; the lock keys them by content.
+- Decided by the stream on 0140 q1's delegation: launch background colour as the `LaunchBackground` colour set (iOS) and `windowBackground` (Android); the Android app's namespace `generated.<package>.main`.
+
+**Limits.** The iOS test host for hosted view tests (0140 q8) is not generated: the measure was not run (0148), so iOS view tests stay off as 0105 left them.
+
+**Engine decisions not in 0140.** Taken by the integrator on the owner's standing instruction, to be reviewed. The Android app is a separate Gradle build (above), so `targetSdk` 36 moves without the feature modules' compileSdk 35 (0105's run is unchanged). The pack's `ignore` globs match a file or folder name anywhere in the tree.

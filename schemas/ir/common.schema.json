@@ -360,11 +360,48 @@
         "title": { "type": "string", "minLength": 1 },
         "description": { "type": "string", "minLength": 1 },
         "path": { "type": "string", "minLength": 1 },
-        "format": { "enum": ["rive", "lottie", "dtcg", "strings", "vector"] },
+        "format": { "description": "png: a raster image, such as an app icon (M16).", "enum": ["rive", "lottie", "dtcg", "strings", "vector", "png"] },
         "formatVersion": { "type": "string", "minLength": 1 },
         "hash": { "$ref": "#/$defs/hash" },
         "manifest": { "description": "Path of the sidecar manifest that declares the asset's inputs.", "type": "string" },
         "origin": { "$ref": "#/$defs/origin" }
+      },
+      "additionalProperties": false
+    },
+    "capability": {
+      "description": "What an app may ask the platform for, in neutral words (M16). Each pack says what a capability declares on its target (`deliver.capabilities`); the list is closed, so a capability no pack lowers is caught at G2 (app/lowering).",
+      "enum": ["motion", "location", "camera", "microphone", "photos", "contacts", "calendar", "health", "notifications", "network", "local-network", "bluetooth", "biometrics", "speech", "background.fetch", "background.processing", "background.location", "background.audio", "background.after-restart"]
+    },
+    "capabilityUse": {
+      "description": "A capability a port uses (M16): what for, in every language of the app, as the person who is asked will read it.",
+      "type": "object",
+      "required": ["capability", "purpose"],
+      "properties": {
+        "capability": { "$ref": "#/$defs/capability" },
+        "purpose": {
+          "description": "Why the app asks, by language code: shown by the platform when it asks the person. Written for the person, naming no platform.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]+)*$" },
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "required": { "description": "The app cannot do its work without it. Absent: the app works, with less, when the person says no.", "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "dataKind": {
+      "description": "A kind of data an app handles, in neutral words (M16). Each pack says how it declares it (`deliver.data`).",
+      "enum": ["name", "email", "phone", "address", "location.precise", "location.coarse", "health", "fitness", "financial", "contacts", "user-content", "photos", "audio", "browsing", "search", "identifiers.user", "identifiers.device", "purchases", "usage", "diagnostics", "other"]
+    },
+    "dataUse": {
+      "description": "A kind of data a port handles (M16): whether it leaves the device, whether it is linked to the person, whether it tracks them.",
+      "type": "object",
+      "required": ["kind", "leaves", "linked", "tracking"],
+      "properties": {
+        "kind": { "$ref": "#/$defs/dataKind" },
+        "leaves": { "description": "The data leaves the device.", "type": "boolean" },
+        "linked": { "description": "The data is linked to the person.", "type": "boolean" },
+        "tracking": { "description": "The data is used to track the person across apps of others.", "type": "boolean" }
       },
       "additionalProperties": false
     },

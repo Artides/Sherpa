@@ -42,12 +42,9 @@ limits:
   escalationAttempts: 2
   implementerTurns: 30
 
-# No simulator here: it is a value of one machine (M10 question 6). Set adapters.ios.destination in your copy,
-# e.g. "platform=iOS Simulator,name=<a simulator of yours>"; scripts/demo.sh takes it from SHERPA_IOS_DESTINATION.
-adapters:
-  # The Android SDK; ~/ is the home folder. Gradle is the one the pack pins, which the engine downloads (0082).
-  android:
-    sdk: ~/Library/Android/sdk
+# No machine value here (0141): the simulator, the Android SDK and Gradle are machine settings, outside the repository.
+# "sherpa target show" says where each value comes from; set one with "sherpa target link ios --set destination=…",
+# or SHERPA_IOS_DESTINATION, e.g. "platform=iOS Simulator,name=<a simulator of yours>".
 
 risk:
   high: [authentication, payments, personal-data, offline-sync, concurrency, native-port]
