@@ -1,0 +1,12 @@
+# 0114 Cancel, progress, a budget per Change, three numbers
+
+2026-12-13 · M13 · plan §M13, 6.2; study m13 §1.7, §1.8, §3 questions 9, 10.
+
+**Decision.** Taken by the integrator on the owner's standing instruction, to be reviewed.
+
+- Every long step of a Change takes an `AbortSignal`. It is read between parts and passed to tool runs; a model call in flight finishes and its answer is cached. A cancelled step throws `ChangeCancelled` and leaves the Change at its last step done.
+- Progress: `{event: "progress", change, step, done, of, what, at}` through `onProgress` and the session's `onEvent`. The RPC server maps `rpc.cancel` to the signal and forwards `progress` (M15's file).
+- Budget: the change caps of 6.2 (`budgets.change`, the high-risk pair for a high-risk IR) are checked before Verify and Result; past the soft cap a person decides, past the hard one nothing more is spent.
+- Three numbers per Change: dollars (calls of its run log), machine minutes (durations of its gates, generations and checks, staged ones included), and people (decisions, interactions, human minutes). Human minutes: from shown or asked to the signed answer, at most 15 each, an upper estimate. They appear in `changeCost` and in `metrics --run CH-n` as `change`.
+
+**Limits.** Human minutes are an estimate from timestamps; the integrator's measured minutes go in `measures.yaml` (0064).

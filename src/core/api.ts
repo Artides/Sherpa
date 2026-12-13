@@ -63,6 +63,11 @@ import { ChangeStopped, answerQuestion, behaviorOf, checkChange, countRevision, 
 import { readChange } from "./backport/reader.js";
 import { checkExpectations, transcribe, writeE1Table } from "./backport/table.js";
 import { appendLine } from "./store.js";
+import { costOfChange, countChange, readyChange, startChange, verifyChange, type ChangeCount, type ChangeSession, type StartInput } from "./change/change.js";
+import { look, rebase } from "./change/base.js";
+import { resultPacket, signResult, type ResultChoice, type ResultObject } from "./change/result.js";
+import { capsOf } from "./change/session.js";
+import type { VerifyRecord } from "./backport/change.js";
 
 /**
  * The use cases of the engine, one function each. The command line calls them and prints what they
@@ -1054,4 +1059,83 @@ export function appFactsOf(root: string, app: string, target: string) {
   const file = ws.file(app);
   if (!file || file.kind !== "composition") throw new Error(`there is no composition ${app}`);
   return appFacts(ws, file, target);
+}
+
+/*
+ * M13, the Change (0110-0114): a Change in Code or Spec mode, its base, branch and worktree, Verify, the Result decision that
+ * freezes, writes the code again and approves G3 with one signature, `ready`, and the three numbers of a Change. Every step
+ * takes an optional signal that cancels it between its parts, and tells its progress through `onEvent` and `onProgress`.
+ */
+
+/** Opens a gate's context for a step of a Change: the session's, with the Change's ID as its run. */
+const changeContext = (session: ChangeSession) => contextOf(session as Session);
+
+/**
+ * Starts a Change. Code mode: from the diff of an edit on one target; the token rung is tried first, by program, and anything
+ * else goes through the loop of 2.4. Spec mode: on a frozen feature, with no diff. `branch` makes `change/<CH-n>`;
+ * `worktree` makes a git worktree on that branch and opens the Change there (its `worktree` is the root of every later step).
+ */
+export function changeStart(root: string, input: StartInput & { diffFile?: string }, now = new Date()): ChangeRecord {
+  const diff = input.diff ?? (input.diffFile ? readFileSync(isAbsolute(input.diffFile) ? input.diffFile : join(root, input.diffFile), "utf8") : undefined);
+  const { diffFile: _file, ...given } = input;
+  return startChange(root, { ...given, ...(diff !== undefined ? { diff } : {}) }, now);
+}
+
+/** Where a Change stands: its record, whether its base moved (which makes it behind and voids its decisions), and its counts. */
+export function changeStatus(root: string, id: string, now = new Date()): { change: ChangeRecord; behind?: string; count: ChangeCount } {
+  const seen = look(root, id, now);
+  return { ...seen, count: countChange(root, id) };
+}
+
+/** Takes the new base of a Change that is behind, and sends it back to the first decision it lost. */
+export function changeRebase(root: string, id: string, now = new Date()): ChangeRecord {
+  return rebase(root, id, now);
+}
+
+/** Verify: the deterministic checks of the draft block, the judges' findings are listed as advice. In Spec mode it makes the Change ready. */
+export async function changeVerify(session: ChangeSession, id: string): Promise<VerifyRecord> {
+  changeCaps(session.root, id);
+  return verifyChange(session, changeContext, id);
+}
+
+/**
+ * The Result packet: everything the Change does after its loop, staged in a copy of the project and told in words, with its
+ * hash. `fate` chooses what becomes of the hand code: absorbed (a backport), set aside or kept platform-only (a neutral Change).
+ */
+export async function changeResultPacket(session: ChangeSession, id: string, choice: ResultChoice = {}): Promise<{ text: string; hash: string; result: ResultObject; problems: string[] }> {
+  changeCaps(session.root, id);
+  return resultPacket(session, changeContext, id, choice);
+}
+
+/** The Result decision: one signature over the packet's hash; then the freeze, the code and every G3 approval it named, in the project. */
+export async function changeResult(session: ChangeSession, id: string, packetHash: string, options: ResultChoice & { key?: string } = {}): Promise<ChangeRecord> {
+  changeCaps(session.root, id);
+  const { key, ...choice } = options;
+  return signResult(session, changeContext, id, packetHash, { ...choice, key: signingKey(key) });
+}
+
+/** `ready`: G4 passes on the app, every decision holds and the base did not move; the Change is then done. Refused otherwise. */
+export async function changeReady(session: ChangeSession, id: string): Promise<{ change: ChangeRecord; g4: GateResult[]; count: ChangeCount }> {
+  return readyChange(session, changeContext, id);
+}
+
+/** The decisions and interactions of a Change, from its signed records and its log (R8). */
+export function changeCount(root: string, id: string): ChangeCount {
+  return countChange(root, id);
+}
+
+/** The three numbers of a Change: dollars, machine minutes, and people (decisions, interactions, human minutes). */
+export function changeCost(root: string, id: string) {
+  return costOfChange(root, id);
+}
+
+/** The caps of a Change (6.2), the high-risk pair for a high-risk IR: past the soft one a person is asked, past the hard one nothing more is spent. */
+function changeCaps(root: string, id: string): void {
+  const ws = Workspace.load(root);
+  const change = loadChange(root, id);
+  const caps = capsOf(ws.config ?? undefined, (ws.file(change.ir)?.data["risk"] as Obj | undefined)?.["level"] === "high");
+  if (!caps) return;
+  const spent = (metricsOf(root, id)["total"] as { costUsd: number }).costUsd;
+  if (spent >= caps.hard) throw new ChangeStopped(`${id} spent $${spent.toFixed(2)}, past its hard cap of $${caps.hard}: it needs a person and spends nothing more`);
+  if (spent >= caps.soft) throw new ChangeStopped(`${id} spent $${spent.toFixed(2)}, past its soft cap of $${caps.soft}: a person decides whether it goes on (raise budgets.change.soft in a copy to go on)`);
 }

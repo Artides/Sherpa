@@ -14,7 +14,10 @@ import { runHash, runsOf, sharedRun } from "./text.js";
  * the intent, the Behavior signature, the rounds with their checks and divergences, and the outcome. M13 makes it the Change.
  */
 
-export type ChangeStatus = "open" | "intent" | "scenarios" | "behavior" | "revised" | "diverged" | "disagree" | "ready" | "neutral" | "exception" | "closed";
+export type ChangeStatus = "open" | "intent" | "scenarios" | "behavior" | "revised" | "diverged" | "disagree" | "ready" | "neutral" | "exception" | "closed" | "token" | "result" | "behind" | "done";
+
+/** The statuses in which a change no longer holds its IR open: another may start, and freeze is not refused because of it. */
+export const SETTLED: readonly ChangeStatus[] = ["ready", "neutral", "closed", "done"];
 
 export interface ReaderQuestion {
   question: string;
@@ -109,6 +112,63 @@ export interface ChangeRecord {
   outcome?: string;
   /** What stopped the change, by the step that stopped (4.2, the cause of a failure). */
   cause?: string;
+  /** M13 (0110–0114): the Change. Every field below is optional, so a record of M8 reads as a Change in Code mode. */
+  mode?: "code" | "spec";
+  base?: ChangeBase;
+  /** The branch the Change works on, and its worktree when it has one. */
+  branch?: string;
+  worktree?: string;
+  /** The rung of the ladder the Change took (5.1). */
+  route?: "token" | "platform-only" | "backport" | "neutral";
+  ladder?: { rung: string; outcome: "taken" | "refused" | "unavailable"; why?: string }[];
+  token?: { file: string; edits: { token: string; before: Obj; after: Obj }[]; before: string; after: string };
+  verify?: VerifyRecord;
+  result?: ResultRecord;
+  /** When each packet was shown and each question asked, by key: what human minutes are counted from. */
+  shown?: Record<string, string>;
+  /** Decisions that no longer count, and why: the base moved under them. */
+  voided?: { what: string; at: string; why: string; approvals?: string[] }[];
+  /** The versions this Change froze, `id@version`: its own work, never a move of its base. */
+  made?: string[];
+  /** The status the Change was in when it fell behind: where a rebase takes it back. */
+  before?: ChangeStatus;
+}
+
+/** What a Change started from: the frozen IRs, and in a git repository the branch and commit it was made from. */
+export interface ChangeBase {
+  at: string;
+  /** `id@version` → hash, for every frozen version in the project when the Change started. */
+  frozen: Record<string, string>;
+  branch?: string;
+  commit?: string;
+}
+
+export interface VerifyRecord {
+  at: string;
+  /** The hash of the IR the checks ran on. */
+  hash: string;
+  ok: boolean;
+  /** Deterministic: they block. */
+  blocking: { check: string; message: string }[];
+  /** The judges' findings: advisory, with whether a program checked their evidence. */
+  advisory: { id: string; severity: string; message: string; verified: boolean }[];
+  machineMs: number;
+}
+
+export interface ResultRecord {
+  hash: string;
+  by: string;
+  at: string;
+  signer: string;
+  signature: string;
+  /** What the person chose for the hand code: absorbed, kept as a seed, kept as a unit (platform-only), or set aside. */
+  fate: string;
+  reason?: string;
+  /** The gate approvals this one decision gave, by ID: recorded with the same key in the same command. */
+  approvals: string[];
+  /** The versions the Result froze. */
+  frozen: string[];
+  applied: boolean;
 }
 
 export const changesDir = (root: string): string => join(root, ".sherpa", "changes");
@@ -211,6 +271,6 @@ export function refuseReaderContext(root: string, text: string, role: string): v
 
 /** Why the IR may not be frozen yet: its change is open and not ready (2.4: the patch stays a draft until the checks pass). */
 export function freezeBlocked(root: string, irId: string): string | undefined {
-  const open = listChanges(root).find((c) => c.ir === irId && !["ready", "neutral", "closed"].includes(c.status));
+  const open = listChanges(root).find((c) => c.ir === irId && !SETTLED.includes(c.status) && c.status !== "result");
   return open ? `${irId} is the draft of the change ${open.id}, which is ${open.status}: it is frozen only once the change is ready` : undefined;
 }
