@@ -163,6 +163,7 @@ export class Implementer {
       quoted("stub", unit.content),
       ...(unit.wire ? [quoted("how this pack writes timestamps, durations and bytes", unit.wire)] : []),
       ...(unit.hooks ? [quoted("how this pack calls neutral hooks", unit.hooks)] : []),
+      ...(unit.guide ? [quoted(`how this pack writes a ${unit.kind}`, unit.guide)] : []),
       ...this.contextOf(unit),
       `Trace: ${(unit.trace ?? []).join(", ") || "nothing"}`,
     ];

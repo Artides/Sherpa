@@ -55,8 +55,10 @@ units:
   - {id: scenarioTests, kind: feature, from: ir, path: "Tests/{Module}Tests/ScenarioTests.swift", writer: template, template: templates/ScenarioTests.swift.tpl, test: true}
   - {id: featureVectors, kind: feature, from: ir, path: "Tests/{Module}Tests/vectors.json", writer: data, data: vectors, test: true}
   - {id: hooks, kind: feature, from: ir, when: hasHooks, path: "Sources/{Module}/Hooks.swift", writer: template, template: templates/Hooks.swift.tpl}
-  - {id: viewTests, kind: feature, from: ir, when: viewTests, path: "Tests/{Module}Tests/ViewTests.swift", writer: template, template: templates/ViewTests.swift.tpl, test: true}
-  - {id: viewVectors, kind: feature, from: ir, when: viewTests, path: "Tests/{Module}Tests/views.json", writer: data, data: views, test: true}
+  # The view tests run hosted in the app (0109): in the test host the app project carries, outside the package and the app target.
+  - {id: viewTests, kind: feature, from: ir, when: viewTests, path: "App/TestHost/{Module}ViewTests/ViewTests.swift", writer: template, template: templates/ViewTests.swift.tpl, test: true, hosted: true}
+  - {id: viewVectors, kind: feature, from: ir, when: viewTests, path: "App/TestHost/{Module}ViewTests/views.json", writer: data, data: views, test: true, hosted: true}
+  - {id: viewScenarios, kind: feature, from: ir, when: viewTests, path: "App/TestHost/{Module}ViewTests/vectors.json", writer: data, data: vectors, test: true, hosted: true}
 
   - {id: compositionWire, kind: composition, from: ir, when: usesWire, path: "Sources/{Module}/Wire.swift", writer: template, template: templates/Wire.swift.tpl}
   - {id: root, kind: composition, from: ir, path: "Sources/{Module}/{Module}Root.swift", writer: template, template: templates/Root.swift.tpl}
@@ -67,6 +69,14 @@ lowering:
   motion.tokens: {template: templates/MotionTokens.swift.tpl, path: "Sources/{Module}/MotionTokens.swift"}
   motion.route: {template: templates/Flow.swift.tpl}
   motion.transition: {template: templates/Flow.swift.tpl}
+
+# The view tests of a feature (0105, 0109): hosted unit tests in a test bundle of the app project, with TEST_HOST and
+# BUNDLE_LOADER set to the app, generated only when the project turns iOS view tests on. SwiftUI builds no accessibility
+# tree outside an app with assistive technology's automation mode on, which only a private API turns on: `hostOnly` names
+# what only the test host may contain. The app target, its sources and the release product never do (project/private-api, G4).
+viewTests:
+  host: app
+  hostOnly: [_AXSSetAutomationEnabled, libAccessibility.dylib]
 
 # Every value a command or a template needs, by scope (M16, 0141): `sherpa target show ios` says where each comes from.
 settings:
@@ -187,6 +197,8 @@ deliver:
   app:
     check: project
     ids: [project, target, mainGroup, productsGroup, appFolder, configGroup, product, sources, frameworks, resources, pkgGenerated, cfgProjDebug, cfgProjRelease, cfgTgtDebug, cfgTgtRelease, listProj, listTgt, baseXcconfig, releaseXcconfig, infoPlist, entitlements, depRoot, bfRoot, pkg, dep, bf, depPort, bfPort]
+    # The objects of the test host of one feature's view tests (0109), each named after the feature.
+    hostIds: [hostTarget, hostProduct, hostFolder, hostSources, hostFrameworks, hostResources, hostProxy, hostDependency, cfgHostDebug, cfgHostRelease, listHost]
     # What Xcode adds to every product on its own: never project/extra.
     implicit: []
     units:
@@ -207,7 +219,10 @@ deliver:
     adapter:
       buildApp: {run: [xcodebuild, build, -project, "App/{Product}.xcodeproj", -scheme, "{Product}", -configuration, Debug, -destination, "generic/platform=iOS Simulator", -derivedDataPath, "{work}/derived-app", CODE_SIGNING_ALLOWED=NO, -quiet], cwd: "{root}", timeoutSeconds: 1800}
       release: {run: [xcodebuild, archive, -project, "App/{Product}.xcodeproj", -scheme, "{Product}", -configuration, Release, -destination, "generic/platform=iOS", -derivedDataPath, "{work}/derived-app", -archivePath, "{work}/{Product}.xcarchive", CODE_SIGNING_ALLOWED=NO, -quiet], cwd: "{root}", timeoutSeconds: 1800}
-      declared: {run: ["{node}", "{pack}/scripts/declared.mjs", "{work}/{Product}.xcarchive/Products/Applications/{Product}.app"], cwd: "{root}"}
+      declared: {run: ["{node}", "{pack}/scripts/declared.mjs", "{work}/{Product}.xcarchive/Products/Applications/{Product}.app", "{hostOnly}"], cwd: "{root}"}
+      # The hosted view tests of one feature (0109): the app and its test host built for the simulator, with no signing.
+      viewTests: {run: [xcodebuild, test, -project, "App/{Product}.xcodeproj", -scheme, "{Product}", -destination, "{destination}", -derivedDataPath, "{work}/derived-host", "-only-testing:{Module}ViewTests", CODE_SIGNING_ALLOWED=NO], cwd: "{root}", timeoutSeconds: 1800}
+      viewTestsHooks: {run: [/usr/bin/env, "TEST_RUNNER_SHERPA_HOOKS=on", xcodebuild, test, -project, "App/{Product}.xcodeproj", -scheme, "{Product}", -destination, "{destination}", -derivedDataPath, "{work}/derived-host", "-only-testing:{Module}ViewTests", CODE_SIGNING_ALLOWED=NO], cwd: "{root}", timeoutSeconds: 1800}
       package: {run: ["{node}", "{pack}/scripts/package.mjs", "{root}", "{work}", "{Product}"], cwd: "{root}", timeoutSeconds: 3600}
       launch: {run: ["{node}", "{pack}/scripts/launch.mjs", "{work}/derived-app", "{Product}", "{destination}"], cwd: "{root}"}
 

@@ -34,6 +34,8 @@ export interface FakeTools {
   view?: (target: "ios" | "android", line: any, hooks: boolean) => any;
   /** What the app's debug build gives (M16, G3 of a composition); passes by default. */
   buildApp?: { code: number; output: string };
+  /** What the hosted view tests of iOS give (0109), in place of a faithful run. */
+  viewTests?: { code: number; output: string };
   /** What the unsigned release build gives (M16, G4 layer 5); passes by default. */
   release?: { code: number; output: string };
   /** Changes the facts the built product declares (`SHERPA-DECLARED`), which by default are exactly what the IR derives. */
@@ -90,7 +92,8 @@ export function fakeTools(given: string): FakeTools {
       // The project the command runs in: the one given, or a copy of it when the command runs there.
       const root = /^(.*)\/generated\/(?:ios|android)(?:\/|$)/.exec(options.cwd)?.[1] ?? given;
       // Gradle, as the Android pack runs it: env ANDROID_HOME=… gradle -p <dir> … <task> [-P…].
-      const task = program === "/usr/bin/env" ? args.find((a) => /^(:[\w-]+:sherpa(Build|Test)|ktlintFiles|test|assembleDebug|bundleRelease)$/.test(a)) : undefined;
+      // xcodebuild under env (the iOS pack's tests with the hooks' bodies) is no Gradle.
+      const task = program === "/usr/bin/env" && !args.includes("xcodebuild") ? args.find((a) => /^(:[\w-]+:sherpa(Build|Test)|ktlintFiles|test|assembleDebug|bundleRelease)$/.test(a)) : undefined;
       const gradle = task === undefined ? undefined : task.endsWith("sherpaBuild") ? "build" : task.endsWith("sherpaTest") ? "test" : task === "test" ? "contract" : task === "assembleDebug" ? "buildApp" : task === "bundleRelease" ? "release" : args.includes("-Pformat=true") ? "format" : "lint";
       // The pack's scripts (M16): node <pack>/scripts/<name>.mjs …
       const script = program === process.execPath ? /scripts\/([\w-]+)\.mjs$/.exec(args[0] ?? "")?.[1] : undefined;
@@ -100,6 +103,16 @@ export function fakeTools(given: string): FakeTools {
         (program === "swift" ? args[1]! : args[0] === "build-for-testing" ? "build" : args[0] === "test" ? "contract" : args[0] === "build" && args.includes("-project") ? "buildApp" : args[0] === "archive" ? "release" : "test");
       // The tests with the bodies of the neutral hooks in place (M14): the pack's testHooks command.
       const hooks = args.some((a) => /SHERPA_HOOKS=on|sherpa\.hooks=on/.test(a));
+      // The hosted view tests of iOS (0109): xcodebuild test on the app project, in its test host.
+      const xcode = program === "xcodebuild" ? args : program === "/usr/bin/env" && args.includes("xcodebuild") ? args.slice(args.indexOf("xcodebuild") + 1) : undefined;
+      if (xcode && xcode[0] === "test" && xcode.includes("-project")) {
+        tools.ran.push(hooks ? "viewTestsHooks" : "viewTests");
+        tools.cwds.push(options.cwd);
+        if (tools.viewTests) return { ...tools.viewTests, timedOut: false };
+        const bundle = args.find((a) => a.startsWith("-only-testing:"))!.slice("-only-testing:".length);
+        const dir = join(root, "generated/ios/App/TestHost", bundle);
+        return { code: 0, output: testRun(tools, "ios", dir, dir, (suite, test) => `Test Case '-[${bundle}.${suite} ${test}]' passed (0.001 seconds).`, hooks), timedOut: false };
+      }
       tools.ran.push(name === "test" && hooks ? "testHooks" : name);
       tools.cwds.push(options.cwd);
       if (name === "build") return { ...tools.build, timedOut: false };

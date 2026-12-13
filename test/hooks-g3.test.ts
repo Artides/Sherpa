@@ -5,7 +5,7 @@ import * as api from "../src/core/api.js";
 import { Workspace } from "../src/core/workspace.js";
 import { planTarget } from "../src/core/generate/plan.js";
 import { frozenSample } from "./support/code-side.js";
-import { IR, edit } from "./support/stand-in.js";
+import { IR, edit, freeze } from "./support/stand-in.js";
 import { HOOKS, optional } from "./support/hooks.js";
 
 const rules = (result: { layers: { diagnostics: { ruleId: string }[] }[] }) => result.layers[0]!.diagnostics.map((d) => d.ruleId);
@@ -16,6 +16,8 @@ async function hooked(options: { viewTests?: boolean; hooks?: boolean } = {}) {
     if (options.hooks !== false) edit(root, IR("notes.feature"), (d) => (d.hooks = HOOKS));
     if (options.viewTests) { const c = join(root, ".sherpa", "config.yaml"); writeFileSync(c, readFileSync(c, "utf8").replace(/^viewTests: .*$/m, "viewTests: true")); }
   });
+  // iOS runs its view tests hosted in the app (0109): the app that holds the feature is frozen too.
+  if (options.viewTests) await freeze(session, "notes.app");
   const result = await api.generateRun(session, "ios");
   if (!result.ok) throw new Error(JSON.stringify(result.irs));
   return session;
@@ -41,8 +43,8 @@ describe("view tests in the packs (M14)", () => {
 
     const session = await hooked({ viewTests: true });
     const paths = planTarget(Workspace.load(session.root), "ios").units.map((u) => u.path);
-    expect(paths).toEqual(expect.arrayContaining(["Tests/NotesFeatureTests/ViewTests.swift", "Tests/NotesFeatureTests/views.json", "Sources/NotesFeature/Hooks.swift"]));
-    const views = JSON.parse(readFileSync(join(session.root, "generated/ios/Tests/NotesFeatureTests/views.json"), "utf8"));
+    expect(paths).toEqual(expect.arrayContaining(["App/TestHost/NotesFeatureViewTests/ViewTests.swift", "App/TestHost/NotesFeatureViewTests/views.json", "Sources/NotesFeature/Hooks.swift"]));
+    const views = JSON.parse(readFileSync(join(session.root, "generated/ios/App/TestHost/NotesFeatureViewTests/views.json"), "utf8"));
     expect(views).toEqual(api.viewVectorsOf(session.root, "notes.feature"));
     const gate = await api.gateRun(session, "G3", "notes.feature@ios");
     expect(gate.layers[0]!.status).toBe("pass");

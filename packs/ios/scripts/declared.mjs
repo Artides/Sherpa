@@ -1,7 +1,7 @@
 // What a built iOS product declares (M16, 0146): one SHERPA-DECLARED line per fact, read with plutil, compared by the engine.
-// Usage: node declared.mjs <path to the .app>
+// Usage: node declared.mjs <path to the .app> [<what only the test host may hold, separated by commas>]
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const app = process.argv[2];
@@ -24,6 +24,17 @@ if (existsSync(privacy)) {
   say("privacy", "manifest");
   for (const d of manifest.NSPrivacyCollectedDataTypes ?? []) say("privacy", d.NSPrivacyCollectedDataType);
   for (const a of manifest.NSPrivacyAccessedAPITypes ?? []) for (const r of a.NSPrivacyAccessedAPITypeReasons ?? []) say("reason", `${a.NSPrivacyAccessedAPIType}:${r}`);
+}
+// What only the test host of the view tests may hold (0109), such as a private API: one line for each found in a file of the product.
+const hostOnly = (process.argv[3] ?? "").split(",").filter((name) => name !== "");
+const files = (dir) => readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? files(join(dir, name)) : [join(dir, name)]));
+if (hostOnly.length > 0) {
+  const found = new Set();
+  for (const file of files(app)) {
+    const bytes = readFileSync(file);
+    for (const name of hostOnly) if (bytes.includes(name)) found.add(name);
+  }
+  for (const name of found) say("private-api", name);
 }
 const icons = readdirSync(app).filter((f) => /^AppIcon.*\.png$/.test(f));
 if (icons.length === 0 && !existsSync(join(app, "Assets.car"))) say("icon", "placeholder");

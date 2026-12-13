@@ -23,6 +23,28 @@
          </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
+{{#if app.viewHosts}}
+   <TestAction
+      buildConfiguration = "Debug"
+      selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
+      selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
+      shouldUseLaunchSchemeArgsEnv = "YES">
+      <Testables>
+{{#each app.viewHosts}}
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "{{ids.hostTarget}}"
+               BuildableName = "{{Module}}ViewTests.xctest"
+               BlueprintName = "{{Module}}ViewTests"
+               ReferencedContainer = "container:{{@root.app.Product}}.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+{{/each}}
+      </Testables>
+   </TestAction>
+{{/if}}
    <LaunchAction
       buildConfiguration = "Debug"
       launchStyle = "0"

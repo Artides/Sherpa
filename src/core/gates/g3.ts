@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import type { Diagnostic } from "../diagnostics.js";
 import { linesWith, problemsOf, type Problem } from "../generate/adapter.js";
 import { Implementer } from "../generate/implement.js";
-import { sliceText, walksFileOf, walksOf, type Unit } from "../generate/plan.js";
+import { sliceText, viewHostOf, viewTestsHosted, walksFileOf, walksOf, type Unit } from "../generate/plan.js";
 import { oracleProblems } from "../interpreter/oracle.js";
 import { skillItems } from "../generate/static.js";
 import { moduleOf } from "../generate/view.js";
@@ -228,9 +228,21 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     // The view tests (M14, 0100): the accessibility tree each step showed, against the tree the engine computed.
     const viewData = units.find((u) => u.kind === "viewVectors");
     const viewTests = units.find((u) => u.kind === "viewTests");
-    if (check.ok && viewData) {
+    // Hosted (0109): the view tests run in the test host of the app that holds the feature, not among the package's tests.
+    const hosted = viewData !== undefined && viewTestsHosted(plan.pack);
+    const host = hosted ? viewHostOf(ws, file, target) : undefined;
+    const hostNames = host ? { ...namesOf(irId), module: moduleOf(irId), Product: appFacts(ws, host, target).Product } : undefined;
+    let viewOutput = check.output ?? "";
+    if (check.ok && hosted && !hostNames) {
+      diagnostics.push(diagnostic(at(viewTests ?? viewData!), "view/host", `the pack ${target} runs view tests hosted in an app, and no frozen composition delivers an app with ${irId} on ${target}`));
+    } else if (check.ok && hostNames) {
+      const ran = await implementer.adapter.run("viewTests", hostNames);
+      viewOutput = ran.output;
+      if (ran.code !== 0 && linesWith(ran.output, "SHERPA-VIEW ").length === 0) diagnostics.push(diagnostic(at(viewTests ?? viewData!), "view/host", `the hosted view tests did not run: ${ran.output.trim().slice(-1200) || `exit ${ran.code}`}`));
+    }
+    if (check.ok && viewData && !(hosted && !hostNames)) {
       const expected = JSON.parse(read(ws, plan, viewData) ?? "{}") as ViewVectors;
-      const problems = viewObservationProblems(expected, check.output ?? "", file.id);
+      const problems = viewObservationProblems(expected, viewOutput, file.id);
       for (const p of problems) diagnostics.push(diagnostic(at(viewTests ?? viewData), p.rule, p.message));
       const steps = expected.scenarios.reduce((n, s) => n + s.steps.length, 0);
       views = { steps, compared: steps - problems.filter((p) => p.rule === "view/unobserved").length };
@@ -241,7 +253,11 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
       if (!implementer.adapter.has("testHooks")) diagnostics.push(diagnostic(file.path, "hook/adapter", `the pack ${target} has no testHooks command, so the hooks' bodies cannot be shown to change nothing`));
       else {
         const ran = await implementer.adapter.run("testHooks", { ...namesOf(irId), module: moduleOf(irId) });
-        const differences = observationDifferences(observationsOf(check.output ?? ""), observationsOf(ran.output));
+        // Hosted view tests (0109) run a second time with the bodies too, in the test host.
+        const hostedRan = hostNames && implementer.adapter.has("viewTestsHooks") ? await implementer.adapter.run("viewTestsHooks", hostNames) : undefined;
+        const withDefaults = hostNames ? `${check.output ?? ""}\n${viewOutput}` : (check.output ?? "");
+        const withBodies = hostedRan ? `${ran.output}\n${hostedRan.output}` : ran.output;
+        const differences = observationDifferences(observationsOf(withDefaults), observationsOf(withBodies));
         for (const d of differences.slice(0, 20)) diagnostics.push(diagnostic(bodies[0]!, "hook/observation", `a neutral hook changes what is observed: ${d}`));
         if (differences.length === 0 && ran.code !== 0) diagnostics.push(diagnostic(bodies[0]!, "hook/tests", `the tests with the hooks' bodies fail: ${ran.output.trim().slice(-600)}`));
         hooks = { bodies, observations: differences.length === 0 ? "identical" : `${differences.length} difference(s)` };
