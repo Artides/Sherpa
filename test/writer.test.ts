@@ -121,6 +121,19 @@ describe("the IR writer", () => {
     expect(labels.some((l) => l.startsWith("ir.write.repair:"))).toBe(false);
   });
 
+  it("asks the writer again, not the reviser, for a file its schema refuses, which no operation can reach (0107)", async () => {
+    // The writer of a real G0 run named an assumption A-1, as the brief does; an IR ID has no hyphen.
+    const refused = sampleIrFiles().map((f) => (f.name === "note-store.port.yaml" ? { name: f.name, yaml: `${f.yaml.trimEnd()}\nassumptions:\n  - {id: A-1, statement: The module paths are assumed., origin: {type: assumption, ref: brief}}\n` } : f));
+    expect(refused.some((f) => f.yaml.includes("A-1"))).toBe(true);
+    const session = await ready(answering(refused, sampleIrFiles()));
+    const result = await api.irWrite(session, "notes");
+    expect(result).toMatchObject({ ok: true, attempts: 2 });
+    const labels = session.provider.calls.map((c) => c.label).filter((l) => l.startsWith("ir.write"));
+    expect(labels).toContain("ir.write:notes:port:2");
+    expect(labels.some((l) => l.startsWith("ir.write.repair:"))).toBe(false);
+    expect(dataOf(session.provider.calls.find((c) => c.label === "ir.write:notes:port:2")!).map((d) => d.text).join("\n")).toMatch(/schema\/pattern/);
+  });
+
   it("stops after the attempts the configuration allows, and says what is still wrong", async () => {
     const session = await ready(both(answering(broken()), repairing(false)));
     const result = await api.irWrite(session, "notes");

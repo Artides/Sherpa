@@ -104,7 +104,8 @@ export async function writeIr(runner: ModelRunner, root: string, briefId: string
     for (let attempt = 1; attempt <= attempts; attempt++) {
       last = Math.max(last, attempt);
       // A clash of IDs between files is not a repair of one file: the writer names its files again.
-      const repairable = attempt > 1 && mine.length > 0 && mine.every((p) => parses(p)) && diagnostics.every((d) => !d.ruleId.startsWith("writer/") && d.ruleId !== "ids/file" && d.ruleId !== "link/cycle");
+      // Operations repair only a file that loads: one its schema refuses is written again, with what the schema said (0107).
+      const repairable = attempt > 1 && mine.length > 0 && mine.every((p) => parses(p) && loads(root, p)) && diagnostics.every((d) => !d.ruleId.startsWith("writer/") && d.ruleId !== "ids/file" && d.ruleId !== "link/cycle");
       if (repairable) {
         // From the second attempt a file that exists is repaired with the reviser's operations, never written whole again.
         const ws = Workspace.load(root);
@@ -144,6 +145,12 @@ export async function writeIr(runner: ModelRunner, root: string, briefId: string
 }
 
 const KINDS = ["domain", "port", "feature", "composition"] as const;
+
+/** Whether a file the writer wrote loads as an IR file, past its schema: only then can operations reach it. */
+function loads(root: string, path: string): boolean {
+  const ws = Workspace.load(root);
+  return ws.files.some((f) => f.path === ws.rel(path));
+}
 
 function parses(path: string): boolean {
   try {

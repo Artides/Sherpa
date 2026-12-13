@@ -55,6 +55,10 @@ their work, to the end, in the coroutine of the caller. That is what makes a sce
 - Every node carries `Modifier.testTag(<Screen>Node.<Node>.id)`.
 - Show a node only when `state.visible` contains it; enable a control only when `state.enabled` contains it. Write no
   other condition on phase or fields for that.
+- A node with `error: {when, text}` shows the error under itself while `when` holds: write `when` as a condition on the
+  state's fields (`state.failure == "ValidationFailed"`), the only condition on fields a view writes. On a text field it
+  is `isError = <when>` and `supportingText = { if (<when>) Text(stringResource(R.string.<text>)) }`; on any other node,
+  a `Text` in the error color right after it.
 - Every text comes from `stringResource(R.string.<key>, args…)`; a node with `accessibility.label` sets
   `Modifier.semantics { contentDescription = … }` from the string resource of that key.
 - The content of a screen scrolls: put it in a `Column` with `Modifier.verticalScroll(rememberScrollState())` and
