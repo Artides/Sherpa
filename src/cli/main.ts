@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parse, stringify } from "yaml";
@@ -10,6 +10,7 @@ import { ChangeStopped } from "../core/backport/loop.js";
 import type { Diagnostic } from "../core/diagnostics.js";
 import type { GateResult } from "../core/gates/gate.js";
 import { RunStop } from "../core/model/types.js";
+import { RenameRefused } from "../core/ir/rename.js";
 import { RpcServer } from "../server/rpc.js";
 import { serveStdio, serveWebSocket } from "../server/serve.js";
 
@@ -60,6 +61,9 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   ir view                                                   write the Markdown views
   ir graph [<IR>]                                           the projections, as Mermaid
   ir vectors <IR>                                           the test vectors the core computes
+  ir read <IR> [--view yaml|markdown]                       an IR file's text, or its Markdown view, with the version of the file
+  ir refs <IR> <element>                                    where an element is named: its declaration, its file, the files that require it, the prose
+  ir rename <IR> <element> <new>                            rename a top-level element of a draft and its references, by recorded operations
   ir views <IR>                                             the accessibility tree the view tests of a feature must read after each step
   ir freeze <IR>                                            run G2 and freeze
   ir bump <IR> <patch|minor|major>                          open a new version of a frozen IR
@@ -90,10 +94,16 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   eval --check                                              say whether anything G0 watches changed since the baseline
   eval --blocked                                            the roles a real run may not call now, each with what changed since the baseline
   eval --canary [--case <ids>] [--keep]                     run the judges' cases again and compare each with the baseline; accepts nothing
-  serve [--port <port> [--host <host>] [--token <token>]]   the same use cases over JSON-RPC 2.0: stdio, or WebSocket on a port
+  serve [--port <port> [--host <host>] [--token <token>] [--token-file <file>]] [--watch <seconds>]
+                                                            the same use cases over JSON-RPC 2.0 (docs/protocol.md): stdio, or WebSocket on a port
+  workspace                                                 everything an IDE's tree shows: briefs, IRs, gates, findings, approvals, changes, the inbox
+  file read <path>                                          a file of the project, with its version (not .git, not the cache)
   status
 
 Exit status: 0 done or passed, 1 failed, 2 usage, 3 waits for a person, 4 paused, 5 refused.`;
+
+/** The engine's version, as the server tells it in the handshake. */
+const ENGINE_VERSION = (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string }).version;
 
 interface Args {
   words: string[];
@@ -427,20 +437,41 @@ async function main(argv: string[]): Promise<number> {
     }
     return usage(`finding ${action} is not a command`);
   }
+  if (words[0] === "workspace") {
+    const result = api.workspaceState(root);
+    out(result, () => console.log(JSON.stringify(result, null, 2)));
+    return 0;
+  }
+  if (command === "file read") {
+    const result = api.fileRead(root, word(2, "the file"));
+    out(result, () => process.stdout.write(result.encoding === "utf8" ? result.text : Buffer.from(result.text, "base64")));
+    return 0;
+  }
   if (words[0] === "serve") {
-    const rpc = new RpcServer(root);
+    const watch = flags.has("watch") ? Number(flags.get("watch")) : 30;
+    if (!(Number.isFinite(watch) && watch >= 0)) return usage("--watch is a number of seconds, 0 for none");
+    const rpc = new RpcServer(root, {}, { engine: ENGINE_VERSION, watchSeconds: watch });
+    const unwatch = rpc.watch(watch);
     if (flags.has("port")) {
       const served = await serveWebSocket(rpc, { port: Number(flags.get("port")), ...(flags.has("host") ? { host: flags.get("host")! } : {}), ...(flags.has("token") ? { token: flags.get("token")! } : {}) });
+      const address = { url: served.url, port: served.port, token: served.token };
+      // For an IDE that starts the server: the address in a file only its owner reads, not on a stream another program may log.
+      if (flags.has("token-file")) {
+        writeFileSync(resolve(flags.get("token-file")!), `${JSON.stringify(address)}\n`, { mode: 0o600 });
+        chmodSync(resolve(flags.get("token-file")!), 0o600);
+      }
       // The address and the token go to standard error: standard output stays free for a client that reads it.
-      console.error(json ? JSON.stringify({ url: served.url, port: served.port, token: served.token }) : `sherpa serves ${root} at ${served.url}`);
+      console.error(json ? JSON.stringify(address) : `sherpa serves ${root} at ${served.url}`);
       await new Promise<void>((resolve) => {
         const stop = (): void => void served.close().then(resolve);
         process.once("SIGINT", stop);
         process.once("SIGTERM", stop);
       });
+      unwatch();
       return 0;
     }
     await serveStdio(rpc);
+    unwatch();
     return 0;
   }
   if (words[0] === "eval") {
@@ -732,6 +763,31 @@ async function main(argv: string[]): Promise<number> {
       case "vectors":
         console.log(JSON.stringify(api.irVectors(root, word(2, "the IR")), null, 2));
         return 0;
+      case "read": {
+        const view = flags.get("view") ?? "yaml";
+        if (view !== "yaml" && view !== "markdown") return usage("--view is yaml or markdown");
+        const result = api.irRead(root, word(2, "the IR"), view);
+        out(result, () => process.stdout.write(`${result.text}${result.text.endsWith("\n") ? "" : "\n"}# ${result.path} ${result.fileVersion}\n`));
+        return 0;
+      }
+      case "refs": {
+        const result = api.irRefs(root, word(2, "the IR"), word(3, "the element"));
+        out(result, () => {
+          if (result.declaration) console.log(`${result.declaration.file}:${result.declaration.line} declaration`);
+          else console.log(`${result.element} is not a top-level element of ${result.ir}`);
+          for (const r of result.references) console.log(`${r.file}:${r.line} ${r.kind}${r.frozen ? " (frozen)" : ""} ${r.path.join("/")}: ${r.text}`);
+        });
+        return 0;
+      }
+      case "rename": {
+        const result = api.irRename(root, word(2, "the IR"), word(3, "the element"), word(4, "the new name"));
+        out(result, () => {
+          for (const c of result.changed) console.log(`${c.file} ${c.path.join("/")}: ${c.before} -> ${c.after}`);
+          for (const p of result.prose) console.log(`prose names it, not changed: ${p.file}:${p.line} ${p.path.join("/")}`);
+          console.log(`${result.from} is ${result.to} in ${result.files.join(", ")}`);
+        });
+        return 0;
+      }
       case "write": {
         const result = await api.irWrite(session, word(2, "the brief"));
         out(result, () => {
@@ -783,6 +839,10 @@ main(process.argv.slice(2)).then(
       if (json) console.log(JSON.stringify({ status: "needs-human", message: error.message }, null, 2));
       else console.error(error.message);
       process.exitCode = 3;
+    } else if (error instanceof RenameRefused) {
+      if (json) console.log(JSON.stringify({ status: "refused", rule: error.rule, message: error.message }, null, 2));
+      else console.error(error.message);
+      process.exitCode = 5;
     } else if (error instanceof RunStop) {
       if (json) console.log(JSON.stringify({ status: error.pause ? "paused" : "refused", reason: error.code, message: error.message }, null, 2));
       else console.error(`${error.pause ? "paused" : "refused"} (${error.code}): ${error.message}`);

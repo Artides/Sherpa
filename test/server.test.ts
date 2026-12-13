@@ -33,6 +33,7 @@ describe("the JSON-RPC server", () => {
       const words = command.split(" ").filter((w) => /^[a-z0-9|]+$/i.test(w) && !/^G\d/.test(w));
       if (words[0] === "serve") return [];
       if (words[0] === "status" || words[0] === "metrics") return [words[0]];
+      if (words[0] === "workspace") return ["workspace.state"];
       if (words[0] === "interview") return ["interview.run"];
       if (words[0] === "generate") return command.includes("--proof") ? ["generate.coldProof"] : ["generate.run", "generate.plan", "generate.reuse"];
       if (words[0] === "replay") return ["replay.run"];
@@ -48,7 +49,9 @@ describe("the JSON-RPC server", () => {
     const needed = new Set(commands.flatMap(methodsOf));
     expect([...needed].filter((m) => !(m in METHODS))).toEqual([]);
     // And nothing is served that the CLI cannot do.
-    expect(Object.keys(METHODS).filter((m) => !needed.has(m))).toEqual([]);
+    expect(Object.keys(METHODS).filter((m) => !needed.has(m) && METHODS[m]!.cli !== null)).toEqual([]);
+    // Only the methods of the protocol itself have no command: a command has no connection to greet, cancel or describe.
+    expect(Object.keys(METHODS).filter((m) => METHODS[m]!.cli === null).sort()).toEqual(["rpc.cancel", "rpc.describe", "rpc.hello", "rpc.methods"]);
   });
 
   it("answers a call with what the use case gives, and lists its methods and events", async () => {
@@ -59,7 +62,7 @@ describe("the JSON-RPC server", () => {
     expect(status.result.irs.map((i: any) => i.id).sort()).toEqual(["notes.app", "notes.domain", "notes.feature", "notes.note-store"]);
     const listed = (await ask("rpc.methods")).result;
     expect(listed.methods).toEqual(Object.keys(METHODS).sort());
-    expect(listed.events).toEqual(["stage", "finding", "approval", "log"]);
+    expect(listed.events).toEqual(["stage", "progress", "finding", "approval", "waiting", "workspace", "inbox", "log"]);
     expect((await ask("ir.check")).result).toMatchObject({ ok: true });
     // The reading calls the streams of M9, M12 and M14 added: the same answers as their commands.
     expect((await ask("hand.list")).result).toEqual({ records: [], counts: {} });
@@ -84,7 +87,9 @@ describe("the JSON-RPC server", () => {
     expect(await ask("ir.bump", { id: "notes.domain", level: "huge" })).toMatchObject({ error: { code: -32602 } });
     expect(await ask("status", [1, 2])).toMatchObject({ error: { code: -32602 } });
     // What the engine refuses is an error of the engine, with its words.
-    expect(await ask("gate.run", { gate: "G9", artifact: "notes.domain" })).toMatchObject({ error: { code: -32000, message: expect.stringMatching(/there is no gate G9/) } });
+    // A gate that does not exist is a parameter out of its values, told before anything runs.
+    expect(await ask("gate.run", { gate: "G9", artifact: "notes.domain" })).toMatchObject({ error: { code: -32602, message: expect.stringMatching(/gate is one of G1, G2, G3, G4/), data: { exit: 2 } } });
+    expect(await ask("status", { verbose: true })).toMatchObject({ error: { code: -32602, message: "status takes no parameter verbose; it takes none" } });
     expect(await ask("ir.vectors", { id: "nothing" })).toMatchObject({ error: { code: -32000 } });
   });
 
@@ -104,7 +109,16 @@ describe("the JSON-RPC server", () => {
     const types = events.map((e) => e.type);
     expect(types[0]).toBe("stage");
     expect(events[0]).toMatchObject({ method: "gate.run", artifact: "notes.domain", phase: "started" });
-    expect(events.at(-1)).toMatchObject({ type: "stage", method: "gate.run", artifact: "notes.domain", phase: "finished", status: "needs-human" });
+    const stages = events.filter((e) => e.type === "stage");
+    expect(stages.at(-1)).toMatchObject({ method: "gate.run", artifact: "notes.domain", phase: "finished", status: "needs-human", exit: 3 });
+    // A person must act: told as such, and the files the gate wrote are told with their versions.
+    expect(events.find((e) => e.type === "waiting")).toMatchObject({ method: "gate.run", artifact: "notes.domain", reason: "needs-human" });
+    expect(events.at(-1)).toMatchObject({ type: "workspace", by: stages[0].call });
+    expect(events.at(-1).changed).toContainEqual({ path: ".sherpa/findings/G2-notes.domain.yaml", version: expect.stringMatching(/^sha256:/) });
+    // Progress, from the run log: the model calls so far and their cost.
+    const progress = events.filter((e) => e.type === "progress");
+    expect(progress.length).toBeGreaterThan(3);
+    expect(progress.at(-1)).toMatchObject({ call: stages[0].call, method: "gate.run", calls: expect.any(Number), costUsd: expect.any(Number) });
     const log = events.filter((e) => e.type === "log").map((e) => e.entry);
     expect(log.filter((e) => e.event === "call").length).toBeGreaterThan(3);
     expect(log.every((e) => e.run === "test" && typeof e.at === "string")).toBe(true);
@@ -118,7 +132,7 @@ describe("the JSON-RPC server", () => {
     const approved = await ask("gate.approve", { gate: "G2", artifact: "notes.domain", packet: shown.result.packetHash, key: OWNER });
     expect(approved.result.approval).toMatch(/^G2-notes.domain-/);
     expect(events.find((e) => e.type === "approval")).toMatchObject({ gate: "G2", artifact: "notes.domain", approval: approved.result.approval, by: "sample-developer" });
-    expect(events.at(-1)).toMatchObject({ type: "stage", phase: "finished", status: "pass" });
+    expect(events.filter((e) => e.type === "stage").at(-1)).toMatchObject({ phase: "finished", status: "pass", exit: 0 });
 
     // A call that only reads starts no stage.
     events.length = 0;
@@ -139,10 +153,10 @@ describe("the JSON-RPC server", () => {
     events.length = 0;
     const answered = await ask("finding.answer", { gate: "G2", artifact: "notes.domain", id: "g2.rule:TR-1:Note", action: "accept" });
     expect(answered.result.status).toBe("accepted");
-    expect(events.map((e) => [e.type, e.phase ?? e.status])).toEqual([["stage", "started"], ["stage", "finished"], ["finding", "accepted"]]);
+    expect(events.filter((e) => e.type !== "workspace").map((e) => [e.type, e.phase ?? e.status])).toEqual([["stage", "started"], ["stage", "finished"], ["finding", "accepted"]]);
     events.length = 0;
     expect(await ask("ir.freeze", { id: "nothing" })).toMatchObject({ error: { code: -32000 } });
-    expect(events.map((e) => [e.type, e.phase])).toEqual([["stage", "started"], ["stage", "failed"]]);
+    expect(events.filter((e) => e.type !== "workspace").map((e) => [e.type, e.phase])).toEqual([["stage", "started"], ["stage", "failed"]]);
   });
 
   it("runs the calls that change the project one at a time and in order, and answers a reading call meanwhile", async () => {
@@ -171,10 +185,10 @@ describe("the transports", () => {
       lines.push(...parts.filter((p) => p !== "").map((p) => JSON.parse(p)));
     });
     const done = serveStdio(new RpcServer(root), input, output);
-    input.write(`${call(1, "ir.check")}\n\n${call(2, "ir.link")}\n`);
+    input.write(`${call(0, "rpc.hello", { protocol: "1.0" })}\n${call(1, "ir.check")}\n\n${call(2, "ir.link")}\n`);
     input.end(`${call(3, "nothing")}\n`);
     await done;
-    expect(lines.filter((l) => l.id !== undefined).map((l) => [l.id, l.error?.code ?? "ok"]).sort()).toEqual([[1, "ok"], [2, "ok"], [3, -32601]]);
+    expect(lines.filter((l) => l.id !== undefined).map((l) => [l.id, l.error?.code ?? "ok"]).sort()).toEqual([[0, "ok"], [1, "ok"], [2, "ok"], [3, -32601]]);
     expect(lines.filter((l) => l.method === "event").map((l) => [l.params.method, l.params.phase])).toEqual([["ir.link", "started"], ["ir.link", "finished"]]);
   });
 
@@ -196,18 +210,24 @@ describe("the transports", () => {
             if (got.length >= count) resolve();
           };
         });
-      const three = until(3);
+      const hello = until(1);
+      socket.send(call(0, "rpc.hello", { protocol: "1.0", events: ["stage"] }));
+      await hello;
+      expect(got[0].result).toMatchObject({ protocol: "1.0.0", capabilities: { signing: "local" } });
+      const three = until(4);
       socket.send(call(1, "ir.link"));
       await three;
-      expect(got.map((m) => m.method ?? m.id)).toEqual(["event", "event", 1]);
-      expect(got[2].result).toHaveProperty("changed");
+      expect(got.slice(1).map((m) => m.method ?? m.id)).toEqual(["event", "event", 1]);
+      // To the connection that made the call, its stages name its request.
+      expect(got[1].params).toMatchObject({ type: "stage", method: "ir.link", phase: "started", request: 1, call: expect.stringMatching(/^c\d+$/) });
+      expect(got[3].result).toHaveProperty("changed");
       // A message larger than one small frame goes through whole: the graphs of the sample are tens of kilobytes.
-      const big = until(4);
+      const big = until(5);
       socket.send(call(2, "ir.graph"));
       await big;
-      expect(got[3].id).toBe(2);
-      expect(JSON.stringify(got[3]).length).toBeGreaterThan(2000);
-      expect(got[3].result.graphs.length).toBeGreaterThan(3);
+      expect(got[4].id).toBe(2);
+      expect(JSON.stringify(got[4]).length).toBeGreaterThan(2000);
+      expect(got[4].result.graphs.length).toBeGreaterThan(3);
       socket.close();
     } finally {
       await served.close();
@@ -237,6 +257,9 @@ describe("the transports", () => {
       expect(await upgrade("/?token=the-token", { Origin: "https://example.com" })).toBe(403);
       expect(await upgrade("/?token=the-token", { Origin: "http://localhost:5173" })).toBe(101);
       expect(await upgrade("/?token=the-token")).toBe(101);
+      // A client that is not a browser gives it in a header, out of the URL.
+      expect(await upgrade("/", { Authorization: "Bearer the-token" })).toBe(101);
+      expect(await upgrade("/", { Authorization: "Bearer wrong-one" })).toBe(401);
     } finally {
       await served.close();
     }
@@ -247,11 +270,12 @@ describe("the transports", () => {
     const child = spawn(process.execPath, [join(REPO, "node_modules", "tsx", "dist", "cli.mjs"), join(REPO, "src", "cli", "main.ts"), "serve", "--root", root], { stdio: ["pipe", "pipe", "inherit"] });
     let out = "";
     child.stdout.on("data", (chunk: Buffer) => (out += chunk.toString("utf8")));
-    child.stdin.end(`${call(1, "rpc.methods")}\n${call(2, "ir.check")}\n`);
+    child.stdin.end(`${call(0, "rpc.hello", { protocol: "1.0" })}\n${call(1, "rpc.methods")}\n${call(2, "ir.check")}\n`);
     const code = await new Promise<number | null>((resolve) => child.on("close", resolve));
     expect(code).toBe(0);
-    const answers = out.trim().split("\n").map((l) => JSON.parse(l));
-    expect(answers.map((a) => a.id).sort()).toEqual([1, 2]);
+    const answers = out.trim().split("\n").map((l) => JSON.parse(l)).filter((a) => a.id !== undefined);
+    expect(answers.map((a) => a.id).sort()).toEqual([0, 1, 2]);
+    expect(answers.find((a) => a.id === 0).result.engine).toEqual({ name: "sherpa", version: expect.any(String) });
     expect(answers.find((a) => a.id === 2).result.ok).toBe(true);
   }, 60000);
 });

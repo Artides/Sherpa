@@ -46,6 +46,8 @@ export interface RunnerOptions {
   onEvent?: (entry: Obj) => void;
   /** A cold run: no answer is taken from the call cache, and none is put there. */
   cold?: boolean;
+  /** A person asked the run to stop (the server's rpc.cancel): no call starts after, and a call under way is not waited for. */
+  signal?: AbortSignal;
 }
 
 /** A tool of the engine. `end` stops the loop after this answer: the engine has what it wanted. */
@@ -92,6 +94,17 @@ function withTimeout<T>(work: Promise<T>, ms: number | undefined): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
   const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new TimedOut()), ms)));
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+class Aborted extends Error {}
+
+/** Stops waiting for the work when the signal is aborted; the work itself may go on, and its answer is dropped. */
+function withAbort<T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+  if (!signal) return work;
+  if (signal.aborted) return Promise.reject(new Aborted());
+  let listener: (() => void) | undefined;
+  const stopped = new Promise<never>((_, reject) => signal.addEventListener("abort", (listener = () => reject(new Aborted())), { once: true }));
+  return Promise.race([work, stopped]).finally(() => signal.removeEventListener("abort", listener!));
 }
 
 export class ModelRunner {
@@ -177,6 +190,9 @@ export class ModelRunner {
       this.stop(base, "redaction", `the prompt holds ${kinds.join(", ")}; the call was not made`, false, { leaks });
     }
 
+    // A run a person cancelled stops before its next call, as a pause: what was answered is in the cache, and the same call resumes.
+    if (this.options.signal?.aborted) this.stop(base, "cancelled", `the run was cancelled before the call ${request.label}`, true);
+
     const key = hashOf({ model, label: request.label, promptHash }).slice(7);
     const cachePath = this.paths.callCache(key);
     if (!this.options.cold && existsSync(cachePath)) {
@@ -208,8 +224,9 @@ export class ModelRunner {
     const started = this.now().getTime();
     for (let attempt = 0; result === undefined; attempt++) {
       try {
-        result = await withTimeout(provider.call(call), call.timeoutMs);
+        result = await withAbort(withTimeout(provider.call(call), call.timeoutMs), this.options.signal);
       } catch (error) {
+        if (error instanceof Aborted) this.stop(base, "cancelled", `the run was cancelled during the call ${request.label}`, true);
         // A call that ran past the time of its role is refused, not tried again: the same call would take as long (0054).
         if (error instanceof TimedOut) this.stop(base, "timeout", `the call ${request.label} took more than ${call.timeoutMs! / 1000} s, the time of the role ${request.role}`, false, { timeoutMs: call.timeoutMs });
         if (!(error instanceof ProviderUnavailable)) throw error;
