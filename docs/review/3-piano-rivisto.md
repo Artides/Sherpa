@@ -275,7 +275,7 @@ Niente partial class libere: una classe compilata su una sola piattaforma senza 
 
 La dichiarazione di un hook passa gli stessi controlli di L0: `l0/platform-name` si estende a nomi, firme e tipi degli hook, così nessun nome di piattaforma entra nell'IR per quella via.
 
-I fatti dichiarativi di piattaforma (permessi, chiavi di manifest) restano nelle host app (0041) finché i mark L3 non hanno lowering (`ir/checks.ts:772-776` controlla solo ladder e pack [V]).
+I fatti dichiarativi di piattaforma (permessi, chiavi di manifest) restano nelle host app (0041) finché i mark L3 non hanno lowering (`ir/checks.ts:808-812` controlla solo ladder e pack [V]). M16 propone il lowering: capacità neutre sui port, mark validati dallo schema del pack, host app sostituite dal progetto generato.
 
 **Ordine.** Dopo E1. Se le modifiche classificate neutre o di capacità superano il 30%, M14 passa prima di M12.
 
@@ -393,8 +393,9 @@ Regole trasversali:
 | M12 | Codice a mano: seme, unit, rinnovo, escalation | Il codice dell'esperto sopravvive senza diventare una seconda fonte di verità | $3–6 | 2 | 1–2 settimane |
 | M13 | Il Change | Un Change code-driven va dall'edit a G4 con due decisioni | $10–18 | 4 | 2–3 settimane |
 | M14 | Hook di piattaforma e test di view | Neutralità provata; capacità con contratto | $5–10 | 3 | 2 settimane |
+| M16 | Progetto nativo o libreria, e identità di rilascio (prima di M15 e del run reale di M10) | Il deliverable è un'app o una libreria pubblicabile, scelta nel brief: dichiarazioni derivate dall'IR, identità firmata dall'owner, segreti solo per riferimento | $2–6 | 3 | 5–6 settimane |
 | M15 | Server per l'IDE | L'IDE fa tutto da `sherpa serve` | $3–6 | 2 | 1–2 settimane |
-| | **Totale** (somma delle righe) | | **$156–272**; $168–292 con la seconda tranche | 59 (67) | 18–24 settimane |
+| | **Totale** (somma delle righe) | | **$158–278**; $170–298 con la seconda tranche | 62 (70) | 23–30 settimane |
 
 Le stime in dollari di M8–M15 si ricalcolano dopo le misure di M7 (criterio di accettazione di M7).
 
@@ -557,11 +558,48 @@ Come M8, a prompt fermi (4.2, Validità), con 10 modifiche su unit di modello e 
 
 **Stop.** Test di view sotto 4 su 5: gli hook neutri nelle view non si costruiscono e la rifinitura resta gradino 4 con motivo `neutral`.
 
+### M16. Progetto nativo o libreria, e identità di rilascio
+
+Studio: `docs/m16/study-m16.md`. Decisioni 0140–0149: le risposte del proprietario alle domande 1–10 sono in 0140; la domanda 11 è aperta. Il numero è un'identità, non un ordine: M16 viene dopo l'integrazione di M9, M10, M12 e M14, **prima del run reale di M10 e prima di M15**, perché l'IDE ne usa i comandi. M13 può correre in parallelo.
+
+**Costruisce.**
+- **Fatti dell'app nell'IR, solo neutri.** Sulla composition, opzionali: `app.icon` e `app.launch` (asset L2, token). Sui port: `capabilities` (lista chiusa e neutra: `motion`, `location`, `camera`, …, `background.*`) con il testo che l'utente legge, e `data` (cosa lascia il dispositivo). Permessi, testi d'uso e manifest di privacy si derivano per target, mai scritti due volte. I mark L3 hanno uno schema del pack e un lowering (`ladder/mark`). `l0Strings` salta solo `app.targets`.
+- **Un solo modello di impostazioni.** Il pack dichiara `settings` con uno di cinque scope (`identity`, `project`, `machine`, `person`, `secret`); il motore conosce gli scope, non i campi. Sostituisce `adapters`: un valore di macchina nella config è `settings/out-of-scope`, e la regola di `docs/parallel.md` diventa un controllo. I segreti sono solo riferimenti (`keychain:`, `env:`, `file:`) e arrivano ai tool solo per ambiente, mai in argv, nei log o via RPC. I tool pinnati (Gradle oggi) passano nel pack (`tools`), con un solo `ensureTool`: 0082 emendata.
+- **Un solo record firmato per app**, `.sherpa/release/<composition>/`, catena come quella degli approvatori, firmata da un `owner`: identità (team, app id per ambiente, certificato di upload) e rilascio (versione, build monotona). Unit `release` (`Release.xcconfig`, `release.properties`) li portano nei byte del progetto, fuori dall'hash di G3: cambiare team o tagliare una release non riapre nessun G3. Senza record (il sample, finché le firme sono rinviate) l'identità è un segnaposto locale esplicito e G5 resta `needs-human`.
+- **Il progetto generato**, sui target il cui pack ha `project`: unit di tipo `project`, solo template e data. iOS: `.xcodeproj` da template del pack, entry, `Info.plist`, entitlement, `PrivacyInfo.xcprivacy`, asset, xcconfig, `ExportOptions.plist`, test host per i test di view. Android: build dell'app, manifest derivato, R8, icone adattive, entry con richiesta dei permessi tramite l'environment. Le persone tengono i moduli `native/<target>/` (ognuno con una factory `make{Port}(environment)`, controllata al G3 del port) e i corpi degli hook, compilati nell'app. Le host app (0041) spariscono. Unit di workspace con `gates:`, così l'environment non riapre i G3 di domain e feature.
+- **App o libreria, scelta di prima classe.** L'intervista chiede per ogni target se si consegna un'app da pubblicare o una libreria per un'app che esiste già. Il brief lo registra (sezione opzionale `delivery`, con i turni citati) e G1 lo approva (`brief/delivery`, `delivery/unsupported`). `delivery: app | library` nella config prende il default dal brief; una differenza è `delivery/mismatch`. Cambiano i prompt dell'intervistatore e del brief writer e il caso G0 `notes-interview-vague` (etichetta `delivery`), dentro la stessa riaccettazione di G0. Il pack dichiara le due forme come consegne di una sola capacità, `deliver.app` e `deliver.library`.
+- **La libreria.**
+  - Superficie pubblica derivata dalla composition (root, `make{App}(environment, overrides)`, environment, port con contratto e default, factory, tipi di dominio), scritta in `api.json` e confrontata da G3 con `read.public` (`library/extra-public`, `library/missing-public`).
+  - Semver calcolata dai livelli di versione degli IR (`checkVersion`) e dal diff della superficie (`release/semver`).
+  - Forma di registry dichiarata dal pack: pacchetto Swift taggato o XCFramework su iOS; AAR su Maven con POM e coordinate su Android; un pack web dichiarerà un pacchetto npm nello stesso modo. Coordinate e registry stanno nel record firmato; le credenziali sono riferimenti a segreti.
+  - Per i port: i moduli e le factory viaggiano nella libreria. Il consumer può sostituire un port con `overrides` e il kit di test del contratto. Si generano `INTEGRATION.md`, le dichiarazioni che l'app deve portare e, su iOS, un frammento xcconfig per i testi d'uso. Su Android i permessi arrivano dal merge del manifest dell'AAR.
+  - **Consumer check** al posto del layer `project` di G4: un'app consumer generata, mai pubblicata, che usa la libreria impacchettata come un esterno (solo superficie pubblica). Collega le factory, sostituisce un port con uno stub che passa il contratto, e verifica che dichiarazioni e privacy arrivino (`library/consumer-build`, `library/undeclared`, `library/extra`, `library/override`).
+  - Pubblicazione: la variante libreria di G5, sullo stesso record.
+- **Gate.** G2: `app/lowering`, `app/purpose`, `app/icon`, `ladder/mark`; il packet dice cosa l'app chiede all'utente. G3 del port: `capability/undeclared`, `privacy/reason`, `port/provider`. G3 della composition: build dell'app. G4, quinto layer `project`, riproducibile e senza segreti: build di release non firmata e confronto tra ciò che il prodotto dichiara e ciò che l'IR deriva (`project/undeclared`, `project/extra`). **G5**, rilascio: record valido, G4 completo, soglie degli store datate, controlli locali di firma dei pack (`SHERPA-CHECK`), pacchetto firmato, approvazione dell'owner; online solo con `--online`.
+- **CLI e RPC.** `sherpa target show|link|unlink|secret|check`, `sherpa release cut|show`, `sherpa tools ensure` (sostituisce `tools gradle`), `gate run G5`; i metodi RPC corrispondenti e un quinto tipo di evento, `release`.
+
+**Coordinamento.** Un solo merge porta tutte le modifiche di schema (additive al formato 0.2), un solo bump dei due pack (0.2.0 → 0.3.0, con `targetSdk 36`) e il prompt del writer; poi una sola rigenerazione del sample, senza chiamate a modelli, e una sola riaccettazione di G0, quella già prevista nel run reale di M10. Nessun file congelato del sample cambia.
+
+**Criteri di accettazione.**
+- Sul sample, i progetti generati si compilano e si archiviano senza firma sui due target; G4 layer 5 passa; si riaprono solo i G3 di `notes.app` e `notes.note-store`.
+- Sul pilot: la capacità `motion` e il riavvio derivati dal port. La riga della checklist "l'app non crasha alla prima lettura del sensore" diventa un controllo di programma a G3 e G4.
+- Su una copia, un record di debug firmato con `approvers simulate` porta G5 a `needs-human`, con il packet di ciò che lo store vedrà.
+- Test di view iOS ospitati: ≥ 4 difetti seminati su 5, prima di accenderli.
+- Libreria: su una fixture di test (`test/fixtures/library/`, il brief di notes con `delivery: library`; nessun terzo sample nel repository), l'app consumer si compila contro la libreria impacchettata sui due target, i permessi arrivano al manifest unito su Android, e il manifest di privacy arriva al report dell'app su iOS. G5 nella variante libreria arriva a `needs-human`.
+
+**Test negativi.** Valore di macchina nella config → `settings/out-of-scope`. Segreto in argv → `pack/secret-in-argv`; segreto in log, `--json` o RPC → test fallito. Record modificato, fuori ordine o firmato da un non owner → rifiutato. Modulo che legge il sensore dietro un port senza `motion` → `capability/undeclared`. Prodotto senza la chiave d'uso → `project/undeclared`; permesso che nessun port spiega → `project/extra`. Versione che non cresce → `release/monotonic`. Soglia di store scaduta → G5 fallisce. Keystore il cui certificato non è `uploadCert` → G5 fallisce. Approvazione G5 con fingerprint o record cambiati → nulla. Target senza `delivery` nel brief → `brief/delivery`; config diversa dal brief → `delivery/mismatch`. Simbolo pubblico fuori superficie → `library/extra-public`. Versione di libreria sotto il livello calcolato → `release/semver`. Consumer che usa un simbolo fuori superficie → non compila (`library/consumer-build`). Permesso derivato che non arriva al consumer → `library/undeclared`.
+
+**Stop.** Xcode pinnato non compila né archivia il progetto da template in nessuno dei due formati (si misura XcodeGen); test di view iOS sotto 4 su 5; la rigenerazione del sample riapre altri G3 o chiama un modello; un segreto compare fuori dall'ambiente del processo; G4 layer 5 ha bisogno di chiavi; il consumer non si compila contro la sola libreria impacchettata, o su iOS nessuna forma porta il manifest di privacy all'app (la libreria su quel target aspetta); oltre 35 giorni. Nessuno stop in dollari (0140): il costo si riporta.
+
+**Dal proprietario.** Risposte 1–10 date (0140). La domanda 11, se una libreria può lasciare un port da implementare all'app che la usa (raccomandato: no in M16). Più tardi, con le firme vere, il primo record e una approvazione G5.
+
+**Nota (Play).** Oggi il pack Android ha `compileSdk 35` e le host app `targetSdk 35`: dal 2026-08-31 Play chiede API 36 per app nuove e aggiornamenti (API 37 da agosto 2027). Un'app generata oggi non si potrebbe caricare; il bump 0.3.0 lo corregge e le soglie datate entrano nel pack.
+
 ### M15. Server per l'IDE
 
 **Costruisce.** Metodi e comandi per ogni caso d'uso nuovo (test di parità di 0033), parametro `change`, eventi; `ir.refs`, `ir.rename`, `ir.read`; G3 per policy secondo D-12, attivabile con le stesse regole di R6 sui verdetti registrati in shadow da M9 (stessi contatori per classe, stessa taratura, stessa disattivazione); README, riferimento e decisioni da 0045.
 
-**Criteri di accettazione.** Il test di parità CLI↔RPC copre ogni metodo nuovo. Uno script client, senza CLI, esegue via `sherpa serve` l'intera sequenza di M13 (apri Change, leggi packet, approva con firma, controlli, freeze, generate, G3, G4) e annulla una chiamata lunga con `rpc.cancel`.
+**Criteri di accettazione.** Il test di parità CLI↔RPC copre ogni metodo nuovo. Uno script client, senza CLI, esegue via `sherpa serve` l'intera sequenza di M13 (apri Change, leggi packet, approva con firma, controlli, freeze, generate, G3, G4) e annulla una chiamata lunga con `rpc.cancel`; su una copia collega un'identità di debug (`target.link`), la controlla e porta G5 a `needs-human` (M16). Il controllo periodico delle scadenze di firma in `serve` (evento `release`) è di M15.
 
 **Test negativi.** Rename su file frozen o con collisione → rifiutato. Approvazione via RPC senza firma valida → rifiutata.
 
