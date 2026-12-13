@@ -17,10 +17,11 @@ import { conventionsHash } from "../spec/conventions.js";
 import { writeText } from "../store.js";
 import { asArray, hashOf, type Obj } from "../util.js";
 import { Workspace, type IrFile } from "../workspace.js";
-import { changeLimits, filesOfDiff, irsOfFiles, listChanges, loadChange, nextChangeId, questionsAsked, saveChange, writeDiff, type ChangeQuestion, type ChangeRecord, type Round } from "./change.js";
+import { SETTLED, changeLimits, filesOfDiff, irsOfFiles, listChanges, loadChange, nextChangeId, questionsAsked, saveChange, writeDiff, type ChangeQuestion, type ChangeRecord, type Round } from "./change.js";
 import { runOnCode } from "./code.js";
 import { ANSWERS, DEFAULT_ANSWER, divergencesOf, groupDivergences, type GroupAnswer } from "./divergence.js";
 import { readerTexts } from "./reader.js";
+import { guard } from "../change/base.js";
 import { runHash, runsOf, sharedRun, withoutCitations } from "./text.js";
 
 /**
@@ -62,7 +63,7 @@ export function openChange(root: string, input: OpenInput, now: Date): ChangeRec
   if (!ir) throw new Error(`no file of the diff is a unit of the target ${input.target}: ${files.join(", ")}`);
   const file = ws.file(ir)!;
   if (file.data["status"] !== "frozen") throw new Error(`${ir} ${file.version} is a draft: a change starts from a frozen version`);
-  if (listChanges(root).some((c) => c.ir === ir && !["ready", "neutral", "closed"].includes(c.status))) throw new Error(`${ir} has a change open already`);
+  if (listChanges(root).some((c) => c.ir === ir && !SETTLED.includes(c.status))) throw new Error(`${ir} has a change open already`);
   const change: ChangeRecord = {
     id: input.id ?? nextChangeId(root),
     target: input.target,
@@ -90,7 +91,7 @@ export function openChange(root: string, input: OpenInput, now: Date): ChangeRec
 
 /** A person answers one of the reader's questions. The answer stays in the record: the authors never read it (study question 3). */
 export function answerQuestion(root: string, id: string, questionId: string, answer: string, now: Date): ChangeQuestion {
-  const change = loadChange(root, id);
+  const change = guard(root, id);
   const q = change.questions.find((x) => x.id === questionId);
   if (!q) throw new Error(`${id} has no question ${questionId}`);
   if (q.by !== "reader") throw new Error(`${questionId} is a divergence: answer it with "change resolve"`);
@@ -122,7 +123,7 @@ export function authorsIntent(change: ChangeRecord, text: string): string {
  * is a signed decision of the IR's log (the origin of the scenarios) and a new round starts.
  */
 export function setIntent(root: string, id: string, text: string, options: { neutral?: boolean; key: string }, now: Date): ChangeRecord {
-  const change = loadChange(root, id);
+  const change = guard(root, id);
   if (!["open", "intent"].includes(change.status)) throw new Error(`${id} is ${change.status}: the intent is written when the change opens, or when a divergence asks for more`);
   if (text.trim() === "") throw new Error("an intent is not empty");
   const run = copiedRun(change, text);
@@ -171,7 +172,7 @@ export function discriminates(ws: Workspace, frozen: IrFile, scenario: Obj): boo
  * last frozen version is `scenario/not-discriminating` and is left out (study question 2).
  */
 export async function proposeForChange(runner: ModelRunner, root: string, id: string, now: Date): Promise<{ added: string[]; dropped: string[]; refused: string[]; status: string }> {
-  const change = loadChange(root, id);
+  const change = guard(root, id);
   if (change.status !== "intent") throw new Error(`${id} is ${change.status}: scenarios are proposed after the intent`);
   const ws = Workspace.load(root);
   const limits = changeLimits(ws);
@@ -219,7 +220,7 @@ export async function proposeForChange(runner: ModelRunner, root: string, id: st
 
 /** The packet a person signs for Behavior (R8): the intent in their words and the new scenarios told in words. */
 export function behaviorOf(root: string, id: string): { text: string; hash: string; scenarios: string[]; problems: string[] } {
-  const change = loadChange(root, id);
+  const change = guard(root, id);
   const round = change.rounds.at(-1);
   if (!round || round.added.length === 0) throw new Error(`${id} has no new scenario to sign`);
   const ws = Workspace.load(root);
@@ -240,7 +241,7 @@ export function behaviorOf(root: string, id: string): { text: string; hash: stri
  * draft: a revise that changes one fails G2 layer 1 with `scenario/locked`.
  */
 export function signBehavior(root: string, id: string, hash: string, key: string, now: Date): Round {
-  const change = loadChange(root, id);
+  const change = guard(root, id);
   if (change.status !== "scenarios") throw new Error(`${id} is ${change.status}: Behavior is signed once its scenarios are proposed`);
   const shown = behaviorOf(root, id);
   if (shown.hash !== hash) throw new Error(`the Behavior packet of ${id} is ${shown.hash}, not ${hash}: what you were shown is not what it is now`);
@@ -259,7 +260,7 @@ export function signBehavior(root: string, id: string, hash: string, key: string
 
 /** Counts a revision of the draft (6.2: four in a change); refused past the limit, which opens an exception packet. */
 export function countRevision(root: string, id: string): void {
-  const change = loadChange(root, id);
+  const change = guard(root, id);
   if (!["behavior", "revised", "diverged", "disagree"].includes(change.status)) throw new Error(`${id} is ${change.status}: the draft is revised after Behavior is signed`);
   const ws = Workspace.load(root);
   const revisions = change.rounds.reduce((n, r) => n + r.revisions, 0);
@@ -278,7 +279,7 @@ export function countRevision(root: string, id: string): void {
  * scenario fails on the code: nothing is forced), `diverged` (the walks or the old scenarios), or an exception packet.
  */
 export async function checkChange(root: string, id: string, exec: Exec | undefined, now: () => Date): Promise<ChangeRecord> {
-  const change = loadChange(root, id);
+  const change = guard(root, id);
   if (!["behavior", "revised", "diverged", "disagree"].includes(change.status)) throw new Error(`${id} is ${change.status}: the code is checked after Behavior is signed or the draft revised`);
   const ws = Workspace.load(root);
   const file = irOf(ws, change);
@@ -328,7 +329,7 @@ export async function checkChange(root: string, id: string, exec: Exec | undefin
 
 /** Step 6: a person answers a divergence question. "code" asks for more intent (a new round); the others close the group. */
 export function resolveGroup(root: string, id: string, questionId: string, answer: GroupAnswer, now: Date): ChangeRecord {
-  const change = loadChange(root, id);
+  const change = guard(root, id);
   const q = change.questions.find((x) => x.id === questionId && x.by === "divergence");
   if (!q) throw new Error(`${id} has no divergence question ${questionId}`);
   if (!(answer in ANSWERS)) throw new Error(`a divergence is answered code, intent or platform; got ${answer}`);
@@ -381,7 +382,7 @@ export function exceptional(ws: Workspace, change: ChangeRecord, reasons: string
 
 /** An owner decides an exception packet, signed: freeze the draft as it is, close with no patch, or park. */
 export function decideException(root: string, id: string, choice: "freeze" | "close" | "park", key: string, now: Date): ChangeRecord {
-  const change = loadChange(root, id);
+  const change = guard(root, id);
   if (change.status !== "exception" || !change.exception) throw new Error(`${id} has no exception packet waiting`);
   const signed = signAnswer(root, { change: id, packet: change.exception.hash, choice }, key, ["owner"], now);
   change.exception.decided = { choice, by: signed["by"], at: signed["at"] };
