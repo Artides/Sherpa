@@ -12,6 +12,7 @@ import { handCounts } from "./hand/hand.js";
 import { Paths, listFiles } from "./store.js";
 import type { Obj } from "./util.js";
 import { Workspace } from "./workspace.js";
+import { changeMetrics } from "./change/change.js";
 
 interface Sum {
   calls: number;
@@ -215,5 +216,7 @@ export function metricsOf(root: string, run?: string): Obj {
       : { decisions: signedApprovals.length, interactions: answers.length, byLog: Object.fromEntries([...new Set(answers.map((a) => a.log))].sort().map((log) => [log, answers.filter((a) => a.log === log).length])) },
     irs,
     ...(run === undefined ? { targets } : {}),
+    // A Change's run (M13, 0114): its decisions, interactions and human minutes beside its dollars and machine time.
+    ...(run !== undefined && changeMetrics(root, run) ? { change: changeMetrics(root, run) } : {}),
   };
 }
