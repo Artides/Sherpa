@@ -62,11 +62,11 @@ describe("D3: what influences the output is in G0's fingerprint, role by role", 
     expect(Object.keys(blockedRoles(root)).sort()).toEqual(Object.keys(roleFingerprint(root)).sort());
   });
 
-  it("a shared group binds the roles that read it: a new pack guide blocks the implementers and the verifier, not the writer", () => {
+  it("a shared group binds the roles that read it: a new pack guide blocks the implementers, the verifier and the probe, not the writer", () => {
     const root = measured();
     mkdirSync(join(root, ".sherpa/packs/ios/skills"), { recursive: true });
     writeFileSync(join(root, ".sherpa/packs/ios/skills/implementer.md"), "One more line of guidance.\n");
-    expect(Object.keys(blockedRoles(root)).sort()).toEqual(["escalationImplementer", "implementer", "verifier"]);
+    expect(Object.keys(blockedRoles(root)).sort()).toEqual(["escalationImplementer", "implementer", "implementerProxy", "verifier"]);
   });
 
   it("a baseline made before the role groups blocks every role on a change of prompts, models or cases", () => {

@@ -1,3 +1,6 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { parse, stringify } from "yaml";
 import { Paths, readYaml, writeYaml } from "../store.js";
 import { asArray, type Obj } from "../util.js";
 import { answerRoles, signAnswer } from "../answers.js";
@@ -25,6 +28,15 @@ export interface Finding {
   rounds: { by: "reviewer" | "author" | "human"; action: "flag" | "accept" | "reject" | "uphold" | "dismiss"; evidence?: string; decision?: string; date: string }[];
   /** The hash of the element the finding is about, when the review last raised it: a person's decision holds while it does not change (0059). */
   elementHash?: string;
+  /** A guess of the probe: a question only a person closes (0160, 0161). How many calls raised it and marked it blocking is recorded, never used to decide. */
+  question?: Asked;
+}
+
+/** Of the probe's calls on a file: how many were made, how many raised the guess, how many of those marked it blocking. */
+export interface Asked {
+  calls: number;
+  raised: number;
+  blocking: number;
 }
 
 /** What a review check hands in, before the engine has looked at its evidence. */
@@ -39,6 +51,8 @@ export interface Flag {
   blocks: boolean;
   /** Whether a program found the evidence where the flag says it is. */
   verified: boolean;
+  /** A question for a person (a guess of the probe): it holds the gate whatever `blocks` and `verified` say, until a person answers or dismisses it (0161). */
+  question?: Asked;
 }
 
 /**
@@ -56,7 +70,9 @@ export function settle(flags: readonly Flag[]): { kept: Omit<Finding, "status" |
       continue;
     }
     if (kept.some((k) => k.id === flag.id)) continue;
-    kept.push({ id: flag.id, check: flag.check, layer: flag.layer, severity: flag.blocks && flag.verified ? "blocking" : "advisory", element: flag.element, message: flag.message, evidence: { ...e!, verified: flag.verified } });
+    // A question is never turned into advice: it holds the gate until a person closes it (0161).
+    const severity = flag.question || (flag.blocks && flag.verified) ? "blocking" : "advisory";
+    kept.push({ id: flag.id, check: flag.check, layer: flag.layer, severity, element: flag.element, message: flag.message, evidence: { ...e!, verified: flag.verified }, ...(flag.question ? { question: flag.question } : {}) });
   }
   return { kept, discarded };
 }
@@ -87,7 +103,8 @@ export function judgeKind(gate: string, layer: Finding["layer"]): string {
 export function mergeFindings(root: string, gate: string, artifact: string, artifactHash: string, given: ReturnType<typeof settle>, layers: readonly Finding["layer"][], maxRounds: number, now: Date, elementHashOf?: (element: string) => string | undefined, spent?: string): Finding[] {
   // A judge no G0 case measures is unmeasured: what it finds is advisory, never blocking (0076).
   const measured = new Set(loadCases(root).map((c) => c["kind"] as string));
-  const fresh = { ...given, kept: given.kept.map((f) => (f.severity === "blocking" && !measured.has(judgeKind(gate, f.layer)) ? { ...f, severity: "advisory" as const } : f)) };
+  // A question for a person is not a judgment, and goes to a person whether the probe is measured or not (0161).
+  const fresh = { ...given, kept: given.kept.map((f) => (f.severity === "blocking" && !f.question && !measured.has(judgeKind(gate, f.layer)) ? { ...f, severity: "advisory" as const } : f)) };
   const stored = loadFindings(root, gate, artifact);
   const date = now.toISOString();
   const merged: Finding[] = stored.filter((f) => !layers.includes(f.layer));
@@ -96,6 +113,10 @@ export function mergeFindings(root: string, gate: string, artifact: string, arti
     const flag = { by: "reviewer" as const, action: "flag" as const, date };
     const elementHash = elementHashOf?.(f.element);
     const hashed = elementHash ? { elementHash } : {};
+    if (f.question) {
+      merged.push(questionOf(f, prior, artifactHash, elementHash, date));
+      continue;
+    }
     if (!prior) {
       const late = spent !== undefined && f.severity === "blocking";
       merged.push({ ...f, status: late ? "escalated" : "open", artifactHash, rounds: late ? [flag, { by: "reviewer", action: "flag", evidence: spent, date }] : [flag], ...hashed });
@@ -122,6 +143,23 @@ export function mergeFindings(root: string, gate: string, artifact: string, arti
   }
   save(root, gate, artifact, merged, fresh.discarded);
   return merged;
+}
+
+export const TO_PERSON = "a guess of the implementer goes to a person: answer it (uphold, with the answer the IR must say) or dismiss it with what answers it (\"answered by …\"); 0160";
+
+/**
+ * A guess as a question for a person (0161). New, or asked again after the element it is about changed: escalated, at once,
+ * with no round between author and reviewer. A person's answer or dismissal holds while the element is as it was.
+ */
+function questionOf(f: Omit<Finding, "status" | "artifactHash" | "rounds">, prior: Finding | undefined, artifactHash: string, elementHash: string | undefined, date: string): Finding {
+  const hashed = elementHash ? { elementHash } : {};
+  const asked = [{ by: "reviewer" as const, action: "flag" as const, date }, { by: "reviewer" as const, action: "flag" as const, evidence: TO_PERSON, date }];
+  if (!prior) return { ...f, status: "escalated", artifactHash, rounds: asked, ...hashed };
+  const personDecided = prior.status === "upheld" || prior.status === "dismissed";
+  const same = prior.artifactHash === artifactHash || (elementHash !== undefined && prior.elementHash === elementHash);
+  if (personDecided && same) return { ...f, status: prior.status, artifactHash, rounds: prior.rounds, ...hashed };
+  if (prior.status === "escalated") return { ...f, status: "escalated", artifactHash, rounds: prior.rounds, ...hashed };
+  return { ...f, status: "escalated", artifactHash, rounds: [...prior.rounds, ...asked], ...hashed };
 }
 
 /** What stops a gate: a blocking finding nobody has dismissed. */
@@ -154,6 +192,7 @@ export function answerFinding(root: string, gate: string, artifact: string, id: 
       f.rounds.push({ by: "author", action, ...(evidence ? { evidence } : {}), date: now.toISOString() });
       return;
     }
+    if (f.question) throw new Error(`the finding ${id} is a question for a person: only a person answers (uphold) or dismisses it (0161)`);
     if (f.status !== "open") throw new Error(`the finding ${id} is ${f.status}; only an open finding is answered`);
     if (action === "reject" && (evidence ?? "").trim() === "") throw new Error("a finding is rejected only with evidence");
     f.status = action === "accept" ? "accepted" : "rejected";
@@ -164,18 +203,55 @@ export function answerFinding(root: string, gate: string, artifact: string, id: 
 /** A person decides an escalated finding. The decision goes into the decision log. */
 export function decideFinding(root: string, gate: string, artifact: string, id: string, action: "uphold" | "dismiss", key: string, reason: string, log: string, now: Date, portOf?: string): Finding {
   if (reason.trim() === "") throw new Error("a decision on a finding needs its reason");
-  return change(root, gate, artifact, id, (f) => {
+  let decided: Obj | undefined;
+  const done = change(root, gate, artifact, id, (f) => {
     if (f.status !== "escalated") throw new Error(`the finding ${id} is ${f.status}; a person decides only after the rounds between author and reviewer`);
+    // A guess dismissed says what answers it: the dismissals are what the probe's calibration learns from (0160).
+    if (f.question && action === "dismiss" && !/^answered by\b/i.test(reason.trim())) throw new Error(`a guess is dismissed only with what answers it: the reason starts with "answered by" (a rule of the IR's semantics, the pack, a line of a file)`);
     // Signed by a person who may approve the gate the finding belongs to (0052).
     const entry = signAnswer(root, { decision: `The finding ${id} on ${artifact} is ${action === "uphold" ? "upheld" : "dismissed"}: ${reason}`, source: "gate", closes: id }, key, answerRoles({ gate, artifact, ...(portOf ? { portOf } : {}) }), now);
     const decision = appendDecision(root, log, entry, now);
     f.status = action === "uphold" ? "upheld" : "dismissed";
     f.rounds.push({ by: "human", action, evidence: reason, decision, date: now.toISOString() });
+    if (f.question) decided = { finding: f.id, gate, ir: artifact, element: f.element, question: f.message, calls: f.question, decision: action === "uphold" ? "answered" : "dismissed", reason, log, entry: decision, by: entry["by"], artifactHash: f.artifactHash, at: now.toISOString() };
   });
+  if (decided) keepGuessDecision(root, decided);
+  return done;
+}
+
+const CALIBRATION = (root: string) => join(root, ".sherpa", "calibration", "guesses.yaml");
+
+/** A person's decision on a guess, kept apart from the findings, which go when the probe stops asking: append-only (0161). */
+function keepGuessDecision(root: string, decided: Obj): void {
+  const path = CALIBRATION(root);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `# The decisions of people on the probe's guesses: answered (the IR must say it) or dismissed (what answers it). Written by the engine; the probe's calibration reads it (0161).\n${stringify([...guessDecisions(root), decided], { lineWidth: 0 })}`);
+}
+
+export interface GuessDecision {
+  finding: string;
+  gate: string;
+  ir: string;
+  element: string;
+  question: string;
+  calls: Asked;
+  decision: "answered" | "dismissed";
+  reason: string;
+  log: string;
+  entry: string;
+  by: string;
+  artifactHash: string;
+  at: string;
+}
+
+/** Every decision a person took on a guess, in order: the calibration input of the probe (0160, 0161). */
+export function guessDecisions(root: string): GuessDecision[] {
+  const path = CALIBRATION(root);
+  return existsSync(path) ? ((parse(readFileSync(path, "utf8")) as GuessDecision[] | null) ?? []) : [];
 }
 
 export function summary(f: Finding): Obj {
-  return { id: f.id, severity: f.severity, status: f.status, element: f.element, message: f.message, evidence: f.evidence };
+  return { id: f.id, severity: f.severity, status: f.status, element: f.element, message: f.message, evidence: f.evidence, ...(f.question ? { question: f.question } : {}) };
 }
 
 /** A finding a person upheld and the author has not patched since: the reviser must patch it (0059 §16). */

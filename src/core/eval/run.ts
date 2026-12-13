@@ -94,7 +94,7 @@ export const ROLE_PROMPTS: Record<string, string[]> = {
   irReviser: ["ir-reviser", "ir-semantics"],
   scenarioWriter: ["scenario-writer", "scenario-ports", "ir-semantics"],
   verifier: ["verify-contradictions", "verify-coverage", "verify-fact", "verify-rule", "verify-trace", "verify-skill", "ir-semantics"],
-  implementerProxy: ["probe", "ir-semantics"],
+  implementerProxy: ["probe", "ir-semantics", "probe-reading"],
   implementer: ["implementer", "implementer-repair", "ir-semantics"],
   escalationImplementer: ["implementer", "implementer-repair", "ir-semantics"],
   highRiskReviewer: ["review-risk-code", "review-risk-spec", "ir-semantics"],
@@ -117,7 +117,8 @@ export const CASE_ROLES: Record<string, string[]> = {
 };
 
 /** The shared groups of the fingerprint and the roles a change to each binds (0070). */
-const SHARED: Record<string, string[] | "all"> = { schemas: "all", profiles: "all", rules: "all", packs: ["implementer", "escalationImplementer", "verifier"] };
+// The probe reads each pack's manifest and its implementer skill (0162): a change to a pack is a change to the probe.
+const SHARED: Record<string, string[] | "all"> = { schemas: "all", profiles: "all", rules: "all", packs: ["implementer", "escalationImplementer", "verifier", "implementerProxy"] };
 
 function configOf(root: string): Obj {
   return existsSync(join(root, ".sherpa", "config.yaml")) ? (parse(readFileSync(join(root, ".sherpa", "config.yaml"), "utf8")) as Obj) : {};

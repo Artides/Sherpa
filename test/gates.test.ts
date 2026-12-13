@@ -322,35 +322,35 @@ describe("G2, the gate that freezes an IR file", () => {
     expect(ids(result)).toContain("g2.misread:ios:listShowsSavedNotes");
   });
 
-  it("layer 3 turns every guess into a question; a blocking guess on an element that exists blocks the freeze", async () => {
+  it("layer 3 turns every guess into a question for a person, whatever its flag and its element; the freeze waits for them (0161)", async () => {
     const session = await featureReady(
       probeAnswer((run, output) => {
-        output.guesses.push({ element: "saveNote", question: "No element has this ID.", blocking: true });
-        output.guesses.push({ element: "NoteEdit", question: "Where does the focus go when the editor opens?", blocking: false });
-        if (run === 1) output.guesses.push({ element: "archiveNote", question: "May the user archive while a save is running?", blocking: true });
+        output.guesses.push({ element: "saveNote", checked: "none settles it", question: "No element has this ID.", observable: "two outcomes", blocking: true });
+        output.guesses.push({ element: "NoteEdit", checked: "none settles it", question: "Where does the focus go when the editor opens?", observable: "two outcomes", blocking: false });
+        if (run === 1) output.guesses.push({ element: "archiveNote", checked: "none settles it", question: "May the user archive while a save is running?", observable: "two outcomes", blocking: true });
       }),
     );
     const result = await api.gateRun(session, "G2", "notes.feature");
-    expect(result.status).toBe("fail");
-    const found = Object.fromEntries(result.layers.at(-1)!.findings.map((f) => [f.id, f.severity]));
-    expect(found).toEqual({ "g2.guess:saveNote": "advisory", "g2.guess:NoteEdit": "advisory", "g2.guess:archiveNote": "blocking" });
+    expect(result.status).toBe("needs-human");
+    const found = Object.fromEntries(result.layers.at(-1)!.findings.map((f) => [f.id, `${f.severity} ${f.status}`]));
+    expect(found).toEqual({ "g2.guess:saveNote": "blocking escalated", "g2.guess:NoteEdit": "blocking escalated", "g2.guess:archiveNote": "blocking escalated" });
     const { frozen } = await api.irFreeze(session, "notes.feature");
     expect(frozen).toBeUndefined();
   });
 
-  it("layer 3: a question about a file this one requires does not block; that file passed its own gate", async () => {
+  it("layer 3: a question about a file this one requires also goes to a person, who is told it means a new version of that file", async () => {
     const session = await featureReady(
       probeAnswer((_run, output) => {
         // Note is a type of notes.domain, which notes.feature requires; NoteEdit is a screen of the feature itself.
-        output.guesses.push({ element: "Note", question: "May a title hold a line break?", blocking: true });
-        output.guesses.push({ element: "NoteEdit", question: "Which input has the focus when the editor opens?", blocking: true });
+        output.guesses.push({ element: "Note", checked: "none settles it", question: "May a title hold a line break?", observable: "two outcomes", blocking: true });
+        output.guesses.push({ element: "NoteEdit", checked: "none settles it", question: "Which input has the focus when the editor opens?", observable: "two outcomes", blocking: true });
       }),
     );
     const result = await api.gateRun(session, "G2", "notes.feature");
-    const found = Object.fromEntries(result.layers.at(-1)!.findings.map((f) => [f.id, [f.severity, f.evidence.detail.split("; ").at(-1)]]));
+    const found = Object.fromEntries(result.layers.at(-1)!.findings.map((f) => [f.id, [f.severity, f.status, f.evidence.detail.split("; ").at(-1)]]));
     expect(found).toEqual({
-      "g2.guess:Note": ["advisory", "the element is in a file this one requires, which passed its own gate"],
-      "g2.guess:NoteEdit": ["blocking", "the element is in the file"],
+      "g2.guess:Note": ["blocking", "escalated", "the element is in a file this one requires, which passed its own gate: answering it means a new version of that file"],
+      "g2.guess:NoteEdit": ["blocking", "escalated", "the element is in the file"],
     });
   });
 

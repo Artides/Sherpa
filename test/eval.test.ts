@@ -25,7 +25,7 @@ async function suite() {
     if (mode.guess && call.label.startsWith("g2.probe:notes.feature:")) {
       inner ??= standIn(at.root!);
       const output = JSON.parse(JSON.stringify((inner as any).respond(call).output));
-      output.guesses = [{ element: mode.guess, question: "The description and the target of the transition disagree: which one holds?", blocking: true }];
+      output.guesses = [{ element: mode.guess, checked: "none settles it", question: "The description and the target of the transition disagree: which one holds?", observable: "two outcomes", blocking: true }];
       return { label: call.label, output };
     }
     if (call.label.startsWith("implement:")) return writtenFrom(call);

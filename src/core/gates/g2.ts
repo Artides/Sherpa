@@ -68,8 +68,9 @@ const probeSchema = (screens: string[], states: string[]): Obj => ({
       type: "array",
       items: {
         type: "object",
-        required: ["element", "question", "blocking"],
-        properties: { element: { type: "string" }, question: { type: "string" }, blocking: { type: "boolean" } },
+        required: ["element", "checked", "question", "observable", "blocking"],
+        // `checked`: the rule or line looked at, and why it does not settle the point; `observable`: the two behaviors, or why there are none (0162).
+        properties: { element: { type: "string" }, checked: { type: "string" }, question: { type: "string" }, observable: { type: "string" }, blocking: { type: "boolean" } },
         additionalProperties: false,
       },
     },
@@ -337,7 +338,8 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
   const computed = new Map(
     (file.kind === "feature" ? runScenarios(ws, file) : []).map((r) => [r.id, r.records.filter((rec) => rec.action.kind !== "expect").map((rec) => `${rec.screen}/${rec.state}`)]),
   );
-  const guesses = new Map<string, { questions: Set<string>; blocking: boolean; by: Set<string> }>();
+  const guesses = new Map<string, { questions: Set<string>; checked: Set<string>; blocking: number; by: Set<string> }>();
+  let calls = 0;
   const screens = asArray<Obj>(file.data["screens"]);
   const schema = probeSchema(
     screens.map((sc) => sc["id"] as string),
@@ -358,6 +360,9 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
       continue;
     }
     const packText = quoted(`pack ${target}`, readFileSync(join(pack.dir, "pack.yaml"), "utf8"));
+    // The implementer's own guide is part of how the pack is read: what it settles is not a guess (report-m9 §8.1.4, 0162).
+    const skillPath = join(pack.dir, (pack.manifest["skills"] as string | undefined) ?? "skills", "implementer.md");
+    const skillText = existsSync(skillPath) ? `\n\nThe implementer skill of the target ${target}, which the implementer follows with the pack:\n\n${quoted(`skill ${target}/implementer.md`, readFileSync(skillPath, "utf8"))}` : "";
     const runs: Map<string, string[]>[] = [];
     for (const run of [1, 2]) {
       // Two views of the same file: the YAML, then its Markdown projection. Where they read differently, the file is ambiguous (0057).
@@ -370,8 +375,9 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
         gate: "G2",
         ir: file.id,
         system: [
-          { text: `${prompt("probe")}\n\n${prompt("ir-semantics")}\n\n${DATA_RULE}`, cache: true },
-          { text: `The pack of the target ${target}:\n\n${packText}\n\nThe specification:\n\n${texts.map((t) => quoted(t.source, t.text)).join("\n\n")}`, cache: true },
+          // The probe's own page of reading rules (0162) comes after the semantics page every role reads; it is not in the implementer's key.
+          { text: `${prompt("probe")}\n\n${prompt("ir-semantics")}\n\n${prompt("probe-reading")}\n\n${DATA_RULE}`, cache: true },
+          { text: `The pack of the target ${target}:\n\n${packText}${skillText}\n\nThe specification:\n\n${texts.map((t) => quoted(t.source, t.text)).join("\n\n")}`, cache: true },
         ],
         messages: [
           {
@@ -385,10 +391,17 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
         ],
         output: { schema },
       });
+      calls++;
+      const raised = new Set<string>();
       for (const g of result.output.guesses) {
-        const entry = guesses.get(g["element"]) ?? { questions: new Set<string>(), blocking: false, by: new Set<string>() };
+        const entry = guesses.get(g["element"]) ?? { questions: new Set<string>(), checked: new Set<string>(), blocking: 0, by: new Set<string>() };
         entry.questions.add(g["question"]);
-        entry.blocking ||= g["blocking"] === true;
+        if (String(g["checked"] ?? "").trim() !== "") entry.checked.add(String(g["checked"]).trim());
+        // Each call's own flag, counted once per call: recorded for the person and the harness, never used to decide (0160).
+        if (g["blocking"] === true && !raised.has(`${g["element"]}!`)) {
+          entry.blocking++;
+          raised.add(`${g["element"]}!`);
+        }
         entry.by.add(`${target} reading ${run}`);
         guesses.set(g["element"], entry);
       }
@@ -431,8 +444,8 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
       }
     }
   }
-  // Every guess is a question to the spec. It blocks when the element it names is an element of the file under review:
-  // a question about a file this one requires is about a file that passed its own gate, and goes to the approver as advice.
+  // Every guess is a question for a person (0160, 0161): whatever the calls marked blocking, however few raised it, whichever
+  // file it names. It holds the freeze until a person answers it (the IR is revised) or dismisses it with what answers it.
   const own = elementIds(file);
   own.add(file.id);
   for (const [element, guess] of guesses) {
@@ -441,10 +454,11 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
       check: "g2.probe",
       layer: "probe",
       element,
-      message: `the implementer would have to guess at ${element}: ${[...guess.questions].join(" ")}`,
-      evidence: { kind: "check", detail: `asked by ${[...guess.by].join(", ")}; ${own.has(element) ? "the element is in the file" : s.ids.has(element) ? "the element is in a file this one requires, which passed its own gate" : "no element of that ID is in the files"}` },
-      blocks: guess.blocking,
+      message: `the implementer would have to guess at ${element}: ${[...guess.questions].join(" ")}${guess.checked.size > 0 ? ` (checked: ${[...guess.checked].join(" ")})` : ""}`,
+      evidence: { kind: "check", detail: `asked by ${[...guess.by].join(", ")}; blocking in ${guess.blocking} of ${calls} call(s); ${own.has(element) ? "the element is in the file" : s.ids.has(element) ? "the element is in a file this one requires, which passed its own gate: answering it means a new version of that file" : "no element of that ID is in the files"}` },
+      blocks: true,
       verified: own.has(element),
+      question: { calls, raised: guess.by.size, blocking: guess.blocking },
     });
   }
   return { flags, diagnostics };
@@ -455,7 +469,7 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
  * What one model layer of G2 says about a file, without the gate around it: nothing is stored and no layer below
  * has to pass first. The eval suite of G0 scores these against labels.
  */
-export async function inspectG2(ctx: GateContext, irId: string, layer: "verifier" | "probe" | "risk" | "skill" | "write" | "repair" | "diff"): Promise<{ id: string; severity: string; element: string; message: string }[]> {
+export async function inspectG2(ctx: GateContext, irId: string, layer: "verifier" | "probe" | "risk" | "skill" | "write" | "repair" | "diff"): Promise<{ id: string; severity: string; element: string; message: string; question?: Finding["question"] }[]> {
   // The kinds of G0 case that measure other roles than G2's verifier and probe (0077): the same way in, so that G0's engine needs no change.
   if (layer === "skill" || layer === "write" || layer === "repair" || layer === "diff") return (await import("../eval/kinds.js")).inspectKind(ctx, irId, layer);
   const ws = Workspace.load(ctx.root);
@@ -465,7 +479,7 @@ export async function inspectG2(ctx: GateContext, irId: string, layer: "verifier
   const s = subjectOf(ws, file);
   // The high-risk reviewer reads the file with what it requires, as G2 has it read a high-risk file, whatever the file's class.
   const risk = async () => riskReview(ctx, { gate: "G2", ir: irId, artifact: irId, reasons: asArray<string>((file.data["risk"] as Obj | undefined)?.["reasons"]), review: "review-risk-spec", sources: s.texts, known: elementIds(file) });
-  return settle(layer === "verifier" ? await verify(ctx, s, []) : layer === "risk" ? await risk() : (await probe(ctx, s)).flags).kept.map((f) => ({ id: f.id, severity: f.severity, element: f.element, message: f.message }));
+  return settle(layer === "verifier" ? await verify(ctx, s, []) : layer === "risk" ? await risk() : (await probe(ctx, s)).flags).kept.map((f) => ({ id: f.id, severity: f.severity, element: f.element, message: f.message, ...(f.question ? { question: f.question } : {}) }));
 }
 
 export function diffOf(ws: Workspace, file: IrFile): Obj {
@@ -555,7 +569,8 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
   // What a person approves: the behavior packet, in words (R1), never the IR text. Its language is checked before it is shown.
   const behavior = behaviorPacket(ws, file, {
     assumptions: [...asArray<Obj>(file.data["assumptions"]).map((a) => ({ statement: String(a["statement"]) })), ...downgraded.map((d) => ({ statement: String(d["statement"] ?? ""), reason: String(d["reason"] ?? "") })), ...assumedDefaults(ctx.root, irId, ctx.now())],
-    findings: advisory(findings).map((f) => ({ id: f.id, message: f.message })),
+    // The approver also reads the guesses people dismissed, with what answered them (0161).
+    findings: [...advisory(findings), ...findings.filter((f) => f.question && f.status === "dismissed")].map((f) => ({ id: f.id, message: f.status === "dismissed" ? `${f.message} A person dismissed it: ${f.rounds.at(-1)?.evidence ?? ""}` : f.message })),
     ...(high ? { review: `the high-risk reviewer read it: ${reviewed.length} finding(s), none blocking` } : {}),
     ...(mutation ? { mutation } : {}),
     highRisk: high,
