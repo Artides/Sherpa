@@ -12,6 +12,6 @@
 
 **Not measured.**
 
-- iOS hosted view tests on 0105's five seeded defects (0140 q8). iOS view tests stay off, as 0105 left them.
+- iOS hosted view tests on 0105's five seeded defects (0140 q8). Measured later, at integration (0105, "Measure, iOS hosted"): 5 of 5 found, but the clean screen is not clean because of the views the models wrote, so iOS view tests stay off.
 - 0105's Android rerun: the feature modules are unchanged at `compileSdk` 35; `targetSdk` 36 applies only to the app build.
 - The package scripts with real keys (signatures are a final follow-up), and the online checks, which have no pack command yet.
