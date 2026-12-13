@@ -46,7 +46,9 @@ import { interview } from "./spec/interview.js";
 import { loadTranscript } from "./spec/interview.js";
 import { ensureTool, pinOf } from "./generate/tools.js";
 import * as targets from "./targets.js";
-import { appFacts } from "./app.js";
+import { appFacts, deliveryChoice, deliveryOf } from "./app.js";
+import { librarySurface } from "./library.js";
+import { defaultApp } from "./settings.js";
 import { writeIr } from "./spec/writer.js";
 import { Paths, listFiles, readLines, writeText, writeYaml } from "./store.js";
 import { asArray, hashOf, sha256, type Obj } from "./util.js";
@@ -420,11 +422,16 @@ export function status(root: string): Obj {
         return [f.id, last ? { status: last["status"], at: last["at"] } : null];
       }),
   );
+  // How each target delivers each composition, and where that comes from (M17): the IDE reads it here, with no new method.
+  const delivery = Object.fromEntries(ws.files.filter((f) => f.kind === "composition").map((f) => [f.id, Object.fromEntries(asArray<string>(f.data["app"]?.["targets"]).map((t) => [t, (({ form, source }) => ({ form, source }))(deliveryChoice(ws, f, t))]))]));
+  const only = Object.keys(delivery).length === 1 ? (Object.values(delivery)[0] as Obj) : undefined;
+  if (only && targets && typeof targets === "object" && !("problem" in targets)) for (const [t, d] of Object.entries(only)) targets[t] = { ...((targets[t] as Obj | undefined) ?? {}), delivery: d };
   return {
     problems: ws.diagnostics.filter((d) => d.severity === "error").length,
     briefs,
     irs,
     targets,
+    delivery,
     g4,
     models: {
       calls: calls.length,
@@ -1225,4 +1232,36 @@ function changeCaps(root: string, id: string): void {
   const spent = (metricsOf(root, id)["total"] as { costUsd: number }).costUsd;
   if (spent >= caps.hard) throw new ChangeStopped(`${id} spent $${spent.toFixed(2)}, past its hard cap of $${caps.hard}: it needs a person and spends nothing more`);
   if (spent >= caps.soft) throw new ChangeStopped(`${id} spent $${spent.toFixed(2)}, past its soft cap of $${caps.soft}: a person decides whether it goes on (raise budgets.change.soft in a copy to go on)`);
+}
+
+// M17: library delivery (stream s/m17-library). Added functions only; the command line and the RPC methods are the integrator's.
+
+/** What the next release of a library must at least be, and why; an app's is the owner's choice (release cut with no --version). */
+export function releasePropose(root: string, app?: string) {
+  return targets.releasePropose(root, app);
+}
+
+/** The public surface of a library on a target, as api.json holds it (M17). */
+export function librarySurfaceOf(root: string, app: string, target: string) {
+  const ws = Workspace.load(root);
+  const file = ws.file(app);
+  if (!file || file.kind !== "composition") throw new Error(`there is no composition ${app}`);
+  return librarySurface(ws, file, target);
+}
+
+/** How each target delivers a composition, and where it comes from: the brief, the config, or the default (M17). */
+export function deliveryShow(root: string, app?: string): { app: string; targets: Record<string, { form: string; source: string; offered: boolean; brief?: string; config?: string }> } {
+  const ws = Workspace.load(root);
+  const name = defaultApp(ws, app);
+  const file = name ? ws.file(name) : undefined;
+  if (!file || file.kind !== "composition") throw new Error(app ? `there is no composition ${app}` : "the project has no composition, or more than one: name it");
+  return {
+    app: file.id,
+    targets: Object.fromEntries(
+      asArray<string>(file.data["app"]?.["targets"]).map((t) => {
+        const c = deliveryChoice(ws, file, t);
+        return [t, { form: c.form, source: c.source, offered: deliveryOf(ws, file, t) !== undefined, ...(c.brief ? { brief: c.brief } : {}), ...(c.config ? { config: c.config } : {}) }];
+      }),
+    ),
+  };
 }

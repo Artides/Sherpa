@@ -210,6 +210,59 @@ deliver:
       declared: {run: ["{node}", "{pack}/scripts/declared.mjs", "{work}/{Product}.xcarchive/Products/Applications/{Product}.app"], cwd: "{root}"}
       package: {run: ["{node}", "{pack}/scripts/package.mjs", "{root}", "{work}", "{Product}"], cwd: "{root}", timeoutSeconds: 3600}
       launch: {run: ["{node}", "{pack}/scripts/launch.mjs", "{work}/derived-app", "{Product}", "{destination}"], cwd: "{root}"}
+  # The library (M17, 0150-0159): the composition as a Swift package for an app someone already has. Its one product re-exports
+  # the surface (api.json); the consumer app, generated and never shipped, is built against the staged package alone at G4.
+  library:
+    check: consumer
+    forms:
+      spm: {description: "A Swift package of sources, tagged with the release's version, whose one product is the surface", artifacts: [source archive, tag]}
+      xcframework: {description: "Binary XCFrameworks built with BUILD_LIBRARY_FOR_DISTRIBUTION, zipped with the checksum SwiftPM checks", artifacts: [zip, checksum]}
+    settings:
+      libraryForm: {scope: project, type: enum, values: [spm, xcframework], default: spm, group: build, description: "How the library is published: a source package (spm) or binary XCFrameworks."}
+      coordinates: {scope: identity, type: string, pattern: "[A-Za-z][A-Za-z0-9_-]*(\\.[A-Za-z][A-Za-z0-9_-]*)?", group: release, description: "The Swift package's name, or scope.name in a package registry."}
+      registry: {scope: identity, type: string, pattern: "https://\\S+", group: release, description: "Where the library is published: the git remote its tags go to, or the package registry's URL."}
+      registryToken: {scope: secret, type: secret, group: publish, description: "The package registry's token: a reference only."}
+    # The names the surface declares in public, by kind of element (library/surface at G3).
+    surface:
+      library: [SherpaEnvironment, "make{App}", "{App}Overrides"]
+      composition: ["{Module}Root", "{Module}RootView"]
+      port: ["{Port}", "{Port}Error", "{Port}Contract", "{Port}Environment", "Fake{Port}", {name: "Default{Port}", when: optional}]
+      type: ["{Type}"]
+      error: ["{Type}"]
+      stateMachine: ["{Type}"]
+      module: ["make{Port}"]
+    # The consumer app depends on the library itself, staged beside it (G3's allowlist).
+    dependencies: ["../library/{Library}"]
+    implicit: []
+    # A semver tag for a Swift package (registry floors).
+    floors:
+      - {id: spm-tools-6, after: "2025-09-15", description: "Packages built with the Swift 6 toolchain declare swift-tools-version 6.0 or later", platform: swift, atLeast: "6.0"}
+    units:
+      - {id: libraryApi, from: ir, path: Library/api.json, writer: data, data: api}
+      - {id: libraryPackage, from: ir, path: Library/Package.swift, writer: template, template: templates/library/Package.swift.tpl}
+      - {id: libraryEntry, from: ir, path: "Library/Sources/{Library}/{Library}.swift", writer: template, template: templates/library/Entry.swift.tpl}
+      - {id: libraryPrivacy, from: ir, path: "Library/Sources/{Library}/PrivacyInfo.xcprivacy", writer: data, data: privacy, template: templates/app/PrivacyInfo.xcprivacy.tpl}
+      - {id: libraryIntegration, from: ir, path: Library/INTEGRATION.md, writer: data, data: integration, template: templates/library/INTEGRATION.md.tpl}
+      - {id: libraryInfoPlist, from: ir, path: Library/Sherpa-InfoPlist.xcconfig, writer: template, template: templates/library/InfoPlist.xcconfig.tpl}
+      - {id: libraryRelease, from: ir, path: Library/release.json, writer: data, data: release, template: templates/library/release.json.tpl}
+      - {id: consumerPackage, from: ir, path: Consumer/Package.swift, writer: template, template: templates/library/consumer/Package.swift.tpl}
+      - {id: consumerOverride, from: ir, path: Consumer/Sources/ConsumerKit/Override.swift, writer: template, template: templates/library/consumer/Override.swift.tpl}
+      - {id: consumerWiring, from: ir, path: Consumer/Sources/ConsumerKit/Wiring.swift, writer: template, template: templates/library/consumer/Wiring.swift.tpl}
+      - {id: consumerTests, from: ir, path: Consumer/Tests/ConsumerKitTests/OverrideTests.swift, writer: template, template: templates/library/consumer/OverrideTests.swift.tpl}
+      - {id: consumerProject, from: ir, path: Consumer/App/Consumer.xcodeproj/project.pbxproj, writer: template, template: templates/library/consumer/project.pbxproj.tpl}
+      - {id: consumerScheme, from: ir, path: Consumer/App/Consumer.xcodeproj/xcshareddata/xcschemes/Consumer.xcscheme, writer: template, template: templates/library/consumer/scheme.xcscheme.tpl}
+      - {id: consumerEntry, from: ir, path: Consumer/App/Consumer/ConsumerApp.swift, writer: template, template: templates/library/consumer/ConsumerApp.swift.tpl}
+      - {id: consumerSettings, from: ir, path: Consumer/App/Consumer.xcconfig, writer: template, template: templates/library/consumer/Consumer.xcconfig.tpl}
+    # One script, one step each: {project} is the repository, {work} the build folder where the packaged library is staged.
+    adapter:
+      buildLibrary: {run: ["{node}", "{pack}/scripts/library.mjs", build, "{project}", "{root}", "{work}", "{Library}", "{libraryForm}"], cwd: "{root}", timeoutSeconds: 1800}
+      stage: {run: ["{node}", "{pack}/scripts/library.mjs", stage, "{project}", "{root}", "{work}", "{Library}", "{libraryForm}"], cwd: "{root}", timeoutSeconds: 1800}
+      buildConsumer: {run: ["{node}", "{pack}/scripts/library.mjs", consumer, "{project}", "{root}", "{work}", "{Library}", "{libraryForm}"], cwd: "{root}", timeoutSeconds: 1800}
+      declared: {run: ["{node}", "{pack}/scripts/library.mjs", declared, "{project}", "{root}", "{work}", "{Library}", "{libraryForm}"], cwd: "{root}"}
+      override: {run: ["{node}", "{pack}/scripts/library.mjs", override, "{project}", "{root}", "{work}", "{Library}", "{libraryForm}", "{destination}"], cwd: "{root}", timeoutSeconds: 1800}
+      package: {run: ["{node}", "{pack}/scripts/library.mjs", package, "{project}", "{root}", "{work}", "{Library}", "{libraryForm}"], cwd: "{root}", timeoutSeconds: 3600, env: {SHERPA_REGISTRY_TOKEN: "{secret:registryToken}"}}
+    checks:
+      - {id: registry, run: ["{node}", "{pack}/scripts/check-registry.mjs", "{registry}"], cwd: "{root}", group: release, env: {SHERPA_REGISTRY_TOKEN: "{secret:registryToken}"}}
 
 # The checks of this machine before a release (G5's local layer, 0147): each prints SHERPA-CHECK lines.
 release:

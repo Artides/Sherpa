@@ -15,6 +15,7 @@ import { checkProvenance } from "./provenance.js";
 import { parseType, type TypeExpr } from "./types.js";
 import { checkVersion } from "./version.js";
 import { defaultProblems } from "../interpreter/defaults.js";
+import { deliveryChoiceProblems } from "../app.js";
 
 type Path = (string | number)[];
 
@@ -1069,5 +1070,6 @@ export function checkFile(ws: Workspace, file: IrFile): Diagnostic[] {
 
 /** Layer 1 of G2 for the whole project. */
 export function checkWorkspace(ws: Workspace): Diagnostic[] {
-  return [...ws.diagnostics, ...ws.files.flatMap((file) => checkFile(ws, file))];
+  // How each target delivers each composition, against the brief and the packs (M17).
+  return [...ws.diagnostics, ...ws.files.flatMap((file) => checkFile(ws, file)), ...deliveryChoiceProblems(ws)];
 }

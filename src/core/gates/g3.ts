@@ -10,6 +10,7 @@ import { moduleOf } from "../generate/view.js";
 import { read, stateOf, readLock, type Lock } from "../generate/write.js";
 import type { IrFile, Pack, Workspace } from "../workspace.js";
 import { appFacts, deliveryOf, portReasons } from "../app.js";
+import { exposedFiles, libraryName, surfaceProblems } from "../library.js";
 import { hookBodies, hookProblems, hooksHash, observationDifferences, observationsOf } from "./hooks.js";
 import { viewObservationProblems, type ViewVectors } from "../interpreter/views.js";
 import { defaultAnswer } from "../interpreter/defaults.js";
@@ -115,7 +116,7 @@ export function deliveryProblems(ws: Workspace, pack: Pack, file: IrFile, target
     }
   }
   const factory = (pack.manifest["read"] as Obj | undefined)?.["factory"] as string | undefined;
-  if (module && factory && deliver["app"] && existsSync(resolve(ws.root, module))) {
+  if (module && factory && (deliver["app"] || deliver["library"]) && existsSync(resolve(ws.root, module))) {
     const pattern = new RegExp(factory.replaceAll("{Port}", namesOf(file.id).Port), "m");
     if (!files.some((f) => !bodies.some((b) => b.path === f.path) && pattern.test(f.text))) out.push({ file: module, rule: "port/provider", line: 1, message: `the module exports no factory make${namesOf(file.id).Port}(environment): the generated app makes the module only through it (0144)` });
   }
@@ -182,6 +183,12 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
 
   // Dependencies come from the allowlist of the pack only.
   const allowed = new Set(asArray<Obj>(plan.pack.manifest["dependencies"]).map((d) => d["name"] as string));
+  // A library's consumer app depends on the library, staged: the one more name its units may give (M17).
+  if (file.kind === "composition" && deliveryOf(ws, file, target) === "library") {
+    const fill = { Library: libraryName(ws, file, target), slug: namesOf(irId).slug };
+    const own = asArray<string>((((plan.pack.manifest["deliver"] as Obj | undefined)?.["library"] as Obj | undefined)?.["dependencies"]));
+    for (const name of own) allowed.add(name.replace(/\{(\w+)\}/g, (whole, key: string) => (fill as Record<string, string>)[key] ?? whole));
+  }
   const { dependency, dependencyFiles } = implementer.reading;
   for (const unit of dependency && dependencyFiles ? units.filter((u) => dependencyFiles.test(u.path)) : []) {
     for (const m of (read(ws, plan, unit) ?? "").matchAll(dependency!)) {
@@ -256,6 +263,20 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
         const problems = problemsOf(built.output, implementer.adapter.root, implementer.reading);
         diagnostics.push(...fromProblems(plan.root, "build-app", problems.length > 0 ? problems : [{ message: `the app does not build: ${built.output.trim().slice(-1200) || `exit ${built.code}`}` }]));
       }
+    }
+
+    // A composition a target delivers as a library (M17, study §3.3): the library builds as it is published, and what it declares
+    // in public is its surface (api.json), no more and no less.
+    if (check.ok && file.kind === "composition" && deliveryOf(ws, file, target) === "library") {
+      implementer.adapter.form = "library";
+      const built = await implementer.adapter.run("buildLibrary", { ...namesOf(irId), module: moduleOf(irId), Product: appFacts(ws, file, target).Product, Library: libraryName(ws, file, target) });
+      if (built.code !== 0) {
+        const problems = problemsOf(built.output, implementer.adapter.root, implementer.reading);
+        diagnostics.push(...fromProblems(plan.root, "build-library", problems.length > 0 ? problems : [{ message: `the library does not build: ${built.output.trim().slice(-1200) || `exit ${built.code}`}` }]));
+      }
+      const surface = surfaceProblems(ws, file, target, exposedFiles(ws, file, target, plan.units, plan.root));
+      for (const p of surface) diagnostics.push(diagnostic(p.file, p.rule, p.message, p.line));
+      app = { library: built.code === 0 ? "pass" : "fail", surface: surface.length === 0 ? "pass" : `${surface.length} problem(s)` };
     }
 
     // A port: the module people own passes the contract on what it really does.

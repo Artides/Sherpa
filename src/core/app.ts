@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { parse } from "yaml";
+import type { Diagnostic } from "./diagnostics.js";
 import { parseCatalog } from "./assets/csv.js";
 import { closureOf, namesOf, pascal } from "./generate/view.js";
 import { asArray, sha256, type Obj } from "./util.js";
@@ -11,18 +13,86 @@ import type { IrFile, Pack, Workspace } from "./workspace.js";
  * is never written twice: the pack lowers each capability and data use through its `deliver` tables.
  */
 
-/** The delivery forms the engine knows. M16 delivers the app; the library is M17's (study §3.9). */
-export type Delivery = "app";
+/** The delivery forms the engine knows: an app to publish (M16), or a library for an app someone already has (M17). */
+export type Delivery = "app" | "library";
+export const DELIVERIES: readonly Delivery[] = ["app", "library"];
+
+/** Where a target's delivery comes from: the config, the brief the developer approved at G1, or the default, an app. */
+export interface DeliveryChoice {
+  form: Delivery;
+  source: "config" | "brief" | "default";
+  /** What the brief says, when it says anything for this target. */
+  brief?: Delivery;
+  /** What the config says, when it says anything for this target. */
+  config?: Delivery;
+  /** The brief the composition comes from, by its log. */
+  briefId?: string;
+}
+
+/** The brief a composition comes from: the brief of its decision log (the composition's origin is a decision of that log). */
+export function briefOf(ws: Workspace, composition: IrFile): string | undefined {
+  const log = composition.data["log"] as string | undefined;
+  if (!log) return undefined;
+  const logPath = join(ws.root, ".sherpa", "decisions", `${log}.yaml`);
+  const fromLog = existsSync(logPath) ? ((parse(readFileSync(logPath, "utf8")) ?? {}) as Obj)["brief"] : undefined;
+  const id = typeof fromLog === "string" ? fromLog : log;
+  return existsSync(join(ws.root, ".sherpa", "briefs", `${id}.brief.yaml`)) ? id : undefined;
+}
+
+/** The brief's delivery entries, by target, or nothing when it has no delivery section (it then means an app everywhere). */
+export function briefDelivery(root: string, briefId: string | undefined): Record<string, Delivery> | undefined {
+  if (!briefId) return undefined;
+  const path = join(root, ".sherpa", "briefs", `${briefId}.brief.yaml`);
+  if (!existsSync(path)) return undefined;
+  const entries = asArray<Obj>(((parse(readFileSync(path, "utf8")) ?? {}) as Obj)["delivery"]);
+  if (entries.length === 0) return undefined;
+  return Object.fromEntries(entries.map((e) => [String(e["target"]), e["form"] as Delivery]));
+}
 
 /**
- * The one seam every delivery step asks (study §3.9 item 2): which form a target delivers a composition as. An app when its
- * pack has `deliver.app`; nothing when the pack delivers no project (a pack of 0.2 or a stub). M17 adds a branch here.
+ * How a target delivers a composition, and why (M17, study §3.1): the config's `delivery.<target>` when it says, else the brief's
+ * entry, else an app. The config is unsigned and cannot override what G1 approved: a value that differs is delivery/mismatch.
+ */
+export function deliveryChoice(ws: Workspace, composition: IrFile, target: string): DeliveryChoice {
+  const briefId = briefOf(ws, composition);
+  const brief = briefDelivery(ws.root, briefId)?.[target];
+  const config = ((ws.config?.["delivery"] ?? {}) as Record<string, Delivery>)[target];
+  const form = config ?? brief ?? "app";
+  return { form, source: config ? "config" : brief ? "brief" : "default", ...(brief ? { brief } : {}), ...(config ? { config } : {}), ...(briefId ? { briefId } : {}) };
+}
+
+/**
+ * The one seam every delivery step asks (study §3.9 item 2): which form a target delivers a composition as. The form chosen
+ * (deliveryChoice) when the target's pack offers it (`deliver.<form>`); nothing when the composition names no such target, or the
+ * pack delivers no project (a pack of 0.2, a stub, or one without the form chosen: delivery/unsupported).
  */
 export function deliveryOf(ws: Workspace, composition: IrFile | undefined, target: string): Delivery | undefined {
   if (!composition || composition.kind !== "composition") return undefined;
   if (!asArray<string>(composition.data["app"]?.["targets"]).includes(target)) return undefined;
   const pack = ws.packs.get(target);
-  return (pack?.manifest["deliver"] as Obj | undefined)?.["app"] ? "app" : undefined;
+  const form = deliveryChoice(ws, composition, target).form;
+  return (pack?.manifest["deliver"] as Obj | undefined)?.[form] ? form : undefined;
+}
+
+/**
+ * The checks of the choice itself, at ir check, generate and G4: delivery/mismatch when the config says another form than the
+ * brief, delivery/unsupported when the pack of a target does not offer the form chosen.
+ */
+export function deliveryChoiceProblems(ws: Workspace): Diagnostic[] {
+  const out: Diagnostic[] = [];
+  const at = { line: 0, character: 0 };
+  const add = (file: string, ruleId: string, message: string) => out.push({ file, range: { start: at, end: at }, severity: "error", ruleId, message });
+  for (const file of ws.files.filter((f) => f.kind === "composition")) {
+    for (const target of asArray<string>(file.data["app"]?.["targets"])) {
+      const choice = deliveryChoice(ws, file, target);
+      if (choice.brief && choice.config && choice.brief !== choice.config) add(".sherpa/config.yaml", "delivery/mismatch", `delivery.${target} is ${choice.config}, and the brief ${choice.briefId} approved at G1 says ${choice.brief}: the config cannot change what G1 approved; a new choice is a new version of the brief, through G1`);
+      const pack = ws.packs.get(target);
+      const deliver = pack?.manifest["deliver"] as Obj | undefined;
+      // The default asks nothing of a pack: a stub pack with no app form delivers nothing, as before M17.
+      if (pack && deliver && choice.source !== "default" && !deliver[choice.form]) add(file.path, "delivery/unsupported", `${file.id} is delivered on ${target} as ${choice.form === "app" ? "an app" : "a library"} (${choice.source}), and the pack ${target} does not offer that form (deliver.${choice.form})`);
+    }
+  }
+  return out;
 }
 
 export interface AppCapability {

@@ -231,6 +231,62 @@ deliver:
       declared: {run: ["{node}", "{pack}/scripts/declared.mjs", "{root}/app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"], cwd: "{root}"}
       package: {run: ["{node}", "{pack}/scripts/package.mjs", "{root}/app", "{work}", "{keystore}", "{keyAlias}"], cwd: "{root}/app", timeoutSeconds: 3600, env: {SHERPA_STORE_PASSWORD: "{secret:keystorePassword}", SHERPA_KEY_PASSWORD: "{secret:keyPassword}"}}
       launch: {run: ["{node}", "{pack}/scripts/launch.mjs", "{sdk}", "{root}/app/build/outputs/apk/debug/app-debug.apk"], cwd: "{root}"}
+  # The library (M17, 0150-0159): the composition as an Android library on a Maven registry, for an app someone already has.
+  # Every module it ships is published beside it, staged in a local repository at G4, where the consumer app finds it.
+  library:
+    check: consumer
+    forms:
+      maven: {description: "An AAR with its POM, sources and javadoc jars and the modules it needs, published with maven-publish and signed", artifacts: [aar, pom, sources jar, javadoc jar, signatures]}
+    settings:
+      coordinates: {scope: identity, type: string, pattern: "[a-z][a-z0-9_.-]*:[a-z][a-z0-9_.-]*", group: release, description: "The library's Maven coordinates, group:artifact."}
+      registry: {scope: identity, type: string, pattern: "https://\\S+", group: release, description: "The Maven repository the library is published to."}
+      pomLicense: {scope: project, type: string, default: "All rights reserved", group: build, description: "The licence the POM names."}
+      pomScm: {scope: project, type: string, default: "https://example.invalid/scm", group: build, description: "The URL of the library's source, as the POM names it."}
+      registryUser: {scope: person, type: string, group: publish, description: "Your user name on the Maven repository."}
+      registryToken: {scope: secret, type: secret, group: publish, description: "Your token on the Maven repository: a reference only."}
+      signingKeyId: {scope: person, type: string, group: publish, description: "The id of the PGP key that signs the artifacts."}
+      signingKey: {scope: secret, type: secret, group: publish, description: "The PGP key that signs the artifacts, armored: a reference only."}
+      signingPassword: {scope: secret, type: secret, group: publish, description: "The passphrase of the PGP key: a reference only."}
+    surface:
+      library: [SherpaEnvironment, "make{App}", "{App}Overrides"]
+      composition: ["{Module}Root", "{Module}RootView"]
+      port: ["{Port}", "{Port}Error", "{Port}Result", "{Port}Contract", "{Port}Environment", "Fake{Port}", {name: "Default{Port}", when: optional}]
+      type: ["{Type}", {name: brokenInvariant, when: invariants}]
+      error: ["{Type}"]
+      stateMachine: ["{Type}"]
+      module: ["make{Port}"]
+    # The consumer app depends on the library itself, staged beside it (G3's allowlist).
+    dependencies: ["sherpa.stage:{slug}-library"]
+    implicit: ["permission:*.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"]
+    # Maven Central's rules for what it takes (registry floors).
+    floors:
+      - {id: central-sources, after: "2024-01-01", description: "Maven Central takes a release with its sources and javadoc jars and a signature for each file", unit: libraryBuild}
+    units:
+      - {id: libraryApi, from: ir, path: library/api.json, writer: data, data: api}
+      - {id: librarySettings, from: ir, path: library/settings.gradle.kts, writer: template, template: templates/library/settings.gradle.kts.tpl}
+      - {id: libraryProperties, from: ir, path: library/gradle.properties, writer: template, template: templates/library/gradle.properties.tpl}
+      - {id: libraryBuild, from: ir, path: library/build.gradle.kts, writer: template, template: templates/library/build.gradle.kts.tpl}
+      - {id: libraryManifest, from: ir, path: library/src/main/AndroidManifest.xml, writer: template, template: templates/library/AndroidManifest.xml.tpl}
+      - {id: libraryRules, from: ir, path: library/consumer-rules.pro, writer: template, template: templates/library/consumer-rules.pro.tpl}
+      - {id: libraryEntry, from: ir, path: "library/src/main/kotlin/generated/{packagePath}/library/{Library}.kt", writer: template, template: templates/library/Entry.kt.tpl}
+      - {id: libraryIntegration, from: ir, path: library/INTEGRATION.md, writer: data, data: integration, template: templates/library/INTEGRATION.md.tpl}
+      - {id: libraryRelease, from: ir, path: library/release.properties, writer: data, data: release, template: templates/library/release.properties.tpl}
+      - {id: consumerSettings, from: ir, path: consumer/settings.gradle.kts, writer: template, template: templates/library/consumer/settings.gradle.kts.tpl}
+      - {id: consumerProperties, from: ir, path: consumer/gradle.properties, writer: template, template: templates/library/consumer/gradle.properties.tpl}
+      - {id: consumerBuild, from: ir, path: consumer/build.gradle.kts, writer: template, template: templates/library/consumer/build.gradle.kts.tpl}
+      - {id: consumerManifest, from: ir, path: consumer/src/main/AndroidManifest.xml, writer: template, template: templates/library/consumer/AndroidManifest.xml.tpl}
+      - {id: consumerMain, from: ir, path: consumer/src/main/kotlin/sherpa/consumer/MainActivity.kt, writer: template, template: templates/library/consumer/MainActivity.kt.tpl}
+      - {id: consumerOverride, from: ir, path: consumer/src/main/kotlin/sherpa/consumer/Override.kt, writer: template, template: templates/library/consumer/Override.kt.tpl}
+      - {id: consumerTests, from: ir, path: consumer/src/test/kotlin/sherpa/consumer/OverrideTest.kt, writer: template, template: templates/library/consumer/OverrideTest.kt.tpl}
+    adapter:
+      buildLibrary: {run: ["{node}", "{pack}/scripts/library.mjs", build, "{project}", "{root}", "{work}", "{Library}", "{gradle}", "{sdk}"], cwd: "{root}", timeoutSeconds: 1800}
+      stage: {run: ["{node}", "{pack}/scripts/library.mjs", stage, "{project}", "{root}", "{work}", "{Library}", "{gradle}", "{sdk}"], cwd: "{root}", timeoutSeconds: 1800}
+      buildConsumer: {run: ["{node}", "{pack}/scripts/library.mjs", consumer, "{project}", "{root}", "{work}", "{Library}", "{gradle}", "{sdk}"], cwd: "{root}", timeoutSeconds: 1800}
+      declared: {run: ["{node}", "{pack}/scripts/library.mjs", declared, "{project}", "{root}", "{work}", "{Library}", "{gradle}", "{sdk}"], cwd: "{root}"}
+      override: {run: ["{node}", "{pack}/scripts/library.mjs", override, "{project}", "{root}", "{work}", "{Library}", "{gradle}", "{sdk}"], cwd: "{root}", timeoutSeconds: 1800}
+      package: {run: ["{node}", "{pack}/scripts/library.mjs", package, "{project}", "{root}", "{work}", "{Library}", "{gradle}", "{sdk}"], cwd: "{root}", timeoutSeconds: 3600, env: {SHERPA_SIGNING_KEY: "{secret:signingKey}", SHERPA_SIGNING_PASSWORD: "{secret:signingPassword}"}}
+    checks:
+      - {id: registry, run: ["{node}", "{pack}/scripts/check-registry.mjs", "{registry}"], cwd: "{root}", group: release, env: {SHERPA_REGISTRY_TOKEN: "{secret:registryToken}"}}
 
 release:
   checks:

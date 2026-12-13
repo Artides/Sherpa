@@ -12,6 +12,7 @@ import { closureOf, irView, moduleOf, namesOf, usesWire, viewTestsOn } from "./v
 import { viewVectors } from "../interpreter/views.js";
 import { appFacts, deliveryOf, type AppFacts } from "../app.js";
 import { recordHead, identityValue } from "../release.js";
+import { apiJson, libraryName, librarySurface, surfaceFiles } from "../library.js";
 import { resolveSetting, settingsOf } from "../settings.js";
 
 export type Writer = "template" | "data" | "model";
@@ -208,7 +209,11 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
     $routes: file.data["navigation"]?.["routes"],
     $strings: asArray<Obj>(file.data["strings"]?.["keys"]).map((k) => ({ id: k["id"], args: k["args"] })),
   };
-  if (file.kind === "composition" && deliveryOf(ws, file, pack.target) === "app") Object.assign(view, appScope(ws, pack, file));
+  const delivered = file.kind === "composition" ? deliveryOf(ws, file, pack.target) : undefined;
+  if (delivered) Object.assign(view, appScope(ws, pack, file));
+  // A library (M17): the app's facts and the surface, the consumer app's port, and the library's own settings.
+  // Only the library's own units see it, so a module's units have the same keys in either form.
+  const libraryExtra = delivered === "library" ? libraryScope(ws, pack, file, view) : undefined;
   if (file.kind === "composition") {
     view["$features"] = asArray<Obj>(base["features"]).map((f) => {
       const feature = ws.files.find((x) => x.id === f["ir"])!;
@@ -222,6 +227,7 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
   if (file.kind === "port") view["contractCases"] = JSON.stringify((JSON.parse(vectors) as Obj)["cases"] ?? []);
   const version = pack.manifest["version"] as string;
   const units: Unit[] = [];
+  const projectView: Obj = libraryExtra ? { ...view, ...libraryExtra } : view;
   // How the pack writes the wire types: given to the implementer, and part of what its units depend on, only where they are used.
   const wireGuide = join(pack.dir, (pack.manifest["skills"] as string | undefined) ?? "skills", "wire.md");
   const wire = view["usesWire"] === true && existsSync(wireGuide) ? readFileSync(wireGuide, "utf8") : undefined;
@@ -231,10 +237,12 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
 
   // What only a release unit reads (0142): the record's head. Every other unit is made without it, so a release or a team
   // change makes no other unit stale, on this target or another.
-  const withoutRecord = (({ release: _r, identity: _i, ...rest }: Obj) => rest)(view);
+  const without = (v: Obj): Obj => (({ release: _r, identity: _i, ...rest }: Obj) => rest)(v);
+  const withoutRecord = without(view);
+  const projectWithoutRecord = without(projectView);
   const add = (def: Obj, element: string | undefined, scope: Obj, body: { template?: string; data?: string; bytes?: Buffer }, slice?: Obj, trace?: string[]): void => {
-    const seen = def["data"] === "release" ? view : withoutRecord;
-    const path = fill(def["path"], { ...names, ...(view["app"] ? { Product: view["app"]["Product"] as string } : {}), Id: element ? element[0]!.toUpperCase() + element.slice(1) : "", id: element ?? "", language: element ?? "", qualifier: (scope["qualifier"] as string | undefined) ?? "", role: element ?? "" });
+    const seen = def["project"] ? (def["data"] === "release" ? projectView : projectWithoutRecord) : def["data"] === "release" ? view : withoutRecord;
+    const path = fill(def["path"], { ...names, ...(view["app"] ? { Product: view["app"]["Product"] as string } : {}), ...(projectView["library"] ? { Library: projectView["library"]["name"] as string } : {}), Id: element ? element[0]!.toUpperCase() + element.slice(1) : "", id: element ?? "", language: element ?? "", qualifier: (scope["qualifier"] as string | undefined) ?? "", role: element ?? "" });
     const id = [file.id, def["id"], ...(element ? [element] : [])].join("/");
     const writer = (def["writer"] ?? "template") as Writer;
     const source = body.template !== undefined ? packText(pack, body.template) : "";
@@ -261,7 +269,7 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
   };
   /** A data unit the engine computes and a pack template spells (privacy, release): its key is its bytes, as any data unit's. */
   const addRendered = (def: Obj, element: string | undefined, scope: Obj): void => {
-    const text = render(packText(pack, def["template"]), { ...(def["data"] === "release" ? view : withoutRecord), ...scope }, def["template"]);
+    const text = render(packText(pack, def["template"]), { ...(def["data"] === "release" ? projectView : projectWithoutRecord), ...scope }, def["template"]);
     add({ ...def, writer: "data" }, element, scope, { data: text });
   };
 
@@ -284,14 +292,15 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
     for (const raw of asArray<Obj>((pack.manifest["deliver"] as Obj)[form]?.["units"])) {
       const def: Obj = { ...raw, kind: "composition", project: true };
       if (def["writer"] === "model") throw new Error(`the pack ${pack.target} makes the project unit ${def["id"]} with a model; a project is written by programs only`);
-      if (def["when"] !== undefined && view[def["when"]] !== true) continue;
-      for (const item of elementsOf(def, view)) {
+      if (def["when"] !== undefined && projectView[def["when"]] !== true) continue;
+      for (const item of elementsOf(def, projectView)) {
         if (def["writer"] === "data" && def["data"] === "asset") {
           const role = (def["asset"] as string | undefined) ?? item.element;
           const found = asArray<Obj>(view["app"]["icon"]).concat(view["app"]["launch"]?.["mark"] ? [view["app"]["launch"]["mark"]] : []).find((r) => r["role"] === role);
           if (!found) continue;
           add(def, item.element, item.scope, { bytes: readFileSync(join(ws.root, found["path"])) });
-        } else if (def["writer"] === "data") addRendered(def, item.element, item.scope);
+        } else if (def["writer"] === "data" && def["data"] === "api") add(def, item.element, item.scope, { data: apiJson(librarySurface(ws, file, pack.target)) });
+        else if (def["writer"] === "data") addRendered(def, item.element, item.scope);
         else add(def, item.element, item.scope, { template: def["template"] });
       }
     }
@@ -403,7 +412,9 @@ function appScope(ws: Workspace, pack: Pack, file: IrFile): Obj {
   const placeholder = placeholderIdentity(facts);
   const identity: Obj = {};
   const project: Obj = {};
-  for (const def of settingsOf(pack)) {
+  // The pack's own settings only: a library form's (M17) are seen by the library's units, so no app unit's key moves.
+  const packSettings = settingsOf(pack).filter((d) => !d.form);
+  for (const def of packSettings) {
     if (def.scope === "identity") {
       const value = def.perEnvironment ? { debug: identityValue(head, pack.target, def.field, "debug") ?? "", release: identityValue(head, pack.target, def.field, "release") ?? "" } : (identityValue(head, pack.target, def.field) ?? def.default ?? "");
       identity[def.field] = value;
@@ -451,7 +462,7 @@ function appScope(ws: Workspace, pack: Pack, file: IrFile): Obj {
   // An enum setting as flags a template can test: is.<field>.<value> (a template compares nothing).
   const is: Obj = {};
   const identityIs: Obj = {};
-  for (const def of settingsOf(pack).filter((d) => d.type === "enum")) {
+  for (const def of packSettings.filter((d) => d.type === "enum")) {
     const value = def.scope === "identity" ? identity[def.field] : project[def.field];
     if (typeof value === "string" && value) (def.scope === "identity" ? identityIs : is)[def.field] = { [value]: true };
   }
@@ -471,6 +482,74 @@ function appScope(ws: Workspace, pack: Pack, file: IrFile): Obj {
     ...(facts.entitlements.length > 0 ? { hasEntitlements: true } : {}),
     ...(facts.capabilities.length > 0 ? { hasCapabilities: true } : {}),
   };
+}
+
+/**
+ * What the units of a library see (M17), beside the app's facts: the surface, every module the library ships (generated and owned)
+ * with what it needs, the port the consumer app overrides with a stub of its own, and the form chosen (`is.libraryForm.<form>`).
+ */
+function libraryScope(ws: Workspace, pack: Pack, file: IrFile, view: Obj): Obj {
+  const app = view["app"] as Obj;
+  const surface = librarySurface(ws, file, pack.target);
+  const library = (pack.manifest["deliver"] as Obj)["library"] as Obj;
+  const forms = Object.keys((library["forms"] ?? {}) as Obj);
+  const own = Object.fromEntries(settingsOf(pack).filter((d) => d.form === "library" && d.scope === "project").map((d) => [d.field, resolveSetting(ws, pack, d).value ?? d.default ?? ""]));
+  const form = (own["libraryForm"] as string | undefined) || forms[0] || "";
+  const inSurface = new Set(surfaceFiles(ws, file).map((f) => f.id));
+  const all = [...closureOf(ws, file), file];
+  const below = (f: IrFile): IrFile[] => (f.kind === "composition" ? closureOf(ws, f) : asArray<Obj>(f.data["requires"]).flatMap((r) => all.filter((x) => x.id === r["ir"])));
+  const modules = all.map((f) => ({ ...namesOf(f.id), ir: f.id, kind: f.kind, exposed: inSurface.has(f.id), deps: below(f).map((d) => moduleOf(d.id)), hasResources: f.kind === "feature" && f.data["strings"] !== undefined, usesWire: usesWire(ws, f) }));
+  const ports: Obj[] = asArray<Obj>(app["ports"]).map((p) => {
+    const portFile = ws.file(p["ir"] as string)!;
+    const view = irView(ws, pack, portFile);
+    return { ...p, operations: view["operations"], errors: view["errors"], requires: view["requires"], portDeps: [portFile, ...closureOf(ws, portFile)].map((f) => moduleOf(f.id)) };
+  });
+  const owned = ports.filter((p) => p["module"]);
+  // The library's name in code: the app's product name, unless a module has it already.
+  const name = libraryName(ws, file, pack.target);
+  const facts = appFacts(ws, file, pack.target);
+  // What the consuming app declares, by key: the source language's text (an xcconfig fragment cannot localize), and every language's.
+  const usage = facts.capabilities.flatMap((c) => Object.entries(c.declares).flatMap(([kind, keys]) => (kind === "usage" ? keys.map((key) => ({ key, text: xcconfigText(c.purpose), capability: c.capability })) : [])));
+  const purposes = facts.capabilities.flatMap((c) => Object.entries(c.declares).flatMap(([kind, keys]) => keys.flatMap((key) => facts.languages.map((language) => ({ capability: c.capability, kind, key, language, text: (c.purposes[language] ?? c.purpose).replace(/\|/g, "\\|") })))));
+  const identity: Obj = { ...((view["identity"] as Obj | undefined) ?? {}) };
+  const head = recordHead(ws.root, file.id);
+  for (const def of settingsOf(pack).filter((d) => d.form === "library" && d.scope === "identity")) identity[def.field] = identityValue(head, pack.target, def.field) ?? def.default ?? "";
+  // Maven-style coordinates as their two parts; a library with no record yet has a local placeholder, as an app does.
+  const [group, artifact] = String(identity["coordinates"] ?? "").includes(":") ? String(identity["coordinates"]).split(":") : ["local.sherpa", `${facts.slug}-library`];
+  identity["group"] = group;
+  identity["artifact"] = artifact;
+  return {
+    identity,
+    library: {
+      ...surface,
+      name,
+      usage,
+      purposes,
+      form,
+      forms,
+      modules,
+      exposedModules: modules.filter((m) => m.exposed),
+      hiddenModules: modules.filter((m) => !m.exposed),
+      ports,
+      owned,
+      // The consumer overrides the first port a module people own implements: it shows that any port can be replaced.
+      override: owned[0] ?? ports[0],
+      overrides: (owned[0] ?? ports[0]) ? [owned[0] ?? ports[0]] : [],
+      usesWire: modules.some((m) => m.usesWire),
+      // For binary forms: every module the library ships, each its own framework.
+      binaries: [...(modules.some((m) => m.usesWire) ? ["SherpaRuntime"] : []), ...modules.map((m) => m.Module), ...owned.map((o) => o["moduleName"] as string), name],
+    },
+    is: { ...((view["is"] as Obj | undefined) ?? {}), libraryForm: { [form]: true } },
+    librarySettings: own,
+    deliversApp: false,
+    deliversLibrary: true,
+    ...(app["hasPrivacyData"] || app["hasReasons"] ? { hasPrivacy: true } : {}),
+  };
+}
+
+/** A value in an xcconfig file: `//` would start a comment there. */
+function xcconfigText(text: string): string {
+  return text.replace(/\n/g, " ").replace(/\/\//g, "/$()/");
 }
 
 function quoteText(text: string): string {

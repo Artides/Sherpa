@@ -88,7 +88,7 @@
           },
           "when": {
             "description": "The unit exists only when this holds. usesWire: the IR, or one it needs, declares a timestamp, a duration or bytes; for a unit of the project, when any IR does. viewTests: the project asks for view tests and the IR is a feature. hasHooks: the feature declares neutral hooks. optional: the port is optional.",
-            "enum": ["usesWire", "viewTests", "hasHooks", "optional", "hasIcon", "hasLaunchMark", "hasEntitlements", "hasCapabilities", "deliversApp"]
+            "enum": ["usesWire", "viewTests", "hasHooks", "optional", "hasIcon", "hasLaunchMark", "hasEntitlements", "hasCapabilities", "deliversApp", "deliversLibrary", "hasPrivacy"]
           },
           "path": {
             "description": "Path of the unit's file under the root, with {Module}, {Port}, {Id}, {id} and {language}.",
@@ -111,8 +111,8 @@
             "type": "string"
           },
           "data": {
-            "description": "For a data unit: what the engine writes. asset: the bytes of an L2 asset, with no header (`asset` names the role). privacy: the privacy declarations the engine derives from the app's facts, through `template`. release: the identity and version of the release record's head, through `template`; outside the G3 hash, so a release reopens no approval (M16).",
-            "enum": ["vectors", "contractCases", "featureVectors", "views", "asset", "privacy", "release"]
+            "description": "For a data unit: what the engine writes. asset: the bytes of an L2 asset, with no header (`asset` names the role). privacy: the privacy declarations the engine derives from the app's facts, through `template`. release: the identity and version of the release record's head, through `template`; outside the G3 hash, so a release reopens no approval (M16). api: the public surface of a library, element IDs with their interface snapshots and the declarations each target makes of them (M17). integration: the wiring guide of a library, made from the app facts through `template` (M17).",
+            "enum": ["vectors", "contractCases", "featureVectors", "views", "asset", "privacy", "release", "api", "integration"]
           },
           "test": {
             "description": "The unit is a test or its data: read-only for every model.",
@@ -550,6 +550,65 @@
               "items": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9]*$" }
             },
             "check": { "description": "The name G4's fifth layer is reported under.", "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "library": {
+          "description": "The library form (M17): the composition as a library for an app someone already has. A declared public surface, a semantic version from the IR's own levels, a registry form, a wiring guide, and a consumer app the engine generates and never ships, built against the packaged library alone at G4.",
+          "type": "object",
+          "required": ["units", "adapter", "surface", "forms"],
+          "properties": {
+            "units": {
+              "description": "The units of the library and of its consumer app, made from a composition: template and data only.",
+              "type": "array",
+              "items": { "$ref": "#/properties/units/items" }
+            },
+            "adapter": {
+              "type": "object",
+              "required": ["buildLibrary", "stage", "buildConsumer", "declared", "override"],
+              "properties": {
+                "buildLibrary": { "description": "Builds the library as it is published, with no device and no signing: G3 of the composition.", "$ref": "#/$defs/command" },
+                "stage": { "description": "Puts the library in its packaged form under {work}, where the consumer app finds it as an outsider would (a source package, an XCFramework, a local Maven repository).", "$ref": "#/$defs/command" },
+                "buildConsumer": { "description": "Builds the consumer app against the staged library alone: library/consumer-build.", "$ref": "#/$defs/command" },
+                "declared": { "description": "Prints what the consumer's product declares, one SHERPA-DECLARED line per fact.", "$ref": "#/$defs/command" },
+                "override": { "description": "Runs the contract of the port the consumer overrides on the consumer's own implementation, one SHERPA-CONTRACT line per call.", "$ref": "#/$defs/command" },
+                "package": { "description": "The artifacts to publish, at G5 only: one SHERPA-ARTIFACT line.", "$ref": "#/$defs/command" },
+                "online": { "description": "Whether the coordinates are free and the version not yet published, with --online.", "$ref": "#/$defs/command" }
+              },
+              "additionalProperties": false
+            },
+            "surface": {
+              "description": "The names each kind of element of the surface declares in public, with {App} (the composition's module), {Module}, {Port} and {Type}. An entry with `when` is expected only when it holds (optional: the port is optional; invariants: the type has invariants).",
+              "type": "object",
+              "propertyNames": { "enum": ["library", "composition", "port", "type", "error", "stateMachine", "module"] },
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    { "type": "string", "minLength": 1 },
+                    { "type": "object", "required": ["name", "when"], "properties": { "name": { "type": "string", "minLength": 1 }, "when": { "enum": ["optional", "invariants"] } }, "additionalProperties": false }
+                  ]
+                }
+              }
+            },
+            "forms": {
+              "description": "The registry forms the pack offers, by name (spm, xcframework, maven), each with what it publishes; the first is the default, and the project setting libraryForm chooses another.",
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "object",
+                "required": ["description"],
+                "properties": { "description": { "type": "string", "minLength": 1 }, "artifacts": { "type": "array", "items": { "type": "string" } } },
+                "additionalProperties": false
+              }
+            },
+            "settings": { "description": "The settings of the library form only (coordinates, registry, the registry's credentials): the same shape as the pack's settings. G5's record of a library requires its identity fields of group release.", "$ref": "#/properties/settings" },
+            "checks": { "description": "What G5's local layer runs on this machine for a library: the registry's credentials and the signing key.", "type": "array", "items": { "$ref": "#/$defs/check" } },
+            "floors": { "description": "The registry's dated rules, as `deliver.floors` are the stores'.", "$ref": "#/properties/deliver/properties/floors" },
+            "implicit": { "description": "What the build tools add to the consumer's product on their own: never library/extra.", "type": "array", "items": { "type": "string" } },
+            "dependencies": { "description": "What the library's own units may depend on beyond the allowlist: the library itself, staged for its consumer app. {Library} and {slug} are filled.", "type": "array", "items": { "type": "string" } },
+            "ignore": { "description": "Paths of the library's tree that are not part of the surface: read.public skips them.", "type": "array", "items": { "type": "string" } },
+            "check": { "description": "The name G4's fifth layer is reported under for a library.", "type": "string" }
           },
           "additionalProperties": false
         }

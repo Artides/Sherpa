@@ -58,6 +58,8 @@ M16 §3.9, items 1–8. If any is missing when M17 starts, M17 does it first and
   - the domain types those signatures use.
 
   The surface is written as a data unit, `api.json`: element IDs with their interface snapshots, reusing `snapshotOf` (`src/core/ir/link.ts:41`). Everything else is not part of the contract, and each pack hides it its own way: Swift `package` access in the templates; on Kotlin, a generated `@RequiresOptIn` annotation, because `internal` does not cross Gradle modules. The implementer gets the guide `skills/library.md` only in library delivery, following the pattern of `wire.md` (`plan.ts:207-208`), so the app sample's keys do not move.
+
+  *Correction (M17 build, 0152):* lowering access in the shared templates changes the key of every unit of the app sample, which §10 stops on. The surface is hidden at the packaging boundary instead, with no template of a module changed: on iOS the library's one product is a wrapper module that re-exports the surface's modules (`@_exported import`), and features are targets no product names; on Android the library depends on the surface's modules with `api` and reaches features only through the composition. G3 reads only what the library exposes (the surface's modules, the library's own units and the modules people own), and a module people own keeps its implementation types internal, its factory public. With no access lowering, `skills/library.md` has nothing to say and is not written. Measured: a consumer can still reach a feature module's public types on both targets, so the boundary is the surface's contract and not a compile error; whether to lower access in library delivery only is brought to the owner (0158).
 - [P] **The semantic version comes from the IR's own classification.** `checkVersion` already keeps each IR's version level honest (`src/core/ir/version.ts:27-66`) [V]. A patch needs identical vectors, a minor keeps every provided element's snapshot, and anything else is a major. Since the last published version of the record, the library's minimum level is the highest of:
   - `levelBetween(published, current)` over the IRs in the composition's closure;
   - the surface's own diff: a removed or changed `api.json` element is major, an added one is minor.
@@ -87,7 +89,7 @@ M16 §3.9, items 1–8. If any is missing when M17 starts, M17 does it first and
   - It wires `make{App}` with every factory, and overrides one port with a consumer stub that passes its contract.
 
   Three checks follow:
-  1. `library/consumer-build`: it builds, so any use of something outside the surface fails to compile.
+  1. `library/consumer-build`: it builds, so any use of something outside the surface fails to compile. *Correction (0158):* measured, it does not fail: a consumer can reach a feature's public types on both targets; the generated consumer uses the surface alone, and the rest is outside the contract.
   2. `declared`, on the consumer's product: every derived capability and privacy category is present (`library/undeclared`), and nothing that no port explains arrives through the library (`library/extra`).
   3. `library/override`: the stub's contract run passes.
 

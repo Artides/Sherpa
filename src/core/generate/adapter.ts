@@ -49,6 +49,8 @@ export class Adapter {
   /** The environment the commands build for: debug, unless a release command asks for release. */
   env: Environment = "debug";
   secrets?: SecretReader;
+  /** The delivery form whose commands come first when two forms name one the same (M17: `declared`, `package`). */
+  form?: string;
 
   constructor(
     private readonly ws: Workspace,
@@ -58,14 +60,18 @@ export class Adapter {
     const root = resolve(ws.root, pack.manifest["root"] as string);
     const work = resolve(ws.root, ".sherpa", "cache", "build", pack.target);
     // {node}: the program that runs the engine, for a pack's scripts that read what a tool made (M16).
-    this.values = { root, work, pack: resolve(pack.dir), node: process.execPath };
+    // {project}: the repository, for a library's staging, which copies the modules people own from where they are (M17).
+    this.values = { root, work, pack: resolve(pack.dir), node: process.execPath, project: resolve(ws.root) };
   }
 
   /** A command of the pack: its own adapter's, or one of a delivery form's (`deliver.app.adapter`). */
   private command(name: string): Obj | undefined {
     const own = (this.pack.manifest["adapter"] as Obj | undefined)?.[name] as Obj | undefined;
     if (own) return own;
-    for (const form of Object.values(((this.pack.manifest["deliver"] ?? {}) as Obj))) {
+    const forms = (this.pack.manifest["deliver"] ?? {}) as Obj;
+    const preferred = this.form ? (((forms[this.form] as Obj | undefined)?.["adapter"] as Obj | undefined)?.[name] as Obj | undefined) : undefined;
+    if (preferred && Array.isArray(preferred["run"])) return preferred;
+    for (const form of Object.values(forms)) {
       const found = ((form as Obj | undefined)?.["adapter"] as Obj | undefined)?.[name] as Obj | undefined;
       if (found && typeof found === "object" && Array.isArray(found["run"])) return found;
     }

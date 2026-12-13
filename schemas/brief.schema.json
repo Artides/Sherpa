@@ -39,6 +39,17 @@
     "guardrails": { "description": "Limits the result must stay inside, each with a criterion a program can measure.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/measured" } },
     "outOfScope": { "description": "What the feature does not do. Stated, never implied.", "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/statement" } },
     "nonFunctional": { "type": "array", "items": { "$ref": "#/$defs/measured" } },
+    "delivery": {
+      "description": "How the code of each target is delivered (M17): an app to publish, or a library for an app the developer already has. One entry per target of the project, each citing the developer's turns. Absent: every target delivers an app, and the interview did not ask.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["target", "form", "turns"],
+        "properties": { "target": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "form": { "enum": ["app", "library"] }, "turns": { "$ref": "#/$defs/turns" } },
+        "additionalProperties": false
+      }
+    },
     "openQuestions": {
       "description": "What the interview left open. An empty list says that nothing is open.",
       "type": "array",

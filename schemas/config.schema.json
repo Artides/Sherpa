@@ -354,6 +354,12 @@
         }
       }
     },
+    "delivery": {
+      "description": "By target, how the code is delivered (M17): app (the default) or library. Optional: without it the approved brief's choice applies, and without one there, app. A value that differs from the brief is delivery/mismatch: a new choice is a new version of the brief, approved at G1.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": { "enum": ["app", "library"] }
+    },
     "release": {
       "description": "How G5 treats a release (M16). online: advisory (the default) runs the stores' online checks only with --online and never blocks; required makes them a blocking layer of G5.",
       "type": "object",

@@ -19,7 +19,9 @@ import {
   type SettingProblem,
 } from "./settings.js";
 import { signingKey } from "./signing.js";
-import { compareVersions, type Obj } from "./util.js";
+import { asArray, compareVersions, type Obj } from "./util.js";
+import { deliveryChoice, deliveryOf } from "./app.js";
+import { deliversApp, deliversLibrary, semverMinimum, semverProblem, type SemverMinimum } from "./library.js";
 import { Workspace, type Pack } from "./workspace.js";
 import type { Diagnostic } from "./diagnostics.js";
 
@@ -49,6 +51,14 @@ function appOf(ws: Workspace, app?: string): string {
   return found;
 }
 
+/** How a target delivers the app's composition, and where that comes from (M17): brief, config or default. */
+export function deliveryShown(ws: Workspace, app: string | undefined, target: string): { delivery?: { form: string; source: string; offered: boolean } } {
+  const file = app ? ws.file(app) : undefined;
+  if (!file || file.kind !== "composition" || !asArray<string>(file.data["app"]?.["targets"]).includes(target)) return {};
+  const choice = deliveryChoice(ws, file, target);
+  return { delivery: { form: choice.form, source: choice.source, offered: deliveryOf(ws, file, target) !== undefined } };
+}
+
 /** A shown setting: a value, or for a secret only its reference. */
 function shown(r: Resolved): Obj {
   const { value, ...rest } = r;
@@ -61,7 +71,7 @@ export function targetShow(root: string, target?: string, options: { app?: strin
   const targets = target ? [packOf(ws, target)] : [...ws.packs.values()].filter((p) => settingsOf(p).length > 0);
   const app = defaultApp(ws, options.app);
   return {
-    targets: targets.map((pack) => ({ target: pack.target, settings: resolveAll(ws, pack, { ...(app ? { app } : {}), ...(options.env ? { env: options.env } : {}), ...(options.group ? { group: options.group } : {}) }).map(shown) })),
+    targets: targets.map((pack) => ({ target: pack.target, ...deliveryShown(ws, app, pack.target), settings: resolveAll(ws, pack, { ...(app ? { app } : {}), ...(options.env ? { env: options.env } : {}), ...(options.group ? { group: options.group } : {}) }).map(shown) })),
     problems: settingsProblems(ws),
   };
 }
@@ -184,18 +194,20 @@ export async function targetCheck(root: string, target?: string, options: { app?
   const ws = Workspace.load(root);
   const app = appOf(ws, options.app);
   const env = options.env ?? "release";
-  const targets = target ? [packOf(ws, target)] : [...ws.packs.values()].filter((p) => (p.manifest["deliver"] as Obj | undefined)?.["app"]);
+  const file = ws.file(app);
+  const targets = target ? [packOf(ws, target)] : [...ws.packs.values()].filter((p) => (file ? deliveryOf(ws, file, p.target) : (p.manifest["deliver"] as Obj | undefined)?.["app"] ? "app" : undefined) !== undefined);
   const out: { target: string; status: string; diagnostics: Diagnostic[]; missing: string[] }[] = [];
   for (const pack of targets) {
     const record = recordLayer(ws, app, pack.target, env);
-    const floors = floorsLayer(pack, options.now ?? new Date());
+    const form = (file && deliveryOf(ws, file, pack.target)) || "app";
+    const floors = floorsLayer(pack, options.now ?? new Date(), form);
     const missing = resolveAll(ws, pack, { app, env, group: "build" })
       .filter((r) => r.value === undefined && r.reference === undefined && r.source !== "tool")
       .map((r) => `${r.field}: ${howToSet(pack.target, settingOf(pack, r.field)!)}`);
     const settings = settingsProblems(ws)
       .filter((p) => p.message.includes(`${pack.target}.`))
       .map((p): Diagnostic => ({ file: p.file, range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } }, severity: p.severity, ruleId: p.rule, message: p.message }));
-    const local = record.head ? (await localLayer(ws, Object.assign(new Adapter(ws, pack, options.exec), { env }), pack, record.head, env)).diagnostics : [];
+    const local = record.head ? (await localLayer(ws, Object.assign(new Adapter(ws, pack, options.exec), { env, form }), pack, record.head, env, undefined, form)).diagnostics : [];
     const diagnostics = [...settings, ...record.diagnostics, ...floors, ...local];
     const status = diagnostics.some((d) => d.severity === "error") ? "fail" : record.waits || missing.length > 0 ? "needs-human" : "pass";
     out.push({ target: pack.target, status, diagnostics, missing });
@@ -205,12 +217,17 @@ export async function targetCheck(root: string, target?: string, options: { app?
 }
 
 /** A new version of the app's record with a new version and the next build number, the same on every target. */
-export function releaseCut(root: string, app: string, version: string, key?: string): { app: string; version: string; build: number; record: { version: number; path: string } } {
+export function releaseCut(root: string, app: string, version: string, key?: string): { app: string; version: string; build: number; record: { version: number; path: string }; semver?: SemverMinimum } {
   const ws = Workspace.load(root);
   const name = appOf(ws, app);
   if (!/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(version)) throw new UnknownField(`--version is x.y.z; got ${version}`);
-  // The build number exists only when a form's pack settings declare one (study §3.9 item 5): an app's do, through `release`.
+  const file = ws.file(name)!;
+  // A library (M17): the version is at least what the IR's levels and the surface's difference ask (release/semver), and the
+  // release records what it publishes, for the next cut. An app keeps its build number; a library alone has none.
+  const library = deliversLibrary(ws, file);
+  const app_ = deliversApp(ws, file) || !library;
   let build = 0;
+  let min: SemverMinimum | undefined;
   let signed: { path: string; version: number; head: ReleaseVersion };
   try {
     signed = signRecord(
@@ -218,17 +235,37 @@ export function releaseCut(root: string, app: string, version: string, key?: str
       name,
       (head) => {
         if (head.release && compareVersions(version, head.release.version) < 0) throw new Error(`release/monotonic: ${version} is below the current release ${head.release.version}`);
+        if (library) {
+          min = semverMinimum(ws, file, head);
+          const problem = semverProblem(min, version);
+          if (problem) throw new Error(`release/semver: ${problem}`);
+        }
         build = (head.release?.build ?? 0) + 1;
-        return { ...head, release: { version, build } };
+        return { ...head, release: { version, ...(app_ ? { build } : {}), ...(library && min ? { surface: min.surface } : {}) } };
       },
       signingKey(key),
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (/only an owner signs/.test(message)) refused(message);
+    if (/^release\/semver: /.test(message)) refused(message);
     throw error;
   }
-  return { app: name, version, build, record: { version: signed.version, path: ws.rel(signed.path) } };
+  return { app: name, version, build: app_ ? build : 0, record: { version: signed.version, path: ws.rel(signed.path) }, ...(min ? { semver: min } : {}) };
+}
+
+/**
+ * What the next release of a library must at least be (M17): `release cut` with no --version shows it and cuts nothing. An app's
+ * next version is the owner's to choose; for it the answer says so.
+ */
+export function releasePropose(root: string, app?: string): { app: string; library: boolean; current?: string; minimum?: string; level?: string; reasons: string[] } {
+  const ws = Workspace.load(root);
+  const name = appOf(ws, app);
+  const file = ws.file(name)!;
+  const head = loadRecord(root, name).head;
+  if (!deliversLibrary(ws, file)) return { app: name, library: false, ...(head?.release ? { current: head.release.version } : {}), reasons: ["an app's next version is the owner's choice: sherpa release cut --version <x.y.z>"] };
+  const min = semverMinimum(ws, file, head);
+  return { app: name, library: true, ...(head?.release ? { current: head.release.version } : {}), minimum: min.minimum, ...(min.level ? { level: min.level } : {}), reasons: min.reasons };
 }
 
 /** The record's head and history, and why it does not hold, if it does not. */

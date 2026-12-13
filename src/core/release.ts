@@ -24,7 +24,7 @@ export interface ReleaseVersion {
   version: number;
   previous: string | null;
   app: string;
-  release?: { version: string; build?: number };
+  release?: { version: string; build?: number; surface?: { closure: Record<string, string>; elements: Record<string, string> } };
   targets: Record<string, Obj>;
   signedBy: string;
   signature: string;

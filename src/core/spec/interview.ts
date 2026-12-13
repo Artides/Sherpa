@@ -95,6 +95,16 @@ const BRIEF_WIRE_SCHEMA = {
         additionalProperties: false,
       },
     },
+    // How each target's code is delivered (M17): only when the developer settled it; left out, every target is an app.
+    delivery: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["target", "form", "turns"],
+        properties: { target: { type: "string" }, form: { type: "string", enum: ["app", "library"] }, turns: TURNS },
+        additionalProperties: false,
+      },
+    },
   },
   additionalProperties: false,
 };
@@ -211,6 +221,7 @@ function tidy(wire: Obj, id: string, interviewPath: string, interviewHash: strin
     guardrails: wire["guardrails"],
     outOfScope: wire["outOfScope"],
     nonFunctional: wire["nonFunctional"],
+    ...(asArray(wire["delivery"]).length > 0 ? { delivery: wire["delivery"] } : {}),
     openQuestions: asArray<Obj>(wire["openQuestions"]).map(({ highRisk, about, ...q }) => ({ ...q, ...(highRisk ? { highRisk: true } : {}), ...(asArray(about).length > 0 ? { about } : {}) })),
   };
 }
