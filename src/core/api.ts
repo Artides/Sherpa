@@ -63,10 +63,13 @@ import { ChangeStopped, answerQuestion, behaviorOf, checkChange, countRevision, 
 import { readChange } from "./backport/reader.js";
 import { checkExpectations, transcribe, writeE1Table } from "./backport/table.js";
 import { appendLine } from "./store.js";
+import { allFindings, lastGates, readProjectFile, stampsOf, versionOfFile } from "./ide.js";
+import { refsOf, renameElement } from "./ir/rename.js";
+import { changesDir } from "./backport/change.js";
 import { costOfChange, countChange, readyChange, startChange, verifyChange, type ChangeCount, type ChangeSession, type StartInput } from "./change/change.js";
 import { look, rebase } from "./change/base.js";
 import { resultPacket, signResult, type ResultChoice, type ResultObject } from "./change/result.js";
-import { capsOf } from "./change/session.js";
+import { capsOf, type Progress } from "./change/session.js";
 import type { VerifyRecord } from "./backport/change.js";
 
 /**
@@ -89,6 +92,10 @@ export interface Session {
   evaluating?: boolean;
   /** A cold run: the call cache is neither read nor written. */
   cold?: boolean;
+  /** Aborted when a person cancels the run (the server's rpc.cancel): no model call starts after it. */
+  signal?: AbortSignal;
+  /** Told each part of a Change's step as it starts (0114); the server sends it as its `progress` event. */
+  onProgress?: (progress: Progress) => void;
 }
 
 function stamp(date: Date): string {
@@ -119,7 +126,7 @@ export async function contextOf(session: Session): Promise<GateContext> {
       provider = providerResolver(ws.config);
     }
   }
-  const runner = new ModelRunner({ root: session.root, config: ws.config, provider, runId: session.runId ?? `run-${stamp(now())}`, now, ...(session.sleep ? { sleep: session.sleep } : {}), ...(session.onEvent ? { onEvent: session.onEvent } : {}), ...(session.cold ? { cold: true } : {}) });
+  const runner = new ModelRunner({ root: session.root, config: ws.config, provider, runId: session.runId ?? `run-${stamp(now())}`, now, ...(session.sleep ? { sleep: session.sleep } : {}), ...(session.onEvent ? { onEvent: session.onEvent } : {}), ...(session.cold ? { cold: true } : {}), ...(session.signal ? { signal: session.signal } : {}) });
   return { root: session.root, runner, now, ...(session.exec ? { exec: session.exec } : {}) };
 }
 
@@ -1010,6 +1017,86 @@ export async function expectTranscribe(session: Session, ir: string, text: strin
 /** Runs transcribed expectations on the frozen IR in the interpreter: condition 1 of E1, and the count of bugs adopted (4.2). */
 export function expectCheck(root: string, ir: string, scenarios: Obj[]) {
   return checkExpectations(root, ir, scenarios);
+}
+
+// ---- M15: what an IDE reads, and the rename of an element ----
+
+/**
+ * Everything an IDE's tree views show, in one answer: the briefs, the IRs with the versions of their files, the last run of each
+ * gate, every finding, every approval, every change, what waits for a person and the code people write. `version` changes when
+ * any file the server watches changes.
+ */
+export function workspaceState(root: string, now = new Date()) {
+  const ws = Workspace.load(root);
+  const base = status(root) as { briefs: Obj[]; irs: Obj[] } & Obj;
+  const irs = base.irs.map((ir) => {
+    const file = ws.file(String(ir["id"]))!;
+    return { ...ir, path: file.path, fileVersion: versionOfFile(root, file.path), view: relative(root, new Paths(root).view(basename(file.path))) };
+  });
+  const briefs = base.briefs.map((b) => ({ ...b, path: relative(root, new Paths(root).brief(String(b["id"]))), fileVersion: versionOfFile(root, relative(root, new Paths(root).brief(String(b["id"])))) }));
+  const findings = allFindings(root).map((f) => {
+    try {
+      return { ...f, findings: loadFindings(root, f.gate, f.artifact) };
+    } catch (error) {
+      return { ...f, problem: (error as Error).message };
+    }
+  });
+  const approvals = loadApprovals(root).map((a) => ({ id: a.id, gate: a.gate, artifact: a.artifact, artifactHash: a.artifactHash, packetHash: a.packetHash, by: a.by, at: a.at, signed: a.signature !== undefined }));
+  const changes = listChanges(root).map((c) => ({ id: c.id, target: c.target, ir: c.ir, status: c.status, ...(c.outcome ? { outcome: c.outcome } : {}), rounds: c.rounds.length, openQuestions: c.questions.filter((q) => !q.answer).map((q) => q.id), fileVersion: versionOfFile(root, relative(root, join(changesDir(root), `${c.id}.yaml`))) }));
+  const stamps = [...stampsOf(root)].sort(([a], [b]) => a.localeCompare(b));
+  return {
+    root,
+    version: hashOf(stamps),
+    problems: base["problems"],
+    briefs,
+    irs,
+    gates: lastGates(root),
+    findings,
+    approvals,
+    changes,
+    inbox: inbox(root, now),
+    hand: listHand(root),
+    targets: base["targets"],
+    g4: base["g4"],
+    models: base["models"],
+  };
+}
+
+/** One IR file as an editor opens it: its YAML, or its Markdown view, with the version of the file. */
+export function irRead(root: string, id: string, view: "yaml" | "markdown" = "yaml") {
+  const ws = Workspace.load(root);
+  const file = ws.file(id) ?? fail(`there is no IR ${id}`);
+  const viewPath = relative(root, new Paths(root).view(basename(file.path)));
+  const shown = view === "markdown" ? readProjectFile(root, viewPath) : readProjectFile(root, file.path);
+  return {
+    id: file.id,
+    kind: file.kind,
+    version: file.version,
+    status: file.data["status"],
+    path: file.path,
+    fileVersion: versionOfFile(root, file.path),
+    view: viewPath,
+    shown: view,
+    text: shown.text,
+    frozenVersions: (ws.frozen.get(file.id) ?? []).map((c) => c.version),
+  };
+}
+
+/** A file of the project, for an IDE that shows it: under the root, not in .git or the cache, at most 4 MiB. */
+export function fileRead(root: string, path: string) {
+  return readProjectFile(root, path);
+}
+
+/** Where an element of an IR is named: its declaration, its references, the files that require it, the prose. */
+export function irRefs(root: string, id: string, element: string) {
+  return refsOf(root, id, element);
+}
+
+/** Renames a top-level element of a draft and its references, by recorded operations; the views are written again. */
+export function irRename(root: string, id: string, element: string, to: string, now = new Date()) {
+  const result = renameElement(root, id, element, to, now);
+  writeViews(root);
+  return result;
 }
 
 // M16: the app's delivery and release identity (stream H). Added functions only; the command line and the RPC methods are the

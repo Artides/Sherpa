@@ -4,7 +4,7 @@ import type { Duplex } from "node:stream";
 import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
 import type { Obj } from "../core/util.js";
-import { RpcServer, type Peer } from "./rpc.js";
+import { RpcServer, type Connection, type Peer } from "./rpc.js";
 
 /**
  * JSON-RPC over standard input and output: one message per line each way. Events go to the same output as
@@ -12,18 +12,19 @@ import { RpcServer, type Peer } from "./rpc.js";
  */
 export async function serveStdio(rpc: RpcServer, input: Readable = process.stdin, output: Writable = process.stdout): Promise<void> {
   const peer: Peer = { send: (message) => output.write(`${JSON.stringify(message)}\n`) };
-  rpc.attach(peer);
+  // The process's own pipe: whoever started it is on this machine. It still says rpc.hello first.
+  const connection = rpc.connect(peer, { local: true });
   const pending: Promise<void>[] = [];
   for await (const line of createInterface({ input, crlfDelay: Infinity })) {
     if (line.trim() === "") continue;
     pending.push(
-      rpc.handle(line).then((answer) => {
+      connection.handle(line).then((answer) => {
         if (answer !== undefined) peer.send(answer as Obj);
       }),
     );
   }
   await Promise.all(pending);
-  rpc.detach(peer);
+  connection.close();
 }
 
 const WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
@@ -104,6 +105,7 @@ function connection(socket: Duplex, onText: (text: string) => void, onClose: () 
 }
 
 const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
 
 export interface WebSocketOptions {
   port: number;
@@ -114,8 +116,10 @@ export interface WebSocketOptions {
 }
 
 /**
- * JSON-RPC over WebSocket: one message per text frame. A client connects to `ws://<host>:<port>/?token=<token>`.
+ * JSON-RPC over WebSocket: one message per text frame. A client connects to `ws://<host>:<port>/?token=<token>`, or gives the
+ * token as `Authorization: Bearer <token>` (a client that is not a browser keeps it out of URLs).
  * The token is required: any page open in a browser on this machine can try to connect to a local port.
+ * A connection from an address that is not this machine's cannot sign (0123).
  */
 export async function serveWebSocket(rpc: RpcServer, options: WebSocketOptions): Promise<{ server: Server; port: number; token: string; url: string; close: () => Promise<void> }> {
   const token = options.token ?? randomBytes(16).toString("hex");
@@ -130,7 +134,8 @@ export async function serveWebSocket(rpc: RpcServer, options: WebSocketOptions):
       socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
     };
     const url = new URL(request.url ?? "/", "http://localhost");
-    const given = Buffer.from(url.searchParams.get("token") ?? "");
+    const bearer = /^Bearer (.+)$/.exec(request.headers["authorization"] ?? "")?.[1];
+    const given = Buffer.from(bearer ?? url.searchParams.get("token") ?? "");
     const wanted = Buffer.from(token);
     const key = request.headers["sec-websocket-key"];
     if (request.headers["upgrade"]?.toLowerCase() !== "websocket" || typeof key !== "string") return refuse("400 Bad Request");
@@ -141,19 +146,21 @@ export async function serveWebSocket(rpc: RpcServer, options: WebSocketOptions):
     const accept = createHash("sha1").update(key + WS_GUID).digest("base64");
     socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
     sockets.add(socket);
+    const local = LOOPBACK.has(request.socket.remoteAddress ?? "");
+    let client: Connection | undefined;
     const peer = connection(
       socket,
       (text) => {
-        void rpc.handle(text).then((answer) => {
+        void client!.handle(text).then((answer) => {
           if (answer !== undefined) peer.send(answer as Obj);
         });
       },
       () => {
-        rpc.detach(peer);
+        client?.close();
         sockets.delete(socket);
       },
     );
-    rpc.attach(peer);
+    client = rpc.connect(peer, { local });
   });
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);

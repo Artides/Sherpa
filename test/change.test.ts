@@ -11,6 +11,7 @@ import type { ScriptedAnswer } from "../src/core/model/scripted.js";
 import type { ProviderCall } from "../src/core/model/types.js";
 import { runScenarios } from "../src/core/interpreter/run.js";
 import { Workspace } from "../src/core/workspace.js";
+import { RpcServer } from "../src/server/rpc.js";
 import { irHash } from "../src/core/ir/link.js";
 import { parse, stringify } from "yaml";
 import { fakeTools, frozenSample, type FakeTools } from "./support/code-side.js";
@@ -385,5 +386,42 @@ describe("Spec mode, Verify, cancellation", () => {
     await expect(api.changeResultPacket(session, change.id)).rejects.toThrow(ChangeCancelled);
     expect(progress[0]).toMatchObject({ change: change.id, step: expect.any(String), done: 0 });
     expect(loadChange(s.root, change.id).status).toBe("token");
+  });
+});
+
+describe("over the server (M15, 0121)", () => {
+  const ask = (rpc: RpcServer, id: number, method: string, params: Record<string, unknown>) => rpc.handle(JSON.stringify({ jsonrpc: "2.0", id, method, params })) as Promise<any>;
+
+  it("a Change's step tells its parts as progress, and rpc.cancel stops it between them: one mechanism for both", async () => {
+    const s = copy();
+    script = {};
+    const rpc = new RpcServer(s.root, { provider: s.provider, exec: s.exec, now: NOW });
+    const events: any[] = [];
+    let cancelled: Promise<any> | undefined;
+    rpc.attach({
+      send: (m: any) => {
+        const e = m.params;
+        events.push(e);
+        if (!cancelled && e?.type === "progress" && e.change && e.step === "generate") cancelled = ask(rpc, 9, "rpc.cancel", { call: e.call });
+      },
+    });
+    const started = await ask(rpc, 1, "change.start", { target: "ios", diff: editToken(s.root) });
+    const id = started.result.id as string;
+    expect(started.result.status).toBe("token");
+    const packet = await ask(rpc, 2, "change.resultPacket", { id });
+    expect(packet.error).toMatchObject({ code: -32800, data: { exit: 4, cancelled: true, started: true } });
+    expect((await cancelled)!.result).toMatchObject({ state: "running" });
+    const progress = events.filter((e) => e.type === "progress" && e.change === id);
+    expect(progress[0]).toMatchObject({ method: "change.resultPacket", change: id, done: 0, of: expect.any(Number), what: expect.any(String), at: expect.any(String) });
+    // A part is told once: as progress, never also as a log entry.
+    expect(events.filter((e) => e.type === "log" && e.entry?.event === "progress")).toEqual([]);
+    expect(events.filter((e) => e.type === "stage").at(-1)).toMatchObject({ method: "change.resultPacket", phase: "cancelled", exit: 4 });
+    expect(loadChange(s.root, id).status).toBe("token");
+    const status = await ask(rpc, 3, "change.status", { id });
+    expect(status.result.change.status).toBe("token");
+    expect((await ask(rpc, 4, "change.cost", { id })).result).toMatchObject({ change: id, costUsd: expect.any(Number) });
+    // A Spec Change names its feature; a Code Change its diff.
+    expect(await ask(rpc, 5, "change.start", { mode: "spec" })).toMatchObject({ error: { code: -32602, data: { exit: 2 } } });
+    expect(await ask(rpc, 6, "change.start", { target: "ios" })).toMatchObject({ error: { code: -32602, data: { exit: 2 } } });
   });
 });

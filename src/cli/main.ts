@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parse, stringify } from "yaml";
@@ -7,9 +7,13 @@ import * as api from "../core/api.js";
 import { Waiting } from "../core/questions.js";
 import type { ChangeRecord } from "../core/backport/change.js";
 import { ChangeStopped } from "../core/backport/loop.js";
+import { ChangeBehind } from "../core/change/base.js";
+import { ChangeCancelled } from "../core/change/session.js";
 import type { Diagnostic } from "../core/diagnostics.js";
 import type { GateResult } from "../core/gates/gate.js";
 import { RunStop } from "../core/model/types.js";
+import { RenameRefused } from "../core/ir/rename.js";
+import { UnknownField } from "../core/targets.js";
 import { RpcServer } from "../server/rpc.js";
 import { serveStdio, serveWebSocket } from "../server/serve.js";
 
@@ -18,8 +22,9 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   interview <brief> [--request <text>] [--answer <text>] [--fixture <file>]   interview the developer and write the brief
   gate run <G1|G2> <brief or IR>                            run a gate
   gate run G3 <IR> --target <target>                        run the gate of the generated code of an IR
-  gate packet <G1|G2|G3> <artifact> [--target <target>]     show what a person approves at a gate, and its hash
-  gate approve <G1|G2|G3> <artifact> [--target <target>] --packet <hash> [--key <file>]  approve that packet, signed with your SSH key
+  gate run G5 <composition>@<target>[:<env>]                run the release gate of an app on a target: record, floors, local signing checks, package
+  gate packet <G1|G2|G3|G5> <artifact> [--target <target>]  show what a person approves at a gate, and its hash
+  gate approve <G1|G2|G3|G5> <artifact> [--target <target>] --packet <hash> [--key <file>]  approve that packet, signed with your SSH key
   approvers list                                            who may approve, and whether the approvers file holds and is trusted here
   approvers sign <people.yaml> [--key <file>]               sign the next version of the approvers file (an owner's key)
   approvers trust                                           trust, in your settings, the first version of this project's approvers file
@@ -41,6 +46,17 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   change behavior <CH-n> <hash> [--key <file>]              sign the Behavior packet you were shown; its new scenarios are locked
   change resolve <CH-n> <Q> code|intent|platform            answer a divergence: the code is right, the intent is, or the platform
   change decide <CH-n> freeze|close|park [--key <file>]     an owner decides a change's exception packet, signed
+  change start <target> <patch>|--diff-file <file> [--branch] [--worktree <dir>] [--intent <text>] [--blind] [--ir <id>]
+  change start --spec <IR> [--branch] [--worktree <dir>]    start a Change (M13): Code mode from a diff, the token rung first;
+                                                            Spec mode on a frozen feature; a worktree's Change lives in it
+  change verify <CH-n>                                      the deterministic checks on the draft block, the judges advise
+  change result-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]
+                                                            the Result packet, staged in a copy and told in words, and its hash
+  change result <CH-n> <hash> [--fate ...] [--reason ...] [--key <file>]
+                                                            the Result decision, signed once: freeze, code and G3 approvals
+  change ready <CH-n>                                       G4 on the app and every decision holds: the Change is done
+  change status|rebase|count|cost <CH-n>                    where a Change stands; take its new base; its decisions and
+                                                            interactions; its dollars, machine minutes and people
   e1 table                                                  E1's table per change, written to .sherpa/reports/e1.*
   expect transcribe <IR> <file>                             the scenario writer turns an expectation held aside into scenarios
   expect check <IR> <file>                                  run transcribed scenarios on the frozen IR in the interpreter
@@ -60,6 +76,9 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   ir view                                                   write the Markdown views
   ir graph [<IR>]                                           the projections, as Mermaid
   ir vectors <IR>                                           the test vectors the core computes
+  ir read <IR> [--view yaml|markdown]                       an IR file's text, or its Markdown view, with the version of the file
+  ir refs <IR> <element>                                    where an element is named: its declaration, its file, the files that require it, the prose
+  ir rename <IR> <element> <new>                            rename a top-level element of a draft and its references, by recorded operations
   ir views <IR>                                             the accessibility tree the view tests of a feature must read after each step
   ir freeze <IR>                                            run G2 and freeze
   ir bump <IR> <patch|minor|major>                          open a new version of a frozen IR
@@ -79,7 +98,18 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   hand cap <IR> --target <target> [--key <file>]            an owner accepts, signed, more units of code people write than limits.personUnits
   hand list                                                 every record of code people write, and the counts per target
   hand notify                                               run notify.command of your settings for what happened to code people write
-  tools gradle [--version <v>]                              fetch the Gradle the Android pack pins into your cache, checked against its hash
+  tools ensure [<target>] [--tool <name>]                   fetch the tools the packs pin into your cache, each checked against its hash
+  tools gradle [--version <v>]                              deprecated, for one version: tools ensure android --tool gradle
+  target show [<target>] [--app <composition>] [--env <env>] [--group <g>]   every setting: value or reference, scope, where it came from
+  target link <target> --set <field>[@<env>]=<value> ... [--app <composition>] [--per-project] [--key <file>]
+                                                            set settings: identity fields as a new owner-signed version of the release record
+  target unlink <target> <field>[@<env>] ... [--app <composition>] [--per-project] [--key <file>]
+                                                            remove settings; identity fields as a new version of the record
+  target secret <target> <field> (--ref <ref> | --prompt)   where a secret is (keychain:, env:, file:); --prompt stores it in your OS store
+  target check [<target>] [--app <composition>] [--env <env>] [--online]     what G5's record, floors and local layers would say; changes nothing
+  release cut <app> <version> [--key <file>]                a new version of the release record with the next build number, signed by an owner
+  release show [<app>]                                      the release record's head and history
+  app facts <composition> --target <target>                 the neutral facts of an app on a target: capabilities, data, ports, icon, languages
   replay                                                    what generate would write and call on every target, drift, and the replay of every draft; no model, no tool
   lock migrate [--target <target>]                          rewrite the generated trees' locks made before M6a
   gate run G4 <composition IR>                              run the gate of an app: drift, integrated build, parity
@@ -90,10 +120,16 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   eval --check                                              say whether anything G0 watches changed since the baseline
   eval --blocked                                            the roles a real run may not call now, each with what changed since the baseline
   eval --canary [--case <ids>] [--keep]                     run the judges' cases again and compare each with the baseline; accepts nothing
-  serve [--port <port> [--host <host>] [--token <token>]]   the same use cases over JSON-RPC 2.0: stdio, or WebSocket on a port
+  serve [--port <port> [--host <host>] [--token <token>] [--token-file <file>]] [--watch <seconds>]
+                                                            the same use cases over JSON-RPC 2.0 (docs/protocol.md): stdio, or WebSocket on a port
+  workspace                                                 everything an IDE's tree shows: briefs, IRs, gates, findings, approvals, changes, the inbox
+  file read <path>                                          a file of the project, with its version (not .git, not the cache)
   status
 
 Exit status: 0 done or passed, 1 failed, 2 usage, 3 waits for a person, 4 paused, 5 refused.`;
+
+/** The engine's version, as the server tells it in the handshake. */
+const ENGINE_VERSION = (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string }).version;
 
 interface Args {
   words: string[];
@@ -101,7 +137,7 @@ interface Args {
 }
 
 /** The flags that take no value. Every other flag takes the word after it. */
-const SWITCHES = new Set(["json", "plan", "force", "restore", "check", "keep", "accept", "cold", "proof", "canary", "blocked", "blind", "neutral"]);
+const SWITCHES = new Set(["json", "plan", "force", "restore", "check", "keep", "accept", "cold", "proof", "canary", "blocked", "blind", "neutral", "per-project", "online", "prompt", "branch"]);
 
 function parseArgs(argv: string[]): Args {
   const words: string[] = [];
@@ -134,7 +170,7 @@ const GATE_EXIT = { pass: 0, fail: 1, "needs-human": 3 } as const;
 /** A change waits for a person on an exception packet or an open divergence; a build that disagrees with nothing to ask fails. */
 function changeExit(change: ChangeRecord): number {
   const open = change.questions.some((q) => q.by === "divergence" && !q.answer);
-  if (change.status === "exception" || change.status === "diverged") return 3;
+  if (change.status === "exception" || change.status === "diverged" || change.status === "behind") return 3;
   if (change.status === "disagree") return open ? 3 : 1;
   return 0;
 }
@@ -265,6 +301,22 @@ async function main(argv: string[]): Promise<number> {
       out(change, () => printChange(change));
       return changeExit(change);
     }
+    if (action === "start") {
+      const spec = flags.get("spec");
+      if (spec === undefined && !words[3] && !flags.has("diff-file")) return usage("a Code Change starts with a diff: its text, or --diff-file <file>; a Spec Change with --spec <IR>");
+      const change = api.changeStart(root, {
+        ...(spec !== undefined ? { mode: "spec" as const, ir: spec } : { target: word(2, "the target"), ...(words[3] ? { diff: words[3] } : { diffFile: resolve(flags.get("diff-file")!) }), ...(flags.has("ir") ? { ir: flags.get("ir")! } : {}) }),
+        ...(flags.has("intent") ? { given: flags.get("intent")! } : {}),
+        ...(flags.has("blind") ? { blind: true } : {}),
+        ...(flags.has("branch") ? { branch: true } : {}),
+        ...(flags.has("worktree") ? { worktree: resolve(flags.get("worktree")!) } : {}),
+      });
+      out(change, () => {
+        printChange(change);
+        if (change.worktree) console.log(`the Change lives in ${change.worktree}: run its next steps there (--root ${change.worktree})`);
+      });
+      return changeExit(change);
+    }
     if (action === "show") {
       const changes = api.changeShow(root, words[2]);
       out(changes, () => (changes.length === 0 ? console.log("no change is open or recorded") : changes.forEach(printChange)));
@@ -272,6 +324,17 @@ async function main(argv: string[]): Promise<number> {
     }
     const id = word(2, "the change");
     const latest = (): ChangeRecord => api.changeShow(root, id)[0]!;
+    // A Change's long step: Ctrl-C cancels it between its parts (exit 4), and each part is told on stderr.
+    const steps = (): api.Session => {
+      const controller = new AbortController();
+      process.once("SIGINT", () => controller.abort());
+      return { ...session, signal: controller.signal, ...(flags.has("json") ? {} : { onProgress: (p) => console.error(`... ${p.step}: ${p.what}`) }) };
+    };
+    const fateOf = () => {
+      const fate = flags.get("fate");
+      if (fate !== undefined && fate !== "absorbed" && fate !== "discarded" && fate !== "platform-only") return usage("the fate is absorbed, discarded or platform-only");
+      return { ...(fate ? { fate: fate as "absorbed" | "discarded" | "platform-only" } : {}), ...(flags.has("reason") ? { reason: flags.get("reason")! } : {}) };
+    };
     switch (action) {
       case "read": {
         const result = await api.changeRead(session, id);
@@ -339,6 +402,65 @@ async function main(argv: string[]): Promise<number> {
         const change = api.changeResolve(root, id, word(3, "the question"), answer);
         out(change, () => printChange(change));
         return changeExit(change);
+      }
+      case "verify": {
+        const result = await api.changeVerify(steps(), id);
+        out(result, () => {
+          for (const b of result.blocking) console.log(`blocks: ${b.check}: ${b.message}`);
+          for (const a of result.advisory) console.log(`advice: ${a.id} (${a.severity}${a.verified ? ", evidence checked" : ""}): ${a.message}`);
+          console.log(`${id}: Verify ${result.ok ? "passes" : "fails"} on ${result.hash.slice(0, 19)}; now ${latest().status}`);
+        });
+        return result.ok ? 0 : 1;
+      }
+      case "result-packet": {
+        const packet = await api.changeResultPacket(steps(), id, fateOf());
+        out(packet, () => {
+          console.log(packet.text);
+          packet.problems.forEach((p) => console.log(`not in words: ${p}`));
+          console.log(`packet ${packet.hash}\nto sign it: sherpa change result ${id} ${packet.hash}`);
+        });
+        return packet.problems.length > 0 ? 1 : 0;
+      }
+      case "result": {
+        noBy();
+        const change = await api.changeResult(steps(), id, word(3, "the packet's hash"), { ...fateOf(), ...(flags.has("key") ? { key: flags.get("key")! } : {}) });
+        out(change, () => printChange(change));
+        return changeExit(change);
+      }
+      case "ready": {
+        const result = await api.changeReady(steps(), id);
+        out(result, () => {
+          for (const g of result.g4) console.log(`G4 ${g.artifact}: ${g.status}`);
+          console.log(`${id}: ${result.change.status}; ${result.count.decisions} decision(s), ${result.count.interactions} interaction(s), at most ${result.count.humanMinutes} human minute(s)`);
+        });
+        return changeExit(result.change);
+      }
+      case "status": {
+        const result = api.changeStatus(root, id);
+        out(result, () => {
+          printChange(result.change);
+          if (result.behind) console.log(`behind its base: ${result.behind}; to go on: sherpa change rebase ${id}`);
+          console.log(`${result.count.decisions} decision(s), ${result.count.interactions} interaction(s)`);
+        });
+        return result.behind ? 3 : changeExit(result.change);
+      }
+      case "rebase": {
+        const change = api.changeRebase(root, id);
+        out(change, () => printChange(change));
+        return changeExit(change);
+      }
+      case "count": {
+        const count = api.changeCount(root, id);
+        out(count, () => {
+          for (const i of count.items) console.log(`${i.kind}: ${i.what}${i.holds ? "" : " (no longer holds)"}, ${i.minutes} min`);
+          console.log(`${count.decisions} decision(s), ${count.interactions} interaction(s), at most ${count.humanMinutes} human minute(s)`);
+        });
+        return 0;
+      }
+      case "cost": {
+        const cost = api.changeCost(root, id);
+        out(cost, () => console.log(`${id}: $${cost.costUsd.toFixed(4)}, ${cost.machineMinutes} machine minute(s); ${cost.people.decisions} decision(s), ${cost.people.interactions} interaction(s), at most ${cost.people.humanMinutes} human minute(s)`));
+        return 0;
       }
       case "decide": {
         noBy();
@@ -427,20 +549,41 @@ async function main(argv: string[]): Promise<number> {
     }
     return usage(`finding ${action} is not a command`);
   }
+  if (words[0] === "workspace") {
+    const result = api.workspaceState(root);
+    out(result, () => console.log(JSON.stringify(result, null, 2)));
+    return 0;
+  }
+  if (command === "file read") {
+    const result = api.fileRead(root, word(2, "the file"));
+    out(result, () => process.stdout.write(result.encoding === "utf8" ? result.text : Buffer.from(result.text, "base64")));
+    return 0;
+  }
   if (words[0] === "serve") {
-    const rpc = new RpcServer(root);
+    const watch = flags.has("watch") ? Number(flags.get("watch")) : 30;
+    if (!(Number.isFinite(watch) && watch >= 0)) return usage("--watch is a number of seconds, 0 for none");
+    const rpc = new RpcServer(root, {}, { engine: ENGINE_VERSION, watchSeconds: watch });
+    const unwatch = rpc.watch(watch);
     if (flags.has("port")) {
       const served = await serveWebSocket(rpc, { port: Number(flags.get("port")), ...(flags.has("host") ? { host: flags.get("host")! } : {}), ...(flags.has("token") ? { token: flags.get("token")! } : {}) });
+      const address = { url: served.url, port: served.port, token: served.token };
+      // For an IDE that starts the server: the address in a file only its owner reads, not on a stream another program may log.
+      if (flags.has("token-file")) {
+        writeFileSync(resolve(flags.get("token-file")!), `${JSON.stringify(address)}\n`, { mode: 0o600 });
+        chmodSync(resolve(flags.get("token-file")!), 0o600);
+      }
       // The address and the token go to standard error: standard output stays free for a client that reads it.
-      console.error(json ? JSON.stringify({ url: served.url, port: served.port, token: served.token }) : `sherpa serves ${root} at ${served.url}`);
+      console.error(json ? JSON.stringify(address) : `sherpa serves ${root} at ${served.url}`);
       await new Promise<void>((resolve) => {
         const stop = (): void => void served.close().then(resolve);
         process.once("SIGINT", stop);
         process.once("SIGTERM", stop);
       });
+      unwatch();
       return 0;
     }
     await serveStdio(rpc);
+    unwatch();
     return 0;
   }
   if (words[0] === "eval") {
@@ -628,8 +771,89 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   if (command === "tools gradle") {
+    console.error('"sherpa tools gradle" is deprecated and goes in the next version: use "sherpa tools ensure android --tool gradle"');
     const result = await api.toolsGradle(root, flags.get("version"));
     out(result, () => console.log(`Gradle ${result.version}: ${result.path}${result.downloaded ? " (downloaded)" : " (already there)"}`));
+    return 0;
+  }
+  if (command === "tools ensure") {
+    const result = await api.toolsEnsure(root, words[2], flags.get("tool"));
+    out(result, () => result.tools.forEach((t) => console.log(`${t.target} ${t.name} ${t.version}: ${t.path}${t.downloaded ? " (downloaded)" : " (already there)"}`)));
+    return 0;
+  }
+  if (words[0] === "target") {
+    const action = word(1, "the action");
+    const env = flags.get("env");
+    if (env !== undefined && env !== "debug" && env !== "release") return usage("--env is debug or release");
+    const app = flags.has("app") ? { app: flags.get("app")! } : {};
+    if (action === "show") {
+      const result = api.targetShow(root, words[2], { ...app, ...(env ? { env } : {}), ...(flags.has("group") ? { group: flags.get("group")! } : {}) });
+      out(result, () => {
+        for (const t of result.targets) {
+          console.log(`${t.target}:`);
+          for (const s of t.settings) console.log(`  ${String(s["field"]).padEnd(20)} ${String(s["scope"]).padEnd(9)} ${s["value"] ?? s["reference"] ?? "(unset)"}  ${s["source"] ?? ""}`);
+        }
+        result.problems.forEach((p) => console.log(`${p.severity} ${p.rule} ${p.message}`));
+      });
+      return 0;
+    }
+    if (action === "link") {
+      // --set may be given many times.
+      const sets = argv.flatMap((a, i) => (a === "--set" && argv[i + 1] !== undefined ? [argv[i + 1]!] : []));
+      if (sets.length === 0) return usage("target link takes --set <field>[@<env>]=<value>, once per setting");
+      const result = api.targetLink(root, word(2, "the target"), sets, { ...app, ...(flags.has("key") ? { key: flags.get("key")! } : {}), ...(flags.has("per-project") ? { perProject: true } : {}) });
+      out(result, () => {
+        result.written.forEach((w) => console.log(`${w["field"]}${w["env"] ? `@${w["env"]}` : ""} (${w["scope"]}): ${w["path"]}`));
+        if (result.record) console.log(`release record version ${result.record.version}: ${result.record.path}`);
+      });
+      return 0;
+    }
+    if (action === "unlink") {
+      const fields = words.slice(3);
+      if (fields.length === 0) return usage("target unlink takes the fields to remove");
+      const result = api.targetUnlink(root, word(2, "the target"), fields, { ...app, ...(flags.has("key") ? { key: flags.get("key")! } : {}), ...(flags.has("per-project") ? { perProject: true } : {}) });
+      out(result, () => {
+        result.removed.forEach((w) => console.log(`removed ${w["field"]} (${w["scope"]}): ${w["path"]}`));
+        if (result.record) console.log(`release record version ${result.record.version}: ${result.record.path}`);
+      });
+      return 0;
+    }
+    if (action === "secret") {
+      if (flags.has("ref") === flags.has("prompt")) return usage("target secret takes --ref <reference> or --prompt");
+      const result = api.targetSecret(root, word(2, "the target"), word(3, "the field"), flags.has("prompt") ? { prompt: true } : { ref: flags.get("ref")! });
+      out(result, () => console.log(`${result.field}: ${result.reference} (${result.path})`));
+      return 0;
+    }
+    if (action === "check") {
+      const result = await api.targetCheck(root, words[2], { ...app, ...(env ? { env } : {}), ...(flags.has("online") ? { online: true } : {}) });
+      out(result, () => {
+        for (const t of result.targets) {
+          console.log(`${t.target}: ${t.status}`);
+          t.diagnostics.forEach((d) => console.log(`  ${line(d)}`));
+          t.missing.forEach((m) => console.log(`  missing ${m}`));
+        }
+      });
+      return GATE_EXIT[result.status];
+    }
+    return usage(`target ${action} is not a command`);
+  }
+  if (command === "release cut") {
+    const result = api.releaseCut(root, word(2, "the app"), word(3, "the version"), flags.get("key"));
+    out(result, () => console.log(`${result.app} ${result.version}, build ${result.build}: record version ${result.record.version} (${result.record.path})`));
+    return 0;
+  }
+  if (command === "release show") {
+    const result = api.releaseShow(root, words[2]);
+    out(result, () => {
+      console.log(result.head ? `${result.app}: ${JSON.stringify(result.head)}` : `${result.app} has no release record`);
+      console.log(`${result.history.length} version(s)`);
+      result.problems.forEach((p) => console.log(`problem: ${JSON.stringify(p)}`));
+    });
+    return result.problems.length > 0 ? 1 : 0;
+  }
+  if (command === "app facts") {
+    const result = api.appFactsOf(root, word(2, "the composition"), need("target"));
+    out(result, () => console.log(JSON.stringify(result, null, 2)));
     return 0;
   }
   if (words[0] === "replay") {
@@ -732,6 +956,31 @@ async function main(argv: string[]): Promise<number> {
       case "vectors":
         console.log(JSON.stringify(api.irVectors(root, word(2, "the IR")), null, 2));
         return 0;
+      case "read": {
+        const view = flags.get("view") ?? "yaml";
+        if (view !== "yaml" && view !== "markdown") return usage("--view is yaml or markdown");
+        const result = api.irRead(root, word(2, "the IR"), view);
+        out(result, () => process.stdout.write(`${result.text}${result.text.endsWith("\n") ? "" : "\n"}# ${result.path} ${result.fileVersion}\n`));
+        return 0;
+      }
+      case "refs": {
+        const result = api.irRefs(root, word(2, "the IR"), word(3, "the element"));
+        out(result, () => {
+          if (result.declaration) console.log(`${result.declaration.file}:${result.declaration.line} declaration`);
+          else console.log(`${result.element} is not a top-level element of ${result.ir}`);
+          for (const r of result.references) console.log(`${r.file}:${r.line} ${r.kind}${r.frozen ? " (frozen)" : ""} ${r.path.join("/")}: ${r.text}`);
+        });
+        return 0;
+      }
+      case "rename": {
+        const result = api.irRename(root, word(2, "the IR"), word(3, "the element"), word(4, "the new name"));
+        out(result, () => {
+          for (const c of result.changed) console.log(`${c.file} ${c.path.join("/")}: ${c.before} -> ${c.after}`);
+          for (const p of result.prose) console.log(`prose names it, not changed: ${p.file}:${p.line} ${p.path.join("/")}`);
+          console.log(`${result.from} is ${result.to} in ${result.files.join(", ")}`);
+        });
+        return 0;
+      }
       case "write": {
         const result = await api.irWrite(session, word(2, "the brief"));
         out(result, () => {
@@ -783,6 +1032,23 @@ main(process.argv.slice(2)).then(
       if (json) console.log(JSON.stringify({ status: "needs-human", message: error.message }, null, 2));
       else console.error(error.message);
       process.exitCode = 3;
+    } else if (error instanceof ChangeBehind) {
+      // Exit 3: the base of the Change moved; a person rebases it.
+      if (json) console.log(JSON.stringify({ status: "behind", message: error.message }, null, 2));
+      else console.error(error.message);
+      process.exitCode = 3;
+    } else if (error instanceof ChangeCancelled) {
+      if (json) console.log(JSON.stringify({ status: "cancelled", message: error.message }, null, 2));
+      else console.error(error.message);
+      process.exitCode = 4;
+    } else if (error instanceof UnknownField) {
+      if (json) console.log(JSON.stringify({ status: "usage", message: error.message }, null, 2));
+      else console.error(error.message);
+      process.exitCode = 2;
+    } else if (error instanceof RenameRefused) {
+      if (json) console.log(JSON.stringify({ status: "refused", rule: error.rule, message: error.message }, null, 2));
+      else console.error(error.message);
+      process.exitCode = 5;
     } else if (error instanceof RunStop) {
       if (json) console.log(JSON.stringify({ status: error.pause ? "paused" : "refused", reason: error.code, message: error.message }, null, 2));
       else console.error(`${error.pause ? "paused" : "refused"} (${error.code}): ${error.message}`);

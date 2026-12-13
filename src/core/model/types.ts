@@ -78,7 +78,7 @@ export class ProviderUnavailable extends Error {
   }
 }
 
-export type StopCode = "unpinned-model" | "model-mismatch" | "redaction" | "budget" | "provider-unavailable" | "refusal" | "truncated" | "output" | "capability" | "iterations" | "timeout" | "g0-blocked";
+export type StopCode = "unpinned-model" | "model-mismatch" | "redaction" | "budget" | "provider-unavailable" | "refusal" | "truncated" | "output" | "capability" | "iterations" | "timeout" | "g0-blocked" | "cancelled";
 
 /** A model call the engine refused or could not finish. `pause` says the run can resume later as it is. */
 export class RunStop extends Error {
