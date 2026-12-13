@@ -126,6 +126,8 @@ export interface ChangeRecord {
   irs?: string[];
   /** The brief the flow's interview writes or adds to. */
   brief?: string;
+  /** An incremental interview's transcript, `<brief>.<n>` (0172). */
+  transcript?: string;
   /** The G1 approval the flow's brief got, signed by a person: a decision of the flow (0170). */
   g1?: { approval: string; hash: string; at: string };
   /** The packet the flow last staged for a person to sign, by what it is for (0171): what `flow.approve` signs. */

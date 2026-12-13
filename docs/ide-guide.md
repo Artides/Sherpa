@@ -82,7 +82,7 @@ The phases seen: `interview`, `g1`, `ir`, `g2`, `g4`, `done`. Two signatures: th
 
 - A typed intent: `flow.start {mode: "spec", ir: "notes.feature", intent: "<the person's words>", key?}`. The intent is recorded and signed at once; the loop goes `ir` (scenarios, then **approve behavior**), `g2`, `g4`, `done`.
 - A direct edit: `ir.bump {id, level}`, then `ir.edit {id, operations}` as the person edits (each call is an operation the engine records as theirs), then `flow.start {mode: "spec", ir}`. The loop goes `g2`, `g4`, `done`: one signature, the Result.
-- A new feature: `flow.start {mode: "spec", brief: "notes", request: "<the new request>"}`. The loop goes `interview` (an incremental interview: only what the brief does not settle), `g1` (the brief with the new statements), `ir` (the writer proposes the new files beside the frozen ones), `g2`, `g4`, `done`.
+- A new feature: `flow.start {mode: "spec", brief: "notes", request: "<the new request>"}`. The loop goes `interview` (an incremental interview: only what the brief does not settle), `g1` (the brief with the new statements), `ir` (the writer proposes the new files beside the frozen ones), `g2`, `g4`, `done`. The interview is a transcript of its own, `<brief>.<n>` (in `flow.status`'s `change.transcript`), whose turns go on numbering from the brief's last; at `g1` the IDE shows the brief with the added and changed entries marked (each names its transcript in `interview`). After `ir`, `change.irs` lists the new files and the new versions of frozen ones the writer edited, in the order the Result freezes them.
 
 ### Flow B
 

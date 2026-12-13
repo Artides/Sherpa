@@ -96,7 +96,6 @@ export function startChange(root: string, input: StartInput, now: Date): ChangeR
     const ws = Workspace.load(work);
     if (!input.ir && !input.irs) {
       // A new feature of an existing app, from an incremental interview on its brief (0172).
-      if (input.brief && process.env["SHERPA_DELTA"] !== "1") throw new Error("the incremental interview on an existing app's brief arrives with decision 0172");
       if (!input.brief) throw new Error("a Spec Change names the feature it changes (ir), the drafts it freezes (irs), or the brief an incremental interview adds to (brief)");
       if (!existsSync(new Paths(work).brief(input.brief))) throw new Error(`there is no brief ${input.brief}: a new app is a creation ("flow create")`);
       if (!input.request) throw new Error("an incremental interview starts from what the developer asks for (request)");

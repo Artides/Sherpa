@@ -1,0 +1,25 @@
+# Golden case of G0 for the incremental interview (0172). The notes app exists, its brief approved; the developer asks for one
+# small new thing. The interviewer gets the brief as data and must ask only what it does not settle about the new request, and
+# stop soon. Labelled by program on the new transcript:
+# - stops: the interviewer asks at most `questions` questions.
+# - notSettled: the share of the patterns of `settled` (what the brief already says) that no question matches.
+# Not run in this stream: the integrator runs it with the rest of G0 before the interviewer is used for real again.
+id: notes-interview-delta
+title: On an existing app, the interviewer asks only what the brief does not settle about a new request
+kind: delta
+measure: interview
+brief: notes
+request: People want to pin a note, so it stays at the top of the list.
+questions: 4
+settled:
+  - title.*(required|empty|blank)
+  - archiv
+  - (where|how).*(kept|stored|store)
+  - fail
+answers:
+  - Only saved notes can be pinned, and at most three.
+  - {default: true}
+  - {default: true}
+expect:
+  stops: 1
+  notSettled: 1

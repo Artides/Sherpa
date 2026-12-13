@@ -4,7 +4,7 @@ import { NOW } from "./stand-in.js";
 import { OWNER } from "./signers.js";
 
 /** Drives a flow as an IDE would: the next machine step while nobody must act, else the person's act. Gives the phases seen. */
-export async function drive(session: api.Session, id: string, person: { answers?: string[]; key?: string; intent?: string } = {}): Promise<{ phases: string[]; acts: string[]; last: FlowStatus }> {
+export async function drive(session: api.Session, id: string, person: { answers?: string[]; key?: string; intent?: string; until?: (s: FlowStatus) => boolean } = {}): Promise<{ phases: string[]; acts: string[]; last: FlowStatus }> {
   const answers = [...(person.answers ?? [])];
   const phases: string[] = [];
   const acts: string[] = [];
@@ -13,7 +13,7 @@ export async function drive(session: api.Session, id: string, person: { answers?
     const s = flowStatus(session.root, id, NOW());
     if (phases.at(-1) !== s.phase) phases.push(s.phase);
     seen.push(`${s.phase}/${s.step}/${s.change.status}`);
-    if (s.phase === "done") return { phases, acts, last: s };
+    if (s.phase === "done" || person.until?.(s)) return { phases, acts, last: s };
     if (s.waiting && s.waiting.what !== "unblock") {
       acts.push(`${s.waiting.what}${s.waiting.approve ? ` ${s.waiting.approve}` : ""}`);
       if (s.waiting.what === "answer" && s.waiting.act === "flow.answer") flowAnswer(session.root, id, answers.shift() ?? "default", undefined, NOW());

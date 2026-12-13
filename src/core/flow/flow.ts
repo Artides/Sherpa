@@ -8,6 +8,7 @@ import { findApproval } from "../gates/approvals.js";
 import { loadBrief, openQuestions } from "../spec/brief.js";
 import { allQuestions } from "../questions.js";
 import { addTurn, choiceOf, loadTranscript } from "../spec/interview.js";
+import { startDelta } from "../spec/delta.js";
 import { Paths } from "../store.js";
 import { asArray, type Obj } from "../util.js";
 import { Workspace } from "../workspace.js";
@@ -85,14 +86,21 @@ export function flowStart(root: string, input: StartInput & { diffFile?: string;
   const change = api.changeStart(root, { ...rest, ...(intent !== undefined && !spec && mode !== "create" ? { given: intent } : {}), ...(mode === "create" && intent !== undefined && rest.request === undefined ? { request: intent } : {}) }, now);
   const work = change.worktree ?? root;
   const request = rest.request ?? (mode === "create" ? intent : undefined);
-  if ((change.entry === "interview" || change.entry === "interview-delta") && request && !loadTranscript(work, transcriptOf(change))) addTurn(work, transcriptOf(change), "developer", request);
+  if (change.entry === "interview" && request && !loadTranscript(work, transcriptOf(change))) addTurn(work, transcriptOf(change), "developer", request);
+  if (change.entry === "interview-delta") {
+    // The next transcript of the brief's chain, numbered on (0172).
+    const latest = loadChange(work, change.id);
+    latest.transcript = startDelta(work, change.brief!, request!);
+    saveChange(work, latest);
+    return latest;
+  }
   if (spec && intent !== undefined && change.entry === "intent") return api.changeIntent(work, change.id, intent, { ...(key ? { key } : {}) }, now);
   return change;
 }
 
 /** The transcript a flow's interview writes: the brief's own for a creation; a new one per incremental interview (0172). */
 export function transcriptOf(c: ChangeRecord): string {
-  return c.entry === "interview-delta" ? `${c.brief}.${c.id}` : c.brief!;
+  return c.entry === "interview-delta" ? c.transcript! : c.brief!;
 }
 
 /** Where a flow stands, who must act, and its one next machine step. Reads only (it records a base that moved, as change.status did). */
@@ -187,7 +195,8 @@ function specStatus(root: string, c: ChangeRecord, at: At): FlowStatus {
   if (c.status === "revised" || c.status === "behavior") {
     if (reviser.length > 0) return at("g2", "answer", null, { who: "person", what: "answer", act: "question.close", subject: c.ir, questions: reviser });
     if (c.mode === "create" || c.entry === "interview-delta") {
-      const features = irsOf(c).filter((x) => Workspace.load(root).file(x)?.kind === "feature");
+      const ws0 = Workspace.load(root);
+      const features = irsOf(c).filter((x) => ws0.file(x)?.kind === "feature" && !ws0.frozen.has(x));
       if (features.length > 0 && done(c, "scenarios") === 0) return at("ir", "scenarios", "scenarios");
     }
     const ws = Workspace.load(root);
@@ -267,8 +276,14 @@ export async function flowNext(session: api.Session, id: string, choice: { fate?
   let result: unknown;
   switch (step) {
     case "interview": {
-      result = await api.interviewRun(s, transcriptOf(c), {});
-      mark();
+      if (c.entry === "interview-delta") {
+        const out = await api.interviewDeltaRun(s, c.brief!, transcriptOf(c));
+        result = out;
+        mark({}, out.refused ? `the brief writer's additions were refused: ${out.refused.join("; ")}` : undefined);
+      } else {
+        result = await api.interviewRun(s, transcriptOf(c), {});
+        mark();
+      }
       break;
     }
     case "g1": {
@@ -280,6 +295,22 @@ export async function flowNext(session: api.Session, id: string, choice: { fate?
       break;
     }
     case "write": {
+      if (c.entry === "interview-delta") {
+        const out = await api.irWriteDelta(s, c.brief!, transcriptOf(c));
+        result = out;
+        if (!out.ok) {
+          mark({}, `the IR writer could not propose files the checks accept: ${out.diagnostics.map((d) => `${d.ruleId} ${d.message}`).join("; ")}`);
+          break;
+        }
+        const ws = Workspace.load(session.root);
+        const ids = [...out.files, ...out.edited].map((p) => ws.files.find((f) => f.path === p)?.id).filter((x): x is string => x !== undefined);
+        const order = freezeOrder(ws, [...new Set(ids)]);
+        // The flow's IR: a feature that had a frozen version, else a new feature, else the first file.
+        const main = order.find((x) => ws.file(x)!.kind === "feature" && ws.frozen.has(x)) ?? order.find((x) => ws.file(x)!.kind === "feature") ?? order[0]!;
+        const previous = ws.frozen.has(main) ? ws.previousFrozen(main, ws.file(main)!.version) : undefined;
+        mark({ irs: order, ir: main, from: previous?.version ?? "", status: "revised" });
+        break;
+      }
       const out = await api.irWrite(s, c.brief!);
       result = out;
       if (!out.ok) {
@@ -297,7 +328,8 @@ export async function flowNext(session: api.Session, id: string, choice: { fate?
       else {
         const ws = Workspace.load(session.root);
         const out: unknown[] = [];
-        for (const ir of irsOf(c).filter((x) => ws.file(x)?.kind === "feature" && ws.file(x)!.data["status"] !== "frozen")) out.push(await api.scenarioPropose(s, ir));
+        // A new feature only: one with a frozen version keeps its locked scenarios.
+        for (const ir of irsOf(c).filter((x) => ws.file(x)?.kind === "feature" && ws.file(x)!.data["status"] !== "frozen" && !ws.frozen.has(x))) out.push(await api.scenarioPropose(s, ir));
         result = out;
       }
       mark();

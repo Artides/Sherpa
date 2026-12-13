@@ -17,6 +17,7 @@ import { apply as applyOperation, drafts, readLog, record as recordOperation, re
 import { runScenarios } from "./interpreter/run.js";
 import { mergeFindings, settle } from "./gates/findings.js";
 import { operationOf, repairDraft, reviseIr, schemaAdded, type Patch } from "./spec/reviser.js";
+import { deltaInterview, startDelta, writeIrDelta } from "./spec/delta.js";
 import { approversDir, loadApprovers, signApprovers, type Person } from "./approvers.js";
 import type { GateContext, GateResult } from "./gates/gate.js";
 import { buildVectors } from "./interpreter/vectors.js";
@@ -69,7 +70,7 @@ import { allFindings, lastGates, readProjectFile, stampsOf, versionOfFile } from
 import { refsOf, renameElement } from "./ir/rename.js";
 import { changesDir } from "./backport/change.js";
 import { costOfChange, countChange, readyChange, startChange, verifyChange, type ChangeCount, type ChangeSession, type StartInput } from "./change/change.js";
-import { look, rebase } from "./change/base.js";
+import { frozenNow, look, rebase } from "./change/base.js";
 import { resultPacket, signResult, type ResultChoice, type ResultObject } from "./change/result.js";
 import { capsOf, type Progress } from "./change/session.js";
 import type { VerifyRecord } from "./backport/change.js";
@@ -343,6 +344,26 @@ export async function interviewRun(session: Session, briefId: string, input: Int
     ...(out.question ? { question: out.question } : {}),
     ...(out.brief ? { brief: out.brief.loaded.source.file, hash: out.brief.hash, diagnostics: out.brief.diagnostics } : {}),
   };
+}
+
+/** The incremental interview of a new feature (0172): as far as the transcript goes, then the brief's additions, merged by program. */
+export async function interviewDeltaRun(session: Session, briefId: string, transcript: string) {
+  const ctx = await contextOf(session);
+  const limits = Workspace.load(session.root).config!["limits"] as Obj;
+  const out = await deltaInterview(ctx.runner!, session.root, briefId, transcript, {}, { questions: (limits["interviewQuestions"] as number | undefined) ?? 20, attempts: limits["writerAttempts"] as number, ...(typeof limits["interviewReadBack"] === "number" ? { readBack: limits["interviewReadBack"] as number } : {}) });
+  return {
+    turns: out.transcript.turns.length,
+    ...(out.question ? { question: out.question } : {}),
+    ...(out.brief ? { brief: out.brief.loaded.source.file, hash: out.brief.hash, diagnostics: out.brief.diagnostics } : {}),
+    ...(out.refused ? { refused: out.refused } : {}),
+  };
+}
+
+/** The IR writer on a new feature: the new files beside the frozen ones, and the edits of those that change (0172). */
+export async function irWriteDelta(session: Session, briefId: string, transcript: string) {
+  const ctx = await contextOf(session);
+  const attempts = (Workspace.load(session.root).config!["limits"] as Obj)["writerAttempts"] as number;
+  return writeIrDelta(ctx.runner!, session.root, briefId, transcript, attempts, { now: ctx.now() });
 }
 
 export function findingList(root: string, gate: string, artifact: string): { findings: Finding[] } {
@@ -651,6 +672,7 @@ export async function evalRun(session: Session, options: EvalOptions & { accept?
       return { answers: result.answers, refused: result.refused, diagnostics: result.diagnostics, text: readFileSync(join(root, path), "utf8"), replayed: replay(root, path).ok };
     },
     interview: (root, input) => evalInterview(inner(root), input),
+    delta: (root, input) => evalDelta(inner(root), input),
     scenarios: async (root, artifact, seed) => {
       // A new version of the frozen feature, its scenarios taken away and the defect seeded, recorded as one operation.
       const path = Workspace.load(root).file(artifact)?.path ?? fail(`there is no IR ${artifact}`);
@@ -863,6 +885,28 @@ export async function evalInterview(session: Session, input: { id: string; reque
   const limits = (Workspace.load(session.root).config?.["limits"] ?? {}) as Obj;
   const out = await interview(ctx.runner!, session.root, input.id, { request: input.request, ask: input.ask }, { questions: input.questions, attempts: (limits["writerAttempts"] as number | undefined) ?? 3, readBack: input.readBack });
   return { turns: loadTranscript(session.root, input.id)?.turns ?? out.transcript.turns, ...(out.brief ? { brief: out.brief.data } : {}) };
+}
+
+/**
+ * G0's incremental interview case (0172): on the copy's brief, the new request answered by the case's scripted developer, the
+ * brief's additions merged; with `propose`, the IR writer beside the frozen files, with no G1 in the copy thrown away (no key read). Gives what a program labels.
+ */
+export async function evalDelta(session: Session, input: { brief: string; request: string; ask: (question: string, turn: Obj) => string; propose: boolean }) {
+  const ctx = await contextOf(session);
+  const root = session.root;
+  // Every frozen version, by its content: a frozen file written over, or gone, changes this.
+  const frozenOf = (): Record<string, string> => frozenNow(root);
+  const frozenBefore = frozenOf();
+  const before = loadBrief(root, input.brief)?.data ?? fail(`there is no brief ${input.brief}`);
+  const id = startDelta(root, input.brief, input.request);
+  const limits = (Workspace.load(root).config?.["limits"] ?? {}) as Obj;
+  const out = await deltaInterview(ctx.runner!, root, input.brief, id, { ask: async (q, t) => input.ask(q, t) }, { questions: (limits["interviewQuestions"] as number | undefined) ?? 20, attempts: (limits["writerAttempts"] as number | undefined) ?? 3 });
+  let written: { ok: boolean; files: string[]; edited: string[] } | undefined;
+  if (input.propose && out.brief) {
+    const w = await writeIrDelta(ctx.runner!, root, input.brief, id, (limits["writerAttempts"] as number | undefined) ?? 3, { now: ctx.now(), evaluating: true });
+    written = { ok: w.ok, files: w.files, edited: w.edited };
+  }
+  return { turns: loadTranscript(root, id)?.turns ?? [], before, ...(out.brief ? { after: out.brief.data } : {}), ...(out.refused ? { refused: out.refused } : {}), ...(written ? { written } : {}), frozenBefore, frozenAfter: frozenOf() };
 }
 
 /**

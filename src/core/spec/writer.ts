@@ -13,7 +13,7 @@ import type { ModelRunner } from "../model/runner.js";
 import { prompt } from "../prompts.js";
 import { Paths, writeText } from "../store.js";
 import { rulesFor, Workspace } from "../workspace.js";
-import { loadBrief } from "./brief.js";
+import { loadBrief, type Brief } from "./brief.js";
 import { authorsText, loadLogs } from "./decisions.js";
 import { repairDraft } from "./reviser.js";
 import { refuseHandContext } from "../hand/record.js";
@@ -70,17 +70,10 @@ function isFrozen(path: string): boolean {
   }
 }
 
-/**
- * Generates the IR files of a brief in a fresh context: the approved brief, its decision log, the
- * spec-side rules and the schemas, and nothing of the conversation behind them. Each attempt is checked
- * by the deterministic layer; what it refuses goes back to the writer, up to `attempts` times.
- */
-export async function writeIr(runner: ModelRunner, root: string, briefId: string, attempts: number, options: { now?: Date } = {}): Promise<WriteResult> {
-  const brief = loadBrief(root, briefId);
-  if (!brief) throw new Error(`there is no brief ${briefId}`);
-  if (brief.diagnostics.length > 0 || !findApproval(root, "G1", briefId, brief.hash)) throw new Error(`the brief ${briefId} has not passed G1; the IR is written only from an approved brief`);
+/** What the IR writer reads, for a whole app or a new feature of one (0172): its prompt, the schemas, the profiles and the rules; then the approved brief, its log, the conventions and the assets. */
+export function writerContext(root: string, brief: Brief): { system: { text: string; cache: boolean }[]; sources: string } {
   const before = Workspace.load(root);
-  const logs = loadLogs(root).filter((log) => log.brief === briefId);
+  const logs = loadLogs(root).filter((log) => log.brief === brief.id);
   const rules = before.rules.filter((r) => r.side === "spec");
   const schemas = SCHEMAS.map((name) => quoted(`schemas/ir/${name}.schema.json`, readFileSync(join(ENGINE_ROOT, "schemas", "ir", `${name}.schema.json`), "utf8"))).join("\n\n");
   const profiles = [...before.profiles.values()].map((p) => quoted(`profile ${p.id} ${p.version}`, readFileSync(join(p.dir, "profile.yaml"), "utf8"))).join("\n\n");
@@ -93,6 +86,20 @@ export async function writeIr(runner: ModelRunner, root: string, briefId: string
     `The decision log:\n\n${logs.map((log) => quoted(log.loaded.source.file, authorsText(log))).join("\n\n") || "none"}\n\n` +
     `The team's conventions:\n\n${conventionsText(root) !== undefined ? quoted(".sherpa/conventions.yaml", conventionsText(root)!) : "none"}\n\n` +
     `The asset files the project has:\n\n${assetFiles(root) || "none"}`;
+
+  return { system, sources };
+}
+
+/**
+ * Generates the IR files of a brief in a fresh context: the approved brief, its decision log, the
+ * spec-side rules and the schemas, and nothing of the conversation behind them. Each attempt is checked
+ * by the deterministic layer; what it refuses goes back to the writer, up to `attempts` times.
+ */
+export async function writeIr(runner: ModelRunner, root: string, briefId: string, attempts: number, options: { now?: Date } = {}): Promise<WriteResult> {
+  const brief = loadBrief(root, briefId);
+  if (!brief) throw new Error(`there is no brief ${briefId}`);
+  if (brief.diagnostics.length > 0 || !findApproval(root, "G1", briefId, brief.hash)) throw new Error(`the brief ${briefId} has not passed G1; the IR is written only from an approved brief`);
+  const { system, sources } = writerContext(root, brief);
 
   const written: string[] = [];
   let last = 0;

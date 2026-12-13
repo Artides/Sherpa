@@ -450,6 +450,59 @@ describe("the two flows on an app at G4 (0170)", () => {
     expect(driven.acts.filter((a) => a.startsWith("approve"))).toEqual(["approve behavior", "approve result"]);
   });
 
+  it("flow A for a new feature: an incremental interview, the brief merged, G1 again, new files beside the frozen ones, to the Result (0172)", async () => {
+    const s = copy();
+    const TAGS = [
+      'sherpa: "0.1"', "kind: domain", "id: notes.tags", "version: 0.1.0", "status: draft", "title: Note tags", "description: A word a user puts on a note to find it again.",
+      "origin: {type: decision, ref: D-001}", "log: notes", "risk: {level: low}", "", "provides:", "  - {element: TagKind, kind: type}", "requires: []", "", "types:",
+      "  - id: TagKind", "    kind: enum", "    title: Tag kind", "    description: What a tag says about a note.", "    origin: {type: decision, ref: D-001}", "    values:",
+      "      - {id: personal, title: Personal, description: A tag for the user's own notes.}", "      - {id: work, title: Work, description: A tag for notes about work.}", "",
+    ].join("\n");
+    const developerTurns = (call: ProviderCall) => [...(call.messages.map((m) => (typeof m.content === "string" ? m.content : "")).join("\n")).matchAll(/^\[(\d+)\] developer:/gm)].map((m) => Number(m[1]));
+    const seen: ProviderCall[] = [];
+    script = {
+      "interview.delta.turn:": (call) => {
+        seen.push(call);
+        const asked = (JSON.stringify(call.messages).match(/\] interviewer:/g) ?? []).length;
+        return { label: call.label, output: asked === 0 ? { done: false, question: "Is a tag one of a few kinds, personal or work?", options: ["Personal or work", "Any word"], default: "Personal or work" } : { done: true, question: "" } };
+      },
+      "interview.delta.brief:": (call) => {
+        const brief = parse(readFileSync(join(s.root, ".sherpa/briefs/notes.brief.yaml"), "utf8"));
+        const next = Math.max(...brief.expectedResult.map((x: any) => Number(x.id.slice(2)))) + 1;
+        const turns = developerTurns(call);
+        return { label: call.label, output: { terms: [{ term: "tag", definition: "A word a user puts on a note: personal or work.", turns }], expectedResult: [{ id: `R-${next}`, statement: "The user tags a note as personal or work.", turns }], guardrails: [], outOfScope: [], nonFunctional: [], openQuestions: [] } };
+      },
+      "ir.write.delta:": (call) => ({ label: call.label, output: { files: [{ name: "notes.tags.domain.yaml", yaml: TAGS }], edits: [{ ir: "notes.feature", operations: [{ op: "replace", at: "description", yaml: "'Notes: list, add, change, archive; a note may carry a tag.'" }] }] } }),
+    };
+    probeOn(s);
+    const before = parse(readFileSync(join(s.root, ".sherpa/briefs/notes.brief.yaml"), "utf8"));
+    expect(() => flowStart(s.root, { mode: "spec", brief: "nobody", request: "x" }, NOW())).toThrow(/no brief nobody/);
+    const started = flowStart(s.root, { mode: "spec", brief: "notes", request: "People want to tag their notes." }, NOW());
+    expect(started).toMatchObject({ mode: "spec", entry: "interview-delta", brief: "notes", transcript: "notes.2" });
+    expect(flowStatus(s.root, started.id, NOW())).toMatchObject({ flow: "A", phase: "interview", next: "interview" });
+    // To the Result packet: the stand-in tools build and test the sample's modules only, not a new one (the Result of several
+    // files, to G4, is the creation's test in flows.test.ts).
+    const { phases, acts, last } = await drive(s, started.id, { answers: ["1"], until: (x) => x.next === "result-packet" });
+    expect(phases).toEqual(["interview", "g1", "ir", "g2"]);
+    expect(acts).toEqual(["answer", "approve brief"]);
+    expect(last).toMatchObject({ phase: "g2", next: "result-packet", waiting: null, change: { status: "ready", verify: { ok: true } } });
+    expect(last.count.decisions).toBe(1);
+    // The interviewer had the brief as data; the brief kept every old statement as it was, and names the new transcript.
+    expect(JSON.stringify(seen[0]!.messages)).toContain("notes.brief.yaml");
+    const after = parse(readFileSync(join(s.root, ".sherpa/briefs/notes.brief.yaml"), "utf8"));
+    expect(stringify(after.expectedResult.slice(0, before.expectedResult.length))).toBe(stringify(before.expectedResult));
+    expect(after.expectedResult.at(-1)).toMatchObject({ interview: "notes.2" });
+    expect(after.interviews).toEqual([{ path: ".sherpa/briefs/notes.2.interview.yaml", hash: expect.stringMatching(/^sha256:/) }]);
+    // The new file beside the frozen ones, and the next version of the feature the writer edited, both drafts for the Result.
+    const change = loadChange(s.root, started.id);
+    expect(change).toMatchObject({ irs: ["notes.tags", "notes.feature"], ir: "notes.feature", from: "0.1.0" });
+    const ws = Workspace.load(s.root);
+    expect(ws.file("notes.tags")).toMatchObject({ version: "0.1.0", data: { status: "draft" } });
+    expect(ws.file("notes.feature")).toMatchObject({ version: "0.2.0", data: { status: "draft" } });
+    expect(ws.frozen.get("notes.feature")!.map((c) => c.version)).toEqual(["0.1.0"]);
+    expect(api.irReplay(s.root, "notes.tags").ok && api.irReplay(s.root, "notes.feature").ok).toBe(true);
+  });
+
   it("a flow behind its base waits for a rebase, and its decisions are void", async () => {
     const s = copy();
     script = {};
