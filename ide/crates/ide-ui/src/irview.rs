@@ -477,6 +477,8 @@ impl Shell {
                     self.ir_edit_selected(cx);
                 }
                 ("bump", _) => self.ir.drawer = Some(IrDrawer::Bump { level: None, done: None }),
+                // From the storyboard: select the element and show its line, nothing opened for editing.
+                ("reveal", Some(address)) => self.ir_select(address, cx),
                 ("rename", Some(element)) => {
                     if let Some(address) = self.ir.doc.as_ref().and_then(|d| d.outline.named(&element)).map(|e| e.address.clone()) {
                         self.ir_select(address, cx);

@@ -85,8 +85,8 @@ pub fn bind_keys(cx: &mut App) {
 }
 
 /// The deep links `--open` takes besides a file (I3 to I5).
-const LINKS: [&str; 12] =
-    ["flow:", "packet:", "ir:", "ir-edit:", "bump:", "rename:", "code:", "unlock:", "diff:", "codeflow:", "discard:", "hand:"];
+const LINKS: [&str; 13] =
+    ["flow:", "packet:", "ir:", "ir-edit:", "bump:", "rename:", "code:", "unlock:", "diff:", "codeflow:", "discard:", "hand:", "story:"];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum NavTab {
@@ -114,6 +114,8 @@ pub(crate) enum Center {
     Diff(String),
     /// Hand code and drift, a table per target (plan 7.8).
     Hand,
+    /// The storyboard canvas (plan 7.7).
+    Story,
 }
 
 struct Goto {
@@ -149,6 +151,7 @@ pub struct Shell {
     pub(crate) ir: crate::irview::IrUi,
     pub(crate) code: crate::codeview::CodeUi,
     pub(crate) hand: crate::handview::HandUi,
+    pub(crate) story: crate::storyview::StoryUi,
     goto: Option<Goto>,
     form: Form,
     navigator_focus: FocusHandle,
@@ -224,6 +227,7 @@ impl Shell {
             ir: Default::default(),
             code: Default::default(),
             hand: Default::default(),
+            story: Default::default(),
             goto: None,
             form,
             navigator_focus: navigator_focus.clone(),
@@ -320,6 +324,16 @@ impl Shell {
             return;
         }
         let (kind, id) = link.split_once(':').unwrap_or_default();
+        if kind == "story" {
+            // `story:` the app level; `story:<feature>`; `story:<feature>:<screen>` (I7).
+            if !matches!(self.snapshot.connection, Connection::Connected(_)) || self.snapshot.project.state.irs.is_empty() {
+                return;
+            }
+            self.pending_open = None;
+            self.story.link = Some(id.to_string());
+            self.open_story(cx);
+            return;
+        }
         if kind == "hand" {
             // `hand:` the table; `hand:adopt:<file>` with the Adopt drawer of that file open (I6).
             if !matches!(self.snapshot.connection, Connection::Connected(_)) || self.snapshot.project.state.targets.is_empty() {
@@ -415,6 +429,8 @@ impl Shell {
         self.selected = Some(row.key.clone());
         if let Some(id) = row.key.strip_prefix("flow:") {
             self.open_flow(id.to_string(), cx);
+        } else if row.key == "story-view" {
+            self.open_story(cx);
         } else if row.key == "hand-view" {
             self.open_hand(cx);
         } else if row.open.is_some() {
@@ -953,6 +969,7 @@ impl Shell {
             Center::File => self.render_code(c, window, cx),
             Center::Diff(target) => self.render_diff(&target, c, cx),
             Center::Hand => self.render_hand(c, window, cx),
+            Center::Story => self.render_story(c, window, cx),
             Center::Flow(id) => self.render_flow(&id, window, cx),
             Center::Inbox => self.render_inbox(window, cx),
             Center::Start => self.render_start(cx),

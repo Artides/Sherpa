@@ -10,6 +10,7 @@ publish.workspace = true
 gpui-kit = { version = "0.13.0", features = ["tree-sitter-swift", "tree-sitter-kotlin", "tree-sitter-yaml", "tree-sitter-markdown", "tree-sitter-diff"] }
 ide-core = { path = "../ide-core" }
 ide-editor = { path = "../ide-editor" }
+ide-canvas = { path = "../ide-canvas" }
 serde_json.workspace = true
 tokio.workspace = true
 

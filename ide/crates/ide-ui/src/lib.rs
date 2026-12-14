@@ -6,6 +6,7 @@ mod colors;
 mod handview;
 mod irview;
 mod shell;
+mod storyview;
 mod work;
 
 use std::path::PathBuf;
