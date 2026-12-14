@@ -85,7 +85,8 @@ pub fn bind_keys(cx: &mut App) {
 }
 
 /// The deep links `--open` takes besides a file (I3 to I5).
-const LINKS: [&str; 11] = ["flow:", "packet:", "ir:", "ir-edit:", "bump:", "rename:", "code:", "unlock:", "diff:", "codeflow:", "discard:"];
+const LINKS: [&str; 12] =
+    ["flow:", "packet:", "ir:", "ir-edit:", "bump:", "rename:", "code:", "unlock:", "diff:", "codeflow:", "discard:", "hand:"];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum NavTab {
@@ -111,6 +112,8 @@ pub(crate) enum Center {
     Ir(String),
     /// The diff of a target's edit (plan 7.6).
     Diff(String),
+    /// Hand code and drift, a table per target (plan 7.8).
+    Hand,
 }
 
 struct Goto {
@@ -145,6 +148,7 @@ pub struct Shell {
     pub(crate) work: Work,
     pub(crate) ir: crate::irview::IrUi,
     pub(crate) code: crate::codeview::CodeUi,
+    pub(crate) hand: crate::handview::HandUi,
     goto: Option<Goto>,
     form: Form,
     navigator_focus: FocusHandle,
@@ -219,6 +223,7 @@ impl Shell {
             work: Work::new(window, cx),
             ir: Default::default(),
             code: Default::default(),
+            hand: Default::default(),
             goto: None,
             form,
             navigator_focus: navigator_focus.clone(),
@@ -315,6 +320,16 @@ impl Shell {
             return;
         }
         let (kind, id) = link.split_once(':').unwrap_or_default();
+        if kind == "hand" {
+            // `hand:` the table; `hand:adopt:<file>` with the Adopt drawer of that file open (I6).
+            if !matches!(self.snapshot.connection, Connection::Connected(_)) || self.snapshot.project.state.targets.is_empty() {
+                return;
+            }
+            self.pending_open = None;
+            self.hand.link = id.strip_prefix("adopt:").map(String::from);
+            self.open_hand(cx);
+            return;
+        }
         if matches!(kind, "code" | "unlock" | "diff" | "codeflow" | "discard") {
             // `code:<file>`, `unlock:<file>`, `diff:<target>`, `codeflow:<target>`, `discard:<target>` (I5).
             if !matches!(self.snapshot.connection, Connection::Connected(_)) || self.snapshot.project.state.targets.is_empty() {
@@ -400,6 +415,8 @@ impl Shell {
         self.selected = Some(row.key.clone());
         if let Some(id) = row.key.strip_prefix("flow:") {
             self.open_flow(id.to_string(), cx);
+        } else if row.key == "hand-view" {
+            self.open_hand(cx);
         } else if row.open.is_some() {
             self.tree.toggle(&row.key, row.kind);
             self.rebuild_rows();
@@ -513,6 +530,7 @@ impl Shell {
         if self.goto.is_none() {
             self.ir.drawer = None;
             self.code.drawer = None;
+            self.hand.drawer = None;
             self.work.shown = None;
         }
         self.goto = None;
@@ -934,6 +952,7 @@ impl Shell {
             Center::Settings => self.render_settings(c, cx).into_any_element(),
             Center::File => self.render_code(c, window, cx),
             Center::Diff(target) => self.render_diff(&target, c, cx),
+            Center::Hand => self.render_hand(c, window, cx),
             Center::Flow(id) => self.render_flow(&id, window, cx),
             Center::Inbox => self.render_inbox(window, cx),
             Center::Start => self.render_start(cx),
@@ -1422,6 +1441,7 @@ impl Render for Shell {
             .children(self.render_drawer(window, cx))
             .children(if self.work.shown.is_none() { self.render_ir_drawer(cx) } else { None })
             .children(if self.work.shown.is_none() { self.render_code_drawer(cx) } else { None })
+            .children(if self.work.shown.is_none() { self.render_hand_drawer(cx) } else { None })
             .children(self.render_goto(c, cx))
     }
 }

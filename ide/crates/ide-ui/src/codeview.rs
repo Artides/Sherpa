@@ -101,7 +101,7 @@ impl Shell {
     }
 
     /// Each target's generated root, from `generate.plan` once read, else the default.
-    fn code_roots(&self) -> BTreeMap<String, String> {
+    pub(crate) fn code_roots(&self) -> BTreeMap<String, String> {
         self.snapshot
             .project
             .state

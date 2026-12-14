@@ -3,6 +3,7 @@
 
 mod codeview;
 mod colors;
+mod handview;
 mod irview;
 mod shell;
 mod work;
