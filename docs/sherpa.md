@@ -2,10 +2,10 @@
 
 Documento di riferimento autonomo su **Sherpa** e solo su Sherpa: che cosa è, come funziona, che cosa un programma client può fare con lui. È scritto per chi deve costruire un client (per esempio un IDE) senza aver mai visto il codice. Non propone schermate, stack o roadmap di un client: quando dice che cosa il motore si aspetta da un client, lo dice come fatto del contratto.
 
-- **Stato descritto.** Repository `sherpa-integration`, branch `integration`, commit `459cb29` (2026-12-14). Suite: 613 test verdi; `sherpa drift` sul sample pulito ("the generated code is what the engine wrote").
+- **Stato descritto.** Repository `Artides/Sherpa`, branch `develop`, commit `b0d2318` (2026-12-14; `integration` è stato unito in `main` con `dd8a349` e `main` in `develop`). Il documento è stato scritto al commit `459cb29` e riallineato al codice di `develop`: dopo `459cb29` il codice è cambiato solo con `1718842` (i comportamenti sospetti 2 e 3 dell'Appendice A, corretti) e nei testi di documentazione. Suite: verde; `sherpa drift` sul sample pulito ("the generated code is what the engine wrote").
 - **Fonti.** Il codice (`src/core/`, `src/server/`, `src/cli/`, `schemas/`, `prompts/`, `packs/`), il sample `examples/notes/`, i documenti `README.md`, `docs/protocol.md` (protocollo 1.1.0), `docs/ide-guide.md`, `docs/ir-reference.md`, `docs/packs.md`, `docs/profiles.md`, `docs/followups.md`, il piano `docs/review/3-piano-rivisto.md`, le decisioni `docs/decisions/0001–0172`, i report `docs/m7/report-m7.md` e `docs/m9/report-m9.md`. Dove documento e codice divergono vale il codice; le divergenze trovate sono nell'**Appendice A**.
 - **Lingua.** Prosa in italiano; identificatori, comandi, metodi, percorsi e nomi di regola esattamente come nel codice.
-- **Citazioni.** `file:riga` solo dove serve a ritrovare una regola; i numeri di riga si riferiscono al commit indicato.
+- **Citazioni.** `file:riga` solo dove serve a ritrovare una regola; i numeri di riga si riferiscono a `459cb29`. Nei file cambiati da `1718842` (`src/core/flow/flow.ts`, `src/core/change/result.ts`, `src/core/backport/change.ts`, `src/server/rpc.ts`, `src/core/api.ts`, `src/core/targets.ts`) possono essere spostati di qualche riga: cercate il nome della funzione.
 
 ## Indice
 
@@ -459,7 +459,7 @@ Chi approva cosa (`src/core/approvers.ts:138-154`):
 - **Decision log** (`decisions/<log>.yaml`): append-only; una voce non si modifica, si supera (`supersedes`). Ha un lato (`side: spec|code`) e, per il lato code, gli elementi che tocca (`touches`): gli autori dell'IR leggono una voce `code` solo se nomina gli elementi che tocca. `sherpa decision add` aggiunge una voce firmata da un owner.
 - **Domande aperte**: quelle del brief (`Q-n`, nascono all'approvazione G1) e quelle del reviser su un IR (`.sherpa/questions/<ir>.yaml`). Scadenza: `limits.questionDays` giorni lavorativi (default 3), poi la domanda è delegata a ogni owner; dopo `limits.changeWaitDays` (default 10) senza risposta il soggetto è **parked** fino a `inbox reopen` (firmato). Una domanda del reviser scaduta, su un file che una policy potrebbe attestare, prende il default come **assunzione**; su un file major, high-risk o L4 continua ad aspettare. Una domanda del brief non prende mai il default per il tempo.
 - Finché un IR ha una domanda aperta del reviser, `ir revise`, `ir freeze` e `gate approve` escono con 3.
-- `sherpa question close <brief|IR> <id> [--answer] [--convention] [--key]` chiude una domanda con una risposta firmata (o il suo default). Con `--convention` (solo domande del brief) la risposta diventa una voce `C-nnn` di `.sherpa/conventions.yaml`, che writer, reviser e scenario writer leggono (non l'implementer né il probe). L'hash delle convenzioni è registrato nel log delle operazioni.
+- `sherpa question close <brief|IR> <id> [--answer <text>] [--convention <text>] [--key]` (RPC `question.close {brief, question, answer?, convention?, key?}`: `brief` è il brief o l'IR, `question` l'ID della domanda) chiude una domanda con una risposta firmata (o il suo default). Con `--convention <text>` (solo domande del brief) il testo dato diventa una voce `C-nnn` di `.sherpa/conventions.yaml`, che writer, reviser e scenario writer leggono (non l'implementer né il probe). L'hash delle convenzioni è registrato nel log delle operazioni.
 - `sherpa inbox list` mostra ciò che aspetta ogni persona; `sherpa inbox notify` esegue `notify.command` delle impostazioni della persona (mai da un file del repo) una volta per domanda nata, scaduta o parcheggiata, con le variabili `SHERPA_EVENT`, `SHERPA_SUBJECT`, `SHERPA_QUESTION`, `SHERPA_TEXT`.
 
 ---
@@ -1018,7 +1018,11 @@ interface FlowQuestion { id: string; by: string; question: string; options?: str
 
 Le opzioni vanno mostrate con il default marcato; una risposta libera è sempre ammessa; un numero o "default" scelgono un'opzione.
 
-Per mostrare un packet prima di `approve`: quello del brief con `gate.packet {gate: "G1", artifact}`; Behavior con `flow.packet {id}`; Result con `flow.resultPacket {id}` (lungo: prepara la Result in una copia) o con il testo che `flow.next` ha restituito quando l'ha preparato. L'hash mostrato deve essere `waiting.packet`; `flow.approve` rifiuta ogni altro hash.
+Per `question.close` il soggetto (`waiting.subject`) va nel parametro `brief` e l'ID della domanda in `question`; `convention` è un **testo** (la convenzione come la persona la scrive), non un flag.
+
+Per mostrare un packet prima di `approve`: quello del brief con `gate.packet {gate: "G1", artifact}`; Behavior con `flow.packet {id}` (una lettura); Result con il testo che `flow.next` ha restituito quando l'ha preparato (`result.text`), oppure con `flow.resultPacket {id, fate?, reason?}` (scrittura lunga: rifà la preparazione in una copia, dalle cache). L'hash mostrato deve essere `waiting.packet`; `flow.approve` rifiuta ogni altro hash.
+
+**Il testo di un packet non è conservato.** `change.asked.packet` (e quindi `waiting.packet`) è l'**hash**, non il testo; il record non contiene il testo né del Result packet né del packet di G1. Un client che ha perso il testo (riavvio, seconda finestra) lo richiede: per la Result con `flow.resultPacket` con lo stesso `fate` e `reason` di `change.asked`, che deve dare lo stesso hash; per il brief con `gate.packet`. Se l'hash restituito è diverso da `waiting.packet`, ciò che aspetta non è più ciò che si può mostrare: il client non abilita la firma e rilegge `flow.status`. `flow.packet` e `flow.resultPacket` sono i soli metodi "avanzati" (§6.8) che un client normale usa, e solo per mostrare un packet.
 
 ### 6.3 Flusso A
 
@@ -1048,6 +1052,13 @@ Quattro ingressi:
 ### 6.4 Flusso B
 
 Avvio: `flow.start {mode: "code", target, diff | diffFile, intent?, blind?, ir?, branch?, worktree?}` (CLI `sherpa flow code <target> <patch>|--diff-file <file> [--intent] [--blind] [--ir] [--branch] [--worktree <dir>]`). `ir` serve quando il lock non sa dire a quale IR appartiene il codice; `blind` è il braccio cieco di E1 (il lettore riceve solo IR e intento).
+
+**Il diff e i byte su disco** (`src/core/change/change.ts` `startChange`, `src/core/backport/loop.ts` `openChange`, `src/core/backport/code.ts`):
+
+- I percorsi del diff sono **relativi alla radice del target** (`root` del manifest del pack, di default `generated/<target>`), con o senza i prefissi `a/` e `b/`: `+++ b/Sources/NotesFeature/NoteEditModel.swift`. Un percorso che comincia con la radice del target è accettato e ridotto (`filesOfDiff`), ma solo senza worktree.
+- **Senza worktree il motore non applica il diff.** Lo salva in `.sherpa/changes/CH-n/diff.patch` e lo usa per sapere quali file e quale IR la modifica tocca, e per il diff reader; i controlli (`check`) leggono **i byte che sono su disco** in `generated/<target>/`. La modifica deve quindi essere già scritta nei file quando il flusso parte, e restarci fino alla Result. È ciò che fa `test/ide-client.test.ts`: scrive il file, poi chiama `flow.start` con il diff.
+- **Con `worktree`** il motore crea il worktree da `HEAD` (non dalle modifiche non committate) e vi applica il diff con `git apply --directory=<radice del target>` (`start.patch`). La base della modifica è quindi il codice committato.
+- In nessuno dei due casi il motore serve i "byte del motore" di un file modificato: il lock ne ha l'hash (`content`), non il testo. Dopo una `generate` non committata `HEAD` non coincide con ciò che il motore ha scritto.
 
 Il motore prova i gradini della **scala** in ordine (piano §5.1) e registra l'esito di ciascuno in `change.ladder`:
 
@@ -1426,6 +1437,8 @@ JSON-RPC 2.0: un messaggio per riga su stdio, o un messaggio per frame di testo 
 | Termina | quando l'input finisce e ogni chiamata ha risposta | SIGINT o SIGTERM |
 
 Opzioni: `--host` (127.0.0.1 di default), `--token` (16 byte casuali in esadecimale di default), `--watch <secondi>` (controllo periodico, 30 di default, 0 per nessuno). Frame di al più 16 MiB.
+
+**Dove si trova il comando `sherpa`.** Il pacchetto è `private: true` (non è pubblicato su npm) e il suo eseguibile è `dist/cli/main.js`, che esiste solo dopo `npm run build` nel repository del motore. Un comando `sherpa` nel `PATH` o in `node_modules/.bin` di un progetto esiste solo se qualcuno ha fatto `npm link` o un'installazione globale dal repository. I modi garantiti di avviare il server sono quindi: `node <repo>/dist/cli/main.js serve --root <progetto>` (dopo il build) e `npx tsx <repo>/src/cli/main.ts serve --root <progetto>` (dai sorgenti, con le dipendenze installate nel repository; è ciò che fa `npm run sherpa`). Il progetto servito (`--root`) può stare fuori dal repository del motore.
 
 ### 9.2 Handshake e `rpc.describe`
 
@@ -1864,6 +1877,7 @@ Questo documento non ne descrive il contenuto.
 - **`xcframework`**: dichiarata ma non funziona (mancano swiftinterface e privacy manifest).
 - **Test di view su librerie iOS**: non esistono (nessuna app che li ospiti).
 - **Pack 0.4.0**: il bump promesso da 0156/0157 non è stato fatto.
+- **Piattaforme del motore.** La CI (`.github/workflows/ci.yml`) gira solo su `ubuntu-latest`; le persone lo usano su macOS. Su **Windows** il motore non è mai stato eseguito: firme e verifiche dipendono da `ssh-keygen -Y` e i flussi con branch o worktree da `git`, entrambi da trovare nel `PATH`.
 
 ### 11.4 Costi osservati
 
@@ -1994,6 +2008,11 @@ Trovate verificando il documento contro il codice al commit `459cb29`. Vale il c
 | 24 | `ChangeRecord.route` (`change.ts`) | union `token\|platform-only\|backport\|neutral` | `result.ts:405` scrive anche `"create"`, fuori dall'union | corretto nel tipo (`"create"` aggiunto all'union; solo il tipo) |
 | 25 | testo di `flow.decide` | `park` parcheggia il flusso | `close` e `park` portano entrambi lo stato a `closed` (cambia solo il testo dell'esito) | corretto nei testi (`rpc.ts`, protocollo rigenerato, README; il CLI suggerisce `flow decide`); **proprietario**: se `park` debba essere uno stato distinto |
 | 26 | decisioni del flusso | "al più due decisioni" per un flusso semplice | non è imposto dal codice: è un esito atteso, non un controllo | corretto (README, nota in 0170) |
+| 27 | `docs/ide-guide.md` §3 | `question.close {subject, id, answer?, key?}` | i parametri sono `brief` (il soggetto: brief o IR) e `question`; `convention` è un testo (`src/server/rpc.ts`, `question.close`) | corretto (IDE guide, §2.10 e §6.2 qui) |
+| 28 | `docs/ide-guide.md` §4 e §8 | i metodi `flow.<step>` avanzati sono solo per script | `flow.packet` e `flow.resultPacket` sono anche il modo previsto per mostrare i packet di Behavior e della Result; il testo di un packet non è nel record (`change.asked.packet` è l'hash) | corretto (IDE guide, §6.2 qui) |
+| 29 | `docs/ide-guide.md` §3, testo del parametro `diff` di `flow.start` | il diff "della modifica" | senza worktree il diff non viene applicato: i controlli leggono i byte su disco, che la persona deve aver già scritto; i percorsi sono relativi alla radice del target; con worktree il diff è applicato su `HEAD` | corretto (IDE guide, §6.4 qui); testo del parametro in `rpc.ts` invariato |
+| 30 | `src/server/rpc.ts`, `policy.show` | — | il metodo legge soltanto, ma non è marcato `reads: true`, quindi aspetta nella coda delle scritture (`policy.showG3` lo è) | **proprietario**: aggiungere `reads: true` (cambio di codice, non fatto) |
+| 31 | README, `docs/ide-guide.md` §3 | `sherpa serve …` | il pacchetto è privato; il comando è `dist/cli/main.js` dopo il build o `npx tsx src/cli/main.ts` | corretto (IDE guide, §9.1 qui) |
 
 **Tre comportamenti sospetti**, trovati in sola lettura del codice, ora verificati con un test ciascuno in `test/change.test.ts` ("three behaviours suspected by reading the code"), con lo stand-in e i tool finti, senza modelli:
 

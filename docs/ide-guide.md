@@ -58,7 +58,7 @@ A token edit of flow B goes from `diff` straight to `g2`. A direct IR edit start
 
 ### Connect
 
-1. Start `sherpa serve --root <project>` (standard input and output) or `sherpa serve --port <n> --token-file <f>` (WebSocket on 127.0.0.1).
+1. Start `sherpa serve --root <project>` (standard input and output) or `sherpa serve --port <n> --token-file <f>` (WebSocket on 127.0.0.1). The package is private and not published: `sherpa` is `dist/cli/main.js` of the engine's repository after `npm run build` (`node <repo>/dist/cli/main.js serve …`), or the sources through `npx tsx <repo>/src/cli/main.ts serve …`. A bare `sherpa` on the `PATH` exists only after `npm link` or a global install from the repository.
 2. `rpc.hello {protocol: "1.1", client: {name, version}}`. The answer gives the methods, the events, the capabilities (`signing: "local"` or `"none"`) and the root.
 3. `workspace.state` for the tree; then keep it current from the events (§5).
 
@@ -72,7 +72,7 @@ loop:
                                                                     the scenario writer, Verify, the Result packet, G4)
     waiting.act == "flow.answer"  → flow.answer {id, answer, question: "T-n"}
     waiting.act == "flow.approve" → show the packet, then flow.approve {id, packet: waiting.packet, key?}
-    waiting.act == "question.close" → question.close {subject, id, answer?, key?}  for each of waiting.questions
+    waiting.act == "question.close" → question.close {brief: waiting.subject, question: q.id, answer?, convention?, key?}  for each q of waiting.questions
     phase == "done"      → stop
 ```
 
@@ -87,13 +87,16 @@ The phases seen: `interview`, `g1`, `ir`, `g2`, `g4`, `done`. Two signatures: th
 ### Flow B
 
 ```
-flow.start {mode: "code", target: "ios", diff: "<unified diff of the edit>"}
+write the person's edit to the files under generated/<target>/   (the engine reads the bytes on disk)
+flow.start {mode: "code", target: "ios", diff: "<unified diff of the edit, paths relative to the target's root>"}
 loop on flow.status as above; the acts B adds:
   waiting.act == "flow.answer"  with questions by "reader"     → flow.answer {id, question: "Q1", answer}
   waiting.act == "flow.intent"                                  → flow.intent {id, text, key?}
   waiting.act == "flow.resolve" with questions by "divergence" → flow.resolve {id, question, answer: code|intent|platform}
   waiting.act == "flow.decide"  (an exception packet)          → flow.decide {id, choice: freeze|close|park, key?}
 ```
+
+The diff and the disk: without `worktree` the engine does **not** apply the diff. It keeps it (`.sherpa/changes/CH-n/diff.patch`) to know which files and which IR the edit touches and to show the diff reader, and the checks read the bytes that are on disk. So the edit must already be in the files when the flow starts, and stay there until the Result. Paths in the diff are relative to the target's root (the pack's `root`, by default `generated/<target>`), with or without `a/` and `b/`. With `worktree`, the engine makes the worktree from `HEAD` and applies the diff there with `git apply --directory=<target root>`: the edit is then based on the committed code, not on uncommitted changes. The engine does not serve the bytes it wrote for an edited file (the lock holds their hash only): an IDE that shows the edit as a diff keeps its own copy of the bytes before the edit.
 
 A neutral edit (the code changes nothing the specification sees) reaches `g2` with the Result packet still to stage. The fate is chosen on the `flow.next` that stages it (when `flow.status` gives the Result packet as the next step): `flow.next {id, fate: "platform-only", reason: "neutral"|"platform-quirk"}` keeps the edit on this platform only; with no fate the packet is staged with the engine's (set aside). Once the packet is staged (`waiting.act: "flow.approve"`), `flow.next` runs nothing, and `flow.approve` with another fate is another packet, refused by its hash.
 
@@ -124,7 +127,9 @@ interface FlowQuestion { id: string; by: string; question: string; options?: str
 
 `what: "unblock"` means the flow cannot go on by itself and nobody has a packet to sign: show `why` (Verify blocks after the reviser's attempts, the writer could not write files the checks accept, G1 fails); `flow.next` tries the step again once the person fixed the cause.
 
-To show a packet before `approve`: the brief's with `gate.packet {gate: "G1", artifact}`; Behavior's with `flow.packet {id}`; the Result's with `flow.resultPacket {id}` (long: it stages the Result in a copy) or the text `flow.next` returned when it staged it. The hash shown must be `waiting.packet`.
+To show a packet before `approve`: the brief's with `gate.packet {gate: "G1", artifact}`; Behavior's with `flow.packet {id}` (a read); the Result's with the text `flow.next` returned when it staged it (`result.text`), or with `flow.resultPacket {id, fate?, reason?}` (a long write: it stages the Result again in a copy, from the caches). The hash shown must be `waiting.packet`.
+
+The record does not keep a packet's text: `change.asked.packet` is its hash. An IDE that lost the text (a restart, a second window) asks for it again: `flow.resultPacket` with the `fate` and `reason` of `change.asked`, or `gate.packet` for the brief. If the hash it gets differs from `waiting.packet`, it does not offer Sign and reads `flow.status` again.
 
 ## 5. Events, and what the IDE shows for each
 
@@ -157,7 +162,7 @@ There is no `flow` event: after any `stage` that finished, a `waiting` or a `wor
 
 - It writes no file of the project itself: not an IR, not a brief, not a record, not generated code. Every change goes through an engine operation: `ir.edit`, `ir.rename`, `ir.bump`, the flow's methods. An IR draft is valid only as the end of its recorded chain (0047); a file written beside the engine is `ir/hand-edited`.
 - It never holds or sends key material, and never signs over a connection that is not local.
-- It never orders the machine steps itself: `flow.next` runs the one the engine says. The advanced `flow.<step>` methods are for scripts.
+- It never orders the machine steps itself: `flow.next` runs the one the engine says. The advanced `flow.<step>` methods are for scripts, except `flow.packet` and `flow.resultPacket`, which an IDE uses only to show a packet (§4).
 - It never takes a default for a person: a question waits until a person answers or a due date passes (`inbox`).
 
 ## 9. Suggested screens
