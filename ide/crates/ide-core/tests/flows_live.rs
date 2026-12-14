@@ -30,8 +30,8 @@ fn before_the_interview(sample: &Sample) {
 async fn connect(sample: &Sample) -> (Arc<sherpa_client::Client>, PathBuf) {
     let client = sample.serve(0).expect("serve");
     client.hello("test", None).await.expect("hello");
-    let simulated = client.call("approvers.simulate", json!({})).await.expect("a simulated owner on the copy");
-    let key = PathBuf::from(simulated["key"].as_str().unwrap());
+    // A simulated owner, and Q-1 answered while the copy has the brief (plan 0.5, N-1).
+    let key = sample.prepare(&client).await.expect("a simulated owner on the copy");
     (Arc::new(client), key)
 }
 

@@ -23,6 +23,9 @@ pub fn repository() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3).expect("ide/crates/sherpa-testkit sits three levels down").to_path_buf()
 }
 
+/// The owner's answer to the sample's question `Q-1` (plan 0.5, N-1).
+pub const Q1_ANSWER: &str = "No, archived notes are not shown anywhere.";
+
 /// Names never copied: per-machine state and build output (the engine's `.gitignore`).
 const SKIPPED: &[&str] = &["cache", "runs", ".build", ".swiftpm", "build", ".gradle", ".kotlin", ".DS_Store", "node_modules"];
 
@@ -87,6 +90,30 @@ impl Sample {
     /// Starts `sherpa serve` on the copy over standard streams, with no periodic check unless asked.
     pub fn serve(&self, watch_seconds: u32) -> Result<Client, ClientError> {
         Client::spawn(&self.spawn(watch_seconds)?)
+    }
+
+    /// Makes the copy one where signed work can run, over a connection that has said hello: a simulated owner
+    /// (`approvers.simulate`, the copy's own throwaway key), and the sample's open question `Q-1` closed with the owner's
+    /// answer, so the sample's IRs are not parked from 2026-12-24 (plan 0.5, N-1). `Q-1` is closed only while the copy
+    /// still has the brief. Returns the simulated owner's key, a path. Never run on `examples/notes` itself.
+    pub async fn prepare(&self, client: &Client) -> Result<PathBuf, ClientError> {
+        let simulated = client.call("approvers.simulate", serde_json::json!({})).await?;
+        let key = PathBuf::from(simulated["key"].as_str().unwrap_or_default());
+        let brief = self.root().join(".sherpa").join("briefs").join("notes.brief.yaml");
+        if fs::read_to_string(&brief).is_ok_and(|t| t.contains("id: Q-1")) {
+            client
+                .call(
+                    "question.close",
+                    serde_json::json!({
+                        "brief": "notes",
+                        "question": "Q-1",
+                        "answer": Q1_ANSWER,
+                        "key": key,
+                    }),
+                )
+                .await?;
+        }
+        Ok(key)
     }
 
     /// Starts `sherpa serve` on the copy as a WebSocket server on loopback, and connects.
