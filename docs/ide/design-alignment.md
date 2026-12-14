@@ -4,6 +4,14 @@
 
 **Why this file exists.** The IDE works, but it looks and reads much less like the owner's prototype than intended. That is a gap in `docs/ide/plan.md`, not in the code: the plan said the prototypes were not in the repository and kept from them only colours, fonts, density and a few principles (sections 5 and 6). No layout, no components and no visual acceptance criteria were given. This file adds what was missing. It gathers the owner's directions given while the prototype was built (10–14 December), and the layout and components of the last prototype, all restated for **sherpa as it is today**.
 
+**The prototype is in the repository:** `docs/ide/design/prototype/prototype_ide_sherpa.html` (the owner's last version, "sherpa IDE · Change (flusso bilaterale)", 11 December). Open it in a browser:
+- the bar at the top is prototype-only (OS, simulations, demos, test path, "Perché così");
+- `#demo` plays the end-to-end hybrid demo (new project to four features);
+- `#demo-change` plays the Change demo (both flows through one object);
+- "Perché così" lists the owner's decisions round by round.
+
+It is the visual reference of section 6. It is untracked on `ide/main` when you start: commit it in I8b, as it is (`.DS_Store` is already ignored).
+
 ---
 
 ## 0. Scope and rules
@@ -180,6 +188,24 @@ Typography: 13 px on a 20 px line for the UI; 12–13 px mono for code; headings
 | **Sandbox with auto-validated IR patch** | Flow B (code editor + Start code flow) | **Drop the sandbox chrome.** Keep its intent through flow B: the code editor beside the IR element, and the pipeline bar showing the re-validation. |
 | **Demo, Test path, "Perché così", OS switch** | – | **Drop**: prototype-only tools. |
 
+
+### 4b. The Change (the last prototype's bilateral flow), restated for sherpa today
+
+The last prototype replaced the sandbox with **the Change**: one object, like a pull request, with its own branch and worktree and two modes, **Spec** and **Code**, that alternate without losing context. sherpa today has exactly this object: the ChangeRecord `CH-n`, with flow A (spec) and flow B (code) on one phase spine. So:
+
+| Prototype (P = principle of the Change study) | sherpa today | In the IDE |
+|---|---|---|
+| **One Change, two modes** (Spec, Code); branch or worktree | `flow.start {mode: spec|code, worktree?}`; one record per flow | Show the flow as **the Change**: a title, a mode toggle label (Spec / Code) taken from `flow.status.mode`, and the branch or worktree. The pipeline bar follows it. |
+| **P1 · IR read-only.** No cursor in the IR text; the strip says "Read-only" with two doors: **Propose change…** (Spec mode) and **Edit the code** (Code mode) | The engine also offers a person's direct element edit (`ir.edit`, recorded as theirs), which I4 built | Show the YAML **read-only by default**, with the two doors as the primary acts (Propose change… = a spec flow with an intent; Edit the code = the code editor and flow B). Keep **Edit element** (`ir.edit`) as a secondary act behind the draft's strip, unchanged in behaviour. *Owner to confirm whether it stays visible.* |
+| **Three entry points:** from code ("Edit in a Change"), from an IR element ("Propose change…"), from a finding ("Fix in a Change") | `flow.start` from a diff, an intent or an IR edit | The same three buttons, each mapped to the existing start dialog. |
+| **P2 · Verify** before the backport: an advisory, cheap static check of the edit; findings in the gutter and a Verify pane | `flow.verify` where the protocol offers it; findings by `finding.list` | A Verify pane and gutter marks when the flow's `next` is a verify step; advisory findings shown as advisory. |
+| **P3 · Three-column confirmation:** code, proposed IR patch, impact on the other platform; a choice per element | The Behavior packet and the diff reader's questions; per plan §0.4 one green light, questions during iteration | Use the **three-column layout** to present the packet: code \| IR change \| other target. Decisions arrive as questions (`waiting.questions`), and the act is the single approve drawer. No per-element Accept/Reject buttons. |
+| **P4 · Semantic equivalence**, not zero diff | Gates G3/G4 and vectors | Show what proved equivalence (tests, vectors, API surface) as labelled facts. |
+| **P5 · Alignment per element:** aligned, syncing, in conflict, platform-only; a chip per target in the status bar, dots in the navigator, a matrix | Lock states and drift (`drift.check`, `hand.list`) | A per-target alignment chip in the status bar and dots in the navigator, derived from lock and drift states (`in-change` = syncing, `edited`/drift = conflict, platform-only from the record). |
+| **P6 · Regeneration plan** before regenerating: what regenerates, what is reused, what is protected, what is in an open Change | Partly in the Result packet | Show it inside the packet view when the packet lists it; otherwise a follow-up. |
+| **P8 · Frozen is immutable:** a change to a frozen IR opens a new draft version with its impact report | `ir.bump` with an impact report | Already the plan's "Open next version…"; keep the wording. |
+| "Keep both as variance" / "Extract to native block" / "Describe instead" per line | The ladder (token, platform-only, backport, seed, unit) | Present the ladder outcome with these plain words where they match a rung. Do not invent acts the engine lacks. |
+
 ---
 
 ## 5. What the screenshots of I2–I8 show today (checklist)
@@ -205,9 +231,7 @@ Fix each item, or say in the report why it stays:
 ## 6. Acceptance for I8b
 
 1. **Captures.** For each view (shell with a file open, tree, pipeline bar during a flow, IR YAML lens, Graph lens, storyboard at the three zoom levels, Screen split, review, inbox, approval drawer, code view, hand code, welcome, settings), take captures at 1440×900 in Limestone and Granite. Put them in `docs/ide/reports/I8b/`.
-2. **Side by side with the prototype.**
-   - The owner exports the prototype (artifact "sherpa IDE prototype") as HTML into `docs/ide/design/prototype/index.html`. Open it in a browser and take the matching captures.
-   - If the HTML is not there, compare against sections 1–4 of this file and say so in the report.
+2. **Side by side with the prototype:** open `docs/ide/design/prototype/prototype_ide_sherpa.html` in a browser at the same size and theme, take the matching captures (use `#demo` and `#demo-change` to reach each state), and put each pair side by side in the report. The prototype is HTML on sample data: compare layout, density, components and wording, not data.
 3. **Measured tests** over the theme module, plus one layout test of the shell's geometry:
    - UI text 13/20;
    - row 28;
