@@ -1,10 +1,10 @@
 //! The shell of plan 7.1: toolbar with the activity view, navigator (Project, Flows, Structure), editor area, inspector,
 //! bottom panel (Findings, Problems, Output), status bar; Go to anything; Settings (7.9).
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
-use gpui_kit::component::input::{Editor, EditorState, Input, InputEvent, InputState};
+use gpui_kit::component::input::{Input, InputEvent, InputState};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use ide_core::activity::{self, SegmentState};
@@ -14,7 +14,6 @@ use ide_core::settings::{self, Settings};
 use ide_core::theme::{Appearance, Token, size};
 use ide_core::tree::{self, Mark, Row, RowKind, TreeState};
 use ide_core::{Connection, Session, SessionOptions, SigningState, Snapshot};
-use serde_json::json;
 
 use crate::Launch;
 use crate::colors::Colors;
@@ -40,6 +39,7 @@ actions!(
         RestartEngine,
         NextBottomTab,
         FocusEditor,
+        SaveFile,
     ]
 );
 
@@ -70,6 +70,7 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new(modk!("2"), ShowFlows, None),
         KeyBinding::new(modk!("3"), ShowStructure, None),
         KeyBinding::new(modk!("e"), FocusEditor, None),
+        KeyBinding::new(modk!("s"), SaveFile, None),
         KeyBinding::new("down", SelectNext, Some("Navigator")),
         KeyBinding::new("up", SelectPrevious, Some("Navigator")),
         KeyBinding::new("right", Expand, Some("Navigator")),
@@ -82,6 +83,9 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new("escape", CloseOverlay, Some("Goto")),
     ]);
 }
+
+/// The deep links `--open` takes besides a file (I3 to I5).
+const LINKS: [&str; 11] = ["flow:", "packet:", "ir:", "ir-edit:", "bump:", "rename:", "code:", "unlock:", "diff:", "codeflow:", "discard:"];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum NavTab {
@@ -105,13 +109,8 @@ pub(crate) enum Center {
     Inbox,
     Start,
     Ir(String),
-}
-
-struct OpenFile {
-    path: String,
-    version: Option<String>,
-    error: Option<String>,
-    loading: bool,
+    /// The diff of a target's edit (plan 7.6).
+    Diff(String),
 }
 
 struct Goto {
@@ -135,7 +134,7 @@ pub struct Shell {
     pub(crate) session: Option<Session>,
     pub(crate) snapshot: Arc<Snapshot>,
     pub(crate) settings: Settings,
-    settings_folder: PathBuf,
+    pub(crate) settings_folder: PathBuf,
     notice: Option<String>,
     tree: TreeState,
     rows: Vec<Row>,
@@ -145,8 +144,7 @@ pub struct Shell {
     pub(crate) center: Center,
     pub(crate) work: Work,
     pub(crate) ir: crate::irview::IrUi,
-    file: Option<OpenFile>,
-    editor: Option<Entity<EditorState>>,
+    pub(crate) code: crate::codeview::CodeUi,
     goto: Option<Goto>,
     form: Form,
     navigator_focus: FocusHandle,
@@ -154,8 +152,6 @@ pub struct Shell {
     scroll: UniformListScrollHandle,
     system_dark: bool,
     navigator_focused: bool,
-    /// A file read that finished, waiting for the next frame to get its editor (which needs the window).
-    pending_text: Option<(String, String)>,
     /// A file whose row is selected as soon as the tree shows it (`--open`).
     select_path: Option<String>,
     /// A flow, its packet or the inbox to show once the engine has answered (`--open flow:CH-n`, `packet:CH-n`, `inbox`).
@@ -222,8 +218,7 @@ impl Shell {
             center: Center::File,
             work: Work::new(window, cx),
             ir: Default::default(),
-            file: None,
-            editor: None,
+            code: Default::default(),
             goto: None,
             form,
             navigator_focus: navigator_focus.clone(),
@@ -231,7 +226,6 @@ impl Shell {
             scroll: UniformListScrollHandle::new(),
             system_dark,
             navigator_focused: true,
-            pending_text: None,
             select_path: None,
             pending_open: None,
             _subscriptions: vec![appearance_sub],
@@ -239,17 +233,12 @@ impl Shell {
         shell.start_session(cx);
         shell.wire_ask(window, cx);
         shell.sync_component_theme(window, cx);
-        if let Some(link) = shell
-            .launch
-            .open
-            .clone()
-            .filter(|o| o == "inbox" || ["flow:", "packet:", "ir:", "ir-edit:", "bump:", "rename:"].iter().any(|p| o.starts_with(p)))
-        {
+        if let Some(link) = shell.launch.open.clone().filter(|o| o == "inbox" || LINKS.iter().any(|p| o.starts_with(p))) {
             shell.pending_open = Some(link);
         } else if let Some(path) = shell.launch.open.clone() {
             shell.tree.reveal(&path);
             shell.select_path = Some(path.clone());
-            shell.file = Some(OpenFile { path, version: None, error: None, loading: true });
+            shell.pending_open = Some(format!("code:{path}"));
         }
         navigator_focus.focus(window, cx);
         shell
@@ -304,18 +293,12 @@ impl Shell {
     fn apply(&mut self, snapshot: Arc<Snapshot>, cx: &mut Context<Self>) {
         let connected_now =
             matches!(snapshot.connection, Connection::Connected(_)) && !matches!(self.snapshot.connection, Connection::Connected(_));
-        if connected_now && let Some(file) = self.file.as_ref().filter(|f| f.loading) {
-            // A file asked for before the engine answered (--open): read it now.
-            let path = file.path.clone();
-            self.snapshot = snapshot.clone();
-            self.reload_open_file(path, cx);
-        }
+        let _ = connected_now;
         let drift_changed = snapshot.project.drift != self.snapshot.project.drift;
         self.snapshot = snapshot;
-        if drift_changed && let Some(file) = &self.file {
-            // The open file changed on disk: show its new bytes.
-            let path = file.path.clone();
-            self.reload_open_file(path, cx);
+        if drift_changed {
+            // The open file may have changed on disk: show its new bytes, unless the person has unsaved text in it.
+            self.code_reload_if_clean(cx);
         }
         self.rebuild_rows();
         self.follow_link(cx);
@@ -332,6 +315,31 @@ impl Shell {
             return;
         }
         let (kind, id) = link.split_once(':').unwrap_or_default();
+        if matches!(kind, "code" | "unlock" | "diff" | "codeflow" | "discard") {
+            // `code:<file>`, `unlock:<file>`, `diff:<target>`, `codeflow:<target>`, `discard:<target>` (I5).
+            if !matches!(self.snapshot.connection, Connection::Connected(_)) || self.snapshot.project.state.targets.is_empty() {
+                return;
+            }
+            self.pending_open = None;
+            match kind {
+                "code" | "unlock" => {
+                    self.code.link = (kind == "unlock").then(|| "unlock".to_string());
+                    self.tree.reveal(id);
+                    self.select_path = Some(id.to_string());
+                    self.open_code(id.to_string(), cx);
+                }
+                "diff" => self.open_diff(id.to_string(), cx),
+                "discard" => {
+                    self.open_diff(id.to_string(), cx);
+                    self.code_open_discard(id.to_string(), cx);
+                }
+                _ => {
+                    self.open_diff(id.to_string(), cx);
+                    self.code.link = Some(format!("start:{id}"));
+                }
+            }
+            return;
+        }
         if matches!(kind, "ir" | "ir-edit" | "bump" | "rename") {
             // `ir:<IR>[:markdown|graph|vectors|views|<version>]`, `ir-edit:<IR>:<address>`, `bump:<IR>`, `rename:<IR>:<element>`.
             let (ir, arg) = id.split_once(':').map(|(a, b)| (a.to_string(), Some(b.to_string()))).unwrap_or((id.to_string(), None));
@@ -407,54 +415,7 @@ impl Shell {
             self.open_ir(id, cx);
             return;
         }
-        self.center = Center::File;
-        self.file = Some(OpenFile { path: path.clone(), version: None, error: None, loading: true });
-        self.reload_open_file(path, cx);
-    }
-
-    /// Reads a file through the engine (`file.read`), off the UI thread.
-    fn reload_open_file(&mut self, path: String, cx: &mut Context<Self>) {
-        let Some(client) = self.session.as_ref().and_then(Session::client) else {
-            if let Some(file) = &mut self.file {
-                file.loading = false;
-                file.error = Some("The engine is not connected: the file cannot be read.".into());
-            }
-            return;
-        };
-        let task = self.runtime.spawn({
-            let path = path.clone();
-            async move { client.call("file.read", json!({ "path": path })).await }
-        });
-        cx.spawn(async move |this, cx| {
-            let answer = task.await;
-            let _ = this.update(cx, |this, cx| {
-                let Some(file) = this.file.as_mut().filter(|f| f.path == path) else { return };
-                file.loading = false;
-                match answer {
-                    Ok(Ok(value)) if value["encoding"].as_str() != Some("base64") => {
-                        file.version = value["version"].as_str().map(String::from);
-                        file.error = None;
-                        let text = value["text"].as_str().unwrap_or_default().to_string();
-                        this.pending_text = Some((path.clone(), text));
-                    }
-                    Ok(Ok(_)) => file.error = Some("This file is not text.".into()),
-                    Ok(Err(e)) => file.error = Some(e.to_string()),
-                    Err(e) => file.error = Some(e.to_string()),
-                }
-                cx.notify();
-            });
-        })
-        .detach();
-    }
-
-    fn language(path: &str) -> &'static str {
-        match Path::new(path).extension().and_then(|e| e.to_str()) {
-            Some("swift") => "swift",
-            Some("kt" | "kts") => "kotlin",
-            Some("yaml" | "yml") => "yaml",
-            Some("md") => "markdown",
-            _ => "text",
-        }
+        self.open_code(path, cx);
     }
 
     fn set_settings(&mut self, settings: Settings, window: &mut Window, cx: &mut Context<Self>) {
@@ -551,6 +512,7 @@ impl Shell {
         // Esc closes the drawer first (plan 5.1.12), then Go to anything.
         if self.goto.is_none() {
             self.ir.drawer = None;
+            self.code.drawer = None;
             self.work.shown = None;
         }
         self.goto = None;
@@ -655,9 +617,7 @@ impl Shell {
     }
 
     fn focus_editor(&mut self, _: &FocusEditor, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some(editor) = &self.editor {
-            editor.update(cx, |s, cx| s.focus(window, cx));
-        }
+        self.code_focus(window, cx);
     }
 }
 
@@ -972,7 +932,8 @@ impl Shell {
         }
         match self.center.clone() {
             Center::Settings => self.render_settings(c, cx).into_any_element(),
-            Center::File => self.render_file(c).into_any_element(),
+            Center::File => self.render_code(c, window, cx),
+            Center::Diff(target) => self.render_diff(&target, c, cx),
             Center::Flow(id) => self.render_flow(&id, window, cx),
             Center::Inbox => self.render_inbox(window, cx),
             Center::Start => self.render_start(cx),
@@ -1037,93 +998,6 @@ impl Shell {
                     ),
             );
         Some(panel.into_any_element())
-    }
-
-    fn render_file(&self, c: Colors) -> impl IntoElement {
-        let Some(file) = &self.file else {
-            let hint = if self.snapshot.project.has_sherpa {
-                "Open a file from the Project navigator, or Go to anything (⌘P)."
-            } else {
-                "This folder is not a Sherpa project yet: it has no .sherpa/ folder. Starting a new app (Ask, from I3) creates it."
-            };
-            return div().size_full().p(px(24.)).bg(c.get(Token::Canvas)).text_color(c.get(Token::Ink3)).child(hint);
-        };
-        let crumbs = file.path.split('/').map(String::from).collect::<Vec<_>>().join("  ›  ");
-        let project = &self.snapshot.project;
-        let drift = project.drift_of(&file.path);
-        let ir = project.state.irs.iter().find(|i| i.path == file.path);
-        // Plan 5.1.3: read-only is said, with the door beside it.
-        let strip: Option<(String, Div)> = if file.path.starts_with("generated/") {
-            Some(("Generated by Sherpa: never edited by hand.".into(), disabled_button("Edit to start a code flow", "arrives in I5", c)))
-        } else if let Some(ir) = ir {
-            if ir.is_draft() {
-                Some((
-                    format!("Draft {} {}: edited through the engine.", ir.id, ir.version),
-                    disabled_button("Edit IR", "arrives in I4", c),
-                ))
-            } else {
-                Some(("Read-only: a frozen version never changes.".into(), disabled_button("Open next version…", "arrives in I4", c)))
-            }
-        } else if file.path.starts_with("native/") {
-            Some(("Native code: shown read-only until the editor arrives.".into(), disabled_button("Edit", "arrives in I5", c)))
-        } else {
-            Some(("Read-only here.".into(), div()))
-        };
-        div()
-            .size_full()
-            .flex()
-            .flex_col()
-            .bg(c.get(Token::Canvas))
-            .child(
-                div()
-                    .h(px(30.))
-                    .px(px(12.))
-                    .flex()
-                    .items_center()
-                    .gap(px(8.))
-                    .border_b_1()
-                    .border_color(c.get(Token::Line))
-                    .text_size(px(size::SMALL_TEXT))
-                    .text_color(c.get(Token::Ink2))
-                    .child(crumbs),
-            )
-            .when_some(strip, |d, (text, door)| {
-                d.child(
-                    div()
-                        .px(px(12.))
-                        .py(px(5.))
-                        .flex()
-                        .items_center()
-                        .gap(px(12.))
-                        .bg(c.get(Token::Island))
-                        .border_b_1()
-                        .border_color(c.get(Token::Line))
-                        .text_color(c.get(Token::Ink2))
-                        .child(text)
-                        .child(door),
-                )
-            })
-            .when_some(drift, |d, entry| {
-                d.child(
-                    div()
-                        .px(px(12.))
-                        .py(px(5.))
-                        .flex()
-                        .gap(px(8.))
-                        .bg(c.get(Token::BadTint))
-                        .text_color(c.get(Token::Bad))
-                        .child("▲")
-                        .child(format!("{}: {}", entry.state, entry.message)),
-                )
-            })
-            .child(match (&file.error, file.loading, &self.editor) {
-                (Some(error), _, _) => div().p(px(16.)).text_color(c.get(Token::Bad)).child(error.clone()).into_any_element(),
-                (None, true, _) => div().p(px(16.)).text_color(c.get(Token::Ink3)).child("Reading…").into_any_element(),
-                (None, false, Some(editor)) => {
-                    div().flex_1().min_h_0().child(Editor::new(editor).readonly(true).bordered(false).h_full()).into_any_element()
-                }
-                (None, false, None) => div().into_any_element(),
-            })
     }
 
     fn render_settings(&self, c: Colors, cx: &mut Context<Self>) -> impl IntoElement {
@@ -1229,10 +1103,8 @@ impl Shell {
                 }
                 if let Some(p) = &row.path {
                     body = body.child(line("Path", p.clone()));
-                    if let Some(file) = self.file.as_ref().filter(|f| &f.path == p)
-                        && let Some(v) = &file.version
-                    {
-                        body = body.child(line("Version", v.chars().take(19).collect::<String>() + "…"));
+                    for (label, value) in self.code_provenance(p) {
+                        body = body.child(line(label, value));
                     }
                     if let Some(d) = self.snapshot.project.drift_of(p) {
                         body = body.child(line("Drift", format!("{}{}", d.state, if d.restorable { " · restorable" } else { "" })));
@@ -1497,10 +1369,7 @@ impl Shell {
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // A file read finished: put its text in a new read-only editor with the language of the file.
-        if let Some((path, text)) = self.pending_text.take() {
-            let language = Self::language(&path);
-            self.editor = Some(cx.new(|cx| EditorState::new(window, cx).language(language).default_value(text)));
-        }
+        self.code_prepare(window, cx);
         self.navigator_focused = self.navigator_focus.contains_focused(window, cx);
         let c = self.colors();
         div()
@@ -1529,6 +1398,7 @@ impl Render for Shell {
             .on_action(cx.listener(Self::restart_engine))
             .on_action(cx.listener(Self::next_bottom_tab))
             .on_action(cx.listener(Self::focus_editor))
+            .on_action(cx.listener(|this, _: &SaveFile, _, cx| this.code_save(cx)))
             .child(self.render_toolbar(c, cx))
             .child(
                 div()
@@ -1551,6 +1421,7 @@ impl Render for Shell {
             .child(self.render_status(c, cx))
             .children(self.render_drawer(window, cx))
             .children(if self.work.shown.is_none() { self.render_ir_drawer(cx) } else { None })
+            .children(if self.work.shown.is_none() { self.render_code_drawer(cx) } else { None })
             .children(self.render_goto(c, cx))
     }
 }

@@ -10,6 +10,7 @@ use gpui_kit::component::text::TextView;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use ide_core::acts::{ActError, Acts, Observed, ShownPacket};
+use ide_core::code::{self, Fate};
 use ide_core::flow::{self, Approve, History, Numbers, PhaseState, Primary};
 use ide_core::inbox::{self, Card, Drafts, QuestionAct, QuestionCard, RESOLVE_ANSWERS};
 use ide_core::model::FlowStatus;
@@ -72,6 +73,8 @@ pub(crate) struct Work {
     conventions: HashMap<String, Entity<InputState>>,
     /// The act under way, by its words; one at a time.
     busy: Option<String>,
+    /// Flows B whose intent the person marked as meaning no change of behaviour.
+    neutral: std::collections::HashSet<String>,
     notices: HashMap<String, Notice>,
     start: StartForm,
     pub(crate) ask: Entity<InputState>,
@@ -98,6 +101,7 @@ impl Work {
             answers: HashMap::new(),
             conventions: HashMap::new(),
             busy: None,
+            neutral: Default::default(),
             notices: HashMap::new(),
             start: StartForm {
                 mode: StartMode::Interview,
@@ -244,7 +248,11 @@ impl Shell {
                 }
             }
             Err(ActError::Failed(f)) => {
-                let text = format!("{} — {}{}", f.headline(), f.message, f.rule.as_deref().map(|r| format!(" ({r})")).unwrap_or_default());
+                let mut text =
+                    format!("{} — {}{}", f.headline(), f.message, f.rule.as_deref().map(|r| format!(" ({r})")).unwrap_or_default());
+                if let Some(words) = code::explain(&f) {
+                    text = format!("{words} The engine says: {text}");
+                }
                 self.work.notices.insert(id.to_string(), Notice { tone: f.tone(), text });
                 history.push(f);
             }
@@ -275,6 +283,14 @@ impl Shell {
 
     fn run_next(&mut self, id: String, cx: &mut Context<Self>) {
         self.act(id, "Running the next step", cx, |acts, o| async move { acts.next(&o, None, None).await });
+    }
+
+    /// Prepares a neutral flow B's Result packet with the fate the person chose (plan 7.3).
+    fn run_next_with_fate(&mut self, id: String, fate: Fate, cx: &mut Context<Self>) {
+        self.act(id, "Preparing the Result", cx, move |acts, o| async move {
+            let (f, r) = fate.params();
+            acts.next(&o, Some(f), r).await
+        });
     }
 
     fn answer_input(&mut self, key: &str, window: &mut Window, cx: &mut Context<Self>) -> Entity<InputState> {
@@ -475,6 +491,22 @@ impl Shell {
                 .child(div().text_color(c.get(Token::Accent)).child(format!("◐ {words}…")))
                 .child(button("cancel", "Cancel", false, c).on_click(cx.listener(|this, _, _, cx| this.cancel_running(cx))))
                 .into_any_element(),
+            (Primary::RunNext { .. }, None) if code::asks_fate(&status) => {
+                let mut col = div().flex().flex_col().gap(px(6.)).child(
+                    div()
+                        .text_color(c.get(Token::Human))
+                        .child("● This edit changes no behaviour. What becomes of it? Asked before the Result is prepared."),
+                );
+                for fate in Fate::ALL {
+                    let id = id_owned.clone();
+                    let name = SharedString::from(format!("fate-{:?}", fate));
+                    col = col.child(
+                        button(name, fate.words(), fate == Fate::PlatformOnlyNeutral, c)
+                            .on_click(cx.listener(move |this, _, _, cx| this.run_next_with_fate(id.clone(), fate, cx))),
+                    );
+                }
+                col.child(div().text_size(px(size::SMALL_TEXT)).text_color(c.get(Token::Ink3)).child(code::FATE_FINAL)).into_any_element()
+            }
             (Primary::RunNext { label, .. }, None) => {
                 let again = view.failure.as_ref().is_some_and(|f| f.offers_run_again());
                 let refused = view.failure.as_ref().is_some_and(|f| f.refused());
@@ -499,16 +531,37 @@ impl Shell {
             }
             (Primary::Intent, None) => div().text_color(c.get(Token::Human)).child("● Say the intent below.").into_any_element(),
             (Primary::Decide, None) => {
-                let mut row = div().flex().gap(px(6.));
-                for choice in ["freeze", "close", "park"] {
-                    let id = id_owned.clone();
-                    row = row.child(button(SharedString::from(format!("decide-{choice}")), choice, false, c).on_click(cx.listener(
-                        move |this, _, _, cx| {
-                            this.act(id.clone(), "Deciding", cx, move |acts, o| async move { acts.decide(&o, choice).await })
-                        },
-                    )));
+                // The exception packet in the engine's words, then the three choices with what each does today (5.3).
+                let mut col = div().flex().flex_col().gap(px(8.));
+                match self.work.shows.get(id).and_then(code::exception_packet) {
+                    Some(packet) => {
+                        col = col.child(
+                            div()
+                                .p(px(10.))
+                                .rounded(px(6.))
+                                .border_1()
+                                .border_color(c.get(Token::Line))
+                                .child(TextView::markdown("exception-packet", packet.text.clone()).selectable(true)),
+                        );
+                    }
+                    None => col = col.child(div().text_color(c.get(Token::Ink3)).child("Reading the exception packet…")),
                 }
-                row.into_any_element()
+                for (choice, words) in code::DECISIONS {
+                    let id = id_owned.clone();
+                    col = col.child(
+                        div()
+                            .flex()
+                            .gap(px(8.))
+                            .items_center()
+                            .child(button(SharedString::from(format!("decide-{choice}")), choice, false, c).on_click(cx.listener(
+                                move |this, _, _, cx| {
+                                    this.act(id.clone(), "Deciding", cx, move |acts, o| async move { acts.decide(&o, choice).await })
+                                },
+                            )))
+                            .child(div().text_size(px(size::SMALL_TEXT)).text_color(c.get(Token::Ink2)).child(words)),
+                    );
+                }
+                col.into_any_element()
             }
             (Primary::Rebase { .. }, None) => {
                 let id = id_owned.clone();
@@ -579,11 +632,36 @@ impl Shell {
                 let key = format!("{id}/intent");
                 let input = self.answer_input(&key, window, cx);
                 let id = id_owned.clone();
+                let neutral = self.work.neutral.contains(id_owned.as_str());
                 body = body.child(div().flex().gap(px(6.)).child(div().flex_1().child(Input::new(&input))).child(
                     button("send-intent", "Send the intent", true, c).on_click(cx.listener(move |this, _, _, cx| {
                         let text = this.work.answers.get(&key).map(|e| value(e, cx)).unwrap_or_default();
-                        this.act(id.clone(), "Sending the intent", cx, move |acts, o| async move { acts.intent(&o, &text, false).await })
+                        let neutral = this.work.neutral.contains(&id);
+                        this.act(id.clone(), "Sending the intent", cx, move |acts, o| async move { acts.intent(&o, &text, neutral).await })
                     })),
+                ));
+                if status.is_b() {
+                    let id = id_owned.clone();
+                    body = body.child(
+                        div()
+                            .id("neutral")
+                            .cursor_pointer()
+                            .text_color(c.get(Token::Ink2))
+                            .child(if neutral {
+                                "☑ I do not mean to change behaviour (neutral)"
+                            } else {
+                                "☐ I do not mean to change behaviour (neutral)"
+                            })
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                if !this.work.neutral.remove(&id) {
+                                    this.work.neutral.insert(id.clone());
+                                }
+                                cx.notify();
+                            })),
+                    );
+                }
+                body = body.child(div().text_size(px(size::SMALL_TEXT)).text_color(c.get(Token::Ink3)).child(
+                    "In your own words: the engine refuses an intent that repeats eight words in a row from the reader's questions.",
                 ));
             }
             _ => {}
