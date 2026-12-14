@@ -156,6 +156,8 @@ function codeStatus(root: string, c: ChangeRecord, at: At): FlowStatus {
     case "scenarios":
       return behaviorWait(root, c, "backport", at);
     case "behavior":
+      // No draft (a neutral intent, or no scenario kept): nothing to revise, the checks on the code decide (neutral or not).
+      if (Workspace.load(root).file(c.ir)?.data["status"] === "frozen") return at("backport", "check", "check");
       return at("backport", "revise", "revise");
     case "revised":
       return at("backport", "check", "check");
@@ -419,7 +421,17 @@ export async function flowApprove(session: api.Session, id: string, packet: stri
     // The fate the packet was staged with, unless the person names one (another fate is another packet, refused by its hash).
     const fate = options.fate ?? (c.asked?.fate as typeof options.fate);
     const reason = options.reason ?? c.asked?.reason;
-    await api.changeResult({ ...session, runId: id }, id, packet, { ...(options.key ? { key: options.key } : {}), ...(fate ? { fate } : {}), ...(reason ? { reason } : {}) });
+    try {
+      await api.changeResult({ ...session, runId: id }, id, packet, { ...(options.key ? { key: options.key } : {}), ...(fate ? { fate } : {}), ...(reason ? { reason } : {}) });
+    } catch (error) {
+      // Signed, then stopped part way: what it applied stays, and the packet no longer says what is left. It is staged again.
+      const stopped = loadChange(session.root, id);
+      if (stopped.result?.hash === packet && stopped.result.applied === false && stopped.asked) {
+        delete stopped.asked;
+        saveChange(session.root, stopped);
+      }
+      throw error;
+    }
     const latest = loadChange(session.root, id);
     delete latest.asked;
     saveChange(session.root, latest);

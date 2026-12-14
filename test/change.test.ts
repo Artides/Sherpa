@@ -12,7 +12,7 @@ import type { ProviderCall } from "../src/core/model/types.js";
 import { runScenarios } from "../src/core/interpreter/run.js";
 import { Workspace } from "../src/core/workspace.js";
 import { RpcServer } from "../src/server/rpc.js";
-import { flowNext, flowStart, flowStatus } from "../src/core/flow/flow.js";
+import { flowApprove, flowNext, flowStart, flowStatus } from "../src/core/flow/flow.js";
 import { drive } from "./support/flow.js";
 import { irHash } from "../src/core/ir/link.js";
 import { parse, stringify } from "yaml";
@@ -553,5 +553,71 @@ describe("over the server (M15, 0121)", () => {
     // A Spec Change names its feature; a Code Change its diff.
     expect(await ask(rpc, 5, "change.start", { mode: "spec" })).toMatchObject({ error: { code: -32602, data: { exit: 2 } } });
     expect(await ask(rpc, 6, "change.start", { target: "ios" })).toMatchObject({ error: { code: -32602, data: { exit: 2 } } });
+  });
+});
+
+/**
+ * The three behaviours `docs/sherpa.md` (Appendix A) suspected from reading the code, each reproduced with the stand-in and
+ * the fake tools: no model and no platform tool is called.
+ */
+describe("three behaviours suspected by reading the code (sherpa.md, Appendix A)", () => {
+  const INTENT = "Once the user changes the title after a failed save, the notice of the failure goes away.";
+
+  // Reproduced, not fixed: an owner's decision. A flow A from a typed intent whose scenario writer keeps no scenario goes to
+  // `behavior` with no draft (proposeForChange's path for flow B's neutral edit). flow.status then says `revise`, the reviser
+  // refuses the frozen IR, and from then on every flow.next fails at Verify ("has no draft to verify") with `waiting: null`:
+  // no draft is opened and no question reaches a person. The fix is a choice the code does not make for itself (ask the person
+  // for the intent again in a new round, re-propose up to the limit, or open an exception packet), and setIntent refuses a
+  // flow at `behavior`, so it is not a local change. Left to the owner; un-skip once the choice is made.
+  it.skip("flow A from an intent whose scenario writer keeps no scenario waits for a person instead of failing at every step", async () => {
+    const s = copy();
+    script = { "scenario.propose:": (call) => ({ label: call.label, output: { scenarios: [] } }) };
+    probeOn(s);
+    const started = flowStart(s.root, { mode: "spec", ir: "notes.feature", intent: INTENT, key: OWNER }, NOW());
+    expect((await flowNext(s, started.id)).ran).toBe("scenarios");
+    expect(Workspace.load(s.root).file("notes.feature")!.data["status"]).toBe("frozen");
+    expect(flowStatus(s.root, started.id, NOW()).waiting).toMatchObject({ who: "person", act: expect.any(String) });
+  });
+
+  it("a Result stopped after its freezes does not make the flow behind: the freezes are its own, and it can be asked for again", async () => {
+    const s = copy();
+    script = {
+      "scenario.propose:": (call) => ({ label: call.label, output: { scenarios: [CLEARS] } }),
+      "ir.revise.repair:": (call) => ({ label: call.label, output: { answers: [], operations: [PATCH] } }),
+    };
+    probeOn(s);
+    const started = flowStart(s.root, { mode: "spec", ir: "notes.feature", intent: INTENT, key: OWNER }, NOW());
+    const asked = (await drive(s, started.id, { until: (st) => st.waiting?.approve === "result" })).last;
+    // The signed Result is cancelled once it froze both drafts, before it writes the code again.
+    const controller = new AbortController();
+    let g2 = 0;
+    const session = { ...s, signal: controller.signal, onProgress: (p: any) => { if (p.step === "g2") g2 += 1; if (p.step === "generate" && g2 > 2) controller.abort(); } };
+    await expect(flowApprove(session, started.id, asked.waiting!.packet!, { key: OWNER })).rejects.toThrow(ChangeCancelled);
+    const ws = Workspace.load(s.root);
+    expect(["notes.feature", "notes.app"].map((x) => [ws.file(x)!.data["status"], ws.file(x)!.version])).toEqual([["frozen", "0.2.0"], ["frozen", "0.2.0"]]);
+    const status = flowStatus(s.root, started.id, NOW());
+    expect(status.behind).toBeUndefined();
+    expect(status.change.status).not.toBe("behind");
+    expect(status.change.made).toEqual(expect.arrayContaining(["notes.feature@0.2.0", "notes.app@0.2.0"]));
+    // The G2 approvals the stopped Result gave stay where gates find them.
+    for (const a of status.change.result!.approvals) expect(existsSync(join(s.root, ".sherpa/approvals", `${a}.yaml`))).toBe(true);
+    // The packet it was signed on no longer says what is left: the flow stages it again, and the person signs what remains.
+    expect(status).toMatchObject({ next: "result-packet", waiting: null });
+    const { last } = await drive(s, started.id);
+    expect(last.change.status).toBe("done");
+  });
+
+  it("a neutral flow B goes from its intent to the checks on the code: no revise of a frozen IR, no revision spent", async () => {
+    const s = copy();
+    script = {};
+    const change = flowStart(s.root, { mode: "code", target: "ios", diff: editByHand(s.root, "// tidier") }, NOW());
+    api.changeIntent(s.root, change.id, "A tidier editor; nothing a user sees changes.", { neutral: true, key: OWNER }, NOW());
+    expect(Workspace.load(s.root).file("notes.feature")!.data["status"]).toBe("frozen");
+    // The advanced step refuses the frozen IR before it counts a revision.
+    await expect(api.changeRevise(s, change.id)).rejects.toThrow(/frozen/);
+    expect(loadChange(s.root, change.id)).toMatchObject({ status: "behavior", rounds: [{ revisions: 0 }] });
+    expect(flowStatus(s.root, change.id, NOW())).toMatchObject({ phase: "backport", next: "check", waiting: null });
+    expect((await flowNext(s, change.id)).ran).toBe("check");
+    expect(loadChange(s.root, change.id).status).toBe("neutral");
   });
 });

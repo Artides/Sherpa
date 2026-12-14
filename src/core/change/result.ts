@@ -195,13 +195,12 @@ function standIn(root: string, target: string, files: readonly string[]): void {
 }
 
 /** Every step after the loop, on the context's root: staged in a copy, or applied in the project. */
-async function carry(ctx: GateContext, change: ChangeRecord, fate: Fate, reason: string | undefined, steps: Steps, applying?: Applying): Promise<{ out: ResultObject; made: string[] }> {
+async function carry(ctx: GateContext, change: ChangeRecord, fate: Fate, reason: string | undefined, steps: Steps, applying?: Applying, made: string[] = []): Promise<{ out: ResultObject; made: string[] }> {
   const root = ctx.root;
   const ws0 = Workspace.load(root);
   const targets = asArray<string>(ws0.config?.["targets"]);
   const route = change.mode === "spec" ? "spec" : change.mode === "create" ? "create" : change.status === "token" ? "token" : fate === "platform-only" ? "platform-only" : fate === "discarded" ? "neutral" : "backport";
   const out: ResultObject = { change: change.id, mode: change.mode ?? "code", route, fate, ...(reason ? { reason } : {}), target: change.target, intent: change.intent?.text ?? change.given ?? null, token: change.token?.edits ?? [], g2: [], policy: [], dependents: [], generated: {}, g3: [], g4: [], files: change.files, audit: [], ...(change.verify ? { verify: { hash: change.verify.hash, ok: change.verify.ok, blocking: change.verify.blocking.length, advisory: change.verify.advisory.length } } : {}) };
-  const made: string[] = [];
 
   // The drafts, in the order they freeze, then what depends on the Change's IR out of its range.
   for (const irId of irsOf(change)) if (Workspace.load(root).file(irId)?.data["status"] !== "frozen") await freezeStep(ctx, irId, out, made, steps, applying);
@@ -407,8 +406,10 @@ export async function signResult(session: ChangeSession, open: Opener, id: strin
   const exec = cancellable(ctx.exec, session.signal);
   const applying: Applying = { key: choice.key, expected: shown, approvals: [] };
   const steps = new Steps(session, id, "result", 6);
+  // What the Result froze, as it freezes it: a Result that stops part way keeps its freezes as its own work, not a move of its base.
+  const made: string[] = [];
   try {
-    const { made } = await carry({ ...ctx, ...(exec ? { exec } : {}) }, { ...change, status: from }, fate, reason, steps, applying);
+    await carry({ ...ctx, ...(exec ? { exec } : {}) }, { ...change, status: from }, fate, reason, steps, applying, made);
     const latest = loadChange(session.root, id);
     latest.result = { ...record, approvals: applying.approvals, frozen: made, applied: true };
     latest.made = [...new Set([...(latest.made ?? []), ...made])];
@@ -420,7 +421,8 @@ export async function signResult(session: ChangeSession, open: Opener, id: strin
   } catch (error) {
     // What was applied stays (a freeze is not undone); the approvals given are listed, and the Result is not complete.
     const latest = loadChange(session.root, id);
-    latest.result = { ...record, approvals: applying.approvals, frozen: [], applied: false };
+    latest.result = { ...record, approvals: applying.approvals, frozen: [...made], applied: false };
+    if (made.length > 0) latest.made = [...new Set([...(latest.made ?? []), ...made])];
     if (error instanceof ChangeCancelled || error instanceof ResultVoid) latest.outcome = `the Result stopped part way: ${(error as Error).message}`;
     saveChange(session.root, latest);
     throw error;

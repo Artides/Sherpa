@@ -1060,6 +1060,9 @@ export function changeBehavior(root: string, id: string, packetHash: string, key
 /** The reviser writes the draft that passes the signed scenarios (2.4 step 5). Counted: four in a change. */
 export async function changeRevise(session: Session, id: string) {
   changeBudget(session.root, id);
+  // No draft, nothing to revise (a neutral intent, or no scenario kept): refused before a revision is counted.
+  const ir = loadChange(session.root, id).ir;
+  if (Workspace.load(session.root).file(ir)?.data["status"] === "frozen") throw new Error(`${id} has no draft of ${ir} to revise: ${ir} is frozen`);
   countRevision(session.root, id);
   return irRevise({ ...session, runId: id }, loadChange(session.root, id).ir);
 }
