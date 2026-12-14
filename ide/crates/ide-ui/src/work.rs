@@ -60,7 +60,7 @@ pub(crate) struct Notice {
 pub(crate) struct Work {
     acts: Option<(usize, Arc<Acts>)>,
     histories: HashMap<String, History>,
-    numbers: HashMap<String, Numbers>,
+    pub(crate) numbers: HashMap<String, Numbers>,
     shows: HashMap<String, Value>,
     show_open: bool,
     /// The Result packet a `flow.next` prepared, by flow: shown without staging it again.
@@ -109,7 +109,7 @@ impl Work {
                 text: text_input(window, cx, "What you ask for, in your words"),
                 ir: text_input(window, cx, "The IR, e.g. notes.feature (or IR IDs separated by spaces for drafts)"),
             },
-            ask: text_input(window, cx, "Ask sherpa: a new app, a new feature, or an intent"),
+            ask: text_input(window, cx, "Ask sherpa… a new app, a feature, an intent"),
             subscriptions: Vec::new(),
         }
     }
@@ -117,11 +117,6 @@ impl Work {
 
 fn value(e: &Entity<InputState>, cx: &App) -> String {
     e.read(cx).value().trim().to_string()
-}
-
-fn short(hash: &str) -> String {
-    let hex = hash.strip_prefix("sha256:").unwrap_or(hash);
-    hex.chars().take(12).collect()
 }
 
 impl Shell {
@@ -168,6 +163,12 @@ impl Shell {
         }
         self.center = Center::Start;
         cx.notify();
+    }
+
+    /// The start of a flow on an IR with its text prefilled: Propose change…, Propose this rename… (plan 0.4 point 9).
+    pub(crate) fn open_start_on(&mut self, mode: StartMode, ir: String, text: String, window: &mut Window, cx: &mut Context<Self>) {
+        self.work.start.ir.update(cx, |s, cx| s.set_value(ir, window, cx));
+        self.open_start(mode, Some(text), window, cx);
     }
 
     /// Reads the three numbers and the record's history for the panel. Reads only.
@@ -803,12 +804,29 @@ impl Shell {
             .flex()
             .flex_col()
             .gap(px(12.))
-            .child(div().text_size(px(16.)).font_weight(FontWeight::SEMIBOLD).child("Questions and approvals"));
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(10.))
+                    .child(div().text_size(px(size::PAGE_HEADING)).font_weight(FontWeight::SEMIBOLD).child("Inbox"))
+                    .when(self.snapshot.project.needs_you() > 0, |d| {
+                        d.child(crate::chrome::chip(
+                            crate::chrome::ChipState::Human,
+                            format!("{} need you", self.snapshot.project.needs_you()),
+                            size::CHIP,
+                            c,
+                        ))
+                    }),
+            )
+            .child(
+                div().text_color(c.get(Token::Ink3)).child("Questions and approvals, grouped by who answers. Later keeps an item here."),
+            );
         if groups.is_empty() {
             body = body.child(div().text_color(c.get(Token::Ink3)).child("Nobody is waited on."));
         }
         for g in groups {
-            body = body.child(div().pt(px(6.)).font_weight(FontWeight::SEMIBOLD).text_color(c.get(Token::Ink2)).child(g.who.clone()));
+            body = body.child(div().pt(px(6.)).child(crate::chrome::section(g.who.to_uppercase(), c)));
             for card in g.cards {
                 match card {
                     Card::Question(q) => {
@@ -820,17 +838,31 @@ impl Shell {
                         body = body.child(
                             div()
                                 .p(px(10.))
-                                .rounded(px(6.))
+                                .rounded(px(8.))
                                 .border_1()
                                 .border_color(c.get(Token::Line))
+                                .border_l_4()
                                 .bg(c.get(Token::Raised))
                                 .flex()
                                 .items_center()
                                 .gap(px(10.))
-                                .child(div().text_color(c.get(Token::Human)).child("●"))
-                                .child(div().flex_1().child(format!("{} · sign {} · {}", p.flow, p.what.word(), short(&p.hash))))
+                                .child(crate::chrome::chip(crate::chrome::ChipState::Human, "Your review", size::TREE_CHIP + 3.0, c))
+                                .child(div().flex_1().child(format!("Approve the {} packet", p.what.word())))
                                 .child(
-                                    button(SharedString::from(format!("review-{}", p.flow)), "Review", true, c)
+                                    div()
+                                        .font_family(crate::chrome::MONO_FONT)
+                                        .text_size(px(size::MONO_SMALL))
+                                        .text_color(c.get(Token::Ink3))
+                                        .child(p.flow.clone()),
+                                )
+                                .child(crate::chrome::hash_chip(SharedString::from(format!("hash-{}", p.flow)), &p.hash, c))
+                                .child(crate::shell::copy_cli(
+                                    SharedString::from(format!("cli-{}", p.flow)),
+                                    format!("sherpa flow packet {}", p.flow),
+                                    c,
+                                ))
+                                .child(
+                                    button(SharedString::from(format!("review-{}", p.flow)), format!("Review {}", p.flow), true, c)
                                         .on_click(cx.listener(move |this, _, _, cx| this.show_packet(id.clone(), cx))),
                                 ),
                         );
@@ -974,17 +1006,18 @@ impl Shell {
         };
         Some(
             div()
-                .absolute()
-                .top(px(size::TOOLBAR))
-                .bottom(px(size::STATUS_BAR))
-                .right_0()
+                // The non-modal drawer (brief 1.6): an island beside the editor, which narrows; no scrim.
                 .w(px(size::DRAWER))
+                .flex_shrink_0()
+                .h_full()
+                .overflow_hidden()
+                .rounded(px(size::ISLAND_RADIUS))
                 .flex()
                 .flex_col()
                 .bg(c.get(Token::Raised))
-                .border_l_1()
+                .border_1()
                 .border_color(c.get(Token::LineStrong))
-                .shadow_lg()
+                .shadow_md()
                 .child(
                     div()
                         .p(px(12.))

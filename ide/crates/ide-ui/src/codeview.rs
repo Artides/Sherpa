@@ -562,18 +562,51 @@ impl Shell {
         let crumbs = path.split('/').map(String::from).collect::<Vec<_>>().join("  ›  ");
         let dirty = self.code_dirty(cx);
         let busy = self.code.busy.is_some();
+        // The file header (brief section 4): the file, a pill for generated / native / hand, the target as a neutral tag.
+        let pill = match self.code.open.as_ref().map(|f| &f.editable) {
+            Some(Editable::Locked(_)) => Some("generated"),
+            Some(Editable::Own) => Some("native"),
+            Some(Editable::Never(_)) => Some("consult only"),
+            None => None,
+        };
+        let target = path.split('/').nth(1).filter(|_| path.starts_with("generated/") || path.starts_with("native/")).map(String::from);
+        let name = path.rsplit('/').next().unwrap_or(&path).to_string();
+        let tag = |text: String| {
+            div()
+                .px(px(6.))
+                .h(px(20.))
+                .flex()
+                .items_center()
+                .rounded(px(10.))
+                .border_1()
+                .border_color(c.get(Token::Line))
+                .text_size(px(size::SMALL_TEXT))
+                .text_color(c.get(Token::Ink2))
+                .child(text)
+        };
         let mut col = div().size_full().flex().flex_col().bg(c.get(Token::Canvas)).child(
             div()
-                .h(px(30.))
+                .h(px(size::TABS))
+                .flex_shrink_0()
                 .px(px(12.))
                 .flex()
                 .items_center()
                 .gap(px(8.))
                 .border_b_1()
                 .border_color(c.get(Token::Line))
-                .text_size(px(size::SMALL_TEXT))
-                .text_color(c.get(Token::Ink2))
-                .child(crumbs)
+                .child(div().font_weight(FontWeight::SEMIBOLD).text_color(c.get(Token::Ink)).child(name))
+                .children(pill.map(|p| tag(p.to_string())))
+                .children(target.map(tag))
+                .child(
+                    div()
+                        .min_w_0()
+                        .overflow_hidden()
+                        .whitespace_nowrap()
+                        .text_ellipsis()
+                        .text_size(px(size::SMALL_TEXT))
+                        .text_color(c.get(Token::Ink3))
+                        .child(crumbs),
+                )
                 .when(dirty, |d| d.child(div().text_color(c.get(Token::Human)).child("● unsaved"))),
         );
         // Plan 5.1.3: read-only is said, with the door beside it.
@@ -905,17 +938,18 @@ impl Shell {
         };
         Some(
             div()
-                .absolute()
-                .top(px(size::TOOLBAR))
-                .bottom(px(size::STATUS_BAR))
-                .right_0()
+                // The non-modal drawer (brief 1.6): an island beside the editor, which narrows; no scrim.
                 .w(px(size::DRAWER))
+                .flex_shrink_0()
+                .h_full()
+                .overflow_hidden()
+                .rounded(px(size::ISLAND_RADIUS))
                 .flex()
                 .flex_col()
                 .bg(c.get(Token::Raised))
-                .border_l_1()
+                .border_1()
                 .border_color(c.get(Token::LineStrong))
-                .shadow_lg()
+                .shadow_md()
                 .child(div().p(px(12.)).border_b_1().border_color(c.get(Token::Line)).font_weight(FontWeight::SEMIBOLD).child(title))
                 .child(div().id("code-drawer").flex_1().min_h_0().overflow_y_scroll().p(px(12.)).child(body))
                 .child(div().p(px(12.)).border_t_1().border_color(c.get(Token::Line)).child(

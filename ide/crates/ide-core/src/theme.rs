@@ -145,7 +145,7 @@ impl ThemeMode {
         }
     }
 
-    /// The next mode, for the toolbar's switch: light → dark → system → light.
+    /// The next mode, for the View menu: light → dark → system → light.
     pub fn next(self) -> Self {
         match self {
             ThemeMode::Light => ThemeMode::Dark,
@@ -156,8 +156,8 @@ impl ThemeMode {
 
     pub fn word(self) -> &'static str {
         match self {
-            ThemeMode::Light => "Light",
-            ThemeMode::Dark => "Dark",
+            ThemeMode::Light => "Limestone (light)",
+            ThemeMode::Dark => "Granite (dark)",
             ThemeMode::System => "Follow system",
         }
     }
@@ -214,21 +214,99 @@ impl Density {
     }
 }
 
-/// Type sizes of section 6.2.
+/// Type sizes of section 6.2 and the shell's geometry of the design alignment brief (section 2, I10).
 pub mod size {
     pub const UI_TEXT: f32 = 13.0;
     pub const UI_LINE: f32 = 20.0;
     pub const CODE_TEXT: f32 = 12.0;
     pub const SMALL_TEXT: f32 = 11.0;
+    /// Versions and IDs beside a name, in mono.
+    pub const MONO_SMALL: f32 = 11.5;
+    /// Section headers of the inspector.
+    pub const SECTION_TEXT: f32 = 11.5;
+    pub const CARD_HEADING: f32 = 16.0;
+    pub const PAGE_HEADING: f32 = 21.0;
     pub const ICON: f32 = 16.0;
     pub const GLYPH: f32 = 14.0;
+    /// A navigator row at Regular density (the Density metrics scale it).
+    pub const ROW: f32 = 28.0;
     pub const DRAWER: f32 = 336.0;
-    pub const NAVIGATOR: f32 = 340.0;
-    pub const INSPECTOR: f32 = 260.0;
-    pub const TOOLBAR: f32 = 40.0;
-    pub const STATUS_BAR: f32 = 24.0;
-    pub const BOTTOM_PANEL: f32 = 160.0;
+    pub const NAVIGATOR: f32 = 280.0;
+    pub const INSPECTOR: f32 = 320.0;
+    pub const TITLE_BAR: f32 = 44.0;
+    pub const PIPELINE_BAR: f32 = 42.0;
+    pub const RAIL: f32 = 40.0;
+    pub const RAIL_BUTTON: f32 = 32.0;
+    pub const TABS: f32 = 38.0;
+    pub const TAB_UNDERLINE: f32 = 2.0;
+    pub const STATUS_BAR: f32 = 26.0;
+    pub const STATUS_TEXT: f32 = 12.0;
+    pub const BOTTOM_PANEL: f32 = 180.0;
+    /// Islands: navigator, editor, inspector and panel on the `frame` ground.
+    pub const ISLAND_RADIUS: f32 = 12.0;
+    pub const ISLAND_GAP: f32 = 6.0;
+    /// The title bar's search field and primary action.
+    pub const FIELD_HEIGHT: f32 = 28.0;
+    pub const SEARCH_WIDTH: f32 = 330.0;
+    /// The title bar's mark.
+    pub const MARK: f32 = 18.0;
+    /// The state chip (brief section 3): height, radius, padding right and left.
+    pub const CHIP: f32 = 24.0;
+    pub const CHIP_RADIUS: f32 = 12.0;
+    pub const CHIP_PAD: (f32, f32) = (9.0, 7.0);
+    pub const STATION: f32 = 26.0;
+    pub const TREE_CHIP: f32 = 19.0;
+    /// Below this window width the pipeline bar collapses to one chip.
+    pub const PIPELINE_COLLAPSE: f32 = 1100.0;
 }
+
+/// Where everything of the shell sits, from its geometry: what the layout test of brief section 6 measures.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ShellGeometry {
+    pub title_bar: f32,
+    pub pipeline_bar: f32,
+    pub rail: f32,
+    pub status_bar: f32,
+    pub tabs: f32,
+    pub island_radius: f32,
+    pub island_gap: f32,
+    pub drawer: f32,
+    pub row: f32,
+    /// The editor island's width in a window of the given width, with the navigator and inspector open.
+    pub editor: f32,
+}
+
+impl ShellGeometry {
+    pub fn of(window_width: f32, density: Density) -> Self {
+        let gaps = size::ISLAND_GAP * 4.0;
+        ShellGeometry {
+            title_bar: size::TITLE_BAR,
+            pipeline_bar: size::PIPELINE_BAR,
+            rail: size::RAIL,
+            status_bar: size::STATUS_BAR,
+            tabs: size::TABS,
+            island_radius: size::ISLAND_RADIUS,
+            island_gap: size::ISLAND_GAP,
+            drawer: size::DRAWER,
+            row: density.metrics().0,
+            editor: window_width - size::RAIL - size::NAVIGATOR - size::INSPECTOR - gaps,
+        }
+    }
+}
+
+/// What a control of the shell is, for the rule that theme, density and motion are never toolbar buttons (brief 1.15).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Place {
+    TitleBar,
+    PipelineBar,
+    Rail,
+    StatusBar,
+    Settings,
+    ViewMenu,
+}
+
+/// Where the theme, density and motion controls are: Settings and the View menu only.
+pub const APPEARANCE_CONTROLS: [Place; 2] = [Place::Settings, Place::ViewMenu];
 
 /// Durations and curves of section 6.2; zero when motion is reduced.
 pub mod motion {
@@ -331,5 +409,28 @@ mod tests {
         assert_eq!(Density::Compact.metrics(), (24.0, 8.0));
         assert_eq!(Density::default().metrics(), (28.0, 12.0));
         assert_eq!(Palette(Appearance::Dark).rgb(Token::Accent), 0x72B8EA);
+    }
+
+    /// Brief section 6.3: the measured geometry of the shell and the type scale.
+    #[test]
+    fn the_shell_geometry_matches_the_brief() {
+        let g = ShellGeometry::of(1440.0, Density::Regular);
+        assert_eq!((size::UI_TEXT, size::UI_LINE), (13.0, 20.0));
+        assert_eq!(g.row, 28.0);
+        assert_eq!((g.title_bar, g.pipeline_bar, g.rail, g.status_bar, g.tabs), (44.0, 42.0, 40.0, 26.0, 38.0));
+        assert_eq!((g.island_radius, g.island_gap), (12.0, 6.0));
+        assert_eq!(g.drawer, 336.0);
+        assert!((260.0..=300.0).contains(&size::NAVIGATOR) && (300.0..=340.0).contains(&size::INSPECTOR));
+        assert_eq!(g.editor, 1440.0 - 40.0 - 280.0 - 320.0 - 24.0);
+        assert_eq!(ShellGeometry::of(1440.0, Density::Compact).row, 24.0);
+        assert_eq!((size::CHIP, size::CHIP_RADIUS, size::STATION), (24.0, 12.0, 26.0));
+    }
+
+    /// Brief 1.15: theme, density and motion live in Settings and the View menu, never in a bar.
+    #[test]
+    fn no_bar_holds_an_appearance_control() {
+        for bar in [Place::TitleBar, Place::PipelineBar, Place::Rail, Place::StatusBar] {
+            assert!(!APPEARANCE_CONTROLS.contains(&bar), "{bar:?}");
+        }
     }
 }

@@ -467,17 +467,18 @@ impl Shell {
         };
         Some(
             div()
-                .absolute()
-                .top(px(size::TOOLBAR))
-                .bottom(px(size::STATUS_BAR))
-                .right_0()
+                // The non-modal drawer (brief 1.6): an island beside the editor, which narrows; no scrim.
                 .w(px(size::DRAWER))
+                .flex_shrink_0()
+                .h_full()
+                .overflow_hidden()
+                .rounded(px(size::ISLAND_RADIUS))
                 .flex()
                 .flex_col()
                 .bg(c.get(Token::Raised))
-                .border_l_1()
+                .border_1()
                 .border_color(c.get(Token::LineStrong))
-                .shadow_lg()
+                .shadow_md()
                 .child(div().p(px(12.)).border_b_1().border_color(c.get(Token::Line)).font_weight(FontWeight::SEMIBOLD).child(title))
                 .child(div().id("hand-drawer").flex_1().min_h_0().overflow_y_scroll().p(px(12.)).child(body))
                 .child(div().p(px(12.)).border_t_1().border_color(c.get(Token::Line)).child(

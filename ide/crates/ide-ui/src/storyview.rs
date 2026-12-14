@@ -414,7 +414,8 @@ impl Shell {
             .bg(c.get(Token::Island))
             .border_b_1()
             .border_color(c.get(Token::Line))
-            .child(div().text_color(c.get(Token::Ink2)).child("Read-only preview · click to navigate"))
+            .child(div().text_color(c.get(Token::Ink3)).child("▣"))
+            .child(div().text_color(c.get(Token::Ink2)).child("Read-only map · draft wireframes, not the native render"))
             .child(
                 div()
                     .px(px(6.))
@@ -459,10 +460,12 @@ impl Shell {
             .w(px(mw + 8.0))
             .h(px(mh + 8.0))
             .p(px(4.))
-            .rounded(px(6.))
-            .bg(c.get(Token::Raised))
+            .rounded(px(8.))
+            // A light minimap (brief section 5): the island ground, quiet screens, a clear viewport frame.
+            .bg(c.get(Token::Island))
             .border_1()
-            .border_color(c.get(Token::LineStrong))
+            .border_color(c.get(Token::Line))
+            .shadow_sm()
             .child(
                 div()
                     .relative()
@@ -474,18 +477,23 @@ impl Shell {
                     .children(scene.layout.screens.iter().map(|p| {
                         let (x, y, w, h) = map(p.rect);
                         let empty = story.feature(&p.feature).is_none();
-                        div().absolute().left(x).top(y).w(w).h(h).rounded(px(1.)).bg(c.get(if empty {
-                            Token::Human
-                        } else {
-                            Token::LineStrong
-                        }))
+                        div()
+                            .absolute()
+                            .left(x)
+                            .top(y)
+                            .w(w)
+                            .h(h)
+                            .rounded(px(1.))
+                            .bg(c.get(if empty { Token::Human } else { Token::Sel }))
+                            .border_1()
+                            .border_color(c.get(Token::Line))
                     })),
             );
         // The part of the map the view shows, clipped to the map.
         let vis = self.story.camera.visible(view);
         let (x0, y0) = (((vis.x - b.x) * k).clamp(0.0, mw), ((vis.y - b.y) * k).clamp(0.0, mh));
         let (x1, y1) = (((vis.right() - b.x) * k).clamp(0.0, mw), ((vis.bottom() - b.y) * k).clamp(0.0, mh));
-        if x1 - x0 < mw - 1.0 || y1 - y0 < mh - 1.0 {
+        {
             d = d.child(
                 div()
                     .absolute()
@@ -493,8 +501,10 @@ impl Shell {
                     .top(px(y0 + 4.0))
                     .w(px((x1 - x0).max(2.0)))
                     .h(px((y1 - y0).max(2.0)))
-                    .border_1()
-                    .border_color(c.get(Token::Accent)),
+                    .rounded(px(2.))
+                    .border_2()
+                    .border_color(c.get(Token::Accent))
+                    .bg(c.get(Token::Accent).opacity(0.06)),
             );
         }
         Some(d.into_any_element())

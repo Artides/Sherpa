@@ -1,6 +1,7 @@
 //! The toolkit layer (plan 8.1): windows, widgets, the theme mapped to GPUI. Thin: every rule and state lives in
 //! `ide-core`; this crate draws its view-models and sends back what the person did.
 
+mod chrome;
 mod codeview;
 mod colors;
 mod handview;
@@ -32,11 +33,29 @@ pub struct Launch {
 /// engine and connection.
 pub(crate) fn open_project_window(launch: Launch, runtime: tokio::runtime::Handle, cx: &mut App) {
     let options = WindowOptions {
-        window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, size(px(1360.), px(860.)), cx))),
-        titlebar: Some(TitlebarOptions { title: Some(format!("Sherpa IDE — {}", launch.root.display()).into()), ..Default::default() }),
+        window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, window_size(), cx))),
+        // The title bar is drawn by the shell (44 px, brief section 2); the window keeps its title for the Dock, Mission
+        // Control and VoiceOver: "sherpa IDE — <project>", never the folder's path.
+        titlebar: Some(TitlebarOptions {
+            title: Some(
+                format!("sherpa IDE — {}", launch.root.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()).into(),
+            ),
+            appears_transparent: true,
+            traffic_light_position: Some(point(px(14.), px(15.))),
+        }),
         ..Default::default()
     };
     open_window(options, cx, move |window, cx| cx.new(|cx| Shell::new(launch, runtime, window, cx))).detach();
+}
+
+/// The first window's size: 1360×860, or `SHERPA_IDE_WINDOW=<w>x<h>` (the captures of the reports use 1440x900).
+fn window_size() -> Size<Pixels> {
+    let asked = std::env::var("SHERPA_IDE_WINDOW").ok().and_then(|v| {
+        let (w, h) = v.split_once('x')?;
+        Some((w.trim().parse::<f32>().ok()?, h.trim().parse::<f32>().ok()?))
+    });
+    let (w, h) = asked.unwrap_or((1360., 860.));
+    size(px(w), px(h))
 }
 
 /// Opens the window and runs until it closes. With `ask`, it first asks for the project's folder (an app opened from the
@@ -47,7 +66,9 @@ pub fn run(launch: Launch, ask: bool) {
     let handle = runtime.handle().clone();
     application().with_assets(assets::Assets).run(move |cx| {
         init(cx);
+        chrome::load_fonts(cx);
         shell::bind_keys(cx);
+        shell::set_menus(cx);
         if ask {
             ask_and_open(launch, handle, true, cx);
         } else {

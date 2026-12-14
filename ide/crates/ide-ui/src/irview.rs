@@ -19,6 +19,7 @@ use ide_core::theme::{Token, size};
 use ide_core::yaml::ElementKind;
 use serde_json::Value;
 
+use crate::chrome::ChipState;
 use crate::colors::Colors;
 use crate::shell::{Center, Pressable, Shell, button, disabled_button, tab_button_dyn};
 
@@ -65,7 +66,7 @@ pub(crate) struct Buffer {
 #[derive(Default)]
 pub(crate) struct IrUi {
     pub(crate) id: Option<String>,
-    doc: Option<IrDoc>,
+    pub(crate) doc: Option<IrDoc>,
     mode: Option<IrMode>,
     loading: bool,
     error: Option<String>,
@@ -238,6 +239,7 @@ impl Shell {
     }
 
     /// Opens the side buffer on the selected element of a draft.
+    #[allow(dead_code)]
     fn ir_edit_selected(&mut self, cx: &mut Context<Self>) {
         let Some(doc) = &self.ir.doc else { return };
         let Some(address) = self.ir.selected.clone() else {
@@ -356,6 +358,7 @@ impl Shell {
         );
     }
 
+    #[allow(dead_code)]
     fn ir_rename(&mut self, cx: &mut Context<Self>) {
         let Some(doc) = self.ir.doc.clone() else { return };
         let Some(IrDrawer::Rename { element, input, .. }) = &self.ir.drawer else { return };
@@ -422,6 +425,7 @@ impl Shell {
         );
     }
 
+    #[allow(dead_code)]
     fn ir_start_flow(&mut self, cx: &mut Context<Self>) {
         let Some(doc) = self.ir.doc.clone() else { return };
         self.ir_run(
@@ -472,11 +476,10 @@ impl Shell {
             && let Some((kind, arg)) = self.ir.link.take()
         {
             match (kind.as_str(), arg) {
-                ("ir-edit", Some(address)) => {
-                    self.ir_select(address, cx);
-                    self.ir_edit_selected(cx);
-                }
-                ("bump", _) => self.ir.drawer = Some(IrDrawer::Bump { level: None, done: None }),
+                // The person never edits the IR (plan 0.4 point 9): an old element-edit link only selects the element,
+                // and a bump link only opens the IR.
+                ("ir-edit", Some(address)) => self.ir_select(address, cx),
+                ("bump", _) => {}
                 // From the storyboard: select the element and show its line, nothing opened for editing.
                 ("reveal", Some(address)) => self.ir_select(address, cx),
                 ("rename", Some(element)) => {
@@ -508,13 +511,29 @@ impl Shell {
         }
     }
 
-    /// The Structure tab: the open IR's sections and elements.
+    /// Propose change… (plan 0.4 point 9): the spec flow's start, on this IR, with the intent prefilled when given.
+    pub(crate) fn ir_propose(&mut self, text: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.ir.id.clone() else { return };
+        let text = text.unwrap_or_else(|| format!("Change {id}: "));
+        self.open_start_on(crate::work::StartMode::Intent, id, text, window, cx);
+    }
+
+    /// Edit the code: the IR's generated code is edited in the code view, and a change there starts a code flow (B).
+    fn ir_edit_the_code(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.reveal_generated(window, cx);
+        self.ir.notice = Some((
+            Token::Ink2,
+            "Open a generated file in the navigator (Generated code) and edit it: saving and starting a code flow carries the change back to the IR.".into(),
+        ));
+        cx.notify();
+    }
+
+    /// The outline of the open IR, shown under the navigator's tree.
     pub(crate) fn render_structure(&mut self, c: Colors, cx: &mut Context<Self>) -> AnyElement {
         let Some(doc) = self.ir.doc.as_ref().filter(|_| matches!(self.center, Center::Ir(_))) else {
             return small(c, Token::Ink3, "Open an IR to see its structure.").p(px(12.)).into_any_element();
         };
         let selected = self.ir.selected.clone();
-        let editable = doc.editable();
         let mut list = div().id("structure").size_full().overflow_y_scroll().flex().flex_col().py(px(4.));
         if let Some(e) = &doc.outline.error {
             list = list.child(small(c, Token::Bad, format!("Part of the YAML could not be read: {e}")).px(px(12.)));
@@ -554,12 +573,10 @@ impl Shell {
                     .child(tab_button_dyn(("usages", i), "Usages".into(), false, c).on_click(cx.listener(move |this, _, _, cx| {
                         this.ir_usages(u.clone(), cx);
                     })))
-                    .when(editable, |d| {
-                        d.child(
-                            tab_button_dyn(("rename", i), "Rename…".into(), false, c)
-                                .on_click(cx.listener(move |this, _, w, cx| this.ir_open_rename(r.clone(), w, cx))),
-                        )
-                    });
+                    .child(
+                        tab_button_dyn(("rename", i), "Rename…".into(), false, c)
+                            .on_click(cx.listener(move |this, _, w, cx| this.ir_open_rename(r.clone(), w, cx))),
+                    );
             }
             list = list.child(row);
         }
@@ -593,69 +610,66 @@ impl Shell {
                 })));
         }
         let open_findings = self.ir.findings.iter().filter(|f| f.open()).count();
+        let frozen = doc.read.status == "frozen";
+        let state = if !self.ir.diagnostics.is_empty() {
+            (ChipState::Fail, format!("{} diagnostic(s)", self.ir.diagnostics.len()))
+        } else if open_findings > 0 {
+            (ChipState::Human, format!("{open_findings} open finding(s)"))
+        } else if frozen {
+            (ChipState::Locked, "Frozen".to_string())
+        } else {
+            (ChipState::NotRun, "Draft".to_string())
+        };
+        // One header line (brief section 4): ID, version switcher, state, then the row of lenses.
         let header = div()
             .px(px(12.))
-            .py(px(6.))
+            .h(px(size::TABS))
+            .flex_shrink_0()
             .flex()
-            .flex_col()
-            .gap(px(6.))
-            .border_b_1()
-            .border_color(c.get(Token::Line))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(10.))
-                    .child(div().font_weight(FontWeight::SEMIBOLD).child(doc.read.id.clone()))
-                    .child(small(c, Token::Ink3, format!("{} · {} · {}", doc.read.kind, doc.read.version, doc.read.status)))
-                    .child(small(
-                        c,
-                        if open_findings > 0 { Token::Human } else { Token::Ink3 },
-                        format!("{open_findings} open finding(s) · {} diagnostic(s)", self.ir.diagnostics.len()),
-                    ))
-                    .when_some(self.ir.busy.clone(), |d, b| d.child(small(c, Token::Accent, format!("{b}…")))),
-            )
-            .child(div().flex().gap(px(16.)).flex_wrap().child(versions).child(modes));
-        // Plan 5.1.3: read-only is said, with the door beside it.
-        let strip = doc.strip();
-        let busy = self.ir.busy.is_some();
-        let door: AnyElement = match strip.door {
-            Door::OpenNextVersion => button("ir-door", strip.door.label(), false, c)
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.work.shown = None;
-                    this.ir.drawer = Some(IrDrawer::Bump { level: None, done: None });
-                    cx.notify();
-                }))
-                .into_any_element(),
-            Door::BackToWorking => button("ir-door", strip.door.label(), false, c)
-                .on_click(cx.listener(|this, _, _, cx| this.load_ir(Shown::Working, cx)))
-                .into_any_element(),
-            Door::EditElement => div()
-                .flex()
-                .gap(px(8.))
-                .child(button("ir-door", strip.door.label(), false, c).on_click(cx.listener(|this, _, _, cx| this.ir_edit_selected(cx))))
-                .child(if busy {
-                    disabled_button("Start a flow from this edit", "a call is running", c).into_any_element()
-                } else {
-                    button("ir-flow", "Start a flow from this edit", false, c)
-                        .on_click(cx.listener(|this, _, _, cx| this.ir_start_flow(cx)))
-                        .into_any_element()
-                })
-                .into_any_element(),
-        };
-        let strip_row = div()
-            .px(px(12.))
-            .py(px(5.))
-            .flex()
-            .flex_wrap()
             .items_center()
-            .gap(px(12.))
-            .bg(c.get(Token::Island))
+            .gap(px(10.))
             .border_b_1()
             .border_color(c.get(Token::Line))
-            .text_color(c.get(Token::Ink2))
-            .child(strip.text)
-            .child(door);
+            .child(crate::chrome::kind_glyph(&doc.read.kind, c))
+            .child(div().font_family(crate::chrome::MONO_FONT).font_weight(FontWeight::BOLD).child(doc.read.id.clone()))
+            .child(versions)
+            .child(crate::chrome::chip(state.0, state.1, size::TREE_CHIP + 3.0, c))
+            .when_some(self.ir.busy.clone(), |d, b| d.child(small(c, Token::Accent, format!("{b}…"))));
+        // The row of lenses under it (brief section 4).
+        let lenses = div()
+            .px(px(8.))
+            .h(px(size::TABS))
+            .flex_shrink_0()
+            .flex()
+            .items_center()
+            .border_b_1()
+            .border_color(c.get(Token::Line))
+            .child(modes);
+        // Plan 5.1.3 and 0.4 point 9: the IR is always read-only, with its two doors.
+        let doors: Vec<AnyElement> = match doc.strip().door {
+            Door::BackToWorking => vec![
+                button("ir-door", Door::BackToWorking.label(), false, c)
+                    .on_click(cx.listener(|this, _, _, cx| this.load_ir(Shown::Working, cx)))
+                    .into_any_element(),
+            ],
+            _ => vec![
+                button("ir-propose", "Propose change…", false, c)
+                    .on_click(cx.listener(|this, _, w, cx| this.ir_propose(None, w, cx)))
+                    .into_any_element(),
+                button("ir-code", "Edit the code", false, c)
+                    .on_click(cx.listener(|this, _, w, cx| this.ir_edit_the_code(w, cx)))
+                    .into_any_element(),
+                crate::shell::copy_cli("ir-cli", format!("sherpa ir read {}", doc.read.id), c).into_any_element(),
+            ],
+        };
+        let why = if matches!(doc.strip().door, Door::BackToWorking) {
+            "Read-only: a frozen version never changes."
+        } else if frozen {
+            "Read-only: a frozen version never changes; a change opens a new version through a flow."
+        } else {
+            "Read-only: the IR changes only through a flow (spec or code)."
+        };
+        let strip_row = crate::chrome::ro_strip(why, doors, c);
         let body: AnyElement = match mode {
             IrMode::Yaml => match &self.ir.editor {
                 Some(editor) => Editor::new(editor).readonly(true).bordered(false).h_full().into_any_element(),
@@ -694,19 +708,18 @@ impl Shell {
             .flex_col()
             .bg(c.get(Token::Canvas))
             .child(header)
+            .child(lenses)
             .child(strip_row)
             .when_some(self.ir.notice.clone(), |d, (tone, text)| d.child(div().p(px(8.)).child(banner(c, tone, text))))
             .child(div().flex_1().min_h_0().overflow_hidden().child(body));
-        if let Some(buffer) = self.render_buffer(c, cx) {
-            view = view.child(buffer);
-        }
-        if mode == IrMode::Yaml && (!self.ir.findings.is_empty() || !self.ir.diagnostics.is_empty()) {
-            view = view.child(self.render_margin_list(&doc, c, cx));
-        }
+        // Findings and diagnostics are in the margin as tinted lines (code line diagnostics); the list of them is in
+        // Issues and the panel, not under the editor (brief section 5).
+        let _ = &mut view;
         view.into_any_element()
     }
 
     /// The findings and diagnostics by line, under the YAML: each one jumps to its line; a G2 finding opens its acts.
+    #[allow(dead_code)]
     fn render_margin_list(&mut self, doc: &IrDoc, c: Colors, cx: &mut Context<Self>) -> AnyElement {
         let mut list = div()
             .id("ir-margin")
@@ -766,6 +779,8 @@ impl Shell {
         list.into_any_element()
     }
 
+    /// The element edit tray of I4, no longer shown (plan 0.4 point 9); kept, unused, until the engine side is decided.
+    #[allow(dead_code)]
     fn render_buffer(&mut self, c: Colors, cx: &mut Context<Self>) -> Option<AnyElement> {
         let buffer = self.ir.buffer.as_ref()?;
         let busy = self.ir.busy.is_some();
@@ -942,7 +957,7 @@ impl Shell {
                 b = b.child(small(
                     c,
                     Token::Ink2,
-                    format!("Renames {element} in {} and in the drafts that require it, by recorded operations.", doc.read.id),
+                    format!("Where {element} is named in {} and in the files that require it.", doc.read.id),
                 ));
                 match preview {
                     None => b = b.child(small(c, Token::Ink3, "Finding where it is named…")),
@@ -971,13 +986,20 @@ impl Shell {
                 b = b.child(Input::new(input));
                 match done {
                     None => {
-                        b = b.child(if busy {
-                            disabled_button("Rename", "a call is running", c).into_any_element()
-                        } else {
-                            button("rename", "Rename", true, c)
-                                .on_click(cx.listener(|this, _, _, cx| this.ir_rename(cx)))
-                                .into_any_element()
-                        })
+                        // A rename is a spec flow (plan 0.4 point 9): the preview stays, the act proposes it.
+                        let (from, input) = (element.clone(), input.clone());
+                        b = b
+                            .child(small(
+                                c,
+                                Token::Ink3,
+                                "Proposing opens the spec flow's start with this intent; nothing changes until the flow runs.",
+                            ))
+                            .child(button("rename", "Propose this rename…", true, c).on_click(cx.listener(move |this, _, w, cx| {
+                                let to = input.read(cx).value().trim().to_string();
+                                let text = format!("Rename {from} to {to}");
+                                this.ir.drawer = None;
+                                this.ir_propose(Some(text), w, cx);
+                            })))
                     }
                     Some(Ok(r)) => {
                         b = b.child(small(
@@ -1092,17 +1114,18 @@ impl Shell {
         };
         Some(
             div()
-                .absolute()
-                .top(px(size::TOOLBAR))
-                .bottom(px(size::STATUS_BAR))
-                .right_0()
+                // The non-modal drawer (brief 1.6): an island beside the editor, which narrows; no scrim.
                 .w(px(size::DRAWER))
+                .flex_shrink_0()
+                .h_full()
+                .overflow_hidden()
+                .rounded(px(size::ISLAND_RADIUS))
                 .flex()
                 .flex_col()
                 .bg(c.get(Token::Raised))
-                .border_l_1()
+                .border_1()
                 .border_color(c.get(Token::LineStrong))
-                .shadow_lg()
+                .shadow_md()
                 .child(div().p(px(12.)).border_b_1().border_color(c.get(Token::Line)).font_weight(FontWeight::SEMIBOLD).child(title))
                 .child(div().id("ir-drawer").flex_1().min_h_0().overflow_y_scroll().p(px(12.)).child(body))
                 .child(div().p(px(12.)).border_t_1().border_color(c.get(Token::Line)).child(

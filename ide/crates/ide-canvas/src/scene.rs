@@ -231,8 +231,8 @@ impl Scene {
         let mut out = Vec::new();
         let s = camera.scale;
         let text = |out: &mut Vec<Shape>, at: Pt, t: &str, size: f32, tone: Tone, bold: bool, max: f32| {
-            if size * s >= 7.0 {
-                out.push(Shape::Text { at: camera.to_view(at), text: t.to_string(), size: size * s, tone, bold, max_width: max * s });
+            if let Some(size) = readable(size * s, max * s, bold) {
+                out.push(Shape::Text { at: camera.to_view(at), text: t.to_string(), size, tone, bold, max_width: max * s });
             }
         };
         if let Some(r) = self.layout.start.filter(|r| r.overlaps(&visible)) {
@@ -308,6 +308,21 @@ fn link_target(r: &crate::layout::Routed) -> Target {
     Target::Link { ir: r.feature.clone(), routes: r.routes.clone(), address: r.addresses.first().cloned().unwrap_or_default() }
 }
 
+/// The size a text is drawn at: never below 12 px. A title (bold) that would be smaller is drawn at 12 px when it has
+/// room for a few letters; other small text is left out until the person zooms in.
+pub fn readable(size: f32, room: f32, title: bool) -> Option<f32> {
+    if size >= MIN_TEXT {
+        Some(size)
+    } else if title && room >= 40.0 && size >= 4.0 {
+        Some(MIN_TEXT)
+    } else {
+        None
+    }
+}
+
+/// The smallest text a canvas draws (brief 1.10).
+pub const MIN_TEXT: f32 = 12.0;
+
 /// One screen as a flat wireframe: title bar, the semantic view's nodes in reading order, the states under it.
 fn wireframe(out: &mut Vec<Shape>, camera: &Camera, r: Rect, f: &Feature, screen: &Screen, detail: bool, large: bool) {
     let s = camera.scale;
@@ -315,8 +330,10 @@ fn wireframe(out: &mut Vec<Shape>, camera: &Camera, r: Rect, f: &Feature, screen
     out.push(Shape::Rect { rect: v, fill: Some(Tone::Paper), stroke: Some(Tone::LineStrong), radius: 10.0 * s, dashed: false });
     let unit = r.w / 180.0;
     let text = |out: &mut Vec<Shape>, at: Pt, t: &str, size: f32, tone: Tone, bold: bool, max: f32| {
-        if size * s >= 7.0 {
-            out.push(Shape::Text { at: camera.to_view(at), text: t.to_string(), size: size * s, tone, bold, max_width: max * s });
+        // Canvases never draw text below 12 px (design alignment brief 1.10): smaller text is drawn at 12 px when
+        // there is room for a few letters, else left out; zooming in shows it.
+        if let Some(size) = readable(size * s, max * s, bold) {
+            out.push(Shape::Text { at: camera.to_view(at), text: t.to_string(), size, tone, bold, max_width: max * s });
         }
     };
     let pad = 10.0 * unit;
@@ -426,6 +443,23 @@ fn wireframe(out: &mut Vec<Shape>, camera: &Camera, r: Rect, f: &Feature, screen
 
 #[cfg(test)]
 mod tests {
+    /// Brief 1.10: no canvas text below 12 px.
+    #[test]
+    fn canvas_text_is_never_below_twelve_pixels() {
+        assert_eq!(readable(16.0, 100.0, false), Some(16.0));
+        assert_eq!(readable(8.0, 100.0, true), Some(MIN_TEXT));
+        assert_eq!(readable(8.0, 100.0, false), None);
+        assert_eq!(readable(8.0, 20.0, true), None);
+        let story = synthetic(10, 5);
+        let scene = Scene::new(&story, Level::App, &BTreeMap::new(), None);
+        let camera = Camera::fit(scene.layout.bounds, Pt::new(800.0, 500.0));
+        for shape in scene.shapes(&story, &camera, Pt::new(800.0, 500.0)) {
+            if let Shape::Text { size, .. } = shape {
+                assert!(size >= MIN_TEXT, "{size}");
+            }
+        }
+    }
+
     use super::*;
     use crate::fixture::synthetic;
     use std::collections::BTreeMap;
