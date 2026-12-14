@@ -1,6 +1,6 @@
 # sherpa follow-up: close the audit gaps, refine the engine, rewrite it in Rust, then re-align the IDE
 
-**Status:** owner decisions recorded 2026-12-14 (§9, all 19 answered). **Amended 2026-12-14:** Wave S7, the rewrite of the engine in Rust with the same behaviour and the removal of Node, added at the end of Stream S (§5.8), with Stream I re-aimed at the Rust binary (§6); its decisions OD-20…OD-28 are **open** (§9). **Owner:** William (mobliam). **Written against:** repository `Artides/Sherpa`, branch `develop` @ `e4fdcfd`, protocol 1.1.0, decisions up to 0172.
+**Status:** owner decisions recorded 2026-12-14 (§9, all 19 answered). **Amended 2026-12-14:** Wave S7, the rewrite of the engine in Rust with the same behaviour and the removal of Node, added to Stream S (§5.4), with Stream I re-aimed at the Rust binary (§6); its decisions OD-20…OD-28 are answered (§9). **Re-ordered 2026-12-14 (OD-29):** S0 → S1 → S2 → S7 (R0 … R9) → S3 → S4 → S5 → S6 → Stream I. S0–S2 and S7's pre-wave R0 are written in TypeScript; S7 ports that engine to Rust; S3–S6 are written in Rust only. **Owner:** William (mobliam). **Written against:** repository `Artides/Sherpa`, branch `develop` @ `e4fdcfd`, protocol 1.1.0, decisions up to 0172.
 
 **Where this lives in the repository** (the first commit of the session puts it there, §0.3):
 - this plan: `docs/followup/plan.md`;
@@ -9,7 +9,7 @@
 
 **The audit reports predate the owner's decisions.** They are kept unchanged as historical evidence. Where a report recommends something a decision has since replaced (role checks, per-element acknowledgement, several signatures per flow, a default spend cap, Windows in v1), **this plan wins**. Appendix B records the lead architect's verification of the reports against the code.
 
-This file is both the plan and the brief for the session that executes it. **If you are that session:** read §0 to §3 before anything else, then do what §0.4 says. Stream S now ends with Wave S7 (§5.8): the engine is rewritten in Rust from a tagged post-S6 commit (`ts-oracle`), proven equal to it by a differential harness, and Node is deleted; Stream I then re-aligns the IDE against the Rust binary. You start **after** the Rust IDE of `docs/ide/plan.md` has been implemented (fully or in part) in the `ide/` workspace of the same repository, on its own branch.
+This file is both the plan and the brief for the session that executes it. **If you are that session:** read §0 to §3 before anything else, then do what §0.4 says. **Order (OD-29): S0 → S1 → S2 → S7 (R0 … R9) → S3 → S4 → S5 → S6 → Stream I.** After S2 and the TypeScript pre-wave R0, the engine is tagged `ts-oracle`, rewritten in Rust and proven equal to that tag by a differential harness (S7). The Node engine is then deleted (S7-R9), and the last Node runtime need (the packs' `.mjs` scripts) goes in S5-08. S3–S6 are built directly on the Rust engine, and Stream I re-aligns the IDE against the Rust binary once S6 closes Stream S. You start **after** the Rust IDE of `docs/ide/plan.md` has been implemented (fully or in part) in the `ide/` workspace of the same repository, on its own branch.
 
 No model was called to write this plan and nothing was pushed. Held-out cases of the seeded suite were never read; where this plan mentions them, it gives counts only, and so must you.
 
@@ -44,7 +44,8 @@ No model was called to write this plan and nothing was pushed. Held-out cases of
 | T6 | Confirmed: a decision file records the owner's **standing go-ahead** for real-model runs, scope: measurement/improvement experiments only, on copies only; reaching the subscription limit pauses the work | §2.1-10 |
 | T7 | Independent evaluator: **another Claude tier in a clean context** for now; an external provider is a follow-up evaluated with E10 | S4-11, §8 |
 | T8 | Suite lives at `~/Projects/sherpa-blind/` on the owner's Mac (outside the repo). New cases are written by a **model of another family** from `docs/followup/suite-generation-prompt.md`, placed in `sherpa-blind/x/`, checked with `f/tools/check.ts` and split by seed without printing content; scoring of held-out is count-only by the harness (0108). Owner-written domain cases are not required | S5-01 |
-| OD-20…OD-28 | **Answered 2026-12-14** (§9): engine and IDE are two complementary tools (engine standalone, IDE depends on it; shared crates, one-way); shared `sherpa-protocol` from Stream I; `sherpa pack-tool` in S5-08 with packs 0.4.0; sample embedded in the binary; **GUID (UUIDv7) IDs**; all four S0–S6 ↔ S7 moves approved; YAML fallback decided at R2; effort ~55–70 days accepted with stops R2/R5/R8/R9; byte order instead of ICU | New Wave S7 (§5.8); conditional "S7 note" lines in S0-08, S1-01/S2-01, S5-08, S6-07, S6-08, S6-10; Stream I re-aimed at the Rust binary (§6); RQ-39…RQ-48 |
+| OD-20…OD-28 | **Answered 2026-12-14** (§9), as amended by OD-29: engine and IDE are two complementary tools (engine standalone, IDE depends on it; shared crates, one-way); shared `sherpa-protocol` from Stream I; `sherpa pack-tool` written **in Rust** in S5-08 with packs 0.4.0; sample embedded in the binary; **GUID (UUIDv7) IDs** (S6-08, in Rust); OD-25 moves 1, 3 and 4 approved, move 2 reshaped by OD-29 (byte order stays in R0, `pack-tool` goes to S5-08 in Rust); YAML fallback decided at R2; effort ~55–70 session-days accepted with stops R2/R5/R8/R9; byte order instead of ICU (in R0) | Wave S7 (§5.4); "S7 note" lines in S0-08, S2-01, S5-08, S6-07, S6-08, S6-10; Stream I re-aimed at the Rust binary (§6); RQ-39…RQ-48 |
+| OD-29 | **Order changed (2026-12-14): S0 → S1 → S2 → S7 (R0 … R9) → S3 → S4 → S5 → S6 → Stream I.** S0, S1, S2 and R0 in TypeScript, tag `ts-oracle`; S7 R1–R9 port that engine to Rust; S3, S4, S5, S6 written only in Rust; Stream I after S6 | Reasons: the oracle carries no audit bugs, and the flow design is stable before it is ported; S3–S6 are written once. Costs: the judge experiments (E1–E10) and `pack-tool` wait for the rewrite, and Node stays as a runtime need for the pack scripts until S5-08. §0, §5.0, §5.4 moved after S2, S3–S6 restated for Rust, the Node removal split into R9 (engine) and S5-08 (pack scripts), §7, §8, §11, §12, Appendix A |
 | T9 | **The user never edits the IR** (14 December): an IR change is only the result of one of the two flows. The IDE shows the IR read-only and hides the element edit (IDE plan 0.4 point 9). Engine side to decide in Stream S: remove or restrict `ir.edit` and flow A's direct-edit entry (`ir.bump` + `ir.edit` → `flow.start {ir}`). Rename and quick-fixes become spec flows (owner, 14 December): the preview stays, the act starts a spec flow, and the engine applies the refactoring deterministically inside it (no model), then gates and the single green light | S1-18 |
 
 ---
@@ -53,7 +54,7 @@ No model was called to write this plan and nothing was pushed. Held-out cases of
 
 ### 0.1 Role
 
-You are a senior software architect and TypeScript/Rust engineer. You work on **sherpa**, the headless engine (`src/`, TypeScript, CLI plus `sherpa serve` JSON-RPC), and then on **sherpa IDE** (`ide/`, Rust), which is only a client of the engine. Your job, in this order: (1) **Stream S**: close the gaps the audits found in the engine and bring it to the owner's principles P-A…P-G (§2.1), wave by wave, and then (Wave S7) **rewrite the engine in Rust with exactly the same behaviour and remove Node**; (2) **Stream I**: once Stream S is closed, align the IDE with every engine change and fix the IDE's own flaws. The name is always written lowercase: sherpa.
+You are a senior software architect and TypeScript/Rust engineer. You work on **sherpa**, the headless engine (`src/`, TypeScript, CLI plus `sherpa serve` JSON-RPC), and then on **sherpa IDE** (`ide/`, Rust), which is only a client of the engine. Your job, in this order (OD-29): (1) **Stream S**: close the gaps the audits found in the engine and bring it to the owner's principles P-A…P-G (§2.1), wave by wave: S0, S1 and S2 in TypeScript; then Wave S7, which **rewrites the engine in Rust with exactly the same behaviour and removes the Node engine**; then S3, S4, S5 and S6 directly in Rust; (2) **Stream I**: once Stream S is closed, align the IDE with every engine change and fix the IDE's own flaws. The name is always written lowercase: sherpa.
 
 ### 0.2 Preconditions (check them; report each as true/false before any code)
 
@@ -61,7 +62,7 @@ You are a senior software architect and TypeScript/Rust engineer. You work on **
 2. Read, in this order: `CLAUDE.md`; this file in full; the three reports in `docs/followup/audit/` (remember they predate the decisions); `docs/ide/plan.md`; `docs/ide/followups.md` (every `F-nn`); the IDE milestone reports in `docs/ide/reports/`; the **actual code** under `ide/` (at least `sherpa-protocol`, `sherpa-client`, `ide-core`: the flow driver, the refresh logic, the signing view-model, the snapshot logic of the editor, the `FakeEngine`); `docs/ide-guide.md`; `docs/protocol.md`; `docs/followups.md`; `docs/sherpa.md` §5, §6, §9, §11 and Appendix A (Italian; where it and `src/` differ, `src/` is right).
 3. Build a table **"IDE milestones and guards"**: for each IDE milestone I0–I10, done / partial / not started (from its report and the code); and for each IDE guard listed in Appendix A (column "IDE today / Stream I"), whether the IDE implements it, where (file:line), and with which test. This table drives Stream I.
 4. `git status` is clean on `develop`, and `develop` is up to date with its remote (`git fetch` then compare; do **not** pull into a dirty tree).
-5. Toolchains (macOS is the reference platform, OD-13): Node ≥ 22 and `npm install` succeed; `npm run typecheck && npm test` passes on `develop` as it is (note any test that only times out on a slow machine, as the audits saw with two tests of `test/change.test.ts`); `ssh-keygen -Y` works (the current signing tests need it until S1-17 makes signing optional); `cargo build` and `cargo test` pass in `ide/` on the IDE branch; the same Rust toolchain (the IDE's pin, `ide/rust-toolchain.toml`) is the one Wave S7 uses for the engine, with `cargo-nextest` and `cargo-deny` installable. Record versions.
+5. Toolchains (macOS is the reference platform, OD-13): Node ≥ 22 and `npm install` succeed; `npm run typecheck && npm test` passes on `develop` as it is (note any test that only times out on a slow machine, as the audits saw with two tests of `test/change.test.ts`); `ssh-keygen -Y` works (the current signing tests need it until S1-17 makes signing optional); `cargo build` and `cargo test` pass in `ide/` on the IDE branch; the same Rust toolchain (the IDE's pin, `ide/rust-toolchain.toml`) is the one Wave S7 and S3–S6 use for the engine, with `cargo-nextest` and `cargo-deny` installable. Node is needed for S0–S2, R0 and the S7 oracle until S7-R9. After that it is needed only to run the packs' `.mjs` scripts on real tools, until S5-08 (OD-29). Record versions.
 6. **The date, and the sample's parking.** The sample's brief question `Q-1` **parks every IR of `examples/notes` from 2026-12-24** under the real clock (verified, Appendix B, N-1). Engine tests use a fixed `NOW` and are not affected; a real-clock `sherpa serve` on a copy of the sample (the IDE's live tests, demos, the experiments of §8 if run on the real clock) is. Check today's date, whether the owner has already answered or reopened `Q-1`, and whether this has bitten the IDE's tests. S0-15 is the first item you implement.
 7. Highest decision number: `ls docs/decisions | sort | tail -1`. It was `0172` when this plan was written. Your decisions take the next free numbers. The first one you write records the owner's answers of §9 (one file per principle P-A…P-G, or one file for all, citing §9).
 8. **The seeded suite** (outside the repository, OD-2): ask the owner where the tuning + sound part is and how the blind runner for held-out cases is reached. You never receive held-out content.
@@ -72,7 +73,12 @@ You are a senior software architect and TypeScript/Rust engineer. You work on **
 - **One merge, at the end (OD-17).** The owner merges `sherpa/followup` into `develop` once, after the Stream S final report. You never push, never merge into `develop` or `main`, never commit to `develop` or `main`, never force-push, never rewrite published history. Rebase `sherpa/followup` on `develop` only if the owner asks.
 - **Stream I branch `ide/followup`.** Preferred: wait for the owner's merge of `sherpa/followup` into `develop`; then cut `ide/followup` from the IDE branch and merge `develop` into it locally (or cut it from `develop` if the owner has already merged the IDE there). If the owner asks you to start Stream I before that merge: cut `ide/followup` from `sherpa/followup` and merge the IDE branch into it locally. Either way, the result is never pushed or merged by you.
 - One commit per coherent step (one work item, or one part of it), with the work item ID in the subject, e.g. `S1-02 (C-1): apply the green light in staging, then swap`. Cite decision numbers as the repository does ("0173: …").
-- **Wave S7 branch `sherpa/rust`.** At the end of S7's TypeScript pre-wave (R0), tag the head of `sherpa/followup` **`ts-oracle`** (a local tag). Cut `sherpa/rust` from that tag; every S7 slice commits there, with the slice ID in the subject (e.g. `S7-R2-03: CEL facade strictness`). The TypeScript engine on `sherpa/followup` changes after the tag only under the bug-for-bug rule (S7-H; a new tag `ts-oracle-2` by decision). At the cutover (S7-R9), tag the last commit with Node `ts-final` (local), then merge `sherpa/rust` into `sherpa/followup` locally. Tags and branches are never pushed; the owner's single merge (OD-17) is unchanged and comes after S7.
+- **Order on the branches (OD-29).**
+  - S0, S1, S2 and S7's TypeScript pre-wave R0 are committed on `sherpa/followup`. At the end of R0, tag its head **`ts-oracle`** (a local tag).
+  - Cut **`sherpa/rust`** from that tag; every S7 slice (H, R1…R9) commits there, with the slice ID in the subject (e.g. `S7-R2-03: CEL facade strictness`). The TypeScript engine changes after the tag only under the bug-for-bug rule (S7-H; a new tag `ts-oracle-2` by decision).
+  - At the cutover (S7-R9), tag the last commit with the Node engine **`ts-final`** (local), delete the Node engine, and merge `sherpa/rust` into `sherpa/followup` locally.
+  - **S3, S4, S5 and S6 are then committed on `sherpa/followup`, in Rust only**; no TypeScript engine exists any more.
+  - Tags and branches are never pushed. The owner's single merge (OD-17) is unchanged and comes after S6, the last wave of Stream S.
 - Commit with the git identity configured on the machine that runs this session (the person who runs it is the author), unless the owner says otherwise. Under P-D that identity is also what the engine records as the author of acts you perform.
 - **First commit on `sherpa/followup`:** this file as `docs/followup/plan.md`, the three reports under `docs/followup/audit/`, and the audit tests as `docs/followup/audit/correctness.test.ts`, all unchanged. Adopting the tests into `test/` is S0-02. Later edits of this plan (status marks, the re-alignment queue of §12) are committed with the work they record.
 
@@ -83,16 +89,34 @@ Reply to the owner with the following, then start Wave S0 unless the owner has a
 1. The precondition results of §0.2 (true/false, with evidence), and the "IDE milestones and guards" table.
 2. Anything in this plan that the code now contradicts. Run `git log e4fdcfd..develop -- src schemas prompts packs` and re-check every finding whose file changed. Re-run the audit tests (Appendix C): a test that now passes means someone else fixed its finding; check and mark the item done-by-others.
 3. Any owner decision recorded after 2026-12-14 (in `docs/decisions/` or this file) that changes §9.
-4. Your assumptions, and the order you will take within Wave S0 (S0-15 first).
-5. **The Rust rewrite (Wave S7, §5.8).** OD-20…OD-28 were answered on 2026-12-14 (§9). Apply them: the S0–S6 ↔ S7 moves of OD-25 (all four), `pack-tool` and byte order in S5-08 (OD-22, OD-28), GUID IDs (UUIDv7) in S6-08 (OD-24). The YAML fallback is decided at the R2 stop (OD-26). Ask only about anything this file still marks as open.
+4. Your assumptions, and the order you will take within Wave S0 (S0-15 first). The order of the waves is fixed by OD-29: S0 → S1 → S2 → S7 (R0 … R9) → S3 → S4 → S5 → S6 → Stream I.
+5. **The Rust rewrite (Wave S7, §5.4) and the order (OD-29).** OD-20…OD-29 were answered on 2026-12-14 (§9). Apply them as follows:
+   - OD-25 move 1: S0-08 is deferred into S7-R8, and S6-07's cache is decided by measurement in Rust.
+   - OD-25 move 3: the deprecated aliases and dead code go with the protocol 2.0 break in S2.
+   - OD-25 move 4: the real engine version is written in Rust in S6-10.
+   - OD-28: byte order instead of `localeCompare` stays in R0, in TypeScript before the tag (OD-29).
+   - OD-22: `sherpa pack-tool` and the packs 0.4.0 bump are written **in Rust** in S5-08 (OD-29).
+   - OD-24: GUID IDs (UUIDv7) are written in Rust in S6-08.
+   - OD-26: the YAML fallback is decided at the R2 stop.
+
+   Ask only about anything this file still marks as open.
 
 ### 0.5 Reports and stops
 
-At the end of every wave (S0…S6), every S7 slice (`S7-R0`, `S7-H`, `S7-R1`…`S7-R9`) and every Stream I phase, write `docs/followup/reports/<wave>.md`. **Stop for the owner** at the end of S1, at the end of S2 (the green-light redesign changes the whole flow), at the end of S6 (go-ahead for S7 and its open decisions), after S7-R2 (CEL and YAML go/no-go), after S7-R5 (every no-model command at parity), after S7-R8 (go/no-go to delete Node), at the end of S7 (= the Stream S final report), at the end of Stream I, and whenever the subscription limit of OD-1 is reached. Other waves continue after their report. Each report has these sections, in this order:
+At the end of every wave (S0, S1, S2, S7 slices `S7-R0`, `S7-H`, `S7-R1`…`S7-R9`, then S3…S6) and every Stream I phase, write `docs/followup/reports/<wave>.md`. **Stop for the owner** at these points:
+- at the end of S1;
+- at the end of S2: the green-light redesign changes the whole flow, and this stop is also the go-ahead for R0 and S7;
+- after S7-R2 (CEL and YAML go/no-go);
+- after S7-R5 (every no-model command at parity);
+- after S7-R8 (go/no-go to delete the Node engine);
+- after S7-R9 (Node engine gone; go-ahead for S3 on the Rust engine);
+- at the end of S6 (= the Stream S final report);
+- at the end of Stream I;
+- whenever the subscription limit of OD-1 is reached. Other waves continue after their report. Each report has these sections, in this order:
 
 1. **Done:** each work item, with its commit(s).
 2. **Checks:** each acceptance criterion with the command run and what it showed (verified by running); separately, what you believe but did not run.
-3. **Audit tests:** which of the 11 turned green (and were flipped from `it.fails` to `it`), which remain. In S7 reports: **Differential and parity ledger** instead (corpora and cases run, diffs found and fixed, normalisation rules used, BUG entries, ported / differential / waived per file).
+3. **Audit tests:** which of the 11 turned green (and were flipped from `it.fails` to `it`), which remain. In S7 reports: **Differential and parity ledger** instead (corpora and cases run, diffs found and fixed, normalisation rules used, BUG entries, ported / differential / waived per file). In S3–S6 reports: confirm that the 11 audit tests, now Rust tests (`tests/audit/correctness.rs`), are still green.
 4. **Resumability:** the kill-mid-step tests added for this wave's long steps (P-B), and their results.
 5. **IDE impact:** the IDE impact check of §2.2 for each change, the regenerated `docs/protocol.md` diff in one paragraph, and every entry added to the re-alignment queue (§12).
 6. **Spend:** model use on the subscription (OD-1), notional dollars at config prices, per experiment and run ID; whether the subscription limit was hit.
@@ -115,13 +139,17 @@ When this plan is done:
 5. **No roles, optional signatures** (P-C, P-D): anyone with repository access may act; an approval is a recorded act bound to a packet hash, committed, with the author from git; SSH signing is an opt-in project option.
 6. **The judge chain is measured honestly** on a grown suite, with stored findings, pre-registered rules, per-tier results (P-F), and a confirmatory run whose criterion is a lower confidence bound.
 7. **It scales to an app of ~50 features** without quadratic reads, blocked servers, or unbounded fan-out.
-8. **The engine is one native Rust binary with the same behaviour, and Node is gone** (Wave S7): proven equal to the TypeScript engine at `ts-oracle` by a differential harness and a complete test-parity ledger; no `package.json`, no `src/*.ts`, no Node in CI or in the docs; the packs run no Node script.
+8. **The engine is one native Rust binary with the same behaviour, and Node is gone** (Wave S7, then S5-08):
+   - it is proven equal to the TypeScript engine at `ts-oracle` (after S2 and R0) by a differential harness and a complete test-parity ledger;
+   - S7-R9 removes the Node engine: no `package.json`, no `src/*.ts`, no Node engine jobs in CI, no npm in the docs;
+   - S5-08 removes the last Node runtime need: the packs run no Node script;
+   - S3–S6 exist only in Rust.
 9. **The IDE matches the engine on macOS**: every engine change adopted, every obsolete workaround removed, the IDE's own flaws fixed; it finds or carries the Rust `sherpa` binary and needs no Node.
 
 ### 1.2 In scope
 
 - Engine: `src/`, `schemas/`, `prompts/`, `packs/`, `evals/`, `scripts/`, `test/`, `docs/` (except `docs/ide/` in Stream S), `.github/workflows/ci.yml`.
-- Wave S7 (engine): the root Cargo workspace (`Cargo.toml`, `crates/`, `xtask/`, `rust-toolchain.toml`, `deny.toml`), the differential harness, and the cleanup inventory of §5.8 (deleting the TypeScript engine, its tests, scripts and Node tooling). The IDE workspace `ide/` is **not** touched in Stream S.
+- Wave S7 (engine, after S2, OD-29): the root Cargo workspace (`Cargo.toml`, `crates/`, `xtask/`, `rust-toolchain.toml`, `deny.toml`), the differential harness, and step (a) of the cleanup inventory of §5.4 (deleting the TypeScript engine, its tests, scripts and Node tooling). Step (b), the pack scripts, belongs to S5-08. S3–S6 change the Rust crates, the `xtask` harnesses, `schemas/`, `prompts/`, `packs/` and `evals/`. The IDE workspace `ide/` is **not** touched in Stream S.
 - IDE (Stream I only): `ide/`, `docs/ide/` (including restating v1 as macOS-only), the IDE's CI workflow.
 - Model experiments E1–E10 on the owner's subscription (OD-1), within §8's rules.
 - **Platform:** macOS is the supported platform for engine and IDE (OD-13). The existing Ubuntu CI job stays as a cheap portability signal (a suggestion of the lead pass, accepted as-is: it costs nothing to keep and catches POSIX regressions early).
@@ -133,7 +161,8 @@ When this plan is done:
 - Spend caps by default (OD-11): only visibility now; caps are decided after S5-07 measures real costs.
 - Hardware-backed keys (Secure Enclave): optional under P-D, deferred (§5.9).
 - The real freeze of `examples/notes` before S5-08.
-- Any behaviour change during S7: the rewrite reproduces the oracle bug for bug; fixes come after the cutover (S7-H). A Rust-only engine for Windows/Linux stays deferred (§5.9).
+- Any behaviour change during S7: the rewrite reproduces the oracle bug for bug; fixes come after the cutover (S7-H), as ordinary items of S3–S6 or later.
+- Writing any S3–S6 item in TypeScript (OD-29). A Rust-only engine for Windows/Linux stays deferred (§5.9).
 
 ---
 
@@ -151,27 +180,27 @@ These hold for every work item of both streams. Each is checked in the wave repo
 6. **P-E: an independent evaluator decides "high-confidence".** The policy never approves. It becomes the measured criterion that decides when sherpa proposes the green light. The evaluation is done by a model-agnostic, unbiased evaluator: a model that did not write or refine the spec, in a clean context, without the iteration history; it sees only the brief, the IRs and the programs' evidence; where possible a different model (another tier or provider) from the writer. Criterion: LCB95 ≥ 0.85 on ≥ 120 defects plus a false-block bound on ≥ 30 independent sound files (E9); until met, sherpa proposes the green light conservatively (it asks the person more).
 7. **P-F: model tiers.** Gates and roles declare a tier (top / balanced / low); the developer maps tiers to concrete models per gate, including other providers; experiments report results per tier and per model (S4-12, §8).
 8. **P-G: cross-platform resolution before exceptions.** Before a code flow becomes an exception, sherpa returns to iterating with the person and proposes an implementation that agrees across all output platforms and can be expressed in the IR (e.g. a hand-added iOS haptic on save becomes the IR behaviour "tactile feedback on save", mapped to `UIImpactFeedbackGenerator` on iOS and `HapticFeedbackConstants` on Android; if the IR or pack vocabulary lacks it, sherpa proposes a pack/schema extension, which goes through G0). An exception only as a last resort: the person refuses, or the behaviour is truly platform-specific (S2-07).
-9. **Tests never call a real model.** Use `ScriptedProvider`, `test/support/stand-in.ts`, recorded answers (`SHERPA_RECORDING`) and the stand-in Xcode/Gradle tools. No test needs a real key (signing tests use throwaway keys, and from S1-17 most tests need none).
+9. **Tests never call a real model.** Use `ScriptedProvider`, `test/support/stand-in.ts`, recorded answers (`SHERPA_RECORDING`) and the stand-in Xcode/Gradle tools. No test needs a real key (signing tests use throwaway keys, and from S1-17 most tests need none). From S3 on (Rust, OD-29) the same rule holds with the Rust equivalents: the scripted provider of `sherpa-model`, `sherpa-test-support` (the port of `test/support/`), recordings, `SHERPA_TOOLS` and the `Exec` stand-in, and a fake `claude` on `PATH`. Tests are run by `cargo nextest`, with `insta` for texts and `proptest` for properties.
 10. **Model use for experiments (OD-1).** Experiments that measure or improve sherpa (§8, G0 re-accepts they need, suite writing) run on the owner's subscription through the `claude-code` provider, without per-experiment approval, until the subscription limit is reached or the task ends. No API key, no batch. Record every run's notional cost (config prices), run ID and purpose in the wave report. Anything else that calls a real model (a demo, a canary on a schedule, a run on the real sample in the repository) still needs the owner's go-ahead. Never use `claude -p` yourself outside the engine's providers.
 11. **Decisions are files.** Each architectural decision is `docs/decisions/NNNN-<slug>.md` (context, decision, alternatives refused and why), next free number. Cite decision numbers in code comments and commits.
-12. **Generated documents are regenerated by their scripts, never edited by hand:** `npx tsx scripts/protocol.ts` for `docs/protocol.md` (`test/protocol.test.ts`), `npx tsx scripts/schema-reference.ts` for `docs/ir-reference.md` (`test/docs.test.ts`). From S7-R8 the generators are `cargo xtask protocol` and `cargo xtask ir-reference` (`--check` in CI), which must first reproduce both files byte for byte; after S7-R9 they are the only ones.
+12. **Generated documents are regenerated by their scripts, never edited by hand:** `npx tsx scripts/protocol.ts` for `docs/protocol.md` (`test/protocol.test.ts`), `npx tsx scripts/schema-reference.ts` for `docs/ir-reference.md` (`test/docs.test.ts`). From S7-R8 the generators are `cargo xtask protocol` and `cargo xtask ir-reference` (`--check` in CI), which must first reproduce both files byte for byte; after S7-R9, and so for all of S3–S6, they are the only ones.
 13. **`docs/sherpa.md` stays truthful, in Italian.** Every behaviour change updates the section that describes it, and Appendix A when a listed divergence is closed. `README.md` and `docs/ide-guide.md` (English) follow the same rule. P-A…P-G change the description of the flows (§1.3–§1.5, §2.8, §6): rewrite those sections as the items land, not at the end.
 14. **The sample is not touched casually.** `examples/notes` stays frozen with its generated code until S5-08; CI's `drift`, `ir replay` and the clean-clone replay stay green. A change that would alter the sample's committed bytes is called out in the wave report with its replay result. Experiments run on copies (OD-4).
 15. **Protocol versions.** Prefer additive changes (new fields, methods, capability flags: a minor bump, 0122). P-A, P-C and P-D remove or reshape methods, fields and acts (roles, `flow.approve` of Behavior/brief/Result, key handling): group these breaking changes into **one major, protocol 2.0.0**, introduced in S1/S2 and documented in a decision; the IDE (a 1.x client) will refuse to connect (`-32003`) until Stream I, which is acceptable because the team does not use the IDE before Stream I (OD-16). Keep 1.x method names as deprecated aliases only where they cost nothing.
-16. **Fixes are test-driven.** A finding with an audit test is fixed only when that test turns green and is flipped from `it.fails` to `it` in the same commit (tests whose premise a decision removed are rewritten first: Appendix C). A finding without one gets a new failing test first.
+16. **Fixes are test-driven.** A finding with an audit test is fixed only when that test turns green and is flipped from `it.fails` to `it` in the same commit (tests whose premise a decision removed are rewritten first: Appendix C). A finding without one gets a new failing test first. All 11 audit tests are green at the end of S1, before the port. In S3–S6 a new failing Rust test comes first; it is committed with its fix, or committed earlier with `#[ignore = "fixed by Sx-nn"]` and un-ignored in the fixing commit.
 17. **Say what is checked and what is assumed.**
 18. **Language:** code, comments, docs, commits in English; `docs/sherpa.md` in Italian.
 19. **Held-out cases are count-only.** Never read, quote, list by ID or classify a held-out case. Report held-out results as counts and intervals only.
 
 ### 2.2 The IDE impact check (run at the end of every Stream S work item)
 
-Answer each question in the commit body or the wave report. If any answer is "yes", append an entry to the re-alignment queue (§12) — the IDE is not changed during Stream S (OD-16: nobody uses it meanwhile; Stream I drains the queue). **This applies to every S7 slice** (R0 items, H, R1…R9): the wire must not change in S7, so the expected answers to 1–3 are "no"; a "yes" there is a parity defect to fix, not a queue entry. What S7 changes for the IDE (no Node, the binary, start-up, version, testkit, CI, protocol crate) is queued as RQ-39…RQ-48.
+Answer each question in the commit body or the wave report. If any answer is "yes", append an entry to the re-alignment queue (§12) — the IDE is not changed during Stream S (OD-16: nobody uses it meanwhile; Stream I drains the queue). **This applies to every S7 slice** (R0 items, H, R1…R9), and to every S3–S6 item, which is written in Rust and queues its RQ entries exactly as before: the wire must not change in S7, so the expected answers to 1–3 are "no"; a "yes" there is a parity defect to fix, not a queue entry. What S7 changes for the IDE (no Node, the binary, start-up, version, testkit, CI, protocol crate) is queued as RQ-39…RQ-48.
 
 | # | Question | How to check |
 |---|---|---|
-| 1 | Did `docs/protocol.md` change? | `npx tsx scripts/protocol.ts && git diff --stat docs/protocol.md` (on `sherpa/rust` from R8: `cargo xtask protocol`; both must agree); paste the method/field-level summary |
-| 2 | Did any RPC method, parameter, result field, flag (`reads`, `long`, `signs`, `base`), event, error code or `data.exit` change, appear or disappear? | the diff of the `rpc.ts` table and of `EVENT_TYPES`; `rpc.describe` before/after (a tsx one-liner calling `describe()`; in S7, `sherpa serve` of each engine: byte-identical except `engine.version` is the S7 rule) |
-| 3 | Did the protocol version or a capability in `rpc.hello` change? | `rpc.ts` hello result |
+| 1 | Did `docs/protocol.md` change? | S0–S2 and R0: `npx tsx scripts/protocol.ts && git diff --stat docs/protocol.md`; S7 from R8: `cargo xtask protocol` too (both must agree); S3–S6: `cargo xtask protocol && git diff --stat docs/protocol.md`. Paste the method/field-level summary |
+| 2 | Did any RPC method, parameter, result field, flag (`reads`, `long`, `signs`, `base`), event, error code or `data.exit` change, appear or disappear? | S0–S2: the diff of the `rpc.ts` table and of `EVENT_TYPES`, and `rpc.describe` before/after (a tsx one-liner calling `describe()`). In S7: `sherpa serve` of each engine, byte-identical except `engine.version`. S3–S6: the diff of the `sherpa-protocol` method table, events and errors, and `rpc.describe` before/after |
+| 3 | Did the protocol version or a capability in `rpc.hello` change? | the hello result (`rpc.ts` in TypeScript; `sherpa-server` in Rust) |
 | 4 | Did a behaviour the IDE relies on change, even with the same wire shape? (step order in `flow.status`, `waiting` contents, when a packet hash changes, what a refusal says, what is held or reverted on disk, which person acts exist) | read the IDE's `ide-core` flow driver and view-models against the change |
 | 5 | Does `docs/ide-guide.md` still describe the engine? | update it in the same change if not |
 | 6 | Which IDE guard or workaround becomes obsolete or wrong? | Appendix A column "IDE today / Stream I", and `docs/ide/followups.md` entries whose "Re-alignment" note names this behaviour |
@@ -204,7 +233,7 @@ S0-01 adds `capabilities.fixes` to `rpc.hello`: one stable string per engine beh
 - **Target (the owner's decisions):** the same two flows and record, but **one** recorded human act per flow, the green light at the spec→code boundary (P-A), preceded by iteration in which every unsettled judge finding is a question; no roles (P-C); optional signatures (P-D); an independent evaluator decides when to propose the green light (P-E); everything resumable (P-B).
 - **Gates** G0–G5 are programs with layers that stop at the first failure; judges (verifier, probe, high-risk reviewer) advise or block by rules in `src/core/gates/findings.ts` and `g2.ts`.
 - **What the audits found, in one line each:** the Result is signed before its roles are checked and can half-apply (C-1); in-place hand edits are not held (C-2, C-6); `flow.status` writes during writes (C-4); the facade dead-ends (C-3, C-5, C-9, C-7, C-8); one signature covers an unbounded, count-only fan-out (C-10, S-5, J-13, J-14); "seen but not blocked" is advisory by construction (J-1); no blocking judge compares behaviour with intent (J-2…J-9); the suite is too small for the decisions made on it (J-12); reads are O(n²) and block the server (S-1, S-2); CRLF/Windows and env leaks break determinism (S-9, S-10).
-- **After S6 (Wave S7):** the engine is rewritten in Rust with the same behaviour, proven by a differential harness against the TypeScript engine tagged `ts-oracle`, and Node is removed; Stream I then aligns the IDE with the native binary (§5.8, §6).
+- **Order (OD-29): S0 → S1 → S2 → S7 → S3 → S4 → S5 → S6 → Stream I.** After S2 and R0, the engine is rewritten in Rust with the same behaviour, proven by a differential harness against the TypeScript engine tagged `ts-oracle`, and the Node engine is removed (S7). S3–S6 are built in Rust, and the pack scripts lose Node in S5-08. Stream I then aligns the IDE with the native binary (§5.4, §6).
 - **What was verified for this plan:** all 11 audit tests were re-run on 2026-12-14 against `e4fdcfd` with the scripted provider: **11 failed of 11**, each on the behaviour the engine should have (229 s). Every High/Critical finding labelled READ or INFERRED was spot-checked at its file:line (Appendix B).
 
 ---
@@ -268,21 +297,37 @@ Severity is the highest any audit gave, corrected by the verification pass (Appe
 
 ### 5.0 Waves and how each item is written
 
-Waves are strictly ordered: a wave starts when the one before it has its report (and the owner's go-ahead where §0.5 says stop). Within a wave, items are in a suggested order; an item may start early if its dependencies are done. All owner decisions are answered (§9), so no wave waits for one.
+**Order (owner decision OD-29, 2026-12-14): S0 → S1 → S2 → S7 (R0 … R9) → S3 → S4 → S5 → S6 → Stream I.** Wave IDs are unchanged; the sections below are in execution order.
+- S0, S1 and S2 are written in **TypeScript**, so that the oracle of the port carries no audit bugs and the flow design (one green light, protocol 2.0) is stable before it is ported.
+- S7 starts with the TypeScript pre-wave R0 and the tag `ts-oracle`, ports that engine to Rust (R1–R8), and deletes the Node engine (R9).
+- S3, S4, S5 and S6 are written **only in Rust**, on the new engine.
+- Stream I starts after S6, which closes Stream S.
 
-| Wave | Theme | Model use (subscription, OD-1; notional $) | Stop for the owner after it |
-|---|---|---|---|
-| S0 | No-model hygiene and measurement plumbing; defuse the sample's park first | none | no |
-| S1 | Correctness, resumability, no roles, optional signatures, protocol 2.0 begins | none | **yes** |
-| S2 | The single green light (P-A, P-G) | none | **yes** |
-| S3 | Judge measurement (E1, E2) on a copy with the approved freeze applied | ≈ $26 | no |
-| S4 | New judges, independent evaluator, model tiers, capacity experiments | ≈ $80–170 | no |
-| S5 | Measurement validity, the high-confidence criterion, real cost measurement, the real sample freeze | ≈ $20–30 writing + E9 $35–130 | no |
-| S6 | Scale and operations | none | **yes** (go-ahead for S7, OD-20…OD-28) |
-| S7 | **Rust rewrite**: TypeScript pre-wave R0 and tag `ts-oracle`, differential harness, slices R1–R8, cutover and cleanup R9 (§5.8) | none (one G0 re-accept on a copy ≈ $2.4–3.1 for R0-12); ~55–70 Opus session-days | **yes** after R2, R5, R8, R9 (R9 = Stream S final report) |
-| §5.9 | Deferred (Windows/Linux, hardware keys) | — | not in this plan's execution |
+Waves are strictly ordered in that sequence: a wave starts when the one before it has its report (and the owner's go-ahead where §0.5 says stop). Within a wave, items are in a suggested order; an item may start early if its dependencies are done. All owner decisions are answered (§9), so no wave waits for one.
 
-Every item below has: **Traces** (old IDs), **Problem**, **Evidence** (file:line at `e4fdcfd`; re-check before editing), **Fix**, **Acceptance**, **IDE impact**, **Depends on**, **Decision** (the §9 answer it implements, or none). S7's slices follow the same template, plus **Ports**, **Comparable** and **Tests moved**.
+| Order | Wave | Language | Theme | Model use (subscription, OD-1; notional $) | Stop for the owner after it |
+|---|---|---|---|---|---|
+| 1 | S0 | TypeScript | No-model hygiene and measurement plumbing; defuse the sample's park first | none | no |
+| 2 | S1 | TypeScript | Correctness, resumability, no roles, optional signatures, protocol 2.0 begins | none | **yes** |
+| 3 | S2 | TypeScript | The single green light (P-A, P-G); protocol 2.0 complete | none | **yes** (also the go-ahead for R0 and S7) |
+| 4 | S7 | TypeScript (R0) → Rust (H, R1–R9) | **Rust rewrite**: pre-wave R0 and tag `ts-oracle`, differential harness, slices R1–R8, cutover R9 (step (a) of the Node removal) (§5.4) | none (one G0 re-accept on a copy ≈ $2.4–3.1 for R0-12); ~55–70 Opus session-days (units of agent work, not calendar days) | **yes** after R2, R5, R8, R9 |
+| 5 | S3 | Rust | Judge measurement (E1, E2) on a copy with the approved freeze applied | ≈ $26 | no |
+| 6 | S4 | Rust | New judges, independent evaluator, model tiers, capacity experiments | ≈ $80–170 | no |
+| 7 | S5 | Rust | Measurement validity, the high-confidence criterion, real cost measurement, the real sample freeze with `pack-tool` and packs 0.4.0 (step (b) of the Node removal) | ≈ $20–30 writing + E9 $35–130 | no |
+| 8 | S6 | Rust | Scale and operations | none | **yes** (Stream S final report; the owner's merge, OD-17) |
+| — | §5.9 | — | Deferred (Windows/Linux, hardware keys) | — | not in this plan's execution |
+
+Every item below has: **Traces** (old IDs), **Problem**, **Evidence**, **Fix**, **Acceptance**, **IDE impact**, **Depends on**, **Decision** (the §9 answer it implements, or none). Evidence is given as file:line at `e4fdcfd`; re-check it before editing. S7's slices follow the same template, plus **Ports**, **Comparable** and **Tests moved**.
+
+**How to read S3–S6 (written in Rust, OD-29).** Their Evidence lines cite the TypeScript at `e4fdcfd`, where the finding was found. When S3–S6 run, that code lives in the Rust module that ports it, one to one (§5.4 "Crates"):
+- `src/core/gates/g2.ts` → `sherpa-engine::gates::g2`;
+- `src/core/model/runner.ts` → `sherpa-model::runner`;
+- `src/core/policy.ts` → `sherpa-engine::policy`;
+- `src/server/rpc.ts` → `sherpa-protocol` (the method table) + `sherpa-server`;
+- `scripts/judges.ts` → `cargo xtask judges`;
+- `test/*.test.ts` → `crates/sherpa-engine/tests/*.rs`.
+
+Each item's tests are **born in Rust**: integration tests in `crates/*/tests/`, unit tests beside the code, `insta` for texts, `proptest` for properties, `cargo nextest run`. A Fix or Acceptance line that names a TypeScript construct means its Rust port. Every S3–S6 item still runs the IDE impact check (§2.2) and queues its RQ entries.
 
 ### 5.1 Wave S0: no-model hygiene and measurement (no behaviour change for users unless stated)
 
@@ -351,7 +396,7 @@ Do **S0-15 first** (the sample parks on 2026-12-24). Then any order that respect
 - **Acceptance:** a server test sends `workspace.state` on a +10 synthetic project and `rpc.methods` 5 ms later; the second answers in < 200 ms; a `rpc.cancel` of a running long write is acknowledged while a read runs.
 - **IDE impact:** behaviour (reads really "answer at once"); queue RQ "drop the 'engine busy' heuristics that assumed blocking" when `"reads-off-loop"` is in `fixes`. The IDE keeps its client-side timeouts.
 - **Depends on:** S0-07. **Decision:** none.
-- **S7 note (OD-25, recommended, only on the owner's yes):** the `worker_threads` pool is a Node-only mechanism that the Rust server replaces by running reads on its blocking pool (§5.8). If the owner accepts, defer this item into S7-R8: its acceptance test is ported and must pass on the Rust server, and the capability `"reads-off-loop"` is added there. If the rewrite stops at the R2 go/no-go, do this item in TypeScript then.
+- **S7 note (OD-25 move 1, approved 2026-12-14):** **deferred into S7-R8; not done in TypeScript.** The `worker_threads` pool is a Node-only mechanism, and the Rust server replaces it by running reads on its blocking pool (§5.4). This item's acceptance test is written in Rust at S7-R8 and must pass on the Rust server, and the capability `"reads-off-loop"` is added there. RQ-03 is produced by S7-R8.
 
 #### S0-09 One approval predicate for status and gates
 - **Traces:** S-12.
@@ -578,7 +623,7 @@ C-15 is covered by S1-02's `before-result/` copy.
 - **IDE impact:** the IDE already hides the edit (0.4 point 9). Queue an RQ to delete the unused view-model and client code and to regenerate the bindings.
 - **Owner decision:** T9 (rename and quick-fix as spec flows decided 2026-12-14).
 
-**S1 exit:** all 11 audit tests are `it` and green; `npm test`, CI commands, and the sample's replay green; stop report.
+**S1 exit:** all 11 audit tests are `it` and green; `npm test`, CI commands, and the sample's replay green; stop report. The oracle of the port therefore carries none of the audited defects (OD-29).
 
 ### 5.3 Wave S2: the single green light (P-A, P-G)
 
@@ -591,7 +636,7 @@ Goal: every flow has exactly one human approval, the green light at the spec→c
   1. **Iteration** (phases `interview`, `brief`, `diff`, `backport`, `ir`, `g2`): the person answers questions, states intents, confirms the brief and the scenarios; each is a **recorded answer** (P-D), not an approval. G1 becomes a program gate plus the brief's questions to the person; Behavior becomes a confirmation inside iteration (the scenarios shown, the person confirms or corrects; corrections are answers). Findings become questions (S2-02, S2-03).
   2. **The green light** (new phase `green-light`, `waiting {what: "green-light", act: "flow.greenLight", packet}`): proposed only when S2-06's criterion holds; the person gives it with `flow.greenLight {id, packet}` (a recorded act bound to the packet hash, P-D). It freezes the change's IRs (and the dependents it bumps) and authorizes generation.
   3. **After it** (phases `generate`, `g3`, `g4`): programs only (S2-05), applied transactionally (S1-02).
-  Remove `flow.approve` for brief/Behavior/Result and the Result signature (keep `flow.approve` as a deprecated alias of `flow.greenLight` when `waiting.what === "green-light"`, if cheap). **S7 note (OD-25, recommended, only on the owner's yes):** with this 2.0 break, also remove S7-R0-09's list (the 21 deprecated `change.*` aliases and `sherpa change …` of 0171, `tools.gradle`, `approvals.ratify`, role parts of `approvers.*`, `e1.table`, `scripts/change.ts`, `scripts/e1.ts`) instead of in R0; and prefer not to keep `flow.approve` as an alias, since every alias kept is ported to Rust. Migration: an open flow at `ready`/`token`/`neutral` waiting for a Result becomes `green-light`; one waiting for Behavior or G1 becomes iteration with the confirmation as a question. Protocol 2.0 (§2.1-15). Rewrite sherpa.md §1.3–1.5, §6 and the IDE guide.
+  Remove `flow.approve` for brief/Behavior/Result and the Result signature (keep `flow.approve` as a deprecated alias of `flow.greenLight` when `waiting.what === "green-light"`, if cheap). **S7 note (OD-25 move 3, approved 2026-12-14):** with this 2.0 break, also remove S7-R0-09's list (the 21 deprecated `change.*` aliases and `sherpa change …` of 0171, `tools.gradle`, `approvals.ratify`, role parts of `approvers.*`, `e1.table`, `scripts/change.ts`, `scripts/e1.ts`) here, not in R0. Do not keep `flow.approve` as an alias: every alias kept is ported to Rust right after S2 (OD-29). Migration: an open flow at `ready`/`token`/`neutral` waiting for a Result becomes `green-light`; one waiting for Behavior or G1 becomes iteration with the confirmation as a question. Protocol 2.0 (§2.1-15). Rewrite sherpa.md §1.3–1.5, §6 and the IDE guide.
 - **Acceptance:** tests: flow A (new app, intent, new feature, direct edit) and flow B (backport, token, neutral) each reach `done` with exactly one recorded approval (assert on the change record and the approvals folder) and only recorded answers otherwise; migration test from a 1.x record at each waiting state; protocol regenerated.
 - **IDE impact:** large: the IDE's flow driver, inbox and packet drawer change (one green-light drawer; confirmations as questions). Queue RQ; capability `"green-light"`.
 - **Depends on:** S1-01, S1-02, S1-12, S1-17. **Decision:** P-A (OD-3).
@@ -651,20 +696,588 @@ Goal: every flow has exactly one human approval, the green light at the spec→c
 #### Dropped from the audits' design (P-A)
 Old S2-02 (per-item acknowledgements), old S2-03 (sub-signatures for exception IRs), old S2-06 (cap on artifacts per signature) are dropped: there is one green light, given after the questions are answered, and nothing after it is signed by a person. Old S2-04/S2-05 are folded into S2-05; old S2-01 into S2-04; old S2-07 is S2-08.
 
-### 5.4 Wave S3: judge measurement and routing
+**S2 exit:** every flow entry reaches `done` with exactly one recorded human approval; protocol 2.0.0 complete (including OD-25 move 3's removals); `npm test`, CI commands and the sample's replay green; stop report. **Stop for the owner**, who gives the go-ahead for S7 (R0 first). S2-08 involves people, not code; if it is still running, it may finish during S7 (OD-29).
 
-Goal: stored, replicated data on the chain, on a **copy** of the sample with the approved freeze (0165) applied (OD-4), then the offline analysis that tunes S2-02's routing. Model use on the subscription (OD-1): E1 ≈ $23 notional plus one G0 re-accept (≈ $2.4–3.1). Continue after the report.
+### 5.4 Wave S7: the Rust rewrite (after S2, before S3)
+
+**Goal.** Replace the TypeScript engine (`src/`, Node ≥ 22), as it stands after S2 and R0, with a Rust engine that has **exactly the same behaviour**: the same CLI, the same `sherpa serve` JSON-RPC (protocol 2.0 as S2 left it), the same files written byte for byte, the same prompts sent to models, the same tool invocations. Then delete the Node engine from the repository, from CI and from every document (step (a), S7-R9). The packs' `.mjs` scripts are the last Node need; they go in S5-08 (step (b)). S7 belongs to Stream S; S3–S6 follow it, written in Rust, and the owner's single merge (OD-17) comes after S6. Stream I then re-aligns the IDE against the Rust binary (§6).
+
+**Sources.** Two independent proposals written for the owner on 2026-12-14 (the architecture proposal: crates, libraries, nine spikes; the migration proposal: slices, differential harness, test inventory, cutover, cleanup), plus a lead pass that settled their disagreements and re-ran spikes. Where this section and a proposal disagree, this section wins. Its owner decisions are **OD-20…OD-29** (§9), all answered 2026-12-14. OD-29 placed S7 after S2, as recorded below.
+
+**Naming.** In this section and in the notes elsewhere, `R0-nn` is short for `S7-R0-nn`, and `H`, `R1`…`R9` for `S7-H`, `S7-R1`…`S7-R9`.
+
+#### S7 position and order (read this first)
+
+- **Order (OD-29): S0 → S1 → S2 → S7 (R0 … R9) → S3 → S4 → S5 → S6 → Stream I.**
+- **The port starts from a tagged commit.** Its oracle is the engine at **S2 exit plus R0**, tagged **`ts-oracle`** on `sherpa/followup`. It is not today's `develop`, and not an S6 engine. By then the oracle already has:
+  - the S0 hygiene;
+  - the S1 correctness fixes (all 11 audit tests green, roles removed, signatures optional, transactional apply, process lock, kill-mid-step tests);
+  - the S2 flow (one green light, protocol 2.0.0).
+
+  From that tag on, the TypeScript engine changes only by the bug-for-bug rule (S7-H).
+- **Why this order (OD-29):**
+  - the oracle is free of the audit bugs, so they are not ported bug for bug;
+  - the flow redesign is stable before it is ported;
+  - S3–S6 are written **once**, in Rust: no TypeScript version of the judge experiments, the new judges, the evaluator, tiers, measurement or scale work is ever written.
+- **What it costs (said plainly):**
+  - S0–S2 are written in TypeScript and then ported. That is about +3–4k lines on today's 25.5k, so an oracle of ≈ 28–30k lines and ≈ 680 tests, and roughly **6–9 of S7's session-days**. It is not wasted: the TypeScript version is the tested specification the port is proven against.
+  - The judge experiments (E1–E10, S3–S5) and the real-sample freeze wait until the rewrite is done.
+  - `pack-tool` is written in Rust in S5-08, so **the Rust engine still runs the packs' `.mjs` scripts through `{node}` from R4 until S5-08**. Node stays a runtime need for commands that run pack scripts on real tools (G5 release checks, library builds, `sherpa run` launch/package, the `declared` facts), and for the macOS tests that run them. Tests with `SHERPA_TOOLS` stand-ins need no Node.
+  - The accepted envelope (~55–70 session-days, OD-27) stands. The smaller oracle should put S7 in the lower half of it.
+- **The OD-25 moves under OD-29** (all approved 2026-12-14):
+  1. S0-08 is deferred into S7-R8, and S6-07's cache is decided by measurement in Rust (S7-R2 measures; S6 builds it only if needed).
+  2. Reshaped by OD-29. **R0-07 (byte order instead of `localeCompare`) stays in R0, in TypeScript before the tag**: the port must match the oracle, and with no pack bump needed the sample's lock simply reorders once. **R0-08 (`pack-tool`) leaves R0**: it is written directly in Rust in S5-08 with the packs 0.4.0 bump (one bump, one G0 re-accept, on the Rust engine).
+  3. R0-09 (deprecated aliases, role-era methods, dead scripts) goes with the protocol 2.0 break in S2.
+  4. R0-10 (a real engine version, F-11) is written in Rust in S6-10.
+- **No behaviour change during S7.** Any improvement found while porting becomes an item for after the cutover (`BUG-nn` ledger, S7-H), done in S3–S6 or later. The only intended changes land in TypeScript **before** `ts-oracle`: the R0 items (including byte order) and the S2 removals.
+- **Model use:** S7 makes no model call. Tests use recordings and the call capture. The only spend is one G0 re-accept on a copy (≈ $2.4–3.1 notional), caused by R0-12's `assembly` group, on the TypeScript engine before the tag.
+- **Stops:**
+  - after **R2** (CEL and YAML go/no-go: the rewrite may stop here, and S3 would then start on the TypeScript engine, by a new owner decision);
+  - after **R5** (every no-model command at parity);
+  - after **R8** (go/no-go to delete the Node engine);
+  - after **R9** (Node engine gone; go-ahead for S3 on the Rust engine).
+
+  R0 and H end with a report but no stop.
+- **Every S7 slice runs the IDE impact check (§2.1-1, §2.2) at its end**, like every other Stream S item, and queues its RQ entries (§12). The wire must not change in S7: `rpc.describe` stays byte-identical except `engine.version` (R8 acceptance). So most slices answer "IDE impact: none on the wire". Each still records the nine answers, and from R8 on it runs questions 7–9 against the **Rust** binary on a scratch merge. What the rewrite changes for the IDE is the engine's *form*: a native binary, no Node, start-up time, the testkit and CI. That is queued as RQ-39…RQ-48. Wire changes made later by S3–S6 queue their own RQ entries, as written in their items.
+
+#### S7 architecture (settled; details in decision NNNN-rust-architecture)
+
+**Workspace (OD-20).**
+- During S7 there is **one engine Cargo workspace at the repository root**: `Cargo.toml` with `members = ["crates/*", "xtask"]` and `exclude = ["ide"]`. The IDE's workspace under `ide/` is **not touched in Stream S** (§6.1).
+- The lead pass checked that the two workspaces coexist, and that the IDE can use an engine crate by path without being a member (spike `ws`: both build, two lockfiles).
+- Stream I decides whether to make `ide/crates/*` members of the root workspace (one lockfile, one toolchain pin, one `deny.toml`). That is RQ-48, recommended.
+- The toolchain pin is the IDE's (`1.100.1`, `rust-toolchain.toml` at the root as well). Both pins move together.
+
+**Crates.** The direction is strictly downward; a `cargo metadata` test refuses upward edges. The TypeScript `src/core` has import cycles between almost every pair of folders, so there is **one `sherpa-engine` crate** whose modules mirror `src/core` folders one to one (file-by-file review), not one crate per slice. Three edges are inverted with traits so that the lower crates are acyclic: `ir/checks` moves up into the engine; `model/runner → eval` becomes a `RoleGate` trait; `ir/provenance → spec/decisions` takes a loader. Slices are units of work, not crate boundaries.
+
+| Crate | Owns (TypeScript origin) |
+|---|---|
+| `sherpa-js` | JavaScript-compatible values: f64 numbers printed as `Number#toString` (`ryu-js`), `toFixed`/`Math.round`, JS object key order (array-index keys first), canonical JSON and `hashOf`, `JSON.stringify` (plain and pretty), UTF-16 lengths, offsets and sort order, an ECMAScript regex adapter (`regress`) |
+| `sherpa-yaml` | parse with UTF-16 line/column ranges and `uniqueKeys` (`saphyr-parser`); the eemeli-compatible emitter; the Document model subset for `ir/operations.apply` and the settings edit |
+| `sherpa-schema` | JSON Schema 2020-12 (`jsonschema`, no default features), with ajv-compatible diagnostics |
+| `sherpa-cel` | facade over a **vendored** `cel-core` (`crates/vendor/cel-core`): IR types → declarations, wire forms, strictness rules |
+| `sherpa-signing`, `sherpa-exec` | `ssh-keygen` wrapper and acts; every subprocess (process groups, timeouts, cancellation, env scrub) |
+| `sherpa-ir`, `sherpa-interp` | IR kernel (workspace, paths, links, versions, operation log); interpreter, walks, vectors, oracle |
+| `sherpa-model` | runner, cache keys, budgets, recordings, redaction, providers (`claude-code`, `anthropic`, `openai-compatible`, scripted) |
+| `sherpa-engine` | everything else in `core/`, including `api` (the use cases as functions taking a `Ctx`) |
+| `sherpa-protocol` (+ `-macros`) | the method table declared once: wire types, flags, events, errors, exits; produces `rpc.describe`, the CLI grammar and the generated sections of `docs/protocol.md` (OD-21) |
+| `sherpa-server`, `sherpa-cli` | stdio and WebSocket server, write queue, cancellation, events, watcher; the `sherpa` binary |
+| `sherpa-test-support` | port of `test/support/` (named so as not to clash with the IDE's `sherpa-testkit`) |
+| `sherpa-diff` (dev only) | the differential harness (S7-H); deleted at cutover except its regression cases |
+| `xtask` | `protocol`, `ir-reference`, `parity`, `diff`, `judges`, `cel-conformance`, `ci` (the CI steps, runnable locally because the session never pushes) |
+
+**Libraries and semantics.**
+
+| Need | Choice | Evidence | Why not the alternative |
+|---|---|---|---|
+| JSON hashes and numbers | `serde_json` (`preserve_order`) + `indexmap` + `ryu-js`, own key order | canonical hash identical on 137/137 repository files and 21/21 edge cases (architecture spike A) | `serde_json`'s number printing differs (`1.0`, `-0.0`, `1.23e+20`) |
+| YAML parse | `saphyr-parser` 0.4 + own `uniqueKeys`, error codes, UTF-16 columns | hashes of parsed data identical on 137/137 files | — |
+| YAML emit | **own port of eemeli/yaml's stringify** (`lineWidth: 0`, `flowCollectionPadding: false`), starting from the architecture proposal's prototype | both prototypes were 49/49 on the sample's engine-written files. **Lead pass, cross-run on each other's fuzz corpora:** the architecture emitter matched 2,913/3,000 (own corpus) and **1,964/2,000** (migration corpus); the migration emitter matched 2,671/3,000 and 1,550/2,000. The gap is emitter quality, not the corpus | off-the-shelf emitters matched 9/49 |
+| YAML Document round-trip | port of the subset of eemeli's Document that sherpa uses: comments, blank lines, flow flag, scalar styles; no anchors or tags | 68/68 sample files round-trip identically through eemeli's Document. The sample has **no** operation logs (`examples/notes/.sherpa/ir/operations/` does not exist) | lossless CST editors (`yaml-edit`) give different bytes wherever eemeli re-renders |
+| CEL | **vendored `cel-core` 0.5.1 for both check and evaluate** (one semantics, decision 0005), with two patches (insertion-ordered maps; `dyn` index-then-select in the checker), behind a strictness facade (refuse `int == double` and `has()` on map literals, as cel-js does; entities as message types with field types). `cel` 0.16 is a dev-dependency only, as a second evaluation oracle in tests | check verdicts 137/137 (architecture spike B2). **Lead pass:** `cel-core`'s evaluator gave **11,518/11,518** identical results on every evaluation the TS engine made on the sample, once its checker was bypassed for 36 evaluations of `notes[0].id`-style expressions that it wrongly refuses when `notes` is `dyn` ("undefined field 'id' on type 'V#140'"). Its maps print sorted (`{"z":1,"a":2}` → `a, z`) | `cel` 0.16 has no checker; writing a CEL implementation from scratch is the fallback only if the R2 stop finds the facade cannot reach parity |
+| Regexes | `regress` (ECMAScript) for **every pattern that comes from data**: CEL `matches` (with the same `\s` → Unicode White_Space rewrite as `cel.ts`), pack `read.problems`, settings, release, G3 API patterns. `regex` only for fixed engine patterns. The few fixed lookbehind patterns (`ir/rename.ts:50`, `ir/checks.ts:980,989`) are rewritten as code or use `regress` | pack pattern `(?=\[)` refused by `regex`, accepted by `regress` (spike G) | an RE2 tightening would refuse IRs the TS engine accepts: a behaviour change, not allowed in S7 |
+| Order | **no locale collation.** `localeCompare` (19 sites) is replaced by UTF-16 code-unit order in TypeScript in R0-07, before `ts-oracle` (OD-28, OD-29), so the Rust engine needs no ICU | ICU order differs from code-point order at 7/48 keys of the sample's iOS lock (spike F) | ICU4X matched Node on 129/129 strings, but its data version can drift from Node's ICU and it adds megabytes. It was the fallback; OD-28 chose byte order |
+| SSH | keep `ssh-keygen -Y` as a subprocess for sign **and** verify during S7 (the exec log proves equal argv). In-process verify with `ssh-key` 0.7 (interoperable both ways, spike E) comes after the cutover | — | parity first |
+| Processes, async | `tokio` (process groups, `kill_on_drop`, SIGTERM then SIGKILL), `tokio-util` cancellation. The core stays synchronous like the TS core; the server runs calls on the blocking pool | — | — |
+| Network | `reqwest` (rustls) for `anthropic`/`openai-compatible` and the Gradle download; SSE by hand; `tokio-tungstenite` for WebSocket | — | no maintained Anthropic Rust SDK |
+| CLI | `clap` builder, generated from the method table's CLI strings. **Usage and help texts are rendered by sherpa's own code from the table**, so they match the TS texts byte for byte (clap's formatter is not used for them) | — | — |
+| IDs | `uuid` (v7, OD-24) with an injected clock and the **portable seeded generator defined in R0-04**, so both engines produce the same IDs under `SHERPA_SEED` | — | — |
+| Assets | `schemas/`, `prompts/`, `packs/`, `profiles/`, `evals/` embedded; `examples/notes` embedded as a compressed archive for G0 (OD-23) | — | — |
+| Tests | `cargo-nextest`, `insta` (texts that are not project files), `proptest`, `fail` (failpoints for kill-mid-step), `tempfile` | — | — |
+
+**Corrections to the proposals found by the lead pass:**
+- The G0 baseline is written with `lineWidth: 0` (`eval/run.ts:654`). Only the machine settings (`settings.ts:355`, outside any repository) use eemeli's default 80-column folding. Folding is therefore needed only to reproduce settings files byte for byte. R0-13 moves that writer to `lineWidth: 0` as well.
+- The ULID bucket of a 6-character code is 2^20 ms ≈ **17.5 minutes**, not 4.4 minutes (N-9).
+
+#### R0: the TypeScript pre-wave (on `sherpa/followup`, before the tag)
+
+R0 follows the Stream S template. Every item is test-driven, has an IDE impact check, and gets a decision where needed. **None changes what a person sees in a flow.** Each one does one of three things: makes the engine deterministic under test, makes it observable from outside, or removes code so that it need not be ported. R0 ends with the tag **`ts-oracle`** (local, never pushed) and the report `docs/followup/reports/S7-R0.md` (no stop).
+
+##### S7-R0-01 Call capture
+- **Traces:** migration proposal §3 R0-1; architecture risk R4 (prompt drift is invisible to G0).
+- **Problem:** run logs keep only `promptHash`. A port that builds a prompt one byte differently would pass every test that uses recordings by label.
+- **Fix:** `SHERPA_CALL_LOG=<file>` appends one canonical-JSON line per `ProviderCall` made by the runner (`model/runner.ts`): label, role, model, effort, `maxTokens`, system texts, messages, tools and output schema. This works with or without a recording. It stays after the cutover, as a debugging and IDE facility.
+- **Acceptance:** a test runs a scripted flow with the log on and asserts that the lines are the exact calls (and that nothing is logged when the variable is off).
+- **IDE impact:** none (an environment variable). **Depends on:** none. **Decision:** NNNN-oracle-hooks.
+
+##### S7-R0-02 Tool recordings for a spawned engine
+- **Traces:** migration proposal R0-2; IDE follow-up **F-10**; IDE decision 0004.
+- **Problem:** stand-in Xcode and Gradle exist only in process (`session.exec`), so a spawned `sherpa serve` cannot reach G3, G4 or G5 without real tools.
+- **Fix:** `SHERPA_TOOLS=<file>`. It is accepted only with a recording or scripted provider, as `--now` is. `realExec` then answers from a scripted table (program and argv pattern → exit code, output, files to write) and appends every exec (program, argv, cwd relative to the root, environment delta, timeout) to a log.
+- **Acceptance:** the sample's G3 and G4 run to a verdict under `sherpa serve` with a tools file and no Xcode or Gradle; the refusal test with a real provider.
+- **IDE impact:** yes: RQ-43 (live flows to `done`; supersedes IDE decision 0004's FakeEngine-only proofs). **Depends on:** none. **Decision:** NNNN-oracle-hooks.
+
+##### S7-R0-03 Served-answer export ("test lifting")
+- **Traces:** migration proposal R0-3, §6.3.
+- **Fix:** `SHERPA_RECORD_SERVED=<file>`: the scripted provider and the tool stand-ins write every answer they served as a static recording, including answers a test computes in a callback (e.g. `writtenFrom(call)`). Both engines can then replay a TypeScript test's answers. This is a test device, deleted at cutover.
+- **Acceptance:** one in-process test re-run from its exported recording through the CLI gives the same files.
+- **IDE impact:** none.
+
+##### S7-R0-04 Seeded IDs and randomness
+- **Traces:** migration proposal R0-4; S6-08.
+- **Fix:** `SHERPA_SEED=<n>` (same guard as `--now`) seeds every random value of the engine (temporary names, any random choice), except the WebSocket token, which is given with `--token`. The generator is a **portable algorithm written into the decision** (e.g. SplitMix64), not Node's `randomBytes`, so the Rust engine can reproduce it bit for bit. At `ts-oracle` record IDs are still `CH-n`/`D-nnn`. S6-08's GUIDs (UUIDv7, OD-24) are written later in Rust, and they draw their random bits from the same seeded generator under `SHERPA_SEED` (OD-29).
+- **Acceptance:** two runs with one seed give byte-identical trees; a different seed gives different IDs.
+- **IDE impact:** none.
+
+##### S7-R0-05 Engine-owned messages
+- **Traces:** migration proposal R0-5, risk K1/K8.
+- **Problem:** several messages a person (and a prompt) sees come from libraries or from Node, and no Rust library can produce them:
+  - cel-js's first error line (`cel.ts:59-61`);
+  - ajv fallbacks (`validate.ts:53`);
+  - eemeli codes (`document.ts:22-28`);
+  - `JSON.parse` and `fs` errors (`ENOENT: …`);
+  - child-process errors.
+
+  These texts reach committed findings and the reviser's prompt (`reviser.ts:143,259`).
+- **Fix:** every such text becomes an engine text, with a stable rule ID. The OS `errno` text of a failed spawn keeps a fixed engine prefix (N7).
+- **Acceptance:** a test per source asserts the engine wording; no message contains a library's text (grep test over the message tables).
+- **IDE impact:** the texts of some refusals change (same codes and rules): queue RQ-47 only if an IDE test matches a library text.
+
+##### S7-R0-06 The probe
+- **Traces:** migration proposal R0-6, §5.4.
+- **Fix:** a hidden `sherpa __probe` command reads JSON lines on stdin and answers JSON lines. It covers: `yaml.parse` (data, ranges, diagnostics), `yaml.stringify`, `yaml.document.set/delete`, `json.canonical`, `hash`, `cel.check`, `cel.eval`, `schema.validate`, `ir.check`, `link`, `interpreter.run`, `walks`, `mutants`, `template.render`, `plan.units`, `diff.unified`, `redact.leaks`, `packet.lint`, `tokens.estimate`, `settings.resolve`. It is deleted at cutover in both engines.
+- **Acceptance:** each verb has a test; throughput is measured and reported (it sizes S7-H's PR suites).
+- **IDE impact:** none.
+
+##### S7-R0-07 No locale-dependent order (stays in R0, OD-28, OD-29)
+- **Traces:** migration proposal R0-7; architecture spike F; OD-28; OD-29.
+- **Evidence:** 19 sites, including the lock (`generate/write.ts:96`), `plan.ts:121,604`, `replay.ts:32`, `change/base.ts:23`, `library.ts:69,109,254`, `metrics.ts:54`, `policy.ts:402`, `questions.ts:235`, `ide.ts:110`, `g3.ts:131`, `cold.ts:34,39`, `app.ts:288`, `change.ts:155`, `canary.ts:73` and `api.ts:1133`.
+- **Fix:** UTF-16 code-unit order everywhere order is observable, in TypeScript, before the tag, so the Rust port needs no ICU and matches the oracle. No pack bump is needed. The sample's two `sherpa.lock.json` files are rewritten once with the new key order (the iOS lock moves at 7 of 48 positions); their content hashes and the unit keys are unchanged, so no unit is regenerated. `drift`, `ir replay` and the clean-clone replay must stay green.
+- **Acceptance:** a test with mixed-case and punctuated keys asserts the order; the sample replay is green; the report gives the sample's byte diff (the two lock files only).
+- **IDE impact:** order of some lists in results (`ide.ts:110` gate rows, `questions.ts:235` inbox): queue RQ-47 if an IDE test asserts an order.
+
+##### S7-R0-08 Pack scripts without Node: moved to S5-08, in Rust (OD-22, OD-29)
+- **Traces:** migration proposal R0-8; architecture proposal §4.11; N-8.
+- **Status:** **not done in R0.** `sherpa pack-tool`, the `{sherpa}` placeholder in `pack.yaml`, the legacy `{node}` refusal and the re-copy of the sample's packs are written **in Rust in S5-08**, with the packs 0.4.0 bump: one bump, one G0 re-accept, on the Rust engine. Step (b) of the Node removal happens there.
+- **Evidence (verified by the lead pass):**
+  - packs run **12 `.mjs` scripts (488 lines)** through `{node}`, which is `process.execPath` (`generate/adapter.ts:62-64`). That is 11 command lines in each `pack.yaml` (`packs/ios/pack.yaml:222-285`, `packs/android/pack.yaml:231-293`);
+  - **each project keeps its own copy of the packs** (`.sherpa/packs/<target>/`, `api.ts:575-582`), and `examples/notes/.sherpa/packs/*` holds the same 12 scripts.
+- **Consequence for S7:** the Rust engine keeps the `{node}` placeholder until S5-08. In Rust, `{node}` means the `node` program found on the engine's `PATH` (or `SHERPA_NODE`). If none is found, a pack command that names `{node}` fails with exit 1 and an engine message ("this pack command runs a Node script; install Node 22 or later, until packs 0.4.0"). The differential normalises the Node path as `<NODE>` (N1). The exec log must otherwise be equal.
+
+##### S7-R0-09 Remove what must not be ported (done with protocol 2.0 in S2, OD-25 move 3)
+- **Traces:** migration proposal R0-9, §8.4; architecture proposal §7.
+- **Status:** done in S2 with the protocol 2.0 break (S2-01's S7 note). R0 only checks the list at the tagged tree: it re-runs `knip`, and removes any dead export S0–S2 left, plus `lock migrate` if no format-1 lock exists.
+- **Fix (as done in S2):** with the owner's confirmation, remove:
+  - the 21 deprecated `change.*` aliases and `sherpa change …` (0171), and `tools.gradle`;
+  - whatever S1–S2 left obsolete: `approvals.ratify`, the role parts of `approvers.*`, `e1.table`, `scripts/change.ts`, `scripts/e1.ts`, and `lock migrate` if no format-1 lock exists outside history;
+  - dead exports, found with `knip` at the tagged tree. The proposal's grep list is a lower bound: `DELIVERIES`, `briefExists`, `changeRoot`, `changedLines`, `diffOf`, `existsApprovers`, `gateUnits`, `hasTranscript`, `inForce`, `interviewExists`, `walkVectors`.
+
+  A thing that is not ported must already be absent from the oracle, or `rpc.describe` and `docs/protocol.md` would differ.
+- **Acceptance:** protocol regenerated; suite green; the removal list in the report.
+- **IDE impact:** removed methods: the IDE binds none of them after Stream I (protocol 2.x only); check `ide/crates/sherpa-protocol/src/methods.rs` and note any in RQ-45.
+
+##### S7-R0-10 A real engine version: moved to S6-10, in Rust (OD-25 move 4, OD-29)
+- **Traces:** IDE follow-up **F-11**.
+- **Status:** not done in TypeScript. The oracle answers `engine.version` `0.0.0`, which the differential normalises (N5). In S6-10 the Rust engine gets `sherpa --version` and `engine.version` = `<semver> (<commit>)`, first release `1.0.0` (decision NNNN-engine-version).
+- **IDE impact:** RQ-42, produced by S6-10.
+
+##### S7-R0-11 The engine's own path
+- **Traces:** migration proposal R0-11; `api.ts:632`; `adapter.ts:64`.
+- **Fix:** one value, `{sherpa}`, means the running engine. It is the command line that starts it: in TypeScript `[execPath, …execArgv, argv[1]]`, spliced into argv; in Rust `current_exe()`. In R0 it is used by `hook install`; from S5-08 the packs use it too (`{sherpa} pack-tool`). The hook already prefers a `sherpa` on `PATH`; old hooks that fall back to a Node path keep working until Node is removed, and the R9 docs tell people to re-run `sherpa hook install`.
+- **Acceptance:** hook tests assert the shape (paths normalised by N1).
+- **IDE impact:** none.
+
+##### S7-R0-12 G0 sees prompt assembly; assets read through one interface
+- **Traces:** architecture risk R4; migration §5.2 (call log).
+- **Problem:** G0's fingerprint (`eval/run.ts:74-87`) hashes prompts, schemas, profiles, cases, rules, packs and models, but not the code that **assembles** prompts. A change there is unseen by G0, in TypeScript today and in any port.
+- **Fix:**
+  1. Add an `assembly` group to the fingerprint: an engine constant, bumped by any change to prompt-assembly code (a test fails when a prompt-building file changes without the bump).
+  2. Read every engine asset through one function (`engineAsset(path)`), so that Rust can serve the same tree from embedded bytes and compute the same tree hash.
+  3. Accept G0 once, on a copy (≈ $2.4–3.1 notional).
+
+  The Rust port keeps the same constant. R6 proves byte-identical calls for every G0 case, which is stronger evidence than a stochastic re-run, so **no re-accept is needed at cutover**.
+- **Acceptance:** fingerprint tests; one G0 accept recorded on a copy.
+- **IDE impact:** none.
+
+##### S7-R0-13 Determinism inventory
+- **Traces:** migration risks K16, K19; architecture corrections above.
+- **Fix:**
+  1. List every module-level mutable that makes a result depend on history: the known-secrets set `model/redact.ts:56`, the prompt cache `prompts.ts:5`, the hand-record cache and signature memo `hand/record.ts:96,133`, compiled schemas `ir/validate.ts:15`. For each, record its scope (per process, per server lifetime). The Rust engine keeps the same scope, or a `BUG-nn` entry records the difference.
+  2. Remove every remaining real-clock read outside the injected clock (N3).
+  3. Write machine settings with `lineWidth: 0` (`settings.ts:355`). Existing files are still read.
+- **Acceptance:** the inventory in the report; `grep` tests for clock reads; the settings test.
+- **IDE impact:** none.
+
+**R0 exit:** R0-01…R0-07 and R0-11…R0-13 done (R0-08 is in S5-08, R0-09 was done in S2, R0-10 is in S6-10); suite, sample checks and clean-clone replay green on macOS; tag `ts-oracle`; R0 report.
+
+#### S7-H The differential harness (`sherpa-diff`)
+- **Traces:** migration proposal §5; architecture proposal §10.
+- **Problem:** 31–33k lines cannot be proven equal at the end in one go, and the TypeScript tests import internals that the Rust design restructures.
+- **Fix:** a dev-only crate `sherpa-diff` (`cargo xtask diff`). It runs the **oracle** and the **candidate** on identical sandbox copies and compares bytes:
+  - the oracle is `node` on a worktree of `ts-oracle` in `target/oracle/`, `npm ci && npm run build` once, cached by lockfile hash and tag;
+  - the candidate is `target/{debug,release}/sherpa`.
+
+  Engines are a trait: `Oracle`, `Candidate`, and `Mixed{schedule}` (each step of a flow run by an engine picked by a seeded schedule, which proves each engine reads what the other wrote). The pieces are:
+  - **Cases** are data (`diff/cases/**/*.yaml`: setup, environment, steps) plus seeded generators. A failing case is shrunk and kept in `diff/regressions/`.
+  - **Observations compared:** exit code; stdout; stderr; every file under the root and `SHERPA_HOME` (bytes and mode, absent vs present); the call log (R0-01); the exec log (R0-02); every RPC response and the events of each call, in order; and the generated `docs/protocol.md` and `docs/ir-reference.md`. Byte comparison is the rule; a JSON-aware view only explains a diff.
+  - **Normalisation catalogue N1–N12** (`diff/normalise.toml`). Each rule applies only to the observations it names. A new rule needs the owner's review in a stop report; anything not listed must match exactly:
+
+| # | Source | Rule | Scope |
+|---|---|---|---|
+| N1 | absolute paths: root, `SHERPA_HOME`, `TMPDIR`, the engine repository (`{pack}`), the binary (`{sherpa}`), the Node program behind `{node}` (until S5-08) | `<ROOT>`, `<HOME>`, `<TMP>`, `<REPO>`, `<SHERPA>`, `<NODE>` | text observations and JSONL; **never** inside hashed content (a test asserts that paths never enter hashes) |
+| N2 | wall-clock durations (`latencyMs`, `ms`, elapsed fields; `performance.now` `api.ts:290`; `Date.now` `backport/code.ts:62`) | value → `0` for the listed keys only | run logs, `progress` events, named `metrics` fields |
+| N3 | dates | none: every clock is injected (`--now`); a real-clock read is a bug fixed in R0-13 | — |
+| N4 | PID, host, start time in `.sherpa/.lock` | `<PID>`, `<HOST>`, `<T>` | the lock file only |
+| N5 | engine identity (`engine.version`, `--version`) | `<VERSION>` | hello, describe, `--version` |
+| N6 | call IDs `c<n>` | none: deterministic per connection | — |
+| N7 | host error texts R0-05 cannot own (OS `errno` of a failed spawn) | `<HOST-ERROR>` after the engine's fixed prefix | stderr and error messages |
+| N8 | interleaving of concurrent calls | compare per call, not across calls | concurrency scripts only |
+| N9 | mtimes, inodes, directory listing order | not observed (sorted tree) | — |
+| N10 | GUIDs (UUIDv7) and random values | none with `SHERPA_SEED` (R0-04); otherwise alpha-renaming by first appearance | owner shadow runs only |
+| N11 | `ssh-keygen` key material and signatures | verify in both and bind the same packet hash; bytes not compared | `signing: ssh` cases |
+| N12 | WebSocket token | given with `--token` | — |
+
+  - **Not normalised** (they are behaviour): token estimates (UTF-16 length / 4), costs (`toFixed(6)`), mutation scores, every hash, every order, every message, YAML styles.
+  - **Corpora:**
+    - C1: the sample (every read, `--plan`, `drift`, `replay`, `ir replay`, views, RPC reads; ~150 cases);
+    - C2: every fixture of `test/` and `evals/cases/`;
+    - C3: lifted tests (R0-03; ~60–70 % of the TypeScript tests);
+    - C4: ~40 flow scripts to `done` (flows A and B, park, close, resume, rebase, worktree, cancel, green light, failure after it) with recordings, tool recordings, `--now` and a seed;
+    - C5: ≥ 20k schema-aware IR mutants;
+    - C6: 50 synthetic projects (the S0-07 builder);
+    - C7: probe property suites at 10⁴ per PR and 10⁶ nightly (YAML values and documents, canonical JSON, **typed** CEL expressions × values, interpreter scenarios, templates, unified diffs, redaction);
+    - C8: the IDE's recorded sessions and live suites as RPC scripts;
+    - C9: regressions.
+  - **Oracle self-check:** each case runs twice on the oracle. A difference after normalisation is hidden nondeterminism, fixed in R0 (new tag `ts-oracle-2` by decision) or catalogued with the owner's review; it is never ignored.
+  - **Owner shadow mode:** `cargo xtask diff --shadow` on the owner's Mac runs G3, G4 and a G5 dry run with **real Xcode and Gradle**, the sample's recording (no model) and twin copies. It runs at R5 and at R8.
+  - **Bug-for-bug:** a defect found in the oracle after the tag becomes `BUG-nn` in `diff/bugs.md` (what, where, a failing case) and is reproduced in Rust. It is fixed after the cutover, in Rust, as an ordinary item. The exceptions are security, data-loss and oracle-nondeterminism defects: those are fixed in both engines with a new tag, by decision.
+  - **Workspace skeleton and CI jobs** (S7 CI) are created here.
+- **Acceptance:** the oracle against itself gives **zero** diffs on C1–C4 after normalisation; the empty Rust binary gives the expected diffs; the catalogue reviewed in decision NNNN-differential-harness; probe throughput measured.
+- **IDE impact:** none (dev tooling). It runs the §2.2 check anyway (all "no").
+- **Depends on:** R0 (`ts-oracle`). **Decision:** NNNN-rust-rewrite-strategy (vertical slices + differential; production strangler and NAPI refused), NNNN-differential-harness, NNNN-bug-for-bug.
+
+#### The slices
+
+Each slice ports the TypeScript listed and makes a set of commands comparable. It moves the TypeScript tests listed (§ test porting) and ends with a report `docs/followup/reports/S7-R<n>.md`, which has the nine sections of §0.5 with "Audit tests" renamed "Differential and parity ledger". Commits are one per coherent step, with the slice ID in the subject (e.g. `S7-R2-03: CEL facade strictness`), on `sherpa/rust`. **IDE impact** is checked at the end of every slice (§2.2) and recorded as in every Stream S item.
+
+##### S7-R1 Foundations
+- **Ports:** `util.ts` (canonical JSON, `sha256:`), `diagnostics.ts`, `store.ts` (atomic writes, process lock of S1-04), `ir/document.ts` (YAML with ranges), the JS number, UTF-16 and regex modules, `settings.ts`, `signing.ts` (subprocess), `prompts.ts`, the CLI skeleton (argument grammar, usage texts, exits 0–5, `--json`). Crates: `sherpa-js`, `sherpa-yaml` (parse and emit), `sherpa-exec`, `sherpa-signing`.
+- **Comparable:** probes `yaml.parse`, `yaml.stringify`, `json.canonical`, `hash`, `tokens.estimate`, `settings.resolve`; CLI `--help`, `--version`, usage errors.
+- **Tests moved:** `profile.test.ts`, the YAML parts of `validate.test.ts`, the quote and redact parts of `model.test.ts`, parts of `settings.test.ts`.
+- **Acceptance:**
+  - the emitter: 49/49 sample files, **10⁶ fuzzed values with 0 diffs** (fixed seeds, both proposals' generators), and every engine-written file of every corpus;
+  - the parser: identical data **and ranges** on every corpus file and on 10⁵ fuzzed documents;
+  - canonical JSON and hashes identical on 10⁶ generated values (floats, `-0`, ints above 2^53, astral keys, index-like keys);
+  - CLI usage texts byte-identical.
+- **IDE impact:** none on the wire (check run; expected "none"). **Depends on:** S7-H. **Decision:** NNNN-js-semantics, NNNN-yaml-compatibility.
+
+##### S7-R2 IR static (owner stop: CEL and YAML go/no-go)
+- **Ports:** `ir/validate.ts` (with ajv-compatible diagnostics), `cel/*` (facade over the vendored `cel-core`), `ir/types.ts`, `scopes.ts`, `checks.ts` (deterministic layers), `link.ts`, `link-write.ts`, `version.ts`, **`operations.ts` (the Document round-trip and replay)**, `provenance.ts`, `rename.ts`, `workspace.ts`, `library.ts`, `app.ts`, `targets.ts`, `assets/*`. The settings Document edit (`settings.ts:338-340`) goes on the same Document model. Crates: `sherpa-schema`, `sherpa-cel`, `sherpa-ir`.
+- **Comparable:** `ir check`, `ir replay`, `ir refs`, `ir graph`, `ir show`, the read parts of `status`; probes `schema.validate`, `cel.check`, `cel.eval`, `ir.check`, `link`, `yaml.document.*`.
+- **Tests moved:** `checks.test.ts`, the CEL and linker parts of `core.test.ts`, `validate.test.ts`, the version parts of `freeze.test.ts`, `operations.test.ts`, `hooks.test.ts`.
+- **Acceptance:** 0 diffs on:
+  - the sample and all fixtures;
+  - the C5 mutation corpus (≥ 20k);
+  - the CEL property suite (≥ 10⁵ typed expressions × values, plus every expression in the sample, packs and fixtures; `cel` 0.16 as a second oracle on evaluation);
+  - the cel-spec conformance subset the IR uses (`cargo xtask cel-conformance`, from `docs/m0/cel-conformance/`, reporting deltas);
+  - **Document round-trip:** every IR of the repository and fixtures × 10⁴ random `set`/`delete` paths with eemeli as the oracle, plus every operation log the TypeScript suite writes, replayed byte for byte;
+  - diagnostics lists identical on C5. If `jsonschema` cannot be made to emit ajv's error set (27 of 600 differed after the cascade filter), an own validator for the schema subset sherpa uses replaces it.
+
+  S0-07's benchmark and S6-07's target ("repeated check < 10 % of the first") are measured here on the Rust checks. S6-07, written in Rust later, uses this measurement to decide whether a cache is needed (OD-25 move 1).
+- **Stop for the owner: go/no-go** for the rest of the rewrite, on CEL and YAML parity. If the Document round-trip cannot reach 0 diffs within the slice plus its contingency, the owner chooses (OD-26): the operation-log epoch fallback, more time, or stopping the rewrite. The fallback adds `"engine": "rs-1"` to new lines; older lines are verified by **hash chain only** (from/to linkage, `write` texts, final bytes) and not re-executed; `ir replay` reports `legacy: n`.
+- **IDE impact:** none on the wire. Diagnostics texts are unchanged by construction. **Depends on:** R1. **Decision:** NNNN-cel-profile (vendored `cel-core`, patches, strictness rules), NNNN-yaml-compatibility (Document contract); OD-26 if invoked.
+
+##### S7-R3 Interpreter and projections
+- **Ports:** `interpreter/*` (run, walks with mulberry32 from sha256 and `Math.imul` → `u32::wrapping_mul`, samples, mutate, oracle, views, vectors, defaults), `projections/*`, `ide.ts`. Crate: `sherpa-interp`.
+- **Comparable:** `ir views`, scenario runs, `vectors.json` and `walks.json`, mutation scores, Markdown views, `ir.read`, `file.read`.
+- **Tests moved:** the interpreter parts of `core.test.ts`, `walks.test.ts`, `views.test.ts`, `mutants.test.ts`, `projections.test.ts`.
+- **Acceptance:**
+  - **every stored `vectors.json` and `walks.json` in the repository and in the fixtures is recomputed byte-identical** (no normalisation: G3/G4 `oracle/edited` would otherwise fire on every frozen IR);
+  - the interpreter property suite has 0 diffs;
+  - mutation scores are identical to the last printed digit.
+- **IDE impact:** none on the wire. **Depends on:** R2.
+
+##### S7-R4 Deterministic generation
+- **Ports:** `generate/*` (plan, template language verbatim, write, lock, drift, static, view, adapter, cold, tools pinning and download), `replay.ts`. The adapter keeps the `{node}` placeholder of the packs until S5-08 (`node` on the engine's `PATH`, or `SHERPA_NODE`; see R0-08).
+- **Comparable:** `drift`, `generate --plan`, `replay` (D1), template rendering of both packs, `sherpa.lock.json`.
+- **Tests moved:** `generate.test.ts`, `lock.test.ts`, `replay.test.ts`, `tools.test.ts`, the plan parts of `walks.test.ts`, `cold-proof.test.ts`.
+- **Acceptance:**
+  - on `examples/notes`, a clean clone with the Rust binary gives `drift`, `replay` and `ir replay` exit 0;
+  - **every generated file re-rendered from its stored inputs is byte-identical**;
+  - lock hashes are identical;
+  - replay of D1 is identical on the 50 synthetic projects;
+  - pack commands that name `{node}` produce the same exec log as the oracle, with the Node path normalised (N1); a missing `node` gives the engine message of R0-08.
+- **IDE impact:** none on the wire. **Depends on:** R3.
+
+##### S7-R5 Gates, packets, policy (owner stop)
+- **Ports:** `gates/*` (program layers of G1–G5, freeze, findings, the green light and the program verdicts of S2, hooks, risk), `packets/*`, `policy.ts`, `questions.ts`, `answers.ts`, `metrics.ts`, `release.ts`.
+- **Comparable:** every gate's deterministic layers; packet text and hash; the green-light packet; recorded acts (P-D) and the `signing: ssh` variant; `inbox`, `policy show`, `metrics`, release records; G3 and G4 with tool recordings.
+- **Tests moved:** `gates`, `packets`, `policy`, `policy-g3`, `g3`, `g4`, `g5`, `signing`, `questions`, `answers`, `release`, `hooks-g3`, `guesses`, `unmeasured` and `ios-view-host` (`*.test.ts`), plus the S0–S2 tests of these areas. `ios-view-host` runs the real `declared.mjs` with `plutil`: in Rust it stays a macOS test that needs `node` on `PATH` until S5-08, when it switches to `pack-tool declared`.
+- **Acceptance:** every **no-model** CLI command and RPC read at parity on C1–C6; packet hashes identical (they bind acts); one clean **owner shadow run** with real tools. **Stop for the owner.**
+- **IDE impact:** none on the wire. Run the scratch-merge checks with the read surface of the Rust binary (no commit). **Depends on:** R4.
+
+##### S7-R6 Model layer and G0
+- **Ports:** `model/*` (runner, cache keys, run logs, budgets, redaction with UTF-16 offsets, recordings, `claude-code` subprocess, `anthropic` over `reqwest` with the SDK's retry policy, `openai-compatible`), `eval/*` (fingerprint over embedded assets, canary, kinds), and the G0 sample archive (OD-23). Crate: `sherpa-model`.
+- **Comparable:** the call log of every model-driven step with recordings; cache file names under `.sherpa/cache/calls/` (named by `hashOf({model, label, promptHash})`, so equal names prove equal prompts); `eval --check`, `eval --blocked`; the `claude -p` argv and stdin through a **fake `claude` on `PATH`** (never the real CLI); HTTP providers against a local mock server.
+- **Tests moved:** `model`, `providers`, `openai-compatible`, `eval`, `g0-groups`, `kinds` (`*.test.ts`).
+- **Acceptance:**
+  - identical call logs (the **prompt-assembly differential**), cache names and run logs (after N2) for every recorded flow and **every G0 case**;
+  - identical request bodies and headers (minus `user-agent`) on the mock server;
+  - the G0 fingerprint is identical between the oracle's repository tree and the Rust binary's embedded tree.
+- **IDE impact:** none. **Depends on:** R5. **Decision:** OD-23.
+
+##### S7-R7 Spec side and flows
+- **Ports:** `spec/*`, `change/*`, `backport/*`, `flow/*`, `hand/*`, `api.ts`.
+- **Ports, harness and tooling that S3–S6 need** (OD-29: nothing in S3–S6 may assume a TypeScript file exists after R9):
+  - `scripts/judges.ts` (the E0/M9 judge harness with S0-03's per-case records, `--layered`, held-out count-only) → `cargo xtask judges`. It is the harness of E1–E10 (S3–S5) and S0-03's acceptance.
+  - `docs/m9/proposal/clarify.ts` (applies the 0165 clarifications to a **copy** by recorded operations; imports `src/core/api` and `ir/operations`) → `cargo xtask clarify-copy <copy> <file>`, for S3-01's copy. The historical `.ts` file stays under `docs/` as a document.
+  - S0-15's copy-preparation script (answer or reopen `Q-1` on a copy) → `cargo xtask prepare-copy`.
+  - S0-07's synthetic-project builder (+10/+25/+50 features, frozen copies with valid hashes) → `cargo xtask synth`. It is used by C6, S6's benchmarks and S5-07.
+  - Any other `scripts/*.ts` that S0–S2 added is ported here, or retired with a reason in the R7 report.
+
+  G0 itself (`sherpa eval`) is engine code, ported in R6. The external suite's own tools (`~/Projects/sherpa-blind/f/tools/check.ts`, `split.ts`) live outside the repository: see S5-01.
+- **Comparable:** every flow entry to `done` with recordings and tool recordings: interview, brief, IR writer, reviser, scenarios, delta, flow A (intent, IR change, new feature, refactor intent of S1-18), flow B (token, backport, neutral), park, close, resume, worktree, the single green light, the transactional apply, failure after the green light.
+- **Tests moved:** `flow`, `flows`, `change`, `backport`, `hand`, `reviser`, `writer`, `scenarios`, `delta`, `pilot`, `library` and `project` (`*.test.ts`); **the 11 audit tests** (`test/audit/correctness.test.ts`); the kill-mid-step suite of S1-00; S1-03's read-purity test; S2-01's one-approval-per-flow test.
+- **Acceptance:**
+  - 0 diffs on every lifted case and every C4 script;
+  - the kill-mid-step suite green in Rust (failpoints at every model call and file write, plus a real SIGKILL of a child `sherpa` for the server path), with the same final states as Node;
+  - **100 seeded mixed chains** (a third with a kill at a random write) with 0 diffs;
+  - the judges harness gives identical records on two fixture cases (scripted provider);
+  - `clarify-copy`, `prepare-copy` and `synth` give byte-identical copies to their TypeScript originals.
+- **IDE impact:** none on the wire. **Depends on:** R6.
+
+##### S7-R8 CLI and server (owner stop: go/no-go to delete the Node engine)
+- **Ports:**
+  - `cli/main.ts` (generated from the method table; human texts per method);
+  - `server/rpc.ts` and `server/serve.ts` as they stand at `ts-oracle`: stdio and WebSocket with token, origin and loopback checks; the write queue with S1-04's process lock; per-call cancellation; events; the watcher tick, plus an optional FSEvents trigger that keeps the tick's semantics. S6-05's `seq`/`rpc.since`, backpressure and `flow` event are **not** in the oracle; they are written later in Rust (OD-29);
+  - `server/protocol-doc.ts`, `scripts/protocol.ts` → `cargo xtask protocol`;
+  - `scripts/schema-reference.ts` → `cargo xtask ir-reference`;
+  - `scripts/replay.ts` → `sherpa replay` (already a command).
+
+  Under OD-25, S0-08's acceptance ("a trivial call answers in < 200 ms during a long read; a cancel is acknowledged while a read runs") is met here, by the blocking-pool design.
+- **Tests moved:** `cli`, `server`, `ide`, `protocol` and `docs` (`*.test.ts`); `ide-client.test.ts` becomes a C4 RPC script (the file and `scripts/ide-client.ts` are deleted at R9).
+- **Acceptance:**
+  - `rpc.describe` is byte-identical except `engine.version`;
+  - `docs/protocol.md` and `docs/ir-reference.md` regenerated by xtask are byte-identical;
+  - every RPC script has 0 diffs;
+  - **the IDE gate** (scratch merge, no commit): the IDE's live suites and file-write audit give **the same outcomes** against the oracle and against the Rust binary. No IDE code change is needed: put the Rust `sherpa` first on `PATH`, and have no `dist/`, no `node_modules` and a placeholder `node`. The IDE is a 1.x client and both engines speak 2.0, so most suites end at the `-32003` refusal; that refusal and everything before it must be identical. The client call logs are identical after N1/N5. The real IDE validation is Stream I's;
+  - **start-up measurement** (F-25, Q-9): hello and first-read timings of both engines on fresh copies of the sample, measured by the harness's RPC client (the IDE's `cargo xtask budget 3` needs a 2.x IDE and runs in Stream I, RQ-41);
+  - the parity ledger is complete;
+  - the go/no-go list below is ready.
+
+  **Stop for the owner.**
+- **IDE impact:** **yes, form only:**
+  - RQ-39: discovery without Node;
+  - RQ-41: start-up budget, re-measured;
+  - RQ-45: shared protocol crate, if OD-21 says so;
+  - RQ-47: refusal texts, pack legacy, idle CPU.
+
+  The wire is unchanged.
+- **Depends on:** R7.
+
+##### S7-R9 Cutover and cleanup: step (a), the Node engine (owner stop; go-ahead for S3)
+- **Fix, in order:**
+  1. The owner accepts the R8 go/no-go.
+  2. Tag the last commit with Node as **`ts-final`** (local), for rollback.
+  3. Convert `diff/regressions/` into Rust integration tests.
+  4. Delete the rows of the inventory below marked **(a)** in **one commit** (`S7-R9: remove the TypeScript engine (NNNN)`). The rows marked **(b)** (the pack scripts and the last Node runtime need) stay until S5-08.
+  5. Commit docs and CI separately.
+  6. Re-run the full Rust suite, the sample checks on a clean clone, the generated-doc checks and the IDE scratch gate.
+  7. Merge `sherpa/rust` into `sherpa/followup` locally.
+  8. Write the S7 final report `docs/followup/reports/S7.md`. From here on, S3–S6 are written in Rust on `sherpa/followup`.
+- **Acceptance:**
+  - **Node-engine-free proof (step (a)):** on a macOS account where `node`, `npm` and `npx` are not on `PATH`:
+    - `cargo xtask ci` passes, except the tests tagged `needs-node` (the ones that run a pack's `.mjs` script on real tools; macOS only), which are skipped with a printed reason;
+    - the sample checks pass;
+    - the IDE scratch gate gives the same outcomes as at R8.
+
+    The commands that run pack scripts on real tools (G5 release checks, library builds, `sherpa run`) still need `node` until S5-08, and their message says so;
+  - `git grep -nE 'npm|npx|tsx|vitest|node_modules|process\.execPath'` (the `{node}` lines of `pack.yaml` and `docs/packs.md` excepted until S5-08) outside `docs/m*/`, `docs/decisions/`, `docs/followup/audit/`, `docs/followup/reports/` and `docs/ide/reports/` (history) is empty;
+  - the macOS CI job is green when the owner pushes.
+
+  **Stop for the owner**, who gives the go-ahead for S3 on the Rust engine. The merge (OD-17) comes after S6.
+- **IDE impact:** yes:
+  - RQ-40: bundle the engine (F-26);
+  - RQ-44: IDE CI without Node;
+  - RQ-46: docs and install;
+  - RQ-48: workspace unification, if OD-20 says so.
+- **Depends on:** R8 and the owner's go-ahead. **Decision:** NNNN-node-removal (the go/no-go and its evidence), NNNN-engine-distribution.
+
+#### Test porting and the parity metric
+
+- **Inventory at `ts-oracle`.** It is regenerated from `npx vitest run --reporter=json`. The lead pass's count on today's `develop` was 56 files, 616 tests, of which 611 pass, 4 fail for environment reasons and 1 is skipped (62.7 min with one worker). It will be about 680 at `ts-oracle` (after S2 and R0). The list includes the **11 audit tests** (`test/audit/correctness.test.ts`, S0-02, green since S1) and **every S0–S2 and R0 test**: the kill-mid-step tests (S1-00), read purity (S1-03), one approval per flow (S2-01), the S0-07 benchmark, the refactor intent (S1-18), and the rest. S0-08's test is written directly in Rust at R8 (OD-25 move 1). **S3–S6 tests are born in Rust** in their own waves; they are not in the ledger. The support files (`test/support/*.ts`, 10 files) are ported first into `sherpa-test-support`.
+- **Layout.**
+  - Unit tests sit beside the pure code (`#[cfg(test)]`).
+  - Integration tests go in `crates/sherpa-engine/tests/<area>.rs`, one per vitest file with the same stem. Each test function is named after the TypeScript title and annotated `// ts: "<file> > <describe> > <title>"`.
+  - `tests/audit/correctness.rs` holds the 11 audit tests; `tests/resume/` holds the kill-mid-step tests; `insta` snapshots cover CLI and packet texts.
+- **How a test is ported:**
+  1. Lift its served answers (R0-03).
+  2. Make it a differential case where its steps are reachable through the CLI or RPC.
+  3. Port it as a Rust test with **the same assertions**, using the lifted recording. A weakened assertion is a parity defect.
+  4. Internals that the CLI and RPC cannot reach become unit tests plus a probe property.
+- **Parity ledger** `diff/parity.toml`, generated from the vitest JSON: one entry per TypeScript test, which is one of:
+  - `rust = "<test path>"`;
+  - `diff = "<case id>"`;
+  - `waived = {reason, kind}`, where kind is one of `node-only`, `dead-code`, `superseded-by <test>`, `merged-into <test>`.
+
+  `cargo xtask parity` (CI) fails on a missing entry, on a named Rust test that `cargo nextest list` does not know, or on an ignored one.
+- **Targets (go/no-go):**
+  - 100 % of entries accounted for;
+  - ≥ 95 % `rust` or `diff`;
+  - every waiver reviewed by the owner in the R8 report;
+  - **the 11 audit tests and every S0–S2 and R0 test are `rust`, with no waiver.**
+
+  A secondary signal, not a gate: line coverage per module (vitest v8 at `ts-oracle`, `cargo-llvm-cov` in Rust). A Rust module more than 10 points below its TypeScript counterpart gets tests or a reason.
+
+#### Go/no-go for deleting Node (all must hold; accepted by the owner)
+
+The Node removal has two steps (OD-29):
+- **(a)** S7-R9 deletes the Node **engine**. Items marked (a) are recorded in the R8 report and accepted before R9.
+- **(b)** S5-08 deletes the pack `.mjs` scripts and the last Node runtime need. Items marked (b) are recorded in the S5 report.
+
+1. **(a) Differential:** 0 diffs on C1–C9 on macOS (reference) and Ubuntu; **7 consecutive** clean nightly random-seed runs; every normalisation rule reviewed.
+2. **(a) Self-determinism:** oracle-vs-oracle and Rust-vs-Rust clean on the whole corpus.
+3. **(a) Sample:** on a clean clone, the Rust `ir check`, `drift`, `ir replay` and `replay` exit 0; every generated file re-renders byte-identical; lock and packet hashes are identical; every stored `vectors.json`/`walks.json` is reproduced.
+4. **(a) Prompts:** the call log is identical for every G0 case and every C4 flow (R4 risk closed); the G0 fingerprint is identical.
+5. **(a) Generated docs:** `cargo xtask protocol` and `cargo xtask ir-reference` reproduce both documents byte-identical.
+6. **(a) Protocol:** `rpc.describe` is byte-identical except `engine.version`.
+7. **(a) Tests:** the parity targets are met; the 11 audit tests, the kill-mid-step suite and every S0–S2 test are green in Rust; `cargo clippy -D warnings`, `fmt` and `deny` are clean.
+8. **(a) Mixed chains:** 100 seeded schedules, including kills, with 0 diffs.
+9. **(a) IDE gate:** live suites and file-write audit give the same outcomes against both engines; start-up timings recorded, and not slower than Node.
+10. **(a) Owner shadow runs** with real Xcode and Gradle (no model) are clean at R5 and R8. The pack scripts still run through `{node}` and give exec logs equal to the oracle's.
+    **(b)** In S5-08, `pack-tool` has run once on real tools (G5 dry run, a library build), on the owner's Mac.
+11. **(a) BUG ledger** reviewed: each entry has a post-cutover item; no open security or data-loss entry.
+12. **(a) Performance:** no command is slower than Node on the sample and on C6 (+25 features), p95 of 5 runs.
+13. **(a) Legacy inputs:** a project written by the Node engine (the sample, and a C6 project with operation logs and `CH-n` records) is read and continued by Rust, as the mixed chains prove.
+    **(b)** From S5-08, a project pack with `{node}` gets the refusal with re-copy advice (N-8).
+14. **(b) No Node anywhere:** after S5-08 no CI job installs Node; `git grep -nE '\{node\}|\.mjs|setup-node'` outside history is empty; the `needs-node` test tag is gone; `cargo xtask ci` and the sample checks pass on an account without Node, with no test skipped.
+
+**Rollback.** Until R9: `sherpa/rust` is simply not merged into `sherpa/followup`. After R9, S3–S6 build on Rust; going back to `ts-final` would mean redoing them, so it is meant only for reading or continuing projects. After the owner's merge: `ts-final` builds and runs (Node 22). It reads everything the Rust engine wrote (the mixed chains prove it) until the first post-cutover format change, whose decision must say so.
+
+#### Cutover and cleanup inventory
+
+The step column says when each row happens: **(a)** S7-R9 (the Node engine); **(b)** S5-08 (pack scripts, the last Node runtime need); **I** Stream I (IDE).
+
+| Step | Path | Action | Replaced by |
+|---|---|---|---|
+| (a) | `package.json`, `package-lock.json`, `.nvmrc`, `tsconfig.json`, `vitest.config.ts` | delete | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `deny.toml`, `.config/nextest.toml` |
+| (a) | `src/**` (`cli/`, `core/`, `server/`; 98 files today) | delete | `crates/**` |
+| (a) | `test/*.test.ts` (56 today, plus the S0–S2 files), `test/support/*.ts` (10), `test/audit/correctness.test.ts` | delete | `crates/*/tests/**`, `crates/sherpa-test-support` |
+| (a) | `test/fixtures/**` (data: `library/`, `packs/`, `steps/`) | **keep in place** | read by the Rust tests |
+| (a) | `scripts/protocol.ts` | delete | `cargo xtask protocol` (generated sections of `docs/protocol.md` from `sherpa-protocol`; `--check` in CI replaces `test/protocol.test.ts`) |
+| (a) | `scripts/schema-reference.ts` | delete | `cargo xtask ir-reference` (`docs/ir-reference.md` from `schemas/ir/*.schema.json`; `--check` replaces `test/docs.test.ts`) |
+| (a) | `scripts/replay.ts` | delete | `sherpa replay` in CI's clean-clone job |
+| (a) | `scripts/judges.ts`, and the copy and project builders added by S0-15/S0-07 (e.g. `scripts/*copy*.ts`, the synthetic builder) | delete after port | `cargo xtask judges`, `cargo xtask prepare-copy`, `cargo xtask synth` (R7); `cargo xtask clarify-copy` replaces running `docs/m9/proposal/clarify.ts` |
+| (a) | `scripts/ide-client.ts` | delete | C4 RPC script during S7; the IDE's `sherpa-client` is the reference client |
+| (S2) | `scripts/change.ts`, `scripts/e1.ts` | deleted in S2 with protocol 2.0 (OD-25 move 3) | `sherpa flow …` |
+| (a) | `scripts/e0.sh`, `scripts/e1.sh`, `scripts/demo-m1.sh` | delete (history; their reports and decisions stay) | — |
+| (a) | `scripts/demo.sh` | rewrite `npm run sherpa --` → `sherpa` | — |
+| (b) | `packs/*/scripts/*.mjs` (12) and `examples/notes/.sherpa/packs/*/scripts/*.mjs` (12); the `{node}` lines of both `pack.yaml` and of the sample's pack copies; the `{node}` placeholder and its `node` lookup in `sherpa-engine::generate::adapter`; the `needs-node` test tag | delete in S5-08 (with packs 0.4.0) | `{sherpa} pack-tool` (Rust) |
+| (a) | `dist/`, `node_modules/` (ignored outputs) | gone; `.gitignore` entries `node_modules/`, `dist/`, `*.tsbuildinfo` → `target/` | `target/` |
+| (a) | `.github/workflows/ci.yml` jobs `test`, `replay` and S0-14's macOS Node job | replace | S7 CI jobs below |
+| (b) | the `setup-node` step that the macOS `rust` job keeps for `needs-node` tests | delete | — |
+| (a) | `sherpa __probe` (both engines), `SHERPA_RECORD_SERVED`, `crates/sherpa-diff`, `diff/**`, the oracle worktree logic in xtask | delete after converting `diff/regressions/` | — (`SHERPA_CALL_LOG` and `SHERPA_TOOLS` **stay**) |
+| (a) | `README.md` (install, commands block, layout table), `CLAUDE.md` (Commands, CI, generated documents, Architecture "TypeScript, Node ≥ 22, ESM", conventions), `docs/sherpa.md` (Italian: stack, commands, §9.1 private npm package, Appendix A), `docs/ide-guide.md` (§3 how to start the engine: `npx tsx …` → `sherpa serve`), `docs/protocol.md` and `docs/ir-reference.md` (their "written by `npx tsx scripts/…`" lines, through the generators), `docs/parallel.md` | rewrite the commands and the stack | — |
+| (b) | `docs/packs.md` (`{node}` → `{sherpa}`, `pack-tool`), `CLAUDE.md`/`README.md` lines that still say Node is needed for pack scripts | rewrite | — |
+| (a) | Standing rule §2.1-12, §2.2 questions 1–2, §7, §10 of this plan | the commands become `cargo xtask protocol`, `cargo xtask ir-reference`, `cargo nextest run`, `cargo xtask ci` | — |
+| I | **IDE (Stream I, not R9):** `sherpa-client/src/discover.rs` (`NoNode`, `OldNode`, `check_node`, `file_url`, `RepositoryBuild`, `RepositorySources`, `stale`/`newest`), `sherpa-testkit` `Sample::engine` (`node` on `PATH`), `xtask/src/package.rs` (bundle the engine), `xtask/src/generate.rs` + `fixtures/rpc-describe.json` codegen (if OD-21), `ide/README.md` install, `docs/ide/plan.md` §7.1 (D6), the IDE CI workflow | per RQ-39…RQ-48 | — |
+
+**What stays:**
+- `schemas/` (still the source of validation and of `docs/ir-reference.md`);
+- `packs/` (templates, YAML, rules, skills; no scripts after S5-08);
+- `prompts/`, `profiles/`, `evals/`;
+- `examples/` (the frozen sample with its generated code, the strongest golden);
+- `test/fixtures/`, `LICENSE`, `docs/decisions/`;
+- all history, unchanged, including the scripts inside `docs/m0/cel-conformance/harness/*.mjs` and `docs/m9/proposal/clarify.ts`, and `docs/followup/audit/correctness.test.ts`. These are documents and are never run. Their runnable successors are `cargo xtask cel-conformance` and the Rust audit tests.
+
+#### S7 CI (macOS reference, Ubuntu signal)
+
+While both engines exist (`sherpa/rust`, R1–R8):
+
+| Job | Runner | Blocking | Steps |
+|---|---|---|---|
+| `rust` (reference) | `macos-latest` | yes | `cargo fmt --check`; `cargo clippy --workspace --all-targets -- -D warnings`; `cargo nextest run --workspace` (unit, integration, audit, resume, snapshots); `cargo deny check`; `cargo xtask parity` |
+| `rust-ubuntu` (portability signal, OD-13) | `ubuntu-latest` | yes; a Linux-only failure may be waived by decision | same |
+| `oracle` | macOS + Ubuntu | yes | the TypeScript jobs at `ts-oracle` (`npm ci`, typecheck, test, sample checks, clean-clone replay) |
+| `differential` (PR) | macOS + Ubuntu | yes | build the oracle (cached) and Rust (release); `cargo xtask diff --suite pr` (C1, C2, C3, a C4 subset, C5 5k, C7 10⁴, C9); diff reports uploaded |
+| `differential-nightly` | macOS (schedule) | reports | full C1–C9, C7 at 10⁶ with fixed seeds plus one logged random seed, 100 mixed chains |
+| `sample` | macOS | yes | Rust `sherpa ir check | drift | ir replay --root examples/notes`; `sherpa replay` on a `git clone --no-local` second clone (D1, 0071) |
+| `docs` | Ubuntu | yes | `cargo xtask protocol --check`, `cargo xtask ir-reference --check` |
+
+After the cutover (step (a)), `rust`, `rust-ubuntu`, `sample` and `docs` remain for S3–S6. Until S5-08, only the macOS `rust` job installs Node, and only for the `needs-node` tests (pack scripts on real tools). After S5-08 (step (b)) no job installs Node. `ssh-keygen` is present on both runners. The session never pushes, so `cargo xtask ci` runs the blocking steps locally, and each report quotes its output.
+
+#### Effort (Opus session-days on the subscription; no model calls)
+
+A **session-day is a unit of agent work** (roughly one full working session of the coding agent), not a calendar day. No calendar date follows from these numbers: how many fit in a week depends on the subscription limit and on how quickly the owner answers at the stops.
+
+| Slice | Size (TypeScript today → at `ts-oracle`, after S2 + R0) | Session-days |
+|---|---|---|
+| R0 TypeScript pre-wave | +~1k lines (R0-08 to S5-08, R0-09 done in S2, R0-10 to S6-10) | 2–3 |
+| H harness + workspace + CI | ~3k lines of new Rust | 4–6 |
+| R1 foundations | ~0.8k + the JS/YAML libraries | 5–7 |
+| R2 IR static | ~3.8k (CEL facade and Document round-trip are the long poles) | 7–9 |
+| R3 interpreter | ~2.4k | 4–5 |
+| R4 generation | ~2.6k | 5–6 |
+| R5 gates/packets | ~4.8k (grows in S1–S2) | 7–8 |
+| R6 model/G0 | ~1.8k | 4–5 |
+| R7 spec and flows | ~6.8k (rewritten by S1–S2) | 9–11 |
+| R8 CLI/server | ~2.5k | 4–5 |
+| R9 cutover/docs | — | 3–4 |
+| **Total** | ~25.5k → ~28–30k; 616 → ~680 tests | **54–69 (envelope 55–70, OD-27)** |
+
+The contingency, not included in the total, is +3–5 session-days if the Document port needs the full eemeli composer, and +1–2 for the `cel-core` patches. The smaller oracle (S3–S6 no longer ported, OD-29) is expected to put the slices at the lower end of each range. S3–S6 cost their own effort in Rust, once, inside their waves; it is not part of this table. Writing them in Rust should take about what TypeScript would have, since the Rust crates already exist after S7. **Re-plan trigger:** if R1–R5 together exceed 40 days, the R5 report re-estimates R6–R9 and the owner decides whether to continue.
+
+#### S7 risk register
+
+| # | Risk | L / I | Mitigation | Detected by |
+|---|---|---|---|---|
+| SR-1 | YAML Document round-trip not byte-identical → `ir/hand-edited` false positives, replay failures | M / H | port eemeli's structure, not a reimplementation; R2 differential with eemeli as oracle; epoch fallback (OD-26) | C7, R2 stop |
+| SR-2 | interpreter, vectors or walks differ by a byte → `oracle/edited` on every frozen IR | M / H | insertion-ordered CEL maps (vendor patch); JS key order; mulberry32 exactness; R3 gate on every stored file | R3 |
+| SR-3 | CEL drift (checker accepts more, evaluator edge cases, error texts) | M / M | vendored `cel-core` with two patches; facade strictness; typed property suite; `cel` 0.16 second oracle; conformance subset; R0-05 owns texts | R2 stop |
+| SR-4 | prompts assembled differently, invisible to G0 | H if unaddressed / H | R0-01 call capture + R0-12 `assembly` group; go/no-go 4 | R6 |
+| SR-5 | the oracle moves (late S fixes, owner changes during the port) | L / H (S3–S6 no longer change the TypeScript engine, OD-29) | `ts-oracle` freeze after S2 + R0; bug-for-bug ledger; exceptions only by decision | process |
+| SR-6 | `cel-core` abandoned (single maintainer, young) | M / M | vendored at a fixed commit; facade isolates it | — |
+| SR-7 | JSON Schema error sets differ from ajv's (27/600 after filter) | H / L | wording table + cascade filter; own subset validator if needed | C5 |
+| SR-8 | JS semantics slip (numbers, `toFixed`, UTF-16 lengths/offsets, sort order) | M / M | `sherpa-js` with property tests on 10⁶ values; `Utf16Pos` newtype; no `usize` offsets in protocol types | C7 |
+| SR-9 | JS regex semantics for data patterns | M / H | `regress` for all data-supplied patterns; pattern corpus from packs + fuzz | C5, C7 |
+| SR-10 | Xcode/Gradle handling (argv, env, timeouts, SIGTERM, output parsing) | M / H | exec-log equality; owner shadow runs at R5 and R8 | shadow |
+| SR-11 | server concurrency, cancel, watcher timing, coalescing | M / M | per-call comparison (N8); deterministic watcher tick under test | C4, C8 |
+| SR-12 | process-global state with history-dependent results | M / M | R0-13 inventory; same scope in Rust; identical RPC histories | C4, C8 |
+| SR-13 | existing projects break after Node is gone (`{node}` packs, Node hook paths, `CH-n` records, old operation logs) | M / M | `{node}` keeps working through `node` on `PATH` until S5-08, then refusal + re-copy advice; hook prefers `sherpa` on `PATH` + re-install note; mixed chains; go/no-go 13 | R7, R8, S5-08 |
+| SR-17 | judge experiments (E1–E10) and the real-sample freeze wait for the rewrite; a long S7 delays the measurement programme (OD-29) | M / M | R2 go/no-go as an early exit (S3 would then start on TypeScript by a new owner decision); re-plan trigger at R5; `xtask judges` ported in R7 so S3 starts right after R9 | R2, R5 |
+| SR-18 | Node lingers as a runtime need for pack scripts until S5-08 | H / L | `needs-node` tests tagged and skipped with a reason when Node is absent; clear engine message; step (b) inventory and go/no-go 14 | R9, S5-08 |
+| SR-14 | scope creep ("while porting, fix X") | H / M | no behaviour change in S7; BUG ledger; fixes after cutover | reviews |
+| SR-15 | effort overrun | M / M | re-plan trigger at R5; R2 go/no-go can stop the rewrite with the TypeScript engine intact | R2, R5 |
+| SR-16 | binary size / embedded sample | L / L | assets compressed; size reported at R8 (assumed 15–25 MB) | R8 |
+
+#### Decisions to record (`docs/decisions/NNNN-*.md`, next free numbers)
+
+1. NNNN-rust-rewrite-strategy: vertical slices + differential dual-run; production strangler and NAPI refused; port from `ts-oracle` (S2 + R0); no behaviour change during S7; the order of OD-29.
+2. NNNN-rust-architecture: workspace (OD-20), crates and dependency direction, sync core with async edges, `Ctx`, the method table (OD-21), lints (no `env::var`, `SystemTime::now`, `Command` or `rand` outside their owners).
+3. NNNN-oracle-hooks: R0-01…R0-07, R0-11…R0-13 (and where R0-08/09/10 went).
+4. NNNN-differential-harness: observations, N1–N12, corpora, stop rules.
+5. NNNN-bug-for-bug: the freeze and the BUG ledger.
+6. NNNN-js-semantics: numbers, key order, UTF-16, byte order instead of collation (OD-28), regex engine for data patterns.
+7. NNNN-yaml-compatibility: emitter contract (eemeli 2.x options in use), parser contract (data + ranges), Document contract; the epoch fallback if OD-26 invokes it.
+8. NNNN-cel-profile: the CEL the IR uses as cel-js 8.0 behaves on it; vendored `cel-core` with its patches; strictness rules.
+9. NNNN-pack-tool (written in S5-08, in Rust): `{sherpa} pack-tool`, legacy `{node}` refusal, packs 0.4.0 (OD-22, OD-29); until then, `{node}` resolved to `node` on `PATH` (recorded at R4).
+10. NNNN-engine-version (written in S6-10) and NNNN-engine-distribution (R9): version string; one `sherpa` binary with embedded assets and sample (OD-23); bundled in the IDE app (Stream I).
+11. NNNN-test-parity: the ledger and its targets.
+12. NNNN-node-removal: the go/no-go and its evidence, step (a) at R9; an addendum or a second decision records step (b) at S5-08.
+
+**S7 exit (Stream S continues with S3 in Rust):**
+- every S7 item done or waived by the owner;
+- go/no-go items (a) accepted, and step (a) of the inventory done;
+- every queue entry exists for every IDE-visible change of S7 (RQ-39…RQ-48 at least, each naming the slice that produced it);
+- `docs/followup/reports/S7.md` written;
+- stop for the owner, who gives the go-ahead for S3.
+
+From here on, S3–S6 are written in Rust only. The owner's merge (OD-17) comes after S6.
+
+### 5.5 Wave S3: judge measurement and routing
+
+Goal: stored, replicated data on the chain, on a **copy** of the sample with the approved freeze (0165) applied (OD-4), then the offline analysis that tunes S2-02's routing. **Written and run on the Rust engine** (OD-29): the harness is `cargo xtask judges` (ported in S7-R7), and the copy is prepared with `cargo xtask clarify-copy` and `cargo xtask prepare-copy`. Model use on the subscription (OD-1): E1 ≈ $23 notional plus one G0 re-accept (≈ $2.4–3.1). Continue after the report.
 
 #### S3-01 E1: full-capture replicate of today's configuration
 - **Traces:** J-7, J-12, J-16; report-m9 §8.4.
-- **Fix:** prepare a copy of the sample with the freeze proposal of 0165 applied (`docs/m9/proposal/clarify.ts`), `Q-1` handled (S0-15) and G0 accepted on the copy (a recorded act, P-D); with S0-03 records on, run today's chain (verifier Haiku low, probe Haiku medium, reviewer Fable high) on tuning + sound files, 5 readings (reviewer 3 on port files). Per §8 rules; report per tier as well as per model (P-F, mapping today's models to tiers).
+- **Fix:** prepare a copy of the sample with the freeze proposal of 0165 applied (`cargo xtask clarify-copy`, the S7-R7 port of `docs/m9/proposal/clarify.ts`), `Q-1` handled (S0-15) and G0 accepted on the copy (a recorded act, P-D); with S0-03 records on, run today's chain (verifier Haiku low, probe Haiku medium, reviewer Fable high) on tuning + sound files, 5 readings (reviewer 3 on port files). Per §8 rules; report per tier as well as per model (P-F, mapping today's models to tiers).
 - **Acceptance:** per-reading recall and false blocks with Wilson 95% intervals; k-of-n curves computed offline; per-class tally of what carries the seen-not-found cases (tuning only; held-out counts only).
 - **IDE impact:** none.
-- **Depends on:** S0-03, S0-04, S0-05, S0-06, S0-15, S0-19, G0 re-accepted after S0's schema changes. **Decision:** OD-1 (subscription), OD-4 (copy with the freeze applied), OD-2 (suite access, §0.2-8).
+- **Depends on:** S0-03, S0-04, S0-05, S0-06, S0-15, S0-19, G0 re-accepted after S0's schema changes; S7-R9 (the Rust engine with `cargo xtask judges`, `clarify-copy` and `prepare-copy`, OD-29). **Decision:** OD-1 (subscription), OD-4 (copy with the freeze applied), OD-2 (suite access, §0.2-8).
 
 #### S3-02 E2: the cost and value of asking, offline
 - **Traces:** J-1, E2; OD-7 (decided: route to the person).
-- **Fix:** a script over E1's records computes, for each former advisory class: how many questions per file S2-02 creates, how many of them land on seeded defects (recall gained) and how many on sound files (false questions); plus dedupe "blocking wins". It proposes thresholds for which classes are always asked and which are asked only when the evaluator (S4-11) is unsure. Notional $0.
+- **Fix:** a Rust analysis over E1's records (`cargo xtask judges --analyse`, with `proptest`-checked interval code) computes, for each former advisory class: how many questions per file S2-02 creates, how many of them land on seeded defects (recall gained) and how many on sound files (false questions); plus dedupe "blocking wins". It proposes thresholds for which classes are always asked and which are asked only when the evaluator (S4-11) is unsure. Notional $0.
 - **Acceptance:** a table per class with intervals in the S3 report; the threshold proposal is pre-registered (§8.3) before S2-02's configuration is changed.
 - **IDE impact:** none.
 - **Depends on:** S3-01. **Decision:** OD-7.
@@ -683,9 +1296,9 @@ Implemented in S2-03. Traceability: J-2.
 - **IDE impact:** gate results gain `replayed: true | sampled (k/n)`; show verdict provenance. Queue RQ.
 - **Depends on:** S0-05. **Decision:** none (it changes what is committed: mention in the S3 report).
 
-### 5.5 Wave S4: new judges, model and effort scale
+### 5.6 Wave S4: new judges, model and effort scale
 
-Goal: cover the defect kinds no blocking judge looks for, then buy capacity only where it helps. Experiments run on the subscription without per-experiment approval (OD-1), pre-registered (§8.3). Any new role or prompt needs G0 cases first (0076: an unmeasured judge is advisory; under P-A an advisory judge's findings are questions).
+Goal: cover the defect kinds no blocking judge looks for, then buy capacity only where it helps. **Written in Rust** (OD-29): each new judge, role and check is a Rust module with Rust tests (scripted provider, `insta` for prompts and packets). Experiments run on the subscription without per-experiment approval (OD-1), pre-registered (§8.3). Any new role or prompt needs G0 cases first (0076: an unmeasured judge is advisory; under P-A an advisory judge's findings are questions).
 
 #### S4-01 Blind-scenario judge (E4)
 - **Traces:** J-9 (1), J-8 (wrong guard, missing requirement, intent contradiction).
@@ -696,7 +1309,7 @@ Goal: cover the defect kinds no blocking judge looks for, then buy capacity only
 
 #### S4-02 Intent judge (E5)
 - **Traces:** J-9 (2), J-4.
-- **Fix:** new role `intentJudge` (add to `ROLE_PROMPTS`, `CASE_ROLES`, config schema; declares a tier, S4-12): input brief statements + decisions + the behavior packet + the IR; output per statement `consistent | contradicts | absent` with a brief quote, a packet/IR quote and the element; both quotes checked by `containsQuote`; a verified `contradicts` may block under 0012, `absent` is a question. G0 case first. (The independent evaluator of S4-11 is a different role with a different context.)
+- **Fix:** new role `intentJudge` (add it to the role table of `sherpa-model` and the case roles of `sherpa-engine::eval`, the Rust ports of `ROLE_PROMPTS` and `CASE_ROLES`, and to the config schema; declares a tier, S4-12): input brief statements + decisions + the behavior packet + the IR; output per statement `consistent | contradicts | absent` with a brief quote, a packet/IR quote and the element; both quotes checked by `containsQuote`; a verified `contradicts` may block under 0012, `absent` is a question. G0 case first. (The independent evaluator of S4-11 is a different role with a different context.)
 - **Acceptance:** scripted tests; G0 case accepted (subscription); E5 numbers.
 - **IDE impact:** new finding kind (two-column brief ⇄ behaviour card); queue RQ.
 - **Depends on:** S2-02. **Decision:** OD-1.
@@ -770,11 +1383,14 @@ Goal: cover the defect kinds no blocking judge looks for, then buy capacity only
 - **IDE impact:** settings may show the tier map (not in IDE v1 scope unless the owner asks); queue RQ "show which model each gate used" in provenance.
 - **Depends on:** S0-05. **Decision:** P-F.
 
-### 5.6 Wave S5: measurement validity and policy
+### 5.7 Wave S5: measurement validity and policy
+
+**Written in Rust** (OD-29). The harness reports (Wilson intervals, P7) live in `cargo xtask judges` and `sherpa-engine::policy`. S5-08 also completes step (b) of the Node removal (`pack-tool`, packs 0.4.0).
 
 #### S5-01 Grow the suite
 - **Traces:** J-12.
 - **Logistics (T8, 2026-12-14):** the suite is at `~/Projects/sherpa-blind/` (`f/` = the 40 existing cases with `split.yaml`, `f/tools/check.ts`, `f/tools/split.ts`; `g/` = stream G). New defects come from a model of **another family** using `docs/followup/suite-generation-prompt.md` (Part A: 20 per plan class + 15 port-contract + up to 5 composition, ids `x-NNN`; Part B: 6 new app briefs that become independent samples for sound files). The owner hands the output over as files; it is placed in `sherpa-blind/x/cases/` without printing, checked with `f/tools/check.ts` (report pass/fail counts and failing ids with check codes only), split with a recorded seed into tuning/held-out (≈ half each, held-out ids never printed), and failing cases go back to the external chat through the owner. The executing session reads only tuning cases and sound files (0108). Owner-written domain cases are not required.
+- **Tools after the rewrite (OD-29):** `f/tools/check.ts` and `f/tools/split.ts` are the suite's own TypeScript tools and live outside the repository. Running them needs Node on the owner's Mac, which is not an engine dependency. If the owner prefers no Node at all, port them as `cargo xtask suite check|split <path>` in this item. They read the suite folder, print counts and IDs only, and follow the same held-out rules; acceptance is the same pass/fail counts and the same split as the TypeScript tools on the existing 40 cases. Recommended.
 - **Fix (OD-2):** the suite stays **outside** the repository. Grow it to ~150 defects (≥ 30 per plan kind × 4 plus ≥ 15 each for port-contract and composition): **~75 tuning, ~75 held-out**, the held-out set rotated after each confirmatory run (used once); ≥ 30 **independent** sound files (counted by file, not variant: the pilot `examples/steps`, the freeze-proposal versions, blind-agent files from new briefs). Held-out cases are written by a **blind agent** that never shares them with this session (§2.1-19); ~10 domain cases are written by the owner or a person he names (ask who in the S4 report).
 - **Acceptance:** suite manifest (counts per kind and per split, kept outside the repo; counts copied into the S5 report); independence statement per sound file.
 - **IDE impact:** none. **Decision:** OD-2. **Model use:** ≈ $20–30 notional on the subscription (OD-1).
@@ -824,16 +1440,34 @@ Goal: cover the defect kinds no blocking judge looks for, then buy capacity only
 - **Traces:** OD-4, 0165, OD-19 (packs 0.4.0 with the next sample freeze), sherpa.md App. A #21, N-1, N-6, S4-06.
 - **Fix:** on `examples/notes` itself, run the clarifications of 0165 as an ordinary flow under the new design: iteration (questions answered with the owner's approved texts), the green light given **by the owner** (the session prepares it and asks; it does not give the real sample's green light itself), apply, G3/G4 by programs; bump the packs to 0.4.0 in the same change; regenerate views (S4-09) and add port `effect` fields (S4-06). CI's drift and replay must be green after it.
 - **Acceptance:** sample at domain 0.1.1, port 0.1.1, feature 0.2.1, app 0.2.1 (or later), packs 0.4.0, drift and replay clean, `Q-1` answered, no pre-M6a approval left counting.
-- **S7 note (OD-22/OD-25/OD-28, recommended, only on the owner's yes):** fold S7-R0-08 (the 12 pack `.mjs` scripts → built-in `{sherpa} pack-tool`, legacy `{node}` refused) and S7-R0-07 (UTF-16 code-unit order instead of `localeCompare`, which reorders 7 of 48 keys of the sample's iOS lock) into this item. The packs' 0.4.0 bump already changes every unit key (`pack: version` is part of each key, `generate/plan.ts:267-273`) and re-locks the sample; doing either change later forces a second bump, a second G0 re-accept and, for the sample's model units, a regeneration that needs real model calls on the real sample. The sample's `.sherpa/packs/*` are re-copied in the same change, so its 12 script copies disappear too.
-- **IDE impact:** fixtures based on the sample must be refreshed. Queue RQ.
-- **Depends on:** S1-17, S2-01, S4-06, S4-09. **Decision:** OD-4, OD-19.
+- **`pack-tool` and the end of Node at runtime (OD-22 as amended by OD-29; step (b) of the Node removal):** this item is written **in Rust**, on the engine of S7.
+  1. In the same change as the packs' 0.4.0 bump, replace the 12 pack `.mjs` scripts (488 lines: `declared`, `package`, `launch`, `library`, `check-registry`, `check-signing`, `check-keystore`) with a built-in **`sherpa pack-tool <verb> …`** (crate `sherpa-engine::packtool`). It runs the same `plutil`, `xcodebuild`, `security` and Gradle commands, and prints the same `SHERPA-DECLARED`, `SHERPA-CHECK` and `SHERPA-CONTRACT` lines (JSON from `sherpa-js`).
+  2. `pack.yaml` uses `["{sherpa}", "pack-tool", …]` (the `{sherpa}` value of S7-R0-11).
+  3. A pack that still names `{node}` is refused with exit 5, and the message advises `sherpa target add <target> --force` (N-8). Remove the `{node}` placeholder and its `node`-on-`PATH` lookup from the Rust engine (§5.4 S7-R4).
+  4. Re-copy the sample's `.sherpa/packs/*`, so its 12 script copies disappear.
+  5. Accept G0's `packs` group once on a copy, on the Rust engine.
 
-### 5.7 Wave S6: scale and operations
+  The bump changes every unit key (`pack: version` is part of each key, `sherpa-engine::generate::plan`, ported from `generate/plan.ts:267-273`) and re-locks the sample once; doing it with this freeze avoids a second bump. The byte-order change (S7-R0-07) is **not** here: it was made in TypeScript before `ts-oracle` (OD-29).
+  - **Additional acceptance:**
+    - `pack-tool` unit tests for each verb's output lines, with `insta` snapshots;
+    - the Rust `ios-view-host` tests (macOS, real `plutil`) and the library and G5 tests run `pack-tool`;
+    - the legacy-pack refusal test;
+    - `git grep -nE '\{node\}|\.mjs' packs examples/notes/.sherpa/packs` is empty;
+    - the owner's shadow run of G5 (dry run) and a library build with real tools run `pack-tool` once;
+    - CI no longer installs Node in any job (cleanup inventory, step (b));
+    - the go/no-go items marked "(b)" in §5.4 hold.
+  - **IDE impact (added):** RQ-47 (the legacy-pack refusal text); docs `docs/packs.md`.
+- **IDE impact:** fixtures based on the sample must be refreshed. Queue RQ.
+- **Depends on:** S1-17, S2-01, S7-R9 (the Rust engine), S4-06, S4-09. **Decision:** OD-4, OD-19, OD-22, OD-29.
+
+### 5.8 Wave S6: scale and operations
+
+**Written in Rust** (OD-29), on the Rust server and engine; the benchmarks use `cargo xtask synth` (S7-R7) and `cargo bench` or nextest timing tests. S6 closes Stream S.
 
 #### S6-01 Parallel model calls with a cap
 - **Traces:** S-4.
 - **Evidence:** every model call awaited in a `for` loop (no `Promise.all` over calls in `src/core`); E0: 1,975 calls in 138 min (~4.2 s/call).
-- **Fix:** `limits.parallelCalls` (default 4, respecting provider rate limits; `claude-code` may need 1–2), applied to independent judge calls within a layer; deterministic ordering of results and cache writes so replay is unchanged.
+- **Fix:** `limits.parallelCalls` (default 4, respecting provider rate limits; `claude-code` may need 1–2), applied to independent judge calls within a layer. In Rust this is bounded concurrency over the async providers (a `tokio` semaphore, joined in input order) behind the synchronous `Ctx::model()` adapter. Results and cache writes are ordered deterministically, so replay is unchanged.
 - **Acceptance:** scripted tests with latency show wall time ≈ sum/cap; results and run-log order identical to sequential.
 - **IDE impact:** progress events interleave (`done/of` still monotonic); queue RQ to check the progress bar. **Decision:** none.
 
@@ -859,7 +1493,7 @@ Goal: cover the defect kinds no blocking judge looks for, then buy capacity only
 
 #### S6-05 Protocol robustness and a `flow` event
 - **Traces:** S-15; IDE plan follow-up candidates 1 (no `flow` event) and 6 (generated code not in events).
-- **Fix:** drop/coalesce `log` and `progress` events past a `writableLength` threshold; monotonic `seq` on events and `rpc.since {seq}`; `generated/` and `native/` stamps behind a capability; a **`flow` event** `{id, phase, step, waiting?}` emitted whenever a flow's status changes (computed after each write), so clients need not call `flow.status` after every event.
+- **Fix:** drop/coalesce `log` and `progress` events past a per-subscriber queue threshold of the Rust server (the TypeScript design used Node's `writableLength`); monotonic `seq` on events and `rpc.since {seq}`; `generated/` and `native/` stamps behind a capability; a **`flow` event** `{id, phase, step, waiting?}` emitted whenever a flow's status changes (computed after each write), so clients need not call `flow.status` after every event.
 - **Acceptance:** server tests for each.
 - **IDE impact:** large and positive: the IDE drops its post-event `flow.status` reads and its own `generated/` watcher (or keeps it as a fallback). Queue RQ; capabilities `"events-seq"`, `"flow-event"`, `"watch-generated"`. **Decision:** none.
 
@@ -874,7 +1508,7 @@ Goal: cover the defect kinds no blocking judge looks for, then buy capacity only
 - **Fix:** cache per-file parse/validate/check by content hash; invalidate dependents through the linker graph; per-file `ir.check {id}`.
 - **Acceptance:** repeated `ir check` on an unchanged +25 project costs < 10% of the first.
 - **IDE impact:** per-file check method; IDE debounce relaxes. Queue RQ.
-- **S7 note (OD-25, recommended, only on the owner's yes):** the Rust engine parses, validates and checks the whole sample in ≈ 25–35 ms (architecture spike H, stand-in workload). If the owner accepts, defer the cache into S7: R2 measures repeated `ir check` on a +25 project in Rust and either meets this acceptance without a cache or adds it there. The per-file `ir.check {id}` method, if wanted for the IDE, stays here (it is a wire change and must exist in the oracle).
+- **S7 note (OD-25 move 1, approved; S6 is written in Rust, OD-29):** the Rust engine parses, validates and checks the whole sample in ≈ 25–35 ms (architecture spike H, stand-in workload). S7-R2 measures repeated `ir check` on a +25 project in Rust. If that already meets this acceptance, the cache is waived and only the per-file `ir.check {id}` method (a wire change, with its RQ-36) is built here. Otherwise the cache is built here, in Rust.
 
 #### S6-08 IDs that do not collide across branches
 - **Traces:** S-3 (IDs), C-8 (reuse), N-4.
@@ -882,7 +1516,7 @@ Goal: cover the defect kinds no blocking judge looks for, then buy capacity only
 - **Fix (OD-14, format per OD-24):** one ID function; new change and decision records get GUIDs (UUIDv7, `CH-<uuid>`, `D-<uuid>`). *The text that follows about ULID short codes is superseded:* collision-free ULID-based short codes (e.g. `CH-01JF8Q`, `D-01JF8R`; long enough that two branches do not collide in practice: check the length against the expected record count and document it); old IDs stay valid; `listChanges` and every parser accept both forms; sort by `opened`, not number; every engine text that names a change shows its title beside the ID.
 - **Acceptance:** tests: two branches each create a change and merge without collision; old records still listed.
 - **IDE impact:** yes: the IDE must not parse `CH-<n>` numerically (check `ide-core`). Queue RQ. **Decision:** OD-14.
-- **Length (N-9, OD-24):** the example `CH-01JF8Q` is the first 6 characters of a ULID, which encode only the top 28 bits of the 48-bit millisecond time: every record created in the same **≈ 17.5-minute** window (2^20 ms) gets the same code, on one machine or on two branches. Use at least the 10 time characters (millisecond resolution) **plus 4 random characters** (20 bits), i.e. a 14-character body such as `CH-01M9T3B6W0K7MZ`, unless the owner chooses otherwise (OD-24); generate monotonically within one process. The generator must be the portable seeded one of S7-R0-04 under `SHERPA_SEED`, so the Rust port reproduces it.
+- **Format (OD-24, written in Rust, OD-29):** the ULID example above is superseded by GUIDs (UUIDv7; N-9 explains why a 6-character ULID prefix collides within ≈ 17.5 minutes). Under `SHERPA_SEED`, the UUIDv7 random bits come from the portable seeded generator of S7-R0-04. The TypeScript oracle never had this item: at `ts-oracle`, records still use `CH-n`/`D-nnn`, which the Rust engine reads and keeps reading.
 
 #### S6-09 Redaction says where
 - **Traces:** S report redaction note.
@@ -892,553 +1526,11 @@ Goal: cover the defect kinds no blocking judge looks for, then buy capacity only
 #### S6-10 Drain the IDE's engine follow-ups
 - **Traces:** `docs/ide/followups.md` (every `F-nn` the IDE session wrote); IDE plan §11 candidates (rename dry run and derived names, a structure projection of an IR, a project-level place for storyboard positions, a method that serves the engine's bytes of an edited generated file, the reserved `change` parameter so one server serves a worktree, the `diff` parameter's documentation, an installable `sherpa` command).
 - **Fix:** triage each entry: done by an S item above (mark it), engine change now (one work item each, same template), or a decision for the owner (add to §9). Do not implement an IDE request that conflicts with an engine invariant (e.g. the IDE writing project files). Entries that the Rust rewrite closes by itself are marked "S7" with the item: **F-10** (S7-R0-02 tool recordings), **F-11** (S7-R0-10 version), **F-12** (no `tsx` launcher once Node is gone), **F-25** (start-up, re-measured at S7-R8 and in Stream I), **F-26** (the IDE app carries the engine binary, RQ-40); F-05/Q-11 (polling watcher CPU) is re-measured at S7-R8.
-- **S7 note (OD-25, recommended, only on the owner's yes):** do S7-R0-10 (a real `engine.version` and `sherpa --version`, F-11) here instead of in R0.
+- **S7 note (OD-25 move 4, approved; in Rust, OD-29):** this item also adds the real engine version, `sherpa --version` and `engine.version` as `<semver> (<commit>)`. The first Rust release is `1.0.0`, and the version closes F-11 (RQ-42). The TypeScript oracle keeps `0.0.0`, which the differential normalises (N5).
 - **Acceptance:** every `F-nn` has a status line in the S6 report.
 - **IDE impact:** by construction. **Decision:** per entry.
 
-**S6 exit:** all S0–S6 items done or explicitly waived by the owner; every queue entry of §12 exists for every IDE-visible change of S0–S6; report `docs/followup/reports/S6.md`; **stop for the owner**, who gives the go-ahead for Wave S7 and answers the open Rust-rewrite decisions (OD-20…OD-28) that the §0.4 reply did not settle. Stream S is no longer closed here: it closes at the S7 exit (§5.8), and the owner's single merge (OD-17) follows S7.
-
-### 5.8 Wave S7: the Rust rewrite (after S6, before Stream I)
-
-**Goal.** Replace the TypeScript engine (`src/`, Node ≥ 22) with a Rust engine that has **exactly the same behaviour**: the same CLI, the same `sherpa serve` JSON-RPC (protocol 2.x as S6 left it), the same files written byte for byte, the same prompts sent to models, the same tool invocations. Then delete Node from the repository, from CI and from every document. S7 belongs to Stream S: it ends with the Stream S final report, and the owner's single merge (OD-17) comes after it. Stream I then re-aligns the IDE against the Rust binary (§6).
-
-**Sources.** Two independent proposals written for the owner on 2026-12-14, plus a lead pass that settled their disagreements and re-ran spikes: the architecture proposal (crates, libraries, nine spikes) and the migration proposal (slices, differential harness, test inventory, cutover, cleanup). Where this section and a proposal disagree, this section wins. The decisions it needs from the owner are **OD-20…OD-28** (§9). They are open: the ones that change S0–S6 are asked in the §0.4 reply, and the rest at the S6 stop.
-
-**Naming.** In this section and in the notes elsewhere, `R0-nn` is short for `S7-R0-nn`, and `H`, `R1`…`R9` for `S7-H`, `S7-R1`…`S7-R9`.
-
-#### S7 position and order (read this first)
-
-- **The port starts from a tagged commit.** Its oracle is the engine at S6 exit **plus R0**, tagged **`ts-oracle`** on `sherpa/followup`. It is not today's `develop`. From that tag on, the TypeScript engine changes only by the bug-for-bug rule (S7-H).
-- **Order consequence (said plainly).** The owner chose this order: S0–S6 first, then the rewrite. So every S0–S6 change is written in TypeScript, tested, and then ported to Rust. Here is what that costs:
-  - The engine at S6 exit will be about 31–33k lines, against 25.5k today, and about 720 tests, against 616. Porting the S-wave additions is roughly **12–16 of S7's 55–70 session-days**.
-  - Most of that is **not** wasted work. S3–S5 need a working engine for their experiments, and the TypeScript version of each S item is the tested specification that the Rust port is proven against.
-  - The work that is thrown away is work on TypeScript-only *mechanisms* that a Rust engine gets for free or no longer needs. That is about **4–6 session-days** in all:
-    - S0-08: the `worker_threads` pool, because the Rust server runs reads on a blocking pool;
-    - S6-07: the incremental-check cache, because Rust parse, validate and check of the sample takes ≈ 25–35 ms in total;
-    - the hand-written WebSocket backpressure part of S6-05;
-    - a second pack version bump and sample re-lock, if the pack scripts change after S5-08.
-- **Recommendation, not a reorder** (OD-25). These moves are recommended. They are written into the affected items as conditional "S7 note" lines, and each takes effect only if the owner accepts it:
-  1. **Defer S0-08 and S6-07 into S7.** Their acceptance tests become R8 and R2 acceptance in Rust.
-  2. **Fold R0-08** (pack scripts → `sherpa pack-tool`) **and R0-07** (no `localeCompare`; it moves the lock key order) **into S5-08.** S5-08 already bumps the packs to 0.4.0 and re-locks the sample. A later bump would change every unit key again (`generate/plan.ts:232,267-273` puts `pack: version` in each key), and the sample's model units could then only be regenerated with real model calls.
-  3. **Fold R0-09** (remove the deprecated `change.*` aliases, `tools.gradle` and the role-era methods) **into protocol 2.0** (S1/S2).
-  4. **Fold R0-10** (a real engine version, F-11) **into S6-10.**
-
-  Nothing is lost if the owner refuses: R0 then does all of it. Nothing is lost if the rewrite stops at the R2 go/no-go either: moves 2–4 are worth having in TypeScript too, while move 1 would then have to be done in TypeScript after all. **This plan does not reorder anything by itself.**
-- **No behaviour change during S7.** Any improvement found while porting becomes an item for after the cutover (`BUG-nn` ledger, S7-H). The only intended changes all land in TypeScript **before** `ts-oracle`, so the oracle already has them:
-  - the R0 items;
-  - the pack scripts;
-  - the order fix;
-  - removals.
-- **Model use:** S7 makes no model call. Tests use recordings and the call capture. The only spend is one G0 re-accept on a copy (≈ $2.4–3.1 notional), caused by R0-12's `assembly` group.
-- **Stops:**
-  - after **R2** (CEL and YAML go/no-go: the rewrite may stop here);
-  - after **R5** (every no-model command at parity);
-  - after **R8** (go/no-go to delete Node);
-  - after **R9** (Node gone; this is the Stream S final report).
-
-  R0 and H end with a report but no stop.
-- **Every S7 slice runs the IDE impact check (§2.1-1, §2.2) at its end**, like every other Stream S item, and queues its RQ entries (§12). The wire must not change in S7: `rpc.describe` stays byte-identical except `engine.version` (R8 acceptance). So most slices answer "IDE impact: none on the wire". Each still records the nine answers, and from R8 on it runs questions 7–9 against the **Rust** binary on a scratch merge. What the rewrite changes for the IDE is the engine's *form*: a native binary, no Node, start-up time, the version string, the testkit and CI. That is queued as RQ-39…RQ-48.
-
-#### S7 architecture (settled; details in decision NNNN-rust-architecture)
-
-**Workspace (OD-20).**
-- During S7 there is **one engine Cargo workspace at the repository root**: `Cargo.toml` with `members = ["crates/*", "xtask"]` and `exclude = ["ide"]`. The IDE's workspace under `ide/` is **not touched in Stream S** (§6.1).
-- The lead pass checked that the two workspaces coexist, and that the IDE can use an engine crate by path without being a member (spike `ws`: both build, two lockfiles).
-- Stream I decides whether to make `ide/crates/*` members of the root workspace (one lockfile, one toolchain pin, one `deny.toml`). That is RQ-48, recommended.
-- The toolchain pin is the IDE's (`1.100.1`, `rust-toolchain.toml` at the root as well). Both pins move together.
-
-**Crates.** The direction is strictly downward; a `cargo metadata` test refuses upward edges. The TypeScript `src/core` has import cycles between almost every pair of folders, so there is **one `sherpa-engine` crate** whose modules mirror `src/core` folders one to one (file-by-file review), not one crate per slice. Three edges are inverted with traits so that the lower crates are acyclic: `ir/checks` moves up into the engine; `model/runner → eval` becomes a `RoleGate` trait; `ir/provenance → spec/decisions` takes a loader. Slices are units of work, not crate boundaries.
-
-| Crate | Owns (TypeScript origin) |
-|---|---|
-| `sherpa-js` | JavaScript-compatible values: f64 numbers printed as `Number#toString` (`ryu-js`), `toFixed`/`Math.round`, JS object key order (array-index keys first), canonical JSON and `hashOf`, `JSON.stringify` (plain and pretty), UTF-16 lengths, offsets and sort order, an ECMAScript regex adapter (`regress`) |
-| `sherpa-yaml` | parse with UTF-16 line/column ranges and `uniqueKeys` (`saphyr-parser`); the eemeli-compatible emitter; the Document model subset for `ir/operations.apply` and the settings edit |
-| `sherpa-schema` | JSON Schema 2020-12 (`jsonschema`, no default features), with ajv-compatible diagnostics |
-| `sherpa-cel` | facade over a **vendored** `cel-core` (`crates/vendor/cel-core`): IR types → declarations, wire forms, strictness rules |
-| `sherpa-signing`, `sherpa-exec` | `ssh-keygen` wrapper and acts; every subprocess (process groups, timeouts, cancellation, env scrub) |
-| `sherpa-ir`, `sherpa-interp` | IR kernel (workspace, paths, links, versions, operation log); interpreter, walks, vectors, oracle |
-| `sherpa-model` | runner, cache keys, budgets, recordings, redaction, providers (`claude-code`, `anthropic`, `openai-compatible`, scripted) |
-| `sherpa-engine` | everything else in `core/`, including `api` (the use cases as functions taking a `Ctx`) |
-| `sherpa-protocol` (+ `-macros`) | the method table declared once: wire types, flags, events, errors, exits; produces `rpc.describe`, the CLI grammar and the generated sections of `docs/protocol.md` (OD-21) |
-| `sherpa-server`, `sherpa-cli` | stdio and WebSocket server, write queue, cancellation, events, watcher; the `sherpa` binary |
-| `sherpa-test-support` | port of `test/support/` (named so as not to clash with the IDE's `sherpa-testkit`) |
-| `sherpa-diff` (dev only) | the differential harness (S7-H); deleted at cutover except its regression cases |
-| `xtask` | `protocol`, `ir-reference`, `parity`, `diff`, `judges`, `cel-conformance`, `ci` (the CI steps, runnable locally because the session never pushes) |
-
-**Libraries and semantics.**
-
-| Need | Choice | Evidence | Why not the alternative |
-|---|---|---|---|
-| JSON hashes and numbers | `serde_json` (`preserve_order`) + `indexmap` + `ryu-js`, own key order | canonical hash identical on 137/137 repository files and 21/21 edge cases (architecture spike A) | `serde_json`'s number printing differs (`1.0`, `-0.0`, `1.23e+20`) |
-| YAML parse | `saphyr-parser` 0.4 + own `uniqueKeys`, error codes, UTF-16 columns | hashes of parsed data identical on 137/137 files | — |
-| YAML emit | **own port of eemeli/yaml's stringify** (`lineWidth: 0`, `flowCollectionPadding: false`), starting from the architecture proposal's prototype | both prototypes were 49/49 on the sample's engine-written files. **Lead pass, cross-run on each other's fuzz corpora:** the architecture emitter matched 2,913/3,000 (own corpus) and **1,964/2,000** (migration corpus); the migration emitter matched 2,671/3,000 and 1,550/2,000. The gap is emitter quality, not the corpus | off-the-shelf emitters matched 9/49 |
-| YAML Document round-trip | port of the subset of eemeli's Document that sherpa uses: comments, blank lines, flow flag, scalar styles; no anchors or tags | 68/68 sample files round-trip identically through eemeli's Document. The sample has **no** operation logs (`examples/notes/.sherpa/ir/operations/` does not exist) | lossless CST editors (`yaml-edit`) give different bytes wherever eemeli re-renders |
-| CEL | **vendored `cel-core` 0.5.1 for both check and evaluate** (one semantics, decision 0005), with two patches (insertion-ordered maps; `dyn` index-then-select in the checker), behind a strictness facade (refuse `int == double` and `has()` on map literals, as cel-js does; entities as message types with field types). `cel` 0.16 is a dev-dependency only, as a second evaluation oracle in tests | check verdicts 137/137 (architecture spike B2). **Lead pass:** `cel-core`'s evaluator gave **11,518/11,518** identical results on every evaluation the TS engine made on the sample, once its checker was bypassed for 36 evaluations of `notes[0].id`-style expressions that it wrongly refuses when `notes` is `dyn` ("undefined field 'id' on type 'V#140'"). Its maps print sorted (`{"z":1,"a":2}` → `a, z`) | `cel` 0.16 has no checker; writing a CEL implementation from scratch is the fallback only if the R2 stop finds the facade cannot reach parity |
-| Regexes | `regress` (ECMAScript) for **every pattern that comes from data**: CEL `matches` (with the same `\s` → Unicode White_Space rewrite as `cel.ts`), pack `read.problems`, settings, release, G3 API patterns. `regex` only for fixed engine patterns. The few fixed lookbehind patterns (`ir/rename.ts:50`, `ir/checks.ts:980,989`) are rewritten as code or use `regress` | pack pattern `(?=\[)` refused by `regex`, accepted by `regress` (spike G) | an RE2 tightening would refuse IRs the TS engine accepts: a behaviour change, not allowed in S7 |
-| Order | **no locale collation.** `localeCompare` (19 sites) is replaced by UTF-16 code-unit order in TypeScript (R0-07, or S5-08 under OD-25), so the Rust engine needs no ICU | ICU order differs from code-point order at 7/48 keys of the sample's iOS lock (spike F) | ICU4X matched Node on 129/129 strings, but its data version can drift from Node's ICU and it adds megabytes. It is kept as the fallback if the owner wants no sample byte to move (OD-28) |
-| SSH | keep `ssh-keygen -Y` as a subprocess for sign **and** verify during S7 (the exec log proves equal argv). In-process verify with `ssh-key` 0.7 (interoperable both ways, spike E) comes after the cutover | — | parity first |
-| Processes, async | `tokio` (process groups, `kill_on_drop`, SIGTERM then SIGKILL), `tokio-util` cancellation. The core stays synchronous like the TS core; the server runs calls on the blocking pool | — | — |
-| Network | `reqwest` (rustls) for `anthropic`/`openai-compatible` and the Gradle download; SSE by hand; `tokio-tungstenite` for WebSocket | — | no maintained Anthropic Rust SDK |
-| CLI | `clap` builder, generated from the method table's CLI strings. **Usage and help texts are rendered by sherpa's own code from the table**, so they match the TS texts byte for byte (clap's formatter is not used for them) | — | — |
-| IDs | `uuid` (v7, OD-24) with an injected clock and the **portable seeded generator defined in R0-04**, so both engines produce the same IDs under `SHERPA_SEED` | — | — |
-| Assets | `schemas/`, `prompts/`, `packs/`, `profiles/`, `evals/` embedded; `examples/notes` embedded as a compressed archive for G0 (OD-23) | — | — |
-| Tests | `cargo-nextest`, `insta` (texts that are not project files), `proptest`, `fail` (failpoints for kill-mid-step), `tempfile` | — | — |
-
-**Corrections to the proposals found by the lead pass:**
-- The G0 baseline is written with `lineWidth: 0` (`eval/run.ts:654`). Only the machine settings (`settings.ts:355`, outside any repository) use eemeli's default 80-column folding. Folding is therefore needed only to reproduce settings files byte for byte. R0-13 moves that writer to `lineWidth: 0` as well.
-- The ULID bucket of a 6-character code is 2^20 ms ≈ **17.5 minutes**, not 4.4 minutes (N-9).
-
-#### R0: the TypeScript pre-wave (on `sherpa/followup`, before the tag)
-
-R0 follows the Stream S template. Every item is test-driven, has an IDE impact check, and gets a decision where needed. **None changes what a person sees in a flow.** Each one does one of three things: makes the engine deterministic under test, makes it observable from outside, or removes code so that it need not be ported. R0 ends with the tag **`ts-oracle`** (local, never pushed) and the report `docs/followup/reports/S7-R0.md` (no stop).
-
-##### S7-R0-01 Call capture
-- **Traces:** migration proposal §3 R0-1; architecture risk R4 (prompt drift is invisible to G0).
-- **Problem:** run logs keep only `promptHash`. A port that builds a prompt one byte differently would pass every test that uses recordings by label.
-- **Fix:** `SHERPA_CALL_LOG=<file>` appends one canonical-JSON line per `ProviderCall` made by the runner (`model/runner.ts`): label, role, model, effort, `maxTokens`, system texts, messages, tools and output schema. This works with or without a recording. It stays after the cutover, as a debugging and IDE facility.
-- **Acceptance:** a test runs a scripted flow with the log on and asserts that the lines are the exact calls (and that nothing is logged when the variable is off).
-- **IDE impact:** none (an environment variable). **Depends on:** none. **Decision:** NNNN-oracle-hooks.
-
-##### S7-R0-02 Tool recordings for a spawned engine
-- **Traces:** migration proposal R0-2; IDE follow-up **F-10**; IDE decision 0004.
-- **Problem:** stand-in Xcode and Gradle exist only in process (`session.exec`), so a spawned `sherpa serve` cannot reach G3, G4 or G5 without real tools.
-- **Fix:** `SHERPA_TOOLS=<file>`. It is accepted only with a recording or scripted provider, as `--now` is. `realExec` then answers from a scripted table (program and argv pattern → exit code, output, files to write) and appends every exec (program, argv, cwd relative to the root, environment delta, timeout) to a log.
-- **Acceptance:** the sample's G3 and G4 run to a verdict under `sherpa serve` with a tools file and no Xcode or Gradle; the refusal test with a real provider.
-- **IDE impact:** yes: RQ-43 (live flows to `done`; supersedes IDE decision 0004's FakeEngine-only proofs). **Depends on:** none. **Decision:** NNNN-oracle-hooks.
-
-##### S7-R0-03 Served-answer export ("test lifting")
-- **Traces:** migration proposal R0-3, §6.3.
-- **Fix:** `SHERPA_RECORD_SERVED=<file>`: the scripted provider and the tool stand-ins write every answer they served as a static recording, including answers a test computes in a callback (e.g. `writtenFrom(call)`). Both engines can then replay a TypeScript test's answers. This is a test device, deleted at cutover.
-- **Acceptance:** one in-process test re-run from its exported recording through the CLI gives the same files.
-- **IDE impact:** none.
-
-##### S7-R0-04 Seeded IDs and randomness
-- **Traces:** migration proposal R0-4; S6-08.
-- **Fix:** `SHERPA_SEED=<n>` (same guard as `--now`) seeds the ID function of S6-08 (UUIDv7, OD-24) and every other random value, except the WebSocket token, which is given with `--token`. The generator is a **portable algorithm written into the decision** (e.g. SplitMix64), not Node's `randomBytes`, so the Rust engine can reproduce it bit for bit.
-- **Acceptance:** two runs with one seed give byte-identical trees; a different seed gives different IDs.
-- **IDE impact:** none.
-
-##### S7-R0-05 Engine-owned messages
-- **Traces:** migration proposal R0-5, risk K1/K8.
-- **Problem:** several messages a person (and a prompt) sees come from libraries or from Node, and no Rust library can produce them:
-  - cel-js's first error line (`cel.ts:59-61`);
-  - ajv fallbacks (`validate.ts:53`);
-  - eemeli codes (`document.ts:22-28`);
-  - `JSON.parse` and `fs` errors (`ENOENT: …`);
-  - child-process errors.
-
-  These texts reach committed findings and the reviser's prompt (`reviser.ts:143,259`).
-- **Fix:** every such text becomes an engine text, with a stable rule ID. The OS `errno` text of a failed spawn keeps a fixed engine prefix (N7).
-- **Acceptance:** a test per source asserts the engine wording; no message contains a library's text (grep test over the message tables).
-- **IDE impact:** the texts of some refusals change (same codes and rules): queue RQ-47 only if an IDE test matches a library text.
-
-##### S7-R0-06 The probe
-- **Traces:** migration proposal R0-6, §5.4.
-- **Fix:** a hidden `sherpa __probe` command reads JSON lines on stdin and answers JSON lines. It covers: `yaml.parse` (data, ranges, diagnostics), `yaml.stringify`, `yaml.document.set/delete`, `json.canonical`, `hash`, `cel.check`, `cel.eval`, `schema.validate`, `ir.check`, `link`, `interpreter.run`, `walks`, `mutants`, `template.render`, `plan.units`, `diff.unified`, `redact.leaks`, `packet.lint`, `tokens.estimate`, `settings.resolve`. It is deleted at cutover in both engines.
-- **Acceptance:** each verb has a test; throughput is measured and reported (it sizes S7-H's PR suites).
-- **IDE impact:** none.
-
-##### S7-R0-07 No locale-dependent order (unless done in S5-08, OD-25)
-- **Traces:** migration proposal R0-7; architecture spike F; OD-28.
-- **Evidence:** 19 sites, including the lock (`generate/write.ts:96`), `plan.ts:121,604`, `replay.ts:32`, `change/base.ts:23`, `library.ts:69,109,254`, `metrics.ts:54`, `policy.ts:402`, `questions.ts:235`, `ide.ts:110`, `g3.ts:131`, `cold.ts:34,39`, `app.ts:288`, `change.ts:155`, `canary.ts:73` and `api.ts:1133`.
-- **Fix:** UTF-16 code-unit order everywhere order is observable. The sample's two `sherpa.lock.json` files change their key order once (the iOS lock at 7 of 48 positions). Their content hashes are unchanged, and `drift`, `ir replay` and the clean-clone replay must stay green.
-- **Acceptance:** a test with mixed-case and punctuated keys asserts the order; the sample replay is green; the report gives the sample's byte diff.
-- **IDE impact:** order of some lists in results (`ide.ts:110` gate rows, `questions.ts:235` inbox): queue RQ-47 if an IDE test asserts an order.
-
-##### S7-R0-08 Pack scripts without Node (unless done in S5-08, OD-22/OD-25)
-- **Traces:** migration proposal R0-8; architecture proposal §4.11.
-- **Evidence (verified by the lead pass):**
-  - packs run **12 `.mjs` scripts (488 lines)** through `{node}`, which is `process.execPath` (`generate/adapter.ts:62-64`). That is 11 command lines in each `pack.yaml` (`packs/ios/pack.yaml:222-285`, `packs/android/pack.yaml:231-293`), for `declared`, `package`, `launch`, the library commands (`build`, `stage`, `consumer`, `declared`, `override`, `package`) and the release checks (`check-registry`, `check-signing`, `check-keystore`);
-  - **each project keeps its own copy of the packs** (`.sherpa/packs/<target>/`, written by `target add`, `api.ts:575-582`). `examples/notes/.sherpa/packs/*` holds the same 12 scripts.
-- **Fix (OD-22):**
-  1. A built-in **`sherpa pack-tool <declared|package|launch|library|check-registry|check-signing|check-keystore> …`**, written in TypeScript now and ported in R4/R5. It runs the same `plutil`, `xcodebuild`, `security` and Gradle commands, and prints the same `SHERPA-DECLARED`, `SHERPA-CHECK` and `SHERPA-CONTRACT` lines (JSON from the engine's own writer).
-  2. `pack.yaml` uses `["{sherpa}", "pack-tool", …]`, where `{sherpa}` is the running engine (R0-11). The packs are bumped (0.4.0 if folded into S5-08, otherwise 0.4.1), the G0 `packs` group is re-accepted on a copy, and the sample's packs are re-copied.
-  3. A pack that still names `{node}` is **refused** with exit 5. The message names the target and says that `sherpa target add <target> --force` replaces the project's pack copy with the engine's. Node is never looked up.
-
-  Third-party packs may still run any program; `{sherpa} pack-tool` serves the built-in packs.
-- **Acceptance:**
-  - `ios-view-host.test.ts` (it runs `declared.mjs` with `plutil`, and fails on Ubuntu today) runs `pack-tool declared` instead;
-  - the library and G5 tests run through the tool;
-  - the legacy refusal test;
-  - `grep -r '{node}\|\.mjs' packs examples/notes/.sherpa/packs` is empty;
-  - the owner's shadow run (S7-H) runs the tool once against real tools.
-- **IDE impact:** new refusal text for legacy packs: RQ-47. **Depends on:** R0-11. **Decision:** OD-22.
-
-##### S7-R0-09 Remove what must not be ported (unless done with protocol 2.0, OD-25)
-- **Traces:** migration proposal R0-9, §8.4; architecture proposal §7.
-- **Fix:** with the owner's confirmation, remove:
-  - the 21 deprecated `change.*` aliases and `sherpa change …` (0171), and `tools.gradle`;
-  - whatever the S-waves left obsolete: `approvals.ratify`, the role parts of `approvers.*`, `e1.table`, `scripts/change.ts`, `scripts/e1.ts`, and `lock migrate` if no format-1 lock exists outside history;
-  - dead exports, found with `knip` at the tagged tree. The proposal's grep list is a lower bound: `DELIVERIES`, `briefExists`, `changeRoot`, `changedLines`, `diffOf`, `existsApprovers`, `gateUnits`, `hasTranscript`, `inForce`, `interviewExists`, `walkVectors`.
-
-  A thing that is not ported must already be absent from the oracle, or `rpc.describe` and `docs/protocol.md` would differ.
-- **Acceptance:** protocol regenerated; suite green; the removal list in the report.
-- **IDE impact:** removed methods: the IDE binds none of them after Stream I (protocol 2.x only); check `ide/crates/sherpa-protocol/src/methods.rs` and note any in RQ-45.
-
-##### S7-R0-10 A real engine version (unless done in S6-10, OD-25)
-- **Traces:** IDE follow-up **F-11**.
-- **Fix:** `sherpa --version` and `rpc.hello`'s `engine.version` give `<semver> (<commit>)`. The TypeScript oracle uses `0.9.x`; the first Rust release is `1.0.0` (decision NNNN-engine-version). The differential normalises it (N5).
-- **Acceptance:** CLI and hello tests.
-- **IDE impact:** RQ-42.
-
-##### S7-R0-11 The engine's own path
-- **Traces:** migration proposal R0-11; `api.ts:632`; `adapter.ts:64`.
-- **Fix:** one value, `{sherpa}`, means the running engine. It is the command line that starts it: in TypeScript `[execPath, …execArgv, argv[1]]`, spliced into argv; in Rust `current_exe()`. It is used by `hook install` and by the packs. The hook already prefers a `sherpa` on `PATH`; old hooks that fall back to a Node path keep working until Node is removed, and the R9 docs tell people to re-run `sherpa hook install`.
-- **Acceptance:** hook and pack tests assert the shape (paths normalised by N1).
-- **IDE impact:** none.
-
-##### S7-R0-12 G0 sees prompt assembly; assets read through one interface
-- **Traces:** architecture risk R4; migration §5.2 (call log).
-- **Problem:** G0's fingerprint (`eval/run.ts:74-87`) hashes prompts, schemas, profiles, cases, rules, packs and models, but not the code that **assembles** prompts. A change there is unseen by G0, in TypeScript today and in any port.
-- **Fix:**
-  1. Add an `assembly` group to the fingerprint: an engine constant, bumped by any change to prompt-assembly code (a test fails when a prompt-building file changes without the bump).
-  2. Read every engine asset through one function (`engineAsset(path)`), so that Rust can serve the same tree from embedded bytes and compute the same tree hash.
-  3. Accept G0 once, on a copy (≈ $2.4–3.1 notional).
-
-  The Rust port keeps the same constant. R6 proves byte-identical calls for every G0 case, which is stronger evidence than a stochastic re-run, so **no re-accept is needed at cutover**.
-- **Acceptance:** fingerprint tests; one G0 accept recorded on a copy.
-- **IDE impact:** none.
-
-##### S7-R0-13 Determinism inventory
-- **Traces:** migration risks K16, K19; architecture corrections above.
-- **Fix:**
-  1. List every module-level mutable that makes a result depend on history: the known-secrets set `model/redact.ts:56`, the prompt cache `prompts.ts:5`, the hand-record cache and signature memo `hand/record.ts:96,133`, compiled schemas `ir/validate.ts:15`. For each, record its scope (per process, per server lifetime). The Rust engine keeps the same scope, or a `BUG-nn` entry records the difference.
-  2. Remove every remaining real-clock read outside the injected clock (N3).
-  3. Write machine settings with `lineWidth: 0` (`settings.ts:355`). Existing files are still read.
-- **Acceptance:** the inventory in the report; `grep` tests for clock reads; the settings test.
-- **IDE impact:** none.
-
-**R0 exit:** all R0 items done or moved by OD-25; suite, sample checks and clean-clone replay green on macOS; tag `ts-oracle`; R0 report.
-
-#### S7-H The differential harness (`sherpa-diff`)
-- **Traces:** migration proposal §5; architecture proposal §10.
-- **Problem:** 31–33k lines cannot be proven equal at the end in one go, and the TypeScript tests import internals that the Rust design restructures.
-- **Fix:** a dev-only crate `sherpa-diff` (`cargo xtask diff`). It runs the **oracle** and the **candidate** on identical sandbox copies and compares bytes:
-  - the oracle is `node` on a worktree of `ts-oracle` in `target/oracle/`, `npm ci && npm run build` once, cached by lockfile hash and tag;
-  - the candidate is `target/{debug,release}/sherpa`.
-
-  Engines are a trait: `Oracle`, `Candidate`, and `Mixed{schedule}` (each step of a flow run by an engine picked by a seeded schedule, which proves each engine reads what the other wrote). The pieces are:
-  - **Cases** are data (`diff/cases/**/*.yaml`: setup, environment, steps) plus seeded generators. A failing case is shrunk and kept in `diff/regressions/`.
-  - **Observations compared:** exit code; stdout; stderr; every file under the root and `SHERPA_HOME` (bytes and mode, absent vs present); the call log (R0-01); the exec log (R0-02); every RPC response and the events of each call, in order; and the generated `docs/protocol.md` and `docs/ir-reference.md`. Byte comparison is the rule; a JSON-aware view only explains a diff.
-  - **Normalisation catalogue N1–N12** (`diff/normalise.toml`). Each rule applies only to the observations it names. A new rule needs the owner's review in a stop report; anything not listed must match exactly:
-
-| # | Source | Rule | Scope |
-|---|---|---|---|
-| N1 | absolute paths: root, `SHERPA_HOME`, `TMPDIR`, the engine repository (`{pack}`), the binary (`{sherpa}`) | `<ROOT>`, `<HOME>`, `<TMP>`, `<REPO>`, `<SHERPA>` | text observations and JSONL; **never** inside hashed content (a test asserts that paths never enter hashes) |
-| N2 | wall-clock durations (`latencyMs`, `ms`, elapsed fields; `performance.now` `api.ts:290`; `Date.now` `backport/code.ts:62`) | value → `0` for the listed keys only | run logs, `progress` events, named `metrics` fields |
-| N3 | dates | none: every clock is injected (`--now`); a real-clock read is a bug fixed in R0-13 | — |
-| N4 | PID, host, start time in `.sherpa/.lock` | `<PID>`, `<HOST>`, `<T>` | the lock file only |
-| N5 | engine identity (`engine.version`, `--version`) | `<VERSION>` | hello, describe, `--version` |
-| N6 | call IDs `c<n>` | none: deterministic per connection | — |
-| N7 | host error texts R0-05 cannot own (OS `errno` of a failed spawn) | `<HOST-ERROR>` after the engine's fixed prefix | stderr and error messages |
-| N8 | interleaving of concurrent calls | compare per call, not across calls | concurrency scripts only |
-| N9 | mtimes, inodes, directory listing order | not observed (sorted tree) | — |
-| N10 | GUIDs (UUIDv7) and random values | none with `SHERPA_SEED` (R0-04); otherwise alpha-renaming by first appearance | owner shadow runs only |
-| N11 | `ssh-keygen` key material and signatures | verify in both and bind the same packet hash; bytes not compared | `signing: ssh` cases |
-| N12 | WebSocket token | given with `--token` | — |
-
-  - **Not normalised** (they are behaviour): token estimates (UTF-16 length / 4), costs (`toFixed(6)`), mutation scores, every hash, every order, every message, YAML styles.
-  - **Corpora:**
-    - C1: the sample (every read, `--plan`, `drift`, `replay`, `ir replay`, views, RPC reads; ~150 cases);
-    - C2: every fixture of `test/` and `evals/cases/`;
-    - C3: lifted tests (R0-03; ~60–70 % of the TypeScript tests);
-    - C4: ~40 flow scripts to `done` (flows A and B, park, close, resume, rebase, worktree, cancel, green light, failure after it) with recordings, tool recordings, `--now` and a seed;
-    - C5: ≥ 20k schema-aware IR mutants;
-    - C6: 50 synthetic projects (the S0-07 builder);
-    - C7: probe property suites at 10⁴ per PR and 10⁶ nightly (YAML values and documents, canonical JSON, **typed** CEL expressions × values, interpreter scenarios, templates, unified diffs, redaction);
-    - C8: the IDE's recorded sessions and live suites as RPC scripts;
-    - C9: regressions.
-  - **Oracle self-check:** each case runs twice on the oracle. A difference after normalisation is hidden nondeterminism, fixed in R0 (new tag `ts-oracle-2` by decision) or catalogued with the owner's review; it is never ignored.
-  - **Owner shadow mode:** `cargo xtask diff --shadow` on the owner's Mac runs G3, G4 and a G5 dry run with **real Xcode and Gradle**, the sample's recording (no model) and twin copies. It runs at R5 and at R8.
-  - **Bug-for-bug:** a defect found in the oracle after the tag becomes `BUG-nn` in `diff/bugs.md` (what, where, a failing case) and is reproduced in Rust. It is fixed after the cutover, in Rust, as an ordinary item. The exceptions are security, data-loss and oracle-nondeterminism defects: those are fixed in both engines with a new tag, by decision.
-  - **Workspace skeleton and CI jobs** (S7 CI) are created here.
-- **Acceptance:** the oracle against itself gives **zero** diffs on C1–C4 after normalisation; the empty Rust binary gives the expected diffs; the catalogue reviewed in decision NNNN-differential-harness; probe throughput measured.
-- **IDE impact:** none (dev tooling). It runs the §2.2 check anyway (all "no").
-- **Depends on:** R0 (`ts-oracle`). **Decision:** NNNN-rust-rewrite-strategy (vertical slices + differential; production strangler and NAPI refused), NNNN-differential-harness, NNNN-bug-for-bug.
-
-#### The slices
-
-Each slice ports the TypeScript listed and makes a set of commands comparable. It moves the TypeScript tests listed (§ test porting) and ends with a report `docs/followup/reports/S7-R<n>.md`, which has the nine sections of §0.5 with "Audit tests" renamed "Differential and parity ledger". Commits are one per coherent step, with the slice ID in the subject (e.g. `S7-R2-03: CEL facade strictness`), on `sherpa/rust`. **IDE impact** is checked at the end of every slice (§2.2) and recorded as in every Stream S item.
-
-##### S7-R1 Foundations
-- **Ports:** `util.ts` (canonical JSON, `sha256:`), `diagnostics.ts`, `store.ts` (atomic writes, process lock of S1-04), `ir/document.ts` (YAML with ranges), the JS number, UTF-16 and regex modules, `settings.ts`, `signing.ts` (subprocess), `prompts.ts`, the CLI skeleton (argument grammar, usage texts, exits 0–5, `--json`). Crates: `sherpa-js`, `sherpa-yaml` (parse and emit), `sherpa-exec`, `sherpa-signing`.
-- **Comparable:** probes `yaml.parse`, `yaml.stringify`, `json.canonical`, `hash`, `tokens.estimate`, `settings.resolve`; CLI `--help`, `--version`, usage errors.
-- **Tests moved:** `profile.test.ts`, the YAML parts of `validate.test.ts`, the quote and redact parts of `model.test.ts`, parts of `settings.test.ts`.
-- **Acceptance:**
-  - the emitter: 49/49 sample files, **10⁶ fuzzed values with 0 diffs** (fixed seeds, both proposals' generators), and every engine-written file of every corpus;
-  - the parser: identical data **and ranges** on every corpus file and on 10⁵ fuzzed documents;
-  - canonical JSON and hashes identical on 10⁶ generated values (floats, `-0`, ints above 2^53, astral keys, index-like keys);
-  - CLI usage texts byte-identical.
-- **IDE impact:** none on the wire (check run; expected "none"). **Depends on:** S7-H. **Decision:** NNNN-js-semantics, NNNN-yaml-compatibility.
-
-##### S7-R2 IR static (owner stop: CEL and YAML go/no-go)
-- **Ports:** `ir/validate.ts` (with ajv-compatible diagnostics), `cel/*` (facade over the vendored `cel-core`), `ir/types.ts`, `scopes.ts`, `checks.ts` (deterministic layers), `link.ts`, `link-write.ts`, `version.ts`, **`operations.ts` (the Document round-trip and replay)**, `provenance.ts`, `rename.ts`, `workspace.ts`, `library.ts`, `app.ts`, `targets.ts`, `assets/*`. The settings Document edit (`settings.ts:338-340`) goes on the same Document model. Crates: `sherpa-schema`, `sherpa-cel`, `sherpa-ir`.
-- **Comparable:** `ir check`, `ir replay`, `ir refs`, `ir graph`, `ir show`, the read parts of `status`; probes `schema.validate`, `cel.check`, `cel.eval`, `ir.check`, `link`, `yaml.document.*`.
-- **Tests moved:** `checks.test.ts`, the CEL and linker parts of `core.test.ts`, `validate.test.ts`, the version parts of `freeze.test.ts`, `operations.test.ts`, `hooks.test.ts`.
-- **Acceptance:** 0 diffs on:
-  - the sample and all fixtures;
-  - the C5 mutation corpus (≥ 20k);
-  - the CEL property suite (≥ 10⁵ typed expressions × values, plus every expression in the sample, packs and fixtures; `cel` 0.16 as a second oracle on evaluation);
-  - the cel-spec conformance subset the IR uses (`cargo xtask cel-conformance`, from `docs/m0/cel-conformance/`, reporting deltas);
-  - **Document round-trip:** every IR of the repository and fixtures × 10⁴ random `set`/`delete` paths with eemeli as the oracle, plus every operation log the TypeScript suite writes, replayed byte for byte;
-  - diagnostics lists identical on C5. If `jsonschema` cannot be made to emit ajv's error set (27 of 600 differed after the cascade filter), an own validator for the schema subset sherpa uses replaces it.
-
-  S0-07's and S6-07's benchmarks are run on the Rust checks; under OD-25, S6-07's "repeated check < 10 % of the first" is accepted or waived here.
-- **Stop for the owner: go/no-go** for the rest of the rewrite, on CEL and YAML parity. If the Document round-trip cannot reach 0 diffs within the slice plus its contingency, the owner chooses (OD-26): the operation-log epoch fallback, more time, or stopping the rewrite. The fallback adds `"engine": "rs-1"` to new lines; older lines are verified by **hash chain only** (from/to linkage, `write` texts, final bytes) and not re-executed; `ir replay` reports `legacy: n`.
-- **IDE impact:** none on the wire. Diagnostics texts are unchanged by construction. **Depends on:** R1. **Decision:** NNNN-cel-profile (vendored `cel-core`, patches, strictness rules), NNNN-yaml-compatibility (Document contract); OD-26 if invoked.
-
-##### S7-R3 Interpreter and projections
-- **Ports:** `interpreter/*` (run, walks with mulberry32 from sha256 and `Math.imul` → `u32::wrapping_mul`, samples, mutate, oracle, views, vectors, defaults), `projections/*`, `ide.ts`. Crate: `sherpa-interp`.
-- **Comparable:** `ir views`, scenario runs, `vectors.json` and `walks.json`, mutation scores, Markdown views, `ir.read`, `file.read`.
-- **Tests moved:** the interpreter parts of `core.test.ts`, `walks.test.ts`, `views.test.ts`, `mutants.test.ts`, `projections.test.ts`.
-- **Acceptance:**
-  - **every stored `vectors.json` and `walks.json` in the repository and in the fixtures is recomputed byte-identical** (no normalisation: G3/G4 `oracle/edited` would otherwise fire on every frozen IR);
-  - the interpreter property suite has 0 diffs;
-  - mutation scores are identical to the last printed digit.
-- **IDE impact:** none on the wire. **Depends on:** R2.
-
-##### S7-R4 Deterministic generation
-- **Ports:** `generate/*` (plan, template language verbatim, write, lock, drift, static, view, adapter, cold, tools pinning and download), `replay.ts`, and `pack-tool`'s file-only verbs.
-- **Comparable:** `drift`, `generate --plan`, `replay` (D1), template rendering of both packs, `sherpa.lock.json`.
-- **Tests moved:** `generate.test.ts`, `lock.test.ts`, `replay.test.ts`, `tools.test.ts`, the plan parts of `walks.test.ts`, `cold-proof.test.ts`.
-- **Acceptance:**
-  - on `examples/notes`, a clean clone with the Rust binary gives `drift`, `replay` and `ir replay` exit 0;
-  - **every generated file re-rendered from its stored inputs is byte-identical**;
-  - lock hashes are identical;
-  - replay of D1 is identical on the 50 synthetic projects.
-- **IDE impact:** none on the wire. **Depends on:** R3.
-
-##### S7-R5 Gates, packets, policy (owner stop)
-- **Ports:** `gates/*` (program layers of G1–G5, freeze, findings, the green light and the program verdicts of S2, hooks, risk), `packets/*`, `policy.ts`, `questions.ts`, `answers.ts`, `metrics.ts`, `release.ts`, the remaining `pack-tool` verbs.
-- **Comparable:** every gate's deterministic layers; packet text and hash; the green-light packet; recorded acts (P-D) and the `signing: ssh` variant; `inbox`, `policy show`, `metrics`, release records; G3 and G4 with tool recordings.
-- **Tests moved:** `gates`, `packets`, `policy`, `policy-g3`, `g3`, `g4`, `g5`, `signing`, `questions`, `answers`, `release`, `hooks-g3`, `guesses`, `unmeasured` and `ios-view-host` (`*.test.ts`), plus the S-wave tests of these areas.
-- **Acceptance:** every **no-model** CLI command and RPC read at parity on C1–C6; packet hashes identical (they bind acts); one clean **owner shadow run** with real tools. **Stop for the owner.**
-- **IDE impact:** none on the wire. Run the scratch-merge checks with the read surface of the Rust binary (no commit). **Depends on:** R4.
-
-##### S7-R6 Model layer and G0
-- **Ports:** `model/*` (runner, cache keys, run logs, budgets, redaction with UTF-16 offsets, recordings, `claude-code` subprocess, `anthropic` over `reqwest` with the SDK's retry policy, `openai-compatible`), `eval/*` (fingerprint over embedded assets, canary, kinds), and the G0 sample archive (OD-23). Crate: `sherpa-model`.
-- **Comparable:** the call log of every model-driven step with recordings; cache file names under `.sherpa/cache/calls/` (named by `hashOf({model, label, promptHash})`, so equal names prove equal prompts); `eval --check`, `eval --blocked`; the `claude -p` argv and stdin through a **fake `claude` on `PATH`** (never the real CLI); HTTP providers against a local mock server.
-- **Tests moved:** `model`, `providers`, `openai-compatible`, `eval`, `g0-groups`, `kinds` (`*.test.ts`).
-- **Acceptance:**
-  - identical call logs (the **prompt-assembly differential**), cache names and run logs (after N2) for every recorded flow and **every G0 case**;
-  - identical request bodies and headers (minus `user-agent`) on the mock server;
-  - the G0 fingerprint is identical between the oracle's repository tree and the Rust binary's embedded tree.
-- **IDE impact:** none. **Depends on:** R5. **Decision:** OD-23.
-
-##### S7-R7 Spec side and flows
-- **Ports:** `spec/*`, `change/*`, `backport/*`, `flow/*`, `hand/*`, `api.ts`, `scripts/judges.ts` → `cargo xtask judges` (S0-03's records).
-- **Comparable:** every flow entry to `done` with recordings and tool recordings: interview, brief, IR writer, reviser, scenarios, delta, flow A (intent, IR change, new feature, refactor intent of S1-18), flow B (token, backport, neutral), park, close, resume, worktree, the single green light, the transactional apply, failure after the green light.
-- **Tests moved:** `flow`, `flows`, `change`, `backport`, `hand`, `reviser`, `writer`, `scenarios`, `delta`, `pilot`, `library` and `project` (`*.test.ts`); **the 11 audit tests** (`test/audit/correctness.test.ts`); the kill-mid-step suite of S1-00; S1-03's read-purity test; S2-01's one-approval-per-flow test.
-- **Acceptance:**
-  - 0 diffs on every lifted case and every C4 script;
-  - the kill-mid-step suite green in Rust (failpoints at every model call and file write, plus a real SIGKILL of a child `sherpa` for the server path), with the same final states as Node;
-  - **100 seeded mixed chains** (a third with a kill at a random write) with 0 diffs;
-  - the judges harness gives identical records on two fixture cases.
-- **IDE impact:** none on the wire. **Depends on:** R6.
-
-##### S7-R8 CLI and server (owner stop: go/no-go to delete Node)
-- **Ports:**
-  - `cli/main.ts` (generated from the method table; human texts per method);
-  - `server/rpc.ts`, `server/serve.ts` (stdio and WebSocket with token, origin and loopback checks; write queue; per-call cancellation; events with `seq`/`rpc.since`; backpressure; the `flow` event; the watcher tick, plus an optional FSEvents trigger that keeps the tick's semantics);
-  - `server/protocol-doc.ts`, `scripts/protocol.ts` → `cargo xtask protocol`;
-  - `scripts/schema-reference.ts` → `cargo xtask ir-reference`;
-  - `scripts/replay.ts` → `sherpa replay` (already a command).
-
-  Under OD-25, S0-08's acceptance ("a trivial call answers in < 200 ms during a long read; a cancel is acknowledged while a read runs") is met here, by the blocking-pool design.
-- **Tests moved:** `cli`, `server`, `ide`, `protocol` and `docs` (`*.test.ts`); `ide-client.test.ts` becomes a C4 RPC script (the file and `scripts/ide-client.ts` are deleted at R9).
-- **Acceptance:**
-  - `rpc.describe` is byte-identical except `engine.version`;
-  - `docs/protocol.md` and `docs/ir-reference.md` regenerated by xtask are byte-identical;
-  - every RPC script has 0 diffs;
-  - **the IDE gate** (scratch merge, no commit): the IDE's live suites and file-write audit pass against the oracle and against the Rust binary. No IDE code change is needed: put the Rust `sherpa` first on `PATH`, and have no `dist/`, no `node_modules` and a placeholder `node`. The client call logs are identical after N1/N5. `cargo xtask budget 3` is recorded against both engines (F-25, Q-9);
-  - the parity ledger is complete;
-  - the go/no-go list below is ready.
-
-  **Stop for the owner.**
-- **IDE impact:** **yes, form only:**
-  - RQ-39: discovery without Node;
-  - RQ-41: start-up budget, re-measured;
-  - RQ-45: shared protocol crate, if OD-21 says so;
-  - RQ-47: refusal texts, pack legacy, idle CPU.
-
-  The wire is unchanged.
-- **Depends on:** R7.
-
-##### S7-R9 Cutover and cleanup (owner stop = Stream S final report)
-- **Fix, in order:**
-  1. The owner accepts the R8 go/no-go.
-  2. Tag the last commit with Node as **`ts-final`** (local), for rollback.
-  3. Convert `diff/regressions/` into Rust integration tests.
-  4. Delete the inventory below in **one commit** (`S7-R9: remove the TypeScript engine (NNNN)`).
-  5. Commit docs and CI separately.
-  6. Re-run the full Rust suite, the sample checks on a clean clone, the generated-doc checks and the IDE scratch gate.
-  7. Merge `sherpa/rust` into `sherpa/followup` locally.
-  8. Write the Stream S final report `docs/followup/reports/S-final.md`.
-- **Acceptance:**
-  - **Node-free proof:** on a macOS account where `node`, `npm` and `npx` are not on `PATH`, `cargo xtask ci` passes, the sample checks pass, and the IDE's live suite passes on a scratch merge;
-  - `git grep -nE 'npm|npx|tsx|vitest|node_modules|process\.execPath'` outside `docs/m*/`, `docs/decisions/`, `docs/followup/audit/`, `docs/followup/reports/` and `docs/ide/reports/` (history) is empty;
-  - the macOS CI job is green when the owner pushes.
-
-  **Stop for the owner**, who then merges `sherpa/followup` (OD-17).
-- **IDE impact:** yes:
-  - RQ-40: bundle the engine (F-26);
-  - RQ-44: IDE CI without Node;
-  - RQ-46: docs and install;
-  - RQ-48: workspace unification, if OD-20 says so.
-- **Depends on:** R8 and the owner's go-ahead. **Decision:** NNNN-node-removal (the go/no-go and its evidence), NNNN-engine-distribution.
-
-#### Test porting and the parity metric
-
-- **Inventory at `ts-oracle`.** It is regenerated from `npx vitest run --reporter=json`. The lead pass's count on today's `develop` was 56 files, 616 tests, of which 611 pass, 4 fail for environment reasons and 1 is skipped (62.7 min with one worker). It will be about 720 at S6 exit. The list includes the **11 audit tests** (`test/audit/correctness.test.ts`, S0-02, green since S1) and **every S-wave test**: the kill-mid-step tests (S1-00), read purity (S1-03), one approval per flow (S2-01), the benchmarks (S0-07, S0-08, S6-07), server robustness (S6-05), the refactor intent (S1-18), and the rest. The support files (`test/support/*.ts`, 10 files) are ported first into `sherpa-test-support`.
-- **Layout.**
-  - Unit tests sit beside the pure code (`#[cfg(test)]`).
-  - Integration tests go in `crates/sherpa-engine/tests/<area>.rs`, one per vitest file with the same stem. Each test function is named after the TypeScript title and annotated `// ts: "<file> > <describe> > <title>"`.
-  - `tests/audit/correctness.rs` holds the 11 audit tests; `tests/resume/` holds the kill-mid-step tests; `insta` snapshots cover CLI and packet texts.
-- **How a test is ported:**
-  1. Lift its served answers (R0-03).
-  2. Make it a differential case where its steps are reachable through the CLI or RPC.
-  3. Port it as a Rust test with **the same assertions**, using the lifted recording. A weakened assertion is a parity defect.
-  4. Internals that the CLI and RPC cannot reach become unit tests plus a probe property.
-- **Parity ledger** `diff/parity.toml`, generated from the vitest JSON: one entry per TypeScript test, which is one of:
-  - `rust = "<test path>"`;
-  - `diff = "<case id>"`;
-  - `waived = {reason, kind}`, where kind is one of `node-only`, `dead-code`, `superseded-by <test>`, `merged-into <test>`.
-
-  `cargo xtask parity` (CI) fails on a missing entry, on a named Rust test that `cargo nextest list` does not know, or on an ignored one.
-- **Targets (go/no-go):**
-  - 100 % of entries accounted for;
-  - ≥ 95 % `rust` or `diff`;
-  - every waiver reviewed by the owner in the R8 report;
-  - **the 11 audit tests and every S-wave test are `rust`, with no waiver.**
-
-  A secondary signal, not a gate: line coverage per module (vitest v8 at `ts-oracle`, `cargo-llvm-cov` in Rust). A Rust module more than 10 points below its TypeScript counterpart gets tests or a reason.
-
-#### Go/no-go for deleting Node (all must hold; recorded in the R8 report; accepted by the owner)
-
-1. **Differential:** 0 diffs on C1–C9 on macOS (reference) and Ubuntu; **7 consecutive** clean nightly random-seed runs; every normalisation rule reviewed.
-2. **Self-determinism:** oracle-vs-oracle and Rust-vs-Rust clean on the whole corpus.
-3. **Sample:** on a clean clone, the Rust `ir check`, `drift`, `ir replay` and `replay` exit 0; every generated file re-renders byte-identical; lock and packet hashes are identical; every stored `vectors.json`/`walks.json` is reproduced.
-4. **Prompts:** the call log is identical for every G0 case and every C4 flow (R4 risk closed); the G0 fingerprint is identical.
-5. **Generated docs:** `cargo xtask protocol` and `cargo xtask ir-reference` reproduce both documents byte-identical.
-6. **Protocol:** `rpc.describe` is byte-identical except `engine.version`.
-7. **Tests:** the parity targets are met; the 11 audit tests, the kill-mid-step suite and every S-wave test are green in Rust; `cargo clippy -D warnings`, `fmt` and `deny` are clean.
-8. **Mixed chains:** 100 seeded schedules, including kills, with 0 diffs.
-9. **IDE gate:** live suites and file-write audit equal against both engines; budget recorded, and not slower than Node.
-10. **Owner shadow runs** with real Xcode and Gradle (no model) are clean at R5 and R8; `pack-tool` has run once on real tools (G5 dry run, a library build).
-11. **BUG ledger** reviewed: each entry has a post-cutover item; no open security or data-loss entry.
-12. **Performance:** no command is slower than Node on the sample and on C6 (+25 features), p95 of 5 runs.
-13. **Legacy inputs:** a project written by the Node engine (the sample, and a C6 project with operation logs and `CH-n` records) is read and continued by Rust, as the mixed chains prove. A pack with `{node}` gets the R0-08 refusal.
-
-**Rollback.** Until the owner's merge: do not merge. After the merge: `ts-final` builds and runs (Node 22). It reads everything the Rust engine wrote (the mixed chains prove it) until the first post-cutover format change, whose decision must say so.
-
-#### Cutover and cleanup inventory (executed in S7-R9)
-
-| Path | Action | Replaced by |
-|---|---|---|
-| `package.json`, `package-lock.json`, `.nvmrc`, `tsconfig.json`, `vitest.config.ts` | delete | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `deny.toml`, `.config/nextest.toml` |
-| `src/**` (`cli/`, `core/`, `server/`; 98 files today) | delete | `crates/**` |
-| `test/*.test.ts` (56 today, plus the S-wave files), `test/support/*.ts` (10), `test/audit/correctness.test.ts` | delete | `crates/*/tests/**`, `crates/sherpa-test-support` |
-| `test/fixtures/**` (data: `library/`, `packs/`, `steps/`) | **keep in place** | read by the Rust tests |
-| `scripts/protocol.ts` | delete | `cargo xtask protocol` (generated sections of `docs/protocol.md` from `sherpa-protocol`; `--check` in CI replaces `test/protocol.test.ts`) |
-| `scripts/schema-reference.ts` | delete | `cargo xtask ir-reference` (`docs/ir-reference.md` from `schemas/ir/*.schema.json`; `--check` replaces `test/docs.test.ts`) |
-| `scripts/replay.ts` | delete | `sherpa replay` in CI's clean-clone job |
-| `scripts/judges.ts` | delete after port | `cargo xtask judges` (R7) |
-| `scripts/ide-client.ts` | delete | C4 RPC script during S7; the IDE's `sherpa-client` is the reference client |
-| `scripts/change.ts`, `scripts/e1.ts` | delete in R0-09 (or with protocol 2.0) | `sherpa flow …` |
-| `scripts/e0.sh`, `scripts/e1.sh`, `scripts/demo-m1.sh` | delete (history; their reports and decisions stay) | — |
-| `scripts/demo.sh` | rewrite `npm run sherpa --` → `sherpa` | — |
-| `packs/*/scripts/*.mjs` (12) and `examples/notes/.sherpa/packs/*/scripts/*.mjs` (12) | removed in R0-08 / S5-08, before the tag | `sherpa pack-tool` |
-| `dist/`, `node_modules/` (ignored outputs) | gone; `.gitignore` entries `node_modules/`, `dist/`, `*.tsbuildinfo` → `target/` | `target/` |
-| `.github/workflows/ci.yml` jobs `test`, `replay` and S0-14's macOS Node job | replace | S7 CI jobs below |
-| `sherpa __probe` (both engines), `SHERPA_RECORD_SERVED`, `crates/sherpa-diff`, `diff/**`, the oracle worktree logic in xtask | delete after converting `diff/regressions/` | — (`SHERPA_CALL_LOG` and `SHERPA_TOOLS` **stay**) |
-| `README.md` (install, commands block, layout table), `CLAUDE.md` (Commands, CI, generated documents, Architecture "TypeScript, Node ≥ 22, ESM", conventions), `docs/sherpa.md` (Italian: stack, commands, §9.1 private npm package, Appendix A), `docs/ide-guide.md` (§3 how to start the engine: `npx tsx …` → `sherpa serve`), `docs/protocol.md` and `docs/ir-reference.md` (their "written by `npx tsx scripts/…`" lines, through the generators), `docs/packs.md` (`{node}` → `{sherpa}`, `pack-tool`), `docs/parallel.md` | rewrite the commands and the stack | — |
-| Standing rule §2.1-12, §2.2 questions 1–2, §7, §10 of this plan | the commands become `cargo xtask protocol`, `cargo xtask ir-reference`, `cargo nextest run`, `cargo xtask ci` | — |
-| **IDE (Stream I, not R9):** `sherpa-client/src/discover.rs` (`NoNode`, `OldNode`, `check_node`, `file_url`, `RepositoryBuild`, `RepositorySources`, `stale`/`newest`), `sherpa-testkit` `Sample::engine` (`node` on `PATH`), `xtask/src/package.rs` (bundle the engine), `xtask/src/generate.rs` + `fixtures/rpc-describe.json` codegen (if OD-21), `ide/README.md` install, `docs/ide/plan.md` §7.1 (D6), the IDE CI workflow | per RQ-39…RQ-48 | — |
-
-**What stays:**
-- `schemas/` (still the source of validation and of `docs/ir-reference.md`);
-- `packs/` (templates, YAML, rules, skills; no scripts);
-- `prompts/`, `profiles/`, `evals/`;
-- `examples/` (the frozen sample with its generated code, the strongest golden);
-- `test/fixtures/`, `LICENSE`, `docs/decisions/`;
-- all history, unchanged, including the scripts inside `docs/m0/cel-conformance/harness/*.mjs` and `docs/m9/proposal/clarify.ts`, and `docs/followup/audit/correctness.test.ts`. These are documents and are never run. Their runnable successors are `cargo xtask cel-conformance` and the Rust audit tests.
-
-#### S7 CI (macOS reference, Ubuntu signal)
-
-While both engines exist (`sherpa/rust`, R1–R8):
-
-| Job | Runner | Blocking | Steps |
-|---|---|---|---|
-| `rust` (reference) | `macos-latest` | yes | `cargo fmt --check`; `cargo clippy --workspace --all-targets -- -D warnings`; `cargo nextest run --workspace` (unit, integration, audit, resume, snapshots); `cargo deny check`; `cargo xtask parity` |
-| `rust-ubuntu` (portability signal, OD-13) | `ubuntu-latest` | yes; a Linux-only failure may be waived by decision | same |
-| `oracle` | macOS + Ubuntu | yes | the TypeScript jobs at `ts-oracle` (`npm ci`, typecheck, test, sample checks, clean-clone replay) |
-| `differential` (PR) | macOS + Ubuntu | yes | build the oracle (cached) and Rust (release); `cargo xtask diff --suite pr` (C1, C2, C3, a C4 subset, C5 5k, C7 10⁴, C9); diff reports uploaded |
-| `differential-nightly` | macOS (schedule) | reports | full C1–C9, C7 at 10⁶ with fixed seeds plus one logged random seed, 100 mixed chains |
-| `sample` | macOS | yes | Rust `sherpa ir check | drift | ir replay --root examples/notes`; `sherpa replay` on a `git clone --no-local` second clone (D1, 0071) |
-| `docs` | Ubuntu | yes | `cargo xtask protocol --check`, `cargo xtask ir-reference --check` |
-
-After the cutover, `rust`, `rust-ubuntu`, `sample` and `docs` remain, and no job installs Node. `ssh-keygen` is present on both runners. The session never pushes, so `cargo xtask ci` runs the blocking steps locally, and each report quotes its output.
-
-#### Effort (Opus session-days on the subscription; no model calls)
-
-| Slice | Size (TypeScript today → at S6 exit) | Days |
-|---|---|---|
-| R0 TypeScript pre-wave | +~1.2k lines (less if OD-25 moves items earlier) | 3–4 |
-| H harness + workspace + CI | ~3k lines of new Rust | 4–6 |
-| R1 foundations | ~0.8k + the JS/YAML libraries | 5–7 |
-| R2 IR static | ~3.8k (CEL facade and Document round-trip are the long poles) | 7–9 |
-| R3 interpreter | ~2.4k | 4–5 |
-| R4 generation | ~2.6k | 5–6 |
-| R5 gates/packets | ~4.8k (grows most in S1–S5) | 7–8 |
-| R6 model/G0 | ~1.8k | 4–5 |
-| R7 spec and flows | ~6.8k (rewritten by S1–S2) | 9–11 |
-| R8 CLI/server | ~2.5k | 4–5 |
-| R9 cutover/docs | — | 3–4 |
-| **Total** | ~25.5k → ~31–33k; 616 → ~720 tests | **55–70** |
-
-The contingency, not included in the total, is +3–5 days if the Document port needs the full eemeli composer, and +1–2 for the `cel-core` patches. **Re-plan trigger:** if R1–R5 together exceed 40 days, the R5 report re-estimates R6–R9 and the owner decides whether to continue.
-
-#### S7 risk register
-
-| # | Risk | L / I | Mitigation | Detected by |
-|---|---|---|---|---|
-| SR-1 | YAML Document round-trip not byte-identical → `ir/hand-edited` false positives, replay failures | M / H | port eemeli's structure, not a reimplementation; R2 differential with eemeli as oracle; epoch fallback (OD-26) | C7, R2 stop |
-| SR-2 | interpreter, vectors or walks differ by a byte → `oracle/edited` on every frozen IR | M / H | insertion-ordered CEL maps (vendor patch); JS key order; mulberry32 exactness; R3 gate on every stored file | R3 |
-| SR-3 | CEL drift (checker accepts more, evaluator edge cases, error texts) | M / M | vendored `cel-core` with two patches; facade strictness; typed property suite; `cel` 0.16 second oracle; conformance subset; R0-05 owns texts | R2 stop |
-| SR-4 | prompts assembled differently, invisible to G0 | H if unaddressed / H | R0-01 call capture + R0-12 `assembly` group; go/no-go 4 | R6 |
-| SR-5 | the oracle moves (late S fixes, owner changes during the port) | M / H | `ts-oracle` freeze; bug-for-bug ledger; exceptions only by decision | process |
-| SR-6 | `cel-core` abandoned (single maintainer, young) | M / M | vendored at a fixed commit; facade isolates it | — |
-| SR-7 | JSON Schema error sets differ from ajv's (27/600 after filter) | H / L | wording table + cascade filter; own subset validator if needed | C5 |
-| SR-8 | JS semantics slip (numbers, `toFixed`, UTF-16 lengths/offsets, sort order) | M / M | `sherpa-js` with property tests on 10⁶ values; `Utf16Pos` newtype; no `usize` offsets in protocol types | C7 |
-| SR-9 | JS regex semantics for data patterns | M / H | `regress` for all data-supplied patterns; pattern corpus from packs + fuzz | C5, C7 |
-| SR-10 | Xcode/Gradle handling (argv, env, timeouts, SIGTERM, output parsing) | M / H | exec-log equality; owner shadow runs at R5 and R8 | shadow |
-| SR-11 | server concurrency, cancel, watcher timing, coalescing | M / M | per-call comparison (N8); deterministic watcher tick under test | C4, C8 |
-| SR-12 | process-global state with history-dependent results | M / M | R0-13 inventory; same scope in Rust; identical RPC histories | C4, C8 |
-| SR-13 | existing projects break after Node is gone (`{node}` packs, Node hook paths, `CH-n` records, old operation logs) | M / M | R0-08 refusal + re-copy advice; hook prefers `sherpa` on `PATH` + re-install note; mixed chains; go/no-go 13 | R7, R8 |
-| SR-14 | scope creep ("while porting, fix X") | H / M | no behaviour change in S7; BUG ledger; fixes after cutover | reviews |
-| SR-15 | effort overrun | M / M | re-plan trigger at R5; R2 go/no-go can stop the rewrite with the TypeScript engine intact | R2, R5 |
-| SR-16 | binary size / embedded sample | L / L | assets compressed; size reported at R8 (assumed 15–25 MB) | R8 |
-
-#### Decisions to record (`docs/decisions/NNNN-*.md`, next free numbers)
-
-1. NNNN-rust-rewrite-strategy: vertical slices + differential dual-run; production strangler and NAPI refused; port from `ts-oracle`; no behaviour change during S7.
-2. NNNN-rust-architecture: workspace (OD-20), crates and dependency direction, sync core with async edges, `Ctx`, the method table (OD-21), lints (no `env::var`, `SystemTime::now`, `Command` or `rand` outside their owners).
-3. NNNN-oracle-hooks: R0-01…R0-13.
-4. NNNN-differential-harness: observations, N1–N12, corpora, stop rules.
-5. NNNN-bug-for-bug: the freeze and the BUG ledger.
-6. NNNN-js-semantics: numbers, key order, UTF-16, byte order instead of collation (OD-28), regex engine for data patterns.
-7. NNNN-yaml-compatibility: emitter contract (eemeli 2.x options in use), parser contract (data + ranges), Document contract; the epoch fallback if OD-26 invokes it.
-8. NNNN-cel-profile: the CEL the IR uses as cel-js 8.0 behaves on it; vendored `cel-core` with its patches; strictness rules.
-9. NNNN-pack-tool: `{sherpa} pack-tool`, legacy `{node}` refusal, packs version (OD-22).
-10. NNNN-engine-version and NNNN-engine-distribution: version string; one `sherpa` binary with embedded assets and sample (OD-23); bundled in the IDE app (Stream I).
-11. NNNN-test-parity: the ledger and its targets.
-12. NNNN-node-removal: the go/no-go and its evidence.
-
-**S7 exit = Stream S closed:**
-- every S7 item done or waived by the owner;
-- every queue entry exists for every IDE-visible change (RQ-39…RQ-48 at least);
-- `docs/followup/reports/S-final.md` written;
-- stop for the owner, who merges `sherpa/followup` into `develop` (OD-17) before Stream I.
+**S6 exit = Stream S closed:** all items of S0, S1, S2, S7, S3, S4, S5 and S6 done or explicitly waived by the owner; every queue entry of §12 exists for every IDE-visible change; final engine report `docs/followup/reports/S-final.md` (the Rust engine as built, the Node removal steps (a) and (b) done); stop for the owner, who merges `sherpa/followup` into `develop` (OD-17) before Stream I.
 
 ### 5.9 Deferred follow-ups (not executed by this plan)
 
@@ -1463,13 +1555,13 @@ Recorded so nothing is lost; each needs a new owner go-ahead.
 ---
 ## 6. Stream I: the IDE
 
-Starts **immediately after Stream S is closed** (S7 exit, the owner's merge of `sherpa/followup`, his go-ahead). Branch `ide/followup` (§0.3). **The engine Stream I aligns with is the Rust `sherpa` binary** of Wave S7: same protocol 2.x and behaviour as the TypeScript engine at `ts-oracle` (proven by S7's differential), but a native binary built by `cargo` from the repository's root workspace, with no Node anywhere. By then the IDE has also done **I10 "Design alignment"** on `ide/main` (`docs/ide/design-alignment.md`: presentation only, `ide-ui` and read-only view-model fields; its report `docs/ide/reports/I10.md` and captures in `docs/ide/reports/I10/`); Stream I builds on that interface and must not undo it. The IDE plan's rules (`docs/ide/plan.md` §0.2, §3, §10) still hold, with one change: "IDE only, do not change the engine" now means "do not change the engine **in Stream I**"; an engine gap found in Stream I becomes a new `docs/ide/followups.md` entry and a Stream S item for a later round.
+Starts **immediately after Stream S is closed** (S6 exit, the last wave in the order of OD-29; the owner's merge of `sherpa/followup`; his go-ahead). The position of Stream I is unchanged. Branch `ide/followup` (§0.3). **The engine Stream I aligns with is the Rust `sherpa` binary**: S7 proved it equal to the TypeScript engine at `ts-oracle`, and S3–S6 then extended it in Rust. It speaks protocol 2.x, is a native binary built by `cargo` from the repository's root workspace, and needs no Node anywhere: the pack scripts left with S5-08. By then the IDE has also done **I10 "Design alignment"** on `ide/main` (`docs/ide/design-alignment.md`: presentation only, `ide-ui` and read-only view-model fields; its report `docs/ide/reports/I10.md` and captures in `docs/ide/reports/I10/`); Stream I builds on that interface and must not undo it. The IDE plan's rules (`docs/ide/plan.md` §0.2, §3, §10) still hold, with one change: "IDE only, do not change the engine" now means "do not change the engine **in Stream I**"; an engine gap found in Stream I becomes a new `docs/ide/followups.md` entry and a Stream S item for a later round.
 
 ### 6.1 Meanwhile: the IDE is not used before Stream I (OD-16)
 
 The team does not use the IDE until Stream I is done; there is no interim IDE patch. During Stream S:
 - the IDE branch is left as it is (no commits to it, except the scratch merges of §2.2-8, which are never committed); the I10 design-alignment work, if the owner runs it on `ide/main` meanwhile, is the IDE session's, not this plan's;
-- during S7 the engine's Cargo workspace at the repository root excludes `ide/` (OD-20); nothing under `ide/` changes, and the Rust engine's `rpc.describe` is byte-identical to the TypeScript one (except `engine.version`), so the IDE's snapshot and bindings stay valid until Stream I;
+- during S7 the engine's Cargo workspace at the repository root excludes `ide/` (OD-20); nothing under `ide/` changes, and the Rust engine's `rpc.describe` is byte-identical to the TypeScript one (except `engine.version`), so S7 itself does not change what the IDE sees. S3–S6 then change the wire in Rust (new fields, methods, events); each change is queued in §12 by its item;
 - after the protocol 2.0 major (§2.1-15) the existing IDE refuses to connect (`-32003`), which is the safe failure: nobody can drive the new engine with the old client's assumptions;
 - every IDE-visible engine change is recorded in the queue (§12), so Stream I starts from a complete list.
 
@@ -1479,7 +1571,7 @@ The guards the audits proposed for an IDE driving the **old** engine (Appendix A
 
 #### I-0 Intake
 - Merge per §0.3 (the merge brings the I10 commits of `ide/main` and the Rust engine of `develop`; resolve conflicts in favour of I10's presentation and the engine's files). Build the engine with `cargo build --release -p sherpa-cli` at the root, then the IDE in `ide/`.
-- Run the IDE's suites against the **Rust binary** on a machine account **without Node** on `PATH`: before RQ-39, discovery is expected to refuse ("Node was not found") unless the Rust `sherpa` is on the login-shell `PATH` (the `Path` rule) or named by the setting; record which. Regenerate the IDE's `rpc.describe` snapshot from the Rust engine (it equals the 2.x snapshot S7-R8 compared; any difference is an engine defect, filed, not absorbed).
+- Run the IDE's suites against the **Rust binary** on a machine account **without Node** on `PATH`: before RQ-39, discovery is expected to refuse ("Node was not found") unless the Rust `sherpa` is on the login-shell `PATH` (the `Path` rule) or named by the setting; record which. Regenerate the IDE's `rpc.describe` snapshot from the Rust engine. It differs from the snapshot compared at S7-R8 only by the S3–S6 changes the queue lists; any other difference is an engine defect, filed, not absorbed.
 - Read §12 top to bottom; map each `RQ-nn` to IDE code (crate, file, test). Add any IDE-visible engine change that has no queue entry as a new `RQ-nn`.
 - Record the I10 state: which I10 acceptance items (captures, budget, accessibility) were met on `ide/main`, so I-3/I-4 can re-run them after the re-alignment.
 - Report: the map, the failures, the order you will drain the queue in (infrastructure first, below). **Stop** only if the IDE does not build.
@@ -1544,12 +1636,17 @@ A fresh, adversarial pass over the IDE, in the spirit of the three engine audits
 
 ## 7. Testing and CI
 
-- Engine: `npm run typecheck && npm test` and the CI commands of `CLAUDE.md` stay green after every commit (on `sherpa/rust` the Rust suite too; after S7-R9 the engine's commands are `cargo xtask ci`); the audit tests (`test/audit/`, after S0-02) and the kill-mid-step tests (S1-00) run in CI; new tests per item as listed. No test calls a real model or needs a real key.
-- Benchmarks (S0-07, S0-08, S6-x) run on synthetic projects built by a script with no model (copies of the sample's feature as drafts, or frozen copies with valid hashes); assert bounded `Workspace.load` counts and generous wall-time bounds, not exact timings.
-- A read-purity test (S1-03) covers every `reads: true` method in `rpc.ts` with fixture params.
+- Engine, in the order of OD-29:
+  - **S0–S2 and R0:** `npm run typecheck && npm test` and the CI commands of `CLAUDE.md` stay green after every commit; the audit tests (`test/audit/`, after S0-02) and the kill-mid-step tests (S1-00) run in CI.
+  - **S7:** on `sherpa/rust` the Rust suite and the differential too.
+  - **S3–S6:** after S7-R9, the engine's commands are `cargo xtask ci`. The audit tests run as `tests/audit/correctness.rs` and the kill-mid-step tests as `tests/resume/`.
+
+  New tests per item as listed (S3–S6 tests are born in Rust). No test calls a real model or needs a real key.
+- Benchmarks (S0-07 in TypeScript; S0-08 at S7-R8 and S6-x in Rust, with `cargo xtask synth`) run on synthetic projects built by a script with no model (copies of the sample's feature as drafts, or frozen copies with valid hashes); assert bounded `Workspace.load` counts and generous wall-time bounds, not exact timings.
+- A read-purity test (S1-03) covers every `reads: true` method in `rpc.ts` (in Rust: in the `sherpa-protocol` table, so S3–S6 methods are covered as they are added) with fixture params.
 - A "one approval per flow" test (S2-01) covers every flow entry.
 - Platforms (OD-13): macOS job is the reference and blocking; the existing Ubuntu job stays as a portability signal; no Windows job (DF-2).
-- **Wave S7:** while both engines exist, the TypeScript suite stays green at `ts-oracle` (the oracle job) and the Rust suite runs with `cargo nextest`; the differential harness runs per PR (fast suite) and nightly (full); the parity ledger is checked by `cargo xtask parity`; the jobs are listed in §5.8 "S7 CI". After the cutover the engine's checks are `cargo xtask ci` (fmt, clippy `-D warnings`, nextest, deny, parity, sample checks, clean-clone replay, generated-doc checks), on macOS (reference) and Ubuntu (signal), with no Node installed. Rust tests follow the same rules: no real model, no real key, no real `claude` CLI (a fake `claude` on `PATH` in R6), no real Xcode or Gradle except the owner's shadow runs.
+- **Wave S7:** while both engines exist, the TypeScript suite stays green at `ts-oracle` (the oracle job) and the Rust suite runs with `cargo nextest`; the differential harness runs per PR (fast suite) and nightly (full); the parity ledger is checked by `cargo xtask parity`; the jobs are listed in §5.4 "S7 CI". After the cutover the engine's checks are `cargo xtask ci` (fmt, clippy `-D warnings`, nextest, deny, parity, sample checks, clean-clone replay, generated-doc checks), on macOS (reference) and Ubuntu (signal), with no Node installed. Rust tests follow the same rules: no real model, no real key, no real `claude` CLI (a fake `claude` on `PATH` in R6), no real Xcode or Gradle except the owner's shadow runs.
 - IDE (Stream I): the IDE plan's §10 on macOS, plus the new call-log and capability tests; the live suite against the final (Rust) engine with `SHERPA_RECORDING`, `SHERPA_TOOLS` and `--now`; the IDE's CI builds the engine with cargo (RQ-44).
 
 ---
@@ -1604,13 +1701,15 @@ A fresh, adversarial pass over the IDE, in the spirit of the three engine audits
 
 ### 8.5 Wave S7 and the subscription
 
-S7 calls **no model**: every proof uses recordings, tool recordings, the call capture and a fake `claude`. Its only notional spend is the one G0 re-accept on a copy caused by S7-R0-12's `assembly` group (≈ $2.4–3.1), plus a second packs re-accept (≈ $2.4–3.1) only if the pack scripts are not folded into S5-08 (OD-22/OD-25). What S7 costs is **session time** on the subscription: ~55–70 Opus session-days (§5.8 "Effort"; OD-27), with a re-plan trigger at the R5 stop. If the subscription limit is reached during S7, stop at the end of the current commit, report, and wait (OD-1), as for experiments.
+S7 calls **no model**: every proof uses recordings, tool recordings, the call capture and a fake `claude`. Its only notional spend is the one G0 re-accept on a copy caused by S7-R0-12's `assembly` group (≈ $2.4–3.1, on the TypeScript engine before the tag). The packs' G0 re-accept belongs to S5-08, on the Rust engine (OD-29). What S7 costs is **session time** on the subscription: ~55–70 Opus session-days (§5.4 "Effort"; OD-27), with a re-plan trigger at the R5 stop. **A session-day is a unit of agent work, not a calendar day**; this plan makes no calendar-time claim. If the subscription limit is reached during S7, stop at the end of the current commit, report, and wait (OD-1), as for experiments.
+
+**Order and money (OD-29).** Every model-spending experiment of §8.4 (E1–E10, the G0 re-accepts they need, S5-01's suite writing, S5-07's cost runs, S5-08's freeze) now runs **after** S7, on the Rust engine. The notional amounts of §8.4 do not change; only their position in the sequence does. S0, S1 and S2 call no model, so the first model spend after the §0 reply is R0-12's G0 re-accept, and the experiments start at S3. A G0 accepted on the TypeScript engine stays valid on the Rust engine because the fingerprint is identical (go/no-go item 4); no re-accept is needed at the cutover.
 
 ---
 
 ## 9. Decisions of the owner (answered 2026-12-14)
 
-All 19 decisions were answered by the owner on 2026-12-14, together with seven principles (P-A…P-G, §2.1). The first decision file you write records them (§0.2-7). The Rust rewrite added nine **open** decisions, OD-20…OD-28, at the end of this section. Each entry keeps the question in one line, the options that were on the table, the answer, and what it does to this plan. Where an answer created a tension, the "Note" line says what to watch.
+All 19 decisions were answered by the owner on 2026-12-14, together with seven principles (P-A…P-G, §2.1). The first decision file you write records them (§0.2-7). The Rust rewrite added ten more decisions, OD-20…OD-29, all answered on 2026-12-14, at the end of this section. OD-29 changed the order of the waves. Each entry keeps the question in one line, the options that were on the table, the answer, and what it does to this plan. Where an answer created a tension, the "Note" line says what to watch.
 
 ### OD-1 Budget and provider for the experiments
 - **Question:** which provider and budget for E1–E10, G0 re-accepts and suite writing. Options were: `claude-code` only; an API key with batch; approve E0–E2 only.
@@ -1686,7 +1785,7 @@ All 19 decisions were answered by the owner on 2026-12-14, together with seven p
 
 ### OD-17 Merge cadence
 - **Owner answer (2026-12-14):** one merge at the end: the owner merges `sherpa/followup` into `develop` once, after Stream S; the session never merges or pushes. Stream I's branch is cut after that merge (preferred), or from `sherpa/followup` if the owner asks to start earlier.
-- **Plan effect:** §0.3, S7 exit (Stream S now ends with Wave S7; amended 2026-12-14).
+- **Plan effect:** §0.3, S6 exit (Stream S ends with S6, the last wave in the order of OD-29).
 
 ### OD-18 The criterion and the policy
 - **Owner answer (2026-12-14):** P-E: the policy never approves; it becomes the measurable high-confidence criterion that decides when sherpa proposes the green light, evaluated by a model-agnostic, unbiased evaluator (a model that did not write or refine the spec, clean context, no iteration history; sees only brief, IRs and the programs' evidence; where possible a different tier or provider). Criterion: LCB95 ≥ 0.85 on ≥ 120 defects plus a false-block bound on ≥ 30 independent sound files; until met, propose the green light conservatively.
@@ -1701,9 +1800,9 @@ All 19 decisions were answered by the owner on 2026-12-14, together with seven p
 ### Clarifications T1–T8 (answered 2026-12-14)
 After the 19 decisions, eight points where they interact were put to the owner. Answers are in the summary table at the top (rows T1–T8). In short: one green light per attempt and G5 kept separate (T1); hand code to rewrite becomes a question back to iteration (T2); `Q-1` answered with the default "No, archived notes are not shown anywhere." (T3); the session never gives the real sample's green light, G0 accepts on copies only, old unsigned approvals not counted, L4 port-owner sign-off removed (T4); protocol 2.0.0 (T5); a standing go-ahead for real-model runs, measurement/improvement experiments on copies only, recorded as a decision (T6); evaluator = another Claude tier in a clean context, external provider deferred to E10 (T7); suite logistics and external generation of new cases (T8, S5-01).
 
-### Open decisions on the Rust rewrite (OD-20…OD-28; added 2026-12-14, not yet answered)
+### Decisions on the Rust rewrite (OD-20…OD-29; added and answered 2026-12-14)
 
-These come from Wave S7 (§5.8). Each gives the question, the options and their consequences, and the lead architect's recommendation. **OD-22's timing, OD-24 and OD-25 change S0–S6**, so they are asked in the §0.4 reply. The rest are asked at the S6 stop at the latest. Until an answer exists, S0–S6 are executed as written, and the conditional "S7 note" lines do nothing.
+These come from Wave S7 (§5.4). Each gives the question, the options and their consequences, the lead architect's recommendation and the owner's answer. **OD-29 (the order) came after OD-20…OD-28 and amends the timing parts of OD-22, OD-25 and OD-28**; where an earlier answer and OD-29 differ, OD-29 wins, and the answer says so.
 
 ### OD-20 Workspace layout
 - **Question:** where the Rust engine's crates live relative to the IDE's workspace (`ide/`, its own `Cargo.lock`, toolchain `1.100.1`, GPUI dependency tree).
@@ -1730,7 +1829,8 @@ These come from Wave S7 (§5.8). Each gives the question, the options and their 
   - (c) keep `{node}` and look up a Node on `PATH`. Consequence: Node stays an optional runtime dependency, which contradicts "abandon Node".
 - **Timing:** fold into S5-08 (recommended, see OD-25) or do it in R0.
 - **Recommendation:** (a), folded into S5-08.
-- **Owner answer (2026-12-14):** (a), timed in **S5-08**: a built-in `sherpa pack-tool` behind a `{sherpa}` placeholder, written in TypeScript in S5-08 together with the packs 0.4.0 bump (one bump, one G0 re-accept, one regeneration of the sample's units), then ported in S7. Legacy project packs that still name `{node}` are refused with advice to re-copy the packs.
+- **Owner answer (2026-12-14):** (a), timed in **S5-08**: a built-in `sherpa pack-tool` behind a `{sherpa}` placeholder, together with the packs 0.4.0 bump (one bump, one G0 re-accept, one regeneration of the sample's units). Legacy project packs that still name `{node}` are refused with advice to re-copy the packs.
+- **Amended by OD-29 (same day):** S5-08 now runs after the rewrite, so `pack-tool` is written **directly in Rust** in S5-08 and is never written in TypeScript. Until then the Rust engine resolves `{node}` to `node` on `PATH` (R0-08 status, S7-R4). S5-08 is step (b) of the Node removal.
 
 ### OD-23 How G0 finds the engine's sample
 - **Question:** G0 runs its cases on `ENGINE_ROOT/examples/notes` (324 files, 4.8 MB). A standalone binary has no repository beside it.
@@ -1759,6 +1859,11 @@ These come from Wave S7 (§5.8). Each gives the question, the options and their 
   - (4) fold **R0-10** (a real engine version, F-11) into S6-10.
 - **Recommendation:** yes to (2), (3) and (4), which are free whatever happens to the rewrite. Yes to (1) only if the owner is confident he will go through with the rewrite.
 - **Owner answer (2026-12-14):** **all four moves approved**: (1) defer S0-08 (`worker_threads`) and S6-07 (check cache) into S7 (the owner is committed to the rewrite); (2) fold R0-07 (byte order) and R0-08 (`pack-tool`) into S5-08; (3) fold R0-09 (deprecated aliases, dead code) into the protocol 2.0 break; (4) fold R0-10 (real engine version) into S6-10. Apply the conditional "S7 note" lines in S0-08, S2-01, S5-08, S6-07, S6-08 and S6-10 as written.
+- **As amended by OD-29 (same day):**
+  - Move 1 applies as written: S0-08 is deferred into S7-R8 and written in Rust there; S6-07's cache is decided in Rust from S7-R2's measurement.
+  - Move 2 is reshaped. **R0-07 (byte order) stays in R0, in TypeScript before `ts-oracle`**: the Rust port must match the oracle, and with no pack bump needed the lock simply reorders once. **R0-08 (`pack-tool`) moves to S5-08 and is written in Rust.**
+  - Move 3 applies as written (removals with protocol 2.0 in S2).
+  - Move 4 applies; S6-10 is now written in Rust, so the engine version is a Rust feature.
 
 ### OD-26 Operation-log fallback epoch if YAML replay parity fails
 - **Question:** `ir replay`, G2 `ir/hand-edited` and the CI replay re-execute operation logs through eemeli's Document round-trip. If the Rust Document port cannot reach 0 diffs at the R2 stop, what then?
@@ -1784,49 +1889,67 @@ These come from Wave S7 (§5.8). Each gives the question, the options and their 
   - (a) **UTF-16 code-unit order everywhere, set in TypeScript before the tag.** Consequences: the sample's iOS lock reorders 7 of 48 keys once (hashes unchanged; folded into S5-08 under OD-25), and the Rust engine needs no ICU.
   - (b) keep ICU order and use ICU4X in Rust. Consequences: no sample byte moves, but ICU data versions in Node and ICU4X can drift (129/129 agreed on a small set), and the binary grows.
 - **Recommendation:** (a).
-
----
 - **Owner answer (2026-12-14):** (a): byte (UTF-16 code unit) order everywhere, done in S5-08 with the pack bump (OD-25 move 2); the sample's iOS lock reorders 7 of 48 keys once, hashes unchanged.
+- **Amended by OD-29 (same day):** done in **R0-07, in TypeScript before `ts-oracle`**, not in S5-08. The Rust port must match the oracle, and no pack bump is needed: the sample's two lock files are rewritten once with the new key order, their hashes and the unit keys are unchanged, and no unit is regenerated.
+
+### OD-29 The order of the waves
+- **Question:** the plan put the rewrite after S6, so S3–S6 would be written in TypeScript and then ported. Should the order change?
+- **Owner answer (2026-12-14):** **yes. New order: S0 → S1 → S2 → S7 (R0 … R9) → S3 → S4 → S5 → S6 → Stream I.**
+  1. In TypeScript: S0 (hygiene and measurement), S1 (correctness), S2 (single green light and protocol 2.0), then S7's pre-wave R0, then the tag `ts-oracle`.
+  2. S7, the Rust rewrite (R1–R9), proven against that oracle.
+  3. In Rust, directly on the new engine: S3, S4, S5, S6. These are never written in TypeScript.
+  4. Stream I, unchanged in position: it starts after Stream S closes, which is after S6.
+- **Reasons:**
+  - **The oracle is free of the audit bugs:** S1 makes the 11 audit tests green, so the port does not reproduce them bug for bug.
+  - **The flow redesign is stable before porting:** S2's single green light and protocol 2.0 are the shape that is ported, so R5/R7 port it once.
+  - **S3–S6 are written once, in Rust:** no TypeScript version of the experiments' engine changes, the new judges, the evaluator, tiers, measurement validity or scale work.
+- **Costs, accepted:**
+  - the judge experiments (E1–E10) and the real-sample freeze wait for the rewrite;
+  - `pack-tool` waits for S5-08 and is written in Rust there;
+  - Node stays a runtime need for the packs' `.mjs` scripts on real tools until S5-08, so the Node removal is split into **(a)** S7-R9, the Node engine, and **(b)** S5-08, the pack scripts.
+- **Plan effect:** §0 (order, branches, tags, stops), §1, §2.1-9/12/16, §2.2, §3, §5.0 (order table), §5.4 moved after S2 (sections renumbered in execution order: S7 is §5.4; S3 §5.5, S4 §5.6, S5 §5.7, S6 §5.8), the R0 items (R0-07 stays; R0-08 to S5-08; R0-09 in S2; R0-10 in S6-10), S7-R7 ports the harness tooling S3–S5 need (`cargo xtask judges`, `clarify-copy`, `prepare-copy`, `synth`), the S3–S6 items restated for Rust, the go/no-go list and cleanup inventory split into steps (a) and (b), §7, §8.5, §11, §12 producing waves, Appendix A, the top table.
 
 ## 10. Done
 
-The follow-up is done when: every Stream S item is done or waived by the owner in writing (deferred items of §5.9 excepted); the 11 audit tests (two rewritten for P-C) are `it` and green; every long step has a passing kill-mid-step test; every flow entry reaches `done` with exactly one recorded human approval; **the engine is the Rust binary of Wave S7**, its go/no-go list (§5.8) was accepted by the owner, the parity ledger is complete, the cleanup inventory is executed and no Node remains in the repository, its CI or its living docs; `cargo xtask ci` and the CI jobs are green on macOS (and the Ubuntu job); `docs/protocol.md`, `docs/ir-reference.md`, `docs/ide-guide.md` and `docs/sherpa.md` match the code; every IDE-visible engine change has a queue entry and every entry is drained or waived; the IDE's I-3 checklist and self-audit are complete on macOS, and the packaged IDE runs with its bundled engine on a Node-free account; each experiment that ran has its pre-registration and report; nothing was pushed or merged by the session.
+The follow-up is done when: every Stream S item is done or waived by the owner in writing (deferred items of §5.9 excepted); the 11 audit tests (two rewritten for P-C) are `it` and green; every long step has a passing kill-mid-step test; every flow entry reaches `done` with exactly one recorded human approval; **the engine is the Rust binary of Wave S7**, its go/no-go list (§5.4) was accepted by the owner (items (a) at R9, items (b) at S5-08), the parity ledger is complete, both steps of the cleanup inventory are executed and no Node remains in the repository, its CI or its living docs; S3–S6 exist only in Rust; `cargo xtask ci` and the CI jobs are green on macOS (and the Ubuntu job); `docs/protocol.md`, `docs/ir-reference.md`, `docs/ide-guide.md` and `docs/sherpa.md` match the code; every IDE-visible engine change has a queue entry and every entry is drained or waived; the IDE's I-3 checklist and self-audit are complete on macOS, and the packaged IDE runs with its bundled engine on a Node-free account; each experiment that ran has its pre-registration and report; nothing was pushed or merged by the session.
 
 ---
 
 ## 11. Order and model use at a glance
 
-| Step | Waits for | Model use (subscription, notional $) |
-|---|---|---|
-| §0 reply | — | none |
-| S0 (S0-15 first) | §0 reply | none |
-| S1 | S0 | none |
-| S2 | S1 report + owner go-ahead | none |
-| S3 | S2 report + owner go-ahead; suite access (OD-2) | ≈ $26 (E1 + G0) |
-| S4 | S3 | ≈ $80–170 (E3–E8, E10) + G0 accepts |
-| S5 | S4 | ≈ $20–30 writing + E9 $35–130 + S5-07 cost runs |
-| S6 | S5 | none |
-| S7-R0 (TypeScript pre-wave; tag `ts-oracle`) | S6 report + owner go-ahead; OD-20…OD-28 answered | one G0 re-accept on a copy ≈ $2.4–3.1 (+ one more only if pack scripts are not folded into S5-08) |
-| S7-H, S7-R1, S7-R2 | R0 | none; **stop** after R2 (go/no-go) |
-| S7-R3…S7-R5 | R2 go | none; **stop** after R5 |
-| S7-R6…S7-R8 | R5 go | none; **stop** after R8 (go/no-go to delete Node) |
-| S7-R9 (cutover, cleanup, Stream S final report) | R8 go | none; **stop** |
-| Owner merges `sherpa/followup` | S7 final report | — |
-| Stream I | the merge + owner go-ahead | none |
+**Order (OD-29): S0 → S1 → S2 → S7 (R0 … R9) → S3 → S4 → S5 → S6 → Stream I.**
 
-If the subscription limit is reached at any point: stop, report, wait (OD-1). S7's cost is session time, not model spend: ~55–70 Opus session-days (§8.5, OD-27).
+| Step | Language | Waits for | Model use (subscription, notional $) |
+|---|---|---|---|
+| §0 reply | — | — | none |
+| S0 (S0-15 first; S0-08 deferred to S7-R8) | TypeScript | §0 reply | none |
+| S1 | TypeScript | S0 | none; **stop** |
+| S2 (with OD-25 move 3's removals) | TypeScript | S1 report + owner go-ahead | none; **stop** (go-ahead for S7) |
+| S7-R0 (pre-wave; tag `ts-oracle`) | TypeScript | S2 report + owner go-ahead | one G0 re-accept on a copy ≈ $2.4–3.1 |
+| S7-H, S7-R1, S7-R2 | Rust | R0 | none; **stop** after R2 (go/no-go) |
+| S7-R3…S7-R5 | Rust | R2 go | none; **stop** after R5 |
+| S7-R6…S7-R8 | Rust | R5 go | none; **stop** after R8 (go/no-go to delete the Node engine) |
+| S7-R9 (cutover, step (a) of the Node removal, S7 report) | Rust | R8 go | none; **stop** (go-ahead for S3) |
+| S3 | Rust | S7 report + owner go-ahead; suite access (OD-2) | ≈ $26 (E1 + G0) |
+| S4 | Rust | S3 | ≈ $80–170 (E3–E8, E10) + G0 accepts |
+| S5 (S5-08: `pack-tool`, packs 0.4.0, step (b) of the Node removal) | Rust | S4 | ≈ $20–30 writing + E9 $35–130 + S5-07 cost runs + the packs' G0 re-accept ≈ $2.4–3.1 |
+| S6 (with S6-10's engine version) | Rust | S5 | none; **stop** (Stream S final report) |
+| Owner merges `sherpa/followup` | — | S6 final report | — |
+| Stream I | Rust (IDE) | the merge + owner go-ahead | none |
+
+If the subscription limit is reached at any point: stop, report, wait (OD-1). S7's cost is session time, not model spend: ~55–70 Opus session-days (§8.5, OD-27). A session-day is a unit of agent work, not a calendar day. The model spend of S3–S5 is unchanged in amount and comes after S7.
 
 ---
 
 ## 12. IDE re-alignment queue
 
-Append entries here (format in §2.2) at the end of each Stream S work item whose IDE impact check says "yes". Stream I drains them in order and marks each `done in <commit>` or `waived by owner (<date>)`. The rows below are **pre-registered by this plan**; confirm or edit each when you implement its item, and add any you find. Protocol 2.0 (§2.1-15) means the IDE supports 2.x only after Stream I. RQ-39…RQ-48 are pre-registered by the S7 amendment (§5.8): the S7 slice named in each confirms or edits it when its IDE impact check runs; they are drained first in Stream I (I-2 order).
+Append entries here (format in §2.2) at the end of each Stream S work item whose IDE impact check says "yes". Stream I drains them in order and marks each `done in <commit>` or `waived by owner (<date>)`. The rows below are **pre-registered by this plan**; confirm or edit each when you implement its item, and add any you find. Protocol 2.0 (§2.1-15) means the IDE supports 2.x only after Stream I. RQ-39…RQ-48 are pre-registered by the S7 amendment (§5.4). The slice or item named in each confirms or edits it when its IDE impact check runs, and they are drained first in Stream I (I-2 order). **Producing waves after OD-29:** RQ-01…RQ-27 come from S0–S2 (TypeScript; S7 proves the Rust engine keeps them). RQ-25 and RQ-26 are completed by S4 items (S4-07, S4-11). RQ-28…RQ-38, and the S5-08/S6-10 parts of RQ-42 and RQ-47, are produced by the Rust engine after S7, when their items run. The queue's order of drainage in Stream I is unchanged.
 
 | RQ | Engine item | IDE change (crate / screen) | Capability | Acceptance (IDE test) |
 |---|---|---|---|---|
 | RQ-01 | S0-01, §2.1-15 | parse `capabilities.fixes`; assert required flags at connection; bindings for protocol 2.x (`sherpa-client`, `sherpa-protocol`) | — | hello tests with `FakeEngine` variants; binding test |
 | RQ-02 | S0-04 | show `advisoryWhy`/`merged` on questions from judges | — | view-model test per reason |
-| RQ-03 | S0-07, S0-08 | relax refresh debounce and busy heuristics | `reads-linear`, `reads-off-loop` | live test: read answered during a long write |
+| RQ-03 | S0-07 (TypeScript), S0-08 (at S7-R8, Rust) | relax refresh debounce and busy heuristics | `reads-linear`, `reads-off-loop` | live test: read answered during a long write |
 | RQ-04 | S0-09 | show `recorded` vs counting approvals | — | tree view-model test |
 | RQ-05 | S0-14, OD-13 | IDE CI and docs macOS-only; three-platform requirements deferred | — | IDE CI on macOS |
 | RQ-06 | S0-15 | harness passes `--now`; copies prepared with `Q-1` handled | — | live suite with clock after 2026-12-24 |
@@ -1848,30 +1971,30 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 | RQ-22 | S1-16 | running cost total on the flow panel | — | view test |
 | RQ-23 | S1-17 | acts without keys; signing UI only for `signing: ssh`; drop approvers-file gate | `signing-optional` | live flow to `done` with no key |
 | RQ-24 | S2-01 | flow driver for iteration + one green light; remove brief/Behavior/Result approve drawers; migrate old records' display | `green-light` | headless flow tests for every entry; call-log: one approval |
-| RQ-25 | S2-02, S2-03, S4-07 | judge questions in the inbox, grouped by subject, with evidence and proposed answer | — | inbox grouping test |
+| RQ-25 | S2-02, S2-03 (TypeScript, ported in S7); S4-07 (Rust) | judge questions in the inbox, grouped by subject, with evidence and proposed answer | — | inbox grouping test |
 | RQ-26 | S2-04, S2-06, S4-11 | green-light drawer (clarified items with provenance, evaluator verdict, "why not yet") | — | drawer view-model test |
 | RQ-27 | S2-07 | cross-platform proposal card | — | question card test |
-| RQ-28 | S3-05, S4-08 | verdict provenance (replayed / sampled k/n / flaky) | — | gate popover test |
-| RQ-29 | S4-01…S4-05 | new question/diagnostic kinds (blind-scenario step diff; brief ⇄ behaviour card) | — | findings view tests |
-| RQ-30 | S4-09, S5-08 | refresh Markdown and sample fixtures | — | fixture replay |
-| RQ-31 | S4-12 | provenance shows the model and tier each gate used | — | provenance view test |
-| RQ-32 | S5-04, S5-05 | bind `trace.matrix`; drop "from this machine's logs" label | — | binding test |
-| RQ-33 | S6-02 | cost preview from `flow.plan`/`gate.plan` | — | confirm-threshold test |
-| RQ-34 | S6-04 | suggest `gc` over a threshold (`gc.plan`) | — | settings view test |
-| RQ-35 | S6-05 | `flow` event; `seq` + `rpc.since`; drop own `generated/` watcher where capable | `flow-event`, `events-seq`, `watch-generated` | reconnect test; call-log: no post-event status reads |
-| RQ-36 | S6-07 | per-file `ir.check` | — | IR edit test |
-| RQ-37 | S6-08 | non-numeric IDs; titles beside IDs | — | tree and parser tests |
-| RQ-38 | S6-09, S6-10 | `leaks` locations; each drained `F-nn` | — | per entry |
+| RQ-28 | S3-05, S4-08 (Rust) | verdict provenance (replayed / sampled k/n / flaky) | — | gate popover test |
+| RQ-29 | S4-01…S4-05 (Rust) | new question/diagnostic kinds (blind-scenario step diff; brief ⇄ behaviour card) | — | findings view tests |
+| RQ-30 | S4-09, S5-08 (Rust) | refresh Markdown and sample fixtures | — | fixture replay |
+| RQ-31 | S4-12 (Rust) | provenance shows the model and tier each gate used | — | provenance view test |
+| RQ-32 | S5-04, S5-05 (Rust) | bind `trace.matrix`; drop "from this machine's logs" label | — | binding test |
+| RQ-33 | S6-02 (Rust) | cost preview from `flow.plan`/`gate.plan` | — | confirm-threshold test |
+| RQ-34 | S6-04 (Rust) | suggest `gc` over a threshold (`gc.plan`) | — | settings view test |
+| RQ-35 | S6-05 (Rust) | `flow` event; `seq` + `rpc.since`; drop own `generated/` watcher where capable | `flow-event`, `events-seq`, `watch-generated` | reconnect test; call-log: no post-event status reads |
+| RQ-36 | S6-07 (Rust) | per-file `ir.check` | — | IR edit test |
+| RQ-37 | S6-08 (Rust) | non-numeric IDs; titles beside IDs | — | tree and parser tests |
+| RQ-38 | S6-09, S6-10 (Rust) | `leaks` locations; each drained `F-nn` | — | per entry |
 | RQ-39 | S7-R8, S7-R9 (Rust engine, no Node) | discovery without Node: delete `check_node`, `NoNode`/`OldNode`, `file_url`, the `dist/` and `tsx` rules and `stale`/`newest`; new order setting → bundled `Contents/MacOS/sherpa` → `<repo>/target/release/sherpa` → `sherpa` on the login-shell `PATH`; status bar names the rule (`sherpa-client::discover`, settings view) | — | discovery unit tests per rule; first run on an account with no Node; `NotFound` message names the three places |
 | RQ-40 | S7-R9; IDE follow-up **F-26** | `cargo xtask package` builds the engine (`cargo build --release -p sherpa-cli` at the root), copies it into `sherpa IDE.app/Contents/MacOS/`, signs it inside the app (hardened runtime; notarization covers nested code when Q-10 gives an identity); `ide/README.md` install shrinks (`xtask/src/package.rs`) | — | `codesign --verify --strict --deep` on the package; the packaged app finds and runs its own engine with no `sherpa` on `PATH` |
 | RQ-41 | S7-R8; IDE follow-up **F-25**, refinement **Q-9** | re-baseline the start-up budget against the native engine (expected well under 3 s: hello in ms instead of 0.8–1.2 s); keep or drop I9's start-up ordering by measurement; plan §8.1 updated | — | `cargo xtask budget 3` on the packaged app: first open ≤ 3 s with the margin recorded; Q-9 closed |
-| RQ-42 | S7-R0-10 (or S6-10); IDE follow-up **F-11** | show and log the real `engine.version` (`<semver> (<commit>)`); warn when the engine is older than the version the IDE was built against (`sherpa-client` hello, status bar, About) | — | hello test with a FakeEngine version string; mismatch warning test |
+| RQ-42 | S6-10 (Rust; R0-10 moved there by OD-25 move 4); IDE follow-up **F-11** | show and log the real `engine.version` (`<semver> (<commit>)`); warn when the engine is older than the version the IDE was built against (`sherpa-client` hello, status bar, About) | — | hello test with a FakeEngine version string; mismatch warning test |
 | RQ-43 | S7-R0-02; IDE follow-up **F-10**; IDE decision 0004 | testkit: `SHERPA_ENGINE=<path>` override, `Sample::engine()` without `node` on `PATH`; `Sample::env()` adds `SHERPA_TOOLS=<tools recording>` so flows A and B reach `done` live; optionally an in-process engine over a duplex pipe for fast tests; `FakeEngine` kept for protocol and failure tests (`sherpa-testkit`) | — | `flows_live.rs`, `code_live.rs` reach `done` against the Rust engine; IDE decision recording that 0004's FakeEngine-only proofs are superseded |
 | RQ-44 | S7-R9 | IDE CI builds the engine with cargo (same workspace or path), runs the live suites against it; no Node in any IDE job (IDE workflow) | — | IDE CI green on macOS with no Node installed |
-| RQ-45 | S7-R8, if **OD-21** = shared crate | depend on the engine's `sherpa-protocol` (typed params/results) instead of `xtask generate` + `fixtures/rpc-describe.json` → `methods.rs`; keep the snapshot test as a skew check; delete the generator (`sherpa-protocol`, `xtask/src/generate.rs`, `ide-core` call sites) | — | the IDE builds against the engine crate; snapshot test equals the Rust engine's `rpc.describe`; a deliberate wire change in a scratch branch breaks the IDE build |
+| RQ-45 | S7-R8 (OD-21 = shared crate, answered yes) | depend on the engine's `sherpa-protocol` (typed params/results) instead of `xtask generate` + `fixtures/rpc-describe.json` → `methods.rs`; keep the snapshot test as a skew check; delete the generator (`sherpa-protocol`, `xtask/src/generate.rs`, `ide-core` call sites) | — | the IDE builds against the engine crate; snapshot test equals the Rust engine's `rpc.describe`; a deliberate wire change in a scratch branch breaks the IDE build |
 | RQ-46 | S7-R9 | docs: `ide/README.md` (install = the app, or `cargo xtask package`), `docs/ide/plan.md` §7.1 D6 and §8.1, `docs/ide-guide.md` §3 (how a client starts the engine: `sherpa serve`, no `npx tsx`); F-12 marked obsolete | — | docs review in I-1; `git grep` for `npm`/`npx`/`tsx` under `ide/` and `docs/ide/` (living docs) empty |
-| RQ-47 | S7-R0-05, S7-R0-07, S7-R0-08, S7-R8; refinement **Q-11**, IDE follow-up F-05 | show the engine's refusal for a project pack that still names `{node}` (with the re-copy advice) and the "re-run `sherpa hook install`" advice; update any IDE test that matched a library error text or a list order changed by byte ordering; re-measure the engine's idle CPU with `--watch 2` against the Rust watcher and answer Q-11 | — | legacy-pack fixture shows the message; idle CPU recorded in the I-5 report |
-| RQ-48 | S7-R9, if **OD-20** = unify in Stream I | make `ide/crates/*` and `ide/xtask` members of the root workspace (one `Cargo.lock`, one `rust-toolchain.toml`, one `deny.toml`, `default-members` = engine crates so engine CI stays light); move `xtask` subcommands under one `xtask` or keep two named ones | — | `cargo build --workspace` and both CIs green; `cargo deny check` once |
+| RQ-47 | S7-R0-05, S7-R0-07, S7-R8; S5-08 (Rust: the legacy `{node}` refusal); refinement **Q-11**, IDE follow-up F-05 | show the engine's refusal for a project pack that still names `{node}` (with the re-copy advice) and the "re-run `sherpa hook install`" advice; update any IDE test that matched a library error text or a list order changed by byte ordering; re-measure the engine's idle CPU with `--watch 2` against the Rust watcher and answer Q-11 | — | legacy-pack fixture shows the message; idle CPU recorded in the I-5 report |
+| RQ-48 | S7-R9 (OD-20 answered: the IDE depends one-way on the engine crates) | make `ide/crates/*` and `ide/xtask` members of the root workspace (one `Cargo.lock`, one `rust-toolchain.toml`, one `deny.toml`, `default-members` = engine crates so engine CI stays light); move `xtask` subcommands under one `xtask` or keep two named ones | — | `cargo build --workspace` and both CIs green; `cargo deny check` once |
 
 ---
 
@@ -1991,7 +2114,7 @@ Every audit ID maps to at least one work item, a deferred follow-up, or a record
 | `docs/ide/plan.md` §11 | Engine follow-up candidates 1–13 | S6-05 (1, 6), S1-12 (1b), S6-10 (2–5, 7, 12, 13), DF-2 (10), S0-16 (11), S1-11 (9) |
 | `docs/ide/plan.md` D5 | Three platforms in v1 | I-1 (macOS-only), DF-2 |
 | `docs/ide/followups.md` F-10 | Spawned engine cannot run stand-in tools | S7-R0-02, RQ-43 |
-| `docs/ide/followups.md` F-11 | No distinguishable engine version | S7-R0-10 (or S6-10, OD-25), RQ-42 |
+| `docs/ide/followups.md` F-11 | No distinguishable engine version | S6-10 in Rust (OD-25 move 4, OD-29), RQ-42 |
 | `docs/ide/followups.md` F-12 | `npx tsx` orphans the server | obsolete with S7 (no Node); I-3 item 18, RQ-46 |
 | `docs/ide/followups.md` F-25 / refinement Q-9 | Engine start and first reads 2–3 s; first-open budget missed | S7 (native binary; measured at S7-R8), RQ-41 |
 | `docs/ide/followups.md` F-26 | No installable engine for the packaged IDE | S7-R9 (one binary), RQ-40 |
@@ -2009,7 +2132,7 @@ Every audit ID maps to at least one work item, a deferred follow-up, or a record
 | N-5 | Any schema change blocks every role until a G0 re-accept | §8.2 |
 | N-6 | Markdown view drops error field descriptions | S4-09 |
 | N-7 | IDE plan's rules encode C-4, C-5, S-2, C-1; v1 targets three platforms | I-1, I-3 |
-| N-8 | Projects keep their own pack copies (`.sherpa/packs/<t>/`, `api.ts:575-582`) whose `pack.yaml` runs `.mjs` scripts through `{node}` = `process.execPath` (`generate/adapter.ts:62-64`); without Node every existing project's G5, library and `run` commands break unless the pack is re-copied (verified by the S7 lead pass; neither rewrite proposal covered project copies) | S7-R0-08 (refusal + re-copy advice), S5-08 (sample re-copied), OD-22, RQ-47 |
+| N-8 | Projects keep their own pack copies (`.sherpa/packs/<t>/`, `api.ts:575-582`) whose `pack.yaml` runs `.mjs` scripts through `{node}` = `process.execPath` (`generate/adapter.ts:62-64`); without Node every existing project's G5, library and `run` commands break unless the pack is re-copied (verified by the S7 lead pass; neither rewrite proposal covered project copies) | S5-08 in Rust (`pack-tool`, refusal + re-copy advice, sample re-copied; OD-22, OD-29); until then `{node}` → `node` on `PATH` (S7-R0-08 status, S7-R4); RQ-47 |
 | N-9 | The plan's ID example `CH-01JF8Q` is a 6-character ULID prefix: time only, 2^20 ms ≈ 17.5-minute buckets (computed; the architecture proposal's "4.4 minutes" is off by 4×); records created within one bucket collide, even on one machine | S6-08 (length note), OD-24 |
 | N-10 | `cel-core` 0.5.1: the evaluator matches cel-js on 11,518/11,518 sample evaluations, but the checker refuses `list[0].field` when the list is `dyn` (36 evaluations) and maps print sorted (insertion order needed for `vectors.json`) | S7 architecture (vendored with two patches), S7-R2, SR-3 |
 | N-11 | `hook install` writes the Node path into `.git/hooks/pre-commit` as its fallback (`api.ts:632`); after Node is removed, an old hook works only where `sherpa` is on `PATH` | S7-R0-11, S7-R9 docs, I-3 item 19 |
@@ -2034,29 +2157,31 @@ Sources: the architecture proposal ("sherpa in Rust: target architecture and tec
 | Proposal element | S7 item / decision | Note |
 |---|---|---|
 | Strategy: vertical slices + differential dual-run (migration §2); production strangler, FFI/NAPI, big-bang refused | S7-H, slices R1–R9; NNNN-rust-rewrite-strategy | the strangler survives only as the mixed-chain test device |
-| R0 oracle hooks R0-1…R0-11 (migration §3) | S7-R0-01…S7-R0-11 | R0-12 (`assembly` group) and R0-13 (determinism inventory) added from the architecture proposal's R4 and the migration proposal's K19 |
+| R0 oracle hooks R0-1…R0-11 (migration §3) | S7-R0-01…S7-R0-11 (R0-08, R0-09, R0-10 relocated; see below) | R0-12 (`assembly` group) and R0-13 (determinism inventory) added from the architecture proposal's R4 and the migration proposal's K19 |
 | Differential harness, N1–N12, corpora C1–C9, mixed chains, shadow mode, bug-for-bug (migration §5) | S7-H | catalogue adopted as written |
-| Test inventory, layout, lifting, parity ledger and targets (migration §6) | §5.8 "Test porting and the parity metric" | 11 audit tests and all S-wave tests must be `rust` |
-| Go/no-go (migration §9.3) | §5.8 go/no-go items 1–13 | items 4 (prompts) and 13 (legacy inputs) added |
-| Cutover and cleanup inventory (migration §8) | S7-R9, §5.8 inventory | `test/fixtures/` kept in place; history under `docs/` untouched |
-| CI (migration §10) | §5.8 "S7 CI" | plus `cargo xtask ci` because the session never pushes |
-| Effort and risks (migration §9) | §5.8 "Effort", SR-1…SR-16 | contingency for the Document model added |
+| Test inventory, layout, lifting, parity ledger and targets (migration §6) | §5.4 "Test porting and the parity metric" | 11 audit tests and all S0–S2/R0 tests must be `rust`; S3–S6 tests born in Rust |
+| Go/no-go (migration §9.3) | §5.4 go/no-go items 1–13 | items 4 (prompts) and 13 (legacy inputs) added |
+| Cutover and cleanup inventory (migration §8) | S7-R9, §5.4 inventory | `test/fixtures/` kept in place; history under `docs/` untouched |
+| CI (migration §10) | §5.4 "S7 CI" | plus `cargo xtask ci` because the session never pushes |
+| Effort and risks (migration §9) | §5.4 "Effort", SR-1…SR-16 | contingency for the Document model added |
 | Workspace at the root with the IDE (architecture §2.1) vs separate engine workspace (migration §1, §6.2) | OD-20 | root engine workspace excluding `ide/` in S7; unification in Stream I (RQ-48) |
 | Shared `sherpa-protocol` (architecture §3.6) vs `rpc.describe` snapshot unchanged (migration §7.1) | OD-21, RQ-45 | both: snapshot byte-identical in S7; shared crate adopted in Stream I |
-| One `sherpa-engine` crate because of import cycles (architecture §2.2) | §5.8 "Crates" | slices are work units, not crates |
+| One `sherpa-engine` crate because of import cycles (architecture §2.2) | §5.4 "Crates" | slices are work units, not crates |
 | YAML: own eemeli-compatible emitter (both); Document round-trip port (architecture §4.4) | `sherpa-yaml`, S7-R1, S7-R2; OD-26 | the architecture emitter is the base (better on both fuzz corpora) |
 | Operation-log epoch fallback (architecture §6.3) | OD-26 | only by decision at the R2 stop |
 | CEL: `cel-core` check + eval behind a facade (architecture §4.2) vs an engine-owned implementation as fallback (migration K1) | `sherpa-cel` (vendored `cel-core`), S7-R2, NNNN-cel-profile | evaluator parity verified by the lead pass; own implementation only if R2 fails |
-| Regexes: `regex` for CEL with an RE2 tightening (architecture) vs `regress` for every data pattern (migration K6) | §5.8 libraries | `regress` for all data patterns: no behaviour change in S7 |
-| ICU4X collation (architecture §4.1) vs removing `localeCompare` in R0 (migration R0-7) | S7-R0-07 / S5-08, OD-28 | byte order; ICU4X is the fallback |
+| Regexes: `regex` for CEL with an RE2 tightening (architecture) vs `regress` for every data pattern (migration K6) | §5.4 libraries | `regress` for all data patterns: no behaviour change in S7 |
+| ICU4X collation (architecture §4.1) vs removing `localeCompare` in R0 (migration R0-7) | S7-R0-07, OD-28 (as amended by OD-29) | byte order, in TypeScript before the tag |
 | G0 sample: embed vs `--engine-root` (architecture §5.4) | OD-23, S7-R6 | embed + override |
-| Pack `.mjs` → `{sherpa} pack-tool` (architecture §4.11) vs POSIX `sh` (migration R0-8) | S7-R0-08, OD-22, S5-08 note | built-in tool; project copies handled (N-8) |
+| Pack `.mjs` → `{sherpa} pack-tool` (architecture §4.11) vs POSIX `sh` (migration R0-8) | S5-08 (Rust), OD-22, OD-29 | built-in tool written in Rust; project copies handled (N-8); Node removal step (b) |
 | Stored oracles `vectors.json`/`walks.json` byte identity (both) | S7-R3 acceptance, go/no-go 3 | no normalisation |
 | G0 fingerprint ignores engine code (architecture R4) | S7-R0-01, S7-R0-12, S7-R6 | call capture proves equal prompts; `assembly` group for later changes |
 | ULID collision remark (architecture §4.1) | S6-08 note, OD-24, N-9 | bucket is 17.5 min, not 4.4 |
-| SSH: in-process verify (architecture §4.1) vs keep `ssh-keygen` (migration K9) | §5.8 libraries | subprocess in S7; in-process after cutover |
+| SSH: in-process verify (architecture §4.1) vs keep `ssh-keygen` (migration K9) | §5.4 libraries | subprocess in S7; in-process after cutover |
 | IDE changes (migration §7, architecture §3.6) | RQ-39…RQ-48, Stream I §6 | — |
-| Decisions to record (migration §12) | §5.8 "Decisions to record" 1–12 | — |
+| Decisions to record (migration §12) | §5.4 "Decisions to record" 1–12 | — |
+| Order of the rewrite within Stream S (both proposals assumed after S6) | **OD-29**: S0 → S1 → S2 → S7 → S3 → S4 → S5 → S6 → Stream I | oracle at S2 + R0; S3–S6 in Rust only; harness tooling ported in S7-R7; Node removal split into (a) R9 and (b) S5-08 |
+| R0 items that moved | R0-08 → S5-08 (Rust); R0-09 → S2; R0-10 → S6-10 (Rust) | OD-25, OD-29 |
 
 ---
 
