@@ -1,0 +1,220 @@
+# sherpa IDE: design alignment brief (owner's prototype guidance)
+
+**Status:** 2026-12-14. **Owner:** William (mobliam). **For:** the session building the IDE on `ide/main` (milestones I0–I8 done).
+
+**Why this file exists.** The IDE works, but it looks and reads much less like the owner's prototype than intended. That is a gap in `docs/ide/plan.md`, not in the code: the plan said the prototypes were not in the repository and kept from them only colours, fonts, density and a few principles (sections 5 and 6). No layout, no components and no visual acceptance criteria were given. This file adds what was missing. It gathers the owner's directions given while the prototype was built (10–14 December), and the layout and components of the last prototype, all restated for **sherpa as it is today**.
+
+---
+
+## 0. Scope and rules
+
+1. **Presentation only; do not touch the logic.**
+   - Change `ide-ui` (views, layout, components, theme) and, where a view needs it, add **read-only display fields** to the view-models in `ide-core`.
+   - Do not change, in `ide-core` and `sherpa-client`: the flow driver; the calls, parameters, order or timing of calls; what is sent to the engine; the write queue; the file-write rules.
+   - The call-log assertions and the file-write audit of I1–I8 must still pass unchanged.
+   - If a visual needs data the protocol does not give, show what exists and write a follow-up (plan section 11). Never read engine files to get it.
+2. **sherpa's shape wins.** Where the prototype shows something the engine does not have, or that the owner's decisions of 14 December remove (plan §0.4), follow section 4 of this file. Plan §0.4 and §0.5 still apply in full.
+3. **Work as a milestone: I8b "Design alignment", before I9.** I9 measures the budget, accessibility and packaging, so it must measure the final interface. Same rules as the other milestones: one commit per coherent step, a report at `docs/ide/reports/I8b.md`, then **stop for the owner**.
+4. **Acceptance is visual and measured.** See section 6.
+
+---
+
+## 1. The owner's directions (what he asked for, in substance)
+
+Each line is a direction the owner gave during the prototype work, followed by what it means for the IDE today.
+
+1. **Users are developers and tech leads, with no difference between them.** Everybody uses the IDE the same way. Anyone can do any act, including approving their own work; source control (branch protection, PR review) decides what reaches official branches.
+   → No role switch, no "waiting for the tech lead", no "ask X to approve". Same views, same buttons for everyone (plan §0.4).
+2. **Familiar to object-oriented developers: a hybrid of Xcode and JetBrains Rider.**
+   - The base is Xcode-like: a storyboard/canvas of the app, navigator on the left, inspector on the right.
+   - Navigation and refactoring are Rider-like: namespace tree, Go to Type, Find Usages, Rename with preview, quick-fix.
+   - IR files are shown **like class files in a namespace folder tree**.
+3. **YAML-first.** The IR is shown as what it is: schema-aware YAML. No pseudo-Swift or class-like declaration, no other language. The rendering adds structure (outline, folding, element chips, jump to reference, findings in the margin) and never hides or rewrites information.
+4. **A product-oriented storyboard of the app.**
+   - The app's screens and navigation flow, at low detail, drawn as neutral draft wireframes marked "not the native render".
+   - Read-only, with a strip that says so and where changes are made.
+   - Three zoom levels: **App → Feature → Screen**. At Screen level the view is a **split: YAML on the left, the read-only canvas on the right**. A click on the canvas reveals the YAML key and opens Connections.
+5. **Native code is edited inside the IDE, beside the IR**, not in Xcode or Android Studio.
+   - Code that stays hand-written (native modules, ports) is consult-only in the IDE, with a quick **Open in Xcode / Android Studio** button in the file header.
+6. **Decisions are not modal.**
+   - A person's act opens in a **drawer on the right**, with no dimming: the editor narrows and the person keeps navigating.
+   - **Later** closes the drawer; a **"needs you"** badge stays in the title bar and the item stays in the inbox.
+7. **The name is always lowercase: sherpa.** The logo mark (graph-mountain with a red path and a star) appears in the title bar, the window icon and About. The mark follows the theme.
+8. **Developer words on screen; sherpa's terms in tooltips.** Each renamed label has a tooltip "label · sherpa: term", and a Glossary lists label, sherpa term and meaning.
+   - **Gate names:** Toolchain check (G0), Brief review (G1), IR freeze (G2), Code check · iOS / Code check · Android (G3, one per target), Integration check (G4), Release (G5); subtitle "Quality gate".
+   - **Escape-hatch levels:** Core IR, Profile, Asset binding, Platform mark, Native port (L0–L4 in tooltips only).
+9. **IDs are never shown alone.**
+   - A record ID is a grey suffix after a short title ("Decision D-019 · Title is required"), never the label itself.
+   - Hashes are a short chip "#" plus 8 characters, with the tooltip "content hash".
+   - Costs are shown to the cent.
+10. **The approved readability plan** (the 15 shared rules, main ones):
+    - **one status vocabulary** with the same glyph everywhere: Passed, Stopped at …, Your review / Waiting for …, Running, Next: …, Not run;
+    - **one attention count**, "N need you", shown the same in the title bar, inbox, rail and status bar;
+    - a **pipeline bar** with gates as stations and their names beside them;
+    - **one gate card** for every gate: state → one box with the cause and the single act that resolves it → the checks, quiet → a footer with the act, its condition in words, and labelled facts;
+    - **labelled facts** instead of "a · b · c" chains, and buttons that say verb + object;
+    - **risk as a sentence** ("High risk · uses a native port") and **targets as neutral text tags**;
+    - **a key (legend)** generated from the glyph registry;
+    - canvases never draw text below 12 px: the canvas scrolls instead.
+11. **One primary action in the title bar**, with a real verb ("Answer Q-3 · Search", "Approve brief"). It disappears when the view already shows the same act.
+12. **Feedback:** toasts only confirm. Anything that blocks goes to Problems and to a **persistent banner** in the view.
+13. **Copy as CLI** on every act the CLI can do: the IDE makes people decide, the CLI executes.
+14. **Keyboard:**
+    - Go to anything on ⌘K / Ctrl+K, with prefixes; Go to Type on ⌘O; Find Usages; Rename on ⇧F6 with a refactoring preview; lens switch on ⌘⇧1–4 / Ctrl+Shift+1–4;
+    - no shortcut on Option or AltGr alone (Italian keyboards);
+    - `Esc` closes the drawer; focus is always visible.
+15. **Panels:**
+    - inspector and bottom panel stay closed until needed, and are remembered per view;
+    - tabs are documents, with a preview tab;
+    - theme, density and motion live in **Settings** (and the View menu), **never as toolbar buttons**.
+16. **Visual identity:**
+    - themes **Granite** (dark) and **Limestone** (light), grey-green neutrals, **one accent** (Glacier);
+    - colour always carries meaning, and always together with a shape and a word;
+    - **Atkinson Hyperlegible Next** for the UI and **Atkinson Hyperlegible Mono** for code, IDs and hashes;
+    - **one animated moment only:** a small stamp with the hash when a gate passes.
+17. **Hand code that stays is flagged and escalates.** When the engine cannot renew it, the three acts are in these words: **Keep my code**, **Accept regeneration**, **Adapt it myself**.
+18. **Two-way flow, visible.** A change to the interview, brief or IR re-runs the gates and regenerates the targets. A code change goes the other way, then the gates re-run. The pipeline bar and the activity view show the re-validation as it happens.
+
+---
+
+## 2. Layout of the shell (from the last prototype)
+
+Use the plan's §6 tokens. Measures are at "Regular" density; compact and comfortable scale rows and padding as §6.2 says.
+
+```
+┌ title bar 44 ─────────────────────────────────────────────────────────────────────┐
+│ ● ● ●  [mark] sherpa  project ▾  flow ▾   [ Go to anything… ⌘K ]   needs you (2)  [Primary verb] │
+├ pipeline bar 42 ─────────────────────────────────────────────────────────────────┤
+│ CH-… title ▾ │ ●Interview ─ ●Brief ─ ◉ IR ─ ○ Code ─ ○ Integration …  gates as stations │ cost │
+├──┬───────────────┬──────────────────────────────────────────────┬────────────────┤
+│R │ Navigator     │ tabs 38 (accent underline 2 px)               │ Inspector      │
+│a │ island        │ breadcrumb · read-only strip with its door    │ island         │
+│i │ 260–300 px    │ editor / canvas (canvas colour)               │ 300–340 px     │
+│l │               │                                               │ sections:      │
+│40│ Project       │                                               │ File, Connec-  │
+│px│ Issues        │                                               │ tions, Prove-  │
+│  │ Structure     │                                               │ nance          │
+│  ├───────────────┴──────────────────────────────────────────────┴────────────────┤
+│  │ Panel (closed by default): Output · Problems · Findings · Usages · Rename      │
+├──┴────────────────────────────────────────────────────────────────────────────────┤
+│ status bar 26, 12 px: connection · engine/protocol · Ask sherpa… · calls · cost      │
+└────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Islands.**
+  - The window ground is `frame`. Navigator, editor, inspector and panel are **islands**: 12 px radius, 6 px gap, 1 px border at 70% of `line`. The editor island uses `canvas`; the others use `island`.
+  - This is the JetBrains "Islands" look the owner chose; it replaces flat panes split by lines.
+- **Title bar (44 px):**
+  - traffic lights, the mark and the lowercase wordmark, the project and flow switchers;
+  - **Go to anything** as a search field (up to 330 px, 28 px high, `island` background);
+  - the **needs-you** count as a small amber bubble;
+  - the **one primary action** (accent fill, 28 px).
+  - Nothing else: no theme or density buttons.
+- **Pipeline bar (42 px):**
+  - the selected flow switcher (title + ID suffix);
+  - then the **stages** of `flow.status` (`phase` on the plan's §4 spine) as small dots joined by short segments. Done stages are filled; the current one is accent with a soft ring and a bold label; later ones are hollow;
+  - the **gates** are station chips using the state component (section 3), with their names;
+  - on the right, the flow's cost (`flow.cost`).
+  - As width shrinks: drop gate status words, then the words of stages that are not current, then collapse to one chip below ~1100 px.
+  - With no flow selected, show the project summary (per-IR gate state), not empty dashed boxes.
+- **Rail (40 px):**
+  - icons (18 px in 32 px buttons, with tooltips) to switch the navigator's content: Project, Flows, Issues, Inbox, Hand code;
+  - Settings at the bottom.
+  - The active one uses `sel-active` with an accent icon.
+- **Navigator:**
+  - **Project** is a namespace-style tree: Briefs, IR grouped by kind (Compositions, Features, Ports, Domains) as **class-file-like rows** (section 3, IR row), Flows, Generated code per target, Native code per target, Hand code;
+  - **Issues** lists findings and problems; **Structure** is the outline of the open file.
+  - Rows are 28 px, 13 px text, versions in mono 11.5 px `ink-3`, count bubbles in `human-tint`. Frozen files show a lock.
+- **Editor area:**
+  - tabs 38 px: active tab on `canvas` with a 2 px accent underline; the close button shows on hover;
+  - under the tabs, a breadcrumb, then the **read-only strip with its door** when the content is read-only (plan §5.1.3).
+- **Inspector:**
+  - sections with 11.5 px headers in `ink-3`: **File**, **Connections**, **Provenance**;
+  - Provenance shows **provenance chips** whose underline style says where a statement comes from: solid = documented fact, double = developer decision, dotted = inference, dashed = assumption;
+  - a **trace timeline** (dots on a vertical line) follows an IR element from interview turn → brief → IR → scenario → generated unit;
+  - with nothing selected, show the open file's facts, not "Nothing selected".
+- **Panel:** closed until something is put there. Output is a **run log**, one row per call: time, who (You / machine role), what, CLI command (Copy as CLI), cost.
+- **Status bar (26 px, 12 px text):** connection state; engine and protocol version; the **Ask sherpa…** input (compact; it starts as one line); queued and running calls with Cancel; cost today.
+- **Drawer:** the plan's non-modal right drawer, 336 px, `raised`, slide-in 220 ms with the enter curve, no scrim.
+
+---
+
+## 3. Components (build each once, in the theme module)
+
+| Component | Spec | Used for |
+|---|---|---|
+| **State chip** | Pill 24 px high, radius 12, padding 0 9px 0 7px. Background and border come from the state's tint; glyph 14 px plus a **bold word** in `ink`. States: pass (filled check), human (person), fail (cross), run (spinner), paused, locked, not-run (dashed border, hollow ring). | Gates, the pipeline bar, tree rows, cards |
+| **Gate station** | State chip 26 px with the gate name; the current gate has an inset 1 px `line-strong` ring. | Pipeline bar |
+| **IR row "Line"** (wide lists) | Grid of a 22 px kind glyph plus two lines. Line 1: the ID in mono 13 px, prefix in `ink-3` and name in bold, then the version in mono 11.5 px and a dashed "draft" tag. Line 2: the status in the state colour, plus risk. **High risk adds a hatched 4 px stripe** on the left edge (`#B5156C` / `#EF6FB4`). | Review lists, inbox |
+| **IR row "Badge"** (tree) | Grid 24 px kind emblem · ID · state chip (19 px) · risk square 20 px, with a detail line under it. | Navigator tree |
+| **Kind glyphs** | One per IR kind: domain (circle), port (hexagon), composition (double outline), feature (rounded rectangle), profile (dashed pill). The same glyphs are used in the tree, the graph and the legend. | Everywhere an IR file appears |
+| **Gate card** | State · labelled facts (right). Then **one cause box**: tinted, 3 px left border, the cause in words and the single act button. Then the checks list (16 px glyph · name · quiet result). Then the footer: act, condition in words, facts. | Brief review, IR freeze, Code check, Integration check |
+| **Labelled facts** | `label value` pairs in 12 px, the label in `ink-3`, gap 2 px 12 px; hashes as "#" plus 8 characters. | Headers, cards, footers |
+| **Read-only strip** | One line: why it is read-only, plus the door button (for example "Read-only: a frozen version never changes · Open next version…"). | IR, generated code, canvas |
+| **Finding card** | 3 px left border by severity. Title, element chip, quote of the evidence on an `island` background, **why it did not block** when advisory, then the acts. | Findings, review |
+| **Code line diagnostics** | A tinted line background (amber warning, accent change), with a short marker at the line end. | YAML and code editors |
+| **Legend (Key)** | Generated from the glyph registry; opened from the panel header and the canvas corner. | Canvas, graph, tree |
+
+Typography: 13 px on a 20 px line for the UI; 12–13 px mono for code; headings 16 px (cards) and 21 px (pages), weight 650. Never larger UI text "for clarity": density is part of the identity.
+
+---
+
+## 4. Screen by screen, restated for sherpa today
+
+| Prototype screen | IDE today | Keep / adapt / drop |
+|---|---|---|
+| **Hybrid shell** (title bar, pipeline bar, rail, navigator, editor, inspector, panel, status bar) | Toolbar of text buttons, flat panes | **Keep**: rebuild per section 2. Theme and density move to Settings. |
+| **App storyboard** (features as regions with mini screens, entry pin, tab-bar hub, cross-feature links, port nodes; Screens / Features density; filter by feature, minimap, Fit) | `ir.graph`, composition and features read; layered layout (I7) | **Keep the look**: features as regions and screens as wireframe cards with their state names. Links aggregate ("2 links"); the entry pin and the port as a hexagon node. Screens/Features toggle, minimap with a clear viewport frame, Fit. Data stays as I7 reads it. |
+| **Screen level split** (YAML left, canvas right) | Separate views | **Keep**: at Screen zoom, open the split. A canvas click reveals the YAML key (`ir.refs` / outline) and opens Connections. |
+| **IR editor** (one row of lenses; corner sub-diagram; Split off by default and draggable) | Version chips, lens tabs, an edit panel under the YAML | **Adapt**: one header line (ID, version switcher, state, risk sentence, acts). One row of **lenses**: YAML · Markdown · Graph · Vectors · Views (⌘⇧1–4). Findings in the margin with code line diagnostics, not a list under the editor. Element editing in a **tray** at the bottom of the editor (the same `ir.edit` call), not a block that pushes the YAML away. |
+| **G2 review room** (list left; finding detail right with claim and evidence side by side; footer "N left") | One line per finding | **Adapt**: two panes over `finding.list`. Left: the IR rows and their findings. Right: the finding card with the quote and the element, why it did not block, and the acts (`finding.answer`, `finding.decide`). A sticky footer with what is left. Keep the plan's §0.4: no per-element signatures; questions go to the person. |
+| **Inbox** (grouped by who answers, `j`/`k`/Enter, verb on every row) | Exists | **Restyle** with IR rows and state chips; one verb per row. |
+| **Approval** | The packet drawer | **One generic "approve this packet" drawer** (plan §0.4.4). The packet is shown as returned; Sign is enabled only after the packet is read to its end. |
+| **Code view** (file and source at full height; G3 as one expandable line; Open in Xcode / Android Studio in the header) | Exists (I5, I8) | **Adapt**: the header with the file, a pill for generated / native / hand, target tag and Open in Xcode / Android Studio. A one-line Code check strip that expands. The read-only strip with "Edit to start a code flow". |
+| **Hand code and drift** | Table (I6) | **Restyle**: rows with state chips. The three acts in the owner's words, with the proposal's diff beside the person's code. |
+| **Welcome** (mark, "New sherpa project…", "Open folder…", `sherpa init` as copyable CLI, recent projects) | Opens straight into a project | **Add** when no project is open. |
+| **Settings** (one line "Approvals: any team member · official branches are protected by your source control") | Settings exist | **Add** that line. Theme, density and motion go here. |
+| **Atlas with contour rings** | – | **Drop.** The owner and the reviewers chose a computed layered graph (the IR view's Graph lens and the storyboard). |
+| **Twin native phone previews** (iOS and Android frames) | – | **Drop** native-looking frames: wireframes are neutral paper (plan §5.1.8). Where scenario states are shown, use `ir.views` as neutral wireframes. |
+| **Role switch, maker-checker, "waiting for tech lead"** | – | **Drop** (decision of 11 December, confirmed on 14 December). |
+| **Sandbox with auto-validated IR patch** | Flow B (code editor + Start code flow) | **Drop the sandbox chrome.** Keep its intent through flow B: the code editor beside the IR element, and the pipeline bar showing the re-validation. |
+| **Demo, Test path, "Perché così", OS switch** | – | **Drop**: prototype-only tools. |
+
+---
+
+## 5. What the screenshots of I2–I8 show today (checklist)
+
+Fix each item, or say in the report why it stays:
+
+- [ ] Theme and density buttons in the toolbar → move to Settings and the View menu.
+- [ ] Gates as identical dashed boxes ("Code check · Android G3") → stations with state chips and names; codes in tooltips only.
+- [ ] No stages in the bar → the stage spine from `flow.status`.
+- [ ] Flat panes split by lines → islands on `frame`.
+- [ ] Text tabs Project / Flows / Structure → rail plus navigator content; Structure as the outline of the open file.
+- [ ] Inline "✓ G2 passed ▲ 33" in tree rows → IR row Badge with a state chip and a count bubble.
+- [ ] Larger text and taller controls than 13 px / 28 px rows → back to the §6.2 density.
+- [ ] Edit panel and findings list pushing the YAML away → tray plus margin diagnostics.
+- [ ] Inspector "Nothing selected" → the open file's facts.
+- [ ] Storyboard: screens floating in empty space, an over-dark minimap → features as regions, a fitted initial zoom, a light minimap with a viewport frame.
+- [ ] "Ask sherpa" as a wide field in the status bar → compact input, one line.
+- [ ] Generic file path in the window title → project name (the lowercase sherpa mark is in the title bar).
+- [ ] Copy as CLI missing on acts → add it where the CLI has the command (rpc table `cli`).
+
+---
+
+## 6. Acceptance for I8b
+
+1. **Captures.** For each view (shell with a file open, tree, pipeline bar during a flow, IR YAML lens, Graph lens, storyboard at the three zoom levels, Screen split, review, inbox, approval drawer, code view, hand code, welcome, settings), take captures at 1440×900 in Limestone and Granite. Put them in `docs/ide/reports/I8b/`.
+2. **Side by side with the prototype.**
+   - The owner exports the prototype (artifact "sherpa IDE prototype") as HTML into `docs/ide/design/prototype/index.html`. Open it in a browser and take the matching captures.
+   - If the HTML is not there, compare against sections 1–4 of this file and say so in the report.
+3. **Measured tests** over the theme module, plus one layout test of the shell's geometry:
+   - UI text 13/20;
+   - row 28;
+   - title bar 44, pipeline bar 42, rail 40, status bar 26, tabs 38;
+   - island radius 12 and gap 6;
+   - drawer 336;
+   - no toolbar control for theme or density;
+   - contrast AA for text and state glyphs on their tints (already in §6.2).
+4. **Unchanged behaviour:** all I1–I8 tests, the call-log assertions and the file-write audit pass, with no change to their expectations.
+5. **Report:** what changed per view, the side-by-side captures, every item of section 5 checked or explained, follow-ups for anything that needs the engine. Then **stop for the owner**.
