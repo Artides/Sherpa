@@ -203,3 +203,63 @@ Then: G0 again and one judges run (~$23–25). After that, the 6.1 scale on the 
 - **Why not advisory.** The probe is 13 of the chain's 23 defects found. Advisory would leave the verifier and the reviewer at about 10/40 at best. The policy cannot be activated at 23/40 anyway, so every freeze already reaches a person. A false block therefore costs that person a minute to dismiss the finding, while a missed defect costs a wrong freeze.
 - **If the re-run still blocks more than 2 of 20 sound files** after the revision, the plan's stop holds: shadow, and D-17. At that point, making the probe advisory is the plan's own option for a judge that does not hold (plan §M9: "the choice of keeping a judge `advisory` is the owner's, on the report").
 - **The high-risk reviewer** stays as it is until the A freeze. Its findings on the sound port are right (A3), and it adds no false block of its own.
+
+## 9. Run 3: after the recalibration
+
+2026-12-14 · stream `s/judges-calibration` · after 0161 (every guess goes to a person), 0162 (the probe reads the pack's skill and checks the rules first; the two new reading rules are in the probe's own page `prompts/probe-reading.md`, not in `ir-semantics.md`, so the implementer's key and the sample's drift do not move), 0163 (TR-1 on titles) and 0164 (the harness). The sample is unchanged: run 3 reads the same 60 files as run 2. The engine was pinned at `0e50e36` in a copy. G0 passed on a fresh copy of the sample and was accepted with the simulated signer. Then the chain was read three times, with the same suite, the same split, and the same blind rule.
+
+### 9.1 The numbers, against run 2
+
+Since 0161 every guess holds the freeze until a person closes it, so "found" and "false block" now count every guess. The column "by the calls' flag" is run 2's reading: a guess counts only when one of the probe's calls marked it blocking.
+
+| Measure | Run 2 | Run 3 | Run 3, by the calls' flag | M9 criterion |
+|---|---|---|---|---|
+| Found, whole suite | 23/40 | **22/40** | 20/40 | ≥ 36/40 |
+| Found, tuning / held-out | 14/25 / 9/15 | 13/25 / 9/15 | 11/25 / 9/15 | held-out ≤ 15 points below tuning: holds |
+| Seen (any finding on target) | 35/40 | 35/40 | — | reported |
+| Own recall: verifier / probe / risk | 7 / 20 / 3 | 7 / 20 / 2 | — | reported |
+| Marginal recall: verifier / probe / risk | 3 / 13 / 0 | 2 / 13 / 0 | — | reported |
+| Stable (same verdict in 3 of 3) | 39/60 (65%) | 41/60 (68%) | 48/60 (80%) | 90% |
+| False blocks, all sound files | 11/20 | **8/20** | 7/20 | ≤ 2/20 |
+| False blocks, frozen / variants | 3/4 / 8/16 | 2/4 / 6/16 | 1/4 / 6/16 | reported |
+| False blocks by file: domain / port / feature / composition | 2/2, 6/6, 1/6, 2/6 | 2/2, 6/6, **0/6**, **0/6** | 1/2, 6/6, 0/6, 0/6 | reported (0164) |
+| Cost / errors | $19.27 / 0 | $18.69 / 0 | | |
+
+What moved:
+- **The feature and the composition no longer block** in any reading. On the composition, TR-1 is gone (B11, 0163). On the feature, the questions on announcements, on the configuration change and on routes are gone (B6–B8, the skill). Only one reading of 18 kept anything blocking on the feature: frozen-3, reading 0, with three guesses no call marked blocking (§9.2).
+- **The domain and the port still block in every reading**, as run 2 foresaw (§3.3): what holds them is mostly the sample's own gaps (A1–A3), which only the freeze of §8.2 removes. The B findings that held them in run 2 (`NoteLifecycle`, `NoteStore`, `ready`) are gone.
+- **Recall did not move** (22 against 23). The calibration was meant to cut questions the rules answer, not to find more defects. The 14 cases short of 36/40 are still among the defects that are seen and not blocked (35 seen against 22 found). That work is the 6.1 scale of §8.4, which comes next.
+- **Under the owner's rule, a held guess counts even when no call marked it blocking.** Against run 2's reading, this adds one false block. That is the frozen domain: its guesses were marked blocking by a call in 1 reading of 3, but held in all 3. It also finds two more tuning cases (13 against 11), found only through guesses that no call marked blocking. That is the cost and the use of sending every guess to a person.
+
+### 9.2 The guesses that remain on the sound files, classified
+
+The classes are those of §3.2: (A) a real ambiguity of the sample, (B) a judge that misses what the IR, its rules or its pack say, (C) made by the harness.
+
+**Count: 3 groups in A, 6 in B, 0 in C.** The variants are now renamed in ID positions only, and their prose is checked word for word (0164). No variant carries a finding of its own.
+
+- **A1 `InvalidNote` / `Note`** (domain, frozen-1 and domain-1, every reading, raised by 1 to 3 of 4 calls): which invariant is named when two break. The freeze proposal answers it.
+- **A2 `list`** (port, frozen-2 and the five port variants, every reading, raised by 2 to 4 calls): first or last save. The proposal answers it.
+- **A3 `save`, `Unavailable` and the reviewer's `data`/`lifecycle`/`concurrency` findings on `Unavailable`, `save`, `sameContent`, `NoteStore`** (every port reading): what a failed or interrupted save leaves. The proposal answers it.
+- **B3 `save`: a non-empty ID no stored note has** (every port reading, bundled with A3 in the same guess). The answer is in the rules, but every call asks it. The proposal says it.
+- **B4, now the reviewer's only.** Overlapping saves (`concurrency:NoteStore`, `saveWhenReady`), in some port readings. The probe stopped asking it. The reviewer does not read `probe-reading.md` (0162). Giving it that page is a small follow-up, and needs G0 again.
+- **B5 `hasId`** (the reviewer, and the probe inside `save`): is a new ID unique. Every call asked it again of the clarified port, so the proposal answers it (`hasId`). It is not dismissed.
+- **B12 `titleNotBlank`** (domain, every domain reading, 1 call, mostly not blocking): how `\\S` is escaped, and how the value is named in an invariant (`note`). The interpreter names the value after its type (`subjectName`), but no rule says so. This is an engine text. It belongs in the semantics page at the next regeneration, with 0162's two rules.
+- **B13 the feature, frozen-3, reading 0** (three guesses, 1 call each, none marked blocking): `wasStored` (answered by the preconditions rule), `invalidEditIsRejected` (a scenario's `with`, computed before the event), and `createANote` (what a scenario's `expect` is: a question about tests, not about the code).
+- **B14 one reading of the probe out of step** (feature variant 1, reading 1: `g2.ambiguous:ios:*` on all twelve scenarios). The two readings of one target disagreed on every scenario at once, which looks like a reading that numbered its steps differently. It is noise, and seen once.
+
+There were also two one-off questions in A1's and A2's families (`Note.title` line breaks, `Note.id` of a saved note, and whether `list` gives archived notes) that the rules or the port's words answer. They count with B12 and B3 as judge misses.
+
+**On the proposal** (`docs/m9/sample-freeze-proposal.md`), G2 on the clarified drafts no longer asks A1, A2 or A3, and the reviewer passes the port with advisory findings only. What the probe asked instead was narrower: a tie in the list's order, the form of a new ID, and what a cancelled call throws (a pack question). It also asked two things the owner should confirm, both written into the proposal: a new ID differs from every stored one, and a save cut short before it returns stored the whole note or nothing, with no later effect. Read as §3.3 reads it, once that freeze is approved, the domain and the port should leave the false-block count. That would leave **0/12** refuted false blocks in run 3, against 3/12 in run 2. It is not measured until the frozen sample is read again.
+
+### 9.3 Cost
+
+| Item | Cost |
+|---|---|
+| G0 on the pinned engine, accepted | ~$2.36 |
+| Judge chain, run 3 (60 files × 3 readings, 0 errors) | $18.69: verifier $2.70, probe $5.17, **high-risk reviewer $10.82** |
+| G2 on the proposal copy (four files, with the re-runs after each answer) | ~$1.1 |
+| **Total** | **~$22.2** |
+
+The reviewer reads only the port's cases, 7 of 60 files. Yet it is 58% of the chain's cost, at about $0.5 a reading of the port, for a marginal recall of 0/40 again. Run 2 estimated its share at $3–5. The per-judge cost of 0164 shows it is twice that. Whether the reviewer stays as it is, after the A freeze removes what it rightly raised on the port, is an engine decision for the owner (§8.5).
+
+One overlap with another stream: the first G2 on the clarified port started while the iOS view-test stream had started a G0 case. The check that runs before each model call was done before the domain's steps and not again before the port's. That cost about $0.03, and the iOS stream's measured case may have shared the rate limit for that minute.
