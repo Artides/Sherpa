@@ -12,6 +12,8 @@ sherpa-protocol.workspace = true
 sherpa-client.workspace = true
 sherpa-testkit.workspace = true
 tokio.workspace = true
+ide-core = { path = "../crates/ide-core" }
+tempfile.workspace = true
 
 [lints]
 workspace = true

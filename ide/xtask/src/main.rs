@@ -3,9 +3,14 @@
 //!   describe   start the engine of this repository on a copy of the sample, write its `rpc.describe` to
 //!              `fixtures/rpc-describe.json`, and generate `crates/sherpa-protocol/src/methods.rs` from it
 //!
-//! Later: `record` (recorded sessions), `package` (I9).
+//!   package    build `Sherpa IDE.app` and its zip in `target/package/` (macOS; `SHERPA_IDE_SIGN_IDENTITY` to sign)
+//!   budget     launch the packaged app on copies of the sample and check the budget of plan 8.1 (`budget 3`: 3 runs)
+//!
+//! Later: `record` (recorded sessions).
 
+mod budget;
 mod generate;
+mod package;
 
 use std::path::{Path, PathBuf};
 
@@ -22,8 +27,15 @@ async fn main() {
     let task = std::env::args().nth(1);
     let outcome = match task.as_deref() {
         Some("describe") => describe().await,
+        Some("package") => package::package(&ide_root()).map(|_| ()),
+        Some("budget") => {
+            let runs = std::env::args().nth(2).and_then(|n| n.parse().ok()).unwrap_or(3);
+            tokio::task::spawn_blocking(move || budget::budget(&ide_root(), runs)).await.map_err(|e| e.to_string()).and_then(|r| r)
+        }
         None | Some("help") => {
-            println!("cargo xtask <task>\n\n  describe   snapshot rpc.describe and generate the protocol bindings");
+            println!(
+                "cargo xtask <task>\n\n  describe   snapshot rpc.describe and generate the protocol bindings\n  package    build Sherpa IDE.app and its zip (macOS)\n  budget [n] check the budget of plan 8.1 on the packaged app, n runs (3)"
+            );
             Ok(())
         }
         Some(other) => Err(format!("unknown task {other}")),
