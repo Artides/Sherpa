@@ -36,7 +36,7 @@ Each line is a direction the owner gave during the prototype work, followed by w
 2. **Familiar to object-oriented developers: a hybrid of Xcode and JetBrains Rider.**
    - The base is Xcode-like: a storyboard/canvas of the app, navigator on the left, inspector on the right.
    - Navigation and refactoring are Rider-like: namespace tree, Go to Type, Find Usages, Rename with preview, quick-fix.
-   - *Rename and quick-fix change the IR outside the two flows: whether they stay is pending the owner's answer (14 December). Until then, do not restyle or extend them; Go to Type and Find Usages are reads and stay.*
+   - **Rename and quick-fix are spec flows** (owner, 14 December). The Rider-style preview stays: references, derived names to tick, impact. The act becomes **Propose this rename…** / **Propose this fix…** (the lightbulb), which opens the existing spec-flow start dialog prefilled with the intent. The direct `ir.rename` call leaves the UI. Go to Type and Find Usages are reads and stay as they are.
    - IR files are shown **like class files in a namespace folder tree**.
 3. **YAML-first, and never edited by a person.** The IR is shown as what it is: schema-aware YAML, always read-only. An IR change is only the result of one of the two flows (spec or code); the doors are Propose change… and Edit the code. No pseudo-Swift or class-like declaration, no other language. The rendering adds structure (outline, folding, element chips, jump to reference, findings in the margin) and never hides or rewrites information.
 4. **A product-oriented storyboard of the app.**
@@ -69,7 +69,7 @@ Each line is a direction the owner gave during the prototype work, followed by w
 12. **Feedback:** toasts only confirm. Anything that blocks goes to Problems and to a **persistent banner** in the view.
 13. **Copy as CLI** on every act the CLI can do: the IDE makes people decide, the CLI executes.
 14. **Keyboard:**
-    - Go to anything on ⌘K / Ctrl+K, with prefixes; Go to Type on ⌘O; Find Usages; Rename on ⇧F6 with a refactoring preview; lens switch on ⌘⇧1–4 / Ctrl+Shift+1–4;
+    - Go to anything on ⌘K / Ctrl+K, with prefixes; Go to Type on ⌘O; Find Usages; Rename on ⇧F6 opens the refactoring preview, whose act proposes a spec flow; lens switch on ⌘⇧1–4 / Ctrl+Shift+1–4;
     - no shortcut on Option or AltGr alone (Italian keyboards);
     - `Esc` closes the drawer; focus is always visible.
 15. **Panels:**
