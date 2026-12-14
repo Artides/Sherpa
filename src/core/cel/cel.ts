@@ -57,7 +57,7 @@ function durationText(value: { seconds: bigint; nanos: number }): string {
 
 function firstLine(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);
-  return text.split("\n")[0] ?? text;
+  return (text.split("\n")[0] ?? text).replaceAll("matchesUnicode", "matches");
 }
 
 /**
@@ -111,6 +111,7 @@ export class Cel {
     const known = this.environments.get(key);
     if (known) return known;
     const env = new Environment({ unlistedVariablesAreDyn: false, homogeneousAggregateLiterals: false, enableOptionalTypes: false });
+    env.registerFunction("string.matchesUnicode(string): bool", (text: string, pattern: string) => unicodeRegExp(pattern).test(text));
     for (const [name, ref] of Object.entries(scope)) {
       const declaration = this.declaration(ref);
       if (typeof declaration === "string") env.registerVariable(name, declaration);
@@ -123,7 +124,7 @@ export class Cel {
   /** Type-checks an expression. */
   check(expr: string, scope: Scope): CheckResult {
     try {
-      const result = this.environment(scope).check(expr) as { valid: boolean; type?: unknown; error?: unknown };
+      const result = this.environment(scope).check(unicodeMatches(expr)) as { valid: boolean; type?: unknown; error?: unknown };
       if (result.valid) return { ok: true, type: String(result.type) };
       return { ok: false, message: firstLine(result.error) };
     } catch (error) {
@@ -170,7 +171,7 @@ export class Cel {
       context[name] = type ? this.toCel(values[name], type) : values[name];
     }
     try {
-      return fromCel(this.environment(scope).evaluate(expr, context));
+      return fromCel(this.environment(scope).evaluate(unicodeMatches(expr), context));
     } catch (error) {
       throw new CelError(firstLine(error));
     }
@@ -299,4 +300,47 @@ export function fromCel(value: unknown): unknown {
     return out;
   }
   return value;
+}
+
+/**
+ * A CEL regular expression as the targets read it (0059): `\s` is the Unicode White_Space property (U+0085 is white
+ * space, U+FEFF and U+200B are not), as in ICU on iOS and `\p{IsWhite_Space}` on Android; JavaScript's own `\s`
+ * differs on both. The pattern is read in Unicode mode, so `.` is one code point.
+ */
+export function unicodeRegExp(pattern: string): RegExp {
+  let out = "";
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i]!;
+    if (c === "\\" && i + 1 < pattern.length) {
+      const next = pattern[i + 1]!;
+      out += next === "s" ? "\\p{White_Space}" : next === "S" ? "\\P{White_Space}" : c + next;
+      i++;
+    } else out += c;
+  }
+  try {
+    return new RegExp(out, "u");
+  } catch {
+    throw new CelError(`Invalid regular expression: ${pattern}`);
+  }
+}
+
+/** The expression with every call of `.matches(` outside a string literal made a call of the engine's `matchesUnicode`. */
+export function unicodeMatches(expr: string): string {
+  let out = "";
+  let quote: string | null = null;
+  for (let i = 0; i < expr.length; i++) {
+    const c = expr[i]!;
+    if (quote) {
+      out += c;
+      if (c === "\\") out += expr[++i] ?? "";
+      else if (c === quote) quote = null;
+    } else if (c === '"' || c === "'") {
+      quote = c;
+      out += c;
+    } else if (expr.startsWith(".matches(", i)) {
+      out += ".matchesUnicode(";
+      i += ".matches(".length - 1;
+    } else out += c;
+  }
+  return out;
 }

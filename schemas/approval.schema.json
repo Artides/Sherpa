@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "sherpa://schemas/0.1/approval.schema.json",
   "title": "Sherpa approval record",
-  "description": "`.sherpa/approvals/<gate>-<artifact>-<hash>.yaml`: a person approved what a gate showed them. The record is bound to the hash of the artifact and to the hash of the packet shown; either change voids it.",
+  "description": "`.sherpa/approvals/<gate>-<artifact>-<hash>.yaml`: a person approved what a gate showed them, and signed it with a key the approvers file lists. The record is bound to the hash of the artifact and to the hash of the packet shown; either change voids it.",
   "type": "object",
   "required": [
     "id",
@@ -23,7 +23,8 @@
       "enum": [
         "G1",
         "G2",
-        "G3"
+        "G3",
+        "G5"
       ]
     },
     "artifact": {
@@ -40,7 +41,8 @@
     },
     "by": {
       "type": "string",
-      "minLength": 1
+      "minLength": 1,
+      "description": "The id of the person in the approvers file whose key signed; in a record made before M6a, the name given."
     },
     "at": {
       "type": "string"
@@ -70,6 +72,15 @@
         }
       },
       "additionalProperties": false
+    },
+    "signer": {
+      "description": "The fingerprint of the SSH key that signed (SHA256:...). Absent only in records made before M6a.",
+      "type": "string",
+      "pattern": "^SHA256:[A-Za-z0-9+/]+$"
+    },
+    "signature": {
+      "description": "The output of ssh-keygen -Y sign, namespace sherpa-approval, over the canonical JSON of gate, artifact, artifactHash, packetHash, by and at.",
+      "type": "string"
     }
   },
   "additionalProperties": false

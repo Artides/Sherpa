@@ -2,8 +2,11 @@ import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { redactKnown } from "../model/redact.js";
+import { howToSet, packSecretProblems, resolveSetting, settingOf, settingsOf, settingsProblems, type Environment, type SecretReader } from "../settings.js";
 import { asArray, type Obj } from "../util.js";
 import type { Pack, Workspace } from "../workspace.js";
+import { ensureTool, toolsOf } from "./tools.js";
 
 export interface CommandResult {
   command: string;
@@ -13,13 +16,13 @@ export interface CommandResult {
 }
 
 /** Runs a program with its arguments, with no shell. Replaced in tests. */
-export type Exec = (program: string, args: string[], options: { cwd: string; timeoutMs: number }) => Promise<{ code: number | null; output: string; timedOut: boolean }>;
+export type Exec = (program: string, args: string[], options: { cwd: string; timeoutMs: number; env?: Record<string, string> }) => Promise<{ code: number | null; output: string; timedOut: boolean }>;
 
 export const realExec: Exec = (program, args, options) =>
   new Promise((done) => {
     let output = "";
     let timedOut = false;
-    const child = spawn(program, args, { cwd: options.cwd, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(program, args, { cwd: options.cwd, stdio: ["ignore", "pipe", "pipe"], ...(options.env ? { env: { ...process.env, ...options.env } } : {}) });
     const timer = setTimeout(() => {
       timedOut = true;
       child.kill("SIGKILL");
@@ -36,9 +39,18 @@ export const realExec: Exec = (program, args, options) =>
     });
   });
 
-/** The build, test, lint and format commands of a pack, with the places of this project filled in. */
+/**
+ * The commands of a pack, with the places of this project filled in. A `{field}` is a setting the pack declares, resolved by
+ * scope (M16, 0141): the environment, this machine's settings, the release record or the config, then the pack's default or its
+ * pinned tool. A secret reaches a program only through the command's `env`, as `{secret:<field>}`, and never its arguments.
+ */
 export class Adapter {
-  private readonly values: Record<string, string>;
+  private readonly values: Record<string, string | undefined>;
+  /** The environment the commands build for: debug, unless a release command asks for release. */
+  env: Environment = "debug";
+  secrets?: SecretReader;
+  /** The delivery form whose commands come first when two forms name one the same (M17: `declared`, `package`). */
+  form?: string;
 
   constructor(
     private readonly ws: Workspace,
@@ -47,31 +59,114 @@ export class Adapter {
   ) {
     const root = resolve(ws.root, pack.manifest["root"] as string);
     const work = resolve(ws.root, ".sherpa", "cache", "build", pack.target);
-    // A setting that starts with ~/ is under the home folder of whoever runs the engine, so a project's configuration can name a tool there.
-    const settings = Object.fromEntries(Object.entries(((ws.config?.["adapters"] as Obj | undefined)?.[pack.target] ?? {}) as Record<string, string>).map(([key, value]) => [key, typeof value === "string" && value.startsWith("~/") ? join(homedir(), value.slice(2)) : String(value)]));
-    this.values = { root, work, pack: resolve(pack.dir), ...settings };
+    // {node}: the program that runs the engine, for a pack's scripts that read what a tool made (M16).
+    // {project}: the repository, for a library's staging, which copies the modules people own from where they are (M17).
+    this.values = { root, work, pack: resolve(pack.dir), node: process.execPath, project: resolve(ws.root) };
+  }
+
+  /** A command of the pack: its own adapter's, or one of a delivery form's (`deliver.app.adapter`). */
+  private command(name: string): Obj | undefined {
+    const own = (this.pack.manifest["adapter"] as Obj | undefined)?.[name] as Obj | undefined;
+    if (own) return own;
+    const forms = (this.pack.manifest["deliver"] ?? {}) as Obj;
+    const preferred = this.form ? (((forms[this.form] as Obj | undefined)?.["adapter"] as Obj | undefined)?.[name] as Obj | undefined) : undefined;
+    if (preferred && Array.isArray(preferred["run"])) return preferred;
+    for (const form of Object.values(forms)) {
+      const found = ((form as Obj | undefined)?.["adapter"] as Obj | undefined)?.[name] as Obj | undefined;
+      if (found && typeof found === "object" && Array.isArray(found["run"])) return found;
+    }
+    return undefined;
   }
 
   has(name: string): boolean {
-    return (this.pack.manifest["adapter"] as Obj)[name] !== undefined;
+    return this.command(name) !== undefined;
+  }
+
+  /** The value of a `{key}`: a place of the project, a value given, or a setting of the pack. Undefined when nobody set it. */
+  private async valueOf(key: string, name: string): Promise<string | undefined> {
+    if (this.values[key] !== undefined) return this.values[key];
+    const def = settingOf(this.pack, key);
+    if (def) {
+      if (def.scope === "secret" || def.type === "secret") throw new Error(`the ${name} command of the pack ${this.pack.target} names the secret ${key} in its arguments; a secret reaches a program only through env (pack/secret-in-argv)`);
+      const found = resolveSetting(this.ws, this.pack, def, { env: this.env });
+      if (found.problem) throw new Error(`the ${name} command of the pack ${this.pack.target}: ${found.problem} (from ${found.source})`);
+      if (found.value !== undefined) return found.value;
+      if (def.provide === "tool") {
+        const pin = toolsOf(this.pack)[key];
+        if (!pin) throw new Error(`the setting ${key} of the pack ${this.pack.target} is provided by a tool the pack does not pin`);
+        return (await ensureTool(key, pin, { exec: this.exec })).path;
+      }
+      return undefined;
+    }
+    // A value of the deprecated adapters block that the pack does not declare: read for one engine version (0141).
+    const old = ((this.ws.config?.["adapters"] as Obj | undefined)?.[this.pack.target] as Obj | undefined)?.[key];
+    if (typeof old === "string") return old.startsWith("~/") ? join(homedir(), old.slice(2)) : old;
+    return undefined;
   }
 
   /** `{files}` alone as an argument becomes one argument per file. */
   async run(name: string, extra: Record<string, string> = {}, files: string[] = []): Promise<CommandResult> {
-    const command = (this.pack.manifest["adapter"] as Obj)[name] as Obj | undefined;
+    const command = this.command(name);
     if (!command) throw new Error(`the pack ${this.pack.target} has no ${name} command`);
+    return this.runCommand(name, command, extra, files);
+  }
+
+  /** One of the pack's release checks (G5's local layer, 0147). */
+  async runCheck(check: Obj, extra: Record<string, string> = {}): Promise<CommandResult> {
+    return this.runCommand(`check ${check["id"]}`, check, extra, []);
+  }
+
+  private async runCommand(name: string, command: Obj, extra: Record<string, string>, files: string[]): Promise<CommandResult> {
+    // A value in a place its scope does not allow is refused before anything runs (0141).
+    const refused = settingsProblems(this.ws).filter((p) => p.severity === "error" && (p.message.startsWith(`settings.${this.pack.target}.`) || p.message.startsWith(`adapters.${this.pack.target}.`) || p.message.startsWith(`${this.pack.target}.`)));
+    if (refused.length > 0) throw new Error(refused.map((p) => `${p.rule}: ${p.message}`).join("; "));
+    const secretsInArgs = packSecretProblems(this.pack);
+    if (secretsInArgs.length > 0) throw new Error(secretsInArgs.map((m) => `pack/secret-in-argv: ${m}`).join("; "));
     // `{fileList}` is the files in one argument, separated by commas.
-    const values: Record<string, string> = { ...this.values, ...extra, fileList: files.join(",") };
+    const given: Record<string, string> = { ...extra, fileList: files.join(",") };
+    const wanted = new Set([...JSON.stringify([command["run"], command["cwd"] ?? ""]).matchAll(/\{(\w+)\}/g)].map((m) => m[1]!));
+    const values: Record<string, string> = { ...given };
+    for (const key of wanted) {
+      if (values[key] !== undefined) continue;
+      const value = await this.valueOf(key, name);
+      if (value !== undefined) values[key] = value;
+    }
     const fill = (text: string): string =>
       text.replace(/\{(\w+)\}/g, (whole, key: string) => {
-        if (values[key] === undefined) throw new Error(`the ${name} command of the pack ${this.pack.target} needs {${key}}; set adapters.${this.pack.target}.${key} in .sherpa/config.yaml`);
+        if (values[key] === undefined) {
+          const def = settingOf(this.pack, key);
+          throw new Error(`the ${name} command of the pack ${this.pack.target} needs {${key}}; ${def ? `set it with ${howToSet(this.pack.target, def)}` : `the pack declares no setting ${key}`}`);
+        }
         return values[key] ?? whole;
       });
     const [program, ...args] = asArray<string>(command["run"]).flatMap((arg) => (arg === "{files}" ? files : [fill(arg)]));
     const cwd = fill((command["cwd"] as string | undefined) ?? "{root}");
-    mkdirSync(values["work"]!, { recursive: true });
-    const result = await this.exec(program!, args, { cwd, timeoutMs: ((command["timeoutSeconds"] as number | undefined) ?? 900) * 1000 });
-    return { command: [program, ...args].join(" "), ...result };
+    // The command's environment: settings by name, and secrets, read now, only here.
+    const env: Record<string, string> = {};
+    for (const [variable, text] of Object.entries((command["env"] ?? {}) as Record<string, string>)) {
+      let out = text;
+      for (const m of text.matchAll(/\{secret:(\w+)\}/g)) {
+        const def = settingOf(this.pack, m[1]!);
+        if (!def) throw new Error(`the ${name} command of the pack ${this.pack.target} names the secret ${m[1]}, which the pack does not declare`);
+        const found = resolveSetting(this.ws, this.pack, def, { env: this.env, reveal: true, ...(this.secrets ? { secrets: this.secrets } : {}) });
+        if (found.value === undefined) throw new Error(`the ${name} command of the pack ${this.pack.target} needs the secret ${m[1]}: ${found.problem ?? `set where it is with ${howToSet(this.pack.target, def)}`}`);
+        out = out.replace(m[0], found.value);
+      }
+      for (const m of out.matchAll(/\{(\w+)\}/g)) {
+        const value = values[m[1]!] ?? (await this.valueOf(m[1]!, name));
+        if (value === undefined) throw new Error(`the ${name} command of the pack ${this.pack.target} needs {${m[1]}} in its environment`);
+        out = out.replace(m[0], value);
+      }
+      env[variable] = out;
+    }
+    mkdirSync(this.values["work"]!, { recursive: true });
+    const result = await this.exec(program!, args, { cwd, timeoutMs: ((command["timeoutSeconds"] as number | undefined) ?? 900) * 1000, ...(Object.keys(env).length > 0 ? { env } : {}) });
+    return { command: [program, ...args].join(" "), ...result, output: redactKnown(result.output) };
+  }
+
+  /** Every setting the pack declares, for show and check. */
+  get settings() {
+    return settingsOf(this.pack);
   }
 
   get root(): string {

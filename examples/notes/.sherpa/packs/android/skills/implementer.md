@@ -55,6 +55,10 @@ their work, to the end, in the coroutine of the caller. That is what makes a sce
 - Every node carries `Modifier.testTag(<Screen>Node.<Node>.id)`.
 - Show a node only when `state.visible` contains it; enable a control only when `state.enabled` contains it. Write no
   other condition on phase or fields for that.
+- A node with `error: {when, text}` shows the error under itself while `when` holds: write `when` as a condition on the
+  state's fields (`state.failure == "ValidationFailed"`), the only condition on fields a view writes. On a text field it
+  is `isError = <when>` and `supportingText = { if (<when>) Text(stringResource(R.string.<text>)) }`; on any other node,
+  a `Text` in the error color right after it.
 - Every text comes from `stringResource(R.string.<key>, args…)`; a node with `accessibility.label` sets
   `Modifier.semantics { contentDescription = … }` from the string resource of that key.
 - The content of a screen scrolls: put it in a `Column` with `Modifier.verticalScroll(rememberScrollState())` and
@@ -66,4 +70,4 @@ their work, to the end, in the coroutine of the caller. That is what makes a sce
   `TextButton`, `destructive` an `OutlinedButton` in the error color. Declare no type for it, or for anything else:
   a helper is a private function.
 - The comment `// sherpa:<id>` goes on its own line directly above the code it marks.
-- The view keeps no state of the feature. A text field shows the value in the state and sends the IR's event on change.
+- The view keeps no state of the feature. A text field shows the value in the state and sends the IR's event on change. For an input with `lines: single`, use `singleLine = true` and send the text with every line break (CR, LF, CR LF, U+2028, U+2029) turned into one space, a pasted one included: `value.replace("\r\n", " ").replace(Regex("[\r\n\u2028\u2029]"), " ")`. A multi-line input sends the text as it is.

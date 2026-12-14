@@ -69,7 +69,7 @@ export class ClaudeCodeProvider implements Provider {
       const args = ["-p", "--model", call.model, "--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--setting-sources", "", "--no-session-persistence", "--system-prompt-file", join(dir, "system.txt"), "--output-format", "json"];
       if (schema) args.push("--json-schema", JSON.stringify(schema));
       if (call.effort) args.push("--effort", call.effort);
-      const out = await (this.options.run ?? ((a, stdin) => this.spawn(a, stdin, dir)))(args, transcript(call.messages));
+      const out = await (this.options.run ?? ((a, stdin) => this.spawn(a, stdin, dir, call.timeoutMs)))(args, transcript(call.messages));
       return this.read(out, call);
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -91,9 +91,14 @@ export class ClaudeCodeProvider implements Provider {
     }
     const u = (data["usage"] ?? {}) as Record<string, number>;
     const usage = { input: u["input_tokens"] ?? 0, output: u["output_tokens"] ?? 0, cacheRead: u["cache_read_input_tokens"] ?? 0, cacheWrite: u["cache_creation_input_tokens"] ?? 0 };
+    // The command reports no top-level model: it reports the usage of every model it used, by ID. The pinned one, when it is
+    // among them, answered; helpers the command may call on its own (a smaller model) are not the answer.
+    const used = Object.keys((data["modelUsage"] ?? {}) as Record<string, unknown>);
+    const model = used.length === 0 ? undefined : used.includes(call.model) ? call.model : used[0];
+    const reported = model ? { model } : {};
     const reason = data["stop_reason"] as string | undefined;
-    if (reason === "refusal") return { blocks: [], stop: "refusal", usage };
-    if (reason === "max_tokens") return { blocks: [], stop: "max_tokens", usage };
+    if (reason === "refusal") return { ...reported, blocks: [], stop: "refusal", usage };
+    if (reason === "max_tokens") return { ...reported, blocks: [], stop: "max_tokens", usage };
     const structured = data["structured_output"];
     if (call.tools) {
       const answer = structured as { action: string; tool: string; input: string; text: string } | undefined;
@@ -105,15 +110,15 @@ export class ClaudeCodeProvider implements Provider {
         } catch {
           input = { $unparsed: answer.input };
         }
-        return { blocks: [{ type: "tool_use", id: `tu_${++this.uses}`, name: answer.tool, input }], stop: "tool_use", usage };
+        return { ...reported, blocks: [{ type: "tool_use", id: `tu_${++this.uses}`, name: answer.tool, input }], stop: "tool_use", usage };
       }
-      return { blocks: [{ type: "text", text: answer.text }], stop: "end", usage };
+      return { ...reported, blocks: [{ type: "text", text: answer.text }], stop: "end", usage };
     }
     const text = structured !== undefined && structured !== null ? JSON.stringify(structured) : String(data["result"] ?? "");
-    return { blocks: [{ type: "text", text }], stop: "end", usage };
+    return { ...reported, blocks: [{ type: "text", text }], stop: "end", usage };
   }
 
-  private spawn(args: string[], stdin: string, cwd: string): Promise<string> {
+  private spawn(args: string[], stdin: string, cwd: string, timeoutMs = this.options.timeoutMs ?? 600000): Promise<string> {
     // The login of the command is used, never an API key that happens to be in the environment.
     const env = { ...process.env };
     for (const name of ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"]) delete env[name];
@@ -123,8 +128,8 @@ export class ClaudeCodeProvider implements Provider {
       let err = "";
       const timer = setTimeout(() => {
         child.kill();
-        reject(new ProviderUnavailable(`the command did not answer in ${(this.options.timeoutMs ?? 600000) / 1000} s`));
-      }, this.options.timeoutMs ?? 600000);
+        reject(new ProviderUnavailable(`the command did not answer in ${timeoutMs / 1000} s`));
+      }, timeoutMs);
       child.stdout.on("data", (d) => (out += d));
       child.stderr.on("data", (d) => (err += d));
       child.on("error", (error) => {

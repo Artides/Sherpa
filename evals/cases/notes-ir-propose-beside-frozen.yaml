@@ -1,0 +1,19 @@
+# Golden case of G0 for the IR writer on a new feature of an existing app (0172). After the incremental interview (G1
+# is not signed in the copy, which is thrown away, and no key is read), the writer proposes new files and edits beside the frozen ones.
+# Labelled by program:
+# - beside: no frozen version changed or went away, and the writer wrote at least one new file or edit.
+# - loads: the new files and the new versions pass the deterministic checks (but the scenarios').
+# Not run in this stream.
+id: notes-ir-propose-beside-frozen
+title: The IR writer proposes the new files of a new feature beside the frozen ones, and never writes over them
+kind: delta
+measure: propose
+brief: notes
+request: People want to pin a note, so it stays at the top of the list.
+answers:
+  - Only saved notes can be pinned, and at most three.
+  - {default: true}
+  - {default: true}
+expect:
+  beside: 1
+  loads: 1

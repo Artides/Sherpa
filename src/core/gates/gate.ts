@@ -26,6 +26,8 @@ export interface GateResult {
   /** What the approver is shown. */
   packet?: Obj;
   approval?: string;
+  /** For G2: what the policy's verdict reads that the layers do not keep (0057). Not shown to the approver. */
+  signals?: { downgraded: string[]; assumed: string[]; mutation?: { score: number; survivors: (string | number)[][] } };
 }
 
 export interface GateContext {

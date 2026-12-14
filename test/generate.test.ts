@@ -8,6 +8,7 @@ import { publicNames, regionsOf } from "../src/core/generate/static.js";
 import { TemplateError, render } from "../src/core/generate/template.js";
 import { frozenSample, writtenFrom } from "./support/code-side.js";
 import { edit, freeze, IR } from "./support/stand-in.js";
+import { settingsDir } from "../src/core/signing.js";
 
 const GEN = "generated/ios";
 const text = (root: string, path: string) => readFileSync(join(root, path), "utf8");
@@ -291,7 +292,7 @@ describe("sherpa generate", () => {
       expect(feature.check!.problems.map((p) => p.message).join("\n"), name).toMatch(message);
       expect(session.tools.ran.filter((r) => r === "build").length, name).toBe(2); // the builds of the domain and of the port only
     }
-  }, 60_000);
+  }, 180_000); // five generation runs: about a minute on an idle machine
 
   it("the write tool takes only the unit files of the IR: tests, files of programs, native code and paths outside are refused", async () => {
     const refused: string[] = [];
@@ -346,6 +347,15 @@ describe("sherpa generate", () => {
     expect(api.generatePlan(session.root, "ios").units.find((u) => u["path"] === "Sources/NotesDomain/NoteLifecycle.swift")!["state"]).not.toBe("current");
   });
 
+  it("a build that fails only in files no model of the IR writes goes to a person, with no attempt spent", async () => {
+    const session = await frozenSample((call) => (call.label.startsWith("repair:") ? { label: call.label, toolCalls: [{ name: "check", input: {} }] } : undefined));
+    session.tools.build = { code: 65, output: `${join(session.root, GEN)}/Package.swift:3:1: error: the tools version is not supported` };
+    const result = await api.generateRun(session, "ios", "notes.domain");
+    expect(result.irs[0]).toMatchObject({ ir: "notes.domain", status: "needs-human", attempts: [], triage: { stage: "build", files: ["Package.swift"] } });
+    expect(session.provider.calls.filter((c) => c.label.startsWith("repair:"))).toEqual([]);
+    expect(api.metrics(session.root).generation).toMatchObject({ ios: { needsHuman: 1 } });
+  });
+
   it("a failing test counts as a failed check, and the implementer cannot change the test: it reports a defect and a person decides", async () => {
     const session = await frozenSample((call) => (call.label.startsWith("repair:") ? { label: call.label, toolCalls: [{ name: "report_test_defect", input: { test: "test_createANote", reason: "The test expects a title the IR does not give." } }] } : undefined));
     session.tools.test = { code: 65, output: `Test Case '-[NotesDomainTests.DomainTests test_invariants]' failed (0.1 seconds).\n${join(session.root, GEN)}/Tests/NotesDomainTests/DomainTests.swift:20: error: -[NotesDomainTests.DomainTests test_invariants] : XCTAssertEqual failed` };
@@ -371,10 +381,27 @@ describe("sherpa generate", () => {
     await expect(api.generateRun(session, "ios", "notes.app")).rejects.toThrow(/not a frozen IR the pack ios generates/);
   });
 
-  it("needs the simulator named in the configuration, and says where to put it", async () => {
+  it("needs the simulator, a machine setting, and says how to set it (0141)", async () => {
     const session = await frozenSample();
-    edit(session.root, ".sherpa/config.yaml", (d) => delete d.adapters);
-    await expect(api.generateRun(session, "ios", "notes.domain")).rejects.toThrow(/set adapters\.ios\.destination in \.sherpa\/config\.yaml/);
+    const machine = join(settingsDir(), "machine.yaml");
+    const before = readFileSync(machine, "utf8");
+    writeFileSync(machine, before.replace(/^ios:\n  destination: .*\n/m, ""));
+    try {
+      await expect(api.generateRun(session, "ios", "notes.domain")).rejects.toThrow(/needs \{destination\}; set it with sherpa target link ios --set destination=<value> or SHERPA_IOS_DESTINATION/);
+    } finally {
+      writeFileSync(machine, before);
+    }
+  });
+
+  it("refuses a machine value in the configuration: settings/out-of-scope (0141)", async () => {
+    const session = await frozenSample();
+    edit(session.root, ".sherpa/config.yaml", (d) => (d.adapters = { ios: { destination: "platform=iOS Simulator,name=mine" } }));
+    await expect(api.generateRun(session, "ios", "notes.domain")).rejects.toThrow(/settings\/out-of-scope: adapters\.ios\.destination is a machine value/);
+    edit(session.root, ".sherpa/config.yaml", (d) => {
+      delete d.adapters;
+      d.settings = { ios: { destination: "platform=iOS Simulator,name=mine" } };
+    });
+    await expect(api.generateRun(session, "ios", "notes.domain")).rejects.toThrow(/settings\/out-of-scope: settings\.ios\.destination is a machine value/);
   });
 
   it("removes the files of units that no longer exist", async () => {

@@ -119,6 +119,18 @@
         },
         "highRiskReviewer": {
           "$ref": "#/$defs/role"
+        },
+        "irReviser": {
+          "$ref": "#/$defs/role",
+          "description": "Revises an IR draft with operations addressed by element, answering the findings of G2 (from M6a)."
+        },
+        "scenarioWriter": {
+          "$ref": "#/$defs/role",
+          "description": "Writes the scenarios of an IR from the intent and the vocabulary, never from transitions or code (from M7)."
+        },
+        "diffReader": {
+          "$ref": "#/$defs/role",
+          "description": "Reads a hand edit of generated code and asks the person what it means: questions only, never an intent, a scenario or a patch (from M8)."
         }
       }
     },
@@ -142,6 +154,33 @@
         "gate": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "change": {
+          "description": "The cost caps of one Change, in US dollars: soft asks a person before going on, hard stops it. High-risk Changes have their own.",
+          "type": "object",
+          "required": [
+            "soft",
+            "hard"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "soft": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "hard": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "softHighRisk": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "hardHighRisk": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
         }
       },
       "additionalProperties": false
@@ -179,6 +218,11 @@
           "type": "integer",
           "minimum": 1
         },
+        "interviewReadBack": {
+          "description": "After this many answers of the developer since the last read-back, the interviewer reads back what it understood, each point citing the answers it rests on, and the developer confirms or corrects. Absent: no read-back.",
+          "type": "integer",
+          "minimum": 2
+        },
         "implementerAttempts": {
           "description": "Failed checks the implementer may have on one IR and target before the escalation implementer takes over.",
           "type": "integer",
@@ -199,6 +243,41 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "g2Reviews": {
+          "description": "Reviews of one version of an IR by G2's models before every blocking finding still open goes to a person, the plan's exit (0059 §14). Default 3.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "reviserQuestions": {
+          "description": "Questions the reviser may ask about one version of an IR before every blocking finding still open goes to a person (0059 §14). Default 8.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "questionDays": {
+          "description": "Working days a question waits for its owner before every owner may answer it and, on a file a policy may attest, its default is assumed. Default 3.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "changeWaitDays": {
+          "description": "Working days after a question is born with no answer before its subject is parked, until someone reopens the question. Default 10.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "changeRounds": {
+          "description": "Rounds of the backport loop in one change (intent, scenarios, revise, checks) before an exception packet goes to a person (plan 2.4 step 7). Default 3.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "changeQuestions": {
+          "description": "Questions in one change, the diff reader's, the divergences' and the reviser's together, before an exception packet goes to a person (plan 2.4 step 7). Default 8.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "personUnits": {
+          "description": "How many units of one IR on one target may hold code a person wrote and keeps (rung 4 of the ladder) before G4 waits for an owner's signed decision. Default 2.",
+          "type": "integer",
+          "minimum": 0
         }
       },
       "additionalProperties": false
@@ -238,13 +317,17 @@
             "type": "string"
           },
           "adapter": {
-            "description": "The adapter these settings are for, when the name is not the adapter's own: `ollama: {adapter: openai-compatible, baseUrl: …}` lets a project name two servers of the same kind.",
+            "description": "The adapter these settings are for, when the name is not the adapter's own: `ollama: {adapter: openai-compatible, baseUrl: \u2026}` lets a project name two servers of the same kind.",
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]*$"
           },
           "structuredOutput": {
             "description": "openai-compatible: how the server is asked for JSON. json_schema: with the schema (default). json_object: JSON only, the schema is given in words. none: the server cannot; roles that need structured answers are refused.",
-            "enum": ["json_schema", "json_object", "none"]
+            "enum": [
+              "json_schema",
+              "json_object",
+              "none"
+            ]
           },
           "apiKeyEnv": {
             "description": "The name of the environment variable that holds the key. Never the key.",
@@ -255,8 +338,36 @@
         "additionalProperties": false
       }
     },
+    "viewTests": {
+      "description": "Generate view tests: for each feature, the packs write a test that renders each screen at every step of the scenarios and reads its accessibility tree, and G3 compares it with the tree the engine computes from the IR. Off by default. `true` for every target, or the list of the targets that have them, while a pack cannot yet read its platform's tree (0105).",
+      "oneOf": [{ "type": "boolean" }, { "type": "array", "items": { "type": "string" }, "uniqueItems": true }]
+    },
+    "settings": {
+      "description": "The values of this project that a pack declares with the scope `project` (M16), by target and field, e.g. `settings.ios.deploymentFamily`. A field of another scope found here is refused (settings/out-of-scope): who the app belongs to is in the signed release record, and values of a machine, a person or a secret never are in the repository.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": { "pattern": "^[a-z][A-Za-z0-9]*$" },
+        "additionalProperties": {
+          "oneOf": [{ "type": "string" }, { "type": "object", "description": "By environment, e.g. {debug: ..., release: ...}.", "additionalProperties": { "type": "string" } }]
+        }
+      }
+    },
+    "delivery": {
+      "description": "By target, how the code is delivered (M17): app (the default) or library. Optional: without it the approved brief's choice applies, and without one there, app. A value that differs from the brief is delivery/mismatch: a new choice is a new version of the brief, approved at G1.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": { "enum": ["app", "library"] }
+    },
+    "release": {
+      "description": "How G5 treats a release (M16). online: advisory (the default) runs the stores' online checks only with --online and never blocks; required makes them a blocking layer of G5.",
+      "type": "object",
+      "properties": { "online": { "enum": ["advisory", "required"] } },
+      "additionalProperties": false
+    },
     "adapters": {
-      "description": "Values the commands of a pack need on this project, by target: for ios, `destination`, the simulator to build and test on.",
+      "description": "Deprecated (M16): the values of a pack's commands are pack settings with scopes, resolved from the environment, your machine settings and the release record (`sherpa target show`). Still read for one engine version, with the warning config/adapters-deprecated; a machine value here is refused (settings/out-of-scope).",
       "type": "object",
       "additionalProperties": {
         "type": "object",
@@ -294,6 +405,11 @@
           "description": "The provider of this role, when it is not the default one.",
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "timeoutMs": {
+          "description": "How long one call of this role may take. Past it the call is refused with the reason timeout, and not tried again.",
+          "type": "integer",
+          "minimum": 1000
         }
       },
       "additionalProperties": false

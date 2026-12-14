@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "sherpa://schemas/ir/0.1/port.schema.json",
+  "$id": "sherpa://schemas/ir/0.2/port.schema.json",
   "title": "Sherpa IR: port",
   "description": "A capability a feature needs from the platform (L4). The engine generates the platform interface, a fake and contract tests; a human-owned module in `native/<target>/` implements it.",
   "allOf": [{ "$ref": "common.schema.json#/$defs/header" }],
@@ -8,6 +8,10 @@
   "properties": {
     "kind": { "const": "port" },
     "owner": { "description": "Who owns the native modules: a person or a team.", "type": "string", "minLength": 1 },
+    "optional": {
+      "description": "A hook with a contract: a target may have no module, and the pack then generates a default that answers each operation with its `default` and pushes no event. The default holds the contract. Its risk class is its own (D-15): high only for personal data, concurrency, security or another class the project lists as high.",
+      "type": "boolean"
+    },
     "approval": {
       "description": "Every port needs a human approval at G2.",
       "type": "object",
@@ -56,6 +60,16 @@
             },
             "additionalProperties": false
           },
+          "default": {
+            "description": "For an optional port: what the generated default answers. `returns` is a constant (it reads no input, so the pack writes it as a value); `fails` is one of the operation's errors. An operation whose output is `unit` returns nothing by default.",
+            "type": "object",
+            "properties": {
+              "returns": { "$ref": "common.schema.json#/$defs/cel" },
+              "fails": { "$ref": "common.schema.json#/$defs/localId" }
+            },
+            "oneOf": [{ "required": ["returns"] }, { "required": ["fails"] }],
+            "additionalProperties": false
+          },
           "threading": {
             "description": "Where the operation may be called and where its result is delivered.",
             "type": "object",
@@ -79,6 +93,16 @@
         "properties": { "fields": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/field" } } },
         "unevaluatedProperties": false
       }
+    },
+    "capabilities": {
+      "description": "What the port's modules ask the platform for (M16). An app inherits the capabilities of the ports it wires, on each target that has a module; the packs derive every permission, usage text and privacy declaration from them. G3 refuses a module that uses a capability the port does not declare (capability/undeclared).",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/capabilityUse" }
+    },
+    "data": {
+      "description": "The kinds of data the port's modules handle (M16), from which the packs derive the app's privacy declarations.",
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/dataUse" }
     },
     "stateMachine": {
       "description": "The states of the port. Its events are the port's operations and events: a transition says in which states an operation may be called.",

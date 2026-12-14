@@ -15,6 +15,8 @@ export interface ScriptedAnswer {
   usage?: Partial<Usage>;
   /** Answer any number of calls instead of one. */
   repeat?: boolean;
+  /** The model the answer says it came from; absent, the provider does not say. */
+  model?: string;
 }
 
 /**
@@ -65,6 +67,7 @@ export class ScriptedProvider implements Provider {
     (answer.toolCalls ?? []).forEach((t, i) => blocks.push({ type: "tool_use", id: `${call.label}/${this.calls.length}/${i}`, name: t.name, input: t.input }));
     const prompt = call.system.reduce((n, p) => n + p.text.length, 0) + JSON.stringify(call.messages).length;
     return {
+      ...(answer.model ? { model: answer.model } : {}),
       blocks,
       stop: answer.stop ?? (answer.toolCalls?.length ? "tool_use" : "end"),
       usage: { input: Math.ceil(prompt / 4), output: Math.ceil((text ?? "").length / 4), cacheRead: 0, cacheWrite: 0, ...answer.usage },

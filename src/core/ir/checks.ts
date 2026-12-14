@@ -14,6 +14,8 @@ import { eventOf, fieldScope, isIgnored, screenScope, splitRef, statesOf, subjec
 import { checkProvenance } from "./provenance.js";
 import { parseType, type TypeExpr } from "./types.js";
 import { checkVersion } from "./version.js";
+import { defaultProblems } from "../interpreter/defaults.js";
+import { deliveryChoiceProblems } from "../app.js";
 
 type Path = (string | number)[];
 
@@ -250,15 +252,38 @@ function checkPort(c: Check): void {
     if (!ids(machine["events"]).includes(id)) c.add(["stateMachine", "events"], "port/machine-events", `the state machine does not say when ${id} may happen`);
   }
 
+  // An optional port (a hook with a contract, M14, 0102) may have no module on a target: its generated default stands in there.
+  const optional = c.data["optional"] === true;
   for (const target of asArray<string>(c.ws.config?.["targets"])) {
-    if (!c.data["implementations"]?.[target]) c.add(["implementations"], "port/implementation", `the port has no implementation for the target ${target}`);
+    if (!optional && !c.data["implementations"]?.[target]) c.add(["implementations"], "port/implementation", `the port has no implementation for the target ${target}`);
   }
   if (!asArray<Obj>(c.data["ladder"]).some((l) => l["rung"] === "L4")) {
     c.add(["ladder"], "ladder/justification", "a port sits on L4 and its ladder entry must say why each higher rung failed");
   }
-  if (c.data["approval"]?.["request"] && c.data["risk"]?.["level"] !== "high") {
-    c.add(["risk"], "risk/port", "a port is high risk");
+  if (optional) {
+    asArray<Obj>(c.data["operations"]).forEach((op, i) => {
+      const fails = op["default"]?.["fails"];
+      if (fails !== undefined && !asArray(op["errors"]).includes(fails)) c.add(["operations", i, "default", "fails"], "port/optional-default", `the default of ${op["id"]} fails with ${fails}, which the operation does not declare`);
+    });
+    if (!c.out.some((d) => d.severity === "error")) {
+      for (const p of defaultProblems(c.ws, c.file)) {
+        const i = asArray<Obj>(c.data["operations"]).findIndex((o) => o["id"] === p.operation);
+        c.add(i >= 0 ? ["operations", i] : ["optional"], "port/optional-default", p.message);
+      }
+    }
   }
+  // D-15 (b): an optional port is high risk only for a sensitive class; any other port is high risk.
+  const reasons = asArray<string>(c.data["risk"]?.["reasons"]);
+  const sensitive = reasons.filter((r) => sensitiveRisk(c.ws).includes(r));
+  if (c.data["approval"]?.["request"] && c.data["risk"]?.["level"] !== "high" && (!optional || sensitive.length > 0)) {
+    c.add(["risk"], "risk/port", optional ? `an optional port classified ${sensitive.join(", ")} is high risk` : "a port is high risk");
+  }
+}
+
+/** The risk classes that make an optional port high risk (D-15 b): personal data, concurrency, security, and the project's high classes other than being a port. */
+function sensitiveRisk(ws: Workspace): string[] {
+  const project = asArray<string>((ws.config?.["risk"] as Obj | undefined)?.["high"]).filter((r) => !["native-port", "l4-port"].includes(r));
+  return [...new Set(["personal-data", "concurrency", "security", ...project])];
 }
 
 function checkComposition(c: Check): void {
@@ -580,6 +605,8 @@ function checkFeature(c: Check): void {
   const covered = new Set<string>();
   asArray<Obj>(d["scenarios"]).forEach((scenario, i) => {
     const at: Path = ["scenarios", i];
+    // The engine names the random walks walk01, walk02…, beside the written scenarios in the same tests.
+    if (/^walk\d+$/.test(String(scenario["id"]))) c.add([...at, "id"], "walks/reserved", `${scenario["id"]} is the name of a random walk; give the scenario another ID`);
     asArray<string>(scenario["covers"]).forEach((id, j) => {
       covered.add(id);
       if (!coverable.includes(id)) c.add([...at, "covers", j], "ref/unresolved", `${id} is neither a use case nor an error of the feature`);
@@ -640,6 +667,16 @@ function checkFeature(c: Check): void {
     asArray<string>(zone["scope"]).forEach((id, j) => {
       if (!topLevel.includes(id)) c.add(["discretion", i, "scope", j], "ref/unresolved", `there is no element ${id}`);
     });
+  });
+
+  // Neutral hooks (M14, 0101): attached to a screen of this feature, and to a node of that screen's view.
+  asArray<Obj>(d["hooks"]).forEach((hook, i) => {
+    const at = (hook["at"] ?? {}) as Obj;
+    const screen = screens.find((s) => s["id"] === at["screen"]);
+    if (!screen) return c.add(["hooks", i, "at", "screen"], "hook/at", `the hook ${hook["id"]} is attached to ${at["screen"]}, which is not a screen of the feature`);
+    if (at["node"] === undefined) return;
+    const nodes = [...walkNodes((screen["view"] as Obj | undefined)?.["nodes"], [])].map((n) => n.node["id"]);
+    if (!nodes.includes(at["node"])) c.add(["hooks", i, "at", "node"], "hook/at", `the hook ${hook["id"]} is attached to the node ${at["node"]}, which is not in the view of ${screen["id"]}`);
   });
 }
 
@@ -771,8 +808,32 @@ function checkLadder(c: Check): void {
     if (annotations["assets"] && !justified(id, "L2")) c.add([...path, "annotations", "assets"], "ladder/justification", `${id} sits on L2 and no ladder entry says why the higher rungs failed`);
     if (annotations["marks"]) {
       if (!justified(id, "L3")) c.add([...path, "annotations", "marks"], "ladder/justification", `${id} sits on L3 and no ladder entry says why the higher rungs failed`);
-      for (const target of Object.keys(annotations["marks"] as Obj)) {
-        if (!c.ws.packs.get(target)) c.add([...path, "annotations", "marks", target], "ladder/lowering", `the target ${target} has no pack to check this mark`);
+      for (const [target, mark] of Object.entries(annotations["marks"] as Obj)) {
+        const pack = c.ws.packs.get(target);
+        if (!pack) {
+          c.add([...path, "annotations", "marks", target], "ladder/lowering", `the target ${target} has no pack to check this mark`);
+          continue;
+        }
+        // A mark is lowered by its pack (M16, the lowering plan §5.2 waited for): it is valid against the pack's mark schema.
+        const schemaPath = (pack.manifest["marks"] ?? (pack.manifest["deliver"] as Obj | undefined)?.["marks"]) as string | undefined;
+        if (!schemaPath) {
+          c.add([...path, "annotations", "marks", target], "ladder/mark", `the pack ${target} declares no mark schema, so a mark on ${target} cannot be lowered`);
+          continue;
+        }
+        const full = join(pack.dir, schemaPath);
+        if (!existsSync(full)) {
+          c.add([...path, "annotations", "marks", target], "ladder/mark", `the pack ${target} names the mark schema ${schemaPath}, which it does not have`);
+          continue;
+        }
+        const validate = new Ajv2020({ allErrors: true, strict: true, strictTypes: false }).compile(JSON.parse(readFileSync(full, "utf8")) as object);
+        if (!validate(mark)) c.add([...path, "annotations", "marks", target], "ladder/mark", `the mark of ${id} on ${target} is not one the pack lowers: ${(validate.errors ?? []).map((e) => `${e.instancePath || "/"} ${e.message}`).join("; ")}`);
+        else {
+          const reasons = ((pack.manifest["deliver"] as Obj | undefined)?.["reasons"] ?? {}) as Record<string, Obj>;
+          for (const [reason, codes] of Object.entries(((mark as Obj)["reasons"] ?? {}) as Record<string, string[]>)) {
+            if (!reasons[reason]) c.add([...path, "annotations", "marks", target, "reasons", reason], "ladder/mark", `the pack ${target} knows no required-reason API ${reason}`);
+            else for (const code of codes) if (!asArray<string>(reasons[reason]["codes"]).includes(code)) c.add([...path, "annotations", "marks", target, "reasons", reason], "ladder/mark", `${code} is not a reason the pack ${target} accepts for ${reason} (${asArray<string>(reasons[reason]["codes"]).join(", ")})`);
+          }
+        }
       }
     }
   }
@@ -794,9 +855,122 @@ function* l0Strings(value: unknown, path: Path): Generator<{ text: string; path:
     for (let i = 0; i < value.length; i++) yield* l0Strings(value[i], [...path, i]);
   } else if (value !== null && typeof value === "object") {
     for (const [key, item] of Object.entries(value)) {
-      if (["marks", "citations", "implementations", "origin", "requires", "assets", "app"].includes(key)) continue;
+      if (["marks", "citations", "implementations", "origin", "requires", "assets"].includes(key)) continue;
+      // The targets of an app are named by their packs; the rest of what the app says is L0, its purposes included (M16).
+      if (key === "targets" && path.length === 1 && path[0] === "app") continue;
       yield* l0Strings(item, [...path, key]);
     }
+  }
+}
+
+/** The size and transparency of a PNG, from its header, or why it is not one. */
+export function pngHeader(bytes: Buffer): { width: number; height: number; alpha: boolean } | string {
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (bytes.length < 33 || signature.some((b, i) => bytes[i] !== b)) return "it is not a PNG";
+  if (bytes.toString("latin1", 12, 16) !== "IHDR") return "it has no PNG header";
+  const colour = bytes[25]!;
+  // 4 and 6 carry an alpha channel; a palette or a grey image is transparent when it has a tRNS chunk.
+  const alpha = colour === 4 || colour === 6 || bytes.includes(Buffer.from("tRNS", "latin1"));
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20), alpha };
+}
+
+/**
+ * The app's facts at G2 (M16, 0143). app/lowering: every capability and data kind a port declares has an entry in the pack of
+ * each target it has a module on, and in each pack an app delivers on. app/purpose: a capability says why, in the source
+ * language and, for an app, in every language of its catalogs. app/icon: a bound icon is a square PNG, large enough, and the
+ * flat one opaque. app/launch: the launch background is a colour token the app's assets hold.
+ */
+function checkApp(c: Check): void {
+  const lowered = (target: string, table: "capabilities" | "data", id: string): boolean | undefined => {
+    const pack = c.ws.packs.get(target);
+    if (!pack) return undefined;
+    return Boolean(((pack.manifest["deliver"] as Obj | undefined)?.[table] as Obj | undefined)?.[id]);
+  };
+  if (c.file.kind === "port") {
+    const targets = Object.keys((c.data["implementations"] ?? {}) as Obj);
+    asArray<Obj>(c.data["capabilities"]).forEach((use, i) => {
+      for (const target of targets) if (lowered(target, "capabilities", use["capability"]) === false) c.add(["capabilities", i, "capability"], "app/lowering", `the pack ${target} does not say what ${use["capability"]} declares (deliver.capabilities), so no app can ask for it there`);
+      const purpose = (use["purpose"] ?? {}) as Obj;
+      const source = Object.keys(purpose)[0];
+      if (!source || Object.values(purpose).some((t) => typeof t !== "string" || t.trim() === "")) c.add(["capabilities", i, "purpose"], "app/purpose", `${use["capability"]} needs a purpose: why the app asks, as the person will read it`);
+    });
+    const seen = new Set<string>();
+    asArray<Obj>(c.data["capabilities"]).forEach((use, i) => {
+      if (seen.has(use["capability"])) c.add(["capabilities", i], "app/purpose", `${use["capability"]} is declared twice`);
+      seen.add(use["capability"]);
+    });
+    asArray<Obj>(c.data["data"]).forEach((use, i) => {
+      for (const target of targets) if (lowered(target, "data", use["kind"]) === false) c.add(["data", i, "kind"], "app/lowering", `the pack ${target} does not say how ${use["kind"]} is declared (deliver.data)`);
+      if (use["tracking"] === true && use["linked"] !== true) c.add(["data", i], "app/lowering", `${use["kind"]} tracks the person but is not linked to them: data that tracks a person is linked to them`);
+    });
+    return;
+  }
+  if (c.file.kind !== "composition") return;
+  const app = (c.data["app"] ?? {}) as Obj;
+  const targets = asArray<string>(app["targets"]);
+  // The languages of the app, from its features' catalogs.
+  const languages = new Set<string>();
+  for (const r of asArray<Obj>(c.data["requires"])) {
+    const provider = c.ws.providerOf(c.file, r);
+    if (provider?.kind !== "feature") continue;
+    const strings = provider.data["strings"] as Obj | undefined;
+    const asset = asArray<Obj>(provider.data["assets"]).find((a) => a["id"] === strings?.["catalog"]);
+    const path = asset ? join(c.ws.root, asset["path"]) : undefined;
+    const catalog = path && existsSync(path) ? parseCatalog(readFileSync(path, "utf8")) : undefined;
+    if (catalog && typeof catalog !== "string") for (const l of catalog.languages) languages.add(l);
+  }
+  asArray<Obj>(c.data["wiring"]).forEach((w, i) => {
+    const r = asArray<Obj>(c.data["requires"]).find((x) => x["as"] === w["port"]);
+    const port = r ? c.ws.providerOf(c.file, r) : undefined;
+    if (!port || port.kind !== "port") return;
+    for (const use of asArray<Obj>(port.data["capabilities"])) {
+      for (const target of targets) {
+        const module = ((port.data["implementations"] as Obj | undefined)?.[target] as Obj | undefined)?.["module"];
+        if (module && lowered(target, "capabilities", use["capability"]) === false) c.add(["wiring", i], "app/lowering", `${port.id} asks for ${use["capability"]}, and the pack ${target} does not say what it declares`);
+      }
+      const missing = [...languages].filter((l) => !String((use["purpose"] as Obj | undefined)?.[l] ?? "").trim());
+      if (missing.length > 0) c.add(["wiring", i], "app/purpose", `${port.id} asks for ${use["capability"]} without saying why in ${missing.join(", ")}, a language of the app`);
+    }
+    for (const use of asArray<Obj>(port.data["data"])) {
+      for (const target of targets) {
+        const module = ((port.data["implementations"] as Obj | undefined)?.[target] as Obj | undefined)?.["module"];
+        if (module && lowered(target, "data", use["kind"]) === false) c.add(["wiring", i], "app/lowering", `${port.id} handles ${use["kind"]}, and the pack ${target} does not say how it is declared`);
+      }
+    }
+  });
+  const assets = asArray<Obj>(c.data["assets"]);
+  for (const [role, id] of Object.entries((app["icon"] ?? {}) as Record<string, string>)) {
+    const asset = assets.find((a) => a["id"] === id);
+    if (!asset) {
+      c.add(["app", "icon", role], "app/icon", `the ${role} icon is ${id}, which is not an asset of the composition`);
+      continue;
+    }
+    if (asset["format"] !== "png") {
+      c.add(["app", "icon", role], "app/icon", `the ${role} icon ${id} is ${asset["format"]}, and an icon is a png`);
+      continue;
+    }
+    const full = join(c.ws.root, asset["path"]);
+    if (!existsSync(full)) continue;
+    const header = pngHeader(readFileSync(full));
+    if (typeof header === "string") c.add(["app", "icon", role], "app/icon", `${asset["path"]}: ${header}`);
+    else {
+      const least = role === "flat" ? 1024 : 432;
+      if (header.width !== header.height) c.add(["app", "icon", role], "app/icon", `${asset["path"]} is ${header.width}×${header.height}; an icon is square`);
+      else if (header.width < least) c.add(["app", "icon", role], "app/icon", `${asset["path"]} is ${header.width} pixels wide; the ${role} icon is at least ${least}`);
+      if (role === "flat" && header.alpha) c.add(["app", "icon", role], "app/icon", `${asset["path"]} has an alpha channel; the flat icon is opaque, as the stores want it`);
+    }
+  }
+  const launch = app["launch"] as Obj | undefined;
+  if (launch) {
+    const known = assets.filter((a) => a["format"] === "dtcg").some((a) => {
+      const full = join(c.ws.root, a["path"]);
+      if (!existsSync(full)) return false;
+      let node: unknown = JSON.parse(readFileSync(full, "utf8"));
+      for (const part of String(launch["background"]).split(".")) node = (node as Obj | undefined)?.[part];
+      return typeof (node as Obj | undefined)?.["$value"] === "string";
+    });
+    if (!known) c.add(["app", "launch", "background"], "app/launch", `the launch background ${launch["background"]} is not a colour token of the composition's assets`);
+    if (launch["mark"] && !assets.some((a) => a["id"] === launch["mark"] && a["format"] === "png")) c.add(["app", "launch", "mark"], "app/launch", `the launch mark ${launch["mark"]} is not a png asset of the composition`);
   }
 }
 
@@ -808,7 +982,20 @@ function checkPlatformNames(c: Check): void {
     const hit = pattern.exec(text);
     if (hit) c.add(path, "l0/platform-name", `"${hit[0]}" is the name of a platform API; the core IR names no platform`);
   }
+  // A hook is where one platform's code attaches, so its name is where a platform name would slip in: its ID is read
+  // word by word, in any case (M14, 0101).
+  asArray<Obj>(c.data["hooks"]).forEach((hook, i) => {
+    const id = String(hook["id"] ?? "");
+    const words = id.split(/(?<=[a-z0-9])(?=[A-Z])|[^A-Za-z0-9]+/).filter(Boolean);
+    const spaced = words.map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" ");
+    const word = words.find((w) => HOOK_PLATFORM_WORDS.includes(w.toLowerCase()));
+    const named = pattern.exec(spaced) ?? pattern.exec(words.map((w) => w[0]!.toUpperCase() + w.slice(1)).join(""));
+    if (word || named) c.add(["hooks", i, "id"], "l0/platform-name", `the hook ${id} carries "${word ?? named![0]}", the name of a platform; a hook is named for what it refines, not where`);
+  });
 }
+
+/** Platform words a hook's ID may not contain, compared word by word and ignoring case. */
+const HOOK_PLATFORM_WORDS = ["swiftui", "uikit", "appkit", "ios", "ipados", "macos", "watchos", "xcode", "swift", "objc", "android", "androidx", "jetpack", "compose", "composable", "kotlin", "gradle", "activity", "fragment"];
 
 function checkUses(c: Check): void {
   asArray<Obj>(c.data["requires"]).forEach((requirement, i) => {
@@ -860,6 +1047,7 @@ export function checkFile(ws: Workspace, file: IrFile): Diagnostic[] {
       break;
   }
   checkAssets(c);
+  checkApp(c);
   checkLadder(c);
   checkPlatformNames(c);
   checkUses(c);
@@ -882,5 +1070,6 @@ export function checkFile(ws: Workspace, file: IrFile): Diagnostic[] {
 
 /** Layer 1 of G2 for the whole project. */
 export function checkWorkspace(ws: Workspace): Diagnostic[] {
-  return [...ws.diagnostics, ...ws.files.flatMap((file) => checkFile(ws, file))];
+  // How each target delivers each composition, against the brief and the packs (M17).
+  return [...ws.diagnostics, ...ws.files.flatMap((file) => checkFile(ws, file)), ...deliveryChoiceProblems(ws)];
 }

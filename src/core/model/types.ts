@@ -1,4 +1,4 @@
-export type RoleName = "interviewer" | "irWriter" | "verifier" | "implementerProxy" | "implementer" | "escalationImplementer" | "highRiskReviewer";
+export type RoleName = "interviewer" | "irWriter" | "verifier" | "implementerProxy" | "implementer" | "escalationImplementer" | "highRiskReviewer" | "irReviser" | "scenarioWriter" | "diffReader";
 
 /** A piece of the system prompt. `cache` marks the end of a stable prefix worth caching. */
 export interface Part {
@@ -42,9 +42,13 @@ export interface ProviderCall {
   tools?: ToolSpec[];
   /** The JSON Schema the answer must follow. Inside the subset every provider supports: no recursion, no oneOf, no not. */
   output?: { schema: object };
+  /** How long the call may take, from `roles.<role>.timeoutMs`. The runner gives up after it; a provider may stop its work then. */
+  timeoutMs?: number;
 }
 
 export interface ProviderResult {
+  /** The ID of the model that answered, as the provider reports it. Absent when the provider does not say. */
+  model?: string;
   blocks: Block[];
   raw?: unknown;
   stop: StopReason;
@@ -74,7 +78,7 @@ export class ProviderUnavailable extends Error {
   }
 }
 
-export type StopCode = "unpinned-model" | "redaction" | "budget" | "provider-unavailable" | "refusal" | "truncated" | "output" | "capability" | "iterations";
+export type StopCode = "unpinned-model" | "model-mismatch" | "redaction" | "budget" | "provider-unavailable" | "refusal" | "truncated" | "output" | "capability" | "iterations" | "timeout" | "g0-blocked" | "cancelled";
 
 /** A model call the engine refused or could not finish. `pause` says the run can resume later as it is. */
 export class RunStop extends Error {

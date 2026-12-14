@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "sherpa://schemas/ir/0.1/feature.schema.json",
+  "$id": "sherpa://schemas/ir/0.2/feature.schema.json",
   "title": "Sherpa IR: feature",
   "description": "One vertical feature: use cases, a view-state contract and a semantic view per screen, the navigation graph, error handling, acceptance scenarios and non-functional requirements. It names no platform API, no layout and no style.",
   "allOf": [{ "$ref": "common.schema.json#/$defs/header" }],
@@ -48,8 +48,8 @@
       "additionalProperties": false
     },
     "scenarios": {
+      "description": "Written by the scenario writer, never by the IR writer (0055). Empty only in a draft before `scenario propose`; the checks then report the use cases and errors no scenario covers.",
       "type": "array",
-      "minItems": 1,
       "items": { "$ref": "#/$defs/scenario" }
     },
     "nonFunctional": {
@@ -87,10 +87,37 @@
         },
         "unevaluatedProperties": false
       }
+    },
+    "hooks": {
+      "description": "Neutral hooks: places where one platform may refine what the user sees (a visual detail, an animation, an accessibility refinement, a performance measure) without changing anything the IR observes. A hook has no contract; its body, when a platform has one, is a module people own under `native/<target>/hooks/`, and the default the pack generates does nothing. Vectors, walks and view tests must observe the same with the body and with the default.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/hook" }
     }
   },
   "unevaluatedProperties": false,
   "$defs": {
+    "hook": {
+      "description": "A neutral hook: a name, where it is attached and why the IR cannot say it. No platform name may appear in it.",
+      "allOf": [{ "$ref": "common.schema.json#/$defs/element" }],
+      "required": ["at", "purpose", "reason"],
+      "properties": {
+        "at": {
+          "description": "Where the hook is attached, in a closed vocabulary the pack translates: a node of a screen's view, or a moment of a screen's life.",
+          "type": "object",
+          "required": ["screen"],
+          "properties": {
+            "screen": { "$ref": "common.schema.json#/$defs/localId" },
+            "node": { "description": "A node of the screen's view, by ID: the hook refines how it is shown.", "$ref": "common.schema.json#/$defs/localId" },
+            "on": { "description": "appear and disappear: the screen comes on top or leaves it. foreground and background: the app comes to the front or goes behind while the screen is on top.", "enum": ["appear", "disappear", "foreground", "background"] }
+          },
+          "oneOf": [{ "required": ["node"] }, { "required": ["on"] }],
+          "additionalProperties": false
+        },
+        "purpose": { "enum": ["visual", "animation", "accessibility", "performance"] },
+        "reason": { "description": "Why the IR cannot say it: what makes it one platform's refinement and not behavior.", "type": "string", "minLength": 1 }
+      },
+      "unevaluatedProperties": false
+    },
     "useCase": {
       "description": "One thing the feature does for the user, as a flow of steps.",
       "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
@@ -259,7 +286,7 @@
         "text": { "description": "The ID of the text shown: the content of a text or message, the label of an action or input.", "$ref": "common.schema.json#/$defs/localId" },
         "args": { "description": "Values of the text's placeholders.", "$ref": "common.schema.json#/$defs/celMap" },
         "value": { "description": "For a text: the value shown in place of a fixed text. For an input: the value edited.", "$ref": "common.schema.json#/$defs/cel" },
-        "lines": { "description": "For an input.", "enum": ["single", "multiple"] },
+        "lines": { "description": "For an input. single: every line break in the text, a pasted one included, becomes one space before the change is sent. multiple: the text is sent as it is.", "enum": ["single", "multiple"] },
         "error": {
           "description": "For an input: the message shown beside it while the condition holds.",
           "type": "object",
@@ -384,6 +411,7 @@
       "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
       "required": ["covers", "start", "ports", "steps"],
       "properties": {
+        "lock": { "description": "Set by the freeze: the hash of the scenario as a person approved it in a behavior packet. A later version may not change or remove a locked scenario.", "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
         "covers": { "description": "The use cases and errors the scenario exercises.", "type": "array", "items": { "$ref": "common.schema.json#/$defs/localId" }, "minItems": 1, "uniqueItems": true },
         "start": {
           "description": "Where the scenario starts: at an entry of the feature, or directly on a screen with the parameters given.",

@@ -55,14 +55,14 @@ flowchart TD
   keepSaved -->|"returns"| __end
 ```
 
-| Step | Does | Description |
-| --- | --- | --- |
-| `readAll` | call store.list as stored | Asks the store for every stored note. |
-| `keepSaved` | return `stored.filter(n, n.status == "saved")` | Leaves out the archived notes and keeps the order. |
-
-| Condition | When | Expression | Description |
+| Step | Does | Description | Origin |
 | --- | --- | --- | --- |
-| `onlySaved` | after | `result.all(n, n.status == "saved")` | Every note in the result is saved. |
+| `readAll` | call store.list as stored; its errors become Unavailable → LoadFailed | Asks the store for every stored note. |  |
+| `keepSaved` | return `stored.filter(n, n.status == "saved")` | Leaves out the archived notes and keeps the order. |  |
+
+| Condition | When | Expression | Description | Origin |
+| --- | --- | --- | --- | --- |
+| `onlySaved` | after | `result.all(n, n.status == "saved")` | Every note in the result is saved. |  |
 
 ### Create a note (`createNote`)
 
@@ -95,17 +95,17 @@ flowchart TD
   giveStored -->|"returns"| __end
 ```
 
-| Step | Does | Description |
-| --- | --- | --- |
-| `draftIt` | let draft: domain.Note = `{"id": "", "title": title, "body": body, "status": "draft"}` | Builds a draft from the input. |
-| `validateDraft` | check `draft is a valid domain.Note` else ValidationFailed | The draft satisfies every invariant of Note. |
-| `markSaved` | apply save of domain.NoteLifecycle to `draft` as toStore, else NotEditable | Sends save to the lifecycle of the draft. |
-| `storeIt` | call store.save as stored | Asks the store to keep the note, which gives it an ID. |
-| `giveStored` | return `stored` | The result is the note as the store kept it. |
-
-| Condition | When | Expression | Description |
+| Step | Does | Description | Origin |
 | --- | --- | --- | --- |
-| `stored` | after | `result.id != "" && result.status == "saved" && result.title == title && result.body == body` | The result is a saved note with an ID and the content given. |
+| `draftIt` | let draft: domain.Note = `{"id": "", "title": title, "body": body, "status": "draft"}` | Builds a draft from the input. |  |
+| `validateDraft` | check `draft` is a valid domain.Note else ValidationFailed | The draft satisfies every invariant of Note. |  |
+| `markSaved` | apply save of domain.NoteLifecycle to `draft` as toStore, else NotEditable | Sends save to the lifecycle of the draft. |  |
+| `storeIt` | call store.save with note = `toStore` as stored; its errors become Unavailable → StorageFailed | Asks the store to keep the note, which gives it an ID. |  |
+| `giveStored` | return `stored` | The result is the note as the store kept it. |  |
+
+| Condition | When | Expression | Description | Origin |
+| --- | --- | --- | --- | --- |
+| `stored` | after | `result.id != "" && result.status == "saved" && result.title == title && result.body == body` | The result is a saved note with an ID and the content given. |  |
 
 ### Edit a note (`editNote`)
 
@@ -138,18 +138,18 @@ flowchart TD
   giveChanged -->|"returns"| __end
 ```
 
-| Step | Does | Description |
-| --- | --- | --- |
-| `changeIt` | let changed: domain.Note = `{"id": note.id, "title": title, "body": body, "status": note.status}` | Builds the note with the new title and body. |
-| `validateChanged` | check `changed is a valid domain.Note` else ValidationFailed | The changed note satisfies every invariant of Note. |
-| `markSavedAgain` | apply save of domain.NoteLifecycle to `changed` as toStore, else NotEditable | Sends save to the lifecycle of the note; an archived note ignores it. |
-| `storeChanged` | call store.save as stored | Asks the store to replace the note. |
-| `giveChanged` | return `stored` | The result is the note as the store kept it. |
-
-| Condition | When | Expression | Description |
+| Step | Does | Description | Origin |
 | --- | --- | --- | --- |
-| `wasStored` | before | `note.id != ""` | The note has an ID. |
-| `sameNote` | after | `result.id == note.id && result.title == title && result.body == body` | The result has the ID of the note and the content given. |
+| `changeIt` | let changed: domain.Note = `{"id": note.id, "title": title, "body": body, "status": note.status}` | Builds the note with the new title and body. |  |
+| `validateChanged` | check `changed` is a valid domain.Note else ValidationFailed | The changed note satisfies every invariant of Note. |  |
+| `markSavedAgain` | apply save of domain.NoteLifecycle to `changed` as toStore, else NotEditable | Sends save to the lifecycle of the note; an archived note ignores it. |  |
+| `storeChanged` | call store.save with note = `toStore` as stored; its errors become Unavailable → StorageFailed | Asks the store to replace the note. |  |
+| `giveChanged` | return `stored` | The result is the note as the store kept it. |  |
+
+| Condition | When | Expression | Description | Origin |
+| --- | --- | --- | --- | --- |
+| `wasStored` | before | `note.id != ""` | The note has an ID. |  |
+| `sameNote` | after | `result.id == note.id && result.title == title && result.body == body` | The result has the ID of the note and the content given. |  |
 
 ### Archive a note (`archiveNote`)
 
@@ -176,24 +176,24 @@ flowchart TD
   giveArchived -->|"returns"| __end
 ```
 
-| Step | Does | Description |
-| --- | --- | --- |
-| `markArchived` | apply archive of domain.NoteLifecycle to `note` as toStore, else NotEditable | Sends archive to the lifecycle of the note; a draft or an archived note ignores it. |
-| `storeArchived` | call store.save as stored | Asks the store to replace the note. |
-| `giveArchived` | return `stored` | The result is the note as the store kept it. |
-
-| Condition | When | Expression | Description |
+| Step | Does | Description | Origin |
 | --- | --- | --- | --- |
-| `isArchived` | after | `result.id == note.id && result.status == "archived"` | The result is the same note, archived. |
+| `markArchived` | apply archive of domain.NoteLifecycle to `note` as toStore, else NotEditable | Sends archive to the lifecycle of the note; a draft or an archived note ignores it. |  |
+| `storeArchived` | call store.save with note = `toStore` as stored; its errors become Unavailable → StorageFailed | Asks the store to replace the note. |  |
+| `giveArchived` | return `stored` | The result is the note as the store kept it. |  |
+
+| Condition | When | Expression | Description | Origin |
+| --- | --- | --- | --- | --- |
+| `isArchived` | after | `result.id == note.id && result.status == "archived"` | The result is the same note, archived. |  |
 
 ## Errors
 
-| ID | Title | Description | Handling | Outcome | Origin |
-| --- | --- | --- | --- | --- | --- |
-| `ValidationFailed` | Validation failed | The note breaks a rule on its title or body. | correct | field: text `noteInvalid` | decision D-006 |
-| `StorageFailed` | Storage failed | The store could not keep a change. | retry | notice: text `storageFailed` | decision D-006 |
-| `LoadFailed` | Load failed | The store could not give the notes. | retry | blocking: text `loadFailed` | decision D-006 |
-| `NotEditable` | Not editable | The note is in a state that does not accept the change. | acknowledge | notice: text `notEditable` | decision D-006 |
+| ID | Title | Description | Fields | Handling | Outcome | Origin |
+| --- | --- | --- | --- | --- | --- | --- |
+| `ValidationFailed` | Validation failed | The note breaks a rule on its title or body. |  | correct | field: text `noteInvalid` | decision D-006 |
+| `StorageFailed` | Storage failed | The store could not keep a change. |  | retry | notice: text `storageFailed` | decision D-006 |
+| `LoadFailed` | Load failed | The store could not give the notes. |  | retry | blocking: text `loadFailed` | decision D-006 |
+| `NotEditable` | Not editable | The note is in a state that does not accept the change. |  | acknowledge | notice: text `notEditable` | decision D-006 |
 
 ## Navigation
 
@@ -208,15 +208,19 @@ flowchart LR
   NoteEdit -->|"closeEditor (back)"| NoteList
 ```
 
-| ID | Title | Description | From | To | Kind | Origin |
-| --- | --- | --- | --- | --- | --- | --- |
-| `newNote` | To the editor, new note | Opens the editor on an empty draft. | NoteList | NoteEdit | push | decision D-001 |
-| `existingNote` | To the editor, existing note | Opens the editor on the note of the event noteTapped. | NoteList | NoteEdit | push | decision D-001 |
-| `closeEditor` | Back to the list | Closes the editor; the list reads the notes again. | NoteEdit | NoteList | back | decision D-001 |
+| ID | Title | Description | Screen | Parameters | Origin |
+| --- | --- | --- | --- | --- | --- |
+| `main` | Main entry | The feature opens on the list. | NoteList |  | decision D-008 |
+
+| ID | Title | Description | From | To | Kind | Parameters | On arrival | Origin |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `newNote` | To the editor, new note | Opens the editor on an empty draft. | NoteList | NoteEdit | push | note = `{"id": "", "title": "", "body": "", "status": "draft"}` |  | decision D-001 |
+| `existingNote` | To the editor, existing note | Opens the editor on the note of the event noteTapped. | NoteList | NoteEdit | push | note = `note` |  | decision D-001 |
+| `closeEditor` | Back to the list | Closes the editor; the list reads the notes again. | NoteEdit | NoteList | back |  | send editorClosed to the screen shown again | decision D-001 |
 
 ## Screen: Note list (`NoteList`)
 
-The saved notes, with a way to add, open and archive one. Origin: decision D-001. Parameters: none.
+The saved notes, with a way to add, open and archive one. Origin: decision D-001. Parameters: none. Title shown: `listTitle`.
 
 | Field | Type | Initial | Description |
 | --- | --- | --- | --- |
@@ -226,7 +230,7 @@ The saved notes, with a way to add, open and archive one. Origin: decision D-001
 | Derived | Type | Expression | Description |
 | --- | --- | --- | --- |
 | `isEmpty` | `bool` | `state == "loaded" && size(notes) == 0` | The notes are loaded and there is none. |
-| `isBusy` | `bool` | `state == "loading" \\|\\| state == "archiving"` | The screen waits for the store. |
+| `isBusy` | `bool` | `state == "loading" \|\| state == "archiving"` | The screen waits for the store. |
 
 ```mermaid
 stateDiagram-v2
@@ -247,12 +251,12 @@ stateDiagram-v2
   loaded --> loaded: noticeDismissed
 ```
 
-| State | Title | Description |
-| --- | --- | --- |
-| `loading` | Loading | The notes are being read. |
-| `loaded` | Loaded | The notes are shown. |
-| `failed` | Failed | The notes could not be read. |
-| `archiving` | Archiving | A note is being archived. |
+| State | Title | On entry | Description |
+| --- | --- | --- | --- |
+| `loading` | Loading | run listNotes, on success send notesLoaded, on failure send loadFailed | The notes are being read. |
+| `loaded` | Loaded |  | The notes are shown. |
+| `failed` | Failed |  | The notes could not be read. |
+| `archiving` | Archiving |  | A note is being archived. |
 
 | Event | Parameters | Description |
 | --- | --- | --- |
@@ -274,7 +278,7 @@ stateDiagram-v2
 | `retryLoad` | failed | retryTapped |  | loading |  |  |
 | `openNew` | loaded | addTapped |  | loaded |  | navigate newNote |
 | `openExisting` | loaded | noteTapped |  | loaded |  | navigate existingNote |
-| `startArchive` | loaded | archiveTapped |  | archiving | failure = `""` | run archiveNote |
+| `startArchive` | loaded | archiveTapped |  | archiving | failure = `""` | run archiveNote, with note = `note`, on success send noteArchived, on failure send archiveFailed |
 | `reloadAfterArchive` | archiving | noteArchived |  | loading |  |  |
 | `reportArchiveFailure` | archiving | archiveFailed |  | loaded | failure = `error` |  |
 | `reloadAfterEdit` | loaded | editorClosed |  | loading |  |  |
@@ -289,24 +293,24 @@ stateDiagram-v2
 
 ### View
 
-| Node | Kind | Text | Visible when | Enabled when | Sends | Description |
-| --- | --- | --- | --- | --- | --- | --- |
-| `busy` | progress |  | `isBusy` |  |  | Shown while the screen waits for the store. |
-| `loadError` | message | loadFailed | `state == "failed"` |  |  | Takes the place of the list when the notes could not be read. |
-| · `retry` | action (primary) | retry |  |  | retryTapped | Reads the notes again. |
-| `storageNotice` | message | storageFailed | `failure == "StorageFailed" && state == "loaded"` |  |  | Reports that a note could not be archived. |
-| · `dismissStorageNotice` | action (secondary) | dismiss |  |  | noticeDismissed | Closes the notice. |
-| `notEditableNotice` | message | notEditable | `failure == "NotEditable" && state == "loaded"` |  |  | Reports that the note does not accept the change. |
-| · `dismissNotEditableNotice` | action (secondary) | dismiss |  |  | noticeDismissed | Closes the notice. |
-| `emptyList` | message | noNotes | `isEmpty` |  |  | Says that there are no notes yet. |
-| `noteRows` | list |  | `state == "loaded" \\|\\| state == "archiving"` |  |  | One row per saved note. |
-| · `openNote` | action (navigation) | noteRow |  | `state == "loaded"` | noteTapped | Shows the title of the note and opens it in the editor. |
-| · `archiveRow` | action (destructive) | archive |  | `state == "loaded"` | archiveTapped | Archives the note of the row. |
-| `addNote` | action (primary) | newNote | `state != "failed"` | `state == "loaded"` | addTapped | Opens the editor on a new note. |
+| Node | Kind | Text | Visible when | Enabled when | Sends | Also | Description |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `busy` | progress |  | `isBusy` |  |  | accessibility: label `loading` | Shown while the screen waits for the store. |
+| `loadError` | message | text `loadFailed` | `state == "failed"` |  |  | severity error; accessibility: announced when shown | Takes the place of the list when the notes could not be read. |
+| · `retry` | action (primary) | text `retry` |  |  | retryTapped |  | Reads the notes again. |
+| `storageNotice` | message | text `storageFailed` | `failure == "StorageFailed" && state == "loaded"` |  |  | severity error; accessibility: announced when shown | Reports that a note could not be archived. |
+| · `dismissStorageNotice` | action (secondary) | text `dismiss` |  |  | noticeDismissed |  | Closes the notice. |
+| `notEditableNotice` | message | text `notEditable` | `failure == "NotEditable" && state == "loaded"` |  |  | severity error; accessibility: announced when shown | Reports that the note does not accept the change. |
+| · `dismissNotEditableNotice` | action (secondary) | text `dismiss` |  |  | noticeDismissed |  | Closes the notice. |
+| `emptyList` | message | text `noNotes` | `isEmpty` |  |  | severity info | Says that there are no notes yet. |
+| `noteRows` | list |  | `state == "loaded" \|\| state == "archiving"` |  |  | one per note in `notes`, keyed by `note.id` | One row per saved note. |
+| · `openNote` | action (navigation) | text `noteRow`, args title = `note.title` |  | `state == "loaded"` | noteTapped with note = `note` |  | Shows the title of the note and opens it in the editor. |
+| · `archiveRow` | action (destructive) | text `archive` |  | `state == "loaded"` | archiveTapped with note = `note` | accessibility: label `archiveNamed`, label args title = `note.title` | Archives the note of the row. |
+| `addNote` | action (primary) | text `newNote` | `state != "failed"` | `state == "loaded"` | addTapped |  | Opens the editor on a new note. |
 
 ## Screen: Note editor (`NoteEdit`)
 
-The title and body of one note, with a way to save or leave. Origin: decision D-001. Parameters: note: domain.Note.
+The title and body of one note, with a way to save or leave. Origin: decision D-001. Parameters: note: domain.Note. Title shown: `editorTitle`.
 
 | Field | Type | Initial | Description |
 | --- | --- | --- | --- |
@@ -334,11 +338,11 @@ stateDiagram-v2
   closed --> [*]: final
 ```
 
-| State | Title | Description |
-| --- | --- | --- |
-| `editing` | Editing | The user changes the title and body. |
-| `saving` | Saving | The note is being stored. |
-| `closed` (terminal) | Closed | The editor was left. |
+| State | Title | On entry | Description |
+| --- | --- | --- | --- |
+| `editing` | Editing |  | The user changes the title and body. |
+| `saving` | Saving |  | The note is being stored. |
+| `closed` (terminal) | Closed |  | The editor was left. |
 
 | Event | Parameters | Description |
 | --- | --- | --- |
@@ -353,8 +357,8 @@ stateDiagram-v2
 | --- | --- | --- | --- | --- | --- | --- |
 | `editTitle` | editing | titleChanged |  | editing | title = `value`; failure = `failure == "ValidationFailed" ? "" : failure` |  |
 | `editBody` | editing | bodyChanged |  | editing | body = `value`; failure = `failure == "ValidationFailed" ? "" : failure` |  |
-| `saveNew` | editing | saveTapped | `isNew` | saving | failure = `""` | run createNote |
-| `saveExisting` | editing | saveTapped |  | saving | failure = `""` | run editNote |
+| `saveNew` | editing | saveTapped | `isNew` | saving | failure = `""` | run createNote, with title = `title`; body = `body`, on success send noteSaved, on failure send saveFailed |
+| `saveExisting` | editing | saveTapped |  | saving | failure = `""` | run editNote, with note = `note`; title = `title`; body = `body`, on success send noteSaved, on failure send saveFailed |
 | `leaveAfterSave` | saving | noteSaved |  | closed |  | navigate closeEditor |
 | `reportSaveFailure` | saving | saveFailed |  | editing | failure = `error` |  |
 | `leaveWithoutSaving` | editing | cancelTapped |  | closed |  | navigate closeEditor |
@@ -366,17 +370,17 @@ stateDiagram-v2
 
 ### View
 
-| Node | Kind | Text | Visible when | Enabled when | Sends | Description |
-| --- | --- | --- | --- | --- | --- | --- |
-| `titleInput` | input | titleLabel |  | `state == "editing"` | titleChanged | Where the user writes the title. |
-| `bodyInput` | input | bodyLabel |  | `state == "editing"` | bodyChanged | Where the user writes the body. |
-| `saving` | progress |  | `state == "saving"` |  |  | Shown while the note is being stored. |
-| `saveNotice` | message | storageFailed | `failure == "StorageFailed"` |  |  | Reports that the note could not be stored; the user may save again. |
-| · `retrySave` | action (secondary) | retry |  | `state == "editing"` | saveTapped | Tries to store the note again. |
-| `lockedNotice` | message | notEditable | `failure == "NotEditable"` |  |  | Reports that the note does not accept the change; the user acknowledges it by leaving the editor. |
-| · `leaveLocked` | action (secondary) | cancel |  |  | cancelTapped | Acknowledges the notice and leaves the editor without storing anything. |
-| `save` | action (primary) | save |  | `state == "editing"` | saveTapped | Stores the note and leaves the editor. |
-| `cancel` | action (secondary) | cancel |  | `state == "editing"` | cancelTapped | Leaves the editor without storing. |
+| Node | Kind | Text | Visible when | Enabled when | Sends | Also | Description |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `titleInput` | input | text `titleLabel`, value `title` |  | `state == "editing"` | titleChanged | error text `noteInvalid` when `failure == "ValidationFailed"`; lines single | Where the user writes the title. |
+| `bodyInput` | input | text `bodyLabel`, value `body` |  | `state == "editing"` | bodyChanged | lines multiple | Where the user writes the body. |
+| `saving` | progress |  | `state == "saving"` |  |  | accessibility: label `savingNote` | Shown while the note is being stored. |
+| `saveNotice` | message | text `storageFailed` | `failure == "StorageFailed"` |  |  | severity error; accessibility: announced when shown | Reports that the note could not be stored; the user may save again. |
+| · `retrySave` | action (secondary) | text `retry` |  | `state == "editing"` | saveTapped |  | Tries to store the note again. |
+| `lockedNotice` | message | text `notEditable` | `failure == "NotEditable"` |  |  | severity error; accessibility: announced when shown | Reports that the note does not accept the change; the user acknowledges it by leaving the editor. |
+| · `leaveLocked` | action (secondary) | text `cancel` |  |  | cancelTapped |  | Acknowledges the notice and leaves the editor without storing anything. |
+| `save` | action (primary) | text `save` |  | `state == "editing"` | saveTapped |  | Stores the note and leaves the editor. |
+| `cancel` | action (secondary) | text `cancel` |  | `state == "editing"` | cancelTapped |  | Leaves the editor without storing. |
 
 ## Texts
 
@@ -421,6 +425,191 @@ Source language `en`, catalog `notesStrings`.
 | `cancelKeepsTheNote` | Cancel stores nothing | Leaving the editor with cancel calls no save and the list reads the notes again. | listNotes | decision D-001 |
 | `archivedNoteCannotBeEdited` | An archived note cannot be edited | Saving in an editor opened on an archived note is refused and reported. | editNote, NotEditable | decision D-003 |
 
+### Scenario `listShowsSavedNotes`
+
+Starts at entry main.
+
+| Port call | Answers | Expected arguments |
+| --- | --- | --- |
+| store.list | returns `[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}, {"id": "n2", "title": "Old", "body": "", "status": "archived"}]` |  |
+
+| Step | Does |
+| --- | --- |
+| 1 | expect screen NoteList; state loaded; visible noteRows, addNote; hidden emptyList, loadError, busy; where `size(notes) == 1`, `notes[0].id == "n1"`, `!isEmpty` |
+
+### Scenario `emptyListSaysSo`
+
+Starts at entry main.
+
+| Port call | Answers | Expected arguments |
+| --- | --- | --- |
+| store.list | returns `[]` |  |
+
+| Step | Does |
+| --- | --- |
+| 1 | expect screen NoteList; state loaded; visible emptyList; where `isEmpty` |
+
+### Scenario `loadFailsThenRetry`
+
+Starts at entry main.
+
+| Port call | Answers | Expected arguments |
+| --- | --- | --- |
+| store.list | fails Unavailable |  |
+| store.list | returns `[]` |  |
+
+| Step | Does |
+| --- | --- |
+| 1 | expect screen NoteList; state failed; visible loadError, retry; hidden noteRows, addNote |
+| 2 | send retryTapped |
+| 3 | expect screen NoteList; state loaded; hidden loadError |
+
+### Scenario `createANote`
+
+Starts at entry main.
+
+| Port call | Answers | Expected arguments |
+| --- | --- | --- |
+| store.list | returns `[]` |  |
+| store.save | returns `{"id": "n1", "title": "Milk", "body": "2 litres", "status": "saved"}` | `note.id == ""`, `note.status == "saved"`, `note.title == "Milk"`, `note.body == "2 litres"` |
+| store.list | returns `[{"id": "n1", "title": "Milk", "body": "2 litres", "status": "saved"}]` |  |
+
+| Step | Does |
+| --- | --- |
+| 1 | send addTapped |
+| 2 | expect screen NoteEdit; state editing; where `isNew`, `title == ""` |
+| 3 | send titleChanged with value = `"Milk"` |
+| 4 | send bodyChanged with value = `"2 litres"` |
+| 5 | send saveTapped |
+| 6 | expect screen NoteList; state loaded; where `size(notes) == 1`, `notes[0].title == "Milk"` |
+
+### Scenario `blankTitleIsRejected`
+
+Starts at entry main.
+
+| Port call | Answers | Expected arguments |
+| --- | --- | --- |
+| store.list | returns `[]` |  |
+
+| Step | Does |
+| --- | --- |
+| 1 | send addTapped |
+| 2 | send titleChanged with value = `"   "` |
+| 3 | send saveTapped |
+| 4 | expect screen NoteEdit; state editing; where `failure == "ValidationFailed"` |
+| 5 | send titleChanged with value = `"Milk"` |
+| 6 | expect screen NoteEdit; state editing; where `failure == ""` |
+
+### Scenario `invalidEditIsRejected`
+
+Starts at entry main.
+
+| Port call | Answers | Expected arguments |
+| --- | --- | --- |
+| store.list | returns `[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]` |  |
+
+| Step | Does |
+| --- | --- |
+| 1 | send noteTapped with note = `notes[0]` |
+| 2 | send titleChanged with value = `"   "` |
+| 3 | send saveTapped |
+| 4 | expect screen NoteEdit; state editing; where `failure == "ValidationFailed"`, `!isNew` |
+
+### Scenario `editANote`
+
+Starts at entry main.
+
+| Port call | Answers | Expected arguments |
+| --- | --- | --- |
+| store.list | returns `[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]` |  |
+| store.save | returns `{"id": "n1", "title": "Oat milk", "body": "", "status": "saved"}` | `note.id == "n1"`, `note.title == "Oat milk"`, `note.status == "saved"` |
+| store.list | returns `[{"id": "n1", "title": "Oat milk", "body": "", "status": "saved"}]` |  |
+
+| Step | Does |
+| --- | --- |
+| 1 | send noteTapped with note = `notes[0]` |
+| 2 | expect screen NoteEdit; state editing; where `!isNew`, `title == "Milk"` |
+| 3 | send titleChanged with value = `"Oat milk"` |
+| 4 | send saveTapped |
+| 5 | expect screen NoteList; state loaded; where `notes[0].title == "Oat milk"`, `notes[0].id == "n1"` |
+
+### Scenario `saveFailsThenSucceeds`
+
+Starts at entry main.
+
+| Port call | Answers | Expected arguments |
+| --- | --- | --- |
+| store.list | returns `[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]` |  |
+| store.save | fails Unavailable |  |
+| store.save | returns `{"id": "n1", "title": "Milk", "body": "today", "status": "saved"}` |  |
+| store.list | returns `[{"id": "n1", "title": "Milk", "body": "today", "status": "saved"}]` |  |
+
+| Step | Does |
+| --- | --- |
+| 1 | send noteTapped with note = `notes[0]` |
+| 2 | send bodyChanged with value = `"today"` |
+| 3 | send saveTapped |
+| 4 | expect screen NoteEdit; state editing; visible saveNotice; where `failure == "StorageFailed"`, `body == "today"` |
+| 5 | send saveTapped |
+| 6 | expect screen NoteList; state loaded; where `notes[0].body == "today"` |
+
+### Scenario `archiveANote`
+
+Starts at entry main.
+
+| Port call | Answers | Expected arguments |
+| --- | --- | --- |
+| store.list | returns `[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]` |  |
+| store.save | returns `{"id": "n1", "title": "Milk", "body": "", "status": "archived"}` | `note.id == "n1"`, `note.status == "archived"` |
+| store.list | returns `[{"id": "n1", "title": "Milk", "body": "", "status": "archived"}]` |  |
+
+| Step | Does |
+| --- | --- |
+| 1 | send archiveTapped with note = `notes[0]` |
+| 2 | expect screen NoteList; state loaded; visible emptyList; where `isEmpty` |
+
+### Scenario `archiveFails`
+
+Starts at entry main.
+
+| Port call | Answers | Expected arguments |
+| --- | --- | --- |
+| store.list | returns `[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]` |  |
+| store.save | fails Unavailable |  |
+
+| Step | Does |
+| --- | --- |
+| 1 | send archiveTapped with note = `notes[0]` |
+| 2 | expect screen NoteList; state loaded; visible storageNotice; where `failure == "StorageFailed"`, `size(notes) == 1` |
+| 3 | send noticeDismissed |
+| 4 | expect screen NoteList; state loaded; hidden storageNotice; where `failure == ""` |
+
+### Scenario `cancelKeepsTheNote`
+
+Starts at entry main.
+
+| Port call | Answers | Expected arguments |
+| --- | --- | --- |
+| store.list | returns `[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]` |  |
+| store.list | returns `[{"id": "n1", "title": "Milk", "body": "", "status": "saved"}]` |  |
+
+| Step | Does |
+| --- | --- |
+| 1 | send noteTapped with note = `notes[0]` |
+| 2 | send titleChanged with value = `"Changed"` |
+| 3 | send cancelTapped |
+| 4 | expect screen NoteList; state loaded; where `notes[0].title == "Milk"` |
+
+### Scenario `archivedNoteCannotBeEdited`
+
+Starts at screen NoteEdit with note = `{"id": "n2", "title": "Old", "body": "", "status": "archived"}`.
+
+
+| Step | Does |
+| --- | --- |
+| 1 | send saveTapped |
+| 2 | expect screen NoteEdit; state editing; visible lockedNotice; where `failure == "NotEditable"` |
+
 ## Non-functional requirements
 
 | ID | Title | Description | Criterion | Origin |
@@ -433,8 +622,21 @@ Source language `en`, catalog `notesStrings`.
 | --- | --- | --- | --- | --- | --- |
 | `layout` | Layout and visual form | Placement, spacing and the visual form of each node of the two views. | NoteList, NoteEdit | the rules and skills of the target's pack | decision D-011 |
 
+## Profiles
+
+| Profile | Version |
+| --- | --- |
+| `motion` | `^0.1.0` |
+
+## Annotations
+
+| Element | Profiles | Marks | Assets |
+| --- | --- | --- | --- |
+| `newNote` | `{"motion":{"transition":"motion.transition.listToEdit"}}` |  |  |
+| `existingNote` | `{"motion":{"transition":"motion.transition.listToEdit"}}` |  |  |
+
 ## Assets
 
-| ID | Path | Format | Hash |
-| --- | --- | --- | --- |
-| `notesStrings` | `.sherpa/strings/notes.csv` | strings csv-1 | `sha256:1ee6e2ac1d4045177a4224ded823c5da2adb07c2de4b8c264289ca40f71c19a3` |
+| ID | Path | Format | Hash | Origin |
+| --- | --- | --- | --- | --- |
+| `notesStrings` | `.sherpa/strings/notes.csv` | strings csv-1 | `sha256:1ee6e2ac1d4045177a4224ded823c5da2adb07c2de4b8c264289ca40f71c19a3` | decision D-010 |

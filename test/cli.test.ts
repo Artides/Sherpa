@@ -1,11 +1,14 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { stringify } from "yaml";
+import { parse, stringify } from "yaml";
 import * as api from "../src/core/api.js";
 import { EXAMPLE, NOW, REPO, asDraft, edit, sampleCopy, standIn } from "./support/stand-in.js";
+import { unifiedDiff } from "../src/core/backport/diff.js";
+import { approveAs } from "./support/signers.js";
+import { OWNER, STRANGER } from "./support/signers.js";
 
 const RECORDING = join(EXAMPLE, "fixtures", "recording.yaml");
 const IDS = ["notes.domain", "notes.note-store", "notes.feature", "notes.app"];
@@ -26,10 +29,11 @@ describe("the recording of the sample", () => {
     const provider = standIn(root);
     const session = { root, provider, runId: "record", now: NOW };
     await api.interviewRun(session, "notes", api.interviewFixture(join(root, "fixtures", "interview.yaml")));
-    await api.gateApprove(session, "G1", "notes", "sample developer");
+    await approveAs(session, "G1", "notes");
     await api.irWrite(session, "notes");
+    await api.scenarioPropose(session, "notes.feature");
     for (const id of IDS) {
-      await api.gateApprove(session, "G2", id, "sample developer");
+      await approveAs(session, "G2", id);
       await api.irFreeze(session, id);
     }
     const text =
@@ -55,17 +59,26 @@ describe("the command line", () => {
     const g1 = sherpa(root, ["gate", "run", "G1", "notes", "--json"], env);
     expect(g1.code).toBe(3);
     expect(g1.json().status).toBe("needs-human");
-    expect(sherpa(root, ["approve", "G1", "notes", "--by", "sample developer"], env).code).toBe(0);
+    const packet = sherpa(root, ["gate", "packet", "G1", "notes", "--json"], env).json().packetHash;
+    expect(packet).toMatch(/^sha256:/);
+    expect(sherpa(root, ["gate", "approve", "G1", "notes", "--packet", "sha256:0000", "--key", OWNER], env).err).toContain("what you were shown is not what the gate shows now");
+    expect(sherpa(root, ["gate", "approve", "G1", "notes", "--packet", packet, "--key", STRANGER], env).err).toContain("is not in the approvers file");
+    expect(sherpa(root, ["gate", "approve", "G1", "notes", "--packet", packet, "--key", OWNER], env).code).toBe(0);
     expect(sherpa(root, ["gate", "run", "G1", "notes"], env).out).toContain("G1 notes: pass (approval G1-notes-");
 
     const write = sherpa(root, ["ir", "write", "notes", "--json"], env);
     expect(write.code, write.out).toBe(0);
-    for (const name of ["app.composition", "note-store.port", "notes.domain", "notes.feature"]) {
+    for (const name of ["app.composition", "note-store.port", "notes.domain"]) {
       expect(readFileSync(join(root, ".sherpa", "ir", `${name}.yaml`), "utf8"), name).toBe(asDraft(readFileSync(join(EXAMPLE, ".sherpa", "ir", `${name}.yaml`), "utf8")));
     }
+    // The writer leaves the scenarios to the scenario writer (0055, 0056), which adds them as an operation: the same data.
+    expect(parse(readFileSync(join(root, ".sherpa", "ir", "notes.feature.yaml"), "utf8")).scenarios).toEqual([]);
+    expect(sherpa(root, ["scenario", "propose", "notes.feature"], env).code).toBe(0);
+    expect(parse(readFileSync(join(root, ".sherpa", "ir", "notes.feature.yaml"), "utf8"))).toEqual(parse(asDraft(readFileSync(join(EXAMPLE, ".sherpa", "ir", "notes.feature.yaml"), "utf8"))));
     for (const id of IDS) {
       expect(sherpa(root, ["ir", "freeze", id], env).code, id).toBe(3);
-      expect(sherpa(root, ["approve", "G2", id, "--by", "sample developer"], env).code, id).toBe(0);
+      const hash = sherpa(root, ["gate", "packet", "G2", id, "--json"], env).json().packetHash;
+      expect(sherpa(root, ["gate", "approve", "G2", id, "--packet", hash, "--key", OWNER], env).code, id).toBe(0);
       const freeze = sherpa(root, ["ir", "freeze", id, "--json"], env);
       expect(freeze.code, freeze.out).toBe(0);
       expect(freeze.json().frozen).toMatchObject({ ir: id, version: "0.1.0" });
@@ -78,8 +91,9 @@ describe("the command line", () => {
 
     const bump = sherpa(root, ["ir", "bump", "notes.feature", "patch", "--json"]);
     expect(bump.json()).toMatchObject({ version: "0.1.1", report: ".sherpa/reports/impact-notes.feature-0.1.1.yaml" });
-    expect(sherpa(root, ["question", "close", "notes", "Q-1", "--by", "the product owner"]).out).toMatch(/closed by D-014/);
-    expect(sherpa(root, ["decision", "add", "notes", "The list is sorted by title.", "--json"]).json()).toEqual({ id: "D-015" });
+    expect(sherpa(root, ["question", "close", "notes", "Q-1", "--by", "the product owner"]).err).toContain("--by is no longer taken");
+    expect(sherpa(root, ["question", "close", "notes", "Q-1", "--key", OWNER]).out).toMatch(/closed by D-014/);
+    expect(sherpa(root, ["decision", "add", "notes", "The list is sorted by title.", "--key", OWNER, "--json"]).json()).toEqual({ id: "D-015" });
   }, 120000);
 
   it("prints findings one per line, or as JSON, and exits 1 when a check fails", () => {
@@ -102,10 +116,22 @@ describe("the command line", () => {
     expect(JSON.parse(sherpa(root, ["ir", "vectors", "notes.feature"]).out).scenarios.length).toBe(12);
   });
 
+  it("exits 3 on a file that waits for an answer, and lists what waits in the inbox", () => {
+    const root = sampleCopy();
+    mkdirSync(join(root, ".sherpa/questions"), { recursive: true });
+    writeFileSync(join(root, ".sherpa/questions/notes.feature.yaml"), stringify([{ finding: "g2.rule:TR-2:loadError", question: "Does a failed load offer a retry?", options: ["yes", "no"], default: "yes", at: new Date().toISOString() }]));
+    const waiting = sherpa(root, ["ir", "freeze", "notes.feature", "--json"]);
+    expect(waiting.code).toBe(3);
+    expect(waiting.json()).toMatchObject({ status: "waiting", subject: "notes.feature", questions: [{ id: "g2.rule:TR-2:loadError" }] });
+    expect(sherpa(root, ["inbox", "list"]).out).toMatch(/^sample-developer: notes.feature g2.rule:TR-2:loadError open, due \d{4}-\d{2}-\d{2}: Does a failed load offer a retry\?$/m);
+    expect(sherpa(root, ["inbox", "notify"]).out).toMatch(/no notify.command in your settings: \d+ event\(s\) not told/);
+  });
+
   it("exits 2 on a command it does not know, 4 when a run pauses and 5 when a call is refused", () => {
     const root = sampleCopy();
     expect(sherpa(root, ["ir", "explode"]).code).toBe(2);
-    expect(sherpa(root, ["approve", "G1", "notes"]).err).toContain("--by is required");
+    expect(sherpa(root, ["gate", "approve", "G1", "notes"]).err).toContain("--packet is required");
+    expect(sherpa(root, ["gate", "approve", "G1", "notes", "--by", "someone"]).err).toContain("--by is gone");
     const fixture = ["interview", "notes", "--fixture", join(root, "fixtures", "interview.yaml"), "--json"];
     edit(root, ".sherpa/config.yaml", (c) => (c.budgets.run = 0.000001));
     const paused = sherpa(root, fixture, env);
@@ -150,10 +176,69 @@ describe("the command line", () => {
     expect(metrics.code).toBe(0);
     expect(metrics.json()).toMatchObject({ runs: 0, total: { calls: 0, costUsd: 0 } });
     const check = sherpa(root, ["eval", "--check", "--json"]);
-    expect(check.json().cases).toEqual(["notes-generate", "notes-probe-seeded", "notes-verifier-labels"]);
-    const unknown = sherpa(root, ["eval", "--keep", "--accept", "--by", "someone", "--case", "nothing", "--json"]);
+    expect(check.json().cases).toEqual(["notes-brief-merge-stable", "notes-diff-questions", "notes-generate", "notes-interview-delta", "notes-interview-vague", "notes-ir-propose-beside-frozen", "notes-probe-seeded", "notes-repair-seeded", "notes-revise-seeded", "notes-risk-seeded", "notes-scenario-blind", "notes-verifier-labels", "notes-verify-skill-seeded", "notes-write-golden"]);
+    // The sample's baseline is not signed yet: G0 blocks every role, and says why.
+    const blocked = sherpa(root, ["eval", "--blocked", "--json"]);
+    expect(blocked.code).toBe(1);
+    expect(Object.keys(blocked.json())).toContain("implementer");
+    // D1 (0071): on the sample as committed, generating again would write nothing and call no model.
+    const replay = sherpa(root, ["replay", "--json"]);
+    expect(replay.code, replay.out + replay.err).toBe(0);
+    expect(replay.json()).toMatchObject({ ok: true, drift: [], targets: [{ target: "android", wouldWrite: [], wouldCall: [] }, { target: "ios", wouldWrite: [], wouldCall: [] }] });
+    expect(sherpa(root, ["hand", "list", "--json"]).json()).toEqual({ records: [], counts: {} });
+    expect(sherpa(root, ["hand", "frob"]).code).toBe(2);
+    expect(sherpa(root, ["hand", "adopt", "generated/ios/Sources/NotesFeature/Errors.swift", "--target", "ios", "--rung", "top"]).code).toBe(2);
+    const declared = sherpa(root, ["hand", "declare", "nowhere.swift", "--target", "ios", "--json"]);
+    expect(declared.code).toBe(1);
+    expect(declared.json().message).toMatch(/no unit of ios writes nowhere.swift/);
+    const views = sherpa(root, ["ir", "views", "notes.feature"]);
+    expect(views.code).toBe(0);
+    expect(views.json()).toMatchObject({ ir: "notes.feature", language: "en" });
+    expect(sherpa(root, ["policy", "show", "notes.feature", "--gate", "G3", "--target", "ios", "--json"]).json()).toEqual([]);
+    expect(sherpa(root, ["policy", "show", "notes.feature", "--gate", "G2"]).code).toBe(2);
+    expect(sherpa(root, ["generate", "--target", "ios", "--proof"]).code).toBe(2);
+    const unknown = sherpa(root, ["eval", "--keep", "--accept", "--key", OWNER, "--case", "nothing", "--json"]);
     expect(unknown.code).toBe(1);
     expect(unknown.json().message).toMatch(/there is no eval case nothing/);
+  }, 240000);
+
+  it("opens a change from a diff of the committed sample's code and shows it, with no model", () => {
+    const root = mkdtempSync(join(tmpdir(), "sherpa-cli-"));
+    cpSync(EXAMPLE, root, { recursive: true, filter: (from) => !/\/(\.sherpa\/(cache|runs)|\.swiftpm|\.build|build|\.gradle)$/.test(from) });
+    const model = "Sources/NotesFeature/NoteEditModel.swift";
+    const before = readFileSync(join(root, "generated/ios", model), "utf8");
+    const after = before.replace("      failure = nextFailure\n", '      failure = ""\n');
+    expect(after).not.toBe(before);
+    writeFileSync(join(root, "generated/ios", model), after);
+    const patch = join(root, "edit.patch");
+    writeFileSync(patch, unifiedDiff(model, before, after));
+
+    expect(sherpa(root, ["flow", "open", "ios"]).code).toBe(2);
+    const opened = sherpa(root, ["flow", "open", "ios", "--diff-file", patch, "--intent", "Changing the title clears any failure.", "--json"]);
+    expect(opened.code, opened.out + opened.err).toBe(0);
+    expect(opened.json()).toMatchObject({ id: "CH-1", target: "ios", ir: "notes.feature", arm: "reader", status: "open", given: "Changing the title clears any failure.", files: [model] });
+    // One change at a time on an IR.
+    expect(sherpa(root, ["change", "open", "ios", "--diff-file", patch]).code).toBe(1);
+
+    const shown = sherpa(root, ["flow", "show", "CH-1", "--json"]);
+    expect(shown.code, shown.err).toBe(0);
+    expect(shown.err).not.toMatch(/deprecated/);
+    // The flow says where it stands and what runs next; nobody must act yet.
+    const status = sherpa(root, ["flow", "status", "CH-1", "--json"]);
+    expect(status.code, status.err).toBe(0);
+    expect(status.json()).toMatchObject({ id: "CH-1", flow: "B", mode: "code", phase: "diff", next: "read", waiting: null, change: { id: "CH-1" } });
+    // The 1.0 command stays one version, and says it goes.
+    const old = sherpa(root, ["change", "show", "CH-1", "--json"]);
+    expect(old.code).toBe(0);
+    expect(old.err).toMatch(/"sherpa change" is deprecated; it is "sherpa flow"/);
+    expect(shown.json()).toMatchObject([{ id: "CH-1", status: "open", questions: [], rounds: [] }]);
+    expect(sherpa(root, ["change", "show"]).out).toMatch(/^CH-1 on ios: notes\.feature from \S+, reader arm, open$/m);
+    expect(sherpa(root, ["change", "resolve", "CH-1", "Q1", "maybe"]).code).toBe(2);
+    expect(sherpa(root, ["change", "frob", "CH-1"]).code).toBe(2);
+    expect(sherpa(root, ["change", "packet", "CH-1", "--json"]).json().message).toMatch(/no new scenario to sign/);
+    const table = sherpa(root, ["e1", "table", "--json"]);
+    expect(table.code, table.err).toBe(0);
+    expect(table.json().rows).toMatchObject([{ change: "CH-1", status: "open" }]);
   }, 120000);
 
   it("refuses to run a model role on a model that is not pinned", () => {

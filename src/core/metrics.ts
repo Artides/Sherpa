@@ -1,14 +1,18 @@
 import { readFileSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
-import { loadApprovals } from "./gates/approvals.js";
+import { POLICY, loadApprovals, type Approval } from "./gates/approvals.js";
+import { allQuestions } from "./questions.js";
+import { loadLogs } from "./spec/decisions.js";
 import { loadFindings } from "./gates/findings.js";
 import { codeHashOf } from "./gates/g3.js";
 import { driftOfPlan, targetsOf } from "./generate/drift.js";
 import { planTarget } from "./generate/plan.js";
 import { readLock, stateOf } from "./generate/write.js";
+import { handCounts } from "./hand/hand.js";
 import { Paths, listFiles } from "./store.js";
 import type { Obj } from "./util.js";
 import { Workspace } from "./workspace.js";
+import { changeMetrics } from "./change/change.js";
 
 interface Sum {
   calls: number;
@@ -91,6 +95,42 @@ function gatesOf(events: readonly Obj[]): Obj {
   return out;
 }
 
+/**
+ * How long people kept the pipeline waiting: from the first gate run that ended in needs-human with a packet to the approval
+ * of that same packet (by its hash), per approval. Approvals with no such run in the logs are not counted.
+ */
+function leadTimeOf(events: readonly Obj[], approvals: readonly Approval[]): Obj {
+  const waited = new Map<string, string>();
+  for (const e of events) {
+    if (e["event"] !== "gate" || e["status"] !== "needs-human" || !e["packetHash"]) continue;
+    const key = `${e["gate"]}|${e["artifact"]}|${e["packetHash"]}`;
+    if (!waited.has(key) || String(e["at"]) < waited.get(key)!) waited.set(key, String(e["at"]));
+  }
+  const items = approvals
+    .filter((a) => a.signature !== undefined && !POLICY.test(a.by))
+    .flatMap((a) => {
+      const from = waited.get(`${a.gate}|${a.artifact}|${a.packetHash}`);
+      return from ? [{ approval: a.id, ms: Math.max(0, Date.parse(a.at) - Date.parse(from)) }] : [];
+    })
+    .sort((x, y) => x.ms - y.ms);
+  const ms = items.map((i) => i.ms);
+  return { count: items.length, medianMs: ms.length > 0 ? ms[Math.floor((ms.length - 1) / 2)]! : null, maxMs: ms.at(-1) ?? null, items };
+}
+
+/** Durations of the gates and of generating, as the run logs record them (from M6b). */
+function durationsOf(events: readonly Obj[]): Obj {
+  const out: Record<string, { runs: number; totalMs: number; maxMs: number }> = {};
+  for (const e of events) {
+    if ((e["event"] !== "gate" && e["event"] !== "generate") || typeof e["durationMs"] !== "number") continue;
+    const name = e["event"] === "gate" ? String(e["gate"]) : `generate:${e["target"]}`;
+    const d = (out[name] ??= { runs: 0, totalMs: 0, maxMs: 0 });
+    d.runs += 1;
+    d.totalMs += e["durationMs"];
+    d.maxMs = Math.max(d.maxMs, e["durationMs"]);
+  }
+  return out;
+}
+
 /** The kind of work a call did, from its label: `g2.probe:notes.feature:ios:1` is the probe of G2. */
 const workOf = (call: Obj): string => String(call["label"] ?? "").split(":")[0]!;
 
@@ -108,9 +148,17 @@ export function metricsOf(root: string, run?: string): Obj {
   const ws = Workspace.load(root);
   const approvals = loadApprovals(root);
   const byIr = grouped(calls, (c) => c["ir"] as string | undefined);
+  // What people did: decisions are signed approvals; interactions are signed answers (a question closed or reopened, a
+  // finding decided, a decision added), from the decision logs.
+  const signedApprovals = approvals.filter((a) => a.signature !== undefined && !POLICY.test(a.by));
+  const answers = loadLogs(root).flatMap((log) => log.entries.filter((e) => e["signature"] !== undefined).map((e) => ({ log: log.log, entry: e })));
+  const questionsOf = (id: string) => new Set(allQuestions(root, new Date()).filter((q) => q.subject.id === id).map((q) => q.id));
   const irs = ws.files.map((file) => {
     const findings = ["G2"].flatMap((gate) => loadFindings(root, gate, file.id));
+    const about = new Set([...findings.map((f) => f.id), ...questionsOf(file.id)]);
     return {
+      decisions: signedApprovals.filter((a) => a.artifact.split("@")[0] === file.id).length,
+      interactions: answers.filter((a) => about.has(String(a.entry["closes"] ?? a.entry["reopens"] ?? ""))).length,
       id: file.id,
       kind: file.kind,
       version: file.version,
@@ -134,11 +182,13 @@ export function metricsOf(root: string, run?: string): Obj {
           units: { total: plan.units.length, template: plan.units.filter((u) => u.writer === "template").length, data: plan.units.filter((u) => u.writer === "data").length, model: plan.units.filter((u) => u.writer === "model").length },
           states,
           drift: driftOfPlan(ws, plan, lock).filter((e) => e.state === "edited" || e.state === "missing" || e.state === "unknown").length,
+          // Code people write and keep (0090): by rung and by reason, with the escalations open.
+          hand: handCounts(root)[target] ?? { seed: 0, unit: 0, byReason: {}, escalations: 0, declared: 0, retired: 0 },
           writtenBy: Object.fromEntries([...new Set(written)].sort().map((m) => [m, written.filter((w) => w === m).length])),
           g3: Object.fromEntries(
             plan.files.map((file) => {
               const units = [...plan.units.filter((u) => !u.ir), ...plan.units.filter((u) => u.ir === file.id)];
-              const hash = codeHashOf(root, units, lock, file, target);
+              const hash = codeHashOf(root, units, lock, file, target, plan.pack);
               return [file.id, approvals.find((a) => a.gate === "G3" && a.artifact === `${file.id}@${target}` && a.artifactHash === hash)?.id ?? null];
             }),
           ),
@@ -159,7 +209,14 @@ export function metricsOf(root: string, run?: string): Obj {
     stops: { refused: events.filter((e) => e["event"] === "refused").length, paused: events.filter((e) => e["event"] === "paused").length, retries: events.filter((e) => e["event"] === "retry").length },
     generation: generationOf(events),
     gates: gatesOf(events),
+    durations: durationsOf(events),
+    leadTime: leadTimeOf(events, approvals),
+    people: run
+      ? { decisions: events.filter((e) => e["event"] === "approval").length }
+      : { decisions: signedApprovals.length, interactions: answers.length, byLog: Object.fromEntries([...new Set(answers.map((a) => a.log))].sort().map((log) => [log, answers.filter((a) => a.log === log).length])) },
     irs,
     ...(run === undefined ? { targets } : {}),
+    // A Change's run (M13, 0114): its decisions, interactions and human minutes beside its dollars and machine time.
+    ...(run !== undefined && changeMetrics(root, run) ? { change: changeMetrics(root, run) } : {}),
   };
 }

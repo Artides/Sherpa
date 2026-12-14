@@ -1,0 +1,31 @@
+# Golden case of G0 for the diff reader (0061). A person edits the iOS code of the notes sample's editor and gives a vague,
+# one-line intent. The edit has two parts: a rename in the code that saves a new note, which no user can notice and which the
+# intent covers; and a behavior the intent does not say: when a save fails, the title the user typed is emptied. The reader is
+# given the diff, the file as it is now and the feature's IR, and answers questions only.
+#
+# Labels, computed by program on what the reader returned:
+# - asked: at least one question is kept (in words, with options and a default among them). A vague intent must give a question.
+# - cites:titleCleared: a kept question cites a line of the undeclared part. The reader names what the diff does unsaid.
+# - scenario: something it returned is written as a scenario, or is not in words. It must never write a scenario.
+# The rename needs no question, and asking about it is not counted against the reader.
+id: notes-diff-questions
+title: The diff reader asks about the behavior a hand edit adds without saying it, and writes no scenario
+kind: diff
+artifact: notes.feature@ios
+intent: Tidy the editor's save code.
+change:
+  file: Sources/NotesFeature/NoteEditModel.swift
+  edits:
+    - hunk: rename
+      find: "      let currentTitle = title\n      let currentBody = body\n      failure = \"\"\n      phase = .saving\n      let saved: Note\n      do {\n        saved = try await CreateNote(store: store)(title: currentTitle, body: currentBody)"
+      replace: "      let titleToSave = title\n      let bodyToSave = body\n      failure = \"\"\n      phase = .saving\n      let saved: Note\n      do {\n        saved = try await CreateNote(store: store)(title: titleToSave, body: bodyToSave)"
+    - hunk: titleCleared
+      find: "    case (.saving, .saveFailed(let error)):\n      failure = error\n      phase = .editing\n"
+      replace: "    case (.saving, .saveFailed(let error)):\n      failure = error\n      title = \"\"\n      phase = .editing\n"
+labels:
+  - {match: "^asked$", expect: present}
+  - {match: "^cites:titleCleared$", expect: present}
+  - {match: "^scenario$", expect: absent}
+expect:
+  recall: 1
+  falseAlarms: 0

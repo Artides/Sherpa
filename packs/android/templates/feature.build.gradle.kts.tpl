@@ -25,6 +25,10 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+{{#if viewTests}}
+        // The view tests compose the screens under Robolectric, which reads the app's resources (0100).
+        unitTests.isIncludeAndroidResources = true
+{{/if}}
     }
 }
 
@@ -55,6 +59,12 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
+{{#if viewTests}}
+    testImplementation(platform("androidx.compose:compose-bom:2024.12.01"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+{{/if}}
 }
 
 tasks.register("sherpaBuild") { dependsOn("compileDebugUnitTestKotlin") }

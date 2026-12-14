@@ -5,6 +5,7 @@ import { parse } from "yaml";
 import * as api from "../src/core/api.js";
 import { FROZEN, frozenSample, writtenFrom } from "./support/code-side.js";
 import { edit, freeze, IR, type Override } from "./support/stand-in.js";
+import { OWNER, approveAs } from "./support/signers.js";
 
 const GEN = "generated/ios";
 const rules = (result: { layers: { diagnostics: { ruleId: string }[] }[] }) => result.layers[0]!.diagnostics.map((d) => d.ruleId);
@@ -82,8 +83,10 @@ describe("G3 layer 1, deterministic", () => {
     expect(rules(await api.gateRun(session, "G3", "notes.feature@ios"))).toEqual(["g3/test"]);
     session.tools.test = { code: 0, output: "Test Case '-[NotesFeatureTests.ScenarioTests test_createANote]' passed (0.1 seconds)." };
     const gate = await api.gateRun(session, "G3", "notes.feature@ios");
-    expect(new Set(rules(gate))).toEqual(new Set(["trace/scenario"]));
-    expect(gate.layers[0]!.diagnostics.length).toBe(11);
+    expect(new Set(rules(gate))).toEqual(new Set(["trace/scenario", "trace/walk"]));
+    expect(gate.layers[0]!.diagnostics.filter((d) => d.ruleId === "trace/scenario").length).toBe(11);
+    // The walks' tests did not run either: each is named.
+    expect(gate.layers[0]!.diagnostics.filter((d) => d.ruleId === "trace/walk").length).toBe(30);
   });
 
   it("checks what the hand-written module of a port really does against the postconditions of the IR", async () => {
@@ -169,7 +172,7 @@ describe("G3 layers 3 and 4", () => {
 
     // A person's decision on a finding of G3, whose artifact names a target, finds the decision log of the IR.
     // It gets as far as the rule of the rounds, which is past the log.
-    expect(() => api.findingDecide(session.root, "G3", "notes.note-store@ios", "g3.risk:concurrency:NoteStore", "dismiss", "A Person", "Not a finding.")).toThrow(/a person decides only after the rounds/);
+    expect(() => api.findingDecide(session.root, "G3", "notes.note-store@ios", "g3.risk:concurrency:NoteStore", "dismiss", "Not a finding.", OWNER)).toThrow(/a person decides only after the rounds/);
 
     // The author accepts and the people who own the module fix it: the review reads the new code, and finds nothing.
     api.findingAnswer(session.root, "G3", "notes.note-store@ios", "g3.risk:data:native/ios/NoteStore", "accept");
@@ -234,7 +237,7 @@ describe("the same frozen IR on Android, with the Jetpack Compose pack", () => {
     const port = await api.gateRun(session, "G3", "notes.note-store@android");
     expect(port.packet!["contract"]).toMatchObject({ module: "native/android/notestore", calls: 19 });
     // The approval of one target says nothing about the other.
-    const approved = await api.gateApprove(session, "G3", "notes.domain@android", "a reviewer");
+    const approved = await approveAs(session, "G3", "notes.domain@android");
     expect(approved.result.status).toBe("pass");
     expect((await api.gateRun(session, "G3", "notes.domain@ios")).status).not.toBe("pass");
   }, 60_000);

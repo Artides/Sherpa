@@ -1,9 +1,10 @@
-import { appendFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
 import { Workspace, ruleConflicts, rulesFor, type Rule } from "../src/core/workspace.js";
 import { IR, NOW, edit, rulesOf, sampleCopy, standIn } from "./support/stand-in.js";
+import { OWNER } from "./support/signers.js";
 
 const DOMAIN = IR("notes.domain");
 const FEATURE = IR("notes.feature");
@@ -46,6 +47,69 @@ const DEFECTS: [string, string, string, (data: any) => void][] = [
   ["a file that says it is frozen without a freeze record", "freeze/record", DOMAIN, (d) => (d.status = "frozen")],
 ];
 
+/** A mark on the store's first operation, with the ladder entry that says why the lower rungs do not say it. */
+const marked = (mark: object) => (d: any) => {
+  d.operations[0].annotations = { marks: { ios: mark } };
+  d.ladder = [...(d.ladder ?? []), { element: d.operations[0].id, rung: "L3", decision: "D-004", rejected: [{ rung: "L0", reason: "The core IR says what the store does and has no vocabulary for why the platform lets it read a setting." }, { rung: "L1", reason: "No profile says it either." }, { rung: "L2", reason: "No asset says it either." }] }];
+};
+
+/** The app's facts at G2 (M16, 0143): each defect seeded into the sample with the packs of 0.3.0, and the rule that reports it. */
+const MOTION = { capability: "motion", purpose: { en: "Counts your steps while you write.", it: "Conta i passi mentre scrivi." } };
+const APP_DEFECTS: [string, string, (root: string) => void][] = [
+  ["a capability no pack says how to declare", "app/lowering", (root) => {
+    edit(root, PORT, (d) => (d.capabilities = [MOTION]));
+    const pack = join(root, ".sherpa/packs/android/pack.yaml");
+    writeFileSync(pack, readFileSync(pack, "utf8").replace(/\n    motion: \{[^\n]*/, ""));
+  }],
+  ["data that tracks a person without being linked to them", "app/lowering", (root) => edit(root, PORT, (d) => (d.data = [{ kind: "usage", leaves: true, linked: false, tracking: true }]))],
+  ["a capability with no purpose", "app/purpose", (root) => edit(root, PORT, (d) => (d.capabilities = [{ capability: "motion", purpose: { en: "   ", it: "   " } }]))],
+  ["a purpose missing in a language of the app", "app/purpose", (root) => edit(root, PORT, (d) => (d.capabilities = [{ capability: "motion", purpose: { en: "Counts your steps while you write." } }]))],
+  ["a platform name in a purpose", "l0/platform-name", (root) => edit(root, PORT, (d) => (d.capabilities = [{ capability: "motion", purpose: { en: "Reads CMPedometer and UIKit.", it: "Legge UIKit." } }]))],
+  ["an icon that is not a png asset of the composition", "app/icon", (root) => edit(root, APP, (d) => (d.app.icon = { flat: "nowhere" }))],
+  ["a launch background that is no token", "app/launch", (root) => edit(root, APP, (d) => (d.app.launch = { background: "color.nowhere" }))],
+  ["a mark the pack does not lower", "ladder/mark", (root) => edit(root, PORT, marked({ reasons: { userDefaults: ["ZZ99.9"] } }))],
+  ["a mark of a shape the pack's schema refuses", "ladder/mark", (root) => edit(root, PORT, marked({ color: "red" }))],
+];
+
+describe("the app's facts at G2 (M16)", () => {
+  it("accepts a capability with its purpose in every language, and a mark the pack lowers", () => {
+    const root = sampleCopy({ real: true });
+    edit(root, PORT, (d) => {
+      d.capabilities = [MOTION];
+      marked({ reasons: { userDefaults: ["CA92.1"] } })(d);
+    });
+    expect(rulesOf(root)).toEqual([]);
+  });
+
+  for (const [name, rule, change] of APP_DEFECTS) {
+    it(`refuses ${name}: ${rule}`, () => {
+      const root = sampleCopy({ real: true });
+      change(root);
+      expect(rulesOf(root)).toContain(rule);
+    });
+  }
+
+  it("reads an icon's PNG header: square, large enough, the flat one opaque", async () => {
+    const { png, withIcon } = await import("./support/png.js");
+    const icon = (bytes: Buffer) => {
+      const root = sampleCopy({ real: true });
+      withIcon(root, bytes);
+      return api.irCheck(root).diagnostics.filter((d) => d.ruleId === "app/icon").map((d) => d.message);
+    };
+    expect(icon(png(1024, 1024))).toEqual([]);
+    expect(icon(png(1024, 512))).toEqual([expect.stringMatching(/1024×512; an icon is square/)]);
+    expect(icon(png(512, 512))).toEqual([expect.stringMatching(/512 pixels wide; the flat icon is at least 1024/)]);
+    expect(icon(png(1024, 1024, true))).toEqual([expect.stringMatching(/alpha channel; the flat icon is opaque/)]);
+    expect(icon(Buffer.from("not a png at all, just some text to be long enough"))).toEqual([expect.stringMatching(/it is not a PNG/)]);
+  });
+
+  it("does not take the names of the app's targets for platform names", () => {
+    const root = sampleCopy();
+    edit(root, APP, (d) => (d.app.targets = ["ios", "android"]));
+    expect(rulesOf(root)).not.toContain("l0/platform-name");
+  });
+});
+
 describe("the deterministic layer of G2", () => {
   it("accepts the sample", () => {
     expect(api.irCheck(sampleCopy()).diagnostics).toEqual([]);
@@ -71,7 +135,7 @@ describe("the deterministic layer of G2", () => {
 
   it("refuses an origin that names a superseded decision", () => {
     const root = sampleCopy();
-    api.decisionAdd(root, "notes", "A note has an ID, a title, a body and a color.", { supersedes: "D-002" });
+    api.decisionAdd(root, "notes", "A note has an ID, a title, a body and a color.", { supersedes: "D-002", key: OWNER });
     expect(rulesOf(root)).toContain("origin/superseded");
   });
 

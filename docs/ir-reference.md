@@ -263,11 +263,44 @@ L2: an asset authored in a specialist tool, with the interface its sidecar manif
 | `title` | yes | string, at least 1 character(s) |  |
 | `description` | yes | string, at least 1 character(s) |  |
 | `path` | yes | string, at least 1 character(s) |  |
-| `format` | yes | `"rive"` \| `"lottie"` \| `"dtcg"` \| `"strings"` \| `"vector"` |  |
+| `format` | yes | `"rive"` \| `"lottie"` \| `"dtcg"` \| `"strings"` \| `"vector"` \| `"png"` | png: a raster image, such as an app icon (M16). |
 | `formatVersion` | yes | string, at least 1 character(s) |  |
 | `hash` | yes | [hash](#common-hash) |  |
 | `manifest` |  | string | Path of the sidecar manifest that declares the asset's inputs. |
 | `origin` |  | [origin](#common-origin) |  |
+
+### <a id="common-capability"></a>capability
+
+What an app may ask the platform for, in neutral words (M16). Each pack says what a capability declares on its target (`deliver.capabilities`); the list is closed, so a capability no pack lowers is caught at G2 (app/lowering).
+
+Type: `"motion"` \| `"location"` \| `"camera"` \| `"microphone"` \| `"photos"` \| `"contacts"` \| `"calendar"` \| `"health"` \| `"notifications"` \| `"network"` \| `"local-network"` \| `"bluetooth"` \| `"biometrics"` \| `"speech"` \| `"background.fetch"` \| `"background.processing"` \| `"background.location"` \| `"background.audio"` \| `"background.after-restart"`
+
+### <a id="common-capabilityuse"></a>capabilityUse
+
+A capability a port uses (M16): what for, in every language of the app, as the person who is asked will read it.
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `capability` | yes | [capability](#common-capability) |  |
+| `purpose` | yes | map of string, at least 1 character(s) | Why the app asks, by language code: shown by the platform when it asks the person. Written for the person, naming no platform. |
+| `required` |  | boolean | The app cannot do its work without it. Absent: the app works, with less, when the person says no. |
+
+### <a id="common-datakind"></a>dataKind
+
+A kind of data an app handles, in neutral words (M16). Each pack says how it declares it (`deliver.data`).
+
+Type: `"name"` \| `"email"` \| `"phone"` \| `"address"` \| `"location.precise"` \| `"location.coarse"` \| `"health"` \| `"fitness"` \| `"financial"` \| `"contacts"` \| `"user-content"` \| `"photos"` \| `"audio"` \| `"browsing"` \| `"search"` \| `"identifiers.user"` \| `"identifiers.device"` \| `"purchases"` \| `"usage"` \| `"diagnostics"` \| `"other"`
+
+### <a id="common-datause"></a>dataUse
+
+A kind of data a port handles (M16): whether it leaves the device, whether it is linked to the person, whether it tracks them.
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `kind` | yes | [dataKind](#common-datakind) |  |
+| `leaves` | yes | boolean | The data leaves the device. |
+| `linked` | yes | boolean | The data is linked to the person. |
+| `tracking` | yes | boolean | The data is used to track the person across apps of others. |
 
 ### <a id="common-variance"></a>variance
 
@@ -305,7 +338,7 @@ What every IR file starts with.
 
 | Field | Required | Type | Meaning |
 |---|---|---|---|
-| `sherpa` | yes | `"0.1"` | The version of the IR format. |
+| `sherpa` | yes | `"0.1"` \| `"0.2"` | The version of the IR format a file is written in. 0.2 only adds optional fields to 0.1, so a 0.1 file reads as it is: a new file is written at 0.2, and a file keeps its version until its next one (decision 0104). |
 | `kind` | yes | `"domain"` \| `"feature"` \| `"port"` \| `"composition"` |  |
 | `id` | yes | [irId](#common-irid) |  |
 | `version` | yes | [semver](#common-semver) |  |
@@ -350,12 +383,15 @@ Has everything of [header](#common-header), and:
 |---|---|---|---|
 | `kind` |  | `"port"` |  |
 | `owner` | yes | string, at least 1 character(s) | Who owns the native modules: a person or a team. |
+| `optional` |  | boolean | A hook with a contract: a target may have no module, and the pack then generates a default that answers each operation with its `default` and pushes no event. The default holds the contract. Its risk class is its own (D-15): high only for personal data, concurrency, security or another class the project lists as high. |
 | `approval` | yes | object {request, record} | Every port needs a human approval at G2. |
 | `implementations` | yes | map of object {module, hash} | One native module per target. A target without one fails the build. |
 | `types` |  | list of [typeDef](#common-typedef) |  |
-| `operations` | yes | list of object {input, output, errors, preconditions, postconditions, timing, threading}, at least 1 |  |
+| `operations` | yes | list of object {input, output, errors, preconditions, postconditions, timing, default, threading}, at least 1 |  |
 | `errors` | yes | list of [errorDef](#common-errordef) |  |
 | `events` |  | list of object {fields} | What the port pushes to its users. |
+| `capabilities` |  | list of [capabilityUse](#common-capabilityuse) | What the port's modules ask the platform for (M16). An app inherits the capabilities of the ports it wires, on each target that has a module; the packs derive every permission, usage text and privacy declaration from them. G3 refuses a module that uses a capability the port does not declare (capability/undeclared). |
+| `data` |  | list of [dataUse](#common-datause) | The kinds of data the port's modules handle (M16), from which the packs derive the app's privacy declarations. |
 | `stateMachine` | yes | [sourcedElement](#common-sourcedelement) & [machineBody](#common-machinebody) | The states of the port. Its events are the port's operations and events: a transition says in which states an operation may be called. |
 
 ## Feature IR
@@ -372,9 +408,22 @@ Has everything of [header](#common-header), and:
 | `screens` | yes | list of [screen](#feature-screen), at least 1 |  |
 | `navigation` | yes | [navigation](#feature-navigation) |  |
 | `strings` | yes | object {language, catalog, keys} | The keys of the texts the user reads. The texts themselves are in a catalog: a file of translations bound as an asset, with one column per language. A view refers to a text by its key. |
-| `scenarios` | yes | list of [scenario](#feature-scenario), at least 1 |  |
+| `scenarios` | yes | list of [scenario](#feature-scenario) | Written by the scenario writer, never by the IR writer (0055). Empty only in a draft before `scenario propose`; the checks then report the use cases and errors no scenario covers. |
 | `nonFunctional` | yes | list of object {criterion} |  |
 | `discretion` | yes | list of object {scope, bounds} | The declared zones where the implementer may choose. Anywhere else a missing detail is a spec gap. |
+| `hooks` |  | list of [hook](#feature-hook) | Neutral hooks: places where one platform may refine what the user sees (a visual detail, an animation, an accessibility refinement, a performance measure) without changing anything the IR observes. A hook has no contract; its body, when a platform has one, is a module people own under `native/<target>/hooks/`, and the default the pack generates does nothing. Vectors, walks and view tests must observe the same with the body and with the default. |
+
+### <a id="feature-hook"></a>hook
+
+A neutral hook: a name, where it is attached and why the IR cannot say it. No platform name may appear in it.
+
+Has everything of [element](#common-element), and:
+
+| Field | Required | Type | Meaning |
+|---|---|---|---|
+| `at` | yes | any \| any | Where the hook is attached, in a closed vocabulary the pack translates: a node of a screen's view, or a moment of a screen's life. |
+| `purpose` | yes | `"visual"` \| `"animation"` \| `"accessibility"` \| `"performance"` |  |
+| `reason` | yes | string, at least 1 character(s) | Why the IR cannot say it: what makes it one platform's refinement and not behavior. |
 
 ### <a id="feature-usecase"></a>useCase
 
@@ -439,7 +488,7 @@ Has everything of [element](#common-element), and:
 | `text` |  | [localId](#common-localid) | The ID of the text shown: the content of a text or message, the label of an action or input. |
 | `args` |  | [celMap](#common-celmap) | Values of the text's placeholders. |
 | `value` |  | [cel](#common-cel) | For a text: the value shown in place of a fixed text. For an input: the value edited. |
-| `lines` |  | `"single"` \| `"multiple"` | For an input. |
+| `lines` |  | `"single"` \| `"multiple"` | For an input. single: every line break in the text, a pasted one included, becomes one space before the change is sent. multiple: the text is sent as it is. |
 | `error` |  | object {when, text} | For an input: the message shown beside it while the condition holds. |
 | `role` |  | `"primary"` \| `"secondary"` \| `"destructive"` \| `"navigation"` | For an action: primary is the main action of the screen; destructive removes something. |
 | `severity` |  | `"info"` \| `"error"` | For a message. |
@@ -468,6 +517,7 @@ Has everything of [sourcedElement](#common-sourcedelement), and:
 
 | Field | Required | Type | Meaning |
 |---|---|---|---|
+| `lock` |  | string, matches `^sha256:[0-9a-f]{64}$` | Set by the freeze: the hash of the scenario as a person approved it in a behavior packet. A later version may not change or remove a locked scenario. |
 | `covers` | yes | list of [localId](#common-localid), at least 1 | The use cases and errors the scenario exercises. |
 | `start` | yes | any \| any | Where the scenario starts: at an entry of the feature, or directly on a screen with the parameters given. |
 | `ports` | yes | list of any \| any | The answers of the fake ports, in the order the calls happen. A call with no answer left fails the scenario; an answer never used fails it too. |
@@ -482,7 +532,7 @@ Has everything of [header](#common-header), and:
 | Field | Required | Type | Meaning |
 |---|---|---|---|
 | `kind` |  | `"composition"` |  |
-| `app` | yes | object {name, targets} |  |
+| `app` | yes | object {name, targets, icon, launch} |  |
 | `features` | yes | list of object {feature}, at least 1 |  |
 | `entry` | yes | object {to, with} | Where the app starts. |
 | `wiring` | yes | list of object {port, consumers, scope} | One element per port a feature requires. |

@@ -1,7 +1,10 @@
+import { applyAndRecord } from "../ir/operations.js";
+import { locksOf } from "../spec/scenarios.js";
+import { loadVerdict, policyInputs, policyVerdict, writeVerdict } from "../policy.js";
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseDocument } from "yaml";
-import { buildVectors } from "../interpreter/vectors.js";
+import { computeOracles } from "../interpreter/oracle.js";
 import { irHash } from "../ir/link.js";
 import { bumped, impactOf, type Impact, type Level } from "../ir/version.js";
 import { graphProblems, projectDependencies, projectFile } from "../projections/graph.js";
@@ -10,12 +13,14 @@ import { toMermaid } from "../projections/mermaid.js";
 import { loadLog, logMark } from "../spec/decisions.js";
 import { loadBrief } from "../spec/brief.js";
 import { Paths, writeText, writeYaml } from "../store.js";
-import { asArray } from "../util.js";
+import { asArray, hashOf, type Obj } from "../util.js";
 import { Workspace } from "../workspace.js";
+import { freezeBlocked } from "../backport/change.js";
 import { recordApproval, type Approval } from "./approvals.js";
 import { runG1 } from "./g1.js";
 import { runG3 } from "./g3.js";
 import { runG4 } from "./g4.js";
+import { runG5 } from "./g5.js";
 import { runG2 } from "./g2.js";
 import type { GateContext, GateResult } from "./gate.js";
 
@@ -30,25 +35,37 @@ export function runGate(ctx: GateContext, gate: string, artifact: string): Promi
     return runG3(ctx, ir, target);
   }
   if (gate === "G4") return runG4(ctx, artifact);
-  throw new Error(`there is no gate ${gate} to run on an artifact; G1, G2, G3 and G4 are. G0 runs with sherpa eval`);
+  // G5, the release of an app on one target (M16, 0147): <composition>@<target>[:<env>].
+  if (gate === "G5") {
+    if (!artifact.includes("@")) throw new Error(`G5 runs on a composition and a target, written <composition>@<target>; got ${artifact}`);
+    return runG5(ctx, artifact);
+  }
+  throw new Error(`there is no gate ${gate} to run on an artifact; G1, G2, G3, G4 and G5 are. G0 runs with sherpa eval`);
+}
+
+/** What a person is shown before approving: the packet of the gate's human layer and its hash, or nothing when the gate is not there. */
+export async function packetOf(ctx: GateContext, gate: string, artifact: string): Promise<{ result: GateResult; packet?: Obj; packetHash?: string }> {
+  const result = await runGate(ctx, gate, artifact);
+  const last = result.layers.at(-1)!;
+  if (result.status === "pass" || (last.name !== "human" && last.name !== "approval") || !result.packet) return { result };
+  return { result, packet: result.packet, packetHash: hashOf(result.packet) };
 }
 
 /**
- * Records a person's approval at a gate. It is given only when the gate has reached its human layer,
- * and it names the hashes of the artifact and of the packet the person was shown.
+ * Records a person's approval at a gate, signed with their key. It is given only when the gate has reached its human layer,
+ * and only of the packet the person was shown: the gate runs again, and a packet with another hash is refused.
  */
-export async function approve(ctx: GateContext, gate: string, artifact: string, by: string): Promise<{ result: GateResult; approval?: Approval }> {
-  const result = await runGate(ctx, gate, artifact);
-  const last = result.layers.at(-1)!;
-  if (result.status === "pass") return { result };
-  if (last.name !== "human" || !result.packet) return { result };
+export async function approve(ctx: GateContext, gate: string, artifact: string, packetHash: string, key: string): Promise<{ result: GateResult; approval?: Approval }> {
+  const { result, packet, packetHash: now } = await packetOf(ctx, gate, artifact);
+  if (!packet) return { result };
+  if (now !== packetHash) throw new Error(`the packet of ${gate} on ${artifact} is ${now}, not ${packetHash}: what you were shown is not what the gate shows now. Run "sherpa gate packet" again`);
   let decisions: Approval["decisions"];
   if (gate === "G2") {
     const file = Workspace.load(ctx.root).file(artifact);
     const log = file?.data["log"] ? loadLog(ctx.root, file.data["log"]) : undefined;
     if (log) decisions = logMark(log);
   }
-  const approval = recordApproval(ctx.root, gate, artifact, result.artifactHash, result.packet, by, ctx.now(), decisions);
+  const approval = recordApproval(ctx.root, gate, artifact, result.artifactHash, packet, key, ctx.now(), decisions);
   return { result: await runGate(ctx, gate, artifact), approval };
 }
 
@@ -85,19 +102,21 @@ export interface Frozen {
  * immutable copy, and writes the acceptance scenarios and the test vectors, before any code exists.
  */
 export async function freezeIr(ctx: GateContext, irId: string): Promise<{ result: GateResult; frozen?: Frozen }> {
+  // The draft of a change is frozen only once its checks on the code passed (2.4, 4.3): nothing is forced (0063).
+  const blocked = freezeBlocked(ctx.root, irId);
+  if (blocked) throw new Error(blocked);
   const result = await runG2(ctx, irId);
   if (result.status !== "pass" || !result.approval) return { result };
   const ws = Workspace.load(ctx.root);
   const file = ws.file(irId)!;
   const paths = new Paths(ctx.root);
   const hash = irHash(file.data);
-  const vectors = buildVectors(ws, file);
+  const oracles = computeOracles(ws, file);
   let text = file.source.text;
+  // The policy's verdict, read on the draft as G2 passed it, written beside the approval: in shadow, it decides nothing (0057).
+  const verdict = file.data["status"] !== "frozen" || !loadVerdict(ctx.root, irId, file.version) ? policyVerdict(policyInputs(ws, file, result), { approval: result.approval, at: ctx.now().toISOString() }) : undefined;
   if (file.data["status"] !== "frozen") {
-    const doc = parseDocument(text);
-    doc.set("status", "frozen");
-    doc.set("frozen", doc.createNode({ hash, approval: result.approval, at: ctx.now().toISOString() }));
-    text = doc.toString(YAML_OUT);
+    text = applyAndRecord(ctx.root, file.path, { kind: "set", by: "freeze", set: [{ path: ["status"], value: "frozen" }, { path: ["frozen"], value: { hash, approval: result.approval, at: ctx.now().toISOString() } }, ...(file.kind === "feature" ? locksOf(file) : [])] }, { at: ctx.now() });
     writeText(join(ctx.root, file.path), text);
   }
   const files = [file.path];
@@ -105,12 +124,15 @@ export async function freezeIr(ctx: GateContext, irId: string): Promise<{ result
   writeText(copy, text);
   files.push(ws.rel(copy));
   const tests = paths.tests(irId, file.version);
-  writeText(join(tests, "vectors.json"), `${JSON.stringify(vectors, null, 2)}\n`);
-  files.push(ws.rel(join(tests, "vectors.json")));
+  for (const [kind, bytes] of Object.entries(oracles)) {
+    writeText(join(tests, `${kind}.json`), bytes);
+    files.push(ws.rel(join(tests, `${kind}.json`)));
+  }
   if (file.kind === "feature") {
     writeYaml(join(tests, "scenarios.yaml"), { ir: irId, version: file.version, irHash: hash, scenarios: asArray(file.data["scenarios"]) }, "Acceptance scenarios, frozen with their IR. Written by the engine.");
     files.push(ws.rel(join(tests, "scenarios.yaml")));
   }
+  if (verdict) files.push(ws.rel(writeVerdict(ctx.root, verdict)));
   files.push(...writeViews(ctx.root).written);
   return { result, frozen: { ir: irId, version: file.version, hash, approval: result.approval, files } };
 }
@@ -119,6 +141,9 @@ export async function freezeIr(ctx: GateContext, irId: string): Promise<{ result
  * Opens a new version of a frozen IR. The frozen version stays as it is; the working file becomes a draft
  * of the new version, and the impact report says what the change touches.
  */
+/** The version of the IR format the engine writes; a file written at an earlier one keeps it until its next version (0104). */
+export const IR_FORMAT = "0.2";
+
 export function bumpIr(root: string, irId: string, level: Level): { version: string; impact: Impact; report: string } {
   const ws = Workspace.load(root);
   const file = ws.file(irId);
@@ -127,11 +152,7 @@ export function bumpIr(root: string, irId: string, level: Level): { version: str
   if (!(ws.frozen.get(irId) ?? []).some((c) => c.version === file.version)) throw new Error(`the frozen copy of ${irId} ${file.version} is missing; run "sherpa ir freeze ${irId}" again first`);
   const version = bumped(file.version, level);
   const impact = impactOf(ws, irId, file.version, version);
-  const doc = parseDocument(readFileSync(join(root, file.path), "utf8"));
-  doc.set("version", version);
-  doc.set("status", "draft");
-  doc.delete("frozen");
-  writeText(join(root, file.path), doc.toString(YAML_OUT));
+  writeText(join(root, file.path), applyAndRecord(root, file.path, { kind: "set", by: "bump", set: [{ path: ["sherpa"], value: IR_FORMAT }, { path: ["version"], value: version }, { path: ["status"], value: "draft" }], remove: [["frozen"]] }));
   const report = join(new Paths(root).dir, "reports", `impact-${irId}-${version}.yaml`);
   writeYaml(report, impact, "Impact report of a new version. Written by the engine.");
   return { version, impact, report: ws.rel(report) };

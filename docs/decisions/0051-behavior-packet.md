@@ -1,0 +1,25 @@
+# 0051 A person approves a behavior packet in words, rendered by a program, and a lint keeps IR text out of it
+
+2026-12-12 · M6b · R1 of the bilateral brief (`docs/review/6-spec-brief.md`, "The method, amended" and "Packet language"); `docs/m6/study-m6b.md` §1.2. Supersedes the G2 packet of 0015.
+
+**Context.** A person froze every IR by approving a diff of element keys (0015). The brief asks that no person approve IR text: they approve a behavior packet that a program renders, in words, and a lint refuses one that is not in words. The owner chose English, the catalog's source language (2026-12-12).
+
+**Decision.**
+
+- **The packet** (`src/core/packets/behavior.ts`) is an object, hashed and signed as every packet; `renderPacket` makes the text a person reads (Markdown), computed from the object only. `sherpa gate packet G2 <ir>` prints the text. It holds:
+  - the subject and the version it follows; the intent (the file's description);
+  - the new and changed scenarios as given, when and then. The outcome of each step is what the interpreter computed: the screen and its state, what appears and goes away (each view element by its title, with the catalog text it shows), the values that change, the port calls and their answers. The unchanged scenarios are counted;
+  - what changes in behavior, before and after, one entry per transition, derived value, view element, use-case step, invariant, operation or feature of an app that changed (for a first version, all of them: what the file does);
+  - the assumptions, with the facts the verifier downgraded and why; the open questions of the brief and of the reviser, with options and default; the advisory findings; the risk, with what the high-risk reviewer did; the ladder; the share of small changes the scenarios notice, and each one they miss, in words;
+  - for a file a policy may never attest (a major version, high risk, an L4 port, a lowered risk level), the reasons a person signs and who: the exception packet's part. In M6b every freeze still goes to a person; the policy (M7) will use the same reasons;
+  - the references: IR identifiers, scenario IDs, the keys of what changed, finding IDs, the risk as data, the mutants by ID, and any condition not said in words.
+- **Words** (`words.ts`) come from element titles, the catalog's texts (a placeholder is shown as an ellipsis) and values said plainly (a list by its count and first items, an entity by its title). Free text an author or a model wrote has the IR identifiers it names replaced by their elements' names.
+- **Conditions in words.** A renderer reads the part of CEL the samples use: names, literals, fields, `!`, comparisons, `&&`, `||`, `size()`. The packet renders the structure the interpreter runs, not the authors' descriptions: a reversed condition shows even when the transition's description was left as it was. An expression outside that part is not printed: the sentence says the condition cannot be said in words, the expression goes to the references, and the packet lists it under `unrendered`, which the policy of M7 will treat as not attestable.
+- **`packet/language`** (`lint.ts`) reads the body, everything before "References", and refuses YAML syntax (a `key: value` line, a flow map, a flow list), CEL (comparison and logic operators, `!` before a name, `size(` and the list macros), dotted paths, and identifiers of the IR and of what it requires. Catalog texts in quotes are read as they are. G2's human layer fails with `packet/language` and shows no packet when the lint refuses it.
+- **A frozen file** keeps the approval its freeze recorded (its ID is in the file, 0016), checked as every approval is; the packet it was given on may have had another form. The sample's ratified G2 approvals stay valid.
+
+**The limits.** The lint cannot tell an identifier that is a plain word (`notes`, `retry`, `title`) from the word, so it refuses an identifier only when it has the shape of one: a capital inside it, a digit, an underscore or a hyphen. An identifier that is not the IR's (a token of the design system named in a decision's text) is not known to it. The packet's words are the authors' titles: a title that says something else than the element does is not caught here, only the structure is rendered from what runs. Assignments are said by the fields they set, not by the values: a wrong value shows only through the scenarios' outcomes.
+
+**What was checked.** The packets of the sample's six frozen versions pass the lint, with every condition in words. Negative tests: a body with YAML, CEL, a dotted path or an identifier is refused, and a G2 whose packet would show one fails; an exception packet changed after its signature is no approval; a reversed condition shows in the packet though its description stayed.
+
+**Rejected.** A model writing the packet: the packet would then be one more model output to check, and its hash would not follow from the IR. The Markdown projection of the IR (`ir view`): it is the IR in another syntax, keys and expressions included.

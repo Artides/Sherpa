@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { Paths, appendLine, readLines, writeText } from "../store.js";
 import { hashOf, type Obj } from "../util.js";
+import { blockedRoles } from "../eval/run.js";
+import { isConfigured } from "./providers.js";
 import { findLeaks } from "./redact.js";
 import { ProviderUnavailable, RunStop, type Block, type Message, type Part, type Provider, type ProviderCall, type ProviderResult, type RoleName, type ToolSpec, type Usage } from "./types.js";
 
@@ -27,6 +29,9 @@ export interface CallResult<T = unknown> {
   usage: Usage;
   costUsd: number;
   cached: boolean;
+  /** The hash of what was asked (D3): with the provider, what the lock records of the call that wrote a file. */
+  promptHash?: string;
+  provider?: string;
 }
 
 export interface RunnerOptions {
@@ -39,6 +44,10 @@ export interface RunnerOptions {
   sleep?: (ms: number) => Promise<void>;
   /** Told every entry of the run log as it is written. */
   onEvent?: (entry: Obj) => void;
+  /** A cold run: no answer is taken from the call cache, and none is put there. */
+  cold?: boolean;
+  /** A person asked the run to stop (the server's rpc.cancel): no call starts after, and a call under way is not waited for. */
+  signal?: AbortSignal;
 }
 
 /** A tool of the engine. `end` stops the loop after this answer: the engine has what it wanted. */
@@ -77,11 +86,40 @@ export function costOf(prices: Obj, usage: Usage): number {
  * The only way the engine calls a model. Before a call it checks that the model is pinned,
  * that the prompt carries no secret and that the budgets allow it; after it, it writes the run log.
  */
+class TimedOut extends Error {}
+
+/** The call's answer, or TimedOut once `ms` have passed (real time, whatever clock the run reads). */
+function withTimeout<T>(work: Promise<T>, ms: number | undefined): Promise<T> {
+  if (ms === undefined) return work;
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new TimedOut()), ms)));
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+class Aborted extends Error {}
+
+/** Stops waiting for the work when the signal is aborted; the work itself may go on, and its answer is dropped. */
+function withAbort<T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> {
+  if (!signal) return work;
+  if (signal.aborted) return Promise.reject(new Aborted());
+  let listener: (() => void) | undefined;
+  const stopped = new Promise<never>((_, reject) => signal.addEventListener("abort", (listener = () => reject(new Aborted())), { once: true }));
+  return Promise.race([work, stopped]).finally(() => signal.removeEventListener("abort", listener!));
+}
+
 export class ModelRunner {
   private readonly paths: Paths;
   private readonly now: () => Date;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly spent = { run: 0, ir: new Map<string, number>(), gate: new Map<string, number>() };
+  private blocked: Record<string, string[]> | undefined;
+  /** The last call answered: what a tool that writes a file records as the call that wrote it. */
+  lastCall: { role: string; promptHash: string; provider: string } | undefined;
+
+  /** The run the calls of this runner belong to. */
+  get runId(): string {
+    return this.options.runId;
+  }
 
   constructor(private readonly options: RunnerOptions) {
     this.paths = new Paths(options.root);
@@ -122,7 +160,8 @@ export class ModelRunner {
 
   async call<T = unknown>(request: CallRequest): Promise<CallResult<T>> {
     const { config } = this.options;
-    const role = (config["roles"] as Obj)[request.role] as Obj;
+    const role = (config["roles"] as Obj)[request.role] as Obj | undefined;
+    if (!role) throw new Error(`the configuration has no role ${request.role}: add it under roles, with a pinned model, and run "sherpa eval" before it is used`);
     const provider = typeof this.options.provider === "function" ? await this.options.provider((role["provider"] ?? config["provider"]) as string) : this.options.provider;
     const model = role["model"] as string;
     const prices = (config["models"] as Obj)[model] as Obj | undefined;
@@ -135,6 +174,7 @@ export class ModelRunner {
       messages: request.messages,
       ...(request.tools ? { tools: request.tools } : {}),
       ...(request.output ? { output: request.output } : {}),
+      ...(role["timeoutMs"] ? { timeoutMs: role["timeoutMs"] as number } : {}),
     };
     const promptHash = hashOf({ system: call.system, messages: call.messages.map((m) => ({ role: m.role, content: m.content })), tools: call.tools, output: call.output, maxTokens: call.maxTokens, effort: call.effort });
     const base: Obj = { label: request.label, role: request.role, model, provider: provider.id, promptHash, ...(request.ir ? { ir: request.ir } : {}), ...(request.gate ? { gate: request.gate } : {}) };
@@ -150,12 +190,22 @@ export class ModelRunner {
       this.stop(base, "redaction", `the prompt holds ${kinds.join(", ")}; the call was not made`, false, { leaks });
     }
 
+    // A run a person cancelled stops before its next call, as a pause: what was answered is in the cache, and the same call resumes.
+    if (this.options.signal?.aborted) this.stop(base, "cancelled", `the run was cancelled before the call ${request.label}`, true);
+
     const key = hashOf({ model, label: request.label, promptHash }).slice(7);
     const cachePath = this.paths.callCache(key);
-    if (existsSync(cachePath)) {
+    if (!this.options.cold && existsSync(cachePath)) {
       const result = JSON.parse(readFileSync(cachePath, "utf8")) as ProviderResult;
-      this.log({ ...base, event: "call", cached: true, usage: result.usage, costUsd: 0, latencyMs: 0, toolCalls: toolNames(result.blocks), stop: result.stop });
+      this.log({ ...base, event: "call", answeredBy: result.model ?? null, cached: true, usage: result.usage, costUsd: 0, latencyMs: 0, toolCalls: toolNames(result.blocks), stop: result.stop });
       return this.finish<T>(request, base, result, 0, true);
+    }
+
+    // G0 by group (0070): a role whose group changed since the accepted baseline is not called for real until G0 ran again.
+    if (isConfigured(this.options.provider)) {
+      this.blocked ??= blockedRoles(this.options.root);
+      const why = this.blocked[request.role];
+      if (why) this.stop(base, "g0-blocked", `G0 has not measured the role ${request.role} as it is now: ${why.join(", ")} changed since the accepted baseline. Run "sherpa eval" and accept its result before the role is used`, false, { groups: why });
     }
 
     const budgets = config["budgets"] as Obj;
@@ -174,8 +224,11 @@ export class ModelRunner {
     const started = this.now().getTime();
     for (let attempt = 0; result === undefined; attempt++) {
       try {
-        result = await provider.call(call);
+        result = await withAbort(withTimeout(provider.call(call), call.timeoutMs), this.options.signal);
       } catch (error) {
+        if (error instanceof Aborted) this.stop(base, "cancelled", `the run was cancelled during the call ${request.label}`, true);
+        // A call that ran past the time of its role is refused, not tried again: the same call would take as long (0054).
+        if (error instanceof TimedOut) this.stop(base, "timeout", `the call ${request.label} took more than ${call.timeoutMs! / 1000} s, the time of the role ${request.role}`, false, { timeoutMs: call.timeoutMs });
         if (!(error instanceof ProviderUnavailable)) throw error;
         if (attempt >= retries) this.stop(base, "provider-unavailable", `the provider ${provider.id} is unavailable after ${attempt + 1} tries: ${error.message}`, true);
         const wait = error.retryAfterMs ?? 1000 * 2 ** attempt;
@@ -185,13 +238,21 @@ export class ModelRunner {
     }
     const costUsd = costOf(prices!, result.usage);
     this.count(costUsd, request.ir, request.gate);
-    this.log({ ...base, event: "call", cached: false, usage: result.usage, costUsd, latencyMs: this.now().getTime() - started, toolCalls: toolNames(result.blocks), stop: result.stop });
+    this.log({ ...base, event: "call", answeredBy: result.model ?? null, cached: false, usage: result.usage, costUsd, latencyMs: this.now().getTime() - started, toolCalls: toolNames(result.blocks), stop: result.stop });
     const done = this.finish<T>(request, base, result, costUsd, false);
-    writeText(cachePath, JSON.stringify(result));
+    if (!this.options.cold) writeText(cachePath, JSON.stringify(result));
     return done;
   }
 
   private finish<T>(request: CallRequest, base: Obj, result: ProviderResult, costUsd: number, cached: boolean): CallResult<T> {
+    // The model that answered must be the pinned one: an alias that moved, or a provider that routes elsewhere, is refused.
+    // A dated ID of the pinned one (claude-x-y-20261001) is the same model. A provider that does not say is noted in the run log.
+    const pinned = base["model"] as string;
+    const dated = (id: string) => id.startsWith(`${pinned}-`) && /^\d{8}$/.test(id.slice(pinned.length + 1));
+    if (result.model !== undefined && result.model !== pinned && !dated(result.model)) {
+      this.stop(base, "model-mismatch", `the call ${request.label} was answered by ${result.model}, and the role pins ${pinned}`, false, { answeredBy: result.model });
+    }
+    this.lastCall = { role: request.role, promptHash: base["promptHash"] as string, provider: base["provider"] as string };
     if (result.stop === "refusal") this.stop(base, "refusal", `the model refused the call ${request.label}`, false);
     if (result.stop === "max_tokens") this.stop(base, "truncated", `the answer to ${request.label} was cut at the token limit of the role`, false);
     const text = result.blocks.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
@@ -206,7 +267,7 @@ export class ModelRunner {
       const validate = ajv.compile(request.output.schema);
       if (!validate(output)) this.stop(base, "output", `the answer to ${request.label} does not follow its schema: ${ajv.errorsText(validate.errors)}`, false);
     }
-    return { text, output: output as T, toolCalls, blocks: result.blocks, raw: result.raw, usage: result.usage, costUsd, cached };
+    return { text, output: output as T, toolCalls, blocks: result.blocks, raw: result.raw, usage: result.usage, costUsd, cached, promptHash: base["promptHash"] as string, provider: base["provider"] as string };
   }
 
   /**

@@ -85,6 +85,29 @@ function candidates(type: TypeExpr | undefined, resolve: TypeResolver, all: Limi
   }
 }
 
+/** Plain values of a type, as the contract cases and the random walks try them. Deterministic. */
+export function valuesOf(type: string, resolve: TypeResolver): unknown[] {
+  const parsed = parseType(type);
+  const def = parsed?.kind === "named" ? resolve(parsed) : undefined;
+  if (def && def.kind !== "enum" && def.fields) return variantsOf(def);
+  return candidates(parsed, resolve, { numbers: [], timestamps: [], durations: [] });
+}
+
+/** A valid value of an entity or value type, and the valid values that differ from it in one field. */
+function variantsOf(def: TypeDef): Obj[] {
+  const base = baseOf(def);
+  if (base === undefined) return [];
+  const out: Obj[] = [base];
+  for (const [field, list] of fieldChoices(def)) {
+    for (const candidate of list) {
+      if (candidate === base[field] || (typeof candidate === "string" && candidate.length > 200)) continue;
+      const value = { ...base, [field]: candidate };
+      if (broken(def, value) === null) out.push(value);
+    }
+  }
+  return out;
+}
+
 function broken(def: TypeDef, value: unknown): string | null {
   const cel = new Cel(def.resolve);
   const name = subjectName(def.id);

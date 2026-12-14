@@ -4,6 +4,7 @@ import { isMap, isSeq, parseDocument } from "yaml";
 import { asArray, hashOf, sha256, type Obj } from "../util.js";
 import { Workspace } from "../workspace.js";
 import { dependencyOrder, providedKind, snapshotOf } from "./link.js";
+import { applyAndRecord } from "./operations.js";
 
 /**
  * Writes what only the engine may write into draft IR files: the interface snapshot of every
@@ -18,27 +19,24 @@ export function writeLinks(root: string): string[] {
     const ws = Workspace.load(root);
     const file = ws.file(id);
     if (!file || file.data["status"] === "frozen") continue;
-    const doc = file.source.doc;
-    let dirty = false;
+    const set: { path: (string | number)[]; value: unknown }[] = [];
     asArray<Obj>(file.data["requires"]).forEach((requirement, i) => {
       const provider = ws.providerOf(file, requirement);
       const uses = asArray<string>(requirement["uses"]);
       if (!provider || !uses.every((u) => providedKind(provider, u))) return;
       const expected = snapshotOf(provider, uses);
       if (requirement["snapshot"] && hashOf(requirement["snapshot"]) === hashOf(expected)) return;
-      doc.setIn(["requires", i, "snapshot"], doc.createNode(expected));
-      dirty = true;
+      set.push({ path: ["requires", i, "snapshot"], value: expected });
     });
     asArray<Obj>(file.data["assets"]).forEach((asset, i) => {
       const path = join(root, asset["path"]);
       if (!existsSync(path)) return;
       const hash = sha256(readFileSync(path));
       if (hash === asset["hash"]) return;
-      doc.setIn(["assets", i, "hash"], hash);
-      dirty = true;
+      set.push({ path: ["assets", i, "hash"], value: hash });
     });
-    if (!dirty) continue;
-    writeFileSync(join(root, file.path), doc.toString({ lineWidth: 0, flowCollectionPadding: false }));
+    if (set.length === 0) continue;
+    writeFileSync(join(root, file.path), applyAndRecord(root, file.path, { kind: "set", by: "link", set }));
     if (!changed.includes(file.path)) changed.push(file.path);
   }
   return changed;
@@ -58,16 +56,16 @@ function fillMissingHashes(root: string): string[] {
     if (doc.errors.length > 0 || !isMap(doc.contents) || doc.get("status") === "frozen") continue;
     const assets = doc.get("assets");
     if (!isSeq(assets)) continue;
-    let dirty = false;
+    const set: { path: (string | number)[]; value: unknown }[] = [];
     assets.items.forEach((asset, i) => {
       if (!isMap(asset) || asset.has("hash") || typeof asset.get("path") !== "string") return;
       const path = join(root, asset.get("path") as string);
       if (!existsSync(path)) return;
-      doc.setIn(["assets", i, "hash"], sha256(readFileSync(path)));
-      dirty = true;
+      set.push({ path: ["assets", i, "hash"], value: sha256(readFileSync(path)) });
     });
-    if (!dirty) continue;
-    writeFileSync(join(dir, name), doc.toString({ lineWidth: 0, flowCollectionPadding: false }));
+    if (set.length === 0) continue;
+    const file = join(".sherpa", "ir", name);
+    writeFileSync(join(dir, name), applyAndRecord(root, file, { kind: "set", by: "asset-hash", set }));
     changed.push(join(".sherpa", "ir", name));
   }
   return changed;

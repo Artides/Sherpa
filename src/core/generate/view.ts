@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { parseCatalog, placeholders } from "../assets/csv.js";
 import { parseType, type TypeExpr } from "../ir/types.js";
 import { walkNodes } from "../ir/scopes.js";
+import { defaultValue } from "../interpreter/defaults.js";
 import { asArray, type Obj } from "../util.js";
 import type { IrFile, Pack, Workspace } from "../workspace.js";
 
@@ -108,6 +109,12 @@ function tokensOf(ws: Workspace): Obj {
 }
 
 /** What every template of an IR sees: the IR itself, decorated, and what the engine worked out around it. */
+/** Whether a target's packs write view tests: `viewTests` is true for every target, or the list of those that have them (0105). */
+export function viewTestsOn(ws: Workspace, target: string): boolean {
+  const on = ws.config?.["viewTests"];
+  return on === true || (Array.isArray(on) && on.includes(target));
+}
+
 export function irView(ws: Workspace, pack: Pack, file: IrFile): Obj {
   const data = decorate(pack, file.data) as Obj;
   const requires = asArray<Obj>(file.data["requires"]).map((r) => {
@@ -126,6 +133,20 @@ export function irView(ws: Workspace, pack: Pack, file: IrFile): Obj {
   if (file.kind === "composition") compositionView(ws, pack, file, view);
   // Said only when it is so: the runtime with the wire types is part of a project only when something uses them.
   if (usesWire(ws, file)) view["usesWire"] = true;
+  // M14 (0100–0102), each said only when it is so, so that a project that uses none keeps every key it had.
+  if (file.kind === "feature" && viewTestsOn(ws, pack.target)) view["viewTests"] = true;
+  if (file.kind === "feature" && asArray(file.data["hooks"]).length > 0) {
+    view["hasHooks"] = true;
+    view["hooks"] = asArray<Obj>(view["hooks"]).map((h) => ({ ...h, screen: h["at"]["screen"], node: h["at"]["node"] ?? "", on: h["at"]["on"] ?? "", onNode: h["at"]["node"] !== undefined }));
+  }
+  if (file.kind === "port" && file.data["optional"] === true) {
+    view["operations"] = asArray<Obj>(view["operations"]).map((op, i) => {
+      const raw = asArray<Obj>(file.data["operations"])[i]!;
+      const fails = raw["default"]?.["fails"] as string | undefined;
+      const value = raw["default"]?.["returns"] !== undefined ? defaultValue(ws, file, raw) : undefined;
+      return { ...op, defaultFails: fails ?? "", DefaultFails: fails ? fails[0]!.toUpperCase() + fails.slice(1) : "", defaultFailsCamel: fails ? fails[0]!.toLowerCase() + fails.slice(1) : "", failsByDefault: fails !== undefined, defaultJson: value !== undefined ? quoted(JSON.stringify(value)) : "" };
+    });
+  }
   return view;
 }
 

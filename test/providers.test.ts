@@ -24,6 +24,12 @@ describe("the provider that uses the login of the Claude Code command", () => {
     expect(args[args.indexOf("--json-schema") + 1]).toBe('{"type":"object"}');
     expect(args[args.indexOf("--effort") + 1]).toBe("low");
     expect(seen!.stdin).toContain("1 + 1");
+    // The command reports no model of its own: the answering model is read from the keys of modelUsage.
+    expect(result.model).toBeUndefined();
+    const reported = new ClaudeCodeProvider({ run: async () => answer({ structured_output: { sum: 2 }, modelUsage: { "claude-haiku-5-5": {}, "claude-other": {} } }) });
+    expect((await reported.call(call())).model).toBe("claude-haiku-5-5");
+    const other = new ClaudeCodeProvider({ run: async () => answer({ structured_output: { sum: 2 }, modelUsage: { "claude-sonnet-5-5": {} } }) });
+    expect((await other.call(call())).model).toBe("claude-sonnet-5-5");
   });
 
   it("gives the engine's tools to a model that has none: one tool call per answer, as structured output", async () => {

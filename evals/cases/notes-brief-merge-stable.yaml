@@ -1,0 +1,20 @@
+# Golden case of G0 for the brief writer of an incremental interview (0172). The same new request; what the writer returns is
+# merged by program. Labelled by program on the merged brief:
+# - stable: every entry of the old brief is still there, byte for byte, unless the new transcript changed it (then it names it).
+# - continues: the merge held: new IDs continue each section's numbering, and something was added.
+# - cites: the share of added or changed entries that cite turns of the new transcript only.
+# Not run in this stream.
+id: notes-brief-merge-stable
+title: The brief writer adds to the brief what a new request needs; the merge keeps the rest as it was
+kind: delta
+measure: merge
+brief: notes
+request: People want to pin a note, so it stays at the top of the list.
+answers:
+  - Only saved notes can be pinned, and at most three.
+  - {default: true}
+  - {default: true}
+expect:
+  stable: 1
+  continues: 1
+  cites: 1

@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { basename } from "node:path";
 import type { Diagnostic } from "../diagnostics.js";
 import { Paths, listFiles, readYaml, writeYaml, type Loaded } from "../store.js";
+import { stringify } from "yaml";
 import { asArray, hashOf, type Obj } from "../util.js";
 
 export interface DecisionLog {
@@ -39,6 +40,24 @@ export function loadLogs(root: string): DecisionLog[] {
 export function inForce(log: DecisionLog): Obj[] {
   const superseded = new Set(log.entries.map((e) => e["supersedes"]).filter(Boolean));
   return log.entries.filter((e) => !superseded.has(e["id"]));
+}
+
+/**
+ * The entries the authors of the IR read (the writer, the reviser, from M7 the scenario writer): the spec side, and the code
+ * side only where an entry says which elements it touches. A code entry with no `touches` is a platform's own choice.
+ */
+export function authorsEntries(log: DecisionLog): Obj[] {
+  return log.entries.filter((e) => !codeSide(e) || asArray(e["touches"]).length > 0);
+}
+
+/** A code entry: said so, or the decision on a finding of G3, which is about code even when it was written before sides existed. */
+export function codeSide(entry: Obj): boolean {
+  return entry["side"] === "code" || /^g3\./.test(String(entry["closes"] ?? ""));
+}
+
+/** The log as the authors read it, as YAML text. */
+export function authorsText(log: DecisionLog): string {
+  return stringify({ log: log.log, ...(log.brief ? { brief: log.brief } : {}), entries: authorsEntries(log) }, { lineWidth: 0 });
 }
 
 /** What an approval remembers of a log, to notice later that an old entry was edited. */

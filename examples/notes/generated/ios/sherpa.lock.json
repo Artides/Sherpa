@@ -1,36 +1,185 @@
 {
+  "format": 2,
   "target": "ios",
-  "pack": "ios@0.1.0",
+  "pack": "ios@0.3.0",
   "files": {
+    "App/Config/Base.xcconfig": {
+      "unit": "notes.app/appBase",
+      "ir": "notes.app",
+      "version": "0.2.0",
+      "writer": "template",
+      "input": "sha256:ba63ac59de7cd614a4c729cc7f74677592e627a672910ea00a5b523dabf21dc9",
+      "validatedUnder": "sha256:ba63ac59de7cd614a4c729cc7f74677592e627a672910ea00a5b523dabf21dc9",
+      "content": "sha256:a540f1112cbedefc13cc1fa2494fefc53a20c5f43dedc8bd0b1cba0c9d84a31a"
+    },
+    "App/Config/Release.xcconfig": {
+      "unit": "notes.app/appRelease",
+      "ir": "notes.app",
+      "version": "0.2.0",
+      "writer": "data",
+      "input": "sha256:44b3277e6d6e20405a791fdc51ac0d05e6ba52ee3e03e11c9aef9b74eeeb6cef",
+      "validatedUnder": "sha256:44b3277e6d6e20405a791fdc51ac0d05e6ba52ee3e03e11c9aef9b74eeeb6cef",
+      "content": "sha256:44b3277e6d6e20405a791fdc51ac0d05e6ba52ee3e03e11c9aef9b74eeeb6cef"
+    },
+    "App/ExportOptions.plist": {
+      "unit": "notes.app/appExport",
+      "ir": "notes.app",
+      "version": "0.2.0",
+      "writer": "data",
+      "input": "sha256:78924210cf525b7ca0729f6f9418184e8efa7fc18eaef9e027874aac00393ded",
+      "validatedUnder": "sha256:78924210cf525b7ca0729f6f9418184e8efa7fc18eaef9e027874aac00393ded",
+      "content": "sha256:78924210cf525b7ca0729f6f9418184e8efa7fc18eaef9e027874aac00393ded"
+    },
+    "App/Info.plist": {
+      "unit": "notes.app/appInfo",
+      "ir": "notes.app",
+      "version": "0.2.0",
+      "writer": "template",
+      "input": "sha256:9bfe48b62e45177c9b89e04a50bb5dacfe886a2196dc277b75a217a70a0d5ad8",
+      "validatedUnder": "sha256:9bfe48b62e45177c9b89e04a50bb5dacfe886a2196dc277b75a217a70a0d5ad8",
+      "content": "sha256:0e59073cf2e928413ed29c352a78905d356da4f1a87ade661a45b5fcf2001f87"
+    },
+    "App/Notes.xcodeproj/project.pbxproj": {
+      "unit": "notes.app/appProject",
+      "ir": "notes.app",
+      "version": "0.2.0",
+      "writer": "template",
+      "input": "sha256:e8a0814e24e7f6d6751f90a9f3c64be6e8042b1de168c44ff3da68ff84ff6a75",
+      "validatedUnder": "sha256:e8a0814e24e7f6d6751f90a9f3c64be6e8042b1de168c44ff3da68ff84ff6a75",
+      "content": "sha256:77f815bdffa8fcba6aaa49acc42447f5761c51f929fee357972272e02371afba"
+    },
+    "App/Notes.xcodeproj/xcshareddata/xcschemes/Notes.xcscheme": {
+      "unit": "notes.app/appScheme",
+      "ir": "notes.app",
+      "version": "0.2.0",
+      "writer": "template",
+      "input": "sha256:53f0f25df91a55613b82a6be933c8cc947178ed324755892b72a6e26ea14cf88",
+      "validatedUnder": "sha256:53f0f25df91a55613b82a6be933c8cc947178ed324755892b72a6e26ea14cf88",
+      "content": "sha256:5078c9bd22ef8c512a58025917bc3720ce8322a60f21ebd11e8ce7d6321f6662"
+    },
+    "App/Notes/Assets.xcassets/AppIcon.appiconset/Contents.json": {
+      "unit": "notes.app/appIconSet",
+      "ir": "notes.app",
+      "version": "0.2.0",
+      "writer": "template",
+      "input": "sha256:f51894f059f0cb1ee951901dac90b5eb6fffea5c1c93374aa4e1f4fbed594d8d",
+      "validatedUnder": "sha256:f51894f059f0cb1ee951901dac90b5eb6fffea5c1c93374aa4e1f4fbed594d8d",
+      "content": "sha256:653159581a0d9dbe1a086961486c67d2611906d18f04e9f27a3e91dc64cf5db0"
+    },
+    "App/Notes/Assets.xcassets/Contents.json": {
+      "unit": "notes.app/appAssets",
+      "ir": "notes.app",
+      "version": "0.2.0",
+      "writer": "template",
+      "input": "sha256:0f60e2cdc1780a1df20015d67e0f373eb427e11445dee7734d555ab02598c20d",
+      "validatedUnder": "sha256:0f60e2cdc1780a1df20015d67e0f373eb427e11445dee7734d555ab02598c20d",
+      "content": "sha256:c47291eac2a3f2eda8bd3ad4bfc67fa8b88bae5056eee6847b177f9109e4cff7"
+    },
+    "App/Notes/Assets.xcassets/LaunchBackground.colorset/Contents.json": {
+      "unit": "notes.app/appLaunch",
+      "ir": "notes.app",
+      "version": "0.2.0",
+      "writer": "template",
+      "input": "sha256:63ddb5a0d7e9ad2fb77f9820fdbebfe60f2ed5da6da66d339722bd996cc90b2b",
+      "validatedUnder": "sha256:63ddb5a0d7e9ad2fb77f9820fdbebfe60f2ed5da6da66d339722bd996cc90b2b",
+      "content": "sha256:6412b08ca1c2b53eac56a8b630af906f20f97d49352da265e151e809775638c4"
+    },
+    "App/Notes/en.lproj/InfoPlist.strings": {
+      "unit": "notes.app/appDisplayName/en",
+      "ir": "notes.app",
+      "version": "0.2.0",
+      "writer": "template",
+      "input": "sha256:0ede5c45faa7b7f80db2379002a1088eca1c2b3b19cc6faae48477f2cd0c8857",
+      "validatedUnder": "sha256:0ede5c45faa7b7f80db2379002a1088eca1c2b3b19cc6faae48477f2cd0c8857",
+      "content": "sha256:225ae9a9ffd92420766897e8614399e766e920bc41e71071b3c9da67a2c3b10d"
+    },
+    "App/Notes/it.lproj/InfoPlist.strings": {
+      "unit": "notes.app/appDisplayName/it",
+      "ir": "notes.app",
+      "version": "0.2.0",
+      "writer": "template",
+      "input": "sha256:0c54aacd36afd6278d0d540581fe73f66f8859eb9a2caa82cf1f2e890270eded",
+      "validatedUnder": "sha256:0c54aacd36afd6278d0d540581fe73f66f8859eb9a2caa82cf1f2e890270eded",
+      "content": "sha256:225ae9a9ffd92420766897e8614399e766e920bc41e71071b3c9da67a2c3b10d"
+    },
+    "App/Notes/NotesApp.swift": {
+      "unit": "notes.app/appEntry",
+      "ir": "notes.app",
+      "version": "0.2.0",
+      "writer": "template",
+      "input": "sha256:e691e9e5fcbfb6981050d98c0e9ac689c2746477002d1a9f10a2ff405a7935fe",
+      "validatedUnder": "sha256:e691e9e5fcbfb6981050d98c0e9ac689c2746477002d1a9f10a2ff405a7935fe",
+      "content": "sha256:505676455c1594c576862a109f2e91584c9544e6b0e5c2e5795e4cfa205872ae"
+    },
+    "App/Notes/PrivacyInfo.xcprivacy": {
+      "unit": "notes.app/appPrivacy",
+      "ir": "notes.app",
+      "version": "0.2.0",
+      "writer": "data",
+      "input": "sha256:1a5f5abf5d482c366b30c511041ea3fd264331cadf3c274427d26cc97aa89a29",
+      "validatedUnder": "sha256:1a5f5abf5d482c366b30c511041ea3fd264331cadf3c274427d26cc97aa89a29",
+      "content": "sha256:1a5f5abf5d482c366b30c511041ea3fd264331cadf3c274427d26cc97aa89a29"
+    },
+    "App/TestHost/NotesFeatureViewTests/vectors.json": {
+      "unit": "notes.feature/viewScenarios",
+      "ir": "notes.feature",
+      "version": "0.2.0",
+      "writer": "data",
+      "input": "sha256:6ea81d291b5b2ab96be06c00118df8744308a371fdcb9c5d6f6f49cd5121bb13",
+      "validatedUnder": "sha256:6ea81d291b5b2ab96be06c00118df8744308a371fdcb9c5d6f6f49cd5121bb13",
+      "content": "sha256:abb360efba4ec118acd12765d6569edfc0f7078def00a68546965f4f62fb6211"
+    },
+    "App/TestHost/NotesFeatureViewTests/views.json": {
+      "unit": "notes.feature/viewVectors",
+      "ir": "notes.feature",
+      "version": "0.2.0",
+      "writer": "data",
+      "input": "sha256:3cb2431393f9f89f79e5d9eb32888e0bc5e8212d91999cede8e650c311aa6d5b",
+      "validatedUnder": "sha256:3cb2431393f9f89f79e5d9eb32888e0bc5e8212d91999cede8e650c311aa6d5b",
+      "content": "sha256:3cb2431393f9f89f79e5d9eb32888e0bc5e8212d91999cede8e650c311aa6d5b"
+    },
+    "App/TestHost/NotesFeatureViewTests/ViewTests.swift": {
+      "unit": "notes.feature/viewTests",
+      "ir": "notes.feature",
+      "version": "0.2.0",
+      "writer": "template",
+      "input": "sha256:db9234f9f43ebf6b09c98a658bf282cf970c012673c863b5291b5e9855b3365e",
+      "validatedUnder": "sha256:db9234f9f43ebf6b09c98a658bf282cf970c012673c863b5291b5e9855b3365e",
+      "content": "sha256:b1c841814d4945e53d5771b83551e7bb37b3e967bcdb4f85c04512dfe6dda762"
+    },
     "Package.swift": {
       "unit": "workspace/package",
       "writer": "template",
-      "input": "sha256:2553240719e90284a293de35d8d569479490aa130a1ba2e551ac807d9179cc98",
-      "content": "sha256:a62543fc15fa679d921dae842f7b2b1ff17885c1745b7650c4c7d12fa16ccc6d"
+      "input": "sha256:e59d1cd232d8d19af66a1606bb3da990a620402d0a1d6ddc5f75f2018d59d71d",
+      "validatedUnder": "sha256:e59d1cd232d8d19af66a1606bb3da990a620402d0a1d6ddc5f75f2018d59d71d",
+      "content": "sha256:85a40b21a02b4608f2fa9655fdf99792da130ed07e076138f4c0b7c8a53d2004"
     },
     "Sources/NotesApp/NotesAppRoot.swift": {
       "unit": "notes.app/root",
       "ir": "notes.app",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:cbcd6aeb31e781e83c46e1fa5e56af144c9507d7457939d8251c4ac67f6e59c2",
-      "content": "sha256:454a0a2d1bdf4e418b6fa76438d7fdbc4ee3dd9d5e4e35e3ffcc3c32b8c6714d"
+      "input": "sha256:aa2f9ae20f9b42e72d0c4e0aecf227b21b8df00f51c5c0be1808f1a0a20f98f9",
+      "validatedUnder": "sha256:aa2f9ae20f9b42e72d0c4e0aecf227b21b8df00f51c5c0be1808f1a0a20f98f9",
+      "content": "sha256:6d407ab70e01a7d8252805193be6368390f1f5ce1ec4c0f8d5ea2688daaf6c9b"
     },
     "Sources/NotesDomain/InvalidNote.swift": {
       "unit": "notes.domain/error/InvalidNote",
       "ir": "notes.domain",
       "version": "0.1.0",
       "writer": "template",
-      "input": "sha256:29883f9c3fce02376094d4984d3c667ca5af139cd1a7745d67ebee74b094c551",
-      "content": "sha256:28317c15fa7b401219ceee9b42860c0cafcfa2332aa8d4113e554533d12b294c"
+      "input": "sha256:8ccf54d75e7de8d4695334534e7d756025c2048016810f9206cebb5008c5accb",
+      "validatedUnder": "sha256:8ccf54d75e7de8d4695334534e7d756025c2048016810f9206cebb5008c5accb",
+      "content": "sha256:1eb01aca5824bb1daad4d26c93406ccdd4437a7528def22209f9006010cda84c"
     },
     "Sources/NotesDomain/Note.swift": {
       "unit": "notes.domain/type/Note",
       "ir": "notes.domain",
       "version": "0.1.0",
       "writer": "template",
-      "input": "sha256:c4511b0be863aaf47b3692e4ac5c3c9c16594c4428fb39bf99da924ca0a84bff",
-      "content": "sha256:2b8e2dfc45372cdf0cf9a33b1219b6ea3d8edfaf1b3bc8372688f92e936adab3"
+      "input": "sha256:7a77b6eac29e096d646ed51cf65fb19b59a9d989c507b17e442177d63a5e62fc",
+      "validatedUnder": "sha256:7a77b6eac29e096d646ed51cf65fb19b59a9d989c507b17e442177d63a5e62fc",
+      "content": "sha256:a480afe04b9ca791c80d79347d1cf2e6ff7dd0e7a543fb5da20190531b6c9109"
     },
     "Sources/NotesDomain/NoteInvariants.swift": {
       "unit": "notes.domain/invariants/Note",
@@ -38,7 +187,10 @@
       "version": "0.1.0",
       "writer": "model",
       "input": "sha256:121744f74b3e24768a3ab643a753ed943092200ddd85417ba50d01f0857babc1",
-      "content": "sha256:c0f5ffa543227db7245cdcfa9299575efe0b9b894c363d5b749b4d8c48ffcfc8",
+      "validatedUnder": "sha256:10bd309ad1984bddca09ca8918830232927d55f17351855edb2773a7d659bfa7",
+      "inputs": "sha256:e22e7f8a4e4410e21072a330abd90b4792cffc8a8d749377193a93270289072c",
+      "process": "sha256:469b676fe9d5878d96b001dc00538ba384f9fc917bf1915c7b41d13c472dba16",
+      "content": "sha256:1206a5264e284fb91ac3519b0e6d04a5c85651147c9aa6545df3e8ed5509c3fa",
       "model": "claude-haiku-5-5"
     },
     "Sources/NotesDomain/NoteLifecycle.swift": {
@@ -47,7 +199,10 @@
       "version": "0.1.0",
       "writer": "model",
       "input": "sha256:e75e9903e513faa79db8658d29ef8f1e2720fac96a5117dd60ec9d65145659a6",
-      "content": "sha256:360cc654fedb15f4e70c87dc5bfdb2d5249547ca04491d0ba9a4383d6f4e45d9",
+      "validatedUnder": "sha256:073fea7ec2fefbe66ab784e6b4ad7b064fc5855eca6c53cc40fab33695065661",
+      "inputs": "sha256:7325ed3fa829cffdd8ec135d2f7eee0faa7734fa4752edfccd71ebe1f74375dc",
+      "process": "sha256:469b676fe9d5878d96b001dc00538ba384f9fc917bf1915c7b41d13c472dba16",
+      "content": "sha256:9832a0df525e18b32edcf1f214503d922c3359fba0de213793293265fe986f11",
       "model": "claude-haiku-5-5"
     },
     "Sources/NotesDomain/NoteStatus.swift": {
@@ -55,8 +210,9 @@
       "ir": "notes.domain",
       "version": "0.1.0",
       "writer": "template",
-      "input": "sha256:d923e02e50af4d5565f377e0f6c1fb9c4329870685ff3bda68eadf1c8d664c32",
-      "content": "sha256:9bb7f525dc9fbcb6d83791987b01aaadb6b3ffd707c5476080c6a4182f1972a1"
+      "input": "sha256:627a0e4df6e4f93d15d0580d8013b499738f58623f02bd92c1e5fc279ce934d2",
+      "validatedUnder": "sha256:627a0e4df6e4f93d15d0580d8013b499738f58623f02bd92c1e5fc279ce934d2",
+      "content": "sha256:614cb4e2d37956c52e6fd9ab4a1043cfae26cc657c19a6114d66e9c0e0660700"
     },
     "Sources/NotesFeature/ArchiveNote.swift": {
       "unit": "notes.feature/useCase/archiveNote",
@@ -64,7 +220,10 @@
       "version": "0.2.0",
       "writer": "model",
       "input": "sha256:d11258530e20c939fad99e383f9bb2c076bff55bc55be30d73ef541b8a9c1ab4",
-      "content": "sha256:dc45c40e3b7636ffd7f91799d125f1c1a4210f7cbfdc47af51a696944f96bfea",
+      "validatedUnder": "sha256:c3b8a902718fc27149a56447d8abec8c372b14ab42e64f86308aeb899a500625",
+      "inputs": "sha256:50eb8d3b22faa70700a42a04c24171f3b27dc6ecab5f0404044dc5aeeb98c16e",
+      "process": "sha256:469b676fe9d5878d96b001dc00538ba384f9fc917bf1915c7b41d13c472dba16",
+      "content": "sha256:7603d68a4a8d63a89f4ac54a93169192a59740959e7b8e169d9ac1f20a75d4ef",
       "model": "claude-haiku-5-5"
     },
     "Sources/NotesFeature/Contracts.swift": {
@@ -72,8 +231,9 @@
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:06bd342419ff637bca76407d9453c852d17f0f48302b7cdaf9e6fe3e8f800621",
-      "content": "sha256:fcfeac3985510454a2c90df9c349eb720b1865ea3b69b091c9349d4d203006d4"
+      "input": "sha256:9d4fcb9ac88ce4107c790c9f388e0c412b1672c63d0662aa6fde0a57b8982c3a",
+      "validatedUnder": "sha256:9d4fcb9ac88ce4107c790c9f388e0c412b1672c63d0662aa6fde0a57b8982c3a",
+      "content": "sha256:bfffedbec0b38db37826d2580de2d17c7419db637e91bb0ba726256368953c1e"
     },
     "Sources/NotesFeature/CreateNote.swift": {
       "unit": "notes.feature/useCase/createNote",
@@ -81,7 +241,10 @@
       "version": "0.2.0",
       "writer": "model",
       "input": "sha256:d552cbc7a0838ab78070e29e3db2e59ec4dde6420f83953f415f9b0715cb0f4a",
-      "content": "sha256:89779da6adb902e84b472b37704f4a4f8c1f73aaebfd0f9f128f33e49419c156",
+      "validatedUnder": "sha256:ce3933df968853d5306fb92f8e54d5def97fdb86782acba4250a91c884b86da5",
+      "inputs": "sha256:688b7f78ec7481573f154d32254e9ec5f5c501f5a62d667b1ef9a516e42e8360",
+      "process": "sha256:469b676fe9d5878d96b001dc00538ba384f9fc917bf1915c7b41d13c472dba16",
+      "content": "sha256:0f57d937476d4a92bd21502a52561ea9b4fee1b0b49e873b47d246ead8641908",
       "model": "claude-haiku-5-5"
     },
     "Sources/NotesFeature/EditNote.swift": {
@@ -90,7 +253,10 @@
       "version": "0.2.0",
       "writer": "model",
       "input": "sha256:839a4a0501c3e2cad328b32f8c34f5797bac8bac3ddff19b1059ed640facfdb2",
-      "content": "sha256:6a1d51bb9a9f71e014b9b7f35de6406f5c4503ee2491af527f25c2d77d98a1d7",
+      "validatedUnder": "sha256:21138d4d22e5b2a538aa1bed9370dd6cb3a71b6a6d55a332c6ca4a4ef9ef63d8",
+      "inputs": "sha256:cf048db51e7f2f210f916e03ba78a222836d326444ca55202bcd8c1669191537",
+      "process": "sha256:469b676fe9d5878d96b001dc00538ba384f9fc917bf1915c7b41d13c472dba16",
+      "content": "sha256:5a38bfaaa8d06b4eee54ca4f2d9a1289a8f07eb1cc1a3f0a89bed03ea161c74b",
       "model": "claude-haiku-5-5"
     },
     "Sources/NotesFeature/Errors.swift": {
@@ -98,16 +264,18 @@
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:4d8838e1aaa5a51fb3187f6ea9b5f93d2c4bd70398bbe69c1129090f42eaa2df",
-      "content": "sha256:fdaced67e246e163964bbe2edffa9e218e497b54d2bb41eebb1f61dffe76ce47"
+      "input": "sha256:261ee62afe421d8c72ce63856bc53a84a70e1a261100cdd65aafa3b1b8d10a2b",
+      "validatedUnder": "sha256:261ee62afe421d8c72ce63856bc53a84a70e1a261100cdd65aafa3b1b8d10a2b",
+      "content": "sha256:e0739cbfb180404a88f3cf2219f991e7a254b82f894e4ff26fe625b8c9ceefe1"
     },
     "Sources/NotesFeature/Flow.swift": {
       "unit": "notes.feature/flow",
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:56561dc09c9d2418592c42fd304be5697acb858e6aaa7b1d54b7bbf9b6c7d11a",
-      "content": "sha256:90e15021b2a8fe81211610090df653b6e6ea62d3ecc266d9a95b15af2d72115d"
+      "input": "sha256:78d42de7bffc67600edcfaab84fed7adb9e1f54ac3da443577ca37435a1fa45b",
+      "validatedUnder": "sha256:78d42de7bffc67600edcfaab84fed7adb9e1f54ac3da443577ca37435a1fa45b",
+      "content": "sha256:a79bceba71c8018876c75c24df81c55b2b8e75f65b8ca06b69f92cbc10285702"
     },
     "Sources/NotesFeature/ListNotes.swift": {
       "unit": "notes.feature/useCase/listNotes",
@@ -115,7 +283,10 @@
       "version": "0.2.0",
       "writer": "model",
       "input": "sha256:9251ed3eef58e90a3cbfef47eb6f047272a0e6c2663a8cf067789cc5cc23ccc9",
-      "content": "sha256:0423cc6505955dad7bec7bdcf5e270e9557175b9715b56076b2244a0009cafe6",
+      "validatedUnder": "sha256:91bde31a670294d5f755a621c15f32dc20375161568799369f3715989ffd2e70",
+      "inputs": "sha256:9c28e1f3c100393d8432e3399e8426f32675ebeec7845725d183c2a265d5b08d",
+      "process": "sha256:469b676fe9d5878d96b001dc00538ba384f9fc917bf1915c7b41d13c472dba16",
+      "content": "sha256:d6313231f70ebb5da6590f72279ceabeab3e3d9018c1df6ebbeaaeda7ea169b4",
       "model": "claude-haiku-5-5"
     },
     "Sources/NotesFeature/MotionTokens.swift": {
@@ -123,8 +294,9 @@
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:fb1faca1dcf988b21707885bfa6bef9c2533d465cbe0535b3022b95470a42a76",
-      "content": "sha256:13fcb13dbda41f9d0d28b5a953730ff4250be16c29744ba98026eafb9244e05b"
+      "input": "sha256:94832aedee7a767fc2db293454ba7ae1b4f68843e3570e8fdf7858e2f8d1c4d4",
+      "validatedUnder": "sha256:94832aedee7a767fc2db293454ba7ae1b4f68843e3570e8fdf7858e2f8d1c4d4",
+      "content": "sha256:f9be5962ec0bb36a71b88b4203157c3504a096e58291f873cac0af256fbbf6e2"
     },
     "Sources/NotesFeature/NoteEditModel.swift": {
       "unit": "notes.feature/screenModel/NoteEdit",
@@ -132,7 +304,10 @@
       "version": "0.2.0",
       "writer": "model",
       "input": "sha256:511372fc16229de58b9a66b94a70a754774172989eebbea56d0568e20c0a818d",
-      "content": "sha256:5a0a8db7948354c40809abaa822e11946c7240706b075b95aea5ec357ade24df",
+      "validatedUnder": "sha256:dfac8b92ee9b9777a9884186548564cd652870bc2731621f39e337789e47bf87",
+      "inputs": "sha256:386dc671cbab67613208ba4ec0125e836d522d1e671a249f17a8275373c6de6a",
+      "process": "sha256:469b676fe9d5878d96b001dc00538ba384f9fc917bf1915c7b41d13c472dba16",
+      "content": "sha256:10dca01cf4c23c0d7b7367461467638b2f5fbb1378aed9721c61908f2bcc5c6c",
       "model": "claude-haiku-5-5"
     },
     "Sources/NotesFeature/NoteEditView.swift": {
@@ -140,9 +315,15 @@
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "model",
-      "input": "sha256:5c0b9516731486b80414b95d04816f40fc037e7c58b9ae02796c42a61cccef3b",
-      "content": "sha256:443587c3104899a49548661e229b236229cfecad5f6050e59d56fba245b82a7c",
-      "model": "claude-haiku-5-5"
+      "input": "sha256:cfb6483f0d5c22a168992c0957b862abe747c0a672bd785c4d45345f58de18e1",
+      "validatedUnder": "sha256:cfb6483f0d5c22a168992c0957b862abe747c0a672bd785c4d45345f58de18e1",
+      "inputs": "sha256:37790d8cef6f13626269b45b6ededb3712da9e18f1d7e35fee4cc99ec2a7773c",
+      "process": "sha256:469b676fe9d5878d96b001dc00538ba384f9fc917bf1915c7b41d13c472dba16",
+      "content": "sha256:02a2d11b11cfce5004adde24a654dc1421c25c58f97b4b15b772ca97a2795d01",
+      "model": "claude-haiku-5-5",
+      "effort": "medium",
+      "provider": "claude-code",
+      "promptHash": "sha256:d93717bbe30471825b407cb565e15d895fd05dd99fec0142c9dc64485c206854"
     },
     "Sources/NotesFeature/NoteListModel.swift": {
       "unit": "notes.feature/screenModel/NoteList",
@@ -150,7 +331,10 @@
       "version": "0.2.0",
       "writer": "model",
       "input": "sha256:1a4188e204b6770170334ddcbf5efde004d3c4dfa64f7090c18891320869bae0",
-      "content": "sha256:6deefc4f92dd82c2856353cffd8ec540793399c625e2bba41b0c302757426596",
+      "validatedUnder": "sha256:65a5eacc4376383797e30ac6cf17c29e61cc8c1773086ecefab089c603e24611",
+      "inputs": "sha256:a6340d7365fa4e6006b8892d6579035ca1e7cce96981ea57bbc102eb6e07e5e5",
+      "process": "sha256:469b676fe9d5878d96b001dc00538ba384f9fc917bf1915c7b41d13c472dba16",
+      "content": "sha256:3b949b8c5385f04193bb6526eccc146da6ac2d09477438ef8a4197f49a59dae9",
       "model": "claude-haiku-5-5"
     },
     "Sources/NotesFeature/NoteListView.swift": {
@@ -158,105 +342,132 @@
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "model",
-      "input": "sha256:9122a0b44128335956325c2451c781ceb40e2f6f18ad31057547098012974998",
-      "content": "sha256:86eb6f333860a8e6267bb231881d09b11ab78f9a961ef7ddf40572de35e1ac3e",
-      "model": "claude-haiku-5-5"
+      "input": "sha256:ba018667ea01c92dcc9f8b3db85c5e9e2fd03eb66acc0c7a3fb0a28b0309acf6",
+      "validatedUnder": "sha256:ba018667ea01c92dcc9f8b3db85c5e9e2fd03eb66acc0c7a3fb0a28b0309acf6",
+      "inputs": "sha256:c8d9fbc29a3922ba709d8fbbcca28a57fadc426ae37eeaac0a1b7b141394cae0",
+      "process": "sha256:469b676fe9d5878d96b001dc00538ba384f9fc917bf1915c7b41d13c472dba16",
+      "content": "sha256:4b359852733596a5c2a652c142d921fa644a6fddd86fd3c6081df7958d1cf7fb",
+      "model": "claude-haiku-5-5",
+      "effort": "medium",
+      "provider": "claude-code",
+      "promptHash": "sha256:b4c09823ba08e3e47409022b3a3318ee7722ef1ea7b51cff20001be2b1af1d6e"
     },
     "Sources/NotesFeature/Resources/en.lproj/Localizable.strings": {
       "unit": "notes.feature/stringTable/en",
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:ceadd5525f3b9c8370da3101f5ec8c8e833a58366fc31b09a739d30ed5138015",
-      "content": "sha256:0fb2887ab3b706c41541091f5b630b38a7e7835e9d5bc99da1afc71d9134cfde"
+      "input": "sha256:aeb9b36d3c5535e240e89b998535c75ab8433455b1d38bd2806da497733cd6dd",
+      "validatedUnder": "sha256:aeb9b36d3c5535e240e89b998535c75ab8433455b1d38bd2806da497733cd6dd",
+      "content": "sha256:355d142c013aa2bb38110afc4880e4c565843e2b31b264685c951de594b55e84"
     },
     "Sources/NotesFeature/Resources/it.lproj/Localizable.strings": {
       "unit": "notes.feature/stringTable/it",
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:b84451e7aa8080b08de8543412382886da3f4e5285e1b51c6ed79f25587dec8d",
-      "content": "sha256:cc73d0c5790fc27876aa113b9407ca1ee3c80e5fca86a069afda97b87504c033"
+      "input": "sha256:297d804886ccb55e9d3c9a95cdc4e64841a7e41cadbc44c6047f023a41d00934",
+      "validatedUnder": "sha256:297d804886ccb55e9d3c9a95cdc4e64841a7e41cadbc44c6047f023a41d00934",
+      "content": "sha256:7909f3686b5d4f71997d7102deeed456be2a3e48133d40811e54ed6278f2f1c0"
     },
     "Sources/NotesFeature/Strings.swift": {
       "unit": "notes.feature/strings",
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:d6979edf4c306b16bfbf24f118bc1452cd8544577235259aff2afccc5e0cae9a",
-      "content": "sha256:bc2bea1f9d52b432f5aaebe72c23060fd09277d2a8899172f1427f01888c3b2c"
+      "input": "sha256:00dc2357e93184e3bb6e176c89a31f3ad7339591f60f5b07e8546c507d0259b6",
+      "validatedUnder": "sha256:00dc2357e93184e3bb6e176c89a31f3ad7339591f60f5b07e8546c507d0259b6",
+      "content": "sha256:1d93d799c0a8f6074744ba1162e898a152894f6bcd6cd08aa6c57cb68a4d00f7"
     },
     "Sources/NotesNoteStore/FakeNoteStore.swift": {
       "unit": "notes.note-store/fake",
       "ir": "notes.note-store",
       "version": "0.1.0",
       "writer": "template",
-      "input": "sha256:58d7ab7ceb51c01545e68be4bd033834f3145f02f3085a165be03dc5f808a7e3",
-      "content": "sha256:fab778953ef0b280aacad293590a4c90960ad1eb5d31c91465e06c7f039fd1e3"
+      "input": "sha256:7e6f65c42119c9d4bc214497ccc9790a8ca677e96d2304575d334785ecc28efd",
+      "validatedUnder": "sha256:7e6f65c42119c9d4bc214497ccc9790a8ca677e96d2304575d334785ecc28efd",
+      "content": "sha256:d083ac1d335fc49fadab59b75115307b1679968eb051b1e77edf0c7691b60d89"
     },
     "Sources/NotesNoteStore/NoteStore.swift": {
       "unit": "notes.note-store/port",
       "ir": "notes.note-store",
       "version": "0.1.0",
       "writer": "template",
-      "input": "sha256:5816b2935a3eedd1b75386a689a50d1f1bead8a5577da7224b8e7ced8c988ab5",
-      "content": "sha256:23a5c1db75951c92a1bcf154f159fbcf023540d5f90429ec0a40fd75d3e485d6"
+      "input": "sha256:6fb1e5804fb830c337cb158e36470ce80166a845afa5930934c3a46b85dec8ba",
+      "validatedUnder": "sha256:6fb1e5804fb830c337cb158e36470ce80166a845afa5930934c3a46b85dec8ba",
+      "content": "sha256:5bfbb2965c27794ab2724e6040aefce68d595d027b014f80e4c6a31774599e50"
     },
     "Sources/NotesNoteStore/NoteStoreContract.swift": {
       "unit": "notes.note-store/contract",
       "ir": "notes.note-store",
       "version": "0.1.0",
       "writer": "template",
-      "input": "sha256:db3122314c5beb5b761f498fdfb04ddbf3e1165d001df69ba929a6d43824f534",
-      "content": "sha256:0faade7db4fff92407f63d2864d00e1241a8c70ed5e39e86d0e6dd7af3115e8f"
+      "input": "sha256:0b446197a54cd64ec633da6df43690efbb700393fee557ebd3d299375c4b0b5f",
+      "validatedUnder": "sha256:0b446197a54cd64ec633da6df43690efbb700393fee557ebd3d299375c4b0b5f",
+      "content": "sha256:b16eec50eb57c9223d86cb523ec2e2d2e331ddcd25b4b6375194c37f302bb0ae"
+    },
+    "Sources/NotesNoteStore/NoteStoreEnvironment.swift": {
+      "unit": "notes.note-store/environment",
+      "ir": "notes.note-store",
+      "version": "0.1.0",
+      "writer": "template",
+      "input": "sha256:69a613c9e91cb12459505a06a51f475c7d577a9e209c9a749ea0bac92a54ec35",
+      "validatedUnder": "sha256:69a613c9e91cb12459505a06a51f475c7d577a9e209c9a749ea0bac92a54ec35",
+      "content": "sha256:e81238e8fa208785cf99cf2bf3d4908efa1ab17da0dc0407d4cee6a0080bf676"
     },
     "Tests/NotesAppTests/EndToEndNotesTests.swift": {
       "unit": "notes.app/endToEndTests/notes",
       "ir": "notes.app",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:08f069f928a3080fcc7234bd324e64b18d29d744cd28bf3880265d57e65da963",
-      "content": "sha256:1d167e0f110dfab8b8e35c70c208895308f5dde8172637e14d8a978c0f3cc55b"
+      "input": "sha256:85fb8c74d2c3d02842e1e397b4c789538e2a89c86b8d403582e966ac8754132d",
+      "validatedUnder": "sha256:85fb8c74d2c3d02842e1e397b4c789538e2a89c86b8d403582e966ac8754132d",
+      "content": "sha256:2e13bcde72f3385684fe645510f620f15e02f204c9ee4cdff110d62f7a3151bd"
     },
     "Tests/NotesAppTests/vectors-notes.json": {
       "unit": "notes.app/endToEndVectors/notes",
       "ir": "notes.app",
       "version": "0.2.0",
       "writer": "data",
-      "input": "sha256:1a7b8ad4a42686cd4ab6c2a95f36eb0081de2c43568156c0ed6033489059568a",
-      "content": "sha256:1a7b8ad4a42686cd4ab6c2a95f36eb0081de2c43568156c0ed6033489059568a"
+      "input": "sha256:6ea81d291b5b2ab96be06c00118df8744308a371fdcb9c5d6f6f49cd5121bb13",
+      "validatedUnder": "sha256:6ea81d291b5b2ab96be06c00118df8744308a371fdcb9c5d6f6f49cd5121bb13",
+      "content": "sha256:abb360efba4ec118acd12765d6569edfc0f7078def00a68546965f4f62fb6211"
     },
     "Tests/NotesDomainTests/DomainTests.swift": {
       "unit": "notes.domain/domainTests",
       "ir": "notes.domain",
       "version": "0.1.0",
       "writer": "template",
-      "input": "sha256:6da3bd12c797a16fe1daa4cc643dd14235e7ad53b049be0e3eccb7ab168f3f48",
-      "content": "sha256:412682705b0507ab11174921589f21997e88aff9479c0b3ff4aab1f83ad129bc"
+      "input": "sha256:e25833cedec0f2396c40cd1c43a0eae1a720d8f2a59b93df85538389c6179e8a",
+      "validatedUnder": "sha256:e25833cedec0f2396c40cd1c43a0eae1a720d8f2a59b93df85538389c6179e8a",
+      "content": "sha256:c7f01e63b1e680236aca588bb83222506a05ee18e255e9373a7e524e319cfd3e"
     },
     "Tests/NotesDomainTests/vectors.json": {
       "unit": "notes.domain/domainVectors",
       "ir": "notes.domain",
       "version": "0.1.0",
       "writer": "data",
-      "input": "sha256:106a2ca24551813968ed5796865eb41cd4bbfd53d2026c685bdeaa4426d87316",
-      "content": "sha256:106a2ca24551813968ed5796865eb41cd4bbfd53d2026c685bdeaa4426d87316"
+      "input": "sha256:a85d865f3bb7c46dbb537d308b663a8aa5112101899d87a55e0ca3f3e2bb0348",
+      "validatedUnder": "sha256:a85d865f3bb7c46dbb537d308b663a8aa5112101899d87a55e0ca3f3e2bb0348",
+      "content": "sha256:f90ddf33dd99d101b73d7fa5bd5e598b63714253a38d361ab11bf8e91a4a4520"
     },
     "Tests/NotesFeatureTests/ScenarioTests.swift": {
       "unit": "notes.feature/scenarioTests",
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "template",
-      "input": "sha256:11b93430f66971eef0a25b6b169451da1042509a22fb660e515b815e5bccefa9",
-      "content": "sha256:ee19bc5d0669e11cbbfbf89cd4326bb55f03981d88f178150dee8dae6dbd1fd7"
+      "input": "sha256:b9b922b06287a2e548ba08c90c865156d51449f583d5caeb2b40561ddc64512c",
+      "validatedUnder": "sha256:b9b922b06287a2e548ba08c90c865156d51449f583d5caeb2b40561ddc64512c",
+      "content": "sha256:d136f21a60aaf7d6af5424c6ee5ed99e2b7ea883738cbd289f4797e04066d8b5"
     },
     "Tests/NotesFeatureTests/vectors.json": {
       "unit": "notes.feature/featureVectors",
       "ir": "notes.feature",
       "version": "0.2.0",
       "writer": "data",
-      "input": "sha256:1a7b8ad4a42686cd4ab6c2a95f36eb0081de2c43568156c0ed6033489059568a",
-      "content": "sha256:1a7b8ad4a42686cd4ab6c2a95f36eb0081de2c43568156c0ed6033489059568a"
+      "input": "sha256:6ea81d291b5b2ab96be06c00118df8744308a371fdcb9c5d6f6f49cd5121bb13",
+      "validatedUnder": "sha256:6ea81d291b5b2ab96be06c00118df8744308a371fdcb9c5d6f6f49cd5121bb13",
+      "content": "sha256:abb360efba4ec118acd12765d6569edfc0f7078def00a68546965f4f62fb6211"
     }
   }
 }

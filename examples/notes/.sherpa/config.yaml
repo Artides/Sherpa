@@ -1,6 +1,9 @@
 # Sherpa configuration of the notes sample. Written by people; model IDs change only through G0.
 sherpa: "0.1"
 targets: [ios, android]
+# The view tests of every feature: the accessibility tree of each screen at each step of each scenario (0100).
+# On both targets: on iOS they run hosted in the app's generated test host (0105, 0109).
+viewTests: true
 provider: claude-code
 
 # The pinned models and their prices in US dollars per million tokens (Anthropic price list, read 2026-12-10).
@@ -23,6 +26,9 @@ roles:
   implementer: {model: claude-haiku-5-5, maxTokens: 16000, effort: medium}
   escalationImplementer: {model: claude-sonnet-5-5, maxTokens: 16000, effort: medium}
   highRiskReviewer: {model: claude-fable-5-2, maxTokens: 8000, effort: high}
+  irReviser: {model: claude-opus-5-5, maxTokens: 16000, effort: high}
+  scenarioWriter: {model: claude-opus-5-5, maxTokens: 16000, effort: high}
+  diffReader: {model: claude-sonnet-5-5, maxTokens: 8000, effort: medium}
 
 budgets: {run: 5, ir: 2, gate: 1.5}
 
@@ -36,13 +42,9 @@ limits:
   escalationAttempts: 2
   implementerTurns: 30
 
-adapters:
-  ios:
-    destination: "platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.1"
-  # The Gradle 8.11.1 a Gradle wrapper downloaded on this machine, and the Android SDK. ~/ is the home folder.
-  android:
-    gradle: ~/.gradle/wrapper/dists/gradle-8.11.1-bin/bpt9gzteqjrbo1mjrsomdt32c/gradle-8.11.1/bin/gradle
-    sdk: ~/Library/Android/sdk
+# No machine value here (0141): the simulator, the Android SDK and Gradle are machine settings, outside the repository.
+# "sherpa target show" says where each value comes from; set one with "sherpa target link ios --set destination=…",
+# or SHERPA_IOS_DESTINATION, e.g. "platform=iOS Simulator,name=<a simulator of yours>".
 
 risk:
   high: [authentication, payments, personal-data, offline-sync, concurrency, native-port]

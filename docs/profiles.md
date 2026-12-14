@@ -2,7 +2,7 @@
 
 A profile (L1 of the ladder) adds one concern to the IR without widening the core: an IR element carries an annotation, and each target's pack says how the annotation becomes code. The core IR says what changes; a profile's annotation says how it is presented. `profiles/motion/` is the one profile of the engine and the example below.
 
-A profile of the project lives in `.sherpa/profiles/<id>/` and wins over a profile of the engine with the same ID.
+A profile of the project lives in `.sherpa/profiles/<id>/` and wins over a profile of the engine with the same ID. G0's fingerprint covers the engine's profiles only (its `profiles` group): a change to a profile of the project does not change the fingerprint and blocks no role.
 
 ## The package
 

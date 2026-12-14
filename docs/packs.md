@@ -1,6 +1,6 @@
 # Writing a platform pack
 
-A pack turns frozen IR files into the code of one target. The engine knows no target language: everything it knows about Swift is in `packs/ios`, everything it knows about Kotlin and Gradle in `packs/android`. This page says what a pack is made of, as built at M3. It replaces the proposal in `docs/m0/pack-format.md` where the two differ.
+A pack turns frozen IR files into the code of one target. The engine knows no target language: everything it knows about Swift is in `packs/ios`, everything it knows about Kotlin and Gradle in `packs/android`. This page says what a pack is made of, as built at M3 and extended through M17; `schemas/pack.schema.json` is the full manifest, and wins where the two differ. It replaces the proposal in `docs/m0/pack-format.md` where the two differ.
 
 A project gets a pack with `sherpa pack install <target>`, which copies it to `.sherpa/packs/<target>/`. From then on the project owns it. No model role can write to it.
 
@@ -13,6 +13,8 @@ packs/ios/
   rules/code.yaml      forbidden patterns, checked by a program
   skills/implementer.md   the guide the implementer reads
   skills/checklist.yaml   the statements the verifier checks at G3, one per call
+  skills/<kind>.md     optional: a guide for the model units of one kind (screenView.md on iOS)
+  skills/wire.md, skills/hooks.md   guides given only where wire types or neutral hooks are used
   swift-format.json    the formatter's configuration
 ```
 
@@ -28,11 +30,13 @@ packs/ios/
 | `placeholder` | How argument `n` of a text is written in a string table. |
 | `units` | The files to write. See below. |
 | `lowering` | Per profile rule, the template that implements it. An IR may use a profile only if the packs of all its targets list every rule it uses. |
-| `adapter` | The commands `format`, `lint`, `build`, `test` and, for ports, `contract`: a program and its arguments, no shell. |
+| `adapter` | The commands `format`, `lint`, `build`, `test`, optionally `analyze`, for ports `contract`, and `testHooks` (the tests of one IR with its hook bodies installed): a program and its arguments, no shell. The app and library forms have adapters of their own, under `deliver` (below). |
 | `read` | How the engine reads the target's code and the output of its tools. See below. |
 | `platform` | Free values for the pack's own templates, such as SDK and tool versions: `{{platform.minSdk}}`. |
 | `dependencies` | The allowlist of packages the generated manifest may name. |
 | `names` | Regular expressions of the platform's API names. G2 refuses an L0 element that contains one. |
+| `viewTests` | How the pack runs its view tests (0109): `host: app` runs them hosted in a test bundle of the app project (`deliver.app.adapter.viewTests`); `hostOnly` lists texts only the test host may contain, such as a private API, never in the app's sources or its release product (`project/private-api`). |
+| `hooks` | Neutral hooks (0101): `dir`, the folder of the bodies of one IR (`{target}`, `{Module}`); `imports`, the modules a body may import; `stateHolder`, the patterns a body may not match. |
 
 ## Units
 
@@ -45,20 +49,26 @@ A unit is one file. Each entry of `units` says what it is made from (`from`), wh
 | `type`, `error`, `type.invariants`, `stateMachine`, `useCase`, `screen` | element of that kind in the IR file |
 | `strings.language` | language of the string catalog |
 | `composition.feature` | feature a composition composes (the unit's `kind` is `composition`) |
+| `app.language` | language of an app (app and library units) |
+| `app.icon` | icon role of an app (app units) |
 
 | `writer` | The file is |
 | --- | --- |
 | `template` | the template, rendered by the engine |
-| `data` | data of the engine, copied: `vectors` is the frozen vectors of the IR, `featureVectors` the frozen vectors of the feature a `composition.feature` unit is for, `contractCases` the calls of a port's contract |
+| `data` | data of the engine, copied: `vectors` is the frozen vectors of the IR, `featureVectors` the frozen vectors of the feature a `composition.feature` unit is for, `contractCases` the calls of a port's contract, `views` the accessibility tree of a feature's view tests; for the app and library forms also `asset`, `privacy`, `release`, `api` and `integration` (below) |
 | `model` | written by the implementer, starting from the stub named by `stub` |
 
 In `path`, the IR is named as the target needs it: for `notes.note-store`, `{Module}` is `NotesNoteStore`, `{slug}` is `notes-note-store`, `{package}` is `notes.notestore`, `{packagePath}` is `notes/notestore` and `{Port}` is `NoteStore`. `{Id}` is the element's ID in Pascal case, `{language}` the language and `{qualifier}` nothing for the source language and `-<language>` for the others.
 
 **Rule of thumb.** A template writes anything that holds no CEL expression. A model writes what holds one. The engine has no translator from CEL to a target language (decision 0019).
 
-A unit with `test: true` is a test. No model role can write it.
+A unit with `test: true` is a test. No model role can write it. A test with `hosted: true` runs hosted in the app (0109): it lives in the app project's test host, not among the package's tests. A unit of the project may name in `gates` the kinds of IR whose G3 approval is bound to it (absent: every kind).
+
+**Guides for the implementer.** Beside `skills/implementer.md`, a model unit of kind `<kind>` is given `skills/<kind>.md` when the pack has one (0109; the iOS pack has `screenView.md`), `skills/wire.md` when its IR uses the wire types, and `skills/hooks.md` for a screen with neutral hooks. Each guide is part of what those units depend on, so a change to it writes them again.
 
 A unit with `when: usesWire` exists only when its IR, or an IR it needs, declares a `timestamp`, a `duration` or `bytes`; a unit of the project, when any IR does. That is how a pack carries a runtime for those types without adding it to a project that uses none.
+
+More conditions (M14): `when: viewTests`, a feature of a project whose configuration says `viewTests: true` (the data `views` is the accessibility tree the engine expects at every step, 0100; the view test prints `SHERPA-VIEW {suite, scenario, step, tree}` per step); `when: hasHooks`, a feature that declares neutral hooks (0101); `when: optional`, an optional port, whose default answers each operation with the constant its IR declares (0102). The app and library forms add `hasIcon`, `hasLaunchMark`, `hasEntitlements`, `hasCapabilities`, `hasPrivacy`, `deliversApp` and `deliversLibrary`. The adapter command `testHooks` runs the tests of an IR with the bodies of its hooks installed; G3 runs it only when a body exists.
 
 ## Timestamps, durations and bytes
 
@@ -106,9 +116,34 @@ Units of kind `composition` turn a composition IR into the code that holds an ap
 
 The module of a composition depends on the module of every IR it requires, directly or not. While one of those has no frozen copy at the version the composition asks for, the composition waits and nothing is written for it. A composition the pack writes with programs alone is not probed at G2 for that target: no implementer reads it.
 
+## The app (M16)
+
+A pack that has `deliver.app` makes an app of every composition whose `app.targets` names it (0145). `deliver` holds what the app forms share:
+
+- `capabilities.<capability>` and `data.<kind>`: what each neutral capability and data kind of a port becomes on the target. `declares` by kind (`usage` keys, `permission`s, `background` modes), `apis` (regular expressions of the calls that need it, read at G3), `entitlement`, `category` (the privacy category). A pack needs an entry for every capability and kind an app on it uses (`app/lowering`); an entry may be `{}`.
+- `reasons.<api>`: required-reason APIs, with `type`, `apis` and the `codes` a mark may give (`privacy/reason`).
+- `marks`: the JSON Schema of `annotations.marks.<target>` (`ladder/mark`); `icons`: the roles and their least sizes; `ignore`: globs that are never drift (`**/xcuserdata/**`); `floors`: dated store rules, checked at G5.
+- `app.units`: template and data units of kind composition (`from: ir`, `app.language`, `app.icon`; `data: asset` for a PNG, `privacy`, `release`), `app.adapter` (`buildApp`, `release`, `declared`, `package`, `launch`, and `viewTests` and `viewTestsHooks` for hosted view tests, 0109), `app.implicit` (what the build tools add on their own, `*` matches), `app.ids` (stable identifiers for a format such as Xcode's), `app.hostIds` (the stable identifiers of one feature's test host, 0109), `app.check` (the name of G4's fifth layer).
+
+Templates of app units see `app` (the facts: `name`, `Product`, `Module`, `languages`, `ports` and `owned` with `factory` and `fromRoot`, `capabilities`, `data`, `usage`, `permissions`, `background`, `privacyData`, `reasons`, `icon`, `launchColor`, `ids`), `settings` (the project's values), `is.<field>.<value>` for a project enum, and, in a `release` unit only, `release` (`version`, `build`, `appId.debug|release`, `debugSuffix`, `placeholder`, `is`) and `identity`, from the release record (0142). A port's `{Port}Environment` and the module's `make{Port}(environment)` (`read.factory`, 0144) let the generated entry make every module.
+
+## The library (M17)
+
+A pack that has `deliver.library` can deliver a composition as a library for an app someone already has, when the brief's `delivery` section or the config's `delivery.<target>` says so (0150). It shares `deliver`'s tables with the app, and holds:
+
+- `surface.<kind>`: the names the library declares in public, by kind of surface element (`library`, `composition`, `port`, `type`, `error`, `stateMachine`, `module`), with `{App}`, `{Module}`, `{Port}` and `{Type}` filled; an entry `{name, when: optional}` applies to an optional port only, `when: invariants` to a type with invariants. G3 compares them with the top-level public declarations `read.public` finds in what the library exposes (`library/extra-public`, `library/missing-public`, 0152).
+- `units`: the library's units and its consumer app's, of kind composition (`data: api` for `api.json`, `integration` for `INTEGRATION.md`, `privacy`, `release`). Path placeholders add `{Library}`, the library's name.
+- `adapter` (`buildLibrary`, `stage`, `buildConsumer`, `declared`, `override`, optionally `package` and `online`), `checks` (G5's local layer), `floors` (the registry's dated rules), `forms` (each registry form with its `description` and `artifacts`), `settings` (merged with the pack's, `form: library`), `implicit`, `dependencies` (what the consumer app's units may name beyond the allowlist: the library itself), `ignore` and `check` (the name of G4's fifth layer).
+
+Templates of library units see what app units see, and `library` (the surface's `elements` and `declarations`, `name`, `form`, `modules` with `exposed`, `deps`, `hasResources`, `exposedModules`, `ports` with `operations`, `owned`, `override` and `overrides` (the port the consumer app replaces), `usage`, `purposes` (every capability's key and purpose in every language), `binaries`), `librarySettings`, `identity` (with `group` and `artifact` split from `coordinates`), and `is.libraryForm.<form>`.
+
+## Settings and tools
+
+`settings.<field>` declares every value a command or template needs, with its `scope` (`identity`, `project`, `machine`, `person`, `secret`), `type`, `group` and optionally `pattern`, `values`, `perEnvironment`, `unique`, `default`, `from` and `provide: tool` (0141). `sherpa target show` says where each comes from. `environments` names the pack's configuration for `debug` and `release`. `tools.<name>: {version, url, sha256, program}` pins a program the engine downloads into the user's cache and checks (`sherpa tools ensure`). `release.checks` are G5's checks of this machine: each prints `SHERPA-CHECK` lines, and `equals` names an identity field the printed `value` must equal.
+
 ## The adapter
 
-Commands may use `{root}` (the generated code), `{work}` (a build folder outside git), `{pack}`, `{files}` (the files to format or lint, one argument each) or `{fileList}` (the same in one argument, separated by commas), the names of the IR under test (`{module}`, `{slug}`, `{package}`), `{native}` (the module people own, for `contract`), and any key of `adapters.<target>` in the project's configuration. For iOS that is `destination`, the simulator; for Android, `gradle` and `sdk`. A value that starts with `~/` is under the home folder.
+Commands may use `{root}` (the generated code), `{work}` (a build folder outside git), `{pack}`, `{node}` (the program that runs the engine, for a pack's scripts), `{files}` (the files to format or lint, one argument each) or `{fileList}` (the same in one argument, separated by commas), the names of the IR under test (`{module}`, `{slug}`, `{package}`, `{Product}`), `{native}` (the module people own, for `contract`), and any setting of the pack (`{destination}`, `{gradle}`, `{sdk}`). A value that starts with `~/` is under the home folder. A secret never goes in `run`: a command's `env` names it as `{secret:<field>}` (`pack/secret-in-argv`). The config's `adapters.<target>` still resolves for one engine version, deprecated; a machine value there is refused.
 
 ## Reading the target
 
