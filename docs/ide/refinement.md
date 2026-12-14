@@ -21,6 +21,8 @@ plan asks · **P** polish.
 | Q-3 | I5 | Worktree flow: a second window with its own engine (decision 0008), or show the flow inside the same window? | Second window |
 | Q-4 | I5 | Discard, when the engine cannot restore a file (F-08): keep putting back the IDE's snapshot, or refuse and point to `git checkout`? | The snapshot is put back, named in the confirm |
 | Q-5 | I6 | Restore on the hand-code table goes through I5's Discard, which covers **every** edited file of the target (F-08 has no per-path restore). Acceptable until F-08, or hide Restore when the target has more than one edited file? | Restore opens Discard, which names every file before writing |
+| Q-6 | I7 | Storyboard: plan 7.7 says a click reveals the element in the IR view. A click now selects (connections shown beside the canvas, with **Reveal in IR view**) and a double click goes down a level (decision 0009). Keep, or reveal on click? | Select on click |
+| Q-7 | I7 | Storyboard positions: keep them personal (IDE data folder) or ask the engine for a project-level place (F-24)? | Personal |
 
 ## Gaps and checks, by milestone
 
@@ -58,6 +60,23 @@ plan asks · **P** polish.
 - **G** A seed's cold generation runs inside `hand.adopt`; the IDE shows no progress for it beyond "a call is running".
 - **P** The table's header columns sit a little off the data columns when the acts cell is wide; long unit names are clipped.
 - **P** The tree's "Hand code" section counts records only; drift is counted on each target's row.
+
+### I7
+
+- **V** The click-through (select, double-click down, drag a screen, Reveal in IR view, filter, Reset layout) was checked
+  headless through `ide-canvas` and `ide-core`, and the levels by screenshots; not by clicking in the window.
+- **V** 60 fps measured on this machine only (M-series, 120 Hz display): the bench pans for six seconds; every wireframe
+  of the 50-screen synthetic project in view holds 119 fps (mean 8.4 ms, p95 8.6 ms). Not measured on a 60 Hz display or
+  older hardware.
+- **G** The inspector's **Connections** tab stays empty: the canvas's side panel says a selection's connections instead.
+- **G** The app level routes links between features straight across clusters when they change rows (seen with 10
+  features); the minimap can cover part of the canvas in a narrow window.
+- **G** A screen with more view nodes than fit shows "…" and no count; the Screen level draws the same wireframe larger,
+  not one per state.
+- **G** The canvas reads the IR's YAML (F-23); the composition's `alias.Entry` references are split on the first dot.
+- **P** Keyboard: the canvas has no keyboard pan, zoom or selection.
+- **P** A test of I1, `sherpa-client` `cancel_of_a_running_and_of_a_queued_call`, fails about one run in three under load:
+  the recorded G1 can end before the cancel arrives. Seen in I7; not changed.
 
 ## How to use this file at review
 

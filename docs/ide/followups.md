@@ -164,6 +164,31 @@ candidate of the plan not yet checked against the code.
 - Proposed: `hand.list` gives `cap` and, per target, `caps: {<ir>: {count, by, at}}`, or `{ir, units, cap, accepted}` per IR.
 - Re-alignment: `DEFAULT_CAP` and the session memory go.
 
+### F-23: No storyboard projection: the canvas reads the IR's YAML
+- Kind: missing method. Found in: I7, as the plan asks ("write the follow-ups for every datum the canvas had to derive by
+  parsing YAML"). `ir.read` serves text only; `ir.graph` serves Mermaid (F-18); `ir.views` serves the expected trees per
+  scenario step. The IDE converts the YAML to JSON (`ide-core/src/yaml.rs`, `to_json`) and reads
+  (`ide-core/src/storyboard.rs`):
+  - from a composition: `app.name`; `requires[].{ir, as}` (alias to IR); `features[].{id, feature, title}`;
+    `entry.{to, title}` and `navigation[].{id, from, to, title}`, whose `alias.Entry` references the IDE splits on the
+    first dot to find the feature (an ID parsed, against plan 0.4 point 7, for want of a resolved reference);
+  - from a feature: `title`; `screens[].{id, title}`; `screens[].viewState.states[].id`; `screens[].view.nodes` recursively
+    through `children`, with `kind`, `text`/`title`/`value`/`id` for the label and `visibleWhen` for "conditional";
+    `navigation.routes[].{id, from, to, kind, title}`; `navigation.entries[].{id, screen}`;
+  - the address of each element for the IR view's reveal (`screens/<id>`, `navigation/routes/<id>`, `features/<id>`,
+    `entry`, `navigation/<id>`), built by the IDE on the engine's `ir.edit` address rules;
+  - which `ir.check` diagnostics belong to which IR, by matching `file` to the IR's `path`.
+- Proposed: `ir.story {composition?}` → `{app, features: [{ir, alias, title, address, entries: [screen], screens: [{id,
+  title, address, states, view: [{id, kind, label, depth, conditional}]}], routes: [{id, from, to, kind, title,
+  address}]}], links: [{from?, to, title, address}], problems: [{ir, address, message}]}`, with references resolved.
+- Re-alignment: `storyboard.rs` reads the projection; `yaml::to_json` and the alias split go.
+
+### F-24: No place in the project for storyboard positions
+- Kind: missing place (plan 10, item 4). Found in: I7: positions a person moves are kept in the IDE's data folder by
+  project root and IR id (`ide-canvas/src/positions.rs`), as plan 7.7 asks, so they do not travel with the repository.
+- Proposed: a project-level sidecar the engine owns (e.g. `.sherpa/views/storyboard.json`) with a write method, or a
+  statement that layout is personal.
+
 ## Documents
 
 ### F-D1: `ir.edit` on a frozen IR
