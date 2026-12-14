@@ -79,6 +79,28 @@ plan asks · **P** polish.
 - **P** A test of I1, `sherpa-client` `cancel_of_a_running_and_of_a_queued_call`, fails about one run in three under load:
   the recorded G1 can end before the cancel arrives. Seen in I7; not changed.
 
+### S2 and I8
+
+- **V** In the window, the completion menu, the hover popover and Go to definition (including the jump into another
+  project file on its line) were not clicked or typed: the screenshots show the health line, the counts and the
+  diagnostics underline. The client behind them is proven live (`ide-editor/tests/lsp_live.rs`), and the editor's hooks
+  are the component's own.
+- **V** Kotlin was not measured (Q-8): no Kotlin server is on this machine.
+- **G** "Preparing the package" depends on the server's progress reports: a file attached before the first report shows
+  the ready line for a few seconds while the server still builds (seen at 4 s on a cold package).
+- **G** The Xcode project's own files (`generated/ios/App/`) get partial answers: no build server (`xcode-build-server`)
+  is in scope. The line says so.
+- **G** A definition outside the project (the SDK's interfaces) is named in a notice, not shown.
+- **G** The engine on another machine (`REMOTE`) is handled in `ide-editor` only: the window always runs its engine
+  locally today, so it never shows that line.
+- **G** The language server's memory is outside the IDE's 200 MB budget (plan 8.1): it peaks above 1 GB while it builds
+  a package (its compiler processes) and settles near 70 MB. I9's measurement should say which process it counts.
+- **G** The restart limit counts per package and per window; there is no way to start a stopped server again but
+  reopening the window.
+- **P** The whole text is sent on every change (fine for files of this size); no code actions, rename or signature help
+  (not in the plan).
+- **P** Open in Xcode opens the single file, not its package or project.
+
 ## How to use this file at review
 
 1. Answer the questions; each answer becomes a decision (`decisions/NNNN`) or a change.
