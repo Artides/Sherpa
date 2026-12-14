@@ -57,6 +57,8 @@ candidate of the plan not yet checked against the code.
 - Does today: the confirm lists every file `drift.check` reports as drifted on the target, not only the edit's; files in `left` are shown with the engine's message. On a fresh clone (no cache) a model-written file cannot be restored by the engine.
 - Proposed: `drift.restore {target, paths?}`, and F-04 so the engine can restore without its cache.
 - Re-alignment: Discard sends the edit's paths; I5's negative test then holds on a clean clone.
+- I5 (decision 0008): where the engine leaves a file in `left`, the IDE puts back the engine's bytes it kept when the person
+  unlocked the file, named as such in the confirm; verified live on a copy with no cache (`ide-core/tests/code_live.rs`).
 
 ### F-09: `flow.start` signs as a whole
 - Kind: behaviour. Found in: I0, verified: `flow.start` has `signs: true` (`src/server/rpc.ts:202-206`), so over a connection that is not local every start is refused with `-32004`, also flow B and flow A from a request, which sign nothing at start (only `intent` with a key does).
@@ -129,6 +131,27 @@ candidate of the plan not yet checked against the code.
   (`{id: loaded, title: Shown, …}`) is written by the engine in block style (`ide-core/tests/ir_live.rs`).
 - Does today: re-reads the file after an applied edit, so the person sees the engine's text; nothing is lost but the style.
 - Proposed: keep the style of the value replaced, or say in `ir.edit`'s doc that the engine formats the value.
+
+### F-20: `generate.plan` does not say which units are tests
+- Kind: missing field. Found in: I5, verified: `generate.plan` gives `{unit, path, writer, state}` per unit
+  (`summaryOf`, `src/core/generate/write.ts:229`); the pack's `test: true` (`packs/*/pack.yaml`) is not served. Every test
+  unit of both packs is template- or data-written today.
+- Needs: plan 7.6 and decision 0003: a test is never editable by hand.
+- Does today: a template or data unit is editable for a code flow with the drift warning, and the warning says the engine
+  does not tell whether it is a test; the engine's answer to the flow stands (`ide-core/src/code.rs`, `editable`). A unit
+  the engine marks `test: true` is refused, so the rule lights up when the field arrives.
+- Proposed: `test` (and `hosted`) in each unit of `generate.plan`.
+- Re-alignment: none in the IDE beyond removing the warning line.
+
+### F-21: No provenance of a generated file
+- Kind: missing method. Found in: I5, inspector (plan 7.6 "Provenance tab", "Open the IR element").
+- Does today: shows the unit, writer and state from `generate.plan`, the header line as the engine wrote it, the version
+  and the snapshot. The lock's model and writer details and the IR element a unit reads are not shown, and "Open the IR
+  element" is not offered: the IDE would have to parse the unit ID or the header (`ide-ui/src/codeview.rs`,
+  `code_provenance`).
+- Proposed: `generate.unit {target, path}` → `{unit, writer, test, ir, version, element: {id, address}, lock: {model,
+  content, input, origin}}`.
+- Re-alignment: the Provenance tab reads it and links the element into the IR view (I4's `ir-edit` jump).
 
 ## Documents
 
