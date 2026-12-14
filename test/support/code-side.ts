@@ -175,6 +175,10 @@ export function fakeTools(given: string): FakeTools {
 export async function frozenSample(override?: Override, before?: (root: string) => void) {
   const implementer: Override = (call) => override?.(call) ?? (call.label.startsWith("implement:") ? writtenFrom(call) : call.label.startsWith("g3.skill:") ? { label: call.label, output: { holds: true, quote: "", reason: "" } } : undefined);
   const session = await briefed(implementer, { real: true });
+  // The sample has view tests on both targets; on iOS they run hosted in the app (0109), which is not frozen here. The
+  // code side's tests run with Android's view tests only, as before; a test of iOS's turns them on and freezes the app.
+  const config = join(session.root, ".sherpa", "config.yaml");
+  writeFileSync(config, readFileSync(config, "utf8").replace(/^viewTests: .*$/m, "viewTests: [android]"));
   before?.(session.root);
   await freeze(session, ...FROZEN);
   const tools = fakeTools(session.root);

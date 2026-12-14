@@ -34,11 +34,11 @@ function body(root: string, name: string, text: string): string {
 const BOUNCE = `import SwiftUI\nimport NotesFeature\n\n/// Springs the save action when it is pressed.\npublic let saveBounce: NotesFeatureHook = { context in\n  _ = context.node\n}\n`;
 
 describe("view tests in the packs (M14)", () => {
-  it("are generated only for the targets the project asks for: the sample's iOS plan does not change", async () => {
+  it("are generated only for the targets the project asks for: with Android only, the iOS plan has none", async () => {
     const plain = await hooked({ hooks: false });
     const units = planTarget(Workspace.load(plain.root), "ios").units.map((u) => u.path);
     expect(units.some((p) => p.endsWith("ViewTests.swift") || p.endsWith("views.json") || p.endsWith("Hooks.swift"))).toBe(false);
-    // The sample asks for them on Android only (0105).
+    // With them asked for on Android only (0105), Android has them.
     expect(planTarget(Workspace.load(plain.root), "android").units.map((u) => u.path)).toEqual(expect.arrayContaining(["notes-feature/src/test/kotlin/generated/notes/feature/ViewTests.kt", "notes-feature/src/test/resources/views.json"]));
 
     const session = await hooked({ viewTests: true });

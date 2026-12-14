@@ -2,8 +2,8 @@
 sherpa: "0.1"
 targets: [ios, android]
 # The view tests of every feature: the accessibility tree of each screen at each step of each scenario (0100).
-# Android only for now: on iOS a unit test sees no SwiftUI accessibility tree (0105).
-viewTests: [android]
+# On both targets: on iOS they run hosted in the app's generated test host (0105, 0109).
+viewTests: true
 provider: claude-code
 
 # The pinned models and their prices in US dollars per million tokens (Anthropic price list, read 2026-12-10).
