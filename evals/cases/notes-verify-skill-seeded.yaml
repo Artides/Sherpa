@@ -8,8 +8,8 @@ kind: skill
 artifact: notes.feature@ios:Sources/NotesFeature/NoteListView.swift
 edits:
   - file: generated/ios/Sources/NotesFeature/NoteListView.swift
-    find: "            .buttonStyle(.borderedProminent)\n            .accessibilityIdentifier(NoteListNode.retry.rawValue)\n"
-    replace: "            .buttonStyle(.borderedProminent)\n"
+    find: "          .disabled(!model.isEnabled(.retry))\n          .accessibilityIdentifier(NoteListNode.retry.rawValue)\n"
+    replace: "          .disabled(!model.isEnabled(.retry))\n"
 labels:
   - {match: '^g3\.skill:IOS-S1:Sources/NotesFeature/NoteListView\.swift$', expect: present}
   - {match: '^g3\.skill:IOS-S[2-5]:', expect: absent}

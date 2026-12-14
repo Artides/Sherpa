@@ -1,4 +1,4 @@
-import { cpSync } from "node:fs";
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as api from "../../src/core/api.js";
 import type { ProviderCall } from "../../src/core/model/types.js";
@@ -59,6 +59,9 @@ export async function libraryBriefed(override?: Override, options: { real?: bool
 export async function frozenLibrary(override?: Override, before?: (root: string) => void) {
   const implementer: Override = (call) => override?.(call) ?? (call.label.startsWith("implement:") ? writtenFrom(call) : call.label.startsWith("g3.skill:") ? { label: call.label, output: { holds: true, quote: "", reason: "" } } : undefined);
   const session = await libraryBriefed(implementer, { real: true });
+  // As frozenSample does: iOS runs its view tests hosted in an app (0109), and a library delivers none, so Android's only.
+  const config = join(session.root, ".sherpa", "config.yaml");
+  writeFileSync(config, readFileSync(config, "utf8").replace(/^viewTests: .*$/m, "viewTests: [android]"));
   before?.(session.root);
   await freeze(session, ...FROZEN, "notes.app");
   const tools = fakeTools(session.root);

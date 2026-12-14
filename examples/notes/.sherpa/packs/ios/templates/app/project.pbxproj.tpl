@@ -15,6 +15,11 @@
 {{#each app.owned}}
 		{{ids.bf}} /* {{moduleName}} in Frameworks */ = {isa = PBXBuildFile; productRef = {{ids.dep}} /* {{moduleName}} */; };
 {{/each}}
+{{#each app.viewHosts}}
+{{#each products}}
+		{{ids.bf}} /* {{Module}} in Frameworks */ = {isa = PBXBuildFile; productRef = {{ids.dep}} /* {{Module}} */; };
+{{/each}}
+{{/each}}
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -25,6 +30,9 @@
 {{#if hasEntitlements}}
 		{{app.ids.entitlements}} /* {{app.Product}}.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = {{app.Product}}.entitlements; sourceTree = "<group>"; };
 {{/if}}
+{{#each app.viewHosts}}
+		{{ids.hostProduct}} /* {{Module}}ViewTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = {{Module}}ViewTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+{{/each}}
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -33,6 +41,13 @@
 			path = {{app.Product}};
 			sourceTree = "<group>";
 		};
+{{#each app.viewHosts}}
+		{{ids.hostFolder}} /* TestHost/{{Module}}ViewTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TestHost/{{Module}}ViewTests;
+			sourceTree = "<group>";
+		};
+{{/each}}
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -50,6 +65,18 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+{{#each app.viewHosts}}
+		{{ids.hostFrameworks}} /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+{{#each products}}
+				{{ids.bf}} /* {{Module}} in Frameworks */,
+{{/each}}
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+{{/each}}
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -62,6 +89,9 @@
 {{/if}}
 				{{app.ids.configGroup}} /* Config */,
 				{{app.ids.appFolder}} /* {{app.Product}} */,
+{{#each app.viewHosts}}
+				{{ids.hostFolder}} /* TestHost/{{Module}}ViewTests */,
+{{/each}}
 				{{app.ids.productsGroup}} /* Products */,
 			);
 			sourceTree = "<group>";
@@ -79,6 +109,9 @@
 			isa = PBXGroup;
 			children = (
 				{{app.ids.product}} /* {{app.Product}}.app */,
+{{#each app.viewHosts}}
+				{{ids.hostProduct}} /* {{Module}}ViewTests.xctest */,
+{{/each}}
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -115,7 +148,49 @@
 			productReference = {{app.ids.product}} /* {{app.Product}}.app */;
 			productType = "com.apple.product-type.application";
 		};
+{{#each app.viewHosts}}
+		{{ids.hostTarget}} /* {{Module}}ViewTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = {{ids.listHost}} /* Build configuration list for PBXNativeTarget "{{Module}}ViewTests" */;
+			buildPhases = (
+				{{ids.hostSources}} /* Sources */,
+				{{ids.hostFrameworks}} /* Frameworks */,
+				{{ids.hostResources}} /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				{{ids.hostDependency}} /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				{{ids.hostFolder}} /* TestHost/{{Module}}ViewTests */,
+			);
+			name = {{Module}}ViewTests;
+			packageProductDependencies = (
+{{#each products}}
+				{{ids.dep}} /* {{Module}} */,
+{{/each}}
+			);
+			productName = {{Module}}ViewTests;
+			productReference = {{ids.hostProduct}} /* {{Module}}ViewTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+{{/each}}
 /* End PBXNativeTarget section */
+{{#if app.viewHosts}}
+
+/* Begin PBXContainerItemProxy section */
+{{#each app.viewHosts}}
+		{{ids.hostProxy}} /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = {{@root.app.ids.project}} /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = {{@root.app.ids.target}};
+			remoteInfo = {{@root.app.Product}};
+		};
+{{/each}}
+/* End PBXContainerItemProxy section */
+{{/if}}
 
 /* Begin PBXProject section */
 		{{app.ids.project}} /* Project object */ = {
@@ -148,6 +223,9 @@
 			projectRoot = "";
 			targets = (
 				{{app.ids.target}} /* {{app.Product}} */,
+{{#each app.viewHosts}}
+				{{ids.hostTarget}} /* {{Module}}ViewTests */,
+{{/each}}
 			);
 		};
 /* End PBXProject section */
@@ -160,6 +238,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+{{#each app.viewHosts}}
+		{{ids.hostResources}} /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+{{/each}}
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -170,7 +257,28 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+{{#each app.viewHosts}}
+		{{ids.hostSources}} /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+{{/each}}
 /* End PBXSourcesBuildPhase section */
+{{#if app.viewHosts}}
+
+/* Begin PBXTargetDependency section */
+{{#each app.viewHosts}}
+		{{ids.hostDependency}} /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = {{@root.app.ids.target}} /* {{@root.app.Product}} */;
+			targetProxy = {{ids.hostProxy}} /* PBXContainerItemProxy */;
+		};
+{{/each}}
+/* End PBXTargetDependency section */
+{{/if}}
 
 /* Begin XCBuildConfiguration section */
 		{{app.ids.cfgProjDebug}} /* Debug */ = {
@@ -212,6 +320,44 @@
 			};
 			name = Release;
 		};
+{{#each app.viewHosts}}
+		{{ids.cfgHostDebug}} /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = {{bundleId}};
+				PRODUCT_NAME = {{Module}}ViewTests;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/{{@root.app.Product}}.app/{{@root.app.Product}}";
+			};
+			name = Debug;
+		};
+		{{ids.cfgHostRelease}} /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = {{bundleId}};
+				PRODUCT_NAME = {{Module}}ViewTests;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/{{@root.app.Product}}.app/{{@root.app.Product}}";
+			};
+			name = Release;
+		};
+{{/each}}
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -233,6 +379,17 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+{{#each app.viewHosts}}
+		{{ids.listHost}} /* Build configuration list for PBXNativeTarget "{{Module}}ViewTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				{{ids.cfgHostDebug}} /* Debug */,
+				{{ids.cfgHostRelease}} /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+{{/each}}
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -264,6 +421,14 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = {{moduleName}};
 		};
+{{/each}}
+{{#each app.viewHosts}}
+{{#each products}}
+		{{ids.dep}} /* {{Module}} */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = {{Module}};
+		};
+{{/each}}
 {{/each}}
 /* End XCSwiftPackageProductDependency section */
 	};

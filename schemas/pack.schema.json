@@ -118,6 +118,10 @@
             "description": "The unit is a test or its data: read-only for every model.",
             "type": "boolean"
           },
+          "hosted": {
+            "description": "A test that runs hosted in the app (0109): it lives in the app project's test host, not among the package's tests.",
+            "type": "boolean"
+          },
           "gates": {
             "description": "For a unit of the project: the kinds of IR whose G3 approval is bound to it. Absent: every kind. A unit only some IRs build against, such as the environment the ports and the app share, names them, so a change to it reopens only their approvals (M16).",
             "type": "array",
@@ -262,6 +266,16 @@
         },
         "additionalProperties": false
       }
+    },
+    "viewTests": {
+      "description": "How this pack runs its view tests (0109). host app: hosted unit tests in a test bundle of the delivered app project, run by deliver.app.adapter.viewTests at G3 of the feature.",
+      "type": "object",
+      "required": ["host"],
+      "properties": {
+        "host": { "enum": ["app"] },
+        "hostOnly": { "description": "Texts only the test host may contain, such as a private API: never in the app's sources or its release product (project/private-api).", "type": "array", "items": { "type": "string", "minLength": 1 } }
+      },
+      "additionalProperties": false
     },
     "hooks": {
       "description": "Neutral hooks on this target: where their bodies live, what they may import and what they may not reach.",
@@ -535,7 +549,9 @@
                 "release": { "description": "An unsigned release build: G4's layer project.", "$ref": "#/$defs/command" },
                 "declared": { "description": "Prints what the built product declares, one SHERPA-DECLARED line per fact.", "$ref": "#/$defs/command" },
                 "package": { "description": "A signed package, at G5 only.", "$ref": "#/$defs/command" },
-                "launch": { "description": "Starts the app once on a simulator or emulator.", "$ref": "#/$defs/command" }
+                "launch": { "description": "Starts the app once on a simulator or emulator.", "$ref": "#/$defs/command" },
+                "viewTests": { "description": "The hosted view tests of one feature, in the app's test host (0109): G3 of the feature.", "$ref": "#/$defs/command" },
+                "viewTestsHooks": { "description": "The hosted view tests with the bodies of the neutral hooks in place (0109).", "$ref": "#/$defs/command" }
               },
               "additionalProperties": false
             },
@@ -546,6 +562,11 @@
             },
             "ids": {
               "description": "Names of stable identifiers a project template needs (an Xcode object id): the engine gives app.ids.<name>, 24 hex digits from the composition and the name, and each port an id per name too.",
+              "type": "array",
+              "items": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9]*$" }
+            },
+            "hostIds": {
+              "description": "Names of the stable identifiers of one feature's test host (0109): each app.viewHosts item gets ids.<name>.",
               "type": "array",
               "items": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9]*$" }
             },

@@ -1,19 +1,19 @@
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Diagnostic } from "../diagnostics.js";
 import { linesWith } from "../generate/adapter.js";
 import { driftOfPlan } from "../generate/drift.js";
 import { Implementer } from "../generate/implement.js";
-import { waitingOf } from "../generate/plan.js";
+import { hostOnlyOf, waitingOf, type Plan } from "../generate/plan.js";
 import { closureOf, moduleOf, namesOf } from "../generate/view.js";
-import { readLock } from "../generate/write.js";
+import { read, readLock } from "../generate/write.js";
 import { Paths, writeYaml } from "../store.js";
 import { asArray, canonicalJson, hashOf, type Obj } from "../util.js";
 import { oracleProblems } from "../interpreter/oracle.js";
 import { Workspace, type IrFile, type Pack } from "../workspace.js";
-import { appFacts, deliveryChoiceProblems, deliveryOf, type AppFacts } from "../app.js";
+import { appFacts, deliveryChoiceProblems, deliveryOf, moduleDir, type AppFacts } from "../app.js";
 import { exposedFiles, libraryName, surfaceProblems } from "../library.js";
 import { checkObservation } from "../interpreter/samples.js";
-import { readFileSync } from "node:fs";
 import { loadApprovals } from "./approvals.js";
 import { codeHashOf } from "./g3.js";
 import { handProblems } from "../hand/record.js";
@@ -217,13 +217,19 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
     checks.add((((deliver[form] as Obj | undefined)?.["check"] as string | undefined) ?? (form === "app" ? "project" : "consumer")));
     implementer.adapter.form = form;
     implementer.adapter.env = "release";
-    const names: Record<string, string> = { ...namesOf(irId), module: moduleOf(irId), Product: facts.Product, ...(form === "library" ? { Library: libraryName(ws, file, target) } : {}) };
+    // What only the test host may name (0109): never in the sources of what ships, generated or owned, for any form, a library
+    // included, nor in its release product.
+    const hostOnly = hostOnlyOf(implementer.plan.pack);
+    for (const p of hostOnlySourceProblems(ws, implementer.plan, facts, hostOnly)) project.push(diagnostic(p.file, "project/private-api", `${target}: ${p.message}`));
     if (form === "library") {
+      // The library's stage and declared commands do not read {hostOnly}; its sources were checked above.
+      const names: Record<string, string> = { ...namesOf(irId), module: moduleOf(irId), Product: facts.Product, Library: libraryName(ws, file, target) };
       const result = await consumerCheck(ws, implementer, file, target, facts, names);
       project.push(...result.diagnostics);
       delivered[target] = result.packet;
       continue;
     }
+    const names: Record<string, string> = { ...namesOf(irId), module: moduleOf(irId), Product: facts.Product, hostOnly: hostOnly.join(",") };
     const built = await implementer.adapter.run("release", names);
     if (built.code !== 0) {
       project.push(diagnostic(implementer.plan.root, "project/release", `${target}: the unsigned release build fails: ${built.output.trim().slice(-1200) || `exit ${built.code}`}`));
@@ -300,6 +306,26 @@ async function consumerCheck(ws: Workspace, implementer: Implementer, file: IrFi
 }
 
 /**
+ * Where the app's sources name what only the test host may (0109): every unit of the plan that is not hosted, and the
+ * sources of the modules people own that the app links. The test host is the one place a private API is allowed.
+ */
+export function hostOnlySourceProblems(ws: Workspace, plan: Plan, facts: AppFacts, hostOnly: readonly string[]): { file: string; message: string }[] {
+  if (hostOnly.length === 0) return [];
+  const problems: { file: string; message: string }[] = [];
+  const look = (file: string, text: string): void => {
+    for (const name of hostOnly) if (text.includes(name)) problems.push({ file, message: `${file} names ${name}, which only the test host of the view tests may name; it must never reach the app target or its release product` });
+  };
+  for (const unit of plan.units.filter((u) => !u.hosted && u.bytes === undefined)) look(`${plan.root}/${unit.path}`, read(ws, plan, unit) ?? "");
+  const walk = (dir: string): string[] => readdirSync(dir).flatMap((name) => (name.startsWith(".") || name === "build" ? [] : statSync(join(dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)]));
+  for (const port of facts.ports.filter((p) => p.module)) {
+    const dir = moduleDir(ws, port.module!);
+    if (!existsSync(dir)) continue;
+    for (const path of walk(dir).filter((f) => /\.(swift|kt|java|m|mm|c|h)$/.test(f))) look(ws.rel(path), readFileSync(path, "utf8"));
+  }
+  return problems;
+}
+
+/**
  * What a built product declares against what the IR derives (M16, 0146): the pack's `declared` command prints one fact per line,
  * `SHERPA-DECLARED {"kind": …, "value": …}`, and the engine compares, as with SHERPA-OBSERVED. A derived value the product lacks
  * is project/undeclared; a value of a compared kind nobody explains is project/extra, unless the pack lists it as `implicit`
@@ -341,6 +367,8 @@ export function declaredProblems(pack: Pack, facts: AppFacts, output: string, fo
     }
   }
   const categories = new Set(facts.data.filter((d) => d.leaves && d.category).map((d) => d.category!));
+  // A product that holds what only the test host may name (0109), for every form: one rule, as for the sources (project/private-api).
+  for (const value of seen.get("private-api") ?? []) problems.push({ rule: "project/private-api", message: `the release ${form === "library" ? "consumer app" : "product"} contains ${value}, which only the test host of the view tests may hold`, severity: "error" });
   for (const category of categories) if (seen.has("privacy") && !seen.get("privacy")!.has(category)) problems.push({ rule: rule("undeclared"), message: `the privacy declarations of the product lack ${category}, which the IR's data uses derive`, severity: "error" });
   if (form === "library") return { problems, seen: count, expected };
   if (seen.get("name") && !seen.get("name")!.has(facts.name)) problems.push({ rule: "project/name", message: `the product is named ${[...seen.get("name")!].join(", ")}, and the composition names the app ${facts.name}`, severity: "error" });

@@ -54,6 +54,10 @@ export interface Unit {
   gates?: string[];
   /** A unit of the delivered project (deliver.<form>.units), made from a composition (M16). */
   project?: boolean;
+  /** A test that runs hosted in the app (0109): in the app project's test host, outside the package's tests. */
+  hosted?: boolean;
+  /** For a model unit: how the pack writes a unit of its kind (`skills/<kind>.md`), when the pack has such a guide. */
+  guide?: string;
 }
 
 export interface Plan {
@@ -234,6 +238,11 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
   // How the pack calls a neutral hook (M14, 0101): given to the view of a screen that has one, and only there.
   const hooksGuidePath = join(pack.dir, (pack.manifest["skills"] as string | undefined) ?? "skills", "hooks.md");
   const hooksGuide = view["hasHooks"] === true && existsSync(hooksGuidePath) ? readFileSync(hooksGuidePath, "utf8") : undefined;
+  // How the pack writes a unit of one kind (0109): given to the model units of that kind, and part of what they depend on.
+  const kindGuide = (kind: string): string | undefined => {
+    const path = join(pack.dir, (pack.manifest["skills"] as string | undefined) ?? "skills", `${kind}.md`);
+    return existsSync(path) ? readFileSync(path, "utf8") : undefined;
+  };
 
   // What only a release unit reads (0142): the record's head. Every other unit is made without it, so a release or a team
   // change makes no other unit stale, on this target or another.
@@ -253,19 +262,20 @@ function unitsOfFile(ws: Workspace, pack: Pack, file: IrFile, implementer: strin
       return;
     }
     const hooks = writer === "model" && slice?.["hooks"] !== undefined ? hooksGuide : undefined;
+    const guide = writer === "model" ? kindGuide(def["id"] as string) : undefined;
     // The key keeps the value it had before its two halves were recorded, so the cache and the reuse of 0039 stay valid.
-    const halves = writer === "model" ? { inputs: hashOf({ slice, stub: source, path, ...(wire ? { wire } : {}), ...(hooks ? { hooks } : {}) }), process: hashOf({ implementer, pack: version }) } : undefined;
+    const halves = writer === "model" ? { inputs: hashOf({ slice, stub: source, path, ...(wire ? { wire } : {}), ...(hooks ? { hooks } : {}), ...(guide ? { guide } : {}) }), process: hashOf({ implementer, pack: version }) } : undefined;
     const key =
       writer === "data"
         ? sha256(body.data!)
         : writer === "model"
-          ? hashOf({ slice, stub: source, pack: version, path, implementer, ...(wire ? { wire } : {}), ...(hooks ? { hooks } : {}) })
+          ? hashOf({ slice, stub: source, pack: version, path, implementer, ...(wire ? { wire } : {}), ...(hooks ? { hooks } : {}), ...(guide ? { guide } : {}) })
           : hashOf({ template: source, scope: plainScope({ ...seen, ...scope }), pack: version, path });
     // A data unit's key is its content; a template unit's key must not carry the vectors of another IR.
     const stamp = `ir ${file.id}@${file.version} unit ${def["id"]}${element ? `/${element}` : ""} input ${key.slice(7, 19)} pack ${pack.target}@${version}`;
     const header = (pack.manifest["header"] as string).replace("{stamp}", stamp);
     const content = writer === "data" ? body.data! : render(source, { ...seen, ...scope, header, headerText: header.replace(/^\W+/, "") }, body.template);
-    units.push({ id, kind: def["id"], ir: file.id, version: file.version, ...(element ? { element } : {}), path, writer, test: def["test"] === true, key, ...(halves ?? {}), header, content, ...(slice ? { slice } : {}), ...(trace ? { trace } : {}), ...(writer === "model" && wire ? { wire } : {}), ...(hooks ? { hooks } : {}), ...(writer === "data" && def["data"] ? { data: def["data"] as string } : {}), ...(def["project"] ? { project: true } : {}) });
+    units.push({ id, kind: def["id"], ir: file.id, version: file.version, ...(element ? { element } : {}), path, writer, test: def["test"] === true, key, ...(halves ?? {}), header, content, ...(slice ? { slice } : {}), ...(trace ? { trace } : {}), ...(writer === "model" && wire ? { wire } : {}), ...(hooks ? { hooks } : {}), ...(guide ? { guide } : {}), ...(writer === "data" && def["data"] ? { data: def["data"] as string } : {}), ...(def["project"] ? { project: true } : {}), ...(def["hosted"] === true ? { hosted: true } : {}) });
   };
   /** A data unit the engine computes and a pack template spells (privacy, release): its key is its bytes, as any data unit's. */
   const addRendered = (def: Obj, element: string | undefined, scope: Obj): void => {
@@ -356,9 +366,10 @@ export function planTarget(ws: Workspace, target: string): Plan {
       deps: below(file).map((f) => moduleOf(f.id)),
       requires: below(file).map((f) => namesOf(f.id)),
       hasResources: mine.some((u) => u.path.includes("/Resources/")),
-      hasTests: mine.some((u) => u.test),
+      // A hosted test is in the app project's test host, not among the package's tests (0109).
+      hasTests: mine.some((u) => u.test && !u.hosted),
       // The data files beside the tests, by name.
-      testData: mine.filter((u) => u.test && u.writer === "data").map((u) => u.path.split("/").at(-1)!),
+      testData: mine.filter((u) => u.test && !u.hosted && u.writer === "data").map((u) => u.path.split("/").at(-1)!),
       // Always said: inside a list a template that finds no value looks at what surrounds the item.
       usesWire: usesWire(ws, file),
     };
@@ -459,6 +470,7 @@ function appScope(ws: Workspace, pack: Pack, file: IrFile): Obj {
     ...(p.module ? { fromRoot: relative(root, p.module) } : {}),
   }));
   const owned = ports.filter((p) => p.module);
+  const viewHosts = viewHostsOf(ws, pack, file, idOf);
   // An enum setting as flags a template can test: is.<field>.<value> (a template compares nothing).
   const is: Obj = {};
   const identityIs: Obj = {};
@@ -472,7 +484,7 @@ function appScope(ws: Workspace, pack: Pack, file: IrFile): Obj {
   const launchColor = hex ? { red: hex[1]!.toUpperCase(), green: hex[2]!.toUpperCase(), blue: hex[3]!.toUpperCase(), alpha: (parseInt(hex[4] ?? "FF", 16) / 255).toFixed(3), argb: `#${(hex[4] ?? "FF").toUpperCase()}${hex[1]}${hex[2]}${hex[3]}`.toUpperCase() } : undefined;
   return {
     is,
-    app: { ...facts, ports, owned, ids, ...(launchColor ? { launchColor } : {}), languageViews, usage, permissions, background, privacyData, reasons, hasReasons: reasons.length > 0, hasPrivacyData: privacyData.length > 0, entitlementList: facts.entitlements.map((e) => ({ key: e })) },
+    app: { ...facts, ports, owned, ids, ...(viewHosts.length > 0 ? { viewHosts } : {}), ...(launchColor ? { launchColor } : {}), languageViews, usage, permissions, background, privacyData, reasons, hasReasons: reasons.length > 0, hasPrivacyData: privacyData.length > 0, entitlementList: facts.entitlements.map((e) => ({ key: e })) },
     release,
     identity,
     settings: project,
@@ -550,6 +562,47 @@ function libraryScope(ws: Workspace, pack: Pack, file: IrFile, view: Obj): Obj {
 /** A value in an xcconfig file: `//` would start a comment there. */
 function xcconfigText(text: string): string {
   return text.replace(/\n/g, " ").replace(/\/\//g, "/$()/");
+}
+
+/** Whether a pack runs its view tests hosted in the app (0109): `viewTests.host: app`. */
+export function viewTestsHosted(pack: Pack): boolean {
+  return (pack.manifest["viewTests"] as Obj | undefined)?.["host"] === "app";
+}
+
+/** What only a pack's test host may contain (0109): never the app target, its sources or its release product. */
+export function hostOnlyOf(pack: Pack): string[] {
+  return asArray<string>((pack.manifest["viewTests"] as Obj | undefined)?.["hostOnly"]);
+}
+
+/**
+ * The test hosts an app project carries (0109): one per feature of the composition, when the pack runs its view tests
+ * hosted and the project turns them on for the target. Each links the feature and the ports it requires.
+ */
+function viewHostsOf(ws: Workspace, pack: Pack, file: IrFile, idOf: (name: string) => string): Obj[] {
+  if (!viewTestsHosted(pack) || !viewTestsOn(ws, pack.target)) return [];
+  const hostIds = asArray<string>(((pack.manifest["deliver"] as Obj | undefined)?.["app"] as Obj | undefined)?.["hostIds"]);
+  const slug = file.id.replace(/[^a-z0-9]/gi, "").toLowerCase();
+  return closureOf(ws, file)
+    .filter((f) => f.kind === "feature")
+    .map((feature) => {
+      const { Module } = namesOf(feature.id);
+      const linked = [feature.id, ...asArray<Obj>(feature.data["requires"]).filter((r) => ws.providerOf(feature, r)?.kind === "port").map((r) => r["ir"] as string)];
+      return {
+        Module,
+        ir: feature.id,
+        bundleId: `local.sherpa.${slug}.${Module.toLowerCase()}.viewtests`,
+        ids: Object.fromEntries(hostIds.map((n) => [n, idOf(`view/${feature.id}/${n}`)])),
+        products: linked.map((id) => ({ Module: moduleOf(id), ids: { bf: idOf(`view/${feature.id}/${id}/bf`), dep: idOf(`view/${feature.id}/${id}/dep`) } })),
+      };
+    });
+}
+
+/** The composition whose app hosts a feature's view tests on a target (0109): the first frozen one that delivers an app with it. */
+export function viewHostOf(ws: Workspace, feature: IrFile, target: string): IrFile | undefined {
+  return ws.files
+    .filter((f) => f.kind === "composition" && f.data["status"] === "frozen" && deliveryOf(ws, f, target) === "app" && waitingOf(ws, f) === undefined)
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .find((c) => closureOf(ws, c).some((f) => f.id === feature.id));
 }
 
 function quoteText(text: string): string {

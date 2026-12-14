@@ -2,6 +2,7 @@
 import SwiftUI
 import UIKit
 import XCTest
+import Darwin
 {{#each requires}}
 import {{Module}}
 {{/each}}
@@ -11,7 +12,17 @@ import {{Module}}
 /// the view of the screen on top is rendered in a window and its accessibility tree is read: the elements
 /// with the ID of a node, in reading order, with what assistive technology says and whether they are enabled.
 /// The tree is printed for the engine, which compares it with the tree it computed from the IR (views.json).
+/// They run hosted in the app (0109): SwiftUI builds accessibility elements only in an app, with automation on.
 final class ViewTests: XCTestCase {
+  /// Assistive technology's automation mode, so that SwiftUI builds the accessibility elements of its views. A private
+  /// API, named only here, in the test host: never in the app target or a release build (0109, project/private-api).
+  override class func setUp() {
+    super.setUp()
+    guard let handle = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW), let symbol = dlsym(handle, "_AXSSetAutomationEnabled") else { return }
+    typealias Enable = @convention(c) (Bool) -> Void
+    unsafeBitCast(symbol, to: Enable.self)(true)
+  }
+
 {{#each scenarios}}
   /// {{title}}
   @MainActor func test_view_{{id}}() async throws { try await run("{{id}}") }
@@ -22,6 +33,9 @@ final class ViewTests: XCTestCase {
     let suite = "{{ir.id}}"
     let records = try XCTUnwrap(try resource("vectors").first { $0["id"] as? String == scenario }?["records"] as? [[String: Any]])
     let expected = try XCTUnwrap(try resource("views").first { $0["id"] as? String == scenario }?["steps"] as? [[String: Any]])
+    // Only the nodes of the IR: UIKit gives its own bars identifiers (the title, "Toolbar") that are no node.
+    let trees = try resource("views").flatMap { ($0["steps"] as? [[String: Any]] ?? []).map { $0["tree"] as? [[String: Any]] ?? [] } }
+    let nodes = Set(trees.flatMap { $0.compactMap { $0["id"] as? String } })
 {{#each ports}}
     let {{as}} = Fake{{Port}}()
 {{/each}}
@@ -77,7 +91,7 @@ final class ViewTests: XCTestCase {
       case nil: continue
       }
       let want = expected.first { $0["step"] as? Int == step }?["tree"] as? [[String: Any]] ?? []
-      let tree = read(view, want)
+      let tree = await read(view, want).filter { nodes.contains($0["id"] as? String ?? "") }
       print("SHERPA-VIEW " + text(["suite": suite, "scenario": scenario, "step": step, "tree": tree]))
       // The engine compares the tree with the IR's at G3 and names the rule (0100); the test only observes.
     }
@@ -85,21 +99,27 @@ final class ViewTests: XCTestCase {
 
   /// The accessibility tree of a view: the elements whose identifier is a node of the IR, in reading order.
   /// The k-th element of a node under a list is given the k-th item key the IR expects for that node.
+  /// The screen is in a NavigationStack, as the app shows it, so that its toolbar is rendered; its window is on the app's scene.
   @MainActor
-  private func read(_ view: AnyView, _ want: [[String: Any]]) -> [[String: Any]] {
-    let host = UIHostingController(rootView: view)
-    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 430, height: 932))
+  private func read(_ view: AnyView, _ want: [[String: Any]]) async -> [[String: Any]] {
+    let host = UIHostingController(rootView: NavigationStack { view })
+    let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+    let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow()
+    window.frame = CGRect(x: 0, y: 0, width: 430, height: 932)
     window.rootViewController = host
     window.makeKeyAndVisible()
     host.view.layoutIfNeeded()
+    // SwiftUI builds the elements after the layout, on the run loop.
+    try? await Task.sleep(for: .milliseconds(150))
     var found: [[String: Any]] = []
     var seen = Set<ObjectIdentifier>()
     func walk(_ element: NSObject) {
       guard seen.insert(ObjectIdentifier(element)).inserted else { return }
-      let id = (element as? UIAccessibilityIdentification)?.accessibilityIdentifier ?? ""
+      // SwiftUI's elements answer accessibilityIdentifier without conforming to UIAccessibilityIdentification.
+      let id = element.responds(to: NSSelectorFromString("accessibilityIdentifier")) ? (element.value(forKey: "accessibilityIdentifier") as? String ?? "") : ""
       if !id.isEmpty {
         found.append([
-          "id": id, "label": element.accessibilityLabel ?? "",
+          "id": id, "label": label(element),
           "enabled": !element.accessibilityTraits.contains(.notEnabled),
         ])
       }
@@ -124,8 +144,18 @@ final class ViewTests: XCTestCase {
     }
   }
 
+  /// What assistive technology says an element is: its label; a text field with none is read by its placeholder, the
+  /// title SwiftUI gives it, and never by the text typed into it.
+  private func label(_ element: NSObject) -> String {
+    if let label = element.accessibilityLabel, !label.isEmpty { return label }
+    let placeholder = NSSelectorFromString("accessibilityPlaceholderValue")
+    guard element.responds(to: placeholder) else { return "" }
+    return element.value(forKey: "accessibilityPlaceholderValue") as? String ?? ""
+  }
+
+  /// The data beside the tests, in the test bundle.
   private func resource(_ name: String) throws -> [[String: Any]] {
-    let url = try XCTUnwrap(Bundle.module.url(forResource: name, withExtension: "json"))
+    let url = try XCTUnwrap(Bundle(for: ViewTests.self).url(forResource: name, withExtension: "json"))
     let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
     return object["scenarios"] as? [[String: Any]] ?? []
   }
