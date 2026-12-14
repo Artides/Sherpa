@@ -431,6 +431,7 @@ fn hand(project: &Project, b: &mut Builder) {
     if !b.parent("section:hand".into(), 0, RowKind::Section, "Hand code".into(), Some(hand.len().to_string()), Vec::new(), None) {
         return;
     }
+    b.leaf("hand-view".into(), 1, RowKind::Hand, "Hand code and drift".into(), Some("table by target".into()), Vec::new(), None, None);
     if hand.is_empty() {
         b.leaf("message:no-hand".into(), 1, RowKind::Message, "No code people write that stays".into(), None, Vec::new(), None, None);
     }

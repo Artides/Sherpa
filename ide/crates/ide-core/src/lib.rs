@@ -6,6 +6,7 @@ pub mod acts;
 pub mod code;
 pub mod flow;
 pub mod goto;
+pub mod hand;
 pub mod inbox;
 pub mod ir;
 pub mod model;
