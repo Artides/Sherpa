@@ -35,9 +35,7 @@ pub struct EngineCommand {
 
 #[derive(Debug, thiserror::Error)]
 pub enum DiscoveryError {
-    #[error(
-        "Node was not found on the PATH: install Node 22 or later, or set the Node path in the settings"
-    )]
+    #[error("Node was not found on the PATH: install Node 22 or later, or set the Node path in the settings")]
     NoNode,
     #[error("Node {0} is too old: the engine needs Node 22 or later")]
     OldNode(String),
@@ -51,18 +49,10 @@ pub enum DiscoveryError {
 
 /// Finds the engine. `node` is the Node program (a setting, or `node` from the `PATH`); `repository` is the engine's
 /// repository when the IDE runs from it.
-pub fn discover(
-    setting: Option<&EngineSetting>,
-    node: &Path,
-    repository: Option<&Path>,
-) -> Result<EngineCommand, DiscoveryError> {
+pub fn discover(setting: Option<&EngineSetting>, node: &Path, repository: Option<&Path>) -> Result<EngineCommand, DiscoveryError> {
     if let Some(EngineSetting::Command(line)) = setting {
         let (program, args) = line.split_first().ok_or(DiscoveryError::EmptyCommand)?;
-        return Ok(EngineCommand {
-            program: program.clone(),
-            args: args.to_vec(),
-            found_by: Discovery::Setting,
-        });
+        return Ok(EngineCommand { program: program.clone(), args: args.to_vec(), found_by: Discovery::Setting });
     }
     let (repository, by_setting) = match setting {
         Some(EngineSetting::Repository(repo)) => (Some(repo.as_path()), true),
@@ -72,43 +62,25 @@ pub fn discover(
         let built = repo.join("dist").join("cli").join("main.js");
         if built.is_file() && !stale(&built, &repo.join("src")) {
             check_node(node)?;
-            let found_by = if by_setting {
-                Discovery::Setting
-            } else {
-                Discovery::RepositoryBuild
-            };
-            return Ok(EngineCommand {
-                program: node.into(),
-                args: vec![built.into()],
-                found_by,
-            });
+            let found_by = if by_setting { Discovery::Setting } else { Discovery::RepositoryBuild };
+            return Ok(EngineCommand { program: node.into(), args: vec![built.into()], found_by });
         }
-        let tsx = repo
-            .join("node_modules")
-            .join("tsx")
-            .join("dist")
-            .join("cli.mjs");
+        // tsx as a loader of the one Node process (`node --import <tsx> main.ts`), not its CLI: the CLI runs the engine in
+        // a child process, which survives when the IDE stops the parent.
+        let loader = repo.join("node_modules").join("tsx").join("dist").join("loader.mjs");
         let sources = repo.join("src").join("cli").join("main.ts");
-        if tsx.is_file() && sources.is_file() {
+        if loader.is_file() && sources.is_file() {
             check_node(node)?;
-            let found_by = if by_setting {
-                Discovery::Setting
-            } else {
-                Discovery::RepositorySources
-            };
+            let found_by = if by_setting { Discovery::Setting } else { Discovery::RepositorySources };
             return Ok(EngineCommand {
                 program: node.into(),
-                args: vec![tsx.into(), sources.into()],
+                args: vec!["--import".into(), file_url(&loader).into(), sources.into()],
                 found_by,
             });
         }
     }
     if let Some(sherpa) = on_path("sherpa") {
-        return Ok(EngineCommand {
-            program: sherpa.into(),
-            args: vec![],
-            found_by: Discovery::Path,
-        });
+        return Ok(EngineCommand { program: sherpa.into(), args: vec![], found_by: Discovery::Path });
     }
     Err(DiscoveryError::NotFound)
 }
@@ -128,27 +100,22 @@ fn newest(dir: &Path) -> Option<std::time::SystemTime> {
         .filter_map(Result::ok)
         .filter_map(|e| {
             let kind = e.file_type().ok()?;
-            if kind.is_dir() {
-                newest(&e.path())
-            } else {
-                e.metadata().ok()?.modified().ok()
-            }
+            if kind.is_dir() { newest(&e.path()) } else { e.metadata().ok()?.modified().ok() }
         })
         .max()
 }
 
+/// A `file:` URL of an absolute path, as Node's `--import` takes it (`file:///C:/...` on Windows).
+fn file_url(path: &Path) -> String {
+    let text = path.to_string_lossy().replace('\\', "/");
+    if text.starts_with('/') { format!("file://{text}") } else { format!("file:///{text}") }
+}
+
 /// Runs `node --version` and refuses a Node older than 22.
 pub fn check_node(node: &Path) -> Result<String, DiscoveryError> {
-    let out = Command::new(node)
-        .arg("--version")
-        .output()
-        .map_err(|_| DiscoveryError::NoNode)?;
+    let out = Command::new(node).arg("--version").output().map_err(|_| DiscoveryError::NoNode)?;
     let version = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    let major = version
-        .trim_start_matches('v')
-        .split('.')
-        .next()
-        .and_then(|m| m.parse::<u32>().ok());
+    let major = version.trim_start_matches('v').split('.').next().and_then(|m| m.parse::<u32>().ok());
     match major {
         Some(m) if m >= 22 => Ok(version),
         Some(_) => Err(DiscoveryError::OldNode(version)),
@@ -159,22 +126,9 @@ pub fn check_node(node: &Path) -> Result<String, DiscoveryError> {
 /// The first file named `name` (with the platform's executable extensions) on the `PATH`.
 pub fn on_path(name: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
-    let extensions: &[&str] = if cfg!(windows) {
-        &["exe", "cmd", "bat"]
-    } else {
-        &[""]
-    };
+    let extensions: &[&str] = if cfg!(windows) { &["exe", "cmd", "bat"] } else { &[""] };
     std::env::split_paths(&path).find_map(|dir| {
-        extensions
-            .iter()
-            .map(|ext| {
-                if ext.is_empty() {
-                    dir.join(name)
-                } else {
-                    dir.join(format!("{name}.{ext}"))
-                }
-            })
-            .find(|p| p.is_file())
+        extensions.iter().map(|ext| if ext.is_empty() { dir.join(name) } else { dir.join(format!("{name}.{ext}")) }).find(|p| p.is_file())
     })
 }
 
@@ -192,14 +146,12 @@ mod tests {
     }
 
     #[test]
+    fn file_urls() {
+        assert_eq!(file_url(Path::new("/repo/node_modules/tsx/dist/loader.mjs")), "file:///repo/node_modules/tsx/dist/loader.mjs");
+    }
+
+    #[test]
     fn an_empty_command_is_refused() {
-        assert!(matches!(
-            discover(
-                Some(&EngineSetting::Command(vec![])),
-                Path::new("node"),
-                None
-            ),
-            Err(DiscoveryError::EmptyCommand)
-        ));
+        assert!(matches!(discover(Some(&EngineSetting::Command(vec![])), Path::new("node"), None), Err(DiscoveryError::EmptyCommand)));
     }
 }

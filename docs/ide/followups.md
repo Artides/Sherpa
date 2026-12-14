@@ -75,6 +75,17 @@ candidate of the plan not yet checked against the code.
 - Does today: discovery refuses a `dist/` older than the repository's `src/` and runs the sources instead (`ide/crates/sherpa-client/src/discover.rs`).
 - Proposed: a real version, or the commit, in `engine.version`, and `sherpa --version`.
 
+### F-12: `npx tsx` leaves the server running when the IDE stops it
+- Kind: document / behaviour. Found in: I1, verified: `tsx`'s CLI (`node_modules/tsx/dist/cli.mjs`, tsx 4.23) runs the script in a child Node process; stopping the process the IDE started (SIGKILL, or `kill_on_drop`) left the `serve` child running with the pipes open, and its calls kept being answered (I1's kill test, 2026-12-14: 11 orphaned servers found and stopped). `docs/ide-guide.md` §3 and `docs/sherpa.md` suggest `npx tsx <repo>/src/cli/main.ts serve`.
+- Does today: discovery runs the sources as one process, `node --import <repo>/node_modules/tsx/dist/loader.mjs <repo>/src/cli/main.ts serve`, and on Unix starts the engine in a process group of its own and stops the whole group.
+- Proposed: the guide names the one-process form; or the engine's own launcher script.
+
+### F-13: No way to make a recorded call last, for tests of long calls
+- Kind: missing behaviour (test support). Found in: I1, verified: `ScriptedAnswer` (`src/core/model/scripted.ts`) has no delay, and `unavailable` retries with a wait of 0 (`ProviderUnavailable(…, 0)`, `src/core/model/runner.ts:233`). A recorded G1 lasts milliseconds, so the live tests of cancel, kill and "reads while a write runs" depend on sending in one burst (cancel right behind the call; a queue of 30 calls before a kill).
+- Does today: those tests send in bursts and were stable over repeated runs on macOS; a slower machine could in principle finish a call before its cancel arrives.
+- Proposed: `delayMs` in a recorded answer, or an environment variable that slows every recorded call.
+- Re-alignment: the tests wait for a `progress` event, then act.
+
 ## Documents
 
 ### F-D1: `ir.edit` on a frozen IR
@@ -85,6 +96,9 @@ candidate of the plan not yet checked against the code.
 
 ### F-D3: The states of generated code
 - Verified: `UnitState` (`src/core/generate/write.ts:131`) has `current`, `revalidate`, `stale`, `stub`, `missing`, `edited`, `person`, `needs-revalidation`, `in-change`, and drift adds `unknown`. Plan 7.8 lists five. The IDE shows every state the engine gives, with the engine's message.
+
+### F-D5: `rpc.hello`'s `protocol` parameter
+- Verified: its doc says `"1.0" or "1.0.0"` (`src/server/rpc.ts`, `rpc.hello`); the server speaks 1.1.0 and the IDE sends `"1.1"`, which it accepts. The text predates 1.1.
 
 ### F-D4: Template-written units and flow B
 - Verified: the token rung reads the person's edit back from units the pack writes from templates (`src/core/change/token.ts`), and nothing in `src/core/backport/` or `src/core/change/` refuses an edit of a template unit; only `hand.adopt`/`hand.declare` refuse them (`adoptable`, `src/core/hand/hand.ts:37`). The plan's 7.6 rule "template units not editable" would block I5's token route; the IDE allows the edit for a code flow and lets the engine answer (decision 0003).

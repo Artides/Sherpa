@@ -1,0 +1,3493 @@
+{
+  "errors": [
+    {
+      "code": -32700,
+      "data": "",
+      "exit": "2",
+      "name": "parse",
+      "when": "the message is not JSON"
+    },
+    {
+      "code": -32600,
+      "data": "",
+      "exit": "2",
+      "name": "request",
+      "when": "the message is not a JSON-RPC 2.0 request"
+    },
+    {
+      "code": -32601,
+      "data": "`reserved`: the milestone a reserved name arrives with",
+      "exit": "2",
+      "name": "method",
+      "when": "there is no such method"
+    },
+    {
+      "code": -32602,
+      "data": "`exit`",
+      "exit": "2",
+      "name": "params",
+      "when": "a parameter is missing, of the wrong type, not one of its values, or unknown"
+    },
+    {
+      "code": -32000,
+      "data": "`exit`; `stop` and `paused` when a run stopped; `waiting`, `subject`, `questions` when a person must act; `rule` for a rename refused",
+      "exit": "1; 3 when a person must act (`waiting`); 4 paused (`paused: true`); 5 refused (`stop`, `rule`)",
+      "name": "engine",
+      "when": "the engine refused or failed, with its words"
+    },
+    {
+      "code": -32001,
+      "data": "`exit`, `artifact`, `base`, `live`",
+      "exit": "5",
+      "name": "conflict",
+      "when": "`base` names a version of the artifact that is no longer the live one"
+    },
+    {
+      "code": -32002,
+      "data": "`exit`",
+      "exit": "2",
+      "name": "hello",
+      "when": "a call came before `rpc.hello` on this connection"
+    },
+    {
+      "code": -32003,
+      "data": "`exit`, `server`: the version it speaks",
+      "exit": "2",
+      "name": "protocol",
+      "when": "`rpc.hello` names a version this server does not speak"
+    },
+    {
+      "code": -32004,
+      "data": "`exit`",
+      "exit": "5",
+      "name": "remote",
+      "when": "a method that signs was called from a connection that is not on this machine"
+    },
+    {
+      "code": -32800,
+      "data": "`exit`, `cancelled: true`, `call`, `started`",
+      "exit": "4",
+      "name": "cancelled",
+      "when": "the call was cancelled with `rpc.cancel`"
+    }
+  ],
+  "events": [
+    {
+      "carries": "`call`, `method`, `artifact?`, `phase` (started, finished, failed, cancelled), `status?`, `exit?`, `message?`; `request` to the connection that made the call",
+      "type": "stage",
+      "when": "a call that changes the project started, finished, failed or was cancelled"
+    },
+    {
+      "carries": "`call`, `method`, `artifact?`, `calls` (model calls so far), `costUsd` (so far), `step` (the entry's event and label, or the Change's step); for a Change's part also `change`, `done`, `of` (parts done and parts known), `what`, `at`; `request` to its connection",
+      "type": "progress",
+      "when": "a long call wrote an entry of the run log (a model call, a retry, a gate, a generation), or a Change's step started one of its parts"
+    },
+    {
+      "carries": "`gate`, `artifact`, `id`, `severity`, `status`",
+      "type": "finding",
+      "when": "a gate found something, or a person answered or decided a finding"
+    },
+    {
+      "carries": "`gate`, `artifact`, `approval`, `by`",
+      "type": "approval",
+      "when": "a person approved at a gate"
+    },
+    {
+      "carries": "`call`, `method`, `artifact?`, `reason`, `subject?`, `questions?`",
+      "type": "waiting",
+      "when": "a call ended because a person must act (a question, a cap, an exception packet, a Change behind its base): exit 3"
+    },
+    {
+      "carries": "`changed`: `[{path, version}]` (`version` null when the file went away), `by`: the call's ID or `outside`",
+      "type": "workspace",
+      "when": "files the server watches changed: after a call that changes the project, or at the periodic check for a change no call made"
+    },
+    {
+      "carries": "`entries`: `[{change, person, subject, question, status, due?, delegated?, text}]`",
+      "type": "inbox",
+      "when": "at the periodic check, an entry of the inbox was born, changed (due, delegated, parked) or went away"
+    },
+    {
+      "carries": "after a call: `call`, `method`, `target?`, `app?`, `exit`; at the check: `entries`: `[{kind: floor|signing, target?, artifact?, rule?, expires?, message}]`",
+      "type": "release",
+      "when": "a target.* or release.* call changed a setting or the release record; or, at the periodic check, a store floor or signing material falls due (floors within 90 days, signing within 30)"
+    },
+    {
+      "carries": "`entry`: a model call with tokens and cost, a retry, a stop, a gate, a generation",
+      "type": "log",
+      "when": "an entry was written to the run log"
+    }
+  ],
+  "methods": [
+    {
+      "cli": "app facts <composition> --target <target>",
+      "doc": "The neutral facts of an app on a target, as the project templates and G4 read them: capabilities, data, ports, icon, languages",
+      "exit": "0",
+      "long": false,
+      "name": "app.facts",
+      "params": [
+        {
+          "doc": "The composition",
+          "name": "app",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The target",
+          "name": "target",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "The app's facts",
+      "signs": false
+    },
+    {
+      "cli": "approvals ratify [--key <file>]",
+      "doc": "Accepts once, as an owner, the approvals and the G0 baseline made before M6a",
+      "exit": "0",
+      "long": false,
+      "name": "approvals.ratify",
+      "params": [
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{records, baseline}`",
+      "signs": true
+    },
+    {
+      "cli": "approvers list",
+      "doc": "Who may approve, and whether the approvers file holds and is trusted here",
+      "exit": "0 when `ok`, else 1",
+      "long": false,
+      "name": "approvers.list",
+      "params": [],
+      "reads": true,
+      "result": "`{ok, people, versions, problems}`",
+      "signs": false
+    },
+    {
+      "cli": "approvers sign <people.yaml> [--key <file>]",
+      "doc": "Signs the next version of the approvers file (an owner's key)",
+      "exit": "0",
+      "long": false,
+      "name": "approvers.sign",
+      "params": [
+        {
+          "doc": "The file of people",
+          "name": "people",
+          "required": true,
+          "type": "path"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{path, version, root?}`",
+      "signs": true
+    },
+    {
+      "cli": "approvers simulate",
+      "doc": "On a copy with no approvers file: a throwaway signer, simulated-owner, with every role",
+      "exit": "0",
+      "long": false,
+      "name": "approvers.simulate",
+      "params": [],
+      "reads": false,
+      "result": "`{key, roles, ratified}`",
+      "signs": true
+    },
+    {
+      "cli": "approvers trust",
+      "doc": "Trusts, in the person's settings, the first version of this project's approvers file",
+      "exit": "0",
+      "long": false,
+      "name": "approvers.trust",
+      "params": [],
+      "reads": false,
+      "result": "`{root, settings}`",
+      "signs": false
+    },
+    {
+      "cli": "change answer <CH-n> <Q> <answer>",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.answer, for one version (0171). Answers what the flow asks: the interviewer's question, or a question of the diff reader",
+      "exit": "0",
+      "long": false,
+      "name": "change.answer",
+      "params": [
+        {
+          "doc": "The flow",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The answer, in the person's words, a number of an option, or default",
+          "name": "answer",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The question's ID (T-n of the interview; Q1, Q2, … of the diff reader and of a divergence); needed when several are open",
+          "name": "question",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "replacedBy": "flow.answer",
+      "result": "The flow's status after the answer",
+      "signs": false
+    },
+    {
+      "cli": "change behavior <CH-n> <hash> [--key <file>]",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.behavior, for one version (0171). Signs the Behavior packet the person was shown; its new scenarios are locked",
+      "exit": "0",
+      "long": false,
+      "name": "change.behavior",
+      "params": [
+        {
+          "doc": "The change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The hash of the packet shown",
+          "name": "packet",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "replacedBy": "flow.behavior",
+      "result": "The round, with its Behavior signature",
+      "signs": true
+    },
+    {
+      "cli": "change check <CH-n>",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.check, for one version (0171). The three checks on the code: C2, C3 and the walks",
+      "exit": "3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0",
+      "long": true,
+      "name": "change.check",
+      "params": [
+        {
+          "doc": "The change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "replacedBy": "flow.check",
+      "result": "The change's record",
+      "signs": false
+    },
+    {
+      "cli": "change cost <CH-n>",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.cost, for one version (0171). The three numbers of a Change: dollars, machine minutes and people",
+      "exit": "0",
+      "long": false,
+      "name": "change.cost",
+      "params": [
+        {
+          "doc": "The Change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "replacedBy": "flow.cost",
+      "result": "`{change, costUsd, machineMinutes, people}`",
+      "signs": false
+    },
+    {
+      "cli": "change count <CH-n>",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.count, for one version (0171). The decisions and interactions of a Change, with human minutes (an upper estimate)",
+      "exit": "0",
+      "long": false,
+      "name": "change.count",
+      "params": [
+        {
+          "doc": "The Change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "replacedBy": "flow.count",
+      "result": "`{decisions, interactions, humanMinutes, items}`",
+      "signs": false
+    },
+    {
+      "cli": "change decide <CH-n> freeze|close|park [--key <file>]",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.decide, for one version (0171). An owner decides a change's exception packet, signed: `freeze` makes it ready; `close` and `park` both close it (status `closed`), and differ only in the outcome's words",
+      "exit": "0",
+      "long": false,
+      "name": "change.decide",
+      "params": [
+        {
+          "doc": "The change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The decision",
+          "name": "choice",
+          "required": true,
+          "type": "string",
+          "values": [
+            "freeze",
+            "close",
+            "park"
+          ]
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "replacedBy": "flow.decide",
+      "result": "The change's record",
+      "signs": true
+    },
+    {
+      "cli": "change intent <CH-n> <text> [--neutral] [--key <file>]",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.intent, for one version (0171). The person's intent, in their own words, signed",
+      "exit": "3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0",
+      "long": false,
+      "name": "change.intent",
+      "params": [
+        {
+          "doc": "The change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The intent",
+          "name": "text",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The person means no change of behavior",
+          "name": "neutral",
+          "type": "boolean"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "replacedBy": "flow.intent",
+      "result": "The change's record",
+      "signs": true
+    },
+    {
+      "cli": "change open <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.open, for one version (0171). Opens a change from a diff of a target's code",
+      "exit": "3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0",
+      "long": false,
+      "name": "change.open",
+      "params": [
+        {
+          "doc": "The target whose code was edited",
+          "name": "target",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The diff, as text",
+          "name": "diff",
+          "type": "string"
+        },
+        {
+          "doc": "The diff, as a file",
+          "name": "diffFile",
+          "type": "path"
+        },
+        {
+          "doc": "The one line the change comes with",
+          "name": "intent",
+          "type": "string"
+        },
+        {
+          "doc": "The blind arm of E1: the reader gets the IR and the intent only",
+          "name": "blind",
+          "type": "boolean"
+        },
+        {
+          "doc": "The IR it backports into, when the lock cannot say",
+          "name": "ir",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "replacedBy": "flow.open",
+      "result": "The change's record",
+      "signs": false
+    },
+    {
+      "cli": "change packet <CH-n>",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.packet, for one version (0171). The Behavior packet of a change, in words, and its hash",
+      "exit": "1 when the packet is not in words, else 0",
+      "long": false,
+      "name": "change.packet",
+      "params": [
+        {
+          "doc": "The change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "replacedBy": "flow.packet",
+      "result": "`{text, hash, problems}`",
+      "signs": false
+    },
+    {
+      "cli": "change read <CH-n>",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.read, for one version (0171). The diff reader reads the change and asks",
+      "exit": "as the change's record after the step: 3 waits for a person, 1 disagrees, else 0",
+      "long": true,
+      "name": "change.read",
+      "params": [
+        {
+          "doc": "The change, CH-n",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "replacedBy": "flow.read",
+      "result": "`{kept, refused}`: the questions kept, and why others were dropped",
+      "signs": false
+    },
+    {
+      "cli": "change ready <CH-n>",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.ready, for one version (0171). G4 on every composition that holds the IR, every decision holds, the base did not move: the Change is done; refused otherwise",
+      "exit": "0 when the Change is done, else as its record",
+      "long": true,
+      "name": "change.ready",
+      "params": [
+        {
+          "doc": "The Change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "replacedBy": "flow.ready",
+      "result": "`{change, g4, count}`",
+      "signs": false
+    },
+    {
+      "cli": "change rebase <CH-n>",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.rebase, for one version (0171). Takes the new base of a Change that is behind and sends it back to the first decision it lost",
+      "exit": "3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0",
+      "long": false,
+      "name": "change.rebase",
+      "params": [
+        {
+          "doc": "The Change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "replacedBy": "flow.rebase",
+      "result": "The Change's record",
+      "signs": false
+    },
+    {
+      "cli": "change resolve <CH-n> <Q> code|intent|platform",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.resolve, for one version (0171). Answers a divergence: the code is right, the intent is, or the platform",
+      "exit": "3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0",
+      "long": false,
+      "name": "change.resolve",
+      "params": [
+        {
+          "doc": "The change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The divergence's question",
+          "name": "question",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "Which is right",
+          "name": "answer",
+          "required": true,
+          "type": "string",
+          "values": [
+            "code",
+            "intent",
+            "platform"
+          ]
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "replacedBy": "flow.resolve",
+      "result": "The change's record",
+      "signs": false
+    },
+    {
+      "cli": "change result <CH-n> <hash> [--fate absorbed|discarded|platform-only] [--reason <text>] [--key <file>]",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.result, for one version (0171). The Result decision: one signature over the packet's hash, then the freeze, the code and every G3 approval it named",
+      "exit": "3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0",
+      "long": true,
+      "name": "change.result",
+      "params": [
+        {
+          "doc": "The Change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The hash of the Result packet shown",
+          "name": "packet",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash",
+          "name": "fate",
+          "type": "string",
+          "values": [
+            "absorbed",
+            "discarded",
+            "platform-only"
+          ]
+        },
+        {
+          "doc": "A platform-only outcome's reason",
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "replacedBy": "flow.result",
+      "result": "The Change's record",
+      "signs": true
+    },
+    {
+      "cli": "change result-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.resultPacket, for one version (0171). The Result packet: everything the Change does after its loop, staged in a copy and told in words, and its hash (0111)",
+      "exit": "1 when the packet is not in words, else 0",
+      "long": true,
+      "name": "change.resultPacket",
+      "params": [
+        {
+          "doc": "The Change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash",
+          "name": "fate",
+          "type": "string",
+          "values": [
+            "absorbed",
+            "discarded",
+            "platform-only"
+          ]
+        },
+        {
+          "doc": "A platform-only outcome's reason: neutral or platform-quirk",
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "replacedBy": "flow.resultPacket",
+      "result": "`{text, hash, result, problems}`",
+      "signs": false
+    },
+    {
+      "cli": "change revise <CH-n>",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.revise, for one version (0171). The reviser revises the draft for the change",
+      "exit": "1 when the revision failed, else as the change's record",
+      "long": true,
+      "name": "change.revise",
+      "params": [
+        {
+          "doc": "The change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "replacedBy": "flow.revise",
+      "result": "`{answers, questions, refused, applied, ok}`",
+      "signs": false
+    },
+    {
+      "cli": "change scenarios <CH-n>",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.scenarios, for one version (0171). The scenario writer proposes the change's scenarios; those that discriminate nothing are left out",
+      "exit": "as the change's record after the step: 3 waits for a person, 1 disagrees, else 0",
+      "long": true,
+      "name": "change.scenarios",
+      "params": [
+        {
+          "doc": "The change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "replacedBy": "flow.scenarios",
+      "result": "`{added, dropped, refused, status}`",
+      "signs": false
+    },
+    {
+      "cli": "change show [<CH-n>]",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.show, for one version (0171). A change's record, or every change's",
+      "exit": "0",
+      "long": false,
+      "name": "change.show",
+      "params": [
+        {
+          "doc": "The change; absent: every one",
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "replacedBy": "flow.show",
+      "result": "A list of change records",
+      "signs": false
+    },
+    {
+      "cli": "change start <target> <patch>|--diff-file <file> [--branch] [--worktree <dir>] [--intent <text>] [--blind] [--ir <id>] · change start --spec <IR> [--branch] [--worktree <dir>]",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.start, for one version (0171). Starts a Change (M13, 0110): Code mode from a diff of one target's code, the token rung tried first; Spec mode on a frozen feature, with no diff",
+      "exit": "3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0",
+      "long": false,
+      "name": "change.start",
+      "params": [
+        {
+          "doc": "code (the default) or spec",
+          "name": "mode",
+          "type": "string",
+          "values": [
+            "code",
+            "spec"
+          ]
+        },
+        {
+          "doc": "Code mode: the target whose code was edited",
+          "name": "target",
+          "type": "string"
+        },
+        {
+          "doc": "Code mode: the diff, as text",
+          "name": "diff",
+          "type": "string"
+        },
+        {
+          "doc": "Code mode: the diff, as a file",
+          "name": "diffFile",
+          "type": "path"
+        },
+        {
+          "doc": "Spec mode: the frozen feature; Code mode: the IR it backports into, when the lock cannot say",
+          "name": "ir",
+          "type": "string"
+        },
+        {
+          "doc": "The one line the Change comes with",
+          "name": "intent",
+          "type": "string"
+        },
+        {
+          "doc": "The blind arm of E1",
+          "name": "blind",
+          "type": "boolean"
+        },
+        {
+          "doc": "Makes the branch change/<CH-n> and works on it",
+          "name": "branch",
+          "type": "boolean"
+        },
+        {
+          "doc": "Makes a git worktree there on change/<CH-n>; the Change lives in it, so its later steps go to a server on that folder",
+          "name": "worktree",
+          "type": "path"
+        },
+        {
+          "doc": "The Change's ID; the next CH-n when absent",
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "replacedBy": "flow.start",
+      "result": "The Change's record",
+      "signs": false
+    },
+    {
+      "cli": "change status <CH-n>",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.status, for one version (0171). Where a flow stands: its phase on the shared spine, its step, who must act and on what (`waiting`, with `questions?`), its one next machine step, and the record underneath",
+      "exit": "3 when a person must act or the flow is behind its base, 1 when it disagrees, else 0",
+      "long": false,
+      "name": "change.status",
+      "params": [
+        {
+          "doc": "The flow, CH-n",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "replacedBy": "flow.status",
+      "result": "`{id, mode, flow, entry, phase, step, waiting: {who, what, act, subject?, approve?, packet?, questions?, why?} | null, next, change, behind?, count}`; `change` is the record, as `change.status` gave it",
+      "signs": false
+    },
+    {
+      "cli": "change verify <CH-n>",
+      "deprecated": true,
+      "doc": "Deprecated alias of flow.verify, for one version (0171). Verify: the deterministic checks on the draft block, the judges' findings advise (0113); in Spec mode a pass makes the Change ready",
+      "exit": "0 when `ok`, else 1",
+      "long": true,
+      "name": "change.verify",
+      "params": [
+        {
+          "doc": "The Change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "replacedBy": "flow.verify",
+      "result": "`{at, hash, ok, blocking, advisory, machineMs}`",
+      "signs": false
+    },
+    {
+      "cli": "decision add <log> <text> [--supersedes <D-n>] [--side spec|code] [--touches <a,b>] [--key <file>]",
+      "doc": "Appends a signed decision to a decision log",
+      "exit": "0",
+      "long": false,
+      "name": "decision.add",
+      "params": [
+        {
+          "doc": "The decision log",
+          "name": "log",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The decision",
+          "name": "decision",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The decision it supersedes",
+          "name": "supersedes",
+          "type": "string"
+        },
+        {
+          "doc": "The options rejected",
+          "name": "rejected",
+          "type": "strings"
+        },
+        {
+          "doc": "Which side it decides",
+          "name": "side",
+          "type": "string",
+          "values": [
+            "spec",
+            "code"
+          ]
+        },
+        {
+          "doc": "What it touches",
+          "name": "touches",
+          "type": "strings"
+        },
+        {
+          "doc": "The change it belongs to",
+          "name": "change",
+          "type": "string"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{id}`",
+      "signs": true
+    },
+    {
+      "cli": "delivery show [<app>]",
+      "doc": "How each target delivers the composition (app or library form) and where that comes from: the brief, the config or the default (M17)",
+      "exit": "0",
+      "long": false,
+      "name": "delivery.show",
+      "params": [
+        {
+          "doc": "The composition; the only one when absent",
+          "name": "app",
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "`{app, targets: {<t>: {form, source, offered, brief?, config?}}}`",
+      "signs": false
+    },
+    {
+      "cli": "drift [--target <target>]",
+      "doc": "Where generated code is not what the engine wrote",
+      "exit": "1 when a file was edited, is missing or unknown, else 0",
+      "long": false,
+      "name": "drift.check",
+      "params": [
+        {
+          "doc": "One target",
+          "name": "target",
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "`{entries}`",
+      "signs": false
+    },
+    {
+      "cli": "drift [--target <target>] --restore",
+      "doc": "Puts back what the engine wrote, where it can",
+      "exit": "1 when something is left, else 0",
+      "long": false,
+      "name": "drift.restore",
+      "params": [
+        {
+          "doc": "One target",
+          "name": "target",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{restored, left}`",
+      "signs": false
+    },
+    {
+      "cli": "e1 table",
+      "doc": "E1's table per change, written to .sherpa/reports/e1.*",
+      "exit": "0",
+      "long": false,
+      "name": "e1.table",
+      "params": [],
+      "reads": false,
+      "result": "`{rows, report, table}`",
+      "signs": false
+    },
+    {
+      "cli": "eval --blocked",
+      "doc": "The roles a real run may not call now, each with what changed since the baseline",
+      "exit": "1 when a role is blocked, else 0",
+      "long": false,
+      "name": "eval.blocked",
+      "params": [],
+      "reads": true,
+      "result": "role → what changed",
+      "signs": false
+    },
+    {
+      "cli": "eval --canary [--case <ids>] [--keep]",
+      "doc": "Runs the judges' cases again and compares each with the baseline; accepts nothing",
+      "exit": "0 when `status` is pass, else 1",
+      "long": true,
+      "name": "eval.canary",
+      "params": [
+        {
+          "doc": "Only these cases",
+          "name": "cases",
+          "type": "strings"
+        },
+        {
+          "doc": "Keep the copies",
+          "name": "keep",
+          "type": "boolean"
+        }
+      ],
+      "reads": false,
+      "result": "`{canary, path}`",
+      "signs": false
+    },
+    {
+      "cli": "eval --check",
+      "doc": "Whether anything G0 watches changed since the baseline",
+      "exit": "0 when `ok`, else 1",
+      "long": false,
+      "name": "eval.check",
+      "params": [],
+      "reads": true,
+      "result": "`{ok, changed, baseline}`",
+      "signs": false
+    },
+    {
+      "cli": "eval [--case <id,...>] [--keep] [--accept [--key <file>]]",
+      "doc": "G0: runs the golden cases against the accepted baseline; with accept, signs a passing result as the new one",
+      "exit": "0 when `status` is pass, else 1",
+      "long": true,
+      "name": "eval.run",
+      "params": [
+        {
+          "doc": "Only these cases",
+          "name": "cases",
+          "type": "strings"
+        },
+        {
+          "doc": "Keep the copies",
+          "name": "keep",
+          "type": "boolean"
+        },
+        {
+          "doc": "Sign a passing result as the baseline",
+          "name": "accept",
+          "type": "boolean"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{status, cases, summary, baseline, regressed, accepted?}`",
+      "signs": true
+    },
+    {
+      "cli": "expect check <IR> <file>",
+      "doc": "Runs transcribed scenarios on the frozen IR in the interpreter",
+      "exit": "0 when every scenario passes, else 1",
+      "long": false,
+      "name": "expect.check",
+      "params": [
+        {
+          "doc": "The frozen IR",
+          "name": "ir",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The scenarios to run",
+          "name": "scenarios",
+          "required": true,
+          "type": "objects"
+        }
+      ],
+      "reads": true,
+      "result": "`{ir, version, results}`",
+      "signs": false
+    },
+    {
+      "cli": "expect transcribe <IR> <file>",
+      "doc": "The scenario writer turns an expectation held aside into scenarios",
+      "exit": "0",
+      "long": true,
+      "name": "expect.transcribe",
+      "params": [
+        {
+          "doc": "The frozen IR",
+          "name": "ir",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The expectation, as text",
+          "name": "text",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{scenarios, refused}`",
+      "signs": false
+    },
+    {
+      "cli": "file read <path>",
+      "doc": "A file of the project, for an IDE that shows it: an IR, a view, a report, generated code; not in .git or the cache, at most 4 MiB",
+      "exit": "0",
+      "long": false,
+      "name": "file.read",
+      "params": [
+        {
+          "doc": "The file, relative to the project's root (or absolute, under it)",
+          "name": "path",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "`{path, version, size, encoding, text}`; `encoding` is base64 for a file that is not text",
+      "signs": false
+    },
+    {
+      "cli": "finding accept|reject <gate> <artifact> <id> [--evidence <text>]",
+      "doc": "Accepts or rejects a finding, with evidence",
+      "exit": "0",
+      "long": false,
+      "name": "finding.answer",
+      "params": [
+        {
+          "doc": "The gate",
+          "name": "gate",
+          "required": true,
+          "type": "string",
+          "values": [
+            "G1",
+            "G2",
+            "G3",
+            "G5"
+          ]
+        },
+        {
+          "doc": "The brief, the IR, or `<IR>@<target>` for G3; the composition for G4; `<composition>@<target>[:<env>]` for G5",
+          "name": "artifact",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The target, for G3: the artifact is then `<IR>@<target>`",
+          "name": "target",
+          "type": "string"
+        },
+        {
+          "doc": "The finding",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The answer",
+          "name": "action",
+          "required": true,
+          "type": "string",
+          "values": [
+            "accept",
+            "reject"
+          ]
+        },
+        {
+          "doc": "Why",
+          "name": "evidence",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "The finding",
+      "signs": false
+    },
+    {
+      "cli": "finding uphold|dismiss <gate> <artifact> <id> --reason <text> [--key <file>]",
+      "doc": "Upholds or dismisses a finding, with a reason, signed",
+      "exit": "0",
+      "long": false,
+      "name": "finding.decide",
+      "params": [
+        {
+          "doc": "The gate",
+          "name": "gate",
+          "required": true,
+          "type": "string",
+          "values": [
+            "G1",
+            "G2",
+            "G3",
+            "G5"
+          ]
+        },
+        {
+          "doc": "The brief, the IR, or `<IR>@<target>` for G3; the composition for G4; `<composition>@<target>[:<env>]` for G5",
+          "name": "artifact",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The target, for G3: the artifact is then `<IR>@<target>`",
+          "name": "target",
+          "type": "string"
+        },
+        {
+          "doc": "The finding",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The decision",
+          "name": "action",
+          "required": true,
+          "type": "string",
+          "values": [
+            "uphold",
+            "dismiss"
+          ]
+        },
+        {
+          "doc": "Why",
+          "name": "reason",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "The finding",
+      "signs": true
+    },
+    {
+      "cli": "finding list <G1|G2|G3> <artifact>",
+      "doc": "The findings of a gate on an artifact",
+      "exit": "0",
+      "long": false,
+      "name": "finding.list",
+      "params": [
+        {
+          "doc": "The gate",
+          "name": "gate",
+          "required": true,
+          "type": "string",
+          "values": [
+            "G1",
+            "G2",
+            "G3",
+            "G5"
+          ]
+        },
+        {
+          "doc": "The brief, the IR, or `<IR>@<target>` for G3; the composition for G4; `<composition>@<target>[:<env>]` for G5",
+          "name": "artifact",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The target, for G3: the artifact is then `<IR>@<target>`",
+          "name": "target",
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "`{findings}`",
+      "signs": false
+    },
+    {
+      "cli": "flow answer <CH-n> <answer> [--question <Q>]",
+      "doc": "Answers what the flow asks: the interviewer's question, or a question of the diff reader",
+      "exit": "0",
+      "long": false,
+      "name": "flow.answer",
+      "params": [
+        {
+          "doc": "The flow",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The answer, in the person's words, a number of an option, or default",
+          "name": "answer",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The question's ID (T-n of the interview; Q1, Q2, … of the diff reader and of a divergence); needed when several are open",
+          "name": "question",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "The flow's status after the answer",
+      "signs": false
+    },
+    {
+      "cli": "flow approve <CH-n> <hash> [--fate absorbed|discarded|platform-only] [--reason <text>] [--key <file>]",
+      "doc": "Signs what the flow waits for: the brief at G1, the Behavior packet, or the Result (one signature: the freezes, the code of both targets and every G3 approval); the packet is the one the person was shown",
+      "exit": "3 when a person must act after it, else 0",
+      "long": true,
+      "name": "flow.approve",
+      "params": [
+        {
+          "doc": "The flow",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The hash of the packet shown, as `flow.status` gave it in `waiting.packet`",
+          "name": "packet",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash",
+          "name": "fate",
+          "type": "string",
+          "values": [
+            "absorbed",
+            "discarded",
+            "platform-only"
+          ]
+        },
+        {
+          "doc": "A platform-only outcome's reason",
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "The flow's status after the signature",
+      "signs": true
+    },
+    {
+      "cli": "flow behavior <CH-n> <hash> [--key <file>]",
+      "doc": "Signs the Behavior packet the person was shown; its new scenarios are locked",
+      "exit": "0",
+      "long": false,
+      "name": "flow.behavior",
+      "params": [
+        {
+          "doc": "The change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The hash of the packet shown",
+          "name": "packet",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "The round, with its Behavior signature",
+      "signs": true
+    },
+    {
+      "cli": "flow check <CH-n>",
+      "doc": "The three checks on the code: C2, C3 and the walks",
+      "exit": "3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0",
+      "long": true,
+      "name": "flow.check",
+      "params": [
+        {
+          "doc": "The change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "The change's record",
+      "signs": false
+    },
+    {
+      "cli": "flow cost <CH-n>",
+      "doc": "The three numbers of a Change: dollars, machine minutes and people",
+      "exit": "0",
+      "long": false,
+      "name": "flow.cost",
+      "params": [
+        {
+          "doc": "The Change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "`{change, costUsd, machineMinutes, people}`",
+      "signs": false
+    },
+    {
+      "cli": "flow count <CH-n>",
+      "doc": "The decisions and interactions of a Change, with human minutes (an upper estimate)",
+      "exit": "0",
+      "long": false,
+      "name": "flow.count",
+      "params": [
+        {
+          "doc": "The Change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "`{decisions, interactions, humanMinutes, items}`",
+      "signs": false
+    },
+    {
+      "cli": "flow decide <CH-n> freeze|close|park [--key <file>]",
+      "doc": "An owner decides a change's exception packet, signed: `freeze` makes it ready; `close` and `park` both close it (status `closed`), and differ only in the outcome's words",
+      "exit": "0",
+      "long": false,
+      "name": "flow.decide",
+      "params": [
+        {
+          "doc": "The change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The decision",
+          "name": "choice",
+          "required": true,
+          "type": "string",
+          "values": [
+            "freeze",
+            "close",
+            "park"
+          ]
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "The change's record",
+      "signs": true
+    },
+    {
+      "cli": "flow intent <CH-n> <text> [--neutral] [--key <file>]",
+      "doc": "The person's intent, in their own words, signed",
+      "exit": "3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0",
+      "long": false,
+      "name": "flow.intent",
+      "params": [
+        {
+          "doc": "The change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The intent",
+          "name": "text",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The person means no change of behavior",
+          "name": "neutral",
+          "type": "boolean"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "The change's record",
+      "signs": true
+    },
+    {
+      "cli": "flow next <CH-n>",
+      "doc": "Runs the one next machine step of a flow (the interviewer, G1's packet, the IR writer, the scenario writer, the reviser, Verify, the diff reader, the checks, the Result packet, G4) and says who must act after it; runs nothing while a person must act",
+      "exit": "3 when a person must act after the step, else as the flow's record",
+      "long": true,
+      "name": "flow.next",
+      "params": [
+        {
+          "doc": "The flow",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash",
+          "name": "fate",
+          "type": "string",
+          "values": [
+            "absorbed",
+            "discarded",
+            "platform-only"
+          ]
+        },
+        {
+          "doc": "A platform-only outcome's reason: neutral or platform-quirk",
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{ran, result?, status}`: the step run (null when a person must act first), what it gave, and the flow's status after it",
+      "signs": false
+    },
+    {
+      "cli": "flow open <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]",
+      "doc": "Opens a change from a diff of a target's code",
+      "exit": "3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0",
+      "long": false,
+      "name": "flow.open",
+      "params": [
+        {
+          "doc": "The target whose code was edited",
+          "name": "target",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The diff, as text",
+          "name": "diff",
+          "type": "string"
+        },
+        {
+          "doc": "The diff, as a file",
+          "name": "diffFile",
+          "type": "path"
+        },
+        {
+          "doc": "The one line the change comes with",
+          "name": "intent",
+          "type": "string"
+        },
+        {
+          "doc": "The blind arm of E1: the reader gets the IR and the intent only",
+          "name": "blind",
+          "type": "boolean"
+        },
+        {
+          "doc": "The IR it backports into, when the lock cannot say",
+          "name": "ir",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "The change's record",
+      "signs": false
+    },
+    {
+      "cli": "flow packet <CH-n>",
+      "doc": "The Behavior packet of a change, in words, and its hash",
+      "exit": "1 when the packet is not in words, else 0",
+      "long": false,
+      "name": "flow.packet",
+      "params": [
+        {
+          "doc": "The change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "`{text, hash, problems}`",
+      "signs": false
+    },
+    {
+      "cli": "flow read <CH-n>",
+      "doc": "The diff reader reads the change and asks",
+      "exit": "as the change's record after the step: 3 waits for a person, 1 disagrees, else 0",
+      "long": true,
+      "name": "flow.read",
+      "params": [
+        {
+          "doc": "The change, CH-n",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{kept, refused}`: the questions kept, and why others were dropped",
+      "signs": false
+    },
+    {
+      "cli": "flow ready <CH-n>",
+      "doc": "G4 on every composition that holds the IR, every decision holds, the base did not move: the Change is done; refused otherwise",
+      "exit": "0 when the Change is done, else as its record",
+      "long": true,
+      "name": "flow.ready",
+      "params": [
+        {
+          "doc": "The Change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{change, g4, count}`",
+      "signs": false
+    },
+    {
+      "cli": "flow rebase <CH-n>",
+      "doc": "Takes the new base of a Change that is behind and sends it back to the first decision it lost",
+      "exit": "3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0",
+      "long": false,
+      "name": "flow.rebase",
+      "params": [
+        {
+          "doc": "The Change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "The Change's record",
+      "signs": false
+    },
+    {
+      "cli": "flow resolve <CH-n> <Q> code|intent|platform",
+      "doc": "Answers a divergence: the code is right, the intent is, or the platform",
+      "exit": "3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0",
+      "long": false,
+      "name": "flow.resolve",
+      "params": [
+        {
+          "doc": "The change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The divergence's question",
+          "name": "question",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "Which is right",
+          "name": "answer",
+          "required": true,
+          "type": "string",
+          "values": [
+            "code",
+            "intent",
+            "platform"
+          ]
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "The change's record",
+      "signs": false
+    },
+    {
+      "cli": "flow result <CH-n> <hash> [--fate absorbed|discarded|platform-only] [--reason <text>] [--key <file>]",
+      "doc": "The Result decision: one signature over the packet's hash, then the freeze, the code and every G3 approval it named",
+      "exit": "3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0",
+      "long": true,
+      "name": "flow.result",
+      "params": [
+        {
+          "doc": "The Change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The hash of the Result packet shown",
+          "name": "packet",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash",
+          "name": "fate",
+          "type": "string",
+          "values": [
+            "absorbed",
+            "discarded",
+            "platform-only"
+          ]
+        },
+        {
+          "doc": "A platform-only outcome's reason",
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "The Change's record",
+      "signs": true
+    },
+    {
+      "cli": "flow result-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]",
+      "doc": "The Result packet: everything the Change does after its loop, staged in a copy and told in words, and its hash (0111)",
+      "exit": "1 when the packet is not in words, else 0",
+      "long": true,
+      "name": "flow.resultPacket",
+      "params": [
+        {
+          "doc": "The Change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash",
+          "name": "fate",
+          "type": "string",
+          "values": [
+            "absorbed",
+            "discarded",
+            "platform-only"
+          ]
+        },
+        {
+          "doc": "A platform-only outcome's reason: neutral or platform-quirk",
+          "name": "reason",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{text, hash, result, problems}`",
+      "signs": false
+    },
+    {
+      "cli": "flow revise <CH-n>",
+      "doc": "The reviser revises the draft for the change",
+      "exit": "1 when the revision failed, else as the change's record",
+      "long": true,
+      "name": "flow.revise",
+      "params": [
+        {
+          "doc": "The change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{answers, questions, refused, applied, ok}`",
+      "signs": false
+    },
+    {
+      "cli": "flow scenarios <CH-n>",
+      "doc": "The scenario writer proposes the change's scenarios; those that discriminate nothing are left out",
+      "exit": "as the change's record after the step: 3 waits for a person, 1 disagrees, else 0",
+      "long": true,
+      "name": "flow.scenarios",
+      "params": [
+        {
+          "doc": "The change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{added, dropped, refused, status}`",
+      "signs": false
+    },
+    {
+      "cli": "flow show [<CH-n>]",
+      "doc": "A change's record, or every change's",
+      "exit": "0",
+      "long": false,
+      "name": "flow.show",
+      "params": [
+        {
+          "doc": "The change; absent: every one",
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "A list of change records",
+      "signs": false
+    },
+    {
+      "cli": "flow create <brief> --request <text> · flow create --irs <a,b> · flow spec <intent> --ir <IR> [--key <file>] · flow spec --ir <IR> · flow spec <request> --brief <brief> · flow code <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>] [--branch] [--worktree <dir>]",
+      "doc": "Starts a flow (0170): A from the specification (create: a new app from an interview or drafts; spec: an intent on a frozen feature, a direct IR edit, or a new feature by an incremental interview), B from a diff of one target's code",
+      "exit": "3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0",
+      "long": false,
+      "name": "flow.start",
+      "params": [
+        {
+          "doc": "create, spec, or code (the default, flow B)",
+          "name": "mode",
+          "type": "string",
+          "values": [
+            "create",
+            "spec",
+            "code"
+          ]
+        },
+        {
+          "doc": "create: the brief the interview writes; spec with no IR: the brief an incremental interview adds to",
+          "name": "brief",
+          "type": "string"
+        },
+        {
+          "doc": "create, or spec with a brief: what the developer asks for, the interview's first turn",
+          "name": "request",
+          "type": "string"
+        },
+        {
+          "doc": "create from drafts, or spec on several drafts: the IR files, by ID",
+          "name": "irs",
+          "type": "strings"
+        },
+        {
+          "doc": "code: the target whose code was edited",
+          "name": "target",
+          "type": "string"
+        },
+        {
+          "doc": "code: the diff, as text",
+          "name": "diff",
+          "type": "string"
+        },
+        {
+          "doc": "code: the diff, as a file",
+          "name": "diffFile",
+          "type": "path"
+        },
+        {
+          "doc": "spec: the frozen feature an intent changes, or the draft a person edited; code: the IR it backports into, when the lock cannot say",
+          "name": "ir",
+          "type": "string"
+        },
+        {
+          "doc": "spec on a frozen feature: the intent, recorded and signed at once; code: the one line the Change comes with",
+          "name": "intent",
+          "type": "string"
+        },
+        {
+          "doc": "The blind arm of E1",
+          "name": "blind",
+          "type": "boolean"
+        },
+        {
+          "doc": "Makes the branch change/<CH-n> and works on it",
+          "name": "branch",
+          "type": "boolean"
+        },
+        {
+          "doc": "Makes a git worktree there on change/<CH-n>; the flow lives in it, so its later steps go to a server on that folder",
+          "name": "worktree",
+          "type": "path"
+        },
+        {
+          "doc": "The flow's ID; the next CH-n when absent",
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "The flow's record (the Change underneath)",
+      "signs": true
+    },
+    {
+      "cli": "flow status <CH-n>",
+      "doc": "Where a flow stands: its phase on the shared spine, its step, who must act and on what (`waiting`, with `questions?`), its one next machine step, and the record underneath",
+      "exit": "3 when a person must act or the flow is behind its base, 1 when it disagrees, else 0",
+      "long": false,
+      "name": "flow.status",
+      "params": [
+        {
+          "doc": "The flow, CH-n",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "`{id, mode, flow, entry, phase, step, waiting: {who, what, act, subject?, approve?, packet?, questions?, why?} | null, next, change, behind?, count}`; `change` is the record, as `change.status` gave it",
+      "signs": false
+    },
+    {
+      "cli": "flow verify <CH-n>",
+      "doc": "Verify: the deterministic checks on the draft block, the judges' findings advise (0113); in Spec mode a pass makes the Change ready",
+      "exit": "0 when `ok`, else 1",
+      "long": true,
+      "name": "flow.verify",
+      "params": [
+        {
+          "doc": "The Change",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{at, hash, ok, blocking, advisory, machineMs}`",
+      "signs": false
+    },
+    {
+      "cli": "gate approve <G1|G2|G3|G5> <artifact> [--target <target>] --packet <hash> [--key <file>]",
+      "doc": "Approves the packet a person was shown, signed with their SSH key",
+      "exit": "0 pass, 1 fail, 3 needs a person",
+      "long": true,
+      "name": "gate.approve",
+      "params": [
+        {
+          "doc": "The gate",
+          "name": "gate",
+          "required": true,
+          "type": "string",
+          "values": [
+            "G1",
+            "G2",
+            "G3",
+            "G5"
+          ]
+        },
+        {
+          "doc": "The brief, the IR, or `<IR>@<target>` for G3; the composition for G4; `<composition>@<target>[:<env>]` for G5",
+          "name": "artifact",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The target, for G3: the artifact is then `<IR>@<target>`",
+          "name": "target",
+          "type": "string"
+        },
+        {
+          "doc": "The hash of the packet shown, from gate.packet",
+          "name": "packet",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{result, approval}`: the gate's result, and the approval's ID or null",
+      "signs": true
+    },
+    {
+      "cli": "gate packet <G1|G2|G3|G5> <artifact> [--target <target>]",
+      "doc": "What a person approves at a gate, and its hash",
+      "exit": "0 pass, 1 fail, 3 needs a person",
+      "long": true,
+      "name": "gate.packet",
+      "params": [
+        {
+          "doc": "The gate",
+          "name": "gate",
+          "required": true,
+          "type": "string",
+          "values": [
+            "G1",
+            "G2",
+            "G3",
+            "G5"
+          ]
+        },
+        {
+          "doc": "The brief, the IR, or `<IR>@<target>` for G3; the composition for G4; `<composition>@<target>[:<env>]` for G5",
+          "name": "artifact",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The target, for G3: the artifact is then `<IR>@<target>`",
+          "name": "target",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{result, packet, packetHash, text?}`",
+      "signs": false
+    },
+    {
+      "cli": "gate run <G1|G2|G3|G4|G5> <artifact> [--target <target>]",
+      "doc": "Runs a gate",
+      "exit": "0 pass, 1 fail, 3 needs a person",
+      "long": true,
+      "name": "gate.run",
+      "params": [
+        {
+          "doc": "The gate",
+          "name": "gate",
+          "required": true,
+          "type": "string",
+          "values": [
+            "G1",
+            "G2",
+            "G3",
+            "G4",
+            "G5"
+          ]
+        },
+        {
+          "doc": "The brief, the IR, or `<IR>@<target>` for G3; the composition for G4; `<composition>@<target>[:<env>]` for G5",
+          "name": "artifact",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The target, for G3: the artifact is then `<IR>@<target>`",
+          "name": "target",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "The gate's result: `{gate, artifact, status, layers, packet?, approval?}`",
+      "signs": false
+    },
+    {
+      "cli": "generate --target <target> --cold --proof [--k <n>] [--units <a,b>]",
+      "doc": "The cold proof: the chosen units written from nothing k times, each on a fresh copy",
+      "exit": "0 when the proof holds, else 1",
+      "long": true,
+      "name": "generate.coldProof",
+      "params": [
+        {
+          "doc": "The target",
+          "name": "target",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "How many runs per unit, above zero; 3 when absent (the plan's k = 3, decision 0073)",
+          "name": "k",
+          "type": "integer"
+        },
+        {
+          "doc": "The units; absent: the rule picks",
+          "name": "units",
+          "type": "strings"
+        }
+      ],
+      "reads": false,
+      "result": "`{target, k, chosen, runs, holds, report}`",
+      "signs": false
+    },
+    {
+      "cli": "generate --target <target> --plan",
+      "doc": "What generate would write, per unit",
+      "exit": "0",
+      "long": false,
+      "name": "generate.plan",
+      "params": [
+        {
+          "doc": "The target",
+          "name": "target",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "`{root, units, waiting}`",
+      "signs": false
+    },
+    {
+      "cli": "generate --target <target> --reuse <folder>",
+      "doc": "Takes the files models wrote from another copy of the project, where their lock says so",
+      "exit": "0",
+      "long": false,
+      "name": "generate.reuse",
+      "params": [
+        {
+          "doc": "The other copy",
+          "name": "from",
+          "required": true,
+          "type": "path"
+        }
+      ],
+      "reads": false,
+      "result": "`{taken, skipped}`",
+      "signs": false
+    },
+    {
+      "cli": "generate [<IR>] --target <target> [--cold]",
+      "doc": "Generates code from the frozen IR files; with cold, every model unit again in a copy, with no cache",
+      "exit": "0 when ok; 3 when an IR waits for a person (a gap, a test defect, an escalation of code people write); else 1",
+      "long": true,
+      "name": "generate.run",
+      "params": [
+        {
+          "doc": "The target",
+          "name": "target",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "One IR",
+          "name": "ir",
+          "type": "string"
+        },
+        {
+          "doc": "In a copy, every model unit written again, no cache",
+          "name": "cold",
+          "type": "boolean"
+        }
+      ],
+      "reads": false,
+      "result": "`{ok, root, written, irs, waiting}`",
+      "signs": false
+    },
+    {
+      "cli": "hand adopt <file> --target <target> --rung <seed|unit> [--reason <reason>] [--owner <person>] [--key <file>]",
+      "doc": "Keeps a person's bytes in a generated file, signed: a seed, or a unit with a reason and an owner",
+      "exit": "0",
+      "long": true,
+      "name": "hand.adopt",
+      "params": [
+        {
+          "doc": "The target",
+          "name": "target",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The generated file",
+          "name": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The rung",
+          "name": "rung",
+          "required": true,
+          "type": "string",
+          "values": [
+            "seed",
+            "unit"
+          ]
+        },
+        {
+          "doc": "Why, for a unit",
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "doc": "Who owns it",
+          "name": "owner",
+          "type": "string"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "The record of code people write",
+      "signs": true
+    },
+    {
+      "cli": "hand cap <IR> --target <target> [--key <file>]",
+      "doc": "An owner accepts, signed, more units of code people write than limits.personUnits",
+      "exit": "0",
+      "long": false,
+      "name": "hand.cap",
+      "params": [
+        {
+          "doc": "The target",
+          "name": "target",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The IR",
+          "name": "ir",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{ir, target, count, by}`",
+      "signs": true
+    },
+    {
+      "cli": "hand decide <file> <keep|accept|adapt> --target <target> [--key <file>]",
+      "doc": "The owner's decision on an escalated file, signed",
+      "exit": "0 when the check after the decision passes, else 1",
+      "long": true,
+      "name": "hand.decide",
+      "params": [
+        {
+          "doc": "The target",
+          "name": "target",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The generated file",
+          "name": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The decision",
+          "name": "choice",
+          "required": true,
+          "type": "string",
+          "values": [
+            "keep",
+            "accept",
+            "adapt"
+          ]
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{choice, check}`",
+      "signs": true
+    },
+    {
+      "cli": "hand declare <file> --target <target> [--note <text>]",
+      "doc": "Declares an edit by hand as work in progress",
+      "exit": "0",
+      "long": false,
+      "name": "hand.declare",
+      "params": [
+        {
+          "doc": "The target",
+          "name": "target",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The generated file",
+          "name": "path",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "A note",
+          "name": "note",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{path, state}`",
+      "signs": false
+    },
+    {
+      "cli": "hand list",
+      "doc": "Every record of code people write, and the counts per target",
+      "exit": "0",
+      "long": false,
+      "name": "hand.list",
+      "params": [],
+      "reads": true,
+      "result": "`{records, counts}`",
+      "signs": false
+    },
+    {
+      "cli": "hand notify",
+      "doc": "Runs notify.command of the person's settings for what happened to code people write",
+      "exit": "1 when a notification failed, else 0",
+      "long": false,
+      "name": "hand.notify",
+      "params": [],
+      "reads": false,
+      "result": "`{command, events, failed}`",
+      "signs": false
+    },
+    {
+      "cli": "hook install",
+      "doc": "Refuses commits of generated code edited by hand",
+      "exit": "0",
+      "long": false,
+      "name": "hook.install",
+      "params": [],
+      "reads": false,
+      "result": "`{path}`",
+      "signs": false
+    },
+    {
+      "cli": "inbox list",
+      "doc": "What waits for each person, with due dates",
+      "exit": "0",
+      "long": false,
+      "name": "inbox.list",
+      "params": [],
+      "reads": true,
+      "result": "`{entries, questions}`",
+      "signs": false
+    },
+    {
+      "cli": "inbox notify",
+      "doc": "Runs notify.command of the person's settings for what was born, due or parked",
+      "exit": "1 when a notification failed, else 0",
+      "long": false,
+      "name": "inbox.notify",
+      "params": [],
+      "reads": false,
+      "result": "`{command, events, failed}`",
+      "signs": false
+    },
+    {
+      "cli": "inbox reopen <brief|IR> <id> [--key <file>]",
+      "doc": "Lets a parked question wait again, signed",
+      "exit": "0",
+      "long": false,
+      "name": "inbox.reopen",
+      "params": [
+        {
+          "doc": "The brief or IR",
+          "name": "subject",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The question",
+          "name": "question",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{decision, due}`",
+      "signs": true
+    },
+    {
+      "cli": "interview <brief> [--request <text>] [--answer <text>] [--fixture <file>]",
+      "doc": "Interviews the developer and writes the brief. With the answers so far, it returns the next question; there is no terminal on the server",
+      "exit": "3 a question waits, 1 the brief has findings, else 0",
+      "long": true,
+      "name": "interview.run",
+      "params": [
+        {
+          "doc": "The brief's ID",
+          "name": "brief",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "A file of recorded answers",
+          "name": "fixture",
+          "type": "path"
+        },
+        {
+          "doc": "What the developer asks for, at the start",
+          "name": "request",
+          "type": "string"
+        },
+        {
+          "doc": "The answers so far, in order",
+          "name": "answers",
+          "type": "strings"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{question}` when the interview goes on, or `{brief, diagnostics}` when the brief is written",
+      "signs": false
+    },
+    {
+      "cli": "ir bump <IR> <patch|minor|major>",
+      "doc": "Opens a new version of a frozen IR",
+      "exit": "0",
+      "long": false,
+      "name": "ir.bump",
+      "params": [
+        {
+          "doc": "The frozen IR",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The level",
+          "name": "level",
+          "required": true,
+          "type": "string",
+          "values": [
+            "patch",
+            "minor",
+            "major"
+          ]
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{version, impact, report}`",
+      "signs": false
+    },
+    {
+      "cli": "ir check",
+      "doc": "The deterministic checks of G2, on every file",
+      "exit": "0 when `ok`, else 1",
+      "long": false,
+      "name": "ir.check",
+      "params": [],
+      "reads": true,
+      "result": "`{ok, files, diagnostics}`",
+      "signs": false
+    },
+    {
+      "cli": "ir edit <IR> <operations.yaml>",
+      "doc": "A person's direct edit of a draft (0170): operations on its elements, applied all or none and recorded as the person's; a frozen IR gets a new version first",
+      "exit": "0 when `ok`, else 1",
+      "long": false,
+      "name": "ir.edit",
+      "params": [
+        {
+          "doc": "The draft",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "`[{op: replace|add|remove, at, yaml}]`, as the reviser writes them: `at` a path of IDs and keys, `yaml` the new value",
+          "name": "operations",
+          "required": true,
+          "type": "objects"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{ir, applied, refused, diagnostics, ok}`",
+      "signs": false
+    },
+    {
+      "cli": "ir freeze <IR>",
+      "doc": "Runs G2 and freezes",
+      "exit": "0 pass, 1 fail, 3 needs a person",
+      "long": true,
+      "name": "ir.freeze",
+      "params": [
+        {
+          "doc": "The IR",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{result, frozen}`: the gate's result, and what was frozen",
+      "signs": false
+    },
+    {
+      "cli": "ir graph [<IR>]",
+      "doc": "The projections, as Mermaid",
+      "exit": "0 when `ok`, else 1",
+      "long": false,
+      "name": "ir.graph",
+      "params": [
+        {
+          "doc": "One IR; absent: every one and their dependencies",
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "`{ok, graphs, problems}`",
+      "signs": false
+    },
+    {
+      "cli": "ir link",
+      "doc": "Writes interface snapshots and asset hashes",
+      "exit": "0",
+      "long": false,
+      "name": "ir.link",
+      "params": [],
+      "reads": false,
+      "result": "`{changed}`",
+      "signs": false
+    },
+    {
+      "cli": "ir read <IR> [--view yaml|markdown]",
+      "doc": "One IR file as an editor opens it: its YAML or its Markdown view, with the version of the file",
+      "exit": "0",
+      "long": false,
+      "name": "ir.read",
+      "params": [
+        {
+          "doc": "The IR",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "Which text; yaml when absent",
+          "name": "view",
+          "type": "string",
+          "values": [
+            "yaml",
+            "markdown"
+          ]
+        }
+      ],
+      "reads": true,
+      "result": "`{id, kind, version, status, path, fileVersion, view, shown, text, frozenVersions}`",
+      "signs": false
+    },
+    {
+      "cli": "ir refs <IR> <element>",
+      "doc": "Where an element of an IR is named: its declaration, its references, the files that require it, the prose",
+      "exit": "0",
+      "long": false,
+      "name": "ir.refs",
+      "params": [
+        {
+          "doc": "The IR",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The element's ID",
+          "name": "element",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "`{ir, element, declaration, references}`; each reference has `file`, `path`, `line`, `kind` and `frozen`",
+      "signs": false
+    },
+    {
+      "cli": "ir rename <IR> <element> <new>",
+      "doc": "Renames a top-level element of a draft and its references, in its file and in the drafts that require it, by recorded operations",
+      "exit": "0",
+      "long": false,
+      "name": "ir.rename",
+      "params": [
+        {
+          "doc": "The draft",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The element's ID",
+          "name": "element",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The new ID",
+          "name": "to",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{ir, from, to, files, changed, prose, linked}`; refused with `data.rule`: rename/frozen, rename/collision, rename/ambiguous, rename/frozen-dependent, rename/not-element, rename/name, rename/breaks",
+      "signs": false
+    },
+    {
+      "cli": "ir replay [<IR>]",
+      "doc": "Applies the recorded operations of the drafts again, with no model, and compares the bytes",
+      "exit": "0 when `ok`, else 1",
+      "long": false,
+      "name": "ir.replay",
+      "params": [
+        {
+          "doc": "One IR",
+          "name": "id",
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "`{ok, files}`",
+      "signs": false
+    },
+    {
+      "cli": "ir revise <IR>",
+      "doc": "The reviser answers the open findings of G2",
+      "exit": "0 when `ok`, else 1",
+      "long": true,
+      "name": "ir.revise",
+      "params": [
+        {
+          "doc": "The draft",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{ok, answers, questions, refused, applied, diagnostics}`",
+      "signs": false
+    },
+    {
+      "cli": "ir vectors <IR>",
+      "doc": "The test vectors the core computes",
+      "exit": "0",
+      "long": false,
+      "name": "ir.vectors",
+      "params": [
+        {
+          "doc": "The IR",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "The vectors",
+      "signs": false
+    },
+    {
+      "cli": "ir view",
+      "doc": "Writes the Markdown views",
+      "exit": "0 when `ok`, else 1",
+      "long": false,
+      "name": "ir.view",
+      "params": [],
+      "reads": false,
+      "result": "`{ok, written, problems}`",
+      "signs": false
+    },
+    {
+      "cli": "ir views <IR>",
+      "doc": "The accessibility tree the view tests of a feature must read after each step",
+      "exit": "0",
+      "long": false,
+      "name": "ir.views",
+      "params": [
+        {
+          "doc": "The feature",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "`{ir, scenarios}`",
+      "signs": false
+    },
+    {
+      "cli": "ir write <brief>",
+      "doc": "Generates the IR files from an approved brief",
+      "exit": "0 when `ok`, else 1",
+      "long": true,
+      "name": "ir.write",
+      "params": [
+        {
+          "doc": "The approved brief",
+          "name": "brief",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{ok, attempts, files, diagnostics}`",
+      "signs": false
+    },
+    {
+      "cli": "library surface <app> --target <t>",
+      "doc": "The public surface of a library on a target, as its api.json holds it (M17)",
+      "exit": "0",
+      "long": false,
+      "name": "library.surface",
+      "params": [
+        {
+          "doc": "The composition",
+          "name": "app",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The target",
+          "name": "target",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "the surface: the modules and their public declarations",
+      "signs": false
+    },
+    {
+      "cli": "lock migrate [--target <target>]",
+      "doc": "Rewrites the generated trees' locks made before M6a",
+      "exit": "0 when `ok`, else 1",
+      "long": false,
+      "name": "lock.migrate",
+      "params": [
+        {
+          "doc": "One target",
+          "name": "target",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{ok, targets}`",
+      "signs": false
+    },
+    {
+      "cli": "metrics [--run <run>]",
+      "doc": "What the pipeline cost and where it stands",
+      "exit": "0",
+      "long": false,
+      "name": "metrics",
+      "params": [
+        {
+          "doc": "Only this run",
+          "name": "run",
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "The metrics, as `sherpa metrics --json` prints them",
+      "signs": false
+    },
+    {
+      "cli": "pack install <target> [--force]",
+      "doc": "Copies a pack of the engine into .sherpa/packs",
+      "exit": "0",
+      "long": false,
+      "name": "pack.install",
+      "params": [
+        {
+          "doc": "The target",
+          "name": "target",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "Over a pack already there",
+          "name": "force",
+          "type": "boolean"
+        }
+      ],
+      "reads": false,
+      "result": "`{path, files}`",
+      "signs": false
+    },
+    {
+      "cli": "policy show <IR> [--version <v>]",
+      "doc": "The policy's verdict at each freeze, in shadow: P1–P8 with their evidence",
+      "exit": "0",
+      "long": false,
+      "name": "policy.show",
+      "params": [
+        {
+          "doc": "The IR",
+          "name": "ir",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "Only this version",
+          "name": "version",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "A list of verdicts",
+      "signs": false
+    },
+    {
+      "cli": "policy show <IR> --gate G3 [--target <target>]",
+      "doc": "The policy's verdict on the code of an IR at G3, in shadow, per target",
+      "exit": "0",
+      "long": false,
+      "name": "policy.showG3",
+      "params": [
+        {
+          "doc": "The IR",
+          "name": "ir",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "Only this target",
+          "name": "target",
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "A list of verdicts",
+      "signs": false
+    },
+    {
+      "cli": "question close <brief|IR> <id> [--answer <text>] [--convention <text>] [--key <file>]",
+      "doc": "Closes an open question of a brief (Q-n) or one the reviser asked about an IR, signed; its default without an answer",
+      "exit": "0",
+      "long": false,
+      "name": "question.close",
+      "params": [
+        {
+          "doc": "The brief or the IR the question is of",
+          "name": "brief",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The question",
+          "name": "question",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The answer; absent: its default",
+          "name": "answer",
+          "type": "string"
+        },
+        {
+          "doc": "The answer also becomes a convention of the team",
+          "name": "convention",
+          "type": "string"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{decision, convention?}`",
+      "signs": true
+    },
+    {
+      "cli": "release cut <app> <version> [--key <file>]",
+      "doc": "A new version of the app's release record, with a new version and the next build number on every target, signed by an owner",
+      "exit": "0",
+      "long": false,
+      "name": "release.cut",
+      "params": [
+        {
+          "doc": "The composition",
+          "name": "app",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "x.y.z, not below the current release",
+          "name": "version",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{app, version, build, record}`",
+      "signs": true
+    },
+    {
+      "cli": "release propose [<app>]",
+      "doc": "What the next release of a library must at least be, and why; for an app, the owner's choice (M17)",
+      "exit": "0",
+      "long": false,
+      "name": "release.propose",
+      "params": [
+        {
+          "doc": "The composition; the only one when absent",
+          "name": "app",
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "the proposal: the least version and its reasons",
+      "signs": false
+    },
+    {
+      "cli": "release show [<app>]",
+      "doc": "The release record's head and history, and why it does not hold, if it does not",
+      "exit": "0",
+      "long": false,
+      "name": "release.show",
+      "params": [
+        {
+          "doc": "The composition; the only one when absent",
+          "name": "app",
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "`{app, head?, history, problems}`",
+      "signs": false
+    },
+    {
+      "cli": "replay",
+      "doc": "What generate would write and call on every target, drift, and the replay of every draft; no model, no tool",
+      "exit": "0 when `ok`, else 1",
+      "long": false,
+      "name": "replay.run",
+      "params": [],
+      "reads": true,
+      "result": "`{ok, targets, drift, provenance}`",
+      "signs": false
+    },
+    {
+      "cli": null,
+      "doc": "Cancels a call: one still in the queue never starts; one that runs stops at its next model call or tool, as a pause",
+      "exit": "0",
+      "long": false,
+      "name": "rpc.cancel",
+      "params": [
+        {
+          "doc": "The request ID of a call this connection made: a string or a number",
+          "name": "id",
+          "type": "id"
+        },
+        {
+          "doc": "The server's ID of a call, as every event names it",
+          "name": "call",
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "`{call, state}`: `queued` or `running` when it was cancelled, `done` when it had already ended",
+      "signs": false
+    },
+    {
+      "cli": null,
+      "doc": "The method table as data: each method with its parameters, result, flags and exit codes; the events; the reserved names",
+      "exit": "0",
+      "long": false,
+      "name": "rpc.describe",
+      "params": [],
+      "reads": true,
+      "result": "`{protocol, methods, events, reserved}`",
+      "signs": false
+    },
+    {
+      "cli": null,
+      "doc": "The first call of every connection: says the protocol the client speaks, and is told the server's",
+      "exit": "0",
+      "long": false,
+      "name": "rpc.hello",
+      "params": [
+        {
+          "doc": "The version the client speaks, \"1.0\" or \"1.0.0\": its major must be the server's, its minor at most the server's",
+          "name": "protocol",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "Who the client is: `{name, version}`, for the log",
+          "name": "client",
+          "type": "object"
+        },
+        {
+          "doc": "The event types this connection wants; absent: every one",
+          "name": "events",
+          "type": "strings"
+        }
+      ],
+      "reads": true,
+      "result": "`{protocol, engine, root, methods, events, reserved, capabilities}`",
+      "signs": false
+    },
+    {
+      "cli": null,
+      "doc": "The names of the methods and the event types",
+      "exit": "0",
+      "long": false,
+      "name": "rpc.methods",
+      "params": [],
+      "reads": true,
+      "result": "`{methods, events}`",
+      "signs": false
+    },
+    {
+      "cli": "scenario propose <IR> [--intent <text>]",
+      "doc": "The scenario writer adds scenarios to a draft feature, from the intent",
+      "exit": "0",
+      "long": true,
+      "name": "scenario.propose",
+      "params": [
+        {
+          "doc": "The draft feature",
+          "name": "ir",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "What the scenarios are for",
+          "name": "intent",
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{added, runs, refused}`",
+      "signs": false
+    },
+    {
+      "cli": "status",
+      "doc": "Where the project stands: briefs, IRs, targets, G4 and model cost",
+      "exit": "0",
+      "long": false,
+      "name": "status",
+      "params": [],
+      "reads": true,
+      "result": "`{problems, briefs, irs, targets, g4, models}`",
+      "signs": false
+    },
+    {
+      "cli": "target check [<target>] [--app <composition>] [--env <env>] [--online]",
+      "doc": "What G5's record, store floors and local layers would say for a target; builds and signs nothing",
+      "exit": "0 pass, 1 fail, 3 needs a person",
+      "long": true,
+      "name": "target.check",
+      "params": [
+        {
+          "doc": "One target",
+          "name": "target",
+          "type": "string"
+        },
+        {
+          "doc": "The composition; the only one when absent",
+          "name": "app",
+          "type": "string"
+        },
+        {
+          "doc": "The environment; release when absent",
+          "name": "env",
+          "type": "string",
+          "values": [
+            "debug",
+            "release"
+          ]
+        },
+        {
+          "doc": "Ask the stores too",
+          "name": "online",
+          "type": "boolean"
+        }
+      ],
+      "reads": false,
+      "result": "`{status, targets: [{target, status, diagnostics, missing}]}`",
+      "signs": false
+    },
+    {
+      "cli": "target link <target> --set <field>[@<env>]=<value> ... [--app <composition>] [--per-project] [--key <file>]",
+      "doc": "Sets settings of a target: identity fields as a new owner-signed version of the release record, the others where their scope says",
+      "exit": "0",
+      "long": false,
+      "name": "target.link",
+      "params": [
+        {
+          "doc": "The target",
+          "name": "target",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "`<field>[@<env>]=<value>`, one per setting; never a secret, which target.secret records by reference",
+          "name": "set",
+          "required": true,
+          "type": "strings"
+        },
+        {
+          "doc": "The composition; the only one when absent",
+          "name": "app",
+          "type": "string"
+        },
+        {
+          "doc": "A machine value for this project only",
+          "name": "perProject",
+          "type": "boolean"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{written, record?}`: the settings written, and the record's new version when an identity field changed",
+      "signs": true
+    },
+    {
+      "cli": "target secret <target> <field> (--ref <ref> | --prompt)",
+      "doc": "Records where a secret is: a reference only (keychain:, env:, file:), never its value; typing the value in is the command line's --prompt",
+      "exit": "0",
+      "long": false,
+      "name": "target.secret",
+      "params": [
+        {
+          "doc": "The target",
+          "name": "target",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The secret setting",
+          "name": "field",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "Where the secret is: keychain:<item>, env:<VARIABLE> or file:<path>",
+          "name": "ref",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{field, reference, path}`",
+      "signs": false
+    },
+    {
+      "cli": "target show [<target>] [--app <composition>] [--env <env>] [--group <g>]",
+      "doc": "Every setting the packs declare, by target: value or reference, scope, where it came from",
+      "exit": "0",
+      "long": false,
+      "name": "target.show",
+      "params": [
+        {
+          "doc": "One target",
+          "name": "target",
+          "type": "string"
+        },
+        {
+          "doc": "The composition; the only one when absent",
+          "name": "app",
+          "type": "string"
+        },
+        {
+          "doc": "The environment; release when absent",
+          "name": "env",
+          "type": "string",
+          "values": [
+            "debug",
+            "release"
+          ]
+        },
+        {
+          "doc": "One group: build, release or publish",
+          "name": "group",
+          "type": "string"
+        }
+      ],
+      "reads": true,
+      "result": "`{targets: [{target, settings}], problems}`",
+      "signs": false
+    },
+    {
+      "cli": "target unlink <target> <field>[@<env>] ... [--app <composition>] [--per-project] [--key <file>]",
+      "doc": "Removes settings of a target; identity fields as a new owner-signed version of the release record",
+      "exit": "0",
+      "long": false,
+      "name": "target.unlink",
+      "params": [
+        {
+          "doc": "The target",
+          "name": "target",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "`<field>[@<env>]`, one per setting",
+          "name": "fields",
+          "required": true,
+          "type": "strings"
+        },
+        {
+          "doc": "The composition; the only one when absent",
+          "name": "app",
+          "type": "string"
+        },
+        {
+          "doc": "A machine value of this project only",
+          "name": "perProject",
+          "type": "boolean"
+        },
+        {
+          "doc": "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself",
+          "name": "key",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{removed, record?}`",
+      "signs": true
+    },
+    {
+      "cli": "tools ensure [<target>] [--tool <name>]",
+      "doc": "Fetches the tools the packs pin into the person's cache, each checked against its pinned hash; replaces tools.gradle",
+      "exit": "0",
+      "long": true,
+      "name": "tools.ensure",
+      "params": [
+        {
+          "doc": "One target",
+          "name": "target",
+          "type": "string"
+        },
+        {
+          "doc": "One tool",
+          "name": "tool",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{tools: [{target, name, path, version, downloaded}]}`",
+      "signs": false
+    },
+    {
+      "cli": "tools gradle [--version <v>]",
+      "doc": "Deprecated alias of tools.ensure for the Gradle the Android pack pins, kept for one version",
+      "exit": "0",
+      "long": true,
+      "name": "tools.gradle",
+      "params": [
+        {
+          "doc": "The pinned version; another is refused",
+          "name": "version",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{version, path, downloaded}`",
+      "signs": false
+    },
+    {
+      "cli": "vectors write <IR>",
+      "doc": "Computes the frozen IR's vectors again with this engine's oracle; reopens G3",
+      "exit": "0",
+      "long": false,
+      "name": "vectors.write",
+      "params": [
+        {
+          "doc": "The frozen IR",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{ir, file, changed, records}`",
+      "signs": false
+    },
+    {
+      "cli": "walks write <IR>",
+      "doc": "Computes the frozen feature's random walks again with this engine's oracle; reopens G3",
+      "exit": "0",
+      "long": false,
+      "name": "walks.write",
+      "params": [
+        {
+          "doc": "The frozen feature",
+          "name": "id",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "doc": "The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one",
+          "name": "base",
+          "type": "string"
+        }
+      ],
+      "reads": false,
+      "result": "`{ir, file, changed, records}`",
+      "signs": false
+    },
+    {
+      "cli": "workspace",
+      "doc": "Everything an IDE's tree views show: briefs, IRs with the versions of their files, the last run of each gate, findings, approvals, changes, the inbox and code people write",
+      "exit": "0",
+      "long": false,
+      "name": "workspace.state",
+      "params": [],
+      "reads": true,
+      "result": "`{root, version, briefs, irs, gates, findings, approvals, changes, inbox, hand, targets, g4, models}`; `version` changes when a file the server watches changes",
+      "signs": false
+    }
+  ],
+  "protocol": "1.1.0",
+  "reserved": {
+    "events": {},
+    "methods": {},
+    "params": {
+      "change": "a later minor version"
+    }
+  }
+}

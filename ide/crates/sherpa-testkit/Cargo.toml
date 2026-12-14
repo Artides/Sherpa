@@ -1,6 +1,6 @@
 [package]
 name = "sherpa-testkit"
-description = "Test harness: a copy of the engine's sample and a sherpa serve on it, isolated from the person's settings"
+description = "Test harness: a copy of the engine's sample, a sherpa serve on it isolated from the person's settings, and a scripted fake engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,7 +8,10 @@ publish.workspace = true
 
 [dependencies]
 sherpa-client.workspace = true
+sherpa-protocol.workspace = true
+serde_json.workspace = true
 tempfile.workspace = true
+tokio.workspace = true
 
 [lints]
 workspace = true

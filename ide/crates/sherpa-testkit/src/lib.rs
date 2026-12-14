@@ -3,6 +3,12 @@
 //! the engine of this repository started on the copy.
 //!
 //! The copy holds what a clean clone holds: the per-machine caches, run logs and build outputs are left behind.
+//!
+//! The engine always gets `SHERPA_RECORDING` (the sample's recording): a model call the recording does not hold fails, and
+//! no test can ever reach a real model (plan 0.2.5).
+
+pub mod fake;
+pub use fake::{FakeEngine, Reply};
 
 use std::ffi::OsString;
 use std::fs;
@@ -14,25 +20,11 @@ use tempfile::TempDir;
 
 /// The engine's repository: the folder above `ide/`.
 pub fn repository() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .ancestors()
-        .nth(3)
-        .expect("ide/crates/sherpa-testkit sits three levels down")
-        .to_path_buf()
+    Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3).expect("ide/crates/sherpa-testkit sits three levels down").to_path_buf()
 }
 
 /// Names never copied: per-machine state and build output (the engine's `.gitignore`).
-const SKIPPED: &[&str] = &[
-    "cache",
-    "runs",
-    ".build",
-    ".swiftpm",
-    "build",
-    ".gradle",
-    ".kotlin",
-    ".DS_Store",
-    "node_modules",
-];
+const SKIPPED: &[&str] = &["cache", "runs", ".build", ".swiftpm", "build", ".gradle", ".kotlin", ".DS_Store", "node_modules"];
 
 /// A copy of the sample with its own settings folder. Both go when it is dropped.
 pub struct Sample {
@@ -43,10 +35,7 @@ impl Sample {
     /// Copies `examples/notes`.
     pub fn copy() -> io::Result<Self> {
         let dir = tempfile::Builder::new().prefix("sherpa-ide-").tempdir()?;
-        copy_tree(
-            &repository().join("examples").join("notes"),
-            &dir.path().join("project"),
-        )?;
+        copy_tree(&repository().join("examples").join("notes"), &dir.path().join("project"))?;
         fs::create_dir(dir.path().join("home"))?;
         Ok(Self { dir })
     }
@@ -66,15 +55,29 @@ impl Sample {
         discover(None, &node, Some(&repository())).map_err(|e| e.to_string())
     }
 
-    /// Starts `sherpa serve` on the copy, with no periodic check unless asked.
-    pub fn serve(&self, watch_seconds: u32) -> Result<Client, ClientError> {
+    /// How the engine is started on the copy: its own settings folder, the sample's recording for every model call.
+    pub fn spawn(&self, watch_seconds: u32) -> Result<Spawn, ClientError> {
         let engine = Self::engine().map_err(|e| ClientError::Spawn(io::Error::other(e)))?;
-        Client::spawn(&Spawn {
+        Ok(Spawn {
             engine,
             root: self.root(),
             watch_seconds,
-            env: vec![(OsString::from("SHERPA_HOME"), self.home().into_os_string())],
+            env: vec![
+                (OsString::from("SHERPA_HOME"), self.home().into_os_string()),
+                (OsString::from("SHERPA_RECORDING"), self.root().join("fixtures").join("recording.yaml").into_os_string()),
+            ],
         })
+    }
+
+    /// Starts `sherpa serve` on the copy over standard streams, with no periodic check unless asked.
+    pub fn serve(&self, watch_seconds: u32) -> Result<Client, ClientError> {
+        Client::spawn(&self.spawn(watch_seconds)?)
+    }
+
+    /// Starts `sherpa serve` on the copy as a WebSocket server on loopback, and connects.
+    pub async fn serve_websocket(&self) -> Result<Client, ClientError> {
+        let token_file = self.dir.path().join("serve-address.json");
+        Client::spawn_websocket(&self.spawn(0)?, &token_file).await
     }
 }
 
