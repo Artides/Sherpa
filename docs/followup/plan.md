@@ -2047,6 +2047,15 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 - Acceptance: the IDE's live suite green with the system clock after 2026-12-24; one live test that passes `--now` and sees a parked brief.
 - Behaviour name: `"clock-override"`.
 
+### RQ-07: `policy.show` is a read
+- Engine change: S0-16 (0176).
+- What changed: `policy.show` flag `reads: false` → `reads: true` ("reads, answered at once" in `docs/protocol.md`); same parameters and result.
+- Why the IDE must follow: its generated bindings (`ide/fixtures/rpc-describe.json`, `methods.rs`) still say the method writes; the snapshot test fails until regenerated.
+- IDE crate / screen: `sherpa-protocol` bindings (superseded by the shared crate, RQ-45); no screen shows the policy in v1.
+- IDE follow-up it closes or touches: the IDE plan's §11 candidate 11.
+- Acceptance: the binding test against the engine at S6 exit.
+- Behaviour name: none.
+
 ---
 
 ## Appendix A. Traceability matrix

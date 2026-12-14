@@ -295,7 +295,7 @@ Names that arrive later are reserved, so that a client written today does not ta
 | [`lock.migrate`](#m-lock-migrate) | writes, in the queue | `sherpa lock migrate [--target <target>]` |
 | [`metrics`](#m-metrics) | reads, answered at once | `sherpa metrics [--run <run>]` |
 | [`pack.install`](#m-pack-install) | writes, in the queue | `sherpa pack install <target> [--force]` |
-| [`policy.show`](#m-policy-show) | writes, in the queue | `sherpa policy show <IR> [--version <v>]` |
+| [`policy.show`](#m-policy-show) | reads, answered at once | `sherpa policy show <IR> [--version <v>]` |
 | [`policy.showG3`](#m-policy-showG3) | reads, answered at once | `sherpa policy show <IR> --gate G3 [--target <target>]` |
 | [`question.close`](#m-question-close) | writes, in the queue; signs | `sherpa question close <brief\|IR> <id> [--answer <text>] [--convention <text>] [--key <file>]` |
 | [`release.cut`](#m-release-cut) | writes, in the queue; signs | `sherpa release cut <app> <version> [--key <file>]` |
@@ -1847,7 +1847,7 @@ Copies a pack of the engine into .sherpa/packs.
 The policy's verdict at each freeze, in shadow: P1–P8 with their evidence.
 
 - **Command:** `sherpa policy show <IR> [--version <v>]`
-- **Kind:** writes, in the queue
+- **Kind:** reads, answered at once
 - **Result:** A list of verdicts
 - **Exit:** 0
 

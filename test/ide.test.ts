@@ -122,6 +122,21 @@ describe("cancellation and progress (0121)", () => {
   });
 });
 
+describe("reads during a write", () => {
+  it("policy.show is a read: it answers while a write runs, not after it (S0-16)", async () => {
+    const { a } = await twoClients();
+    await a.ask(0, "rpc.hello", hello);
+    const order: string[] = [];
+    const write = a.ask(1, "gate.run", { gate: "G2", artifact: "notes.domain" }).then((r) => (order.push("write"), r));
+    const read = a.ask(2, "policy.show", { ir: "notes.domain" }).then((r) => (order.push("read"), r));
+    const [written, shown] = await Promise.all([write, read]);
+    expect(written.result.status).toBe("needs-human");
+    // A draft has no verdict yet: the answer is the engine's refusal, given at once.
+    expect(shown.error.message).toMatch(/no verdict of the policy/);
+    expect(order).toEqual(["read", "write"]);
+  });
+});
+
 describe("two clients (0122)", () => {
   it("a second client's write on a version it did not see is refused with the live version, and both are told what changed", async () => {
     const { a, b } = await twoClients();

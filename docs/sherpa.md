@@ -1633,7 +1633,7 @@ Un flusso B avviato con `worktree: <dir>` vive in un git worktree. I passi succe
 | `lock.migrate` | porta i lock al formato 2 | `target?` | `{ok, targets}` | S |  |
 | `metrics` | metriche dei run | `run?` | le metriche | L |  |
 | `pack.install` | installa un pack nel progetto | `target`, `force?` | `{path, files}` | S |  |
-| `policy.show` | verdetti della policy G2 | `ir`, `version?` | lista di verdetti | S |  |
+| `policy.show` | verdetti della policy G2 | `ir`, `version?` | lista di verdetti | L |  |
 | `policy.showG3` | verdetti della policy G3 | `ir`, `target?` | lista di verdetti | L |  |
 | `question.close` | chiude una domanda con risposta firmata | `brief`, `question`, `answer?`, `convention?` | `{decision, convention?}` | S | sì |
 | `release.cut` | nuova versione di rilascio (build +1) | `app`, `version` | `{app, version, build, record}` | S | sì |
@@ -2012,7 +2012,7 @@ Trovate verificando il documento contro il codice al commit `459cb29`. Vale il c
 | 27 | `docs/ide-guide.md` §3 | `question.close {subject, id, answer?, key?}` | i parametri sono `brief` (il soggetto: brief o IR) e `question`; `convention` è un testo (`src/server/rpc.ts`, `question.close`) | corretto (IDE guide, §2.10 e §6.2 qui) |
 | 28 | `docs/ide-guide.md` §4 e §8 | i metodi `flow.<step>` avanzati sono solo per script | `flow.packet` e `flow.resultPacket` sono anche il modo previsto per mostrare i packet di Behavior e della Result; il testo di un packet non è nel record (`change.asked.packet` è l'hash) | corretto (IDE guide, §6.2 qui) |
 | 29 | `docs/ide-guide.md` §3, testo del parametro `diff` di `flow.start` | il diff "della modifica" | senza worktree il diff non viene applicato: i controlli leggono i byte su disco, che la persona deve aver già scritto; i percorsi sono relativi alla radice del target; con worktree il diff è applicato su `HEAD` | corretto (IDE guide, §6.4 qui); testo del parametro in `rpc.ts` invariato |
-| 30 | `src/server/rpc.ts`, `policy.show` | — | il metodo legge soltanto, ma non è marcato `reads: true`, quindi aspetta nella coda delle scritture (`policy.showG3` lo è) | **proprietario**: aggiungere `reads: true` (cambio di codice, non fatto) |
+| 30 | `src/server/rpc.ts`, `policy.show` | — | il metodo legge soltanto, ma non è marcato `reads: true`, quindi aspetta nella coda delle scritture (`policy.showG3` lo è) | **chiuso** (S0-16, decisione 0176): `policy.show` ora è `reads: true` e risponde subito, anche durante una scrittura |
 | 31 | README, `docs/ide-guide.md` §3 | `sherpa serve …` | il pacchetto è privato; il comando è `dist/cli/main.js` dopo il build o `npx tsx src/cli/main.ts` | corretto (IDE guide, §9.1 qui) |
 
 **Tre comportamenti sospetti**, trovati in sola lettura del codice, ora verificati con un test ciascuno in `test/change.test.ts` ("three behaviours suspected by reading the code"), con lo stand-in e i tool finti, senza modelli:

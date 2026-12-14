@@ -196,7 +196,7 @@ export const METHODS: Record<string, Method> = {
       return api.interviewRun(s, text(p, "brief"), input);
     },
   },
-  "policy.show": { doc: "The policy's verdict at each freeze, in shadow: P1–P8 with their evidence", cli: "policy show <IR> [--version <v>]", params: [str("ir", "The IR"), opt("version", "Only this version")], result: "A list of verdicts", run: (p, s) => api.policyShow(s.root, text(p, "ir"), optional(p, "version")) },
+  "policy.show": { doc: "The policy's verdict at each freeze, in shadow: P1–P8 with their evidence", cli: "policy show <IR> [--version <v>]", reads: true, params: [str("ir", "The IR"), opt("version", "Only this version")], result: "A list of verdicts", run: (p, s) => api.policyShow(s.root, text(p, "ir"), optional(p, "version")) },
   "policy.showG3": { doc: "The policy's verdict on the code of an IR at G3, in shadow, per target", cli: "policy show <IR> --gate G3 [--target <target>]", reads: true, params: [str("ir", "The IR"), opt("target", "Only this target")], result: "A list of verdicts", run: (p, s) => api.policyShowG3(s.root, text(p, "ir"), optional(p, "target")) },
   "scenario.propose": { doc: "The scenario writer adds scenarios to a draft feature, from the intent", cli: "scenario propose <IR> [--intent <text>]", long: true, base: (p) => optional(p, "ir"), artifact: (p) => optional(p, "ir"), params: [str("ir", "The draft feature"), opt("intent", "What the scenarios are for")], result: "`{added, runs, refused}`", run: (p, s) => api.scenarioPropose(s, text(p, "ir"), optional(p, "intent")) },
   // ---- the two flows (0170, 0171): one contiguous block. `change.*` are the deprecated aliases of these, made below. ----
