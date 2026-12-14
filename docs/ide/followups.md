@@ -7,6 +7,38 @@ it has.
 Status of each entry: **verified** means it was checked against `src/` (file and line given); **to verify** means it is a
 candidate of the plan not yet checked against the code.
 
+## By what blocks people most (I9)
+
+The entries keep their numbers; this is the order to take them in. "Person" is someone using the IDE on a real project;
+"tests" means only the IDE's proofs are held back.
+
+| # | Entry | What a person meets today |
+| --- | --- | --- |
+| 1 | F-26 No installable engine | The packaged app is useless without a clone of the engine's repository and a build |
+| 2 | F-14 Flow A from an intent stalls on a frozen IR | A typed intent can end in a stall banner, with no act that moves on |
+| 3 | F-25 Engine start and first reads take 2–3 s | A first open misses the 3 s budget (plan 8.1) by up to 0.4 s; the engine idles at 10–14 % CPU |
+| 4 | F-08 `drift.restore` restores a whole target | Discard puts back every edited file of the target, not only the edit; on a fresh clone the IDE's own copy is used |
+| 5 | F-04 The engine's bytes of an edited file are not served | The diff base exists only if the file was unlocked in the IDE |
+| 6 | F-22 `hand.list` has no cap and no cap decisions | The cap shown is the default 2, and a cap accepted before shows as exceeded again |
+| 7 | F-20 `generate.plan` does not mark tests | Editing a test file is warned, not refused |
+| 8 | F-02 The text of a staged packet is not kept | After a restart the packet is staged again, a long write, before Sign is offered |
+| 9 | F-09 `flow.start` signs as a whole | No flow can start over a connection from another machine |
+| 10 | F-05 Polling for outside changes | Changes from a terminal arrive after up to 2 s; the polling costs CPU (F-25) |
+| 11 | F-01 No `flow` event | None visible; more reads per step |
+| 12 | F-15 `base` does not cover the transcript | Another window's answer shows as "the flow moved", not as a conflict |
+| 13 | F-03 `ir.rename` has no dry run | The rename preview is the IDE's estimate from `ir.refs` |
+| 14 | F-21 No provenance of a generated file | The inspector cannot link a file to its IR element |
+| 15 | F-17, F-23, F-18 No structure, storyboard or graph projection | The IDE reads the IR's YAML; a new IR shape can break the outline and the canvas |
+| 16 | F-16 `ir.read` serves only the working file | Older frozen versions are read from the engine's folder layout |
+| 17 | F-24 No project place for storyboard positions | Moved positions stay on one machine |
+| 18 | F-19 `ir.edit` rewrites values in its own style | A value edited in the side panel may come back reformatted |
+| 19 | F-06 The reserved `change` parameter | A worktree flow needs a second engine and window |
+| 20 | F-07 `policy.show` is a write | It waits behind a running write |
+| 21 | F-11 No engine version | The IDE cannot tell a stale engine from a current one, except by file dates |
+| 22 | F-12 `npx tsx` leaves the server running | None: the IDE runs the sources in one process |
+| 23 | F-10, F-13 Test support | Nothing for a person; flows to `done` are proven only on scripts (decision 0004) |
+| 24 | F-D1–F-D5 Documents | None |
+
 ## Protocol and behaviour
 
 ### F-01: No `flow` event
@@ -40,6 +72,9 @@ candidate of the plan not yet checked against the code.
 - Does today: the IDE watches `generated/` and `native/` itself with file-system notifications and calls `drift.check`, debounced (plan 3.14); it starts `serve` with a short `--watch` so outside changes to `.sherpa/` reach it.
 - Proposed: file-system notifications in the server, and `generated/`, `native/` in `workspace` events.
 - Re-alignment: the IDE's own watcher goes.
+- I9: measured on the packaged app with the sample open and idle, the engine (`serve --watch 2`, the IDE's default) uses
+  10–14 % of one core and about 190 MB; the IDE itself 0.05 % and about 100 MB (`docs/ide/reports/I9/budget.json`). The
+  polling is the probable cause; not isolated.
 
 ### F-06: The reserved `change` parameter
 - Kind: missing parameter. Found in: I0 (plan 11.7), verified: `RESERVED` in `src/server/rpc.ts:556-565`.
@@ -189,6 +224,32 @@ candidate of the plan not yet checked against the code.
 - Proposed: a project-level sidecar the engine owns (e.g. `.sherpa/views/storyboard.json`) with a write method, or a
   statement that layout is personal.
 
+### F-25: Engine start and the first reads take 2–3 s on a project it has not opened
+- Kind: behaviour (performance). Found in: I9, the budget of plan 8.1, measured on the packaged app with the built engine
+  (`dist/`), Apple silicon, 3 runs on fresh copies of the sample (`docs/ide/reports/I9/budget.json`, the logs' timings):
+  - the IDE's window is drawn at 0.2–0.3 s; the engine answers `rpc.hello` about 0.8–1.2 s later (Node, loading
+    `dist/`, the handshake);
+  - `workspace.state` with `inbox.list` and `approvers.list` takes 1.1–1.6 s on a fresh copy, and less on a project it has
+    opened before (the whole start is then 2.1–2.3 s);
+  - `drift.check` hashes every generated file on the engine's one thread (1.45 s by the CLI on a fresh copy, 0.7 s
+    after), and reads sent beside it wait behind it.
+- Needs: the tree within 3 s of start (plan 8.1). Measured: 3.14–3.37 s on a first open, 2.14–2.28 s when reopened.
+- Does today: reads the state first and draws the tree, then asks for `drift.check` and adds the drift marks
+  (`ide-core/src/session.rs`, `load`), so the tree never waits for the hashing.
+- Proposed: a profile of `serve`'s start; `drift.check` that reuses hashes of files unchanged since (size and time), or
+  runs off the thread that answers reads; `workspace.state` cheaper on a first read.
+- Re-alignment: none in the IDE; the budget check (`cargo xtask budget`) shows the gain.
+
+### F-26: No installable engine for the packaged IDE
+- Kind: document / packaging. Found in: I9 (plan 11.13), verified: the engine's package is private (`docs/sherpa.md`
+  §9.1; `package.json` has `"private": true`), so a person with the packaged app must clone this repository, run
+  `npm install && npm run build`, and point the IDE at it (the setting, or `npm link` for a `sherpa` on the `PATH`).
+- Does today: discovery (plan 7.1) and `ide/README.md` say how; the app built on this machine finds the repository it was
+  built in.
+- Proposed: a published `sherpa` package (or a release archive with `dist/` and its `node_modules`), so the IDE's
+  discovery finds `sherpa` on the `PATH`.
+- Re-alignment: the README's install section shrinks to one command; nothing else changes.
+
 ## Documents
 
 ### F-D1: `ir.edit` on a frozen IR
@@ -213,4 +274,4 @@ candidate of the plan not yet checked against the code.
 - 11.8: real keys and a solo mode: open in `docs/followups.md`.
 - 11.9: the stalled spec flow (Appendix A, suspect 1); `park` equal to `close` is verified (`flow.decide`'s doc, `src/server/rpc.ts:317`).
 - 11.10: whether the engine runs on Linux and Windows: macOS verified in I0; Linux and Windows are not run for now (decision 0005), and wait for a manual run of the workflow with `platforms = all`.
-- 11.13: the engine's package is private: verified (`docs/sherpa.md` §9.1); an IDE user must clone the repository.
+- 11.13: the engine's package is private: written as F-26 in I9.

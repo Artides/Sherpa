@@ -1,0 +1,44 @@
+{
+  "binaryMb": 31.628204345703125,
+  "runs": [
+    {
+      "driftMs": 3772,
+      "engineCpu": 10.7,
+      "engineFoundBy": "RepositoryBuild",
+      "engineMb": 192.40625,
+      "ideCpu": 0.050000000000000044,
+      "ideMb": 101.875,
+      "noEngineWindowMs": 291,
+      "orphans": 0,
+      "reopenTreeMs": 2265,
+      "treeMs": 3367,
+      "windowMs": 271
+    },
+    {
+      "driftMs": 3782,
+      "engineCpu": 11.150000000000002,
+      "engineFoundBy": "RepositoryBuild",
+      "engineMb": 193.859375,
+      "ideCpu": 0.050000000000000044,
+      "ideMb": 93.421875,
+      "noEngineWindowMs": 257,
+      "orphans": 0,
+      "reopenTreeMs": 2138,
+      "treeMs": 3249,
+      "windowMs": 281
+    },
+    {
+      "driftMs": 3414,
+      "engineCpu": 13.0,
+      "engineFoundBy": "RepositoryBuild",
+      "engineMb": 193.9375,
+      "ideCpu": 0.0,
+      "ideMb": 105.34375,
+      "noEngineWindowMs": 200,
+      "orphans": 0,
+      "reopenTreeMs": 2280,
+      "treeMs": 3137,
+      "windowMs": 272
+    }
+  ]
+}

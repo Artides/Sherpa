@@ -23,6 +23,9 @@ plan asks · **P** polish.
 | Q-5 | I6 | Restore on the hand-code table goes through I5's Discard, which covers **every** edited file of the target (F-08 has no per-path restore). Acceptable until F-08, or hide Restore when the target has more than one edited file? | Restore opens Discard, which names every file before writing |
 | Q-6 | I7 | Storyboard: plan 7.7 says a click reveals the element in the IR view. A click now selects (connections shown beside the canvas, with **Reveal in IR view**) and a double click goes down a level (decision 0009). Keep, or reveal on click? | Select on click |
 | Q-7 | I7 | Storyboard positions: keep them personal (IDE data folder) or ask the engine for a project-level place (F-24)? | Personal |
+| Q-9 | I9 | **The start-up budget (plan 8.1) was missed, and a miss is a stop.** The tree with the sample is drawn 3.14–3.37 s after start on a first open (limit 3 s), 2.14–2.28 s when reopened. The IDE's own part is 0.2–0.3 s; the rest is the engine's start and first reads (F-25). Waive the first-open figure until F-25, change the budget to "reopened", or hold v1 until the engine is faster? | Reported as missed; nothing waived |
+| Q-10 | I9 | Distribution: give a "Developer ID Application" identity (and a bundle identifier in place of the placeholder `local.sherpa.ide`) to sign and notarize the app, or keep ad-hoc builds for people who build it themselves? | Ad hoc; `SHERPA_IDE_SIGN_IDENTITY` signs when given |
+| Q-11 | I9 | The engine idles at 10–14 % CPU because the IDE starts it with `--watch 2` (F-05). Raise the default interval (outside changes then arrive later), or have the IDE watch `.sherpa/` itself and drop `--watch`? | `--watch 2`, as since I2 |
 | Q-8 | S2 | Kotlin code intelligence: JetBrains `kotlin-lsp` is alpha and cannot read Android resources, so it was not installed or measured (decision 0010). Install it on this machine to measure with `ide/spikes/s2-lsp/probe.py`, or keep Kotlin highlight-only until it leaves alpha? | Highlight-only, with Open in Android Studio |
 
 ## Gaps and checks, by milestone
@@ -100,6 +103,28 @@ plan asks · **P** polish.
 - **P** The whole text is sent on every change (fine for files of this size); no code actions, rename or signature help
   (not in the plan).
 - **P** Open in Xcode opens the single file, not its package or project.
+
+### I9
+
+- **V** The budget miss of Q-9. The other budgets hold on 3 runs (`reports/I9/budget.json`): binary 31.6 MB (40), window
+  without the engine 0.29 s at worst (1 s), idle memory of the IDE 105 MB (200), idle CPU 0.05 % (1 %), nothing left
+  running after quit. "Cold" is the first launch after a build: the system's file cache cannot be emptied without
+  administrator rights. The engine (~190 MB) and the Swift server (I8) are separate processes, measured and not counted.
+- **V** Plan I9 asks for a full pass of both flows **by hand**. The owner chose screenshots only (I3); the steps are
+  listed in `reports/I9.md` for the owner to run. Live, both flows still stop where the platform tools are needed (F-10).
+- **V** Accessibility: the window's macOS accessibility tree was read through System Events (buttons, tabs, the tree's
+  rows, text fields, with their names). VoiceOver was not run by hand, and Tab, Enter and Space were not pressed in the
+  window (the owner's choice: no driving the window); they rely on GPUI's own handling of focusable elements.
+- **G** Rows made pressable in I9 (findings, diagnostics, levels, usages, the storyboard's filters and crumbs, the hand
+  table's files, the status bar's Cancel, the search hits) have a role but no label of their own; buttons, tabs and tree
+  rows are named. Disabled buttons are plain text, not exposed as disabled buttons.
+- **G** Linux and Windows packages are not built (plan 0.4).
+- **G** No app icon; a folder dropped on the Dock icon, or `open -a "Sherpa IDE" <folder>`, is not opened (macOS sends it
+  as an open-files event, which GPUI hands over without the app; `--args <folder>` works).
+- **G** The login shell is asked interactively (`-i -l`) so Node from `.zshrc` is found; a shell whose start-up prompts
+  or prints to the terminal costs up to 3 s before the engine starts, then the IDE's own `PATH` is used.
+- **G** A crash of the engine is in the log (its last error lines), not a crash report of its own.
+- **P** A log grows for the whole launch; only the number of logs is bounded (10).
 
 ## How to use this file at review
 
