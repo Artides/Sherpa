@@ -3,6 +3,7 @@
 
 pub mod activity;
 pub mod acts;
+pub mod code;
 pub mod flow;
 pub mod goto;
 pub mod inbox;
