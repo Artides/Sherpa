@@ -96,6 +96,40 @@ candidate of the plan not yet checked against the code.
 - Does today: the IDE treats a person's act that fails while the flow has moved as "moved" (reads again, keeps the person's text, says it was not sent); a `-32001` is shown the same way (`ide-core/src/acts.rs`, `Acts::person`).
 - Proposed: the version of a flow covers what its status is read from (record and transcript), or `flow.status` returns the version a write must name.
 
+### F-16: `ir.read` serves only the working file
+- Kind: missing parameter. Found in: I4, IR view (version switcher), verified: `ir.read` takes `{id, view}` only
+  (`src/server/rpc.ts`, `ir.read`); `irRead` reads `ws.file(id)`, the working file (`src/core/api.ts:1153`). The frozen copies
+  are at `.sherpa/ir/frozen/<id>/<version>.yaml` (`src/core/store.ts:36`).
+- Needs: the text of an older frozen version, for the version switcher (plan 7.5).
+- Does today (the owner's choice, 2026-12-14): reads the copy with `file.read` at that path, read-only
+  (`ide-core/src/ir.rs`, `frozen_copy_path`). This relies on the engine's folder layout; it never writes.
+- Proposed: `ir.read {id, version?}`, with `fileVersion` of the copy.
+- Re-alignment: `Acts::ir_show` calls `ir.read` with the version; `frozen_copy_path` goes.
+
+### F-17: No structure projection of an IR
+- Kind: missing method. Found in: I4, IR view (outline, element chips, findings in the margin), verified: no method returns
+  an IR's elements with their kinds, addresses and lines; `ir.refs` gives lines for one element only (plan 11.3).
+- Does today: parses the YAML `ir.read` served (`ide-core/src/yaml.rs`, `saphyr-parser`), with addresses as `ir.edit`
+  resolves them (`src/core/spec/reviser.ts`, `resolve`); decision 0007. A finding is placed on the first element whose name
+  is its `element`, else on line 1.
+- Proposed: `ir.outline {id}` → `[{address, kind, name, line, endLine, topLevel}]`.
+- Re-alignment: the outline comes from the engine; `yaml.rs` keeps only the side buffer's text, or goes if the engine also
+  serves an element's YAML.
+
+### F-18: `ir.graph` gives only Mermaid text
+- Kind: missing field. Found in: I4, IR view (Graph), verified: each graph is `{id, title, diagram, mermaid}`
+  (`src/server/rpc.ts`, `ir.graph`).
+- Does today: reads nodes and edges back from the two Mermaid forms the engine writes (`ide-core/src/ir.rs`,
+  `parse_mermaid`) and lists them; the drawn graph waits for the canvas (I7, the owner's choice, 2026-12-14).
+- Proposed: `nodes: [{id, label, kind}]` and `edges: [{from, to, label}]` beside `mermaid`.
+- Re-alignment: `parse_mermaid` goes; the canvas of I7 takes the structured graph.
+
+### F-19: `ir.edit` writes the value back in its own style
+- Kind: behaviour (document). Found in: I4, verified live: an element typed in flow style
+  (`{id: loaded, title: Shown, …}`) is written by the engine in block style (`ide-core/tests/ir_live.rs`).
+- Does today: re-reads the file after an applied edit, so the person sees the engine's text; nothing is lost but the style.
+- Proposed: keep the style of the value replaced, or say in `ir.edit`'s doc that the engine formats the value.
+
 ## Documents
 
 ### F-D1: `ir.edit` on a frozen IR
@@ -115,7 +149,7 @@ candidate of the plan not yet checked against the code.
 
 ## Still to verify (plan 11, candidates)
 
-- 11.3: no structure projection of an IR (outline, storyboard parse YAML): to verify in I4/I7.
+- 11.3: verified in I4: F-17.
 - 11.4: no project place for storyboard positions: by design of the plan (IDE data folder); to write in I7.
 - 11.8: real keys and a solo mode: open in `docs/followups.md`.
 - 11.9: the stalled spec flow (Appendix A, suspect 1); `park` equal to `close` is verified (`flow.decide`'s doc, `src/server/rpc.ts:317`).
