@@ -260,7 +260,7 @@ Chiavi della config (`schemas/config.schema.json`):
 | `targets` | i target del progetto, come li nominano i pack |
 | `provider`, `providers.<name>` | adapter di default e impostazioni per adapter (§4.3) |
 | `models.<id>` | gli unici ID modello ammessi, con i prezzi per milione di token |
-| `roles.<role>` | `model`, `maxTokens`, `effort`, opzionali `provider`, `timeoutMs` |
+| `roles.<role>` | `model`, `effort` (`low`, `medium`, `high`, `xhigh`, `max`), opzionali `maxTokens` (senza, lo dà l'effort: 4000, 8000, 32000, 64000, 64000), `provider`, `timeoutMs`; per un ruolo giudice `samples` (N chiamate indipendenti per controllo, etichette `#s1…#sN`, ognuna nella cache) e `aggregate` (`any`, `majority`, `k-of-n` con `k`) che le riduce a un esame solo per ID del finding (S0-05, decisione 0177). Con `samples` assente la chiamata è quella di prima, byte per byte |
 | `budgets` | `run`, `ir`, `gate` (pausa, exit 4); `change` con `soft`, `hard`, `softHighRisk`, `hardHighRisk` (exit 3) |
 | `limits` | `implementerContextTokens`, `writerAttempts`, `findingRounds` (2), `providerRetries` (3), `interviewQuestions` (20), `interviewReadBack` (≥2, assente = nessun read-back), `implementerAttempts` (3), `escalationAttempts` (2), `implementerTurns` (30), `mutationScore` (0.8), `g2Reviews` (3), `reviserQuestions` (8), `questionDays` (3), `changeWaitDays` (10), `changeRounds` (3), `changeQuestions` (8), `personUnits` (2) |
 | `risk.high` | le classi che rendono un IR ad alto rischio |

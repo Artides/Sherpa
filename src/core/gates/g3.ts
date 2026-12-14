@@ -24,6 +24,7 @@ import { rulesFor } from "../workspace.js";
 import { findApproval } from "./approvals.js";
 import { handProblems } from "../hand/record.js";
 import { advisory, blocking, escalated, mergeFindings, settle, summary, type Finding, type Flag } from "./findings.js";
+import { judged } from "./samples.js";
 import { gateOf, type GateContext, type GateResult, type LayerResult } from "./gate.js";
 import { riskReview } from "./risk.js";
 import { g3Inputs, g3Verdict, writeG3Verdict } from "../policy.js";
@@ -438,26 +439,34 @@ export async function verifySkills(ctx: GateContext, implementer: Implementer, i
     const content = read(ws, plan, unit) ?? "";
     for (const item of [...skillItems(plan.pack), ...team]) {
       if (item.units && !item.units.includes(unit.kind)) continue;
-      const result = await ctx.runner.call<{ holds: boolean; quote: string; reason: string }>({
-        role: "verifier",
-        label: `g3.skill:${artifact}:${unit.path}:${item.id}`,
-        ir: irId,
-        gate: "G3",
-        system: [{ text: `${prompt("verify-skill")}\n\n${DATA_RULE}`, cache: true }, { text: `The file:\n\n${quoted(at(unit), content)}\n\nWhat it implements:\n\n${quoted(`ir ${irId}#${unit.element}`, sliceText(unit))}`, cache: true }],
-        messages: [{ role: "user", content: `The statement ${item.id}:\n\n${quoted(`checklist ${item.id}`, item.statement)}` }],
-        output: { schema: SKILL_SCHEMA },
-      });
-      if (result.output.holds) continue;
-      flags.push({
-        id: `g3.skill:${item.id}:${unit.path}`,
-        check: "g3.skill",
-        layer: "verifier",
-        element: unit.id,
-        message: `${unit.path} does not satisfy ${item.id} (${item.statement}): ${result.output.reason}`,
-        evidence: { kind: "quote", quote: result.output.quote, source: at(unit) },
-        blocks: true,
-        verified: containsQuote(content, result.output.quote),
-      });
+      const raised = await judged<{ holds: boolean; quote: string; reason: string }>(
+        ctx.runner,
+        {
+          role: "verifier",
+          label: `g3.skill:${artifact}:${unit.path}:${item.id}`,
+          ir: irId,
+          gate: "G3",
+          system: [{ text: `${prompt("verify-skill")}\n\n${DATA_RULE}`, cache: true }, { text: `The file:\n\n${quoted(at(unit), content)}\n\nWhat it implements:\n\n${quoted(`ir ${irId}#${unit.element}`, sliceText(unit))}`, cache: true }],
+          messages: [{ role: "user", content: `The statement ${item.id}:\n\n${quoted(`checklist ${item.id}`, item.statement)}` }],
+          output: { schema: SKILL_SCHEMA },
+        },
+        (result) =>
+          result.output.holds
+            ? []
+            : [
+                {
+                  id: `g3.skill:${item.id}:${unit.path}`,
+                  check: "g3.skill",
+                  layer: "verifier",
+                  element: unit.id,
+                  message: `${unit.path} does not satisfy ${item.id} (${item.statement}): ${result.output.reason}`,
+                  evidence: { kind: "quote", quote: result.output.quote, source: at(unit) },
+                  blocks: true,
+                  verified: containsQuote(content, result.output.quote),
+                },
+              ],
+      );
+      flags.push(...raised.map((r) => r.flag));
     }
   }
   return flags;

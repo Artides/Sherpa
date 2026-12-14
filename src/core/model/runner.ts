@@ -5,7 +5,7 @@ import { hashOf, type Obj } from "../util.js";
 import { blockedRoles } from "../eval/run.js";
 import { isConfigured } from "./providers.js";
 import { findLeaks } from "./redact.js";
-import { ProviderUnavailable, RunStop, type Block, type Message, type Part, type Provider, type ProviderCall, type ProviderResult, type RoleName, type ToolSpec, type Usage } from "./types.js";
+import { ProviderUnavailable, RunStop, type Block, type Effort, type Message, type Part, type Provider, type ProviderCall, type ProviderResult, type RoleName, type ToolSpec, type Usage } from "./types.js";
 import { clockNow } from "../clock.js";
 
 export interface CallRequest {
@@ -108,6 +108,24 @@ function withAbort<T>(work: Promise<T>, signal: AbortSignal | undefined): Promis
   return Promise.race([work, stopped]).finally(() => signal.removeEventListener("abort", listener!));
 }
 
+/**
+ * The output tokens of a role that sets none, by its effort (S0-05, J-22): thinking counts against them, so a higher effort
+ * needs more room or its answers stop at max_tokens. A role that sets `maxTokens` keeps it.
+ */
+export const MAX_TOKENS_BY_EFFORT: Record<Effort, number> = { low: 4000, medium: 8000, high: 32000, xhigh: 64000, max: 64000 };
+
+export function defaultMaxTokens(effort: Effort | undefined): number {
+  return MAX_TOKENS_BY_EFFORT[effort ?? "medium"];
+}
+
+/** How a judge role samples (S0-05): N independent calls, and the rule that turns their flags into one review. */
+export interface Sampling {
+  samples: number;
+  aggregate: "any" | "majority" | "k-of-n";
+  /** For k-of-n: in how many samples a flag must be raised. */
+  k?: number;
+}
+
 export class ModelRunner {
   private readonly paths: Paths;
   private readonly now: () => Date;
@@ -159,6 +177,14 @@ export class ModelRunner {
     throw new RunStop(code, message, pause);
   }
 
+  /** The sampling of a role: one call and `any` unless the configuration says otherwise, which is the behaviour before S0-05. */
+  sampling(roleName: string): Sampling {
+    const role = ((this.options.config["roles"] as Obj | undefined)?.[roleName] ?? {}) as Obj;
+    const samples = typeof role["samples"] === "number" ? (role["samples"] as number) : 1;
+    const aggregate = (role["aggregate"] as Sampling["aggregate"] | undefined) ?? "any";
+    return { samples, aggregate, ...(typeof role["k"] === "number" ? { k: role["k"] as number } : {}) };
+  }
+
   async call<T = unknown>(request: CallRequest): Promise<CallResult<T>> {
     const { config } = this.options;
     const role = (config["roles"] as Obj)[request.role] as Obj | undefined;
@@ -169,7 +195,7 @@ export class ModelRunner {
     const call: ProviderCall = {
       label: request.label,
       model,
-      maxTokens: role["maxTokens"],
+      maxTokens: (role["maxTokens"] as number | undefined) ?? defaultMaxTokens(role["effort"] as Effort | undefined),
       ...(role["effort"] ? { effort: role["effort"] } : {}),
       system: request.system,
       messages: request.messages,

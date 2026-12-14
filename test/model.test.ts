@@ -5,7 +5,9 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { DATA_RULE, containsQuote, quoted } from "../src/core/model/quote.js";
 import { findLeaks } from "../src/core/model/redact.js";
-import { ModelRunner, costOf } from "../src/core/model/runner.js";
+import { ModelRunner, costOf, defaultMaxTokens } from "../src/core/model/runner.js";
+import { aggregate, judged } from "../src/core/gates/samples.js";
+import type { Flag } from "../src/core/gates/findings.js";
 import { ScriptedProvider, type ScriptedAnswer } from "../src/core/model/scripted.js";
 import { RunStop } from "../src/core/model/types.js";
 import { readLines } from "../src/core/store.js";
@@ -226,5 +228,53 @@ describe("quoted data", () => {
     expect(containsQuote("The title has\n  at most 120 characters.", "has at most 120")).toBe(true);
     expect(containsQuote("The title has at most 120 characters.", "at most 200")).toBe(false);
     expect(containsQuote("anything", "  ")).toBe(false);
+  });
+});
+
+describe("samples and aggregation per role, maxTokens by effort (S0-05)", () => {
+  const flag = (id: string): Flag => ({ id, check: "g2.rule", layer: "verifier", element: "e", message: id, evidence: { kind: "check", detail: "d" }, blocks: true, verified: true });
+  const OK = { label: "t.one", output: { ok: true } };
+
+  it("one sample is the call as before: its label, one call", async () => {
+    const t = setup([OK]);
+    const raised = await judged<{ ok: boolean }>(t.runner, t.request(), () => [flag("a")]);
+    expect(raised.map((r) => r.flag.id)).toEqual(["a"]);
+    expect(t.provider.calls.map((c) => c.label)).toEqual(["t.one"]);
+  });
+
+  it("N samples make N calls with labels #s1..#sN, and a run again answers them all from the cache", async () => {
+    const answers = [1, 2, 3].map((i) => ({ label: `t.one#s${i}`, output: { ok: i !== 2 } }));
+    const t = setup(answers, (c) => Object.assign(c.roles.verifier, { samples: 3, aggregate: "k-of-n", k: 2 }));
+    // Each sample raises "a"; only samples where ok is true raise "b": b is in 2 of 3 and kept, c in 1 of 3 and dropped.
+    const toFlags = (r: { output: { ok: boolean } }) => [flag("a"), ...(r.output.ok ? [flag("b")] : []), ...(r.output.ok && t.provider.calls.length === 1 ? [flag("c")] : [])];
+    const raised = await judged<{ ok: boolean }>(t.runner, t.request(), toFlags);
+    expect(t.provider.calls.map((c) => c.label)).toEqual(["t.one#s1", "t.one#s2", "t.one#s3"]);
+    expect(raised.map((r) => r.flag.id)).toEqual(["a", "b"]);
+    const again = new ModelRunner({ root: t.root, config: t.cfg, provider: t.provider, runId: "r2", now: () => new Date("2026-12-10T10:00:00Z") });
+    await judged<{ ok: boolean }>(again, t.request(), () => []);
+    expect(t.provider.calls).toHaveLength(3);
+    expect(readLines(join(t.root, ".sherpa", "runs", "r2.jsonl")).filter((e) => e["cached"] === true)).toHaveLength(3);
+  });
+
+  it("aggregates by flag ID: any, majority and k-of-n", () => {
+    const per = [[{ flag: flag("a") }, { flag: flag("b") }], [{ flag: flag("a") }], [{ flag: flag("c") }, { flag: flag("a") }]];
+    const ids = (s: Parameters<typeof aggregate>[1]) => aggregate(per, s).map((x) => x.flag.id);
+    expect(ids({ samples: 3, aggregate: "any" })).toEqual(["a", "b", "c"]);
+    expect(ids({ samples: 3, aggregate: "majority" })).toEqual(["a"]);
+    expect(ids({ samples: 3, aggregate: "k-of-n", k: 1 })).toEqual(["a", "b", "c"]);
+    expect(ids({ samples: 3, aggregate: "k-of-n", k: 3 })).toEqual(["a"]);
+  });
+
+  it("a role with no maxTokens takes it from its effort; a role that sets it keeps it", async () => {
+    expect([defaultMaxTokens("low"), defaultMaxTokens("medium"), defaultMaxTokens("high"), defaultMaxTokens("xhigh"), defaultMaxTokens("max")]).toEqual([4000, 8000, 32000, 64000, 64000]);
+    const t = setup([OK], (c) => {
+      delete c.roles.verifier.maxTokens;
+      c.roles.verifier.effort = "xhigh";
+    });
+    await t.runner.call(t.request());
+    expect(t.provider.calls[0]).toMatchObject({ maxTokens: 64000, effort: "xhigh" });
+    const kept = setup([OK]);
+    await kept.runner.call(kept.request());
+    expect(kept.provider.calls[0]).toMatchObject({ maxTokens: 2000, effort: "low" });
   });
 });

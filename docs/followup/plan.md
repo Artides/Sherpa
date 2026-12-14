@@ -2035,6 +2035,8 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 | RQ-46 | S7-R9 | docs: `ide/README.md` (install = the app, or `cargo xtask package`), `docs/ide/plan.md` §7.1 D6 and §8.1, `docs/ide-guide.md` §3 (how a client starts the engine: `sherpa serve`, no `npx tsx`); F-12 marked obsolete | — | docs review in I-1; `git grep` for `npm`/`npx`/`tsx` under `ide/` and `docs/ide/` (living docs) empty |
 | RQ-47 | S7-R0-05, S7-R0-07, S7-R8; refinement **Q-11**, IDE follow-up F-05 | update any IDE test that matched a library error text or a list order changed by the code-point ordering; re-measure the engine's idle CPU with `--watch 2` against the Rust watcher and answer Q-11. (The legacy-pack and hook-advice parts were dropped by OD-30.) | — | idle CPU recorded in the I-5 report |
 | RQ-48 | S7-R9 (OD-20 answered: the IDE depends one-way on the engine crates) | make `ide/crates/*` and `ide/xtask` members of the root workspace (one `Cargo.lock`, one `rust-toolchain.toml`, one `deny.toml`, `default-members` = engine crates so engine CI stays light); move `xtask` subcommands under one `xtask` or keep two named ones | — | `cargo build --workspace` and both CIs green; `cargo deny check` once |
+| RQ-49 | S0-12 | self-check: the IDE's own diff writer near the end of a file | — | `git apply --check` test of an edit within three lines of the end |
+| RQ-50 | S0-10 | none in v1 (the IDE starts `serve` without `--allow-env`); show `override` if a screen ever shows `target.show` | — | none |
 
 ### Queue entries confirmed or added as items land (§2.2 format)
 
@@ -2074,7 +2076,7 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 - Acceptance: a tree view-model test: an IR with `g2: null, recorded: "G2-…"` shows "recorded, not counted" with the record's ID; one with `g2` set shows approved; an approval with `counts: false` is not shown as approved.
 - Behaviour name: `"status-verified-approvals"`.
 
-### RQ-08: project settings from the environment need `--allow-env`
+### RQ-50: project settings from the environment need `--allow-env` (numbered RQ-08 in the S0-10 commit by mistake)
 - Engine change: S0-10 (S-9, OD-19).
 - What changed: a `SHERPA_<TARGET>_<FIELD>` variable sets a project-scope field only when the engine runs with `--allow-env` (CLI and `sherpa serve`); `target.show` then reports it with `override: true`. Plan ordering compares IDs by code unit, not `localeCompare`.
 - Why the IDE must follow: only if it renders a setting's source. The IDE starts `sherpa serve` without `--allow-env` (read on ide/main 2026-12-14: `sherpa-client/src/spawn.rs` starts `serve` with no `--allow-env`), which is the right default; no change is needed unless a later screen shows `target.show`.
@@ -2091,6 +2093,15 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 - IDE follow-up it closes or touches: the IDE plan's §0.5 rule on reads during writes (with RQ-36 at S7-R8).
 - Acceptance: a live test: a `workspace.state` sent during a long write is answered before the write ends (after S7-R8).
 - Behaviour name: `"reads-linear"` (here), `"reads-off-loop"` (S7-R8).
+
+### RQ-02: why a judge's finding did not block
+- Engine change: S0-04 (J-1, J-15), 0177.
+- What changed: stored findings, `finding.list` results and `workspace.state`'s findings gain `advisoryWhy` (`by-design`, `evidence-not-found`, `element-not-own`, `author-flag`, `merged`, `unmeasured`) on advisory findings and `merged` (a count) on any finding. Additive; nothing else changes.
+- Why the IDE must follow: the IDE models findings with a `severity` string (`ide-core/src/model.rs:97`, `ir.rs:204,455`, read on ide/main 2026-12-14) and shows advice with no reason. A reviewer of a packet needs to know whether advice could never block or failed a check.
+- IDE crate / screen: `ide-core` model (finding), the IR view's margin and finding list, the review page (Stream I).
+- IDE follow-up it closes or touches: none.
+- Acceptance: a view-model test per reason: each `advisoryWhy` renders its sentence; `merged: n` shows "n more like it".
+- Behaviour name: none.
 
 ---
 

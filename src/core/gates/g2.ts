@@ -20,6 +20,7 @@ import { lockedProblems } from "../spec/scenarios.js";
 import { asArray, hashOf, type Obj } from "../util.js";
 import { rulesFor, Workspace, type IrFile } from "../workspace.js";
 import { findApproval, loadApprovals } from "./approvals.js";
+import { judged } from "./samples.js";
 import { TRACE_SCHEMA } from "./g1.js";
 import { advisory, blocking, escalated, mergeFindings, settle, summary, type Finding, type Flag } from "./findings.js";
 import { gateOf, type GateContext, type GateResult, type LayerResult } from "./gate.js";
@@ -204,82 +205,109 @@ async function verify(ctx: GateContext, s: Subject, downgraded: Obj[]): Promise<
     const citation = asArray<Obj>(file.data["citations"]).find((c) => c["id"] === sourced.origin["ref"]);
     if (!citation) continue;
     const key = keyOf(file, sourced.path);
-    const result = await runner.call<{ verdict: string; quote: string; reason: string }>({
-      role: "verifier",
-      label: `g2.fact:${file.id}:${key}`,
-      ...scope,
-      system: [{ text: `${prompt("verify-fact")}\n\n${DATA_RULE}`, cache: true }],
-      messages: [{ role: "user", content: `The assertion:\n\n${quoted(`${file.path}#${key}`, claim(sourced.element))}\n\nThe excerpt, from ${citation["url"]} (${citation["version"]}):\n\n${quoted(`citation ${citation["id"]}`, citation["excerpt"])}` }],
-      output: { schema: FACT_SCHEMA },
-    });
-    if (result.output.verdict === "supported" && containsQuote(citation["excerpt"], result.output.quote)) continue;
-    // Not supported by its source: no longer a documented fact, but an assumption a person approves or rejects.
-    downgraded.push({ element: key, statement: sourced.element["description"] ?? sourced.element["title"], was: `documented fact, citation ${citation["id"]}`, verdict: result.output.verdict, reason: result.output.reason });
-    flags.push({
-      id: `g2.unsupported:${key}`,
-      check: "g2.fact",
-      layer: "verifier",
-      element: sourced.id,
-      message: `the excerpt of ${citation["id"]} does not support ${key} (${result.output.verdict}): ${result.output.reason} It is downgraded to an assumption.`,
-      evidence: { kind: "check", detail: `no words of the excerpt of ${citation["id"]} were found that support the assertion` },
-      blocks: false,
-      verified: true,
-    });
+    const raised = await judged<{ verdict: string; quote: string; reason: string }>(
+      runner,
+      {
+        role: "verifier",
+        label: `g2.fact:${file.id}:${key}`,
+        ...scope,
+        system: [{ text: `${prompt("verify-fact")}\n\n${DATA_RULE}`, cache: true }],
+        messages: [{ role: "user", content: `The assertion:\n\n${quoted(`${file.path}#${key}`, claim(sourced.element))}\n\nThe excerpt, from ${citation["url"]} (${citation["version"]}):\n\n${quoted(`citation ${citation["id"]}`, citation["excerpt"])}` }],
+        output: { schema: FACT_SCHEMA },
+      },
+      (result) =>
+        result.output.verdict === "supported" && containsQuote(citation["excerpt"], result.output.quote)
+          ? []
+          : [
+              {
+                id: `g2.unsupported:${key}`,
+                check: "g2.fact",
+                layer: "verifier",
+                element: sourced.id,
+                message: `the excerpt of ${citation["id"]} does not support ${key} (${result.output.verdict}): ${result.output.reason} It is downgraded to an assumption.`,
+                evidence: { kind: "check", detail: `no words of the excerpt of ${citation["id"]} were found that support the assertion` },
+                blocks: false,
+                verified: true,
+              },
+            ],
+    );
+    for (const { flag, result } of raised) {
+      // Not supported by its source: no longer a documented fact, but an assumption a person approves or rejects.
+      downgraded.push({ element: key, statement: sourced.element["description"] ?? sourced.element["title"], was: `documented fact, citation ${citation["id"]}`, verdict: result.output.verdict, reason: result.output.reason });
+      flags.push(flag);
+    }
   }
 
   // Each spec-side team rule in its own call. What the brief puts out of scope is checked the same way.
   const rules = rulesFor(ws.rules, "spec", file.id).map((r) => ({ id: r.id, statement: r.statement }));
   const excluded = s.brief ? statements(s.brief.data).filter((x) => x.section === "outOfScope").map((x) => ({ id: x.id, statement: `The specification must not provide this, which the brief puts out of scope: ${x.statement}` })) : [];
   for (const rule of [...rules, ...excluded]) {
-    const result = await runner.call<{ subjects: Obj[] }>({
-      role: "verifier",
-      label: `g2.rule:${file.id}:${rule.id}`,
-      ...scope,
-      system: [{ text: `${prompt("verify-rule")}\n\n${DATA_RULE}`, cache: true }, { text: `The file:\n\n${quoted(file.path, file.source.text)}`, cache: true }],
-      messages: [{ role: "user", content: `The rule ${rule.id}:\n\n${quoted(`rule ${rule.id}`, rule.statement)}` }],
-      output: { schema: RULE_SCHEMA },
-    });
     const known = elementIds(file);
-    for (const subject of result.output.subjects.filter((x) => x["verdict"] === "breaks")) {
-      // A reader may write the id with the screen before it, as in `NoteList.loadError`.
-      const last = String(subject["element"]).split(/[.#/]/).at(-1)!;
-      const v: Obj = { ...subject, element: known.has(subject["element"]) || !known.has(last) ? subject["element"] : last };
-      flags.push({
-        id: `g2.rule:${rule.id}:${v["element"]}`,
-        check: "g2.rule",
-        layer: "verifier",
-        element: v["element"],
-        message: `${v["element"]} breaks ${rule.id}: ${v["reason"]}`,
-        evidence: { kind: "quote", quote: v["quote"], source: file.path },
-        blocks: true,
-        verified: known.has(v["element"]) && containsQuote(file.source.text, v["quote"]),
-      });
-    }
+    const raised = await judged<{ subjects: Obj[] }>(
+      runner,
+      {
+        role: "verifier",
+        label: `g2.rule:${file.id}:${rule.id}`,
+        ...scope,
+        system: [{ text: `${prompt("verify-rule")}\n\n${DATA_RULE}`, cache: true }, { text: `The file:\n\n${quoted(file.path, file.source.text)}`, cache: true }],
+        messages: [{ role: "user", content: `The rule ${rule.id}:\n\n${quoted(`rule ${rule.id}`, rule.statement)}` }],
+        output: { schema: RULE_SCHEMA },
+      },
+      (result) =>
+        result.output.subjects
+          .filter((x) => x["verdict"] === "breaks")
+          .map((subject) => {
+            // A reader may write the id with the screen before it, as in `NoteList.loadError`.
+            const last = String(subject["element"]).split(/[.#/]/).at(-1)!;
+            const v: Obj = { ...subject, element: known.has(subject["element"]) || !known.has(last) ? subject["element"] : last };
+            return {
+              id: `g2.rule:${rule.id}:${v["element"]}`,
+              check: "g2.rule",
+              layer: "verifier" as const,
+              element: v["element"],
+              message: `${v["element"]} breaks ${rule.id}: ${v["reason"]}`,
+              evidence: { kind: "quote" as const, quote: v["quote"], source: file.path },
+              blocks: true,
+              verified: known.has(v["element"]) && containsQuote(file.source.text, v["quote"]),
+              ...(known.has(v["element"]) ? {} : { why: "element-not-own" as const }),
+            };
+          }),
+    );
+    flags.push(...raised.map((r) => r.flag));
   }
 
   // Coverage from the brief to the IR: asked of a feature, with everything it requires.
   if (file.kind === "feature" && s.brief) {
     for (const requirement of statements(s.brief.data).filter((x) => x.section !== "outOfScope")) {
-      const result = await runner.call<{ covered: boolean; elements: string[]; reason: string }>({
-        role: "verifier",
-        label: `g2.coverage:${file.id}:${requirement.id}`,
-        ...scope,
-        system: [{ text: `${prompt("verify-coverage")}\n\n${DATA_RULE}`, cache: true }, { text: `The files:\n\n${whole}`, cache: true }],
-        messages: [{ role: "user", content: `The requirement ${requirement.id}:\n\n${quoted(`brief ${s.brief.id}#${requirement.id}`, requirement.statement)}` }],
-        output: { schema: COVERAGE_SCHEMA },
-      });
-      const { covered, elements, reason } = result.output;
-      if (covered && elements.length > 0 && elements.every((e) => s.ids.has(e))) continue;
-      flags.push({
-        id: `g2.uncovered:${requirement.id}`,
-        check: "g2.coverage",
-        layer: "verifier",
-        element: file.id,
-        message: `${requirement.id} of the brief is not shown to be covered: ${covered ? `the elements named (${elements.join(", ") || "none"}) are not all in the files` : reason}`,
-        evidence: { kind: "check", detail: `no existing elements were named that cover ${requirement.id}` },
-        blocks: false,
-        verified: true,
-      });
+      const brief = s.brief;
+      const raised = await judged<{ covered: boolean; elements: string[]; reason: string }>(
+        runner,
+        {
+          role: "verifier",
+          label: `g2.coverage:${file.id}:${requirement.id}`,
+          ...scope,
+          system: [{ text: `${prompt("verify-coverage")}\n\n${DATA_RULE}`, cache: true }, { text: `The files:\n\n${whole}`, cache: true }],
+          messages: [{ role: "user", content: `The requirement ${requirement.id}:\n\n${quoted(`brief ${brief.id}#${requirement.id}`, requirement.statement)}` }],
+          output: { schema: COVERAGE_SCHEMA },
+        },
+        (result) => {
+          const { covered, elements, reason } = result.output;
+          if (covered && elements.length > 0 && elements.every((e) => s.ids.has(e))) return [];
+          return [
+            {
+              id: `g2.uncovered:${requirement.id}`,
+              check: "g2.coverage",
+              layer: "verifier",
+              element: file.id,
+              message: `${requirement.id} of the brief is not shown to be covered: ${covered ? `the elements named (${elements.join(", ") || "none"}) are not all in the files` : reason}`,
+              evidence: { kind: "check", detail: `no existing elements were named that cover ${requirement.id}` },
+              blocks: false,
+              verified: true,
+            },
+          ];
+        },
+      );
+      flags.push(...raised.map((r) => r.flag));
     }
   }
 
@@ -290,25 +318,33 @@ async function verify(ctx: GateContext, s: Subject, downgraded: Obj[]): Promise<
     if (source === undefined) continue;
     const key = keyOf(file, sourced.path);
     const named = sourced.origin["ref"] ?? asArray(sourced.origin["premises"]).join(", ");
-    const result = await runner.call<{ supported: boolean; quote: string; reason: string }>({
-      role: "verifier",
-      label: `g2.trace:${file.id}:${key}`,
-      ...scope,
-      system: [{ text: `${prompt("verify-trace")}\n\n${DATA_RULE}`, cache: true }],
-      messages: [{ role: "user", content: `The statement, an element of a specification:\n\n${quoted(`${file.path}#${key}`, claim(sourced.element))}\n\nThe source, ${sourced.origin["type"]} ${named}:\n\n${quoted(`${sourced.origin["type"]} ${named}`, source)}` }],
-      output: { schema: TRACE_SCHEMA },
-    });
-    if (result.output.supported && containsQuote(source, result.output.quote)) continue;
-    flags.push({
-      id: `g2.untraced:${key}`,
-      check: "g2.trace",
-      layer: "verifier",
-      element: sourced.id,
-      message: `${key} is not shown to follow from ${sourced.origin["type"]} ${named}: ${result.output.supported ? "the quote given is not in the source" : result.output.reason}`,
-      evidence: { kind: "check", detail: `no words of ${sourced.origin["type"]} ${named} were found that support the element` },
-      blocks: false,
-      verified: true,
-    });
+    const raised = await judged<{ supported: boolean; quote: string; reason: string }>(
+      runner,
+      {
+        role: "verifier",
+        label: `g2.trace:${file.id}:${key}`,
+        ...scope,
+        system: [{ text: `${prompt("verify-trace")}\n\n${DATA_RULE}`, cache: true }],
+        messages: [{ role: "user", content: `The statement, an element of a specification:\n\n${quoted(`${file.path}#${key}`, claim(sourced.element))}\n\nThe source, ${sourced.origin["type"]} ${named}:\n\n${quoted(`${sourced.origin["type"]} ${named}`, source)}` }],
+        output: { schema: TRACE_SCHEMA },
+      },
+      (result) =>
+        result.output.supported && containsQuote(source, result.output.quote)
+          ? []
+          : [
+              {
+                id: `g2.untraced:${key}`,
+                check: "g2.trace",
+                layer: "verifier",
+                element: sourced.id,
+                message: `${key} is not shown to follow from ${sourced.origin["type"]} ${named}: ${result.output.supported ? "the quote given is not in the source" : result.output.reason}`,
+                evidence: { kind: "check", detail: `no words of ${sourced.origin["type"]} ${named} were found that support the element` },
+                blocks: false,
+                verified: true,
+              },
+            ],
+    );
+    flags.push(...raised.map((r) => r.flag));
   }
   return flags;
 }

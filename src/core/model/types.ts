@@ -31,12 +31,15 @@ export interface Usage {
 
 export type StopReason = "end" | "tool_use" | "max_tokens" | "refusal";
 
+/** How hard the model thinks (S0-05): `xhigh` and `max` as the providers name them. */
+export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+
 export interface ProviderCall {
   /** What the call is for, such as `g2.rule:notes.feature:TR-1`. Stable across runs. */
   label: string;
   model: string;
   maxTokens: number;
-  effort?: "low" | "medium" | "high";
+  effort?: Effort;
   system: Part[];
   messages: Message[];
   tools?: ToolSpec[];

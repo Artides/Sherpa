@@ -69,6 +69,26 @@ describe("D3: what influences the output is in G0's fingerprint, role by role", 
     expect(Object.keys(blockedRoles(root)).sort()).toEqual(["escalationImplementer", "implementer", "implementerProxy", "verifier"]);
   });
 
+  it("a role's sampling is in its group: samples changes the verifier's fingerprint, unset it changes nothing (S0-05)", () => {
+    const root = measured();
+    const before = roleFingerprint(root);
+    const models = fingerprint(root)["models"];
+    setConfig(root, (t) => t.replace("verifier: {model: claude-haiku-5-5, maxTokens: 2000, effort: low}", "verifier: {model: claude-haiku-5-5, maxTokens: 2000, effort: low, samples: 3, aggregate: majority}"));
+    expect(roleFingerprint(root)["verifier"]).not.toBe(before["verifier"]);
+    expect(roleFingerprint(root)["implementer"]).toBe(before["implementer"]);
+    expect(fingerprint(root)["models"]).not.toBe(models);
+    expect(blockedRoles(root)).toEqual({ verifier: ["role:verifier"] });
+  });
+
+  it("a project profile is in the profiles group: changing one blocks every role (S0-19, OD-19)", () => {
+    const root = measured();
+    const profiles = fingerprint(root)["profiles"];
+    mkdirSync(join(root, ".sherpa/profiles/motion"), { recursive: true });
+    writeFileSync(join(root, ".sherpa/profiles/motion/0.1.0.yaml"), "a: project profile\n");
+    expect(fingerprint(root)["profiles"]).not.toBe(profiles);
+    expect(Object.keys(blockedRoles(root)).sort()).toEqual(Object.keys(roleFingerprint(root)).sort());
+  });
+
   it("a baseline made before the role groups blocks every role on a change of prompts, models or cases", () => {
     const root = sampleCopy();
     // The sample's own baseline (2026-12-11) has no role groups and predates the prompts of M7.

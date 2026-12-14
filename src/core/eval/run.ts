@@ -74,11 +74,14 @@ export function loadCases(root: string, projectOnly = false): Obj[] {
  */
 export function fingerprint(root: string): Record<string, string> {
   const config = existsSync(join(root, ".sherpa", "config.yaml")) ? (parse(readFileSync(join(root, ".sherpa", "config.yaml"), "utf8")) as Obj) : {};
-  const roles = Object.fromEntries(Object.entries((config["roles"] ?? {}) as Record<string, Obj>).map(([role, r]) => [role, { model: r["model"], effort: r["effort"] }]));
+  // Sampling is part of a role (S0-05); unset, it adds nothing to the hash, which stays what it was.
+  const roles = Object.fromEntries(Object.entries((config["roles"] ?? {}) as Record<string, Obj>).map(([role, r]) => [role, { model: r["model"], effort: r["effort"], samples: r["samples"], aggregate: r["aggregate"], k: r["k"] }]));
+  // The project's own profiles are read beside the engine's (S0-19, OD-19): a change to one is a change G0 must see.
+  const own = join(root, ".sherpa", "profiles");
   return {
     prompts: treeHash(join(ENGINE_ROOT, "prompts")),
     schemas: treeHash(join(ENGINE_ROOT, "schemas")),
-    profiles: treeHash(join(ENGINE_ROOT, "profiles")),
+    profiles: existsSync(own) ? hashOf([treeHash(join(ENGINE_ROOT, "profiles")), treeHash(own)]) : treeHash(join(ENGINE_ROOT, "profiles")),
     cases: hashOf(casesDirs(root).map((c) => treeHash(c.dir))),
     rules: treeHash(join(root, ".sherpa", "rules")),
     // The skills of a pack are part of the pack.
@@ -146,6 +149,9 @@ export function roleFingerprint(root: string): Record<string, string> {
         model: r["model"],
         effort: r["effort"] ?? null,
         maxTokens: r["maxTokens"] ?? null,
+        samples: r["samples"],
+        aggregate: r["aggregate"],
+        k: r["k"],
         provider: r["provider"] ?? config["provider"] ?? null,
         prompts: (ROLE_PROMPTS[role] ?? []).map((name) => [name, promptText(name)]),
         cases: cases.filter((c) => (CASE_ROLES[c["kind"] as string] ?? []).includes(role)).map((c) => [c["id"], sha256(readFileSync(c["file"] as string, "utf8"))]),

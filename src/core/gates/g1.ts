@@ -5,6 +5,7 @@ import { asArray, type Obj } from "../util.js";
 import { loadBrief, openQuestions, overdueQuestions, statements, transcriptText, type Brief } from "../spec/brief.js";
 import { findApproval } from "./approvals.js";
 import { advisory, blocking, escalated, mergeFindings, settle, summary, type Flag } from "./findings.js";
+import { judged } from "./samples.js";
 import { gateOf, type GateContext, type GateResult, type LayerResult } from "./gate.js";
 import { Workspace } from "../workspace.js";
 import type { Diagnostic } from "../diagnostics.js";
@@ -93,77 +94,98 @@ async function verify(ctx: GateContext, brief: Brief): Promise<Flag[]> {
   const open = openQuestions(ctx.root, brief);
 
   const listed = all.map((s) => `${s.id}: ${s.section === "outOfScope" ? "Out of scope, not to be built: " : ""}${s.statement}${s.criterion ? ` (${s.criterion["metric"]} ${s.criterion["operator"]} ${s.criterion["value"]} ${s.criterion["unit"]})` : ""}`).join("\n");
-  const found = await runner.call<{ contradictions: Obj[] }>({
-    role: "verifier",
-    label: `g1.contradictions:${brief.id}`,
-    gate: "G1",
-    system: [{ text: `${prompt("verify-contradictions")}\n\n${DATA_RULE}`, cache: true }],
-    messages: [{ role: "user", content: `The statements:\n\n${quoted(`brief ${brief.id}`, listed)}` }],
-    output: { schema: CONTRADICTIONS_SCHEMA },
-  });
-  for (const c of found.output.contradictions) {
-    const [a, b] = [c["a"], c["b"]].sort() as [string, string];
-    const sa = all.find((s) => s.id === c["a"]);
-    const sb = all.find((s) => s.id === c["b"]);
-    const deferred = open.find((q) => asArray<string>(q["about"]).includes(a) && asArray<string>(q["about"]).includes(b));
-    flags.push({
-      id: `g1.contradiction:${a}~${b}`,
-      check: "g1.contradictions",
-      layer: "verifier",
-      element: a,
-      message: `${a} and ${b} contradict each other: ${c["reason"]}${deferred ? ` Deferred by ${deferred["id"]}, owned by ${deferred["owner"]}, to close by ${deferred["closesAt"]}.` : ""}`,
-      evidence: { kind: "quote", quote: `${c["quoteA"]} / ${c["quoteB"]}`, source: `${brief.loaded.source.file}#${c["a"]},${c["b"]}` },
-      // A contradiction a question defers does not block: the question carries it, with its owner, stage and default.
-      blocks: !deferred,
-      verified: sa !== undefined && sb !== undefined && sa.id !== sb.id && containsQuote(sa.statement, c["quoteA"]) && containsQuote(sb.statement, c["quoteB"]),
-    });
-  }
+  const contradictions = await judged<{ contradictions: Obj[] }>(
+    runner,
+    {
+      role: "verifier",
+      label: `g1.contradictions:${brief.id}`,
+      gate: "G1",
+      system: [{ text: `${prompt("verify-contradictions")}\n\n${DATA_RULE}`, cache: true }],
+      messages: [{ role: "user", content: `The statements:\n\n${quoted(`brief ${brief.id}`, listed)}` }],
+      output: { schema: CONTRADICTIONS_SCHEMA },
+    },
+    (found) =>
+      found.output.contradictions.map((c) => {
+        const [a, b] = [c["a"], c["b"]].sort() as [string, string];
+        const sa = all.find((s) => s.id === c["a"]);
+        const sb = all.find((s) => s.id === c["b"]);
+        const deferred = open.find((q) => asArray<string>(q["about"]).includes(a) && asArray<string>(q["about"]).includes(b));
+        return {
+          id: `g1.contradiction:${a}~${b}`,
+          check: "g1.contradictions",
+          layer: "verifier" as const,
+          element: a,
+          message: `${a} and ${b} contradict each other: ${c["reason"]}${deferred ? ` Deferred by ${deferred["id"]}, owned by ${deferred["owner"]}, to close by ${deferred["closesAt"]}.` : ""}`,
+          evidence: { kind: "quote" as const, quote: `${c["quoteA"]} / ${c["quoteB"]}`, source: `${brief.loaded.source.file}#${c["a"]},${c["b"]}` },
+          // A contradiction a question defers does not block: the question carries it, with its owner, stage and default.
+          blocks: !deferred,
+          verified: sa !== undefined && sb !== undefined && sa.id !== sb.id && containsQuote(sa.statement, c["quoteA"]) && containsQuote(sb.statement, c["quoteB"]),
+        };
+      }),
+  );
+  flags.push(...contradictions.map((r) => r.flag));
 
   for (const s of all) {
     const source = transcriptText(brief.turns, s.turns);
-    const traced = await runner.call<{ supported: boolean; quote: string; reason: string }>({
-      role: "verifier",
-      label: `g1.trace:${brief.id}:${s.id}`,
-      gate: "G1",
-      system: [{ text: `${prompt("verify-trace")}\n\n${DATA_RULE}`, cache: true }],
-      messages: [{ role: "user", content: `${s.section === "outOfScope" ? "The brief lists this statement as out of scope. It is supported when the source says that this is excluded, postponed or not wanted.\n\n" : ""}The statement:\n\n${quoted(`brief ${brief.id}#${s.id}`, s.statement)}\n\nThe source, turns ${s.turns.join(", ")} of the interview:\n\n${quoted(`interview ${brief.id}`, source)}` }],
-      output: { schema: TRACE_SCHEMA },
-    });
-    if (traced.output.supported && containsQuote(source, traced.output.quote)) continue;
-    flags.push({
-      id: `g1.untraced:${s.id}`,
-      check: "g1.trace",
-      layer: "verifier",
-      element: s.id,
-      message: `${s.id} is not traced to the interview: ${traced.output.supported ? "the quote given is not in the turns named" : traced.output.reason}`,
-      evidence: { kind: "check", detail: `no words of turns ${s.turns.join(", ")} were found that support the statement` },
-      blocks: false,
-      verified: true,
-    });
+    const raised = await judged<{ supported: boolean; quote: string; reason: string }>(
+      runner,
+      {
+        role: "verifier",
+        label: `g1.trace:${brief.id}:${s.id}`,
+        gate: "G1",
+        system: [{ text: `${prompt("verify-trace")}\n\n${DATA_RULE}`, cache: true }],
+        messages: [{ role: "user", content: `${s.section === "outOfScope" ? "The brief lists this statement as out of scope. It is supported when the source says that this is excluded, postponed or not wanted.\n\n" : ""}The statement:\n\n${quoted(`brief ${brief.id}#${s.id}`, s.statement)}\n\nThe source, turns ${s.turns.join(", ")} of the interview:\n\n${quoted(`interview ${brief.id}`, source)}` }],
+        output: { schema: TRACE_SCHEMA },
+      },
+      (traced) =>
+        traced.output.supported && containsQuote(source, traced.output.quote)
+          ? []
+          : [
+              {
+                id: `g1.untraced:${s.id}`,
+                check: "g1.trace",
+                layer: "verifier",
+                element: s.id,
+                message: `${s.id} is not traced to the interview: ${traced.output.supported ? "the quote given is not in the turns named" : traced.output.reason}`,
+                evidence: { kind: "check", detail: `no words of turns ${s.turns.join(", ")} were found that support the statement` },
+                blocks: false,
+                verified: true,
+              },
+            ],
+    );
+    flags.push(...raised.map((r) => r.flag));
   }
   // Each delivery entry is a statement too (M17): an invented choice of delivery becomes a finding.
   for (const d of deliveryStatements(brief.data)) {
     const source = transcriptText(brief.turns, d.turns);
-    const traced = await runner.call<{ supported: boolean; quote: string; reason: string }>({
-      role: "verifier",
-      label: `g1.trace:${brief.id}:${d.id}`,
-      gate: "G1",
-      system: [{ text: `${prompt("verify-trace")}\n\n${DATA_RULE}`, cache: true }],
-      messages: [{ role: "user", content: `The statement:\n\n${quoted(`brief ${brief.id}#${d.id}`, d.statement)}\n\nThe source, turns ${d.turns.join(", ")} of the interview:\n\n${quoted(`interview ${brief.id}`, source)}` }],
-      output: { schema: TRACE_SCHEMA },
-    });
-    if (traced.output.supported && containsQuote(source, traced.output.quote)) continue;
-    flags.push({
-      id: `g1.untraced:${d.id}`,
-      check: "g1.trace",
-      layer: "verifier",
-      element: d.id,
-      message: `the delivery of ${d.target} (${d.form}) is not traced to the interview: ${traced.output.supported ? "the quote given is not in the turns named" : traced.output.reason}`,
-      evidence: { kind: "check", detail: `no words of turns ${d.turns.join(", ")} were found that support the choice` },
-      // An invented delivery decides what is built and published: it blocks until the developer says it.
-      blocks: true,
-      verified: true,
-    });
+    const raised = await judged<{ supported: boolean; quote: string; reason: string }>(
+      runner,
+      {
+        role: "verifier",
+        label: `g1.trace:${brief.id}:${d.id}`,
+        gate: "G1",
+        system: [{ text: `${prompt("verify-trace")}\n\n${DATA_RULE}`, cache: true }],
+        messages: [{ role: "user", content: `The statement:\n\n${quoted(`brief ${brief.id}#${d.id}`, d.statement)}\n\nThe source, turns ${d.turns.join(", ")} of the interview:\n\n${quoted(`interview ${brief.id}`, source)}` }],
+        output: { schema: TRACE_SCHEMA },
+      },
+      (traced) =>
+        traced.output.supported && containsQuote(source, traced.output.quote)
+          ? []
+          : [
+              {
+                id: `g1.untraced:${d.id}`,
+                check: "g1.trace",
+                layer: "verifier",
+                element: d.id,
+                message: `the delivery of ${d.target} (${d.form}) is not traced to the interview: ${traced.output.supported ? "the quote given is not in the turns named" : traced.output.reason}`,
+                evidence: { kind: "check", detail: `no words of turns ${d.turns.join(", ")} were found that support the choice` },
+                // An invented delivery decides what is built and published: it blocks until the developer says it.
+                blocks: true,
+                verified: true,
+              },
+            ],
+    );
+    flags.push(...raised.map((r) => r.flag));
   }
   return flags;
 }

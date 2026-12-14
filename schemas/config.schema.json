@@ -382,8 +382,7 @@
     "role": {
       "type": "object",
       "required": [
-        "model",
-        "maxTokens"
+        "model"
       ],
       "properties": {
         "model": {
@@ -391,6 +390,7 @@
           "minLength": 1
         },
         "maxTokens": {
+          "description": "The most output tokens a call of this role may give, thinking included. When it is not set, the effort sets it: low 4000, medium 8000, high 32000, xhigh and max 64000 (S0-05).",
           "type": "integer",
           "minimum": 1
         },
@@ -398,8 +398,28 @@
           "enum": [
             "low",
             "medium",
-            "high"
+            "high",
+            "xhigh",
+            "max"
           ]
+        },
+        "samples": {
+          "description": "A judge role only: how many independent calls each check makes, labelled #s1…#sN, each cached on its own (S0-05). Default 1, the call as it was.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "aggregate": {
+          "description": "How the samples' flags become one review, by flag ID: any (raised in one sample), majority (in more than half), k-of-n (in k of them). Default any.",
+          "enum": [
+            "any",
+            "majority",
+            "k-of-n"
+          ]
+        },
+        "k": {
+          "description": "For aggregate k-of-n: in how many samples a flag must be raised. At most samples.",
+          "type": "integer",
+          "minimum": 1
         },
         "provider": {
           "description": "The provider of this role, when it is not the default one.",
@@ -412,6 +432,8 @@
           "minimum": 1000
         }
       },
+      "if": { "properties": { "aggregate": { "const": "k-of-n" } }, "required": ["aggregate"] },
+      "then": { "required": ["k"] },
       "additionalProperties": false
     }
   }

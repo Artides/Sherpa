@@ -30,7 +30,19 @@ export interface Finding {
   elementHash?: string;
   /** A guess of the probe: a question only a person closes (0160, 0161). How many calls raised it and marked it blocking is recorded, never used to decide. */
   question?: Asked;
+  /** Why an advisory finding did not block (S0-04, 0177): recorded, never used to decide. */
+  advisoryWhy?: AdvisoryWhy;
+  /** How many later flags of the same ID the review merged into this one (S0-04): they are not kept apart. */
+  merged?: number;
 }
+
+/**
+ * Why a finding is advice and not a block (S0-04, 0177). by-design: its check never blocks. evidence-not-found: a program did
+ * not find the quote where the flag says it is. element-not-own: the element is not one of the file's own. author-flag: the
+ * judge itself said it does not block. merged: a flag of the same ID that would have blocked was merged into this one.
+ * unmeasured: no G0 case measures the judge, so what it finds advises (0076).
+ */
+export type AdvisoryWhy = "by-design" | "evidence-not-found" | "element-not-own" | "author-flag" | "merged" | "unmeasured";
 
 /** Of the probe's calls on a file: how many were made, how many raised the guess, how many of those marked it blocking. */
 export interface Asked {
@@ -53,6 +65,8 @@ export interface Flag {
   verified: boolean;
   /** A question for a person (a guess of the probe): it holds the gate whatever `blocks` and `verified` say, until a person answers or dismisses it (0161). */
   question?: Asked;
+  /** Why it could not block, when the check knows better than "the evidence was not found" (S0-04). */
+  why?: AdvisoryWhy;
 }
 
 /**
@@ -69,10 +83,17 @@ export function settle(flags: readonly Flag[]): { kept: Omit<Finding, "status" |
       discarded++;
       continue;
     }
-    if (kept.some((k) => k.id === flag.id)) continue;
     // A question is never turned into advice: it holds the gate until a person closes it (0161).
     const severity = flag.question || (flag.blocks && flag.verified) ? "blocking" : "advisory";
-    kept.push({ id: flag.id, check: flag.check, layer: flag.layer, severity, element: flag.element, message: flag.message, evidence: { ...e!, verified: flag.verified }, ...(flag.question ? { question: flag.question } : {}) });
+    const first = kept.find((k) => k.id === flag.id);
+    if (first) {
+      // The first flag of an ID is kept (behaviour unchanged); what was merged into it is counted, and said when it would have blocked.
+      first.merged = (first.merged ?? 0) + 1;
+      if (first.severity === "advisory" && severity === "blocking") first.advisoryWhy = "merged";
+      continue;
+    }
+    const why: AdvisoryWhy | undefined = severity === "blocking" ? undefined : (flag.why ?? (flag.blocks ? "evidence-not-found" : "by-design"));
+    kept.push({ id: flag.id, check: flag.check, layer: flag.layer, severity, element: flag.element, message: flag.message, evidence: { ...e!, verified: flag.verified }, ...(flag.question ? { question: flag.question } : {}), ...(why ? { advisoryWhy: why } : {}) });
   }
   return { kept, discarded };
 }
@@ -104,7 +125,7 @@ export function mergeFindings(root: string, gate: string, artifact: string, arti
   // A judge no G0 case measures is unmeasured: what it finds is advisory, never blocking (0076).
   const measured = new Set(loadCases(root).map((c) => c["kind"] as string));
   // A question for a person is not a judgment, and goes to a person whether the probe is measured or not (0161).
-  const fresh = { ...given, kept: given.kept.map((f) => (f.severity === "blocking" && !f.question && !measured.has(judgeKind(gate, f.layer)) ? { ...f, severity: "advisory" as const } : f)) };
+  const fresh = { ...given, kept: given.kept.map((f) => (f.severity === "blocking" && !f.question && !measured.has(judgeKind(gate, f.layer)) ? { ...f, severity: "advisory" as const, advisoryWhy: "unmeasured" as const } : f)) };
   const stored = loadFindings(root, gate, artifact);
   const date = now.toISOString();
   const merged: Finding[] = stored.filter((f) => !layers.includes(f.layer));
