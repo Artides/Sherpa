@@ -11,6 +11,8 @@ name = "sherpa-ide"
 path = "src/main.rs"
 
 [dependencies]
+ide-core = { path = "../ide-core" }
+ide-ui = { path = "../ide-ui" }
 
 [lints]
 workspace = true

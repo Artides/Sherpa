@@ -58,15 +58,30 @@ impl Sample {
     /// How the engine is started on the copy: its own settings folder, the sample's recording for every model call.
     pub fn spawn(&self, watch_seconds: u32) -> Result<Spawn, ClientError> {
         let engine = Self::engine().map_err(|e| ClientError::Spawn(io::Error::other(e)))?;
-        Ok(Spawn {
-            engine,
-            root: self.root(),
-            watch_seconds,
-            env: vec![
-                (OsString::from("SHERPA_HOME"), self.home().into_os_string()),
-                (OsString::from("SHERPA_RECORDING"), self.root().join("fixtures").join("recording.yaml").into_os_string()),
-            ],
-        })
+        Ok(Spawn { engine, root: self.root(), watch_seconds, env: self.env() })
+    }
+
+    /// The environment every engine started on this copy gets: its own settings folder and the recorded model answers.
+    pub fn env(&self) -> Vec<(OsString, OsString)> {
+        vec![
+            (OsString::from("SHERPA_HOME"), self.home().into_os_string()),
+            (OsString::from("SHERPA_RECORDING"), self.root().join("fixtures").join("recording.yaml").into_os_string()),
+        ]
+    }
+
+    /// Runs the engine's command line on the copy, as a person would in a terminal, with [`Sample::env`]. Returns the
+    /// exit code and the output.
+    pub fn cli(&self, args: &[&str]) -> io::Result<(i32, String)> {
+        let engine = Self::engine().map_err(io::Error::other)?;
+        let output = std::process::Command::new(&engine.program)
+            .args(&engine.args)
+            .args(args)
+            .arg("--root")
+            .arg(self.root())
+            .envs(self.env())
+            .output()?;
+        let text = String::from_utf8_lossy(&output.stdout).into_owned() + &String::from_utf8_lossy(&output.stderr);
+        Ok((output.status.code().unwrap_or(-1), text))
     }
 
     /// Starts `sherpa serve` on the copy over standard streams, with no periodic check unless asked.

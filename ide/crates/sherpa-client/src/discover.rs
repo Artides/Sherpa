@@ -35,8 +35,8 @@ pub struct EngineCommand {
 
 #[derive(Debug, thiserror::Error)]
 pub enum DiscoveryError {
-    #[error("Node was not found on the PATH: install Node 22 or later, or set the Node path in the settings")]
-    NoNode,
+    #[error("Node was not found ({0}): install Node 22 or later, or set the Node path in the settings")]
+    NoNode(String),
     #[error("Node {0} is too old: the engine needs Node 22 or later")]
     OldNode(String),
     #[error(
@@ -113,13 +113,20 @@ fn file_url(path: &Path) -> String {
 
 /// Runs `node --version` and refuses a Node older than 22.
 pub fn check_node(node: &Path) -> Result<String, DiscoveryError> {
-    let out = Command::new(node).arg("--version").output().map_err(|_| DiscoveryError::NoNode)?;
+    let tried = || {
+        if node.components().count() > 1 {
+            format!("no program at {}", node.display())
+        } else {
+            format!("{} is not on the PATH", node.display())
+        }
+    };
+    let out = Command::new(node).arg("--version").output().map_err(|_| DiscoveryError::NoNode(tried()))?;
     let version = String::from_utf8_lossy(&out.stdout).trim().to_string();
     let major = version.trim_start_matches('v').split('.').next().and_then(|m| m.parse::<u32>().ok());
     match major {
         Some(m) if m >= 22 => Ok(version),
         Some(_) => Err(DiscoveryError::OldNode(version)),
-        None => Err(DiscoveryError::NoNode),
+        None => Err(DiscoveryError::NoNode(tried())),
     }
 }
 

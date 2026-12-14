@@ -10,7 +10,7 @@ use sherpa_protocol::{
     Exit, Hello, Incoming, MAX_FRAME, Method, PROTOCOL, Request, RpcError, Signing, looks_like_key_material, method_info,
 };
 use tokio::process::Child;
-use tokio::sync::{Mutex as AsyncMutex, broadcast, mpsc, oneshot};
+use tokio::sync::{Mutex as AsyncMutex, broadcast, mpsc, oneshot, watch};
 
 /// The two directions of a connection: one JSON message per string.
 pub struct Wire {
@@ -119,6 +119,8 @@ pub struct Client {
     next: AtomicU64,
     /// Set when the connection closed: a call sent after it is answered at once instead of waiting forever.
     closed: Arc<AtomicBool>,
+    /// Turns true once the connection closed and every waiting call was answered.
+    ended: watch::Receiver<bool>,
     signing: Mutex<Option<Signing>>,
     pub(crate) stderr: Arc<Mutex<VecDeque<String>>>,
     pub(crate) child: AsyncMutex<Option<Child>>,
@@ -139,6 +141,7 @@ impl Client {
         let Wire { outgoing, mut incoming } = wire;
         let closed = Arc::new(AtomicBool::new(false));
         let (pending_in, events_in, tail_in, closed_in) = (pending.clone(), events.clone(), stderr.clone(), closed.clone());
+        let (ended_tx, ended) = watch::channel(false);
         tokio::spawn(async move {
             while let Some(line) = incoming.recv().await {
                 if line.trim().is_empty() {
@@ -165,6 +168,7 @@ impl Client {
             for (_, waiter) in pending_in.lock().expect("pending").drain() {
                 let _ = waiter.send(Err(ClientError::Exited(tail.clone())));
             }
+            let _ = ended_tx.send(true);
         });
         let pid = child.as_ref().and_then(Child::id);
         Self {
@@ -173,6 +177,7 @@ impl Client {
             events,
             next: AtomicU64::new(1),
             closed,
+            ended,
             signing: Mutex::new(None),
             stderr,
             child: AsyncMutex::new(child),
@@ -247,6 +252,18 @@ impl Client {
     }
 
     /// Every event from now on.
+    /// Resolves when the connection has closed (the engine exited or the socket ended), after every waiting call was
+    /// answered.
+    pub async fn closed(&self) {
+        let mut ended = self.ended.clone();
+        let _ = ended.wait_for(|e| *e).await;
+    }
+
+    /// Whether the connection has closed.
+    pub fn is_closed(&self) -> bool {
+        self.closed.load(Ordering::SeqCst)
+    }
+
     pub fn events(&self) -> broadcast::Receiver<Value> {
         self.events.subscribe()
     }
