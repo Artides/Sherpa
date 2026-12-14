@@ -194,6 +194,23 @@ pub fn check(text: &str) -> Result<(), String> {
     }
 }
 
+/// The YAML as JSON, for views that read the IR's content (the storyboard, 7.7) rather than its text. Scalars stay strings:
+/// the views compare IDs and show titles. The engine serves no structured IR (F-17, F-23); this never writes the IR.
+pub fn to_json(text: &str) -> Result<serde_json::Value, String> {
+    fn json(node: &Node) -> serde_json::Value {
+        match &node.value {
+            Value::Scalar(s) => serde_json::Value::String(s.clone()),
+            Value::Seq(items) => serde_json::Value::Array(items.iter().map(json).collect()),
+            Value::Map(entries) => serde_json::Value::Object(entries.iter().map(|(k, _, v)| (k.clone(), json(v))).collect()),
+        }
+    }
+    match root(text) {
+        Ok(Some(node)) => Ok(json(&node)),
+        Ok(None) => Ok(serde_json::Value::Null),
+        Err(e) => Err(format!("this is not YAML: {e}")),
+    }
+}
+
 fn id_of(node: &Node) -> Option<&str> {
     match &node.value {
         Value::Map(entries) => entries.iter().find(|(k, ..)| k == "id").and_then(|(_, _, v)| match &v.value {
@@ -308,6 +325,13 @@ impl Outline {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn yaml_becomes_json_with_string_scalars() {
+        let v = super::to_json("a: 1\nb: [x, {id: y, n: 2}]\nc:\n  - id: z\n").unwrap();
+        assert_eq!(v, serde_json::json!({"a": "1", "b": ["x", {"id": "y", "n": "2"}], "c": [{"id": "z"}]}));
+        assert!(super::to_json("a: [").is_err());
+    }
+
     use super::*;
 
     const TEXT: &str = "\

@@ -13,6 +13,7 @@ pub mod model;
 pub mod project;
 pub mod session;
 pub mod settings;
+pub mod storyboard;
 pub mod theme;
 pub mod tree;
 pub mod yaml;

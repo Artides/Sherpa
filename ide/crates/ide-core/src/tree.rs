@@ -306,6 +306,9 @@ fn irs(project: &Project, b: &mut Builder) {
     if !b.parent("section:ir".into(), 0, RowKind::Section, "IR".into(), Some(irs.len().to_string()), Vec::new(), None) {
         return;
     }
+    if irs.iter().any(|i| i.kind == "feature") {
+        b.leaf("story-view".into(), 1, RowKind::Hand, "Storyboard".into(), Some("read-only map".into()), Vec::new(), None, None);
+    }
     let mut kinds: Vec<&str> = irs.iter().map(|i| i.kind.as_str()).collect::<BTreeSet<_>>().into_iter().collect();
     kinds.sort_by_key(|k| KIND_ORDER.iter().position(|o| o == k).unwrap_or(KIND_ORDER.len()));
     for kind in kinds {
@@ -489,7 +492,10 @@ mod tests {
     fn sections_open_and_compositions_first() {
         let rows = rows(&project(), &TreeState::default());
         let labels: Vec<&str> = rows.iter().map(|r| r.label.as_str()).collect();
-        assert_eq!(&labels[..8], &["Briefs", "notes", "IR", "Compositions", "notes.app", "Features", "notes.feature", "Flows"]);
+        assert_eq!(
+            &labels[..9],
+            &["Briefs", "notes", "IR", "Storyboard", "Compositions", "notes.app", "Features", "notes.feature", "Flows"]
+        );
         let brief = &rows[1];
         assert!(brief.marks.iter().any(|m| m.word == "G1 passed"));
         assert!(brief.marks.iter().any(|m| m.word == "1 open question" && m.glyph == Glyph::Person));
