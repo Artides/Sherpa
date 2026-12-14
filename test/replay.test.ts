@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
+import { setAllowEnv } from "../src/core/settings.js";
 import { ScriptedProvider } from "../src/core/model/scripted.js";
 import { frozenSample } from "./support/code-side.js";
 import { EXAMPLE } from "./support/stand-in.js";
@@ -33,6 +34,23 @@ describe("D1: replay on a clean clone", () => {
     ]);
     expect(result.drift).toEqual([]);
     expect(result.ok).toBe(true);
+  });
+
+  it("a project-scope value in the environment changes nothing unless the run allows it (S0-10, S-9)", () => {
+    const root = clone();
+    process.env["SHERPA_IOS_DEVICES"] = "iphone";
+    try {
+      expect(api.replayRun(root).ok).toBe(true);
+      const devices = () => (api.targetShow(root, "ios").targets[0]!.settings as { field: string; value?: string; source?: string; override?: boolean }[]).find((f) => f.field === "devices")!;
+      expect(devices()).toMatchObject({ value: "universal" });
+      expect(devices().override).toBeUndefined();
+      setAllowEnv(true);
+      expect(devices()).toMatchObject({ value: "iphone", source: "env SHERPA_IOS_DEVICES", override: true });
+      expect(api.replayRun(root).ok).toBe(false);
+    } finally {
+      setAllowEnv(false);
+      delete process.env["SHERPA_IOS_DEVICES"];
+    }
   });
 
   it("names a template file that differs by one byte as a write", () => {

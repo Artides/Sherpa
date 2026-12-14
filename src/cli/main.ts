@@ -18,8 +18,9 @@ import { UnknownField } from "../core/targets.js";
 import { RpcServer } from "../server/rpc.js";
 import { serveStdio, serveWebSocket } from "../server/serve.js";
 import { clockNow, clockRefusal, setClock } from "../core/clock.js";
+import { setAllowEnv } from "../core/settings.js";
 
-const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <ISO>]
+const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <ISO>] [--allow-env]
 
   interview <brief> [--request <text>] [--answer <text>] [--fixture <file>]   interview the developer and write the brief
   gate run <G1|G2> <brief or IR>                            run a gate
@@ -140,6 +141,7 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <
   status
 
 --now <ISO> (or SHERPA_NOW): the clock starts at that instant; a test facility, only with SHERPA_RECORDING and never on the engine's own sample.
+--allow-env: a project setting may come from a SHERPA_<TARGET>_<FIELD> variable, shown as an override by target show; without it only .sherpa/config.yaml sets it.
 Exit status: 0 done or passed, 1 failed, 2 usage, 3 waits for a person, 4 paused, 5 refused.`;
 
 /** The engine's version, as the server tells it in the handshake. */
@@ -151,7 +153,7 @@ interface Args {
 }
 
 /** The flags that take no value. Every other flag takes the word after it. */
-const SWITCHES = new Set(["json", "plan", "force", "restore", "check", "keep", "accept", "cold", "proof", "canary", "blocked", "blind", "neutral", "per-project", "online", "prompt", "branch"]);
+const SWITCHES = new Set(["json", "allow-env", "plan", "force", "restore", "check", "keep", "accept", "cold", "proof", "canary", "blocked", "blind", "neutral", "per-project", "online", "prompt", "branch"]);
 
 function parseArgs(argv: string[]): Args {
   const words: string[] = [];
@@ -229,6 +231,8 @@ async function main(argv: string[]): Promise<number> {
       return usage((error as Error).message);
     }
   }
+  // Project settings come from the config only, unless this run allows the environment (OD-19, S0-10).
+  setAllowEnv(flags.has("allow-env"));
   // G3 runs on an IR and a target: `sherpa gate run G3 notes.feature --target ios`.
   const artifactOf = (gate: string, artifact: string): string => (gate === "G3" && !artifact.includes("@") ? `${artifact}@${need("target")}` : artifact);
   const session: api.Session = { root, ...(flags.has("run") ? { runId: flags.get("run")! } : {}) };

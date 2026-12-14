@@ -136,6 +136,15 @@ export function defaultApp(ws: Workspace, app?: string): string | undefined {
   return apps.length === 1 ? apps[0] : undefined;
 }
 
+/**
+ * Whether this run takes project-scope values from the environment (OD-19, S0-10): only with `--allow-env`. A project value is
+ * a generation input, so a variable left in a shell would otherwise rewrite the generated code on one machine and not another.
+ */
+let allowEnv = false;
+export function setAllowEnv(allowed: boolean): void {
+  allowEnv = allowed;
+}
+
 /** Where a field's value is, in order, for one target. Gives the first found. */
 export function resolveSetting(ws: Workspace, pack: Pack, def: SettingDef, options: ResolveOptions = {}): Resolved {
   const target = pack.target;
@@ -160,12 +169,13 @@ export function resolveSetting(ws: Workspace, pack: Pack, def: SettingDef, optio
     return { ...base, value: v, source, ...extra };
   };
 
-  // 1. The environment of the process: for an identity field only with the override.
+  // 1. The environment of the process: for an identity field only with the override, for a project field only with --allow-env.
   for (const name of [...(env ? [envName(target, def.field, env)] : []), envName(target, def.field)]) {
     const value = process.env[name];
     if (value === undefined || value === "") continue;
     if (def.scope === "identity" && process.env["SHERPA_IDENTITY_OVERRIDE"] !== "1") continue;
-    return found(value, `env ${name}`, def.scope === "identity" ? { override: true } : {});
+    if (def.scope === "project" && !allowEnv) continue;
+    return found(value, `env ${name}`, def.scope === "identity" || def.scope === "project" ? { override: true } : {});
   }
   // 2. and 3. This person's machine: the project's own file, then machine.yaml. Never an identity value.
   if (def.scope !== "identity" && def.scope !== "project") {

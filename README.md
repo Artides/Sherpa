@@ -94,7 +94,7 @@ sherpa generate --target android --root examples/notes
 (cd examples/notes/generated/android/app && ANDROID_HOME=~/Library/Android/sdk gradle assembleDebug)
 ```
 
-The values of this machine (the simulator, Gradle, the Android SDK) are pack settings: `sherpa target link <target> --set <field>=<value> --per-project`, or the environment (`SHERPA_IOS_DESTINATION`, `SHERPA_ANDROID_GRADLE`, `SHERPA_ANDROID_SDK`). `sherpa target show` says where each value comes from. Whose app it is (team, app IDs, upload certificate) and which release (version, build) is the owner-signed release record (`sherpa target link`, `sherpa release cut`), and G5 checks it before a release (0142, 0147).
+The values of this machine (the simulator, Gradle, the Android SDK) are pack settings: `sherpa target link <target> --set <field>=<value> --per-project`, or the environment (`SHERPA_IOS_DESTINATION`, `SHERPA_ANDROID_GRADLE`, `SHERPA_ANDROID_SDK`). `sherpa target show` says where each value comes from. A project setting (one that shapes the generated code, such as `devices`) comes only from `.sherpa/config.yaml`; an environment variable for it counts only when the command runs with `--allow-env`, and `target show` then marks it `override` (S0-10). Whose app it is (team, app IDs, upload certificate) and which release (version, build) is the owner-signed release record (`sherpa target link`, `sherpa release cut`), and G5 checks it before a release (0142, 0147).
 
 ## Models
 

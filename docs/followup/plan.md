@@ -2074,6 +2074,15 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 - Acceptance: a tree view-model test: an IR with `g2: null, recorded: "G2-…"` shows "recorded, not counted" with the record's ID; one with `g2` set shows approved; an approval with `counts: false` is not shown as approved.
 - Behaviour name: `"status-verified-approvals"`.
 
+### RQ-08: project settings from the environment need `--allow-env`
+- Engine change: S0-10 (S-9, OD-19).
+- What changed: a `SHERPA_<TARGET>_<FIELD>` variable sets a project-scope field only when the engine runs with `--allow-env` (CLI and `sherpa serve`); `target.show` then reports it with `override: true`. Plan ordering compares IDs by code unit, not `localeCompare`.
+- Why the IDE must follow: only if it renders a setting's source. The IDE starts `sherpa serve` without `--allow-env` (read on ide/main 2026-12-14: `sherpa-client/src/spawn.rs` starts `serve` with no `--allow-env`), which is the right default; no change is needed unless a later screen shows `target.show`.
+- IDE crate / screen: none in v1 (no screen shows `target.show`).
+- IDE follow-up it closes or touches: none.
+- Acceptance: none beyond the engine's test; noted for the IDE audit (I-5).
+- Behaviour name: none.
+
 ---
 
 ## Appendix A. Traceability matrix

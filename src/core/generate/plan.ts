@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { stringify } from "yaml";
 import { Paths } from "../store.js";
-import { asArray, hashOf, sha256, type Obj } from "../util.js";
+import { asArray, compareText, hashOf, sha256, type Obj } from "../util.js";
 import { prompt } from "../prompts.js";
 import { rulesFor, type IrFile, type Pack, type Workspace } from "../workspace.js";
 import { codeRules } from "./static.js";
@@ -118,7 +118,7 @@ export function generable(ws: Workspace, pack: Pack): IrFile[] {
     }
     done.push(file);
   };
-  for (const file of [...frozen].sort((a, b) => a.id.localeCompare(b.id))) visit(file);
+  for (const file of [...frozen].sort((a, b) => compareText(a.id, b.id))) visit(file);
   return done;
 }
 
@@ -601,7 +601,7 @@ function viewHostsOf(ws: Workspace, pack: Pack, file: IrFile, idOf: (name: strin
 export function viewHostOf(ws: Workspace, feature: IrFile, target: string): IrFile | undefined {
   return ws.files
     .filter((f) => f.kind === "composition" && f.data["status"] === "frozen" && deliveryOf(ws, f, target) === "app" && waitingOf(ws, f) === undefined)
-    .sort((a, b) => a.id.localeCompare(b.id))
+    .sort((a, b) => compareText(a.id, b.id))
     .find((c) => closureOf(ws, c).some((f) => f.id === feature.id));
 }
 

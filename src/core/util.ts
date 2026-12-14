@@ -19,6 +19,14 @@ function sortKeys(value: unknown): unknown {
   return value;
 }
 
+/**
+ * Orders two strings by their code units, as `canonicalJson` orders keys: the same on every machine and locale, unlike
+ * `localeCompare` (S0-10). For the ASCII IDs of the IR it is byte order.
+ */
+export function compareText(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 export function sha256(text: string | Uint8Array): string {
   return `sha256:${createHash("sha256").update(text).digest("hex")}`;
 }
