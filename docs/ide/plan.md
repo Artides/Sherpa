@@ -47,6 +47,18 @@ An audit of the engine produced `docs/followup/plan.md`, which a later session e
 
 If something in the rest of this plan conflicts with these points, these points win. Note the conflict in your milestone report.
 
+
+### 0.5 Known engine defects that touch your tests now (added 2026-12-14)
+
+The audit in `docs/followup/audit/` found defects in today's engine. They are fixed in Stream S of `docs/followup/plan.md`, and the IDE is then re-aligned in Stream I (phase I-1 rewrites rules 3.5, 3.7 and 3.10 of section 3 to the fixed engine). **Do not reopen finished milestones for them, and build no UI guard for them**: the team does not use the IDE before Stream I (owner decision OD-16). What you do is keep your tests honest:
+
+1. **C-4, `flow.status` writes.** It is declared a read, but during a signed Result being applied it can mark the flow behind and delete the signed Behavior. In tests, do not call `flow.status` or `workspace.state` for a project while a long write on it is running. Wait for the call's result or the `stage` event `finished`. Rule 3.5 is read in this light until I-1 rewrites it, and 0.4 point 6 wins over it.
+2. **C-5, a stale staged packet dead-ends the flow.** If the Result changes between staging and signature, `flow.approve` is refused and `flow.next` runs nothing. Rule 3.7's restage fallback works only when nothing moved. Do not write a test that relies on recovering from a moved Result. If you hit it, mark the test as an expected failure citing C-5.
+3. **S-2, long reads block the server.** Reads are synchronous, and a large `workspace.state` blocks every other call. Rule 3.10's "reads answer at once" does not hold on large projects. Keep reactivity tests on the sample copy, and do not treat a slow read as an IDE bug.
+4. **C-2, hand edits overwritten (I5 and I6).** During an in-place flow B, `generate` or another flow's Result rewrites the person's edit from the cache, and a `discarded`/`absorbed` Result also reverts other edited files on the same target. C-6 adds that an exception `freeze` reports "absorbed" and reverts the edit. In flow-B and hand-code tests, do not run `generate` or a second flow on the same target while a flow B is open. Expected failures cite C-2/C-6.
+5. **N-1, the sample parks on 2026-12-24.** The sample's question `Q-1` has no answer, so from that date every IR of `examples/notes` is parked under the real clock: approvals and freezes exit 3. Your test harness prepares copies with `approvers.simulate`. Make it also answer `Q-1` on each copy (`question.close` with the brief `notes`, question `Q-1`, answer "No, archived notes are not shown anywhere.", the owner's answer) so live tests keep working after that date. Never do this in `examples/notes` itself.
+
+The audit tests that reproduce C-1…C-9 are in `docs/followup/audit/correctness.test.ts`. Read them if a behaviour looks like an IDE bug.
 ---
 
 ## 1. Goal, scope, non-goals
