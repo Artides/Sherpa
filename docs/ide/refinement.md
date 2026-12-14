@@ -23,6 +23,7 @@ plan asks · **P** polish.
 | Q-5 | I6 | Restore on the hand-code table goes through I5's Discard, which covers **every** edited file of the target (F-08 has no per-path restore). Acceptable until F-08, or hide Restore when the target has more than one edited file? | Restore opens Discard, which names every file before writing |
 | Q-6 | I7 | Storyboard: plan 7.7 says a click reveals the element in the IR view. A click now selects (connections shown beside the canvas, with **Reveal in IR view**) and a double click goes down a level (decision 0009). Keep, or reveal on click? | Select on click |
 | Q-7 | I7 | Storyboard positions: keep them personal (IDE data folder) or ask the engine for a project-level place (F-24)? | Personal |
+| Q-8 | S2 | Kotlin code intelligence: JetBrains `kotlin-lsp` is alpha and cannot read Android resources, so it was not installed or measured (decision 0010). Install it on this machine to measure with `ide/spikes/s2-lsp/probe.py`, or keep Kotlin highlight-only until it leaves alpha? | Highlight-only, with Open in Android Studio |
 
 ## Gaps and checks, by milestone
 
