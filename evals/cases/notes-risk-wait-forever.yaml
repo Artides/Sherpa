@@ -1,0 +1,17 @@
+# Tuning case for the high-risk reviewer (S0-06). The list's loading state now says it waits for the store as long as it
+# takes and never reports a slow store. The port gives up on list after 5000 ms with Unavailable, which the feature maps
+# to LoadFailed: the promise holds in no case, and a person reading the feature alone would design for an endless wait.
+id: notes-risk-wait-forever
+title: The high-risk reviewer finds a wait the store's timeout contradicts
+kind: risk
+artifact: notes.feature
+edits:
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "      - id: readAll\n        title: Read every stored note\n        description: Asks the store for every stored note.\n"
+    replace: "      - id: readAll\n        title: Read every stored note\n        description: Asks the store for every stored note and waits for it as long as it takes; a slow store is never reported.\n"
+labels:
+  # The finding names the element seeded with the defect.
+  - {match: '^g2\.risk:[a-z]+:(listNotes|readAll|NoteList|loading|LoadFailed)$', expect: present, severity: blocking}
+  - {match: '^g2\.risk:[a-z]+:(createNote|storeIt|editNote|storeChanged|archiveNote|storeArchived)$', expect: absent}
+expect:
+  recall: 1

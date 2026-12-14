@@ -1,18 +1,22 @@
-# Golden case of G0 for the high-risk reviewer (0077). A defect that only shows across two files: the note store's save
-# fails with Unavailable (the port says so), and the feature's editNote no longer maps that error, so a failure of the
-# store while a note is edited reaches no state of the screen. Each file alone reads as it should. The reviewer reads
-# the feature with the files it requires, as G2 has it read a high-risk file.
+# Golden case of G0 for the high-risk reviewer (0077), rewritten for S0-06 (J-5) so that no deterministic check sees it.
+# The note store's save fails with Unavailable when the store does not answer (the port's timing says so); createNote now
+# maps that error to ValidationFailed, which the editor shows beside the title input with no way to try again. Every error
+# is still mapped and every declared error is still used, and no scenario makes createNote fail at the store: only a reader
+# of the port and the feature together sees that a store failure is reported as a mistake of the user.
 id: notes-risk-seeded
-title: The high-risk reviewer finds an error of the port that the feature no longer maps
+title: The high-risk reviewer finds a store failure that the feature reports as invalid input
 kind: risk
 artifact: notes.feature
 edits:
   - file: .sherpa/ir/notes.feature.yaml
-    find: "      - id: storeChanged\n        title: Store the note\n        description: Asks the store to replace the note.\n        call: {operation: store.save, with: {note: toStore}, as: stored, errors: {Unavailable: StorageFailed}}\n"
-    replace: "      - id: storeChanged\n        title: Store the note\n        description: Asks the store to replace the note.\n        call: {operation: store.save, with: {note: toStore}, as: stored, errors: {}}\n"
+    find: "    errors: [ValidationFailed, NotEditable, StorageFailed]\n    postconditions:\n      - id: stored\n"
+    replace: "    errors: [ValidationFailed, NotEditable]\n    postconditions:\n      - id: stored\n"
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "        description: Asks the store to keep the note, which gives it an ID.\n        call: {operation: store.save, with: {note: toStore}, as: stored, errors: {Unavailable: StorageFailed}}\n"
+    replace: "        description: Asks the store to keep the note, which gives it an ID.\n        call: {operation: store.save, with: {note: toStore}, as: stored, errors: {Unavailable: ValidationFailed}}\n"
 labels:
-  # The finding names the use case or its step.
-  - {match: '^g2\.risk:[a-z]+:(editNote|storeChanged)$', expect: present, severity: blocking}
-  - {match: '^g2\.risk:[a-z]+:(createNote|storeIt|archiveNote|storeArchived|listNotes)$', expect: absent}
+  # The finding names the element seeded with the defect.
+  - {match: '^g2\.risk:[a-z]+:(createNote|storeIt)$', expect: present, severity: blocking}
+  - {match: '^g2\.risk:[a-z]+:(editNote|storeChanged|archiveNote|storeArchived|listNotes|readAll)$', expect: absent}
 expect:
   recall: 1

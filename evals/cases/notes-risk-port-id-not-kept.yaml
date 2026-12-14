@@ -1,0 +1,17 @@
+# Tuning case for the high-risk reviewer (S0-06), on the port. save no longer promises that a note that had an ID keeps
+# it. The domain names a note by its ID, given at the first save; a store that may hand back another ID on a replace
+# breaks the identity of every stored note.
+id: notes-risk-port-id-not-kept
+title: The high-risk reviewer finds a store that may change a note's ID
+kind: risk
+artifact: notes.note-store
+edits:
+  - file: .sherpa/ir/note-store.port.yaml
+    find: "      - id: keepsId\n        title: Keeps its ID\n        description: A note that had an ID keeps it.\n        expr: note.id == \"\" || result.id == note.id\n"
+    replace: ""
+labels:
+  # The finding names the element seeded with the defect.
+  - {match: '^g2\.risk:[a-z]+:(save|keepsId)$', expect: present, severity: blocking}
+  - {match: '^g2\.risk:[a-z]+:(list|noDrafts)$', expect: absent}
+expect:
+  recall: 1

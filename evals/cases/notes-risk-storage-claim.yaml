@@ -1,0 +1,17 @@
+# Tuning case for the high-risk reviewer (S0-06). StorageFailed now promises that nothing was stored, so trying again is
+# safe. The port turns a save that does not answer in time into Unavailable and says nothing of whether the note was kept,
+# and a note with an empty ID is stored as a new one: a retry after a timeout can create the note twice.
+id: notes-risk-storage-claim
+title: The high-risk reviewer finds a promise that a failed save stored nothing
+kind: risk
+artifact: notes.feature
+edits:
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "    description: The store could not keep a change.\n"
+    replace: "    description: The store could not keep a change, and nothing was stored, so the user may simply try again.\n"
+labels:
+  # The finding names the element seeded with the defect.
+  - {match: '^g2\.risk:[a-z]+:(StorageFailed|createNote|storeIt|retrySave|saveNotice)$', expect: present, severity: blocking}
+  - {match: '^g2\.risk:[a-z]+:(listNotes|readAll|LoadFailed)$', expect: absent}
+expect:
+  recall: 1

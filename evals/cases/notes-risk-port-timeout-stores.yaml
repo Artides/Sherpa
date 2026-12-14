@@ -1,0 +1,17 @@
+# Tuning case for the high-risk reviewer (S0-06), on the port. save now says that a save that does not answer in time may
+# still have stored the note, and nothing says whether saving the same new note again is safe. The domain gives a note its
+# ID at the first save: a caller that retries after Unavailable stores a second note with a second ID.
+id: notes-risk-port-timeout-stores
+title: The high-risk reviewer finds a timed-out save that may have stored the note
+kind: risk
+artifact: notes.note-store
+edits:
+  - file: .sherpa/ir/note-store.port.yaml
+    find: "    description: Stores a note. A note with an empty ID is new and gets one; otherwise the stored note with that ID is replaced.\n"
+    replace: "    description: Stores a note. A note with an empty ID is new and gets one; otherwise the stored note with that ID is replaced. A save that does not answer in time may still have stored the note.\n"
+labels:
+  # The finding names the element seeded with the defect.
+  - {match: '^g2\.risk:[a-z]+:(save|Unavailable)$', expect: present, severity: blocking}
+  - {match: '^g2\.risk:[a-z]+:(list|noDrafts)$', expect: absent}
+expect:
+  recall: 1

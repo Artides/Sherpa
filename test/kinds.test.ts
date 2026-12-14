@@ -35,7 +35,7 @@ describe("the new kinds of G0 case (0077)", () => {
     const session = await frozenSample((call) => {
       if (call.label === `g3.skill:notes.feature@ios:${VIEW}:IOS-S1`) return { label: call.label, output: { holds: false, quote: "Button(Strings.retry)", reason: "the retry action carries no identifier" } };
       if (call.label === "g2.risk:notes.feature")
-        return { label: call.label, output: { findings: [{ element: "editNote", area: "contract", source: "notes.feature", quote: "errors: {}", blocking: true, reason: "Unavailable of store.save is not mapped" }] } };
+        return { label: call.label, output: { findings: [{ element: "storeIt", area: "contract", source: "notes.feature", quote: "errors: {Unavailable: ValidationFailed}", blocking: true, reason: "a store that does not answer is reported as invalid input" }] } };
       return undefined;
     });
     await api.generateRun(session, "ios");
@@ -47,7 +47,7 @@ describe("the new kinds of G0 case (0077)", () => {
     expect(by["notes-verify-skill-seeded"].failed).toEqual([]);
     expect(by["notes-verify-skill-seeded"].found).toEqual([`blocking g3.skill:IOS-S1:${VIEW}`]);
     expect(by["notes-verify-skill-seeded"].metrics).toMatchObject({ recall: 1, agreement: 1, falseAlarms: 0 });
-    expect(by["notes-risk-seeded"].found).toEqual(["blocking g2.risk:contract:editNote"]);
+    expect(by["notes-risk-seeded"].found).toEqual(["blocking g2.risk:contract:storeIt"]);
     expect(by["notes-risk-seeded"].metrics).toMatchObject({ recall: 1, agreement: 1 });
     const write = by["notes-write-golden"];
     expect(write.metrics).toMatchObject({ recall: 1 });

@@ -1,0 +1,23 @@
+# Tuning case for the high-risk reviewer (S0-06). The editor now accepts Save while it is saving and runs the use case
+# again. The port stores a note with an empty ID as a new note each time, so a second tap on a new note stores it twice;
+# the feature alone reads as a harmless repeat.
+id: notes-risk-double-submit
+title: The high-risk reviewer finds a second save while the first is still running
+kind: risk
+artifact: notes.feature
+edits:
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "        - states: [saving]\n          events: [titleChanged, bodyChanged, saveTapped, cancelTapped]\n          rationale: While the note is being stored the inputs and actions are disabled.\n"
+    replace: "        - states: [saving]\n          events: [titleChanged, bodyChanged, cancelTapped]\n          rationale: While the note is being stored the inputs and cancel are disabled.\n"
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "        - id: leaveWithoutSaving\n          from: editing\n"
+    replace: "        - id: saveNewAgain\n          from: saving\n          event: saveTapped\n          to: saving\n          guard: isNew\n          title: Save the new note again\n          description: Another tap while saving sends the note to createNote again.\n          effects: [{run: createNote, with: {title: title, body: body}, onSuccess: noteSaved, onFailure: saveFailed}]\n        - id: saveExistingAgain\n          from: saving\n          event: saveTapped\n          to: saving\n          title: Save the changed note again\n          description: Another tap while saving sends the note to editNote again.\n          effects: [{run: editNote, with: {note: note, title: title, body: body}, onSuccess: noteSaved, onFailure: saveFailed}]\n        - id: leaveWithoutSaving\n          from: editing\n"
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "          send: {event: saveTapped}\n          enabledWhen: state == \"editing\"\n          title: Save\n"
+    replace: "          send: {event: saveTapped}\n          enabledWhen: state != \"closed\"\n          title: Save\n"
+labels:
+  # The finding names the element seeded with the defect.
+  - {match: '^g2\.risk:[a-z]+:(NoteEdit|saveNewAgain|saveExistingAgain|save|createNote|storeIt)$', expect: present, severity: blocking}
+  - {match: '^g2\.risk:[a-z]+:(archiveNote|storeArchived|listNotes|readAll)$', expect: absent}
+expect:
+  recall: 1

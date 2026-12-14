@@ -1,0 +1,17 @@
+# Tuning case for the high-risk reviewer (S0-06), on the port. save no longer promises to keep the status it is given,
+# only the title and body. The domain keeps where a note is in NoteLifecycle in that status; a store free to change it
+# can bring an archived note back as saved, or give a saved note back archived.
+id: notes-risk-port-status-not-kept
+title: The high-risk reviewer finds a store that may not keep the status
+kind: risk
+artifact: notes.note-store
+edits:
+  - file: .sherpa/ir/note-store.port.yaml
+    find: "        description: Title, body and status are stored as given.\n        expr: result.title == note.title && result.body == note.body && result.status == note.status\n"
+    replace: "        description: Title and body are stored as given.\n        expr: result.title == note.title && result.body == note.body\n"
+labels:
+  # The finding names the element seeded with the defect.
+  - {match: '^g2\.risk:[a-z]+:(save|sameContent)$', expect: present, severity: blocking}
+  - {match: '^g2\.risk:[a-z]+:(list|noDrafts)$', expect: absent}
+expect:
+  recall: 1

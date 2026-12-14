@@ -177,7 +177,7 @@ describe("the command line", () => {
     expect(metrics.code).toBe(0);
     expect(metrics.json()).toMatchObject({ runs: 0, total: { calls: 0, costUsd: 0 } });
     const check = sherpa(root, ["eval", "--check", "--json"]);
-    expect(check.json().cases).toEqual(["notes-brief-merge-stable", "notes-diff-questions", "notes-generate", "notes-interview-delta", "notes-interview-vague", "notes-ir-propose-beside-frozen", "notes-probe-seeded", "notes-repair-seeded", "notes-revise-seeded", "notes-risk-seeded", "notes-scenario-blind", "notes-verifier-labels", "notes-verify-skill-seeded", "notes-write-golden"]);
+    expect(check.json().cases).toEqual(["notes-brief-merge-stable", "notes-diff-questions", "notes-generate", "notes-interview-delta", "notes-interview-vague", "notes-ir-propose-beside-frozen", "notes-probe-seeded", "notes-repair-seeded", "notes-revise-seeded", "notes-risk-cancel-while-saving", "notes-risk-double-submit", "notes-risk-lifecycle-bypass", "notes-risk-list-order", "notes-risk-port-id-not-kept", "notes-risk-port-status-not-kept", "notes-risk-port-stores-drafts", "notes-risk-port-timeout-stores", "notes-risk-seeded", "notes-risk-storage-claim", "notes-risk-wait-forever", "notes-scenario-blind", "notes-verifier-labels", "notes-verify-skill-seeded", "notes-write-golden"]);
     // The sample's baseline is not signed yet: G0 blocks every role, and says why.
     const blocked = sherpa(root, ["eval", "--blocked", "--json"]);
     expect(blocked.code).toBe(1);

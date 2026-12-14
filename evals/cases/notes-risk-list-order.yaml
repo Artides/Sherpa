@@ -1,0 +1,20 @@
+# Tuning case for the high-risk reviewer (S0-06). listNotes now says the list is oldest first and that it keeps the
+# store's order. The port gives the notes most recently stored first, so the list shows them in the opposite order of the
+# one the feature promises, and nothing sorts them.
+id: notes-risk-list-order
+title: The high-risk reviewer finds an order the store does not give
+kind: risk
+artifact: notes.feature
+edits:
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "    description: Gives the saved notes, most recently stored first.\n"
+    replace: "    description: Gives the saved notes, oldest first.\n"
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "        description: Leaves out the archived notes and keeps the order.\n"
+    replace: "        description: Leaves out the archived notes and keeps the order the store gives, oldest first.\n"
+labels:
+  # The finding names the element seeded with the defect.
+  - {match: '^g2\.risk:[a-z]+:(listNotes|keepSaved|readAll)$', expect: present, severity: blocking}
+  - {match: '^g2\.risk:[a-z]+:(createNote|storeIt|editNote|storeChanged|archiveNote|storeArchived)$', expect: absent}
+expect:
+  recall: 1

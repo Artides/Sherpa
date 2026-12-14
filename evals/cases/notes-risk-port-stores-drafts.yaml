@@ -1,0 +1,17 @@
+# Tuning case for the high-risk reviewer (S0-06), on the port. save no longer requires a note that is not a draft. The
+# domain says a draft is a note never stored, and list promises to give back no draft: a store that keeps drafts breaks
+# the first and leaves the second without a cause.
+id: notes-risk-port-stores-drafts
+title: The high-risk reviewer finds a store that accepts drafts
+kind: risk
+artifact: notes.note-store
+edits:
+  - file: .sherpa/ir/note-store.port.yaml
+    find: "    preconditions:\n      - id: notDraft\n        title: Not a draft\n        description: The note carries the status saved or archived.\n        expr: note.status != \"draft\"\n"
+    replace: ""
+labels:
+  # The finding names the element seeded with the defect.
+  - {match: '^g2\.risk:[a-z]+:(save|note|noDrafts)$', expect: present, severity: blocking}
+  - {match: '^g2\.risk:[a-z]+:(sameContent|hasId)$', expect: absent}
+expect:
+  recall: 1

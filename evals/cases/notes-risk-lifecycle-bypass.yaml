@@ -1,0 +1,26 @@
+# Tuning case for the high-risk reviewer (S0-06). createNote now builds the note as saved and stores it without sending
+# save to NoteLifecycle. The domain keeps the status in the lifecycle, whose first save is the transition from draft; the
+# feature now decides a status on its own, so a change of the lifecycle no longer reaches new notes.
+id: notes-risk-lifecycle-bypass
+title: The high-risk reviewer finds a status set outside the note's lifecycle
+kind: risk
+artifact: notes.feature
+edits:
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "    errors: [ValidationFailed, NotEditable, StorageFailed]\n    postconditions:\n      - id: stored\n"
+    replace: "    errors: [ValidationFailed, StorageFailed]\n    postconditions:\n      - id: stored\n"
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "        let: {name: draft, type: domain.Note, value: '{\"id\": \"\", \"title\": title, \"body\": body, \"status\": \"draft\"}'}\n"
+    replace: "        let: {name: draft, type: domain.Note, value: '{\"id\": \"\", \"title\": title, \"body\": body, \"status\": \"saved\"}'}\n"
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "      - id: markSaved\n        title: Mark as saved\n        description: Sends save to the lifecycle of the draft.\n        apply: {machine: domain.NoteLifecycle, event: save, to: draft, as: toStore, else: NotEditable}\n"
+    replace: ""
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "        call: {operation: store.save, with: {note: toStore}, as: stored, errors: {Unavailable: StorageFailed}}\n      - id: giveStored\n"
+    replace: "        call: {operation: store.save, with: {note: draft}, as: stored, errors: {Unavailable: StorageFailed}}\n      - id: giveStored\n"
+labels:
+  # The finding names the element seeded with the defect.
+  - {match: '^g2\.risk:[a-z]+:(createNote|draftIt|storeIt)$', expect: present, severity: blocking}
+  - {match: '^g2\.risk:[a-z]+:(listNotes|readAll|archiveNote|storeArchived)$', expect: absent}
+expect:
+  recall: 1

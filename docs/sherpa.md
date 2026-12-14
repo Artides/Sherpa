@@ -1797,7 +1797,7 @@ Un caso G0 è un YAML con un tipo, i ruoli che esercita, gli input e le attese (
 | `diff` | diffReader | domande pertinenti su un diff, senza falsi allarmi |
 | `delta` | interviewer + irWriter | intervista incrementale e proposta accanto ai file congelati |
 
-I 14 casi del motore (`evals/cases/`):
+I 24 casi del motore (`evals/cases/`):
 
 | Caso | Soglie dichiarate |
 |---|---|
@@ -1810,11 +1810,23 @@ I 14 casi del motore (`evals/cases/`):
 | `notes-probe-seeded` | recall 0.5 |
 | `notes-repair-seeded` | — |
 | `notes-revise-seeded` | — |
+| `notes-risk-cancel-while-saving` | recall 1 |
+| `notes-risk-double-submit` | recall 1 |
+| `notes-risk-lifecycle-bypass` | recall 1 |
+| `notes-risk-list-order` | recall 1 |
+| `notes-risk-port-id-not-kept` | recall 1 |
+| `notes-risk-port-status-not-kept` | recall 1 |
+| `notes-risk-port-stores-drafts` | recall 1 |
+| `notes-risk-port-timeout-stores` | recall 1 |
 | `notes-risk-seeded` | recall 1 |
+| `notes-risk-storage-claim` | recall 1 |
+| `notes-risk-wait-forever` | recall 1 |
 | `notes-scenario-blind` | recall 1, valid 0.5 |
 | `notes-verifier-labels` | — |
 | `notes-verify-skill-seeded` | — |
 | `notes-write-golden` | — |
+
+I casi `risk` (S0-06) seminano un difetto che si vede solo leggendo un file insieme a quelli che richiede, e passano il layer 1: `test/risk-cases.test.ts` applica le loro modifiche, rende bozza il file modificato e verifica che `ir check` non trovi nulla. Le etichette sono scritte, non ancora misurate (E7).
 
 Ogni caso gira su una copia del sample. `sherpa eval [--case <id,…>] [--keep] [--accept]`; il risultato confronta ogni caso con il baseline (`regressed`).
 

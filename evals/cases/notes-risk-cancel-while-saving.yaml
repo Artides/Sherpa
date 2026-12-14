@@ -1,0 +1,23 @@
+# Tuning case for the high-risk reviewer (S0-06). The editor now lets the user leave while the note is being stored, and
+# says that leaving stores nothing. The port's save suspends until the store answers and offers no way to stop it, so the
+# note the user abandoned is stored anyway.
+id: notes-risk-cancel-while-saving
+title: The high-risk reviewer finds a cancel that does not stop the save
+kind: risk
+artifact: notes.feature
+edits:
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "        - states: [saving]\n          events: [titleChanged, bodyChanged, saveTapped, cancelTapped]\n          rationale: While the note is being stored the inputs and actions are disabled.\n"
+    replace: "        - states: [saving]\n          events: [titleChanged, bodyChanged, saveTapped]\n          rationale: While the note is being stored the inputs and save are disabled.\n"
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "        - id: leaveWithoutSaving\n          from: editing\n"
+    replace: "        - id: leaveWhileSaving\n          from: saving\n          event: cancelTapped\n          to: closed\n          title: Leave while saving\n          description: The editor closes and nothing is stored.\n          effects: [{navigate: closeEditor}]\n        - id: leaveWithoutSaving\n          from: editing\n"
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "          send: {event: cancelTapped}\n          enabledWhen: state == \"editing\"\n          title: Cancel\n"
+    replace: "          send: {event: cancelTapped}\n          enabledWhen: state != \"closed\"\n          title: Cancel\n"
+labels:
+  # The finding names the element seeded with the defect.
+  - {match: '^g2\.risk:[a-z]+:(NoteEdit|leaveWhileSaving|cancel|saveNew|saveExisting|storeIt|storeChanged)$', expect: present, severity: blocking}
+  - {match: '^g2\.risk:[a-z]+:(listNotes|readAll|archiveNote|storeArchived)$', expect: absent}
+expect:
+  recall: 1
