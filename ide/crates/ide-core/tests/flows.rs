@@ -508,3 +508,77 @@ async fn nothing_is_sent_without_an_act() {
     f.acts.answer(&o, "T-2", "the default").await.unwrap();
     assert_eq!(sent(&f, "flow.answer")[0]["answer"], "the default");
 }
+
+/// I4: flow A from a person's edit of a draft, from G2 to `done`, with one signature (the Result).
+#[tokio::test]
+async fn a_flow_from_an_ir_edit_runs_from_g2_to_done_with_one_signature() {
+    use ide_core::ir::{IrDoc, IrRead};
+    let steps = vec![
+        machine("g2", "verify"),
+        Step::Machine {
+            phase: "g2",
+            next: "result-packet",
+            result: json!({"text": "# Result\n\nFreeze notes.feature 0.3.0.\n", "hash": "sha256:result", "problems": []}),
+        },
+        sign("g2", "result", "sha256:result"),
+        machine("g4", "ready"),
+        Step::Done,
+    ];
+    let f = fixture("spec", "ir-edit", steps).await;
+    let draft = IrDoc::new(IrRead {
+        id: "notes.feature".into(),
+        version: "0.3.0".into(),
+        status: "draft".into(),
+        path: ".sherpa/ir/notes.feature.yaml".into(),
+        text: "id: notes.feature\n".into(),
+        ..Default::default()
+    });
+    f.acts.start_from_edit(&draft).await.expect("start");
+    let mut p = person(&[]);
+    let phases = drive(&f.acts, &mut p).await;
+    assert_eq!(phases, vec!["g2", "g4", "done"]);
+    assert_eq!(p.signed, vec![Approve::Result]);
+    assert_eq!(sent(&f, "flow.start"), vec![json!({"mode": "spec", "ir": "notes.feature", "key": KEY})]);
+    let approvals = sent(&f, "flow.approve");
+    assert_eq!(approvals.len(), 1);
+    assert_eq!(approvals[0]["packet"], "sha256:result");
+    // A frozen IR is not a start for an edit flow: refused before sending.
+    let frozen = IrDoc::new(IrRead { status: "frozen".into(), ..draft.read.clone() });
+    assert!(matches!(f.acts.start_from_edit(&frozen).await, Err(ActError::Refused(_))));
+    assert_eq!(sent(&f, "flow.start").len(), 1);
+}
+
+/// I4: `rename/ambiguous`, which the sample cannot produce, keeps its own message and next act.
+#[tokio::test]
+async fn a_rename_refused_as_ambiguous_says_so_and_offers_an_element_edit() {
+    use ide_core::ir::{IrDoc, IrRead, RenameError, RenameNext};
+    let (client, fake) = FakeEngine::start(|m, _| match m {
+        "rpc.hello" => Reply::Result(FakeEngine::hello("local")),
+        "ir.rename" => Reply::error(
+            -32000,
+            "rename/ambiguous: loading also names something below the top level of notes.feature",
+            json!({"exit": 5, "rule": "rename/ambiguous"}),
+        ),
+        other => Reply::error(-32601, &format!("{other}?"), json!({})),
+    });
+    client.hello("test", None).await.unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let acts = Acts::new(Arc::new(client), dir.path(), None);
+    let draft = IrDoc::new(IrRead {
+        id: "notes.feature".into(),
+        status: "draft".into(),
+        file_version: Some("sha256:v1".into()),
+        ..Default::default()
+    });
+    match acts.ir_rename(&draft, "loading", "starting").await {
+        Err(RenameError::Refused(r)) => {
+            assert_eq!(r.rule, "rename/ambiguous");
+            assert_eq!(r.next, RenameNext::EditElement);
+            assert!(r.engine.contains("below the top level"));
+        }
+        other => panic!("{other:?}"),
+    }
+    let log = fake.log.lock().unwrap().clone();
+    let (_, params) = log.iter().find(|(m, _)| m == "ir.rename").unwrap();
+    assert_eq!(params, &json!({"id": "notes.feature", "element": "loading", "to": "starting", "base": "sha256:v1"}));
+}

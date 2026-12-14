@@ -7,7 +7,9 @@
 //! The engine always gets `SHERPA_RECORDING` (the sample's recording): a model call the recording does not hold fails, and
 //! no test can ever reach a real model (plan 0.2.5).
 
+pub mod audit;
 pub mod fake;
+pub use audit::Audit;
 pub use fake::{FakeEngine, Reply};
 
 use std::ffi::OsString;

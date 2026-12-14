@@ -6,12 +6,14 @@ pub mod acts;
 pub mod flow;
 pub mod goto;
 pub mod inbox;
+pub mod ir;
 pub mod model;
 pub mod project;
 pub mod session;
 pub mod settings;
 pub mod theme;
 pub mod tree;
+pub mod yaml;
 
 pub use project::{Project, SigningState};
 pub use session::{Connected, Connection, Session, SessionOptions, Snapshot};

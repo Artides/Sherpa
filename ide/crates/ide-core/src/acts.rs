@@ -183,6 +183,20 @@ impl Acts {
         serde_json::from_value(value).map_err(|e| ActError::Connection(format!("{method}: the answer is not what the IDE reads: {e}")))
     }
 
+    /// A read, through the same log as every act.
+    pub(crate) async fn call_read(&self, method: &str, params: Value) -> Result<Value, ActError> {
+        self.send(method, params).await
+    }
+
+    /// A write: it waits for the write before it (3.11).
+    pub(crate) async fn call_write(&self, method: &str, params: Value) -> Result<Value, ActError> {
+        self.send(method, params).await
+    }
+
+    pub(crate) async fn read_as<T: serde::de::DeserializeOwned>(&self, method: &str, params: Value) -> Result<T, ActError> {
+        self.read(method, params).await
+    }
+
     /// Sends one call: writes wait for the one before; a signing act gets the key's path; a long one can be cancelled.
     async fn send(&self, method: &str, mut params: Value) -> Result<Value, ActError> {
         let info = method_info(method).ok_or_else(|| ActError::Refused(format!("{method} is not a method the IDE calls")))?;
