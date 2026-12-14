@@ -17,6 +17,7 @@ futures-util.workspace = true
 
 [dev-dependencies]
 sherpa-testkit.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true

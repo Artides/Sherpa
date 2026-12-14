@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 notify = "9.0.0"
+futures-util.workspace = true
 ide-editor = { path = "../ide-editor" }
 ide-canvas = { path = "../ide-canvas" }
 saphyr-parser = "0.4.1"

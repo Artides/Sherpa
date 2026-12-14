@@ -19,7 +19,7 @@ use ide_core::{Connection, SigningState};
 use serde_json::{Value, json};
 
 use crate::colors::Colors;
-use crate::shell::{Center, Shell, button, disabled_button};
+use crate::shell::{Center, Pressable, Shell, button, disabled_button};
 
 /// The ways to start a flow A (7.3); the IR edit and code flows arrive with I4 and I5.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -646,6 +646,7 @@ impl Shell {
                         div()
                             .id("neutral")
                             .cursor_pointer()
+                            .pressable(c)
                             .text_color(c.get(Token::Ink2))
                             .child(if neutral {
                                 "☑ I do not mean to change behaviour (neutral)"
@@ -685,6 +686,7 @@ impl Shell {
                 div()
                     .id("history")
                     .cursor_pointer()
+                    .pressable(c)
                     .text_color(c.get(Token::Ink2))
                     .child(if open { "▾ History" } else { "▸ History" })
                     .on_click(cx.listener(|this, _, _, cx| {

@@ -18,7 +18,7 @@ use ide_core::acts::{ActError, Acts};
 use ide_core::theme::{Token, size};
 
 use crate::colors::Colors;
-use crate::shell::{Center, Shell, button};
+use crate::shell::{Center, Pressable, Shell, button};
 
 #[derive(Clone, Copy)]
 enum Drag {
@@ -562,6 +562,7 @@ impl Shell {
                         .flex()
                         .gap(px(6.))
                         .cursor_pointer()
+                        .pressable(c)
                         .child(small(c, if shown { Token::Accent } else { Token::Ink3 }, if shown { "☑" } else { "☐" }))
                         .child(small(c, Token::Ink2, format!("{} ({})", f.title, f.screens.len())))
                         .on_click(cx.listener(move |this, _, _, cx| {
@@ -598,7 +599,11 @@ impl Shell {
 }
 
 fn crumb(id: &'static str, text: String, link: bool, c: Colors) -> Stateful<Div> {
-    div().id(id).text_color(c.get(if link { Token::Accent } else { Token::Ink })).when(link, |d| d.cursor_pointer()).child(text)
+    div()
+        .id(id)
+        .text_color(c.get(if link { Token::Accent } else { Token::Ink }))
+        .when(link, |d| d.cursor_pointer().pressable(c))
+        .child(text)
 }
 
 /// A deep link's level: `story:`, `story:<feature>`, `story:<feature>:<screen>`.

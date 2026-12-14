@@ -16,6 +16,7 @@ fn options(sample: &Sample, settings: Settings) -> SessionOptions {
         settings,
         repository: Some(sherpa_testkit::repository()),
         env: sample.env(),
+        login_path: None,
         version: "test".into(),
     }
 }
@@ -38,7 +39,12 @@ async fn the_sample_opens_with_its_tree_and_signing_says_why_it_is_off() {
     let snapshot = connected(&session).await;
     let Connection::Connected(c) = &snapshot.connection else { unreachable!() };
     assert_eq!(c.protocol, "1.1.0");
-    assert_eq!(c.found_by, sherpa_client::Discovery::RepositorySources);
+    // The repository's build when `dist/` is current, else its sources (plan 7.1).
+    assert!(
+        matches!(c.found_by, sherpa_client::Discovery::RepositorySources | sherpa_client::Discovery::RepositoryBuild),
+        "{:?}",
+        c.found_by
+    );
     let project = &snapshot.project;
     assert!(project.has_sherpa);
     assert_eq!(project.state.irs.len(), 4);

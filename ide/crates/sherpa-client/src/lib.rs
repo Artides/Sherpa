@@ -7,6 +7,6 @@ pub mod reference;
 mod spawn;
 
 pub use client::{Call, CancelState, Client, ClientError, Conflict, Wire};
-pub use discover::{Discovery, EngineCommand, EngineSetting, discover};
+pub use discover::{Discovery, EngineCommand, EngineSetting, discover, discover_in};
 pub use engine::Engine;
 pub use spawn::Spawn;

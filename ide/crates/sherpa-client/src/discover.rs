@@ -50,6 +50,24 @@ pub enum DiscoveryError {
 /// Finds the engine. `node` is the Node program (a setting, or `node` from the `PATH`); `repository` is the engine's
 /// repository when the IDE runs from it.
 pub fn discover(setting: Option<&EngineSetting>, node: &Path, repository: Option<&Path>) -> Result<EngineCommand, DiscoveryError> {
+    discover_in(setting, node, repository, None)
+}
+
+/// [`discover`] with the `PATH` the engine will be given, when it is not the IDE's own: an app opened from the Finder gets
+/// a short system `PATH`, so the IDE asks the login shell for the person's (I9) and looks for `node` and `sherpa` there.
+pub fn discover_in(
+    setting: Option<&EngineSetting>,
+    node: &Path,
+    repository: Option<&Path>,
+    path: Option<&std::ffi::OsStr>,
+) -> Result<EngineCommand, DiscoveryError> {
+    let resolved;
+    let node = if node.components().count() == 1 && path.is_some() {
+        resolved = path.and_then(|p| on_path_in(&node.to_string_lossy(), p)).unwrap_or_else(|| node.to_path_buf());
+        resolved.as_path()
+    } else {
+        node
+    };
     if let Some(EngineSetting::Command(line)) = setting {
         let (program, args) = line.split_first().ok_or(DiscoveryError::EmptyCommand)?;
         return Ok(EngineCommand { program: program.clone(), args: args.to_vec(), found_by: Discovery::Setting });
@@ -79,7 +97,11 @@ pub fn discover(setting: Option<&EngineSetting>, node: &Path, repository: Option
             });
         }
     }
-    if let Some(sherpa) = on_path("sherpa") {
+    let found = match path {
+        Some(p) => on_path_in("sherpa", p),
+        None => on_path("sherpa"),
+    };
+    if let Some(sherpa) = found {
         return Ok(EngineCommand { program: sherpa.into(), args: vec![], found_by: Discovery::Path });
     }
     Err(DiscoveryError::NotFound)
@@ -132,9 +154,13 @@ pub fn check_node(node: &Path) -> Result<String, DiscoveryError> {
 
 /// The first file named `name` (with the platform's executable extensions) on the `PATH`.
 pub fn on_path(name: &str) -> Option<PathBuf> {
-    let path = std::env::var_os("PATH")?;
+    on_path_in(name, &std::env::var_os("PATH")?)
+}
+
+/// The first `name` in the folders of `path`.
+pub fn on_path_in(name: &str, path: &std::ffi::OsStr) -> Option<PathBuf> {
     let extensions: &[&str] = if cfg!(windows) { &["exe", "cmd", "bat"] } else { &[""] };
-    std::env::split_paths(&path).find_map(|dir| {
+    std::env::split_paths(path).find_map(|dir| {
         extensions.iter().map(|ext| if ext.is_empty() { dir.join(name) } else { dir.join(format!("{name}.{ext}")) }).find(|p| p.is_file())
     })
 }
@@ -142,6 +168,19 @@ pub fn on_path(name: &str) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn node_and_sherpa_are_looked_for_on_the_given_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let bin = dir.path().join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(bin.join("sherpa"), "").unwrap();
+        let path = std::env::join_paths([dir.path().join("empty"), bin.clone()]).unwrap();
+        let found = discover_in(None, Path::new("node"), None, Some(&path)).unwrap();
+        assert_eq!(found.found_by, Discovery::Path);
+        assert_eq!(PathBuf::from(&found.program), bin.join("sherpa"));
+        assert_eq!(on_path_in("node", &path), None);
+    }
 
     #[test]
     fn a_command_setting_wins() {

@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use sherpa_client::{Client, ClientError, Discovery, EngineCommand, Spawn, discover};
+use sherpa_client::{Client, ClientError, Discovery, EngineCommand, Spawn, discover_in};
 use sherpa_protocol::{ErrorKind, Hello, Signing};
 use tokio::sync::{mpsc, watch};
 use tokio::time::Instant;
@@ -79,6 +79,8 @@ pub struct Snapshot {
     pub output: VecDeque<String>,
     /// The `by` of the last `workspace` event (a call's ID, or `outside`).
     pub last_change_by: Option<String>,
+    /// The engine's state was read at least once since the IDE started: the tree shows the project, not only its files.
+    pub loaded: bool,
 }
 
 pub struct SessionOptions {
@@ -88,6 +90,8 @@ pub struct SessionOptions {
     pub repository: Option<PathBuf>,
     /// Given to the engine beside the IDE's own environment.
     pub env: Vec<(OsString, OsString)>,
+    /// The login shell's `PATH`, when the IDE did not start from a terminal: the engine is looked for and started with it.
+    pub login_path: Option<crate::login::LoginPath>,
     /// The IDE's version, sent in `rpc.hello`.
     pub version: String,
 }
@@ -123,6 +127,7 @@ impl Session {
             problems: Vec::new(),
             output: VecDeque::new(),
             last_change_by: None,
+            loaded: false,
         };
         let (publish, snapshots) = watch::channel(Arc::new(first));
         let client = Arc::new(Mutex::new(None));
@@ -228,6 +233,10 @@ impl Runner {
                 Ok((client, connected)) => {
                     *self.client.lock().expect("client") = Some(client.clone());
                     self.log(format!("engine {} · protocol {} · {}", connected.engine, connected.protocol, connected.command));
+                    crate::diag::log(format!(
+                        "connected: engine {} protocol {} found by {:?}: {}",
+                        connected.engine, connected.protocol, connected.found_by, connected.command
+                    ));
                     self.update(|s| s.connection = Connection::Connected(connected));
                     let stop = self.serve(&client).await;
                     *self.client.lock().expect("client") = None;
@@ -235,6 +244,7 @@ impl Runner {
                     match stop {
                         Stop::Exited => {
                             let stderr = client.stderr_tail();
+                            crate::diag::log(format!("engine exited; its last error output: {}", stderr.join(" | ")));
                             self.update(|s| {
                                 s.connection = Connection::Exited { message: "The engine exited. Restart starts it again.".into(), stderr }
                             });
@@ -243,7 +253,10 @@ impl Runner {
                         Stop::Quit => return,
                     }
                 }
-                Err(connection) => self.update(|s| s.connection = connection),
+                Err(connection) => {
+                    crate::diag::log(format!("not connected: {connection:?}"));
+                    self.update(|s| s.connection = connection)
+                }
             }
             // Not connected: wait for the person.
             loop {
@@ -258,16 +271,20 @@ impl Runner {
 
     async fn connect(&self) -> Result<(Arc<Client>, Connected), Connection> {
         let settings = &self.options.settings;
-        let engine: EngineCommand = discover(settings.engine().as_ref(), &settings.node(), self.options.repository.as_deref())
+        let mut env = self.options.env.clone();
+        if let Some(login) = self.options.login_path.clone()
+            && let Ok(Some(path)) = tokio::task::spawn_blocking(move || login.get()).await
+        {
+            crate::diag::log(format!("the engine gets the login shell's PATH ({} folders)", std::env::split_paths(&path).count()));
+            env.retain(|(k, _)| k != "PATH");
+            env.push(("PATH".into(), path));
+        }
+        let path = env.iter().find(|(k, _)| k == "PATH").map(|(_, v)| v.as_os_str());
+        let engine: EngineCommand = discover_in(settings.engine().as_ref(), &settings.node(), self.options.repository.as_deref(), path)
             .map_err(|e| Connection::NotFound { message: e.to_string() })?;
         let command =
             std::iter::once(&engine.program).chain(&engine.args).map(|a| a.to_string_lossy().into_owned()).collect::<Vec<_>>().join(" ");
-        let spawn = Spawn {
-            engine: engine.clone(),
-            root: self.options.root.clone(),
-            watch_seconds: settings.watch_seconds(),
-            env: self.options.env.clone(),
-        };
+        let spawn = Spawn { engine: engine.clone(), root: self.options.root.clone(), watch_seconds: settings.watch_seconds(), env };
         let client = Client::spawn(&spawn)
             .map_err(|e| Connection::NotFound { message: format!("The engine could not be started ({command}): {e}") })?;
         let hello: Hello = match client.hello(&self.options.version, None).await {
@@ -355,71 +372,98 @@ impl Runner {
     /// Reads the parts of the model that changed. A call that fails leaves that part as it was and says so in Problems.
     async fn load(&self, client: &Client, state: bool, files: bool) {
         let root = self.options.root.clone();
-        let mut problems = Vec::new();
-        let mut next_state: Option<WorkspaceState> = None;
-        let mut approvers: Option<Approvers> = None;
-        let mut flows: Option<BTreeMap<String, FlowStatus>> = None;
-        let mut inbox: Option<Inbox> = None;
-        if state {
-            match read::<WorkspaceState>(client, "workspace.state", json!({})).await {
-                Ok(s) => {
+        let started = Instant::now();
+        // The project's state is read first, its reads together, and shown as soon as it arrives; the drift marks follow when
+        // `drift.check` answers, the slowest read, as it hashes every generated file (I9, the start-up budget of plan 8.1).
+        let state_part = async {
+            if !state {
+                return Vec::new();
+            }
+            let workspace = async {
+                let s = read::<WorkspaceState>(client, "workspace.state", json!({})).await?;
+                let open: Vec<String> =
+                    s.changes.iter().filter(|c| !matches!(c.status.as_str(), "closed" | "parked")).map(|c| c.id.clone()).collect();
+                let answers =
+                    futures_util::future::join_all(open.iter().map(|id| read::<FlowStatus>(client, "flow.status", json!({"id": id}))))
+                        .await;
+                Ok::<_, String>((s, open.into_iter().zip(answers).collect::<Vec<_>>()))
+            };
+            let (workspace, inbox, approvers) = tokio::join!(
+                workspace,
+                read::<Inbox>(client, "inbox.list", json!({})),
+                read::<Approvers>(client, "approvers.list", json!({}))
+            );
+            let mut problems = Vec::new();
+            let mut next_state = None;
+            let mut flows = None;
+            match workspace {
+                Ok((s, answers)) => {
                     let mut statuses = BTreeMap::new();
-                    for change in s.changes.iter().filter(|c| !matches!(c.status.as_str(), "closed" | "parked")) {
-                        match read::<FlowStatus>(client, "flow.status", json!({"id": change.id})).await {
+                    for (id, answer) in answers {
+                        match answer {
                             Ok(f) => {
-                                statuses.insert(change.id.clone(), f);
+                                statuses.insert(id, f);
                             }
-                            Err(e) => problems.push(format!("flow.status {}: {e}", change.id)),
+                            Err(e) => problems.push(format!("flow.status {id}: {e}")),
                         }
                     }
-                    flows = Some(statuses);
                     next_state = Some(s);
+                    flows = Some(statuses);
                 }
                 Err(e) => problems.push(format!("workspace.state: {e}")),
             }
-            match read::<Inbox>(client, "inbox.list", json!({})).await {
-                Ok(i) => inbox = Some(i),
-                Err(e) => problems.push(format!("inbox.list: {e}")),
+            let inbox = inbox.map_err(|e| problems.push(format!("inbox.list: {e}"))).ok();
+            let approvers = approvers.map_err(|e| problems.push(format!("approvers.list: {e}"))).ok();
+            let has_sherpa = root.join(".sherpa").is_dir();
+            crate::diag::log(format!("read the project's state in {} ms", started.elapsed().as_millis()));
+            crate::diag::mark("state read");
+            self.update(move |s| {
+                s.loaded = true;
+                let p = &mut s.project;
+                p.has_sherpa = has_sherpa;
+                if let Some(state) = next_state {
+                    p.state = state;
+                }
+                if let Some(a) = approvers {
+                    p.approvers = a;
+                }
+                if let Some(f) = flows {
+                    p.flows = f;
+                }
+                if let Some(i) = inbox {
+                    p.inbox = i;
+                }
+            });
+            problems
+        };
+        let files_part = async {
+            if !files {
+                return Vec::new();
             }
-            match read::<Approvers>(client, "approvers.list", json!({})).await {
-                Ok(a) => approvers = Some(a),
-                Err(e) => problems.push(format!("approvers.list: {e}")),
-            }
+            let mut problems = Vec::new();
+            let drift =
+                read::<DriftCheck>(client, "drift.check", json!({})).await.map_err(|e| problems.push(format!("drift.check: {e}"))).ok();
+            let listed = (list_files(&root, "generated"), list_files(&root, "native"));
+            crate::diag::log(format!("read the drift in {} ms", started.elapsed().as_millis()));
+            crate::diag::mark("drift read");
+            self.update(move |s| {
+                let p = &mut s.project;
+                if let Some(d) = drift {
+                    p.drift = d.entries;
+                }
+                (p.generated, p.native) = listed;
+            });
+            problems
+        };
+        // In this order, not together: the engine's hashing for `drift.check` holds its one thread, and reads sent beside it
+        // wait behind it (measured in I9).
+        let mut problems = state_part.await;
+        let mut more = files_part.await;
+        problems.append(&mut more);
+        for problem in &problems {
+            crate::diag::log(format!("call failed: {problem}"));
         }
-        let mut drift = None;
-        let mut listed = None;
-        if files {
-            listed = Some((list_files(&root, "generated"), list_files(&root, "native")));
-            match read::<DriftCheck>(client, "drift.check", json!({})).await {
-                Ok(d) => drift = Some(d.entries),
-                Err(e) => problems.push(format!("drift.check: {e}")),
-            }
-        }
-        let has_sherpa = root.join(".sherpa").is_dir();
-        self.update(move |s| {
-            let p = &mut s.project;
-            p.has_sherpa = has_sherpa;
-            if let Some(state) = next_state {
-                p.state = state;
-            }
-            if let Some(a) = approvers {
-                p.approvers = a;
-            }
-            if let Some(f) = flows {
-                p.flows = f;
-            }
-            if let Some(i) = inbox {
-                p.inbox = i;
-            }
-            if let Some(d) = drift {
-                p.drift = d;
-            }
-            if let Some((generated, native)) = listed {
-                p.generated = generated;
-                p.native = native;
-            }
-            s.problems = problems;
-        });
+        self.update(move |s| s.problems = problems);
     }
 }
 

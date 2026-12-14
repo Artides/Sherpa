@@ -40,6 +40,7 @@ actions!(
         NextBottomTab,
         FocusEditor,
         SaveFile,
+        OpenFolder,
     ]
 );
 
@@ -71,6 +72,7 @@ pub fn bind_keys(cx: &mut App) {
         KeyBinding::new(modk!("3"), ShowStructure, None),
         KeyBinding::new(modk!("e"), FocusEditor, None),
         KeyBinding::new(modk!("s"), SaveFile, None),
+        KeyBinding::new(modk!("o"), OpenFolder, None),
         KeyBinding::new("down", SelectNext, Some("Navigator")),
         KeyBinding::new("up", SelectPrevious, Some("Navigator")),
         KeyBinding::new("right", Expand, Some("Navigator")),
@@ -141,6 +143,10 @@ pub struct Shell {
     pub(crate) settings: Settings,
     pub(crate) settings_folder: PathBuf,
     notice: Option<String>,
+    /// The IDE stopped unexpectedly in an earlier launch: the report's path, until the person dismisses it (I9).
+    crash: Option<std::path::PathBuf>,
+    /// Start-up timings already logged: 1 the first frame, 2 the tree with the engine's state (plan 8.1).
+    marks: u8,
     tree: TreeState,
     rows: Vec<Row>,
     selected: Option<String>,
@@ -179,6 +185,7 @@ fn path_text(p: &Option<PathBuf>) -> String {
 impl Shell {
     pub fn new(launch: Launch, runtime: tokio::runtime::Handle, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let settings_folder = settings::folder();
+        let crash = ide_core::diag::unseen_crashes(&settings_folder).pop();
         let (settings, notice) = match Settings::load(&settings_folder) {
             Ok(s) => (s, None),
             Err(e) => (Settings::default(), Some(format!("{e}. The defaults are used."))),
@@ -208,6 +215,7 @@ impl Shell {
             problems: Vec::new(),
             output: Default::default(),
             last_change_by: None,
+            loaded: false,
         });
         let navigator_focus = cx.focus_handle();
         let mut shell = Self {
@@ -218,6 +226,8 @@ impl Shell {
             settings,
             settings_folder,
             notice,
+            crash,
+            marks: 0,
             tree: TreeState::default(),
             rows: Vec::new(),
             selected: None,
@@ -283,6 +293,7 @@ impl Shell {
             settings: self.settings.clone(),
             repository: self.launch.repository.clone(),
             env: Vec::new(),
+            login_path: self.launch.login_path.clone(),
             version: self.launch.version.clone(),
         });
         let mut receiver = session.subscribe();
@@ -679,6 +690,13 @@ fn tab_button(id: &'static str, label: String, active: bool, c: Colors) -> State
 pub(crate) fn tab_button_dyn(id: impl Into<ElementId>, label: String, active: bool, c: Colors) -> Stateful<Div> {
     div()
         .id(id)
+        // Reached with Tab, pressed with Enter or Space, named to VoiceOver (I9, the accessibility pass).
+        .tab_index(0)
+        .role(Role::Tab)
+        .aria_label(label.clone())
+        .border_1()
+        .border_color(transparent_black())
+        .focus_visible(|s| s.border_color(c.get(Token::Accent)))
         .px(px(10.))
         .py(px(4.))
         .rounded(px(5.))
@@ -689,10 +707,25 @@ pub(crate) fn tab_button_dyn(id: impl Into<ElementId>, label: String, active: bo
         .child(label)
 }
 
+/// What makes a clickable element usable without a mouse (I9, the accessibility pass): a Tab stop, pressed with Enter or
+/// Space (GPUI turns those into its click), a ring while the keyboard has it, and a role VoiceOver announces.
+pub(crate) trait Pressable: StatefulInteractiveElement + Styled + Sized {
+    fn pressable(self, c: Colors) -> Self {
+        self.tab_index(0).role(Role::Button).focus_visible(|s| s.border_1().border_color(c.get(Token::Accent)))
+    }
+}
+
+impl<E: StatefulInteractiveElement + Styled> Pressable for E {}
+
 pub(crate) fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, primary: bool, c: Colors) -> Stateful<Div> {
     let label: SharedString = label.into();
     div()
         .id(id)
+        // Reached with Tab, pressed with Enter or Space, named to VoiceOver (I9, the accessibility pass).
+        .tab_index(0)
+        .role(Role::Button)
+        .aria_label(label.clone())
+        .focus_visible(|s| s.border_color(c.get(Token::Accent)).border_2())
         .px(px(10.))
         .py(px(3.))
         .rounded(px(5.))
@@ -824,12 +857,14 @@ impl Shell {
                     div()
                         .id("needs-you")
                         .cursor_pointer()
+                        .pressable(c)
                         .on_click(cx.listener(|this, _, _, cx| this.open_inbox(cx)))
                         .px(px(8.))
                         .py(px(2.))
                         .rounded(px(5.))
                         .bg(c.get(Token::HumanTint))
                         .text_color(c.get(Token::Human))
+                        .aria_label(format!("Needs you: {needs}, open the inbox"))
                         .child(format!("● needs you · {needs}")),
                 )
             })
@@ -898,6 +933,14 @@ impl Shell {
                                 .items_center()
                                 .gap(px(6.))
                                 .cursor_pointer()
+                                // The navigator keeps the keyboard and moves with the arrows: a row is no Tab stop, but
+                                // VoiceOver hears it, and the selected one as focused (I9).
+                                .role(Role::TreeItem)
+                                .aria_label(match &row.detail {
+                                    Some(d) => format!("{}, {d}", row.label),
+                                    None => row.label.clone(),
+                                })
+                                .when(is_selected, |d| d.aria_active_descendant())
                                 .when(is_selected, |d| d.bg(if focused { c.get(Token::SelActive) } else { c.get(Token::Sel) }))
                                 .when(!is_selected, |d| d.hover(|d| d.bg(c.get(Token::Hover))))
                                 .on_click(cx.listener(move |this, _, window, cx| {
@@ -1333,6 +1376,7 @@ impl Shell {
                         div()
                             .id("status-cancel")
                             .cursor_pointer()
+                            .pressable(c)
                             .text_color(c.get(Token::Ink2))
                             .child("Cancel")
                             .on_click(cx.listener(|this, _, _, cx| this.cancel_running(cx))),
@@ -1353,6 +1397,7 @@ impl Shell {
                 .flex()
                 .gap(px(8.))
                 .cursor_pointer()
+                .pressable(c)
                 .rounded(px(4.))
                 .when(selected, |d| d.bg(c.get(Token::SelActive)))
                 .hover(|d| d.bg(c.get(Token::Hover)))
@@ -1404,11 +1449,68 @@ impl Shell {
     }
 }
 
+impl Shell {
+    /// Logs the start-up timings the budget of plan 8.1 reads: the first frame, then the first frame whose tree shows the
+    /// engine's state of the project.
+    fn mark_startup(&mut self) {
+        if self.marks & 1 == 0 {
+            self.marks |= 1;
+            ide_core::diag::mark("window drawn");
+        }
+        if self.marks & 2 == 0 && self.snapshot.loaded && !self.rows.is_empty() {
+            self.marks |= 2;
+            ide_core::diag::mark("tree drawn");
+        }
+    }
+
+    /// ⌘O: another project, in a window of its own.
+    fn open_folder(&mut self, cx: &mut Context<Self>) {
+        let template = crate::Launch {
+            root: self.launch.root.clone(),
+            repository: self.launch.repository.clone(),
+            version: self.launch.version.clone(),
+            open: None,
+            login_path: self.launch.login_path.clone(),
+        };
+        crate::ask_and_open(template, self.runtime.clone(), false, cx);
+    }
+
+    fn render_crash(&self, c: Colors, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
+        let report = self.crash.clone()?;
+        Some(
+            div()
+                .id("crash-banner")
+                .flex()
+                .items_center()
+                .gap(px(12.))
+                .px(px(12.))
+                .py(px(6.))
+                .bg(c.get(Token::HumanTint))
+                .text_color(c.get(Token::Ink))
+                .child(div().flex_1().child(format!(
+                    "Sherpa IDE stopped unexpectedly last time. The report is {}; nothing was sent anywhere.",
+                    report.display()
+                )))
+                .child(button("crash-show", "Show in Finder", false, c).on_click({
+                    let report = report.clone();
+                    move |_, _, _| {
+                        let _ = std::process::Command::new("open").arg("-R").arg(&report).spawn();
+                    }
+                }))
+                .child(button("crash-dismiss", "Dismiss", false, c).on_click(cx.listener(|this, _, _, cx| {
+                    this.crash = None;
+                    cx.notify();
+                }))),
+        )
+    }
+}
+
 impl Render for Shell {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // A file read finished: put its text in a new read-only editor with the language of the file.
         self.code_prepare(window, cx);
         self.navigator_focused = self.navigator_focus.contains_focused(window, cx);
+        self.mark_startup();
         let c = self.colors();
         div()
             .size_full()
@@ -1437,7 +1539,9 @@ impl Render for Shell {
             .on_action(cx.listener(Self::next_bottom_tab))
             .on_action(cx.listener(Self::focus_editor))
             .on_action(cx.listener(|this, _: &SaveFile, _, cx| this.code_save(cx)))
+            .on_action(cx.listener(|this, _: &OpenFolder, _, cx| this.open_folder(cx)))
             .child(self.render_toolbar(c, cx))
+            .children(self.render_crash(c, cx))
             .child(
                 div()
                     .flex_1()

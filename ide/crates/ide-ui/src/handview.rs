@@ -15,7 +15,7 @@ use ide_core::theme::{Token, size};
 use serde_json::Value;
 
 use crate::colors::Colors;
-use crate::shell::{Center, Shell, button, disabled_button};
+use crate::shell::{Center, Pressable, Shell, button, disabled_button};
 
 pub(crate) enum HandDrawer {
     Adopt { row: Box<HandRow>, rung: &'static str, reason: Option<&'static str>, owner: Entity<InputState>, error: Option<String> },
@@ -316,6 +316,7 @@ impl Shell {
                                 div()
                                     .id(SharedString::from(format!("hand-file-{}-{r}", t.target)))
                                     .cursor_pointer()
+                                    .pressable(c)
                                     .text_color(c.get(Token::Accent))
                                     .child(file)
                                     .on_click(cx.listener(move |this, _, _, cx| this.open_code(path.clone(), cx))),
@@ -506,6 +507,11 @@ fn cell(k: usize) -> Div {
 fn choice(id: impl Into<ElementId>, chosen: bool, name: &str, why: &str, c: Colors) -> Stateful<Div> {
     div()
         .id(id)
+        .tab_index(0)
+        .role(Role::RadioButton)
+        .aria_label(name.to_string())
+        .aria_description(why.to_string())
+        .focus_visible(|s| s.border_color(c.get(Token::Accent)).border_2())
         .p(px(8.))
         .rounded(px(5.))
         .border_1()

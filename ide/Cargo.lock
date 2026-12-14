@@ -3608,6 +3608,7 @@ dependencies = [
 name = "ide-core"
 version = "0.1.0"
 dependencies = [
+ "futures-util",
  "ide-canvas",
  "ide-editor",
  "notify",
@@ -6564,6 +6565,7 @@ dependencies = [
  "serde_json",
  "sherpa-protocol",
  "sherpa-testkit",
+ "tempfile",
  "thiserror 2.0.21",
  "tokio",
  "tokio-tungstenite",
@@ -9088,10 +9090,12 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 name = "xtask"
 version = "0.1.0"
 dependencies = [
+ "ide-core",
  "serde_json",
  "sherpa-client",
  "sherpa-protocol",
  "sherpa-testkit",
+ "tempfile",
  "tokio",
 ]
 

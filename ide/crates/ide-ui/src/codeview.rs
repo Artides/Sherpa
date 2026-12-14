@@ -20,7 +20,7 @@ use serde_json::Value;
 
 use crate::Launch;
 use crate::colors::Colors;
-use crate::shell::{Center, Shell, button, disabled_button};
+use crate::shell::{Center, Pressable, Shell, button, disabled_button};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ModeChoice {
@@ -457,6 +457,7 @@ impl Shell {
                     repository: self.launch.repository.clone(),
                     version: self.launch.version.clone(),
                     open: Some(format!("flow:{id}")),
+                    login_path: self.launch.login_path.clone(),
                 };
                 crate::open_project_window(launch, self.runtime.clone(), cx);
                 self.code.notice = Some((Token::Ok, format!("{id} lives in {}: it opened in a window of its own.", dir.display())));
@@ -855,6 +856,7 @@ impl Shell {
                         card.into_any_element()
                     } else {
                         card.cursor_pointer()
+                            .pressable(c)
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 if let Some(CodeDrawer::Start { mode, .. }) = this.code.drawer.as_mut() {
                                     *mode = m;

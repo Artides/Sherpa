@@ -20,7 +20,7 @@ use ide_core::yaml::ElementKind;
 use serde_json::Value;
 
 use crate::colors::Colors;
-use crate::shell::{Center, Shell, button, disabled_button, tab_button_dyn};
+use crate::shell::{Center, Pressable, Shell, button, disabled_button, tab_button_dyn};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum IrMode {
@@ -533,6 +533,7 @@ impl Shell {
                 .items_center()
                 .gap(px(6.))
                 .cursor_pointer()
+                .pressable(c)
                 .when(is_selected, |d| d.bg(c.get(Token::SelActive)))
                 .when(!is_selected, |d| d.hover(|d| d.bg(c.get(Token::Hover))))
                 .on_click(cx.listener({
@@ -727,6 +728,7 @@ impl Shell {
                     .flex()
                     .gap(px(8.))
                     .cursor_pointer()
+                    .pressable(c)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.ir.pending_line = Some(line);
                         cx.notify();
@@ -746,6 +748,7 @@ impl Shell {
                     .flex()
                     .gap(px(8.))
                     .cursor_pointer()
+                    .pressable(c)
                     .on_click(cx.listener(move |this, _, window, cx| {
                         this.ir.pending_line = Some(line);
                         if open {
@@ -901,6 +904,7 @@ impl Shell {
                                     .border_1()
                                     .border_color(if chosen { c.get(Token::Accent) } else { c.get(Token::Line) })
                                     .cursor_pointer()
+                                    .pressable(c)
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         if let Some(IrDrawer::Bump { level, .. }) = this.ir.drawer.as_mut() {
                                             *level = Some(l);
@@ -1033,6 +1037,7 @@ impl Shell {
                                 div()
                                     .id(("usage", i))
                                     .cursor_pointer()
+                                    .pressable(c)
                                     .hover(|d| d.bg(c.get(Token::Hover)))
                                     .on_click(cx.listener(move |this, _, _, cx| {
                                         if same {

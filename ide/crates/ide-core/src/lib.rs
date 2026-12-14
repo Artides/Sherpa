@@ -4,11 +4,13 @@
 pub mod activity;
 pub mod acts;
 pub mod code;
+pub mod diag;
 pub mod flow;
 pub mod goto;
 pub mod hand;
 pub mod inbox;
 pub mod ir;
+pub mod login;
 pub mod model;
 pub mod project;
 pub mod session;
