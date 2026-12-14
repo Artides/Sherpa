@@ -8,13 +8,14 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use gpui_kit::component::input::{Editor, EditorState, Input, InputEvent, InputState};
+use gpui_kit::component::input::{Editor, EditorState, Input, InputEvent, InputState, Position};
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 use ide_core::acts::{ActError, Acts};
 use ide_core::code::{self, Back, CodeMode, CodeStart, Desk, Discarded, Editable, OpenFile, SaveError, TargetDiff, TargetPlan, Unlock};
 use ide_core::theme::{Token, size};
 use ide_editor::journal::Recovery;
+use ide_editor::lsp::Health;
 use serde_json::Value;
 
 use crate::Launch;
@@ -55,7 +56,7 @@ pub(crate) struct CodeUi {
     pub(crate) open: Option<OpenFile>,
     loading: bool,
     error: Option<String>,
-    editor: Option<Entity<EditorState>>,
+    pub(crate) editor: Option<Entity<EditorState>>,
     /// Text waiting for the next frame to get its editor (which needs the window), and whether it accepts typing.
     pending: Option<(String, bool)>,
     recovery: Option<Recovery>,
@@ -63,11 +64,14 @@ pub(crate) struct CodeUi {
     diff: Option<TargetDiff>,
     diff_editor: Option<Entity<EditorState>>,
     pending_diff: Option<String>,
-    notice: Option<(Token, String)>,
+    pub(crate) notice: Option<(Token, String)>,
     busy: Option<String>,
     _subscription: Option<Subscription>,
     /// A deep link to follow once the file is read: `unlock`, `start`.
     pub(crate) link: Option<String>,
+    /// A line to show once the editor is laid out (Go to definition into this file), then its scroll a frame later.
+    jump: Option<usize>,
+    jump_scroll: Option<usize>,
 }
 
 fn small(c: Colors, tone: Token, text: impl Into<SharedString>) -> Div {
@@ -182,6 +186,12 @@ impl Shell {
         cx.notify();
     }
 
+    /// Opens a file on a line (Go to definition into another file of the project).
+    pub(crate) fn open_code_at(&mut self, path: String, line: usize, cx: &mut Context<Self>) {
+        self.open_code(path, cx);
+        self.code.jump = Some(line);
+    }
+
     /// Reads the open file again, unless the person has unsaved text in it.
     pub(crate) fn code_reload_if_clean(&mut self, cx: &mut Context<Self>) {
         if self.code_dirty(cx) {
@@ -207,11 +217,12 @@ impl Shell {
     pub(crate) fn code_prepare(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let Some((text, writable)) = self.code.pending.take() {
             let language = ide_editor::language(self.code.path.as_deref().unwrap_or_default());
-            let editor = cx.new(|cx| EditorState::new(window, cx).language(language).default_value(text));
+            let editor = cx.new(|cx| EditorState::new(window, cx).language(language).default_value(text.clone()));
             let sub = cx.subscribe(&editor, move |this: &mut Shell, editor, event: &InputEvent, cx| {
                 if !matches!(event, InputEvent::Change) || !writable {
                     return;
                 }
+                this.intel_changed(editor.clone(), cx);
                 let Some(file) = this.code.open.clone() else { return };
                 let text = editor.read(cx).value().to_string();
                 let desk = this.code_desk();
@@ -221,7 +232,21 @@ impl Shell {
                 cx.notify();
             });
             self.code._subscription = Some(sub);
-            self.code.editor = Some(editor);
+            self.code.editor = Some(editor.clone());
+            self.intel_attach(editor, text, false, cx);
+        }
+        // Go to definition into this file: the cursor once the editor knows its line height, the scroll a frame later.
+        if let (Some(line), Some(editor)) = (self.code.jump, self.code.editor.clone()) {
+            if editor.read(cx).line_height().is_some() && self.code.pending.is_none() && !self.code.loading {
+                self.code.jump = None;
+                self.code.jump_scroll = Some(line);
+                editor.update(cx, |e, cx| e.set_cursor_position(Position::new(line.saturating_sub(1) as u32, 0), window, cx));
+            }
+            window.request_animation_frame();
+        } else if let (Some(line), Some(editor)) = (self.code.jump_scroll.take(), self.code.editor.clone())
+            && let Some(height) = editor.read(cx).line_height()
+        {
+            editor.update(cx, |e, cx| e.set_scroll_y_f64(-(line.saturating_sub(4) as f64) * f64::from(f32::from(height)), cx));
         }
         if let Some(text) = self.code.pending_diff.take() {
             self.code.diff_editor = Some(cx.new(|cx| EditorState::new(window, cx).language("diff").default_value(text)));
@@ -606,6 +631,39 @@ impl Shell {
                         ),
                 );
             }
+        }
+        // Code intelligence (decision 0010): what is offered, the file's errors, and why when not everything is.
+        if let Some(health) = self.intel.health.clone() {
+            let (errors, warnings) = self.intel_counts(cx);
+            let tone = match health {
+                Health::Indexing => Token::Accent,
+                Health::Ready => Token::Ink3,
+                _ => Token::Ink2,
+            };
+            let mut line = div()
+                .id("intel-line")
+                .px(px(12.))
+                .py(px(4.))
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(px(10.))
+                .border_b_1()
+                .border_color(c.get(Token::Line))
+                .text_size(px(size::SMALL_TEXT))
+                .text_color(c.get(tone))
+                .child(health.line());
+            if let Some(words) = crate::intelview::count_words(errors, warnings) {
+                line = line.child(div().text_color(c.get(if errors > 0 { Token::Bad } else { Token::Human })).child(words));
+            }
+            if !matches!(health, Health::Ready | Health::Indexing) {
+                let app = if ide_editor::language(&path) == "kotlin" { "Android Studio" } else { "Xcode" };
+                let file = self.launch.root.join(&path);
+                line = line.child(button("open-in-ide", format!("Open in {app}"), false, c).on_click(move |_, _, _| {
+                    let _ = std::process::Command::new("open").arg("-a").arg(app).arg(&file).spawn();
+                }));
+            }
+            col = col.child(line);
         }
         if let Some(entry) = self.snapshot.project.drift_of(&path) {
             col = col.child(

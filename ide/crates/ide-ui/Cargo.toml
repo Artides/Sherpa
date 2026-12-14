@@ -12,6 +12,9 @@ ide-core = { path = "../ide-core" }
 ide-editor = { path = "../ide-editor" }
 ide-canvas = { path = "../ide-canvas" }
 serde_json.workspace = true
+anyhow = "1.0.105"
+# The version gpui-component's editor hooks take.
+lsp-types = "0.97.0"
 tokio.workspace = true
 
 [lints]

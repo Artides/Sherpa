@@ -4,6 +4,7 @@
 mod codeview;
 mod colors;
 mod handview;
+mod intelview;
 mod irview;
 mod shell;
 mod storyview;
