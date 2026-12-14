@@ -14,7 +14,7 @@ use sherpa_protocol::{ErrorKind, Hello, Signing};
 use tokio::sync::{mpsc, watch};
 use tokio::time::Instant;
 
-use crate::model::{Approvers, DriftCheck, FlowStatus, WorkspaceState};
+use crate::model::{Approvers, DriftCheck, FlowStatus, Inbox, WorkspaceState};
 use crate::project::{Project, list_files};
 use crate::settings::Settings;
 
@@ -359,6 +359,7 @@ impl Runner {
         let mut next_state: Option<WorkspaceState> = None;
         let mut approvers: Option<Approvers> = None;
         let mut flows: Option<BTreeMap<String, FlowStatus>> = None;
+        let mut inbox: Option<Inbox> = None;
         if state {
             match read::<WorkspaceState>(client, "workspace.state", json!({})).await {
                 Ok(s) => {
@@ -375,6 +376,10 @@ impl Runner {
                     next_state = Some(s);
                 }
                 Err(e) => problems.push(format!("workspace.state: {e}")),
+            }
+            match read::<Inbox>(client, "inbox.list", json!({})).await {
+                Ok(i) => inbox = Some(i),
+                Err(e) => problems.push(format!("inbox.list: {e}")),
             }
             match read::<Approvers>(client, "approvers.list", json!({})).await {
                 Ok(a) => approvers = Some(a),
@@ -402,6 +407,9 @@ impl Runner {
             }
             if let Some(f) = flows {
                 p.flows = f;
+            }
+            if let Some(i) = inbox {
+                p.inbox = i;
             }
             if let Some(d) = drift {
                 p.drift = d;

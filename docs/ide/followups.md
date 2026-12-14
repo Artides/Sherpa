@@ -86,6 +86,16 @@ candidate of the plan not yet checked against the code.
 - Proposed: `delayMs` in a recorded answer, or an environment variable that slows every recorded call.
 - Re-alignment: the tests wait for a `progress` event, then act.
 
+### F-14: Flow A from an intent asks to revise a frozen IR when no scenario was kept
+- Kind: behaviour. Found in: I3, verified live on a sample copy with the recording (2026-12-14): `flow.start {mode: spec, ir: notes.feature, intent}`, then `flow.next` runs `scenarios`; the recorded scenario writer proposes the sample's own scenarios, all refused as already there, so nothing is added and no draft is made; the status then says `next: revise` (`src/core/flow/flow.ts:195`, `c.status === "behavior"` with no check that a draft exists), and every `flow.next` fails with "CH-1 has no draft of notes.feature to revise: notes.feature is frozen" (`src/core/api.ts:1065`), exit 1, with `waiting` null. Flow B has the guard (`src/core/flow/flow.ts:159-160`: a frozen IR goes to `check`).
+- Does today: the IDE shows the stall banner after two identical failures (plan 5.3) with the engine's message, and offers nothing that would loop (`ide-core/tests/flows_live.rs`, `a_typed_intent_on_the_frozen_feature_stalls_when_the_scenario_writer_adds_nothing`).
+- Proposed: when the scenario step keeps nothing, `waiting` says so (an `unblock` with `why`: no scenario discriminates the intent; restate it or close the flow), instead of a machine step that cannot run.
+
+### F-15: `base` on `flow.*` covers the record, not the interview's transcript
+- Kind: behaviour. Found in: I3, verified live (2026-12-14): the `base` of every `flow.*` write is the version of `.sherpa/changes/CH-n.yaml` (`artifactFile`, `src/core/ide.ts:29`); in the interview, `flow.answer` appends to the transcript and leaves that file unchanged (`src/core/flow/flow.ts:385-390`). An answer sent by another window or the terminal therefore does not make the IDE's `base` stale: the IDE's own answer is refused because the flow no longer waits for an answer ("does not wait for an answer", exit 1), not with `-32001`. Nothing is answered twice, since the IDE always names the question (`T-n`) and the engine checks it.
+- Does today: the IDE treats a person's act that fails while the flow has moved as "moved" (reads again, keeps the person's text, says it was not sent); a `-32001` is shown the same way (`ide-core/src/acts.rs`, `Acts::person`).
+- Proposed: the version of a flow covers what its status is read from (record and transcript), or `flow.status` returns the version a write must name.
+
 ## Documents
 
 ### F-D1: `ir.edit` on a frozen IR

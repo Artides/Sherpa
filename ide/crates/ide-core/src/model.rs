@@ -124,7 +124,7 @@ pub struct Change {
     pub file_version: Option<String>,
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct InboxEntry {
     pub person: String,
@@ -175,29 +175,143 @@ pub struct Approvers {
     pub problems: Vec<String>,
 }
 
-/// The part of `flow.status` the tree shows.
-#[derive(Debug, Clone, Default, Deserialize)]
+/// One approver of `approvers.list`.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Approver {
+    pub id: String,
+    pub name: String,
+    /// The public key, `type base64 comment`.
+    pub key: String,
+    pub roles: Vec<String>,
+}
+
+impl Approvers {
+    pub fn approvers(&self) -> Vec<Approver> {
+        self.people.iter().filter_map(|p| serde_json::from_value(p.clone()).ok()).collect()
+    }
+}
+
+/// `inbox.list`: the entries (who must answer what) and the questions (their text and default).
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Inbox {
+    pub entries: Vec<InboxEntry>,
+    pub questions: Vec<InboxQuestion>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct InboxQuestion {
+    pub id: String,
+    pub subject: Value,
+    pub question: String,
+    pub default: Option<String>,
+    pub owner: Option<String>,
+    pub no_default: bool,
+    pub closes_at: Option<String>,
+    pub due: Option<String>,
+    pub status: String,
+}
+
+impl InboxQuestion {
+    /// The subject's ID (a brief's, an IR's).
+    pub fn subject_id(&self) -> String {
+        self.subject.get("id").and_then(Value::as_str).or_else(|| self.subject.as_str()).unwrap_or_default().to_string()
+    }
+
+    pub fn subject_kind(&self) -> String {
+        self.subject.get("kind").and_then(Value::as_str).unwrap_or_default().to_string()
+    }
+}
+
+/// `flow.status` (docs/sherpa.md 6.2).
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct FlowStatus {
     pub id: String,
     pub mode: Option<String>,
+    /// `A` or `B`.
     pub flow: Option<String>,
     pub entry: Option<String>,
     pub phase: String,
     pub step: Option<String>,
     pub waiting: Option<Waiting>,
+    /// The one machine step `flow.next` would run.
+    pub next: Option<String>,
+    /// The record underneath (`change.status`).
+    pub change: Value,
+    pub behind: Option<String>,
+    pub count: Value,
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
+impl FlowStatus {
+    /// What the last packet asked for was staged with (`change.asked`): the Result's fate and reason, to ask for the same
+    /// packet again.
+    pub fn asked(&self) -> Option<Asked> {
+        serde_json::from_value(self.change.get("asked")?.clone()).ok()
+    }
+
+    pub fn is_b(&self) -> bool {
+        self.flow.as_deref() == Some("B")
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Asked {
+    pub what: String,
+    pub packet: String,
+    pub fate: Option<String>,
+    pub reason: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Waiting {
+    /// `person`, `owner`, or a role.
     pub who: String,
+    /// answer, intent, approve, resolve, decide, rebase, unblock.
     pub what: String,
     pub act: Option<String>,
     pub subject: Option<String>,
+    /// brief, behavior, result.
     pub approve: Option<String>,
+    /// The hash of the packet to show and sign.
     pub packet: Option<String>,
+    pub questions: Vec<FlowQuestion>,
     pub why: Option<String>,
+}
+
+/// A question for a person, from any source (`by`: interviewer, reader, divergence, brief, reviser).
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct FlowQuestion {
+    pub id: String,
+    pub by: String,
+    pub question: String,
+    pub options: Vec<String>,
+    pub default: Option<String>,
+    pub about: Vec<String>,
+}
+
+/// `flow.cost`.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct FlowCost {
+    pub change: String,
+    pub cost_usd: f64,
+    pub machine_minutes: f64,
+    pub people: FlowCount,
+}
+
+/// `flow.count`, and `people` of `flow.cost`.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct FlowCount {
+    pub decisions: i64,
+    pub interactions: i64,
+    pub human_minutes: f64,
 }
 
 #[cfg(test)]

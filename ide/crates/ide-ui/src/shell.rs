@@ -18,6 +18,7 @@ use serde_json::json;
 
 use crate::Launch;
 use crate::colors::Colors;
+use crate::work::{StartMode, Work};
 
 actions!(
     sherpa_ide,
@@ -96,10 +97,13 @@ enum BottomTab {
     Output,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Center {
+#[derive(Clone, PartialEq, Eq)]
+pub(crate) enum Center {
     File,
     Settings,
+    Flow(String),
+    Inbox,
+    Start,
 }
 
 struct OpenFile {
@@ -125,11 +129,11 @@ struct Form {
 }
 
 pub struct Shell {
-    launch: Launch,
-    runtime: tokio::runtime::Handle,
-    session: Option<Session>,
-    snapshot: Arc<Snapshot>,
-    settings: Settings,
+    pub(crate) launch: Launch,
+    pub(crate) runtime: tokio::runtime::Handle,
+    pub(crate) session: Option<Session>,
+    pub(crate) snapshot: Arc<Snapshot>,
+    pub(crate) settings: Settings,
     settings_folder: PathBuf,
     notice: Option<String>,
     tree: TreeState,
@@ -137,7 +141,8 @@ pub struct Shell {
     selected: Option<String>,
     nav: NavTab,
     bottom: BottomTab,
-    center: Center,
+    pub(crate) center: Center,
+    pub(crate) work: Work,
     file: Option<OpenFile>,
     editor: Option<Entity<EditorState>>,
     goto: Option<Goto>,
@@ -151,6 +156,8 @@ pub struct Shell {
     pending_text: Option<(String, String)>,
     /// A file whose row is selected as soon as the tree shows it (`--open`).
     select_path: Option<String>,
+    /// A flow, its packet or the inbox to show once the engine has answered (`--open flow:CH-n`, `packet:CH-n`, `inbox`).
+    pending_open: Option<String>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -211,6 +218,7 @@ impl Shell {
             nav: NavTab::Project,
             bottom: BottomTab::Problems,
             center: Center::File,
+            work: Work::new(window, cx),
             file: None,
             editor: None,
             goto: None,
@@ -222,11 +230,15 @@ impl Shell {
             navigator_focused: true,
             pending_text: None,
             select_path: None,
+            pending_open: None,
             _subscriptions: vec![appearance_sub],
         };
         shell.start_session(cx);
+        shell.wire_ask(window, cx);
         shell.sync_component_theme(window, cx);
-        if let Some(path) = shell.launch.open.clone() {
+        if let Some(link) = shell.launch.open.clone().filter(|o| o == "inbox" || o.starts_with("flow:") || o.starts_with("packet:")) {
+            shell.pending_open = Some(link);
+        } else if let Some(path) = shell.launch.open.clone() {
             shell.tree.reveal(&path);
             shell.select_path = Some(path.clone());
             shell.file = Some(OpenFile { path, version: None, error: None, loading: true });
@@ -239,7 +251,7 @@ impl Shell {
         self.settings.theme.appearance(self.system_dark)
     }
 
-    fn colors(&self) -> Colors {
+    pub(crate) fn colors(&self) -> Colors {
         Colors::new(self.appearance())
     }
 
@@ -298,7 +310,28 @@ impl Shell {
             self.reload_open_file(path, cx);
         }
         self.rebuild_rows();
+        self.follow_link(cx);
         cx.notify();
+    }
+
+    fn follow_link(&mut self, cx: &mut Context<Self>) {
+        let Some(link) = self.pending_open.clone() else { return };
+        if link == "inbox" {
+            if matches!(self.snapshot.connection, Connection::Connected(_)) {
+                self.pending_open = None;
+                self.open_inbox(cx);
+            }
+            return;
+        }
+        let (kind, id) = link.split_once(':').unwrap_or_default();
+        if !self.snapshot.project.flows.contains_key(id) {
+            return;
+        }
+        self.pending_open = None;
+        self.open_flow(id.to_string(), cx);
+        if kind == "packet" {
+            self.show_packet(id.to_string(), cx);
+        }
     }
 
     fn rebuild_rows(&mut self) {
@@ -335,7 +368,9 @@ impl Shell {
     fn activate_row(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
         let Some(row) = self.rows.get(index).cloned() else { return };
         self.selected = Some(row.key.clone());
-        if row.open.is_some() {
+        if let Some(id) = row.key.strip_prefix("flow:") {
+            self.open_flow(id.to_string(), cx);
+        } else if row.open.is_some() {
             self.tree.toggle(&row.key, row.kind);
             self.rebuild_rows();
         } else if let Some(path) = row.path {
@@ -610,6 +645,10 @@ fn glyph(mark: &Mark, c: Colors) -> Div {
 }
 
 fn tab_button(id: &'static str, label: String, active: bool, c: Colors) -> Stateful<Div> {
+    tab_button_dyn(id, label, active, c)
+}
+
+pub(crate) fn tab_button_dyn(id: impl Into<ElementId>, label: String, active: bool, c: Colors) -> Stateful<Div> {
     div()
         .id(id)
         .px(px(10.))
@@ -622,7 +661,7 @@ fn tab_button(id: &'static str, label: String, active: bool, c: Colors) -> State
         .child(label)
 }
 
-fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, primary: bool, c: Colors) -> Stateful<Div> {
+pub(crate) fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, primary: bool, c: Colors) -> Stateful<Div> {
     let label: SharedString = label.into();
     div()
         .id(id)
@@ -646,7 +685,8 @@ fn button(id: impl Into<ElementId>, label: impl Into<SharedString>, primary: boo
         .child(label)
 }
 
-fn disabled_button(label: impl Into<SharedString>, why: &'static str, c: Colors) -> Div {
+pub(crate) fn disabled_button(label: impl Into<SharedString>, why: impl Into<SharedString>, c: Colors) -> Div {
+    let why: SharedString = why.into();
     let label: SharedString = label.into();
     div()
         .flex()
@@ -670,7 +710,14 @@ impl Shell {
         let project = &self.snapshot.project;
         let segments = activity::segments(project);
         let needs = project.needs_you();
-        let flow = project.state.changes.last().map(|ch| ch.id.clone()).unwrap_or_else(|| "No flow".into());
+        // The flow shown: the one open in the centre, else the last one not over.
+        let current = match &self.center {
+            Center::Flow(id) => Some(id.clone()),
+            _ => project.flows.keys().last().cloned(),
+        };
+        let flow = current.clone().unwrap_or_else(|| "No flow".into());
+        // The activity view follows that flow's spine when there is one (7.2); else the project's gates.
+        let spine = current.as_ref().and_then(|id| project.flows.get(id)).map(ide_core::flow::spine);
         div()
             .h(px(size::TOOLBAR))
             .flex()
@@ -691,28 +738,65 @@ impl Shell {
                     .text_color(c.get(Token::Ink2))
                     .child(flow),
             )
-            .child(div().flex().gap(px(4.)).children(segments.into_iter().map(|s| {
-                let tone = s.state.tone();
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(4.))
-                    .px(px(6.))
-                    .py(px(2.))
-                    .rounded(px(5.))
-                    .border_1()
-                    .border_color(c.get(tone))
-                    .when(s.state == SegmentState::NotRun, |d| d.border_dashed())
-                    .text_size(px(size::SMALL_TEXT))
-                    .text_color(c.get(tone))
-                    .child(s.state.glyph().symbol())
-                    .child(div().text_color(c.get(Token::Ink2)).child(s.name.clone()))
-                    .child(div().text_color(c.get(Token::Ink3)).child(s.gate))
-            })))
+            .when_some(current.clone(), |d, id| {
+                d.child(button("open-flow", "Open", false, c).on_click(cx.listener(move |this, _, _, cx| this.open_flow(id.clone(), cx))))
+            })
+            .when_some(spine, |d, spine| {
+                d.child(div().flex().gap(px(3.)).children(spine.into_iter().map(|p| {
+                    let tone = match p.state {
+                        ide_core::flow::PhaseState::Past => Token::Ok,
+                        ide_core::flow::PhaseState::Current => Token::Accent,
+                        ide_core::flow::PhaseState::Future => Token::Ink3,
+                    };
+                    // Compact: the current phase by name, the others by their glyph, named in the flow panel.
+                    let current = p.state == ide_core::flow::PhaseState::Current;
+                    let glyph = match p.state {
+                        ide_core::flow::PhaseState::Past => "✓",
+                        ide_core::flow::PhaseState::Current => "◐",
+                        ide_core::flow::PhaseState::Future => "○",
+                    };
+                    div()
+                        .px(px(4.))
+                        .py(px(1.))
+                        .rounded(px(4.))
+                        .when(current, |d| d.border_1().border_color(c.get(Token::Accent)))
+                        .text_size(px(size::SMALL_TEXT))
+                        .text_color(c.get(tone))
+                        .child(if current { format!("{glyph} {}", p.label) } else { glyph.to_string() })
+                })))
+            })
+            .when(current.is_none(), |d| {
+                d.child(div().flex().gap(px(4.)).children(segments.into_iter().map(|s| {
+                    let tone = s.state.tone();
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(4.))
+                        .px(px(6.))
+                        .py(px(2.))
+                        .rounded(px(5.))
+                        .border_1()
+                        .border_color(c.get(tone))
+                        .when(s.state == SegmentState::NotRun, |d| d.border_dashed())
+                        .text_size(px(size::SMALL_TEXT))
+                        .text_color(c.get(tone))
+                        .child(s.state.glyph().symbol())
+                        .child(div().text_color(c.get(Token::Ink2)).child(s.name.clone()))
+                        .child(div().text_color(c.get(Token::Ink3)).child(s.gate))
+                })))
+            })
             .child(div().flex_1())
+            .child(
+                button("start-flow", "Start flow", false, c)
+                    .on_click(cx.listener(|this, _, w, cx| this.open_start(StartMode::Interview, None, w, cx))),
+            )
+            .child(button("inbox", "Inbox", false, c).on_click(cx.listener(|this, _, _, cx| this.open_inbox(cx))))
             .when(needs > 0, |d| {
                 d.child(
                     div()
+                        .id("needs-you")
+                        .cursor_pointer()
+                        .on_click(cx.listener(|this, _, _, cx| this.open_inbox(cx)))
                         .px(px(8.))
                         .py(px(2.))
                         .rounded(px(5.))
@@ -854,13 +938,16 @@ impl Shell {
             .child(body)
     }
 
-    fn render_center(&self, c: Colors, cx: &mut Context<Self>) -> AnyElement {
+    fn render_center(&mut self, c: Colors, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         if let Some(down) = self.render_connection_problem(c, cx) {
             return down;
         }
-        match self.center {
+        match self.center.clone() {
             Center::Settings => self.render_settings(c, cx).into_any_element(),
             Center::File => self.render_file(c).into_any_element(),
+            Center::Flow(id) => self.render_flow(&id, window, cx),
+            Center::Inbox => self.render_inbox(window, cx),
+            Center::Start => self.render_start(cx),
         }
     }
 
@@ -1256,7 +1343,7 @@ impl Shell {
             )
     }
 
-    fn render_status(&self, c: Colors) -> impl IntoElement {
+    fn render_status(&self, c: Colors, cx: &mut Context<Self>) -> impl IntoElement {
         let connection = &self.snapshot.connection;
         let (tone, glyph) = match connection {
             Connection::Connected(_) => (Token::Ok, "✓"),
@@ -1296,16 +1383,24 @@ impl Shell {
             .child(div().text_color(c.get(Token::Ink3)).child(engine))
             .child(div().text_color(c.get(signing.0)).overflow_hidden().whitespace_nowrap().max_w(px(520.)).child(signing.1))
             .child(div().flex_1())
-            .child(
-                div()
-                    .px(px(8.))
-                    .rounded(px(4.))
-                    .border_1()
-                    .border_color(c.get(Token::Line))
-                    .text_color(c.get(Token::Disabled))
-                    .child("Ask… (arrives in I3)"),
-            )
-            .child(div().text_color(c.get(Token::Ink3)).child("no call running"))
+            .child(div().w(px(360.)).child(Input::new(&self.work.ask)))
+            .child(match self.busy_words() {
+                Some(words) => div()
+                    .flex()
+                    .gap(px(6.))
+                    .items_center()
+                    .child(div().text_color(c.get(Token::Accent)).child(format!("◐ {words}")))
+                    .child(
+                        div()
+                            .id("status-cancel")
+                            .cursor_pointer()
+                            .text_color(c.get(Token::Ink2))
+                            .child("Cancel")
+                            .on_click(cx.listener(|this, _, _, cx| this.cancel_running(cx))),
+                    )
+                    .into_any_element(),
+                None => div().text_color(c.get(Token::Ink3)).child("no call running").into_any_element(),
+            })
     }
 
     fn render_goto(&self, c: Colors, cx: &mut Context<Self>) -> Option<impl IntoElement> {
@@ -1419,12 +1514,13 @@ impl Render for Shell {
                             .h_full()
                             .flex()
                             .flex_col()
-                            .child(div().flex_1().min_h_0().child(self.render_center(c, cx)))
+                            .child(div().flex_1().min_h_0().child(self.render_center(c, window, cx)))
                             .child(self.render_bottom(c, cx)),
                     )
                     .child(self.render_inspector(c)),
             )
-            .child(self.render_status(c))
+            .child(self.render_status(c, cx))
+            .children(self.render_drawer(window, cx))
             .children(self.render_goto(c, cx))
     }
 }

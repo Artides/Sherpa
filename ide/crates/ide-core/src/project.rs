@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use sherpa_protocol::Signing;
 
-use crate::model::{Approvers, DriftEntry, FlowStatus, WorkspaceState};
+use crate::model::{Approvers, DriftEntry, FlowStatus, Inbox, WorkspaceState};
 
 /// Folders under `generated/` and `native/` that are build output or tool state, never shown.
 const SKIPPED: [&str; 11] =
@@ -23,6 +23,8 @@ pub struct Project {
     pub approvers: Approvers,
     /// The status of each flow that is not over, by ID.
     pub flows: BTreeMap<String, FlowStatus>,
+    /// `inbox.list`.
+    pub inbox: Inbox,
     /// Paths from the root (`generated/ios/...`), by target, sorted.
     pub generated: BTreeMap<String, Vec<String>>,
     pub native: BTreeMap<String, Vec<String>>,

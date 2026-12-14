@@ -2,7 +2,10 @@
 //! crate, so every rule of section 3 and every state of section 7 is tested headless.
 
 pub mod activity;
+pub mod acts;
+pub mod flow;
 pub mod goto;
+pub mod inbox;
 pub mod model;
 pub mod project;
 pub mod session;

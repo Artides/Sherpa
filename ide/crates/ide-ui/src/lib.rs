@@ -3,6 +3,7 @@
 
 mod colors;
 mod shell;
+mod work;
 
 use std::path::PathBuf;
 
