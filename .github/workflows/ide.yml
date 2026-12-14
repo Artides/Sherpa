@@ -57,3 +57,25 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           manifest-path: ide/Cargo.toml
+  # Spike S1 (docs/ide/reports/S1.md): do the two toolkit probes build on every platform? By hand only: the probes pull
+  # hundreds of crates and are not part of the product.
+  spikes:
+    if: github.event_name == 'workflow_dispatch'
+    name: S1 probes build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Linux libraries the toolkits link
+        if: runner.os == 'Linux'
+        working-directory: .
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-xcb-dev libxcb1-dev libvulkan-dev libfontconfig-dev libfreetype-dev libasound2-dev libssl-dev pkg-config
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo build --release --manifest-path spikes/s1-gpui/Cargo.toml
+      - run: cargo build --release --manifest-path spikes/s1-egui/Cargo.toml
+      - name: Binary sizes
+        shell: bash
+        run: ls -l spikes/s1-*/target/release/s1-* | grep -v '\.d$'

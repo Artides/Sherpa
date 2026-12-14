@@ -1,0 +1,16 @@
+[package]
+name = "s1-gpui"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT"
+
+[dependencies]
+gpui-kit = { version = "0.13.0", features = ["tree-sitter-swift"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[workspace]
