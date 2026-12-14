@@ -126,6 +126,26 @@ plan asks · **P** polish.
 - **G** A crash of the engine is in the log (its last error lines), not a crash report of its own.
 - **P** A log grows for the whole launch; only the number of logs is bounded (10).
 
+### I10
+
+- **V** Review and the approval drawer were restyled with the shared components but not captured: on the sample every flow
+  stops before a packet (a model answer missing from the recording, or Xcode, F-10). Capture them once F-10 lands.
+- **V** Budgets after I10 (owner: do not rely on them, the IDE will change): first-open tree still over 3 s (Q-9), one run
+  of nine with idle CPU at 1.65 % (not reproduced, cause not looked for), window without the engine up to 415 ms, memory
+  +5 MB (fonts).
+- **G** Copy as CLI is not yet on the approval drawer, the hand-code decisions or the flow's next step.
+- **G** The prototype's inspector (identity, IR source, per-gate status) is richer than the IDE's (file facts; Connections
+  empty until F-21).
+- **G** The prototype keeps an act row in the status bar (Ask sherpa, Refactor, YAML, Propose change…, Change); the IDE has
+  one primary action in the title bar and acts on their views. Decide which the product keeps.
+- **G** The tree groups IR by kind (the engine's grouping); the prototype groups by namespace folders.
+- **G** I9's logs and crash reports still say "Sherpa IDE", and the data folder is `Application Support/Sherpa IDE`
+  (kept so settings are not lost). Rename with a migration if the lowercase name must be everywhere.
+- **G** The flow's own page repeats the stage spine that the pipeline bar now shows; one of the two could go.
+- **G** The rail uses the icons GPUI's kit embeds (folder, refresh, user, map…): no folder-tree, pull-request, hand or lock
+  icon; the lock is the ▣ character.
+- **P** `SHERPA_IDE_WINDOW` and `--open settings` exist for captures; keep or hide them.
+
 ## How to use this file at review
 
 1. Answer the questions; each answer becomes a decision (`decisions/NNNN`) or a change.

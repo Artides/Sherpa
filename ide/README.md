@@ -1,4 +1,4 @@
-# Sherpa IDE
+# sherpa IDE
 
 A desktop client of the Sherpa engine: it shows a project's brief, IR, flows, generated code and hand code, drives the
 flows of `docs/sherpa.md` §6 through the engine's JSON-RPC protocol (`sherpa serve`), and writes nothing a person did not
@@ -19,15 +19,15 @@ npm install && npm run build      # in the repository's root; makes dist/, which
 
 or put a `sherpa` command on your `PATH` (`npm link` in the repository).
 
-**The app.** `cargo xtask package` (in `ide/`) builds `target/package/Sherpa IDE.app` and
-`target/package/Sherpa-IDE-<version>-macos-arm64.zip`. Copy the app to `/Applications`.
+**The app.** `cargo xtask package` (in `ide/`) builds `target/package/sherpa IDE.app` and
+`target/package/sherpa-IDE-<version>-macos-arm64.zip`. Copy the app to `/Applications`.
 
 - With no identity it is signed **ad hoc**: macOS will not open it from the Finder the first time it was downloaded or
   copied from another machine. Right-click it, choose **Open**, then **Open** again; or run
-  `xattr -dr com.apple.quarantine "/Applications/Sherpa IDE.app"`. A build made on your own Mac opens directly.
+  `xattr -dr com.apple.quarantine "/Applications/sherpa IDE.app"`. A build made on your own Mac opens directly.
 - To sign it for distribution, set `SHERPA_IDE_SIGN_IDENTITY` to a "Developer ID Application" identity of your keychain
   before `cargo xtask package`: it is then signed with the hardened runtime and a timestamp. Notarize the zip with
-  `xcrun notarytool submit <zip> --keychain-profile <profile> --wait`, then `xcrun stapler staple "Sherpa IDE.app"`. The
+  `xcrun notarytool submit <zip> --keychain-profile <profile> --wait`, then `xcrun stapler staple "sherpa IDE.app"`. The
   bundle identifier `local.sherpa.ide` (`xtask/src/package.rs`) is a placeholder: change it before signing for real.
 
 **From source.** Rust from `rust-toolchain.toml`; then in `ide/`: `cargo run --release -p ide-app -- <project folder>`.
@@ -61,7 +61,7 @@ when the project has no approvers file.
 
 ## Your files
 
-All in one folder per person, never in a project: `~/Library/Application Support/Sherpa IDE` (`SHERPA_IDE_HOME` moves it).
+All in one folder per person, never in a project: `~/Library/Application Support/Sherpa IDE` (`SHERPA_IDE_HOME` moves it; the folder keeps the name it had in I9, so settings are not lost).
 
 | What | Where |
 | --- | --- |
