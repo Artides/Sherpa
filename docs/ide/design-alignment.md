@@ -48,7 +48,13 @@ Each line is a direction the owner gave during the prototype work, followed by w
 6. **Decisions are not modal.**
    - A person's act opens in a **drawer on the right**, with no dimming: the editor narrows and the person keeps navigating.
    - **Later** closes the drawer; a **"needs you"** badge stays in the title bar and the item stays in the inbox.
-7. **The name is always lowercase: sherpa.** The logo mark (graph-mountain with a red path and a star) appears in the title bar, the window icon and About. The mark follows the theme.
+7. **The name is always lowercase: sherpa.** The logo is in `docs/ide/design/logo/sherpa_logo.png`: 2048×2048 PNG with a transparent background. It shows a climber with a stick going up a mountain outline, an orange sun, and the "sherpa" wordmark under it. Colours: ink `#0F172A`, sun `#F49B09`. Derive the assets from it; they are presentation, not logic:
+   - **mark only** (mountain, climber, sun, without the wordmark) for small sizes: the 18 px title-bar mark, the window and dock icon, the favicon-size uses;
+   - **full logo** (with the wordmark) for About and the Welcome screen;
+   - a **dark-theme variant**: ink recoloured to a light ink close to the Granite `ink` token, sun unchanged. The mark follows the theme;
+   - the **macOS app icon** set (`.icns`, 16 to 1024 px) from the mark, with enough padding for the macOS icon grid.
+
+   Generate the variants with a small script under `ide/xtask` (or commit them as files) and keep the original unchanged.
 8. **Developer words on screen; sherpa's terms in tooltips.** Each renamed label has a tooltip "label · sherpa: term", and a Glossary lists label, sherpa term and meaning.
    - **Gate names:** Toolchain check (G0), Brief review (G1), IR freeze (G2), Code check · iOS / Code check · Android (G3, one per target), Integration check (G4), Release (G5); subtitle "Quality gate".
    - **Escape-hatch levels:** Core IR, Profile, Asset binding, Platform mark, Native port (L0–L4 in tooltips only).
