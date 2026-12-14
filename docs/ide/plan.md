@@ -1,6 +1,6 @@
 # Sherpa IDE: implementation plan and session brief
 
-**Status:** proposed, 2026-12-14 (revised the same day against `develop`). **Owner:** William (mobliam). **Engine state this plan was written against:** repository `Artides/Sherpa`, branch `develop`, commit `b0d2318` or later, protocol 1.1.0. `docs/sherpa.md` and `docs/ide-guide.md` were re-aligned to `src/` in the same change that added this file.
+**Status:** proposed, 2026-12-14 (revised the same day against `develop`). **Owner:** William (mobliam). **Engine state this plan was written against:** repository `Artides/Sherpa`, branch `develop`, commit `b0d2318` or later, protocol 1.1.0. `docs/sherpa.md` and `docs/ide-guide.md` were re-aligned to `src/` in the same change that added this file. **Amended 2026-12-14** with the owner's decisions recorded in `docs/followup/plan.md` (section 0.4 below): v1 is macOS-only, and the engine's roles, mandatory signatures and three-signature model are going away.
 
 This file is both the plan and the brief for the session that implements it. If you are that session: read sections 0 to 4 before anything else, then do what section 0.3 says.
 
@@ -31,6 +31,22 @@ You are a senior software architect and Rust engineer. You build **Sherpa IDE**:
 1. Read the materials of section 2.
 2. Reply with: your assumptions; the questions whose answer would change the plan; anything in this plan that the code contradicts. If a question blocks milestone I0, wait for the answer. Otherwise state the assumption you take and start I0.
 
+
+### 0.4 Owner decisions of 2026-12-14 that shape this plan
+
+An audit of the engine produced `docs/followup/plan.md`, which a later session executes **after** this IDE is built: Stream S changes the engine, then Stream I re-aligns the IDE. Until then you build against the engine **as it is today** (protocol 1.x), but do not invest in what the decisions remove:
+
+1. **Platforms: macOS only for v1.** Linux and Windows are follow-ups. Keep the code portable, and do not add Linux- or Windows-specific work, CI gates or packaging (decision D5 below is amended).
+2. **No roles in the target engine.** `owner`, `port-owner:<port>` and `platform-expert:<target>` will be removed: anyone with access to the repository may do anything, and git review judges correctness. Build no client-side role checks or role administration. Show `waiting.who` and the engine's refusals as they come.
+3. **Signatures become optional.** An approval will be a recorded act bound to the packet hash, with identity from git, and SSH signing an opt-in project option. Today's protocol still needs a key, so keep signing working, but behind one small module. Build no key-management UI beyond the key path setting.
+4. **One human green light per flow.** The target replaces the brief, intent, Behavior and Result signatures, and G3 approvals, with a **single green light** to write native code, proposed only when the spec is high-confidence. Before it, the AI iterates with the person through questions. After it, only program gates run, and a failure returns the flow to iteration. Release (G5) keeps its own act. Build the packet-and-approve drawer as **one generic component** ("approve this packet"), not as one screen per kind of signature.
+5. **Everything is resumable** after any interruption, crash or request. The IDE must also resume cleanly after a restart: re-read state, never assume it, and keep the person's typed text.
+6. **`flow.status` will become a pure read.** Until then, never call it, or `workspace.state`, while a write of the same project is running: refresh on events.
+7. **Change and decision IDs will become ULID-based** (for example `CH-01JF8Q`). Never parse them as numbers; always show the title beside the ID.
+8. **Protocol 2.0.0** will group the breaking changes. Keep the bindings generated from `rpc.describe` (rule 2 of section 3), so that the re-alignment is a regeneration plus the screens listed in Stream I.
+
+If something in the rest of this plan conflicts with these points, these points win. Note the conflict in your milestone report.
+
 ---
 
 ## 1. Goal, scope, non-goals
@@ -52,7 +68,7 @@ The IDE shows, at every moment, **whose turn it is and what the one next act is*
 | D2 | The native code is edited **inside the IDE** (embedded code editor). Spike S2 explores IntelliSense-style completion and diagnostics for Swift and Kotlin in that editor. |
 | D3 | v1 screens: project tree, flow panel, questions and approvals inbox with packets and signing, IR view (YAML through `ir.edit`, Markdown, references, rename, bump), code and diff view with the editor, **storyboard canvas**, **hand code and drift**. |
 | D4 | **IDE only.** Protocol 1.1.0 as it is. Gaps go to `docs/ide/followups.md`. |
-| D5 | Platforms: **macOS, Linux and Windows**, all three built and tested in CI. |
+| D5 | Platforms: **macOS only for v1** (amended 2026-12-14; it was macOS, Linux and Windows). Linux and Windows are follow-ups; keep the code portable. |
 | D6 | The IDE **spawns the engine**: `sherpa serve --root <project>` over standard streams, with the Node and the `sherpa` found on the machine; a setting overrides both paths. |
 | D7 | The IDE lives in `ide/` of this repository as its own Cargo workspace. The engine's `package.json`, build and tests do not depend on it. |
 
@@ -113,7 +129,7 @@ These are rules, not advice. Each has a negative test in a milestone.
 - **One phase spine** for both: `interview → brief → g1` (A only), `diff → backport` (B only), then `ir → g2 → [freeze → generate → g3] → g4 → done`. The bracketed phases happen inside the one signed Result; `progress` events name the parts while it runs.
 - **Gates in words.** The UI names gates by what they do, with the code beside it in small type: Brief review (G1), IR freeze (G2), Code check · iOS / · Android (G3), Integration check (G4), Release check (G5, status only), Toolchain check (G0, status only).
 - **Three signatures at most in the common paths:** the brief, Behavior, the Result. The intent of flow B and of a typed intent is also signed.
-- **People and roles.** `owner`, `port-owner:<port>`, `platform-expert:<target>`. Who may sign which act is in `docs/sherpa.md` §2.8. The IDE shows who is asked (`waiting.who`) and, from `approvers.list`, whether the configured key can do it.
+- **People and roles.** `owner`, `port-owner:<port>`, `platform-expert:<target>`. Who may sign which act is in `docs/sherpa.md` §2.8. The IDE shows who is asked (`waiting.who`) and, from `approvers.list`, whether the configured key can do it. **Going away** (0.4, points 2 and 4): build no client-side role logic beyond showing this.
 
 ---
 
@@ -220,7 +236,7 @@ For a neutral flow B, when `flow.status.next` is the Result packet, ask the fate
 
 One list across flows and `inbox.list`, grouped by who answers. A question card: who asks (`by`), the text, `about` as links into the IR, options as buttons with the default marked, a free answer, the due date and delegation state. The act depends on `waiting.act`: `flow.answer`, `flow.resolve` (three fixed answers: the code is right, the intent is right, only on this platform; default "the intent is right"), `question.close {brief: waiting.subject, question, answer?, convention?}` (for brief questions an optional **text field** "Also record as a team convention": `convention` is the convention's text, not a flag), `flow.decide`.
 
-A packet card: the packet text rendered as Markdown exactly as returned, its hash in short form, what the signature will do (for a Result: the list of freezes, regenerations and approvals from the packet), the key that will sign and whether its role suffices, **Sign** and **Later**. Sign is disabled until the text has been scrolled to its end.
+A packet card: the packet text rendered as Markdown exactly as returned, its hash in short form, what the signature will do (for a Result: the list of freezes, regenerations and approvals from the packet), the key that will sign (the engine refuses if it cannot; no client-side role check, 0.4), **Sign** and **Later**. Sign is disabled until the text has been scrolled to its end.
 
 ### 7.5 IR view
 
@@ -278,7 +294,7 @@ docs/ide/
 - Async runtime in the client and core; the UI thread never waits on the engine. State changes reach the UI as messages.
 - A `FakeEngine` (scripted JSON-RPC peer) for negative tests the real engine cannot be made to produce on demand.
 - Dependencies: few, pinned, with licences compatible with MIT (`cargo deny` in CI). No network at run time except what the engine does.
-- **Lightweight budget** (release build, macOS on Apple silicon; set the same for Linux and Windows after S1): binary at most 40 MB; cold start to an interactive window at most 1 s without the engine, 3 s with the tree shown on the sample; idle memory at most 200 MB with the sample open; idle CPU near zero (no polling loop: events and file notifications). Measure in I9; a miss is a stop.
+- **Lightweight budget** (release build, macOS on Apple silicon; Linux and Windows are follow-ups, 0.4): binary at most 40 MB; cold start to an interactive window at most 1 s without the engine, 3 s with the tree shown on the sample; idle memory at most 200 MB with the sample open; idle CPU near zero (no polling loop: events and file notifications). Measure in I9; a miss is a stop.
 
 ### 8.2 Spikes
 
@@ -294,8 +310,8 @@ Each milestone lists: **Builds**, **Proves** (acceptance, checked by tests unles
 
 ### I0. Ground and spikes
 
-- **Builds:** `ide/` workspace skeleton, a CI workflow of its own for the three platforms (build, test, `clippy -D warnings`, `fmt`, `cargo deny`) triggered by pushes to `ide/**` branches, pull requests that touch `ide/`, and manual runs (`workflow_dispatch`), so the engine's pushes spend no macOS or Windows minutes; the test harness that copies the sample and starts `sherpa serve`; spikes S1 and S2 (S2 may finish later).
-- **Proves:** `sherpa serve` starts and answers `rpc.hello` on Linux (the engine's CI already runs there) and on Windows (never tried: `ssh-keygen -Y` and `git` must be on the `PATH`), or the report says exactly what fails (an engine follow-up, not yours to fix; if the engine cannot run on a platform, the IDE on that platform is built and tested against `FakeEngine` only, and the report says so). S1 report with measurements.
+- **Builds:** `ide/` workspace skeleton, a CI workflow of its own, macOS only (0.4; it said three platforms) (build, test, `clippy -D warnings`, `fmt`, `cargo deny`) triggered by pushes to `ide/**` branches, pull requests that touch `ide/`, and manual runs (`workflow_dispatch`), so the engine's pushes spend no macOS or Windows minutes; the test harness that copies the sample and starts `sherpa serve`; spikes S1 and S2 (S2 may finish later).
+- **Proves** (Linux and Windows parts deferred, 0.4)**:** `sherpa serve` starts and answers `rpc.hello` on Linux (the engine's CI already runs there) and on Windows (never tried: `ssh-keygen -Y` and `git` must be on the `PATH`), or the report says exactly what fails (an engine follow-up, not yours to fix; if the engine cannot run on a platform, the IDE on that platform is built and tested against `FakeEngine` only, and the report says so). S1 report with measurements.
 - **Needs:** the owner's choice of toolkit. **Stop.**
 
 ### I1. Protocol and client
@@ -392,9 +408,9 @@ Candidates already visible; verify each against the code before writing it:
 5. The engine's bytes of an edited generated file are not served by a method (the diff base): the IDE snapshots on unlock.
 6. Generated code is not in `workspace` events.
 7. The reserved `change` parameter: a second server per worktree until then.
-8. Real keys and a "solo" mode are open in `docs/followups.md`: until then signing works only where an approvers file exists.
+8. Real keys and a "solo" mode are open in `docs/followups.md`: until then signing works only where an approvers file exists. The target makes signatures optional (0.4).
 9. The stalled spec flow (Appendix A, suspect 1); `park` equal to `close`.
-10. Whether the engine runs on Windows and Linux (I0).
+10. Whether the engine runs on Windows and Linux: deferred with those platforms (0.4); `docs/followup/plan.md` §5.8.
 11. `policy.show` is flagged as a write though it reads (`src/server/rpc.ts`: no `reads: true`), so it waits in the write queue (`docs/sherpa.md` Appendix A, 30).
 12. The `diff` parameter of `flow.start` does not say, in `rpc.describe`, that the edit must already be on disk and that paths are relative to the target's root (documented only in `docs/sherpa.md` §6.4 and `docs/ide-guide.md`).
 13. The engine's package is private: no installable `sherpa` command for an IDE user who does not clone the repository.
@@ -403,4 +419,4 @@ Candidates already visible; verify each against the code before writing it:
 
 ## 12. Done
 
-v1 is done when: I0–I9 have their reports with every acceptance check green or explicitly waived by the owner; both flows run from the window on macOS against the sample copy, and on Linux and Windows as far as I0 allows; the file-write audit and the call-log assertions pass; the budget of 8.1 holds; `docs/ide/followups.md` lists every gap with its re-alignment note; nothing outside `ide/`, `docs/ide/` and the IDE's CI workflows has changed.
+v1 is done when: I0–I9 have their reports with every acceptance check green or explicitly waived by the owner; both flows run from the window on macOS against the sample copy (Linux and Windows are follow-ups, 0.4); the file-write audit and the call-log assertions pass; the budget of 8.1 holds; `docs/ide/followups.md` lists every gap with its re-alignment note; nothing outside `ide/`, `docs/ide/` and the IDE's CI workflows has changed.
