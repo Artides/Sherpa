@@ -135,6 +135,10 @@ impl Shell {
         Some(acts)
     }
 
+    pub(crate) fn work_acts(&mut self) -> Option<Arc<Acts>> {
+        self.acts()
+    }
+
     pub(crate) fn signing_state(&self) -> SigningState {
         match &self.snapshot.connection {
             Connection::Connected(c) => self.snapshot.project.signing(c.signing, self.settings.signing_key.as_deref()),
@@ -820,7 +824,7 @@ impl Shell {
                 .gap(px(6.))
                 .text_size(px(size::SMALL_TEXT))
                 .text_color(c.get(Token::Ink3))
-                .child("A flow from an IR edit arrives with the IR view (I4); a code flow with the editor (I5)."),
+                .child("A flow from an IR edit starts in the IR view: edit a draft, then Start a flow from this edit. A code flow arrives with the editor (I5)."),
         );
         if let Some(n) = self.work.notices.get("start") {
             body = body.child(banner(c, n.tone, n.text.clone()));

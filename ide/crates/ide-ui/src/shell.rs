@@ -104,6 +104,7 @@ pub(crate) enum Center {
     Flow(String),
     Inbox,
     Start,
+    Ir(String),
 }
 
 struct OpenFile {
@@ -143,6 +144,7 @@ pub struct Shell {
     bottom: BottomTab,
     pub(crate) center: Center,
     pub(crate) work: Work,
+    pub(crate) ir: crate::irview::IrUi,
     file: Option<OpenFile>,
     editor: Option<Entity<EditorState>>,
     goto: Option<Goto>,
@@ -219,6 +221,7 @@ impl Shell {
             bottom: BottomTab::Problems,
             center: Center::File,
             work: Work::new(window, cx),
+            ir: Default::default(),
             file: None,
             editor: None,
             goto: None,
@@ -236,7 +239,12 @@ impl Shell {
         shell.start_session(cx);
         shell.wire_ask(window, cx);
         shell.sync_component_theme(window, cx);
-        if let Some(link) = shell.launch.open.clone().filter(|o| o == "inbox" || o.starts_with("flow:") || o.starts_with("packet:")) {
+        if let Some(link) = shell
+            .launch
+            .open
+            .clone()
+            .filter(|o| o == "inbox" || ["flow:", "packet:", "ir:", "ir-edit:", "bump:", "rename:"].iter().any(|p| o.starts_with(p)))
+        {
             shell.pending_open = Some(link);
         } else if let Some(path) = shell.launch.open.clone() {
             shell.tree.reveal(&path);
@@ -324,6 +332,20 @@ impl Shell {
             return;
         }
         let (kind, id) = link.split_once(':').unwrap_or_default();
+        if matches!(kind, "ir" | "ir-edit" | "bump" | "rename") {
+            // `ir:<IR>[:markdown|graph|vectors|views|<version>]`, `ir-edit:<IR>:<address>`, `bump:<IR>`, `rename:<IR>:<element>`.
+            let (ir, arg) = id.split_once(':').map(|(a, b)| (a.to_string(), Some(b.to_string()))).unwrap_or((id.to_string(), None));
+            if matches!(self.snapshot.connection, Connection::Connected(_)) && self.snapshot.project.state.irs.iter().any(|i| i.id == ir) {
+                self.pending_open = None;
+                if matches!(kind, "ir-edit" | "rename") {
+                    self.nav = NavTab::Structure;
+                }
+                self.open_ir(ir, cx);
+                // After open_ir, which starts the IR's state afresh.
+                self.ir.link = Some((kind.to_string(), arg));
+            }
+            return;
+        }
         if !self.snapshot.project.flows.contains_key(id) {
             return;
         }
@@ -380,6 +402,11 @@ impl Shell {
     }
 
     fn open_file(&mut self, path: String, _window: &mut Window, cx: &mut Context<Self>) {
+        // An IR file opens in the IR view (7.5), never as a plain file.
+        if let Some(id) = self.snapshot.project.state.irs.iter().find(|i| i.path == path).map(|i| i.id.clone()) {
+            self.open_ir(id, cx);
+            return;
+        }
         self.center = Center::File;
         self.file = Some(OpenFile { path: path.clone(), version: None, error: None, loading: true });
         self.reload_open_file(path, cx);
@@ -521,6 +548,11 @@ impl Shell {
     }
 
     fn close_overlay(&mut self, _: &CloseOverlay, window: &mut Window, cx: &mut Context<Self>) {
+        // Esc closes the drawer first (plan 5.1.12), then Go to anything.
+        if self.goto.is_none() {
+            self.ir.drawer = None;
+            self.work.shown = None;
+        }
         self.goto = None;
         self.navigator_focus.focus(window, cx);
         cx.notify();
@@ -815,7 +847,7 @@ impl Shell {
             )
     }
 
-    fn render_navigator(&self, c: Colors, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_navigator(&mut self, c: Colors, cx: &mut Context<Self>) -> impl IntoElement {
         let (row_height, padding) = self.settings.density.metrics();
         let focused = self.navigator_focused;
         let tabs = div()
@@ -837,11 +869,7 @@ impl Shell {
                     .on_click(cx.listener(|this, _, w, cx| this.show_tab(NavTab::Structure, w, cx))),
             );
         let body: AnyElement = if self.nav == NavTab::Structure {
-            div()
-                .p(px(padding))
-                .text_color(c.get(Token::Ink3))
-                .child("The structure of the open IR arrives with the IR view (I4).")
-                .into_any_element()
+            self.render_structure(c, cx)
         } else {
             let selected = self.selected.clone();
             uniform_list(
@@ -948,6 +976,7 @@ impl Shell {
             Center::Flow(id) => self.render_flow(&id, window, cx),
             Center::Inbox => self.render_inbox(window, cx),
             Center::Start => self.render_start(cx),
+            Center::Ir(_) => self.render_ir(window, cx),
         }
     }
 
@@ -1521,6 +1550,7 @@ impl Render for Shell {
             )
             .child(self.render_status(c, cx))
             .children(self.render_drawer(window, cx))
+            .children(if self.work.shown.is_none() { self.render_ir_drawer(cx) } else { None })
             .children(self.render_goto(c, cx))
     }
 }

@@ -2,6 +2,7 @@
 //! `ide-core`; this crate draws its view-models and sends back what the person did.
 
 mod colors;
+mod irview;
 mod shell;
 mod work;
 

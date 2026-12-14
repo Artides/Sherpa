@@ -6,7 +6,7 @@ fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|a| a == "--help" || a == "-h") {
         println!(
-            "usage: sherpa-ide [project folder] [--open <file from the project root> | flow:<CH-n> | packet:<CH-n> | inbox]\nSettings: {}",
+            "usage: sherpa-ide [project folder] [--open <file from the project root> | flow:<CH-n> | packet:<CH-n> | inbox | ir:<IR>[:markdown|graph|vectors|views|<version>] | ir-edit:<IR>:<address> | bump:<IR> | rename:<IR>:<element>]\nSettings: {}",
             ide_core::settings::folder().display()
         );
         return;
