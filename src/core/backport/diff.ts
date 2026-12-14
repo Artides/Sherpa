@@ -3,8 +3,18 @@
  * no version control gives one (the G0 case, tests). The longest common subsequence of lines; files of a few thousand lines.
  */
 export function unifiedDiff(path: string, before: string, after: string, context = 3): string {
-  const a = before.split("\n");
-  const b = after.split("\n");
+  // Lines as git counts them (S0-12, C-16): a final newline ends the last line and makes no empty line after it. A last line
+  // with no newline is marked so that it differs from the same text with one, and is written with git's marker.
+  const NO_NEWLINE = "\u0000";
+  const linesOf = (text: string): string[] => {
+    if (text === "") return [];
+    const ends = text.endsWith("\n");
+    const parts = (ends ? text.slice(0, -1) : text).split("\n");
+    if (!ends) parts[parts.length - 1] += NO_NEWLINE;
+    return parts;
+  };
+  const a = linesOf(before);
+  const b = linesOf(after);
   const n = a.length;
   const m = b.length;
   const lcs: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
@@ -35,7 +45,10 @@ export function unifiedDiff(path: string, before: string, after: string, context
     const bStart = part[0]!.bi + 1;
     const aCount = part.filter((l) => l.kind !== "+").length;
     const bCount = part.filter((l) => l.kind !== "-").length;
-    out.push(`@@ -${aCount === 0 ? aStart - 1 : aStart},${aCount} +${bCount === 0 ? bStart - 1 : bStart},${bCount} @@`, ...part.map((l) => `${l.kind}${l.text}`));
+    out.push(
+      `@@ -${aCount === 0 ? aStart - 1 : aStart},${aCount} +${bCount === 0 ? bStart - 1 : bStart},${bCount} @@`,
+      ...part.flatMap((l) => (l.text.endsWith(NO_NEWLINE) ? [`${l.kind}${l.text.slice(0, -1)}`, "\\ No newline at end of file"] : [`${l.kind}${l.text}`])),
+    );
   }
   return `${out.join("\n")}\n`;
 }

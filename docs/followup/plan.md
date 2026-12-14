@@ -2056,6 +2056,15 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 - Acceptance: the binding test against the engine at S6 exit.
 - Behaviour name: none.
 
+### RQ-49: the IDE's own diff writer at the end of a file (self-check)
+- Engine change: S0-12 (C-16): `unifiedDiff` no longer writes a phantom empty context line after a final newline, and marks a missing final newline as git does.
+- What changed: engine-internal (the G0 change case and tests); no wire change.
+- Why the IDE must follow: the IDE writes its own diffs for flow B (`ide-editor/src/diff.rs` `unified`, on the `similar` crate). Read on 2026-12-14: it already writes "\ No newline at end of file" and has `git apply` tests (`a_missing_final_newline_is_said_as_git_says_it`, `git_applies_the_diff_under_the_target_root`), but no test of an edit within three lines of the end of a file.
+- IDE crate / screen: `ide-editor` diff writer; no screen.
+- IDE follow-up it closes or touches: none (I-3 item 15).
+- Acceptance: an IDE test that applies, with `git apply --check`, a diff of an edit within three lines of the end of a file ending in a newline.
+- Behaviour name: none.
+
 ---
 
 ## Appendix A. Traceability matrix
