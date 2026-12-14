@@ -1,6 +1,6 @@
 # sherpa IDE: design alignment brief (owner's prototype guidance)
 
-**Status:** 2026-12-14. **Owner:** William (mobliam). **For:** the session building the IDE on `ide/main` (milestones I0–I8 done).
+**Status:** 2026-12-14. **Owner:** William (mobliam). **For:** the session building the IDE on `ide/main` (milestones I0–I9 done; I9 stopped on the budget question Q-9).
 
 **Why this file exists.** The IDE works, but it looks and reads much less like the owner's prototype than intended. That is a gap in `docs/ide/plan.md`, not in the code: the plan said the prototypes were not in the repository and kept from them only colours, fonts, density and a few principles (sections 5 and 6). No layout, no components and no visual acceptance criteria were given. This file adds what was missing. It gathers the owner's directions given while the prototype was built (10–14 December), and the layout and components of the last prototype, all restated for **sherpa as it is today**.
 
@@ -10,7 +10,7 @@
 - `#demo-change` plays the Change demo (both flows through one object);
 - "Perché così" lists the owner's decisions round by round.
 
-It is the visual reference of section 6. It is untracked on `ide/main` when you start: commit it in I8b, as it is (`.DS_Store` is already ignored).
+It is the visual reference of section 6. It is untracked on `ide/main` when you start: commit it in I10, as it is (`.DS_Store` is already ignored).
 
 ---
 
@@ -19,10 +19,17 @@ It is the visual reference of section 6. It is untracked on `ide/main` when you 
 1. **Presentation only; do not touch the logic.**
    - Change `ide-ui` (views, layout, components, theme) and, where a view needs it, add **read-only display fields** to the view-models in `ide-core`.
    - Do not change, in `ide-core` and `sherpa-client`: the flow driver; the calls, parameters, order or timing of calls; what is sent to the engine; the write queue; the file-write rules.
-   - The call-log assertions and the file-write audit of I1–I8 must still pass unchanged.
+   - The call-log assertions and the file-write audit of I1–I9 must still pass unchanged.
    - If a visual needs data the protocol does not give, show what exists and write a follow-up (plan section 11). Never read engine files to get it.
 2. **sherpa's shape wins.** Where the prototype shows something the engine does not have, or that the owner's decisions of 14 December remove (plan §0.4), follow section 4 of this file. Plan §0.4 and §0.5 still apply in full.
-3. **Work as a milestone: I8b "Design alignment", before I9.** I9 measures the budget, accessibility and packaging, so it must measure the final interface. Same rules as the other milestones: one commit per coherent step, a report at `docs/ide/reports/I8b.md`, then **stop for the owner**.
+3. **Work as a milestone: I10 "Design alignment", after I9.** I9 measured the budget, accessibility and packaging on the old interface, so I10 ends by **running I9's checks again** on the new one: `cargo xtask package`, `cargo xtask budget 3`, the accessibility-tree reading. Report the deltas.
+   - The first-open budget miss (3.14–3.37 s against 3 s, Q-9) is still the owner's open question. Most of that time is the engine; the IDE's own share is about 0.3 s. I10 must not make it worse.
+   - Same rules as the other milestones: one commit per coherent step, a report at `docs/ide/reports/I10.md`, then **stop for the owner**.
+4. **Keep what I9 added.**
+   - **Accessibility:** every button, tab, choice and clickable row stays a Tab stop with a role and a VoiceOver name. Tree rows keep arrow navigation, the tree-item role and their names. A control that moves (theme, density) keeps its name in its new place.
+   - **Start-up and diagnostics:** the start-up order (state first, then `drift.check`), the crash banner, the logs, the login-shell `PATH` and the last-project opening are logic: do not change them.
+   - **Naming, in presentation only:** the name is lowercase everywhere a person sees it. Use "sherpa IDE" for the app bundle name and display name (`CFBundleName`, `CFBundleDisplayName`, `sherpa IDE.app` in `xtask package`), the window title ("sherpa IDE — <project name>", not the folder path) and the crash banner ("sherpa IDE stopped unexpectedly…"). The bundle identifier stays as Q-10 decides.
+   - **App icon:** `xtask package` adds the `.icns` derived from the logo (section 1, point 7) and `CFBundleIconFile`.
 4. **Acceptance is visual and measured.** See section 6.
 
 ---
@@ -165,7 +172,7 @@ Use the plan's §6 tokens. Measures are at "Regular" density; compact and comfor
 | **Kind glyphs** | One per IR kind: domain (circle), port (hexagon), composition (double outline), feature (rounded rectangle), profile (dashed pill). The same glyphs are used in the tree, the graph and the legend. | Everywhere an IR file appears |
 | **Gate card** | State · labelled facts (right). Then **one cause box**: tinted, 3 px left border, the cause in words and the single act button. Then the checks list (16 px glyph · name · quiet result). Then the footer: act, condition in words, facts. | Brief review, IR freeze, Code check, Integration check |
 | **Labelled facts** | `label value` pairs in 12 px, the label in `ink-3`, gap 2 px 12 px; hashes as "#" plus 8 characters. | Headers, cards, footers |
-| **Read-only strip** | One line: why it is read-only, plus the door button (for example "Read-only: a frozen version never changes · Open next version…"). | IR, generated code, canvas |
+| **Read-only strip** | One line: why it is read-only, plus the door button (for example "Read-only: a frozen version never changes · Propose change… · Edit the code"). | IR, generated code, canvas |
 | **Finding card** | 3 px left border by severity. Title, element chip, quote of the evidence on an `island` background, **why it did not block** when advisory, then the acts. | Findings, review |
 | **Code line diagnostics** | A tinted line background (amber warning, accent change), with a short marker at the line end. | YAML and code editors |
 | **Legend (Key)** | Generated from the glyph registry; opened from the panel header and the canvas corner. | Canvas, graph, tree |
@@ -210,7 +217,7 @@ The last prototype replaced the sandbox with **the Change**: one object, like a 
 | **P4 · Semantic equivalence**, not zero diff | Gates G3/G4 and vectors | Show what proved equivalence (tests, vectors, API surface) as labelled facts. |
 | **P5 · Alignment per element:** aligned, syncing, in conflict, platform-only; a chip per target in the status bar, dots in the navigator, a matrix | Lock states and drift (`drift.check`, `hand.list`) | A per-target alignment chip in the status bar and dots in the navigator, derived from lock and drift states (`in-change` = syncing, `edited`/drift = conflict, platform-only from the record). |
 | **P6 · Regeneration plan** before regenerating: what regenerates, what is reused, what is protected, what is in an open Change | Partly in the Result packet | Show it inside the packet view when the packet lists it; otherwise a follow-up. |
-| **P8 · Frozen is immutable:** a change to a frozen IR opens a new draft version with its impact report | `ir.bump` with an impact report | Already the plan's "Open next version…"; keep the wording. |
+| **P8 · Frozen is immutable:** a change to a frozen IR opens a new draft version with its impact report | `ir.bump` with an impact report | No separate **Open next version…** or **Bump** in the UI: the user does not change the IR (4b P1), so a new draft version comes from the flow that changes the file. Show the version and the impact report the flow produced. |
 | "Keep both as variance" / "Extract to native block" / "Describe instead" per line | The ladder (token, platform-only, backport, seed, unit) | Present the ladder outcome with these plain words where they match a rung. Do not invent acts the engine lacks. |
 
 ---
@@ -230,14 +237,16 @@ Fix each item, or say in the report why it stays:
 - [ ] Inspector "Nothing selected" → the open file's facts.
 - [ ] Storyboard: screens floating in empty space, an over-dark minimap → features as regions, a fitted initial zoom, a light minimap with a viewport frame.
 - [ ] "Ask sherpa" as a wide field in the status bar → compact input, one line.
-- [ ] Generic file path in the window title → project name (the lowercase sherpa mark is in the title bar).
+- [ ] "Sherpa IDE — /private/tmp/…" in the window title, "Sherpa IDE.app", "Sherpa IDE stopped unexpectedly" → "sherpa IDE — <project name>", "sherpa IDE.app", "sherpa IDE stopped unexpectedly".
+- [ ] The packaged app has no icon → the `.icns` from the logo.
+- [ ] The IR side panel's **edit**, **Bump** and **Rename** (I4, listed in the I9 report) → change them as in 4b P1. There is no element edit and no Bump (a new version is the result of a flow, P8). Rename keeps its preview, and its act proposes a spec flow.
 - [ ] Copy as CLI missing on acts → add it where the CLI has the command (rpc table `cli`).
 
 ---
 
-## 6. Acceptance for I8b
+## 6. Acceptance for I10
 
-1. **Captures.** For each view (shell with a file open, tree, pipeline bar during a flow, IR YAML lens, Graph lens, storyboard at the three zoom levels, Screen split, review, inbox, approval drawer, code view, hand code, welcome, settings), take captures at 1440×900 in Limestone and Granite. Put them in `docs/ide/reports/I8b/`.
+1. **Captures.** For each view (shell with a file open, tree, pipeline bar during a flow, IR YAML lens, Graph lens, storyboard at the three zoom levels, Screen split, review, inbox, approval drawer, code view, hand code, welcome, settings), take captures at 1440×900 in Limestone and Granite. Put them in `docs/ide/reports/I10/`.
 2. **Side by side with the prototype:** open `docs/ide/design/prototype/prototype_ide_sherpa.html` in a browser at the same size and theme, take the matching captures (use `#demo` and `#demo-change` to reach each state), and put each pair side by side in the report. The prototype is HTML on sample data: compare layout, density, components and wording, not data.
 3. **Measured tests** over the theme module, plus one layout test of the shell's geometry:
    - UI text 13/20;
@@ -247,5 +256,6 @@ Fix each item, or say in the report why it stays:
    - drawer 336;
    - no toolbar control for theme or density;
    - contrast AA for text and state glyphs on their tints (already in §6.2).
-4. **Unchanged behaviour:** all I1–I8 tests, the call-log assertions and the file-write audit pass, with no change to their expectations.
-5. **Report:** what changed per view, the side-by-side captures, every item of section 5 checked or explained, follow-ups for anything that needs the engine. Then **stop for the owner**.
+4. **Unchanged behaviour:** all I1–I9 tests (165 at the end of I9), the call-log assertions and the file-write audit pass, with no change to their expectations. The only exceptions are tests that assert a label this brief renames or moves; list each one in the report.
+5. **I9's checks again:** `cargo xtask package` (with the icon and the lowercase name), `cargo xtask budget 3` (no budget worse than in I9), and the accessibility-tree reading with the new names.
+6. **Report:** what changed per view, the side-by-side captures, every item of section 5 checked or explained, follow-ups for anything that needs the engine. Then **stop for the owner**.
