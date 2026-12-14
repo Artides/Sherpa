@@ -2,6 +2,8 @@
 
 2026-12-13 · M17 · study §8 step 5. Taken by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160).
 
+> **Not yet done (2026-12-14, `docs/sherpa.md` Appendix A, item 21).** The bump to 0.4.0 below has not happened: both packs are still 0.3.0. It is left to the owner (one bump and one regeneration of the sample).
+
 **Decision.**
 
 - Each pack adds one block, `deliver.library` (schema additive: `data: api | integration`, `when: deliversLibrary | hasPrivacy`), and its own templates (`templates/library/`) and scripts (`scripts/library.mjs`, `scripts/check-registry.mjs`). Nothing else of the packs changes, so the stream that edits `packs/ios` for view tests merges cleanly.

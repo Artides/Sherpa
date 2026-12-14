@@ -12,7 +12,7 @@ A person sees two linear flows. Nothing else is a process they start.
   - a **typed intent** on a frozen feature (`mode: "spec"`, the feature and the intent);
   - a **direct edit of the IR** (`mode: "spec"` on a draft made with `ir.bump` and `ir.edit`; `mode: "create"` with `irs` for the first drafts of an app).
 
-  Then G1 when the brief changed, G2 (Verify, and every guess of the judges goes to a person), one signed **Result** that freezes the IR, writes the native code of iOS and Android and approves G3, and G4.
+  Then G1 when the brief changed, G2 (Verify, and every guess of G2's probe goes to a person), one signed **Result** that freezes the IR, writes the native code of iOS and Android and approves G3, and G4.
 - **Flow B, code to specification to code.** A person edited one target's code (`mode: "code"`, the target and the diff). The engine tries the token rung (the edit is a design token's value), else backports the edit into the IR (M8: the diff reader asks, the person says the intent, the scenario writer proposes, the person signs Behavior, the reviser revises, the checks run on the code). Then the same G2, Result and G4: both targets are written again from the updated IR.
 
 Underneath both is the **session record**, `.sherpa/changes/CH-n.yaml`: its ID (`CH-n`) is the flow's ID. It holds the base the flow started from, its decisions, its costs and its numbers. The IDE shows the flow, and reads the record only to show details.
@@ -89,13 +89,13 @@ The phases seen: `interview`, `g1`, `ir`, `g2`, `g4`, `done`. Two signatures: th
 ```
 flow.start {mode: "code", target: "ios", diff: "<unified diff of the edit>"}
 loop on flow.status as above; the acts B adds:
-  waiting.act == "flow.answer"  with questions by "reader"     → flow.answer {id, question: "Q-n", answer}
+  waiting.act == "flow.answer"  with questions by "reader"     → flow.answer {id, question: "Q1", answer}
   waiting.act == "flow.intent"                                  → flow.intent {id, text, key?}
   waiting.act == "flow.resolve" with questions by "divergence" → flow.resolve {id, question, answer: code|intent|platform}
   waiting.act == "flow.decide"  (an exception packet)          → flow.decide {id, choice: freeze|close|park, key?}
 ```
 
-A neutral edit (the code changes nothing the specification sees) reaches `g2` with the Result packet staged with the engine's fate (set aside); to keep the edit on this platform only, call `flow.next {id, fate: "platform-only", reason: "neutral"|"platform-quirk"}` before approving.
+A neutral edit (the code changes nothing the specification sees) reaches `g2` with the Result packet still to stage. The fate is chosen on the `flow.next` that stages it (when `flow.status` gives the Result packet as the next step): `flow.next {id, fate: "platform-only", reason: "neutral"|"platform-quirk"}` keeps the edit on this platform only; with no fate the packet is staged with the engine's (set aside). Once the packet is staged (`waiting.act: "flow.approve"`), `flow.next` runs nothing, and `flow.approve` with another fate is another packet, refused by its hash.
 
 ### The acts that sign
 
@@ -120,7 +120,7 @@ interface Waiting {
 interface FlowQuestion { id: string; by: string; question: string; options?: string[]; default?: string; about?: string[] }
 ```
 
-`questions` is the one place every question a person answers arrives: the interviewer's (`by: "interviewer"`, `T-n`), the diff reader's (`reader`, `Q-n`), a divergence's (`divergence`), the brief's open questions at G1 (`brief`), the reviser's questions about a draft (`reviser`), and **G2's guesses**: whatever an implementer would have to guess goes to a person (decision 0160), and the G2 stream fills `questions` with its open guesses (`by` names the judge). Show options as buttons with the default marked; a free answer is always allowed.
+`questions` is the one place every question a person answers arrives: the interviewer's (`by: "interviewer"`, `T-n`), the diff reader's (`reader`, `Q1`, `Q2`, …, no hyphen), a divergence's (`divergence`, numbered the same way), the brief's open questions at G1 (`brief`), the reviser's questions about a draft (`reviser`), and **G2's probe guesses** (`g2.guess`): whatever the probe says an implementer would have to guess goes to a person (decisions 0160, 0161), and `questions` holds the open ones (`by` names the judge). The other judges' findings follow the ordinary rule (the author answers; a person decides after two rounds). The brief's open questions are the ones numbered `Q-n`. Show options as buttons with the default marked; a free answer is always allowed.
 
 `what: "unblock"` means the flow cannot go on by itself and nobody has a packet to sign: show `why` (Verify blocks after the reviser's attempts, the writer could not write files the checks accept, G1 fails); `flow.next` tries the step again once the person fixed the cause.
 
@@ -144,9 +144,9 @@ There is no `flow` event: after any `stage` that finished, a `waiting` or a `wor
 
 ## 6. Cancel, behind and rebase, costs and numbers
 
-- **Cancel.** Every `flow.next`, `flow.approve` and advanced step that calls a model or runs a tool is long: `rpc.cancel {id}` stops it between its parts (exit 4); the flow stays at its last step done, and `flow.next` runs the step again. A model call in progress finishes first.
-- **Behind.** A flow is `behind` when a frozen IR it did not freeze itself moved, or its base branch moved. `flow.status` then gives `step: "rebase"` and `waiting.act: "flow.rebase"`, with `behind` saying why. Its signatures no longer count and a staged packet is void. `flow.rebase {id}` takes the new base and sends the flow back to the first decision it lost.
-- **Costs and numbers.** `flow.cost {id}`: dollars, machine minutes, and people (decisions, interactions, human minutes). `flow.count {id}`: each decision and interaction. `flow.status.count` has the counts. Show them on the flow panel; a budget cap stops a step with exit 3 and a `waiting` event.
+- **Cancel.** Every `flow.next`, `flow.approve` and advanced step that calls a model or runs a tool is long: `rpc.cancel {id}` stops it (exit 4) at its next model call or tool run; Verify, the Result packet, the Result and `ready` also stop between their parts. The flow stays at its last step done, and `flow.next` runs the step again. A model call in progress does not finish first: the engine stops waiting for it. A signed Result that stops part way keeps what it applied (a freeze is not undone, and is the flow's own work, not a move of its base); the packet it was signed on is dropped, and `flow.next` stages a new one for what is left, which the person signs again.
+- **Behind.** A flow is `behind` when a frozen IR it did not freeze itself moved, or its base branch moved. `flow.status` then gives `step: "rebase"` and `waiting.act: "flow.rebase"`, with `behind` saying why. Its Behavior and Result signatures no longer count and a staged packet (`asked`) is void; the brief's G1 approval stands. `flow.rebase {id}` takes the new base and sends the flow back to the first decision it lost.
+- **Costs and numbers.** `flow.cost {id}`: dollars, machine minutes, and people (decisions, interactions, human minutes). `flow.count {id}`: each decision and interaction. `flow.status.count` has the counts. Show them on the flow panel. A cap of `budgets.change` stops a step with exit 3 and a `waiting` event: before the diff reader, the scenario writer and the reviser it reads `soft` and `hard` only; before Verify, the Result packet and the Result it reads `softHighRisk` and `hardHighRisk` for a high-risk IR. The other steps check no cap of the flow; a run, IR or gate budget (`budgets.run|ir|gate`) pauses a call with exit 4.
 
 ## 7. Two clients, and a worktree
 

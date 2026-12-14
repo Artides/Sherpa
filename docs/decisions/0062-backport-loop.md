@@ -2,6 +2,8 @@
 
 2026-12-13 · M8 · plan 2.4 steps 2–4 and 7, R8; study §1.1, §1.3, §1.4, §1.6, questions 1, 2, 5, 7, 8, 9, 10.
 
+> **Amended, by what the code does (2026-12-14, `docs/sherpa.md` Appendix A, item 7).** Past a cap the step stops with exit 3 and a `waiting` event, not a pause (exit 4). Before the diff reader, the scenario writer and the reviser the code reads `budgets.change.soft` and `hard` only, never the high-risk pair; 0114's check before Verify and the Result reads the high-risk pair for a high-risk IR. Whether the early steps should read the high-risk pair too is left to the owner.
+
 **Decision.**
 
 - **The record of a change**, `.sherpa/changes/<CH-n>.yaml`, the diff beside it; written by the engine only (`src/core/backport/`). It holds the target, the feature it backports into (from the lock's units of the edited files), the reads, the questions with their answers, the intent, the rounds (proposals, the scenarios kept and dropped, the Behavior signature, revisions, checks, divergence groups), the status and the outcome. M13 makes it the Change (question 8). A change whose code is not one feature's goes straight to an exception packet (question 10).

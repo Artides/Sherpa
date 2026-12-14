@@ -2,6 +2,8 @@
 
 2026-12-13 · M13 · plan §M13, 6.2; study m13 §1.7, §1.8, §3 questions 9, 10.
 
+> **Amended, by what the code does (2026-12-14, `docs/sherpa.md` Appendix A, items 7 and 10).** Past a cap the step stops with exit 3 and a `waiting` event; only `budgets.run`, `ir` and `gate` pause with exit 4. The stop between parts (`Steps`) exists for Verify, the Result packet, the Result and `ready` only, and a model call under way is not waited for: the engine stops waiting instead of letting it finish.
+
 **Decision.** Taken by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160).
 
 - Every long step of a Change takes an `AbortSignal`. It is read between parts and passed to tool runs; a model call in flight finishes and its answer is cached. A cancelled step throws `ChangeCancelled` and leaves the Change at its last step done.

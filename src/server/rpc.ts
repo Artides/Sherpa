@@ -97,7 +97,7 @@ const bool = (name: string, doc: string): Param => ({ name, type: "boolean", doc
 const oneOfParam = (name: string, values: readonly string[], doc: string, required = true): Param => ({ name, type: "string", values, ...(required ? { required } : {}), doc });
 const strings = (name: string, doc: string, required = false): Param => ({ name, type: "strings", ...(required ? { required } : {}), doc });
 const pathParam = (name: string, doc: string, required = true): Param => ({ name, type: "path", ...(required ? { required } : {}), doc });
-const FATE: Param = oneOfParam("fate", ["absorbed", "discarded", "platform-only"], "What becomes of the hand code; the engine's choice when absent", false);
+const FATE: Param = oneOfParam("fate", ["absorbed", "discarded", "platform-only"], "What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash", false);
 const choiceOf = (p: Obj) => ({ ...(optional(p, "fate") ? { fate: optional(p, "fate") as "absorbed" | "discarded" | "platform-only" } : {}), ...some(optional(p, "reason"), "reason") });
 const KEY: Param = { name: "key", type: "string", doc: "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself" };
 const TARGET_G3: Param = opt("target", "The target, for G3: the artifact is then `<IR>@<target>`");
@@ -271,7 +271,7 @@ export const METHODS: Record<string, Method> = {
     cli: "flow answer <CH-n> <answer> [--question <Q>]",
     base: (p) => optional(p, "id"),
     artifact: (p) => optional(p, "id"),
-    params: [str("id", "The flow"), str("answer", "The answer, in the person's words, a number of an option, or default"), opt("question", "The question's ID (T-n of the interview, Q-n of the reader); needed when several are open")],
+    params: [str("id", "The flow"), str("answer", "The answer, in the person's words, a number of an option, or default"), opt("question", "The question's ID (T-n of the interview; Q1, Q2, … of the diff reader and of a divergence); needed when several are open")],
     result: "The flow's status after the answer",
     run: (p, s) => {
       const c = api.changeShow(s.root, text(p, "id"))[0]!;
@@ -314,7 +314,7 @@ export const METHODS: Record<string, Method> = {
   "flow.revise": { doc: "The reviser revises the draft for the change", cli: "flow revise <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change")], result: "`{answers, questions, refused, applied, ok}`", exit: { doc: "1 when the revision failed, else as the change's record", of: (r: any, p: Obj, root: string) => (r?.ok ? exits.latestChange.of(r, p, root) : 1) }, run: (p, s) => api.changeRevise(s, text(p, "id")) },
   "flow.check": { doc: "The three checks on the code: C2, C3 and the walks", cli: "flow check <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change")], result: "The change's record", exit: exits.change, run: (p, s) => api.changeCheck(s, text(p, "id")) },
   "flow.resolve": { doc: "Answers a divergence: the code is right, the intent is, or the platform", cli: "flow resolve <CH-n> <Q> code|intent|platform", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), str("question", "The divergence's question"), oneOfParam("answer", ["code", "intent", "platform"], "Which is right")], result: "The change's record", exit: exits.change, run: (p, s) => api.changeResolve(s.root, text(p, "id"), text(p, "question"), text(p, "answer") as "code" | "intent" | "platform") },
-  "flow.decide": { doc: "An owner decides a change's exception packet, signed", cli: "flow decide <CH-n> freeze|close|park [--key <file>]", signs: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), oneOfParam("choice", ["freeze", "close", "park"], "The decision"), KEY], result: "The change's record", run: (p, s) => api.changeDecide(s.root, text(p, "id"), text(p, "choice") as "freeze" | "close" | "park", optional(p, "key")) },
+  "flow.decide": { doc: "An owner decides a change's exception packet, signed: `freeze` makes it ready; `close` and `park` both close it (status `closed`), and differ only in the outcome's words", cli: "flow decide <CH-n> freeze|close|park [--key <file>]", signs: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), oneOfParam("choice", ["freeze", "close", "park"], "The decision"), KEY], result: "The change's record", run: (p, s) => api.changeDecide(s.root, text(p, "id"), text(p, "choice") as "freeze" | "close" | "park", optional(p, "key")) },
   "flow.show": { doc: "A change's record, or every change's", cli: "flow show [<CH-n>]", reads: true, params: [opt("id", "The change; absent: every one")], result: "A list of change records", run: (p, s) => api.changeShow(s.root, optional(p, "id")) },
   "flow.verify": { doc: "Verify: the deterministic checks on the draft block, the judges' findings advise (0113); in Spec mode a pass makes the Change ready", cli: "flow verify <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The Change")], result: "`{at, hash, ok, blocking, advisory, machineMs}`", exit: exits.ok, run: (p, s) => api.changeVerify(s, text(p, "id")) },
   "flow.resultPacket": { doc: "The Result packet: everything the Change does after its loop, staged in a copy and told in words, and its hash (0111)", cli: "flow result-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]", long: true, artifact: (p) => optional(p, "id"), params: [str("id", "The Change"), FATE, opt("reason", "A platform-only outcome's reason: neutral or platform-quirk")], result: "`{text, hash, result, problems}`", exit: { doc: "1 when the packet is not in words, else 0", of: (r: any) => ((r?.problems?.length ?? 0) > 0 ? 1 : 0) }, run: (p, s) => api.changeResultPacket(s, text(p, "id"), choiceOf(p)) },
@@ -384,10 +384,10 @@ export const METHODS: Record<string, Method> = {
   "ir.replay": { doc: "Applies the recorded operations of the drafts again, with no model, and compares the bytes", cli: "ir replay [<IR>]", reads: true, params: [opt("id", "One IR")], result: "`{ok, files}`", exit: exits.ok, run: (p, s) => api.irReplay(s.root, optional(p, "id")) },
   "ir.edit": { doc: "A person's direct edit of a draft (0170): operations on its elements, applied all or none and recorded as the person's; a frozen IR gets a new version first", cli: "ir edit <IR> <operations.yaml>", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The draft"), { name: "operations", type: "objects", required: true, doc: "`[{op: replace|add|remove, at, yaml}]`, as the reviser writes them: `at` a path of IDs and keys, `yaml` the new value" }], result: "`{ir, applied, refused, diagnostics, ok}`", exit: exits.ok, run: (p, s) => api.irEdit(s.root, text(p, "id"), p["operations"] as never, s.now?.() ?? new Date()) },
   "ir.bump": { doc: "Opens a new version of a frozen IR", cli: "ir bump <IR> <patch|minor|major>", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The frozen IR"), oneOfParam("level", ["patch", "minor", "major"], "The level")], result: "`{version, impact, report}`", run: (p, s) => api.irBump(s.root, text(p, "id"), text(p, "level") as Level) },
-  "gate.run": { doc: "Runs a gate", cli: "gate run <G1|G2|G3|G4> <artifact> [--target <target>]", long: true, base: artifactOf, artifact: artifactOf, params: gateParams(), result: "The gate's result: `{gate, artifact, status, layers, packet?, approval?}`", exit: exits.gate, run: (p, s) => api.gateRun(s, text(p, "gate"), artifactOf(p)) },
+  "gate.run": { doc: "Runs a gate", cli: "gate run <G1|G2|G3|G4|G5> <artifact> [--target <target>]", long: true, base: artifactOf, artifact: artifactOf, params: gateParams(), result: "The gate's result: `{gate, artifact, status, layers, packet?, approval?}`", exit: exits.gate, run: (p, s) => api.gateRun(s, text(p, "gate"), artifactOf(p)) },
   "gate.approve": {
     doc: "Approves the packet a person was shown, signed with their SSH key",
-    cli: "gate approve <G1|G2|G3> <artifact> [--target <target>] --packet <hash> [--key <file>]",
+    cli: "gate approve <G1|G2|G3|G5> <artifact> [--target <target>] --packet <hash> [--key <file>]",
     long: true,
     signs: true,
     base: artifactOf,
@@ -400,7 +400,7 @@ export const METHODS: Record<string, Method> = {
       return { result, approval: approval?.id ?? null };
     },
   },
-  "gate.packet": { doc: "What a person approves at a gate, and its hash", cli: "gate packet <G1|G2|G3> <artifact> [--target <target>]", long: true, artifact: artifactOf, params: gateParams(true), result: "`{result, packet, packetHash, text?}`", exit: exits.gate, run: (p, s) => api.gatePacket(s, text(p, "gate"), artifactOf(p)) },
+  "gate.packet": { doc: "What a person approves at a gate, and its hash", cli: "gate packet <G1|G2|G3|G5> <artifact> [--target <target>]", long: true, artifact: artifactOf, params: gateParams(true), result: "`{result, packet, packetHash, text?}`", exit: exits.gate, run: (p, s) => api.gatePacket(s, text(p, "gate"), artifactOf(p)) },
   "approvers.list": { doc: "Who may approve, and whether the approvers file holds and is trusted here", cli: "approvers list", reads: true, result: "`{ok, people, versions, problems}`", exit: exits.ok, run: (_p, s) => api.approversList(s.root) },
   "approvers.simulate": { doc: "On a copy with no approvers file: a throwaway signer, simulated-owner, with every role", cli: "approvers simulate", signs: true, result: "`{key, roles, ratified}`", run: (_p, s) => api.approversSimulate(s.root) },
   "approvers.sign": { doc: "Signs the next version of the approvers file (an owner's key)", cli: "approvers sign <people.yaml> [--key <file>]", signs: true, params: [pathParam("people", "The file of people"), KEY], result: "`{path, version, root?}`", run: (p, s) => api.approversSign(s.root, text(p, "people"), optional(p, "key")) },
@@ -426,7 +426,7 @@ export const METHODS: Record<string, Method> = {
     cli: "generate --target <target> --cold --proof [--k <n>] [--units <a,b>]",
     long: true,
     artifact: (p) => `*@${optional(p, "target") ?? ""}`,
-    params: [str("target", "The target"), { name: "k", type: "integer", doc: "How many runs per unit, above zero; 5 when absent" }, strings("units", "The units; absent: the rule picks")],
+    params: [str("target", "The target"), { name: "k", type: "integer", doc: "How many runs per unit, above zero; 3 when absent (the plan's k = 3, decision 0073)" }, strings("units", "The units; absent: the rule picks")],
     result: "`{target, k, chosen, runs, holds, report}`",
     exit: { doc: "0 when the proof holds, else 1", of: (r: any) => (r?.holds ? 0 : 1) },
     run: (p, s) => {

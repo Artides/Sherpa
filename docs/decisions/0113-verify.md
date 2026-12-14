@@ -2,6 +2,8 @@
 
 2026-12-13 · M13 · plan §M13; brief §Verify; study m13 §1.6, §3 question 8.
 
+> **Amended by 0170.** The Result now counts the advisory findings of Verify and reports them as notes (`verify.advisory` in the Result object, a line in its words); they still block nothing. The "Limits" below no longer hold on that point.
+
 **Decision.** Taken by the integrator on the owner's standing instruction; approved by the owner on 2026-12-13 (0160).
 
 - Blocking: G2's deterministic layer on the draft (its error diagnostics), the draft's own scenarios in the interpreter (`scenario/fails`), the replay of its recorded operations (`ir/replay`).

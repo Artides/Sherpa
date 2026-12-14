@@ -205,7 +205,7 @@ function printChange(change: ChangeRecord): void {
     if (r.check) console.log(`    C2 ${r.check.c2.passed.length} passed, ${r.check.c2.failed.length} failed; C3 ${r.check.c3.passed.length} passed, ${r.check.c3.failed.length} failed; walks ${r.check.walks.passed} passed, ${r.check.walks.failed.length} failed${r.check.stage ? `; stopped at the ${r.check.stage}` : ""}`);
   }
   for (const q of change.questions) console.log(`  ${q.id} (${q.by}) ${q.answer ? `answered: ${q.answer}` : `open, default ${q.default}`}: ${q.question}${q.answer ? "" : ` [${q.options.join(" | ")}]`}`);
-  if (change.exception && !change.exception.decided) console.log(`${change.exception.packet}\nto decide it: sherpa change decide ${change.id} freeze|close|park`);
+  if (change.exception && !change.exception.decided) console.log(`${change.exception.packet}\nto decide it: sherpa flow decide ${change.id} freeze|close|park`);
 }
 
 async function main(argv: string[]): Promise<number> {

@@ -138,8 +138,9 @@ export interface ChangeRecord {
   /** The branch the Change works on, and its worktree when it has one. */
   branch?: string;
   worktree?: string;
-  /** The rung of the ladder the Change took (5.1). */
-  route?: "token" | "platform-only" | "backport" | "neutral";
+  /** The rung of the ladder the Change took (5.1); `create` for flow A's first time (the Result of a new app). Flow A on
+   *  an existing app (`spec`) records no route. */
+  route?: "token" | "platform-only" | "backport" | "neutral" | "create";
   ladder?: { rung: string; outcome: "taken" | "refused" | "unavailable"; why?: string }[];
   token?: { file: string; edits: { token: string; before: Obj; after: Obj }[]; before: string; after: string };
   verify?: VerifyRecord;

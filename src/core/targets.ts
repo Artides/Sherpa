@@ -220,7 +220,7 @@ export async function targetCheck(root: string, target?: string, options: { app?
 export function releaseCut(root: string, app: string, version: string, key?: string): { app: string; version: string; build: number; record: { version: number; path: string }; semver?: SemverMinimum } {
   const ws = Workspace.load(root);
   const name = appOf(ws, app);
-  if (!/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(version)) throw new UnknownField(`--version is x.y.z; got ${version}`);
+  if (!/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(version)) throw new UnknownField(`the version is x.y.z (release cut <app> <version>); got ${version}`);
   const file = ws.file(name)!;
   // A library (M17): the version is at least what the IR's levels and the surface's difference ask (release/semver), and the
   // release records what it publishes, for the next cut. An app keeps its build number; a library alone has none.
@@ -255,7 +255,7 @@ export function releaseCut(root: string, app: string, version: string, key?: str
 }
 
 /**
- * What the next release of a library must at least be (M17): `release cut` with no --version shows it and cuts nothing. An app's
+ * What the next release of a library must at least be (M17): `release cut` with no version shows it and cuts nothing. An app's
  * next version is the owner's to choose; for it the answer says so.
  */
 export function releasePropose(root: string, app?: string): { app: string; library: boolean; current?: string; minimum?: string; level?: string; reasons: string[] } {
@@ -263,7 +263,7 @@ export function releasePropose(root: string, app?: string): { app: string; libra
   const name = appOf(ws, app);
   const file = ws.file(name)!;
   const head = loadRecord(root, name).head;
-  if (!deliversLibrary(ws, file)) return { app: name, library: false, ...(head?.release ? { current: head.release.version } : {}), reasons: ["an app's next version is the owner's choice: sherpa release cut --version <x.y.z>"] };
+  if (!deliversLibrary(ws, file)) return { app: name, library: false, ...(head?.release ? { current: head.release.version } : {}), reasons: ["an app's next version is the owner's choice: sherpa release cut <app> <x.y.z>"] };
   const min = semverMinimum(ws, file, head);
   return { app: name, library: true, ...(head?.release ? { current: head.release.version } : {}), minimum: min.minimum, ...(min.level ? { level: min.level } : {}), reasons: min.reasons };
 }

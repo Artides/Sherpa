@@ -2,6 +2,8 @@
 
 2026-12-13 · stream `s/flows` · supersedes the user-visible part of 0110–0114 (the Change as something a person starts, steps through and names); their engine part stands.
 
+> **Amended, by what the code does (2026-12-14, `docs/sherpa.md` Appendix A, items 16 and 26).** "Every guess to a person" holds for the guesses of G2's probe (`g2.guess`, 0161); the other judges' findings follow the ordinary rule. "Two decisions" for a creation is what is expected, not a check: the engine does not cap a flow's decisions, and a question, a guess or an exception packet adds more.
+
 **Decision.** The owner's: a person sees two linear flows, and "the Change" is no longer a concept the user sees. Built by the stream's lead after two architects' reviews (engine and surface), both of which found it feasible.
 
 - **Flow A, specification to code.** Used the first time and for every later change. It enters by an interview (a new app; or a new feature of an existing app, 0172), a typed intent on a frozen feature, or a person's direct edit of the IR. Then G1 when the brief changed, G2 (Verify, and every guess to a person, 0160), one Result (the freezes, the native code of both targets, G3), and G4.

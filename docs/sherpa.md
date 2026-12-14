@@ -1274,7 +1274,7 @@ Report: `.sherpa/reports/generate-<target>.yaml` (per unit: stato, tentativi, ch
 ### 7.5 Generazione a freddo e prova a freddo
 
 - `generate --cold` lavora in una copia temporanea, senza cache delle chiamate né delle unit: dice se un modello riproduce oggi il codice da zero.
-- `generate --cold --proof [--k <n>] [--units <a,b>]` (RPC `generate.coldProof`): sceglie `k` unit di modello (di default **3** nel codice; il protocollo dice 5, vedi Appendice A) tra i kind `machine`, `screenModel`, `useCase` con una `call`, `screenView`, preferendo quelle più riparate; le rigenera a freddo e controlla che passino gli stessi test. Esito `holds`; report `.sherpa/reports/cold-proof-<target>.yaml`. È la misura di D2.
+- `generate --cold --proof [--k <n>] [--units <a,b>]` (RPC `generate.coldProof`): sceglie `k` unit di modello (di default **3**, come vuole la decisione 0073; vedi Appendice A, voce 4) tra i kind `machine`, `screenModel`, `useCase` con una `call`, `screenView`, preferendo quelle più riparate; le rigenera a freddo e controlla che passino gli stessi test. Esito `holds`; report `.sherpa/reports/cold-proof-<target>.yaml`. È la misura di D2.
 
 ### 7.6 Build e test
 
@@ -1312,7 +1312,7 @@ Misura: sui 5 difetti di vista seminati (in `test/`), i test di view li trovano 
 
 ### 7.8 Che cosa dichiara un pack
 
-Il manifest (`pack.yaml`, schema `schemas/pack.schema.json`; riferimento `docs/packs.md`, in parte indietro: vedi Appendice A) dichiara:
+Il manifest (`pack.yaml`, schema `schemas/pack.schema.json`; riferimento `docs/packs.md`, ora allineato: vedi Appendice A, voce 19) dichiara:
 
 - `target`, `version`, `platform` (versioni minime, linguaggio, tool);
 - `units` (§7.1), `modules` (come si chiamano i moduli per IR), `layout`;
@@ -1964,35 +1964,39 @@ Non ci sono tetti di spesa attivi sulle esecuzioni di misura per istruzione del 
 
 ## Appendice A: dove codice e documenti divergono
 
-Trovate verificando il documento contro il codice al commit `459cb29`. Vale il codice.
+Trovate verificando il documento contro il codice al commit `459cb29`. Vale il codice. **Stato al 2026-12-14:** i documenti sono stati allineati al codice; la colonna "Stato" dice dove. Il comportamento non è cambiato, tranne il tipo della voce 24 e le correzioni dei comportamenti sospetti 2 e 3 (sotto). Ciò che resta al proprietario è segnato **proprietario**.
 
-| # | Documento | Che cosa dice | Che cosa fa il codice |
-|---|---|---|---|
-| 1 | `README.md:158` | i test di view sono spenti e il sample non li accende | il sample ha `viewTests: true` |
-| 2 | `README.md:55` | i valori di macchina stanno sotto `adapters` nella config | la config del sample non ha `adapters`; i valori di macchina sono nelle impostazioni della persona (§8.1); `adapters` è deprecato |
-| 3 | `README.md:176` | `delivery show` dice anche spm, xcframework o maven | dice solo la forma (`app`/`library`) e da dove viene; `xcframework` non funziona |
-| 4 | `docs/protocol.md`, `src/server/rpc.ts:429` | `k` della prova a freddo vale 5 se assente | `src/core/api.ts:971` usa `options.k ?? 3` |
-| 5 | `docs/ide-guide.md:92,123`, doc del parametro in `rpc.ts:274` | le domande del lettore sono `Q-n` | sono `Q1`, `Q2`… senza trattino (`reader.ts:113`); `Q-n` sono le domande del brief |
-| 6 | `docs/ide-guide.md:98` | il destino platform-only si sceglie al momento dell'approvazione | va scelto sul `flow.next` che prepara il Result packet (parametri `fate`, `reason`); una volta impostato `asked`, `flow.next` non esegue più nulla e aspetta la firma |
-| 7 | decisioni 0062/0114, `README.md` ("4 paused (budget)"), `docs/ide-guide.md:149` | i tetti di budget mettono in pausa con exit 4, controllati ovunque | `budgets.change` dà exit 3 con `waiting`; `changeBudget` (prima di read/scenari/revise) ignora i tetti high-risk, `changeCaps` (prima di Verify/Result) li usa; solo `run`/`ir`/`gate` danno exit 4 |
-| 8 | `docs/ide-guide.md:148` | quando un flusso resta indietro "le sue firme non contano più" | annulla Behavior, Result e `asked`, **non** l'approvazione G1 del brief |
-| 9 | decisione 0113 | i finding advisory non arrivano alla Result | la Result li conta e li riporta come note (cambiato da 0170) |
-| 10 | `docs/ide-guide.md:147`, `docs/protocol.md` §4 | ogni passo di un flusso si ferma tra le parti e la chiamata al modello in corso finisce prima | lo stop tra le parti (`Steps`) vale solo per Verify, Result packet, Result e ready; il motore smette di attendere la chiamata in corso invece di farla finire |
-| 11 | `README.md:18` | G4 ha quattro layer, con un'approvazione | G4 ha cinque layer (`drift`, `integrated`, `parity`, `pipeline`, `project`/`consumer`) e nessuna approvazione propria |
-| 12 | `README.md:189` | G5 ha i layer record, floors, local, package, approval | ha sette layer: anche `g4` e `online` |
-| 13 | `README.md:135` | ragioni dell'exception packet: major, high risk, port | anche rischio abbassato, capacità nuova o con testo d'uso cambiato, uso di dati nuovo |
-| 14 | descrizioni di `packet/language` | rifiuta ogni ID IR | rifiuta solo gli ID con forma da identificatore; le righe che iniziano con `**` sono esenti dal controllo YAML |
-| 15 | regola dei ruoli di G2 su un port | solo il port-owner agisce su un port | solo il port-owner **approva**, ma un owner può decidere (uphold/dismiss) i finding di G2 di un port |
-| 16 | `docs/ide-guide.md:15,123` | ogni guess dei giudici va a una persona | vale per i guess del probe (`g2.guess`); gli altri giudici seguono la regola ordinaria |
-| 17 | piano / README (regola del rischio abbassato) | un rischio abbassato attiva la revisione del rischio | vale a G2; G3 attiva il revisore solo con `risk.level: high` |
-| 18 | `docs/protocol.md` | le stringhe di comando di `gate.packet` e `gate.approve` elencano `G1\|G2\|G3`, quella di `gate.run` `G1–G4` | i parametri accettano anche G5 (e G4 per `gate.run`) |
-| 19 | `docs/packs.md` | descrive il manifest | è indietro: mancano `viewTests.host`/`hostOnly`, `hosted`, `hostIds`, le guide per kind, `from: app.language`/`app.icon`, l'elenco completo degli adapter |
-| 20 | decisioni 0153/0157, messaggio d'errore in `src/core/targets.ts:223` | `release cut --version <v>` | la versione è posizionale: `release cut <app> <version>` |
-| 21 | decisioni 0156/0157 | i pack passano a 0.4.0 con M17 | i pack sono ancora 0.3.0 |
-| 22 | `README.md:125`, `README.md:187` | scenarioWriter e diffReader "usati da M7/M8"; il canary non prende casi | sono in uso; il canary accetta `--case` |
-| 23 | descrizioni del fingerprint | `profiles` copre i profili | copre solo i profili del motore, non `.sherpa/profiles/` del progetto |
-| 24 | `ChangeRecord.route` (`change.ts`) | union `token\|platform-only\|backport\|neutral` | `result.ts:405` scrive anche `"create"`, fuori dall'union |
-| 25 | testo di `flow.decide` | `park` parcheggia il flusso | `close` e `park` portano entrambi lo stato a `closed` (cambia solo il testo dell'esito) |
-| 26 | decisioni del flusso | "al più due decisioni" per un flusso semplice | non è imposto dal codice: è un esito atteso, non un controllo |
+| # | Documento | Che cosa diceva | Che cosa fa il codice | Stato |
+|---|---|---|---|---|
+| 1 | `README.md:158` | i test di view sono spenti e il sample non li accende | il sample ha `viewTests: true` | corretto (README) |
+| 2 | `README.md:55` | i valori di macchina stanno sotto `adapters` nella config | la config del sample non ha `adapters`; i valori di macchina sono nelle impostazioni della persona (§8.1); `adapters` è deprecato | corretto (README) |
+| 3 | `README.md:176` | `delivery show` dice anche spm, xcframework o maven | dice solo la forma (`app`/`library`) e da dove viene; `xcframework` non funziona | corretto (README) |
+| 4 | `docs/protocol.md`, `src/server/rpc.ts:429` | `k` della prova a freddo vale 5 se assente | `src/core/api.ts:971` usa `options.k ?? 3` | corretto: il valore voluto è **3** (decisione 0073, M9: "the plan's k = 3 on 3 units"; il 5 veniva dallo studio `docs/m9/study-m9.md`); testo del parametro in `rpc.ts`, protocollo rigenerato; codice invariato |
+| 5 | `docs/ide-guide.md:92,123`, doc del parametro in `rpc.ts:274` | le domande del lettore sono `Q-n` | sono `Q1`, `Q2`… senza trattino (`reader.ts:113`); `Q-n` sono le domande del brief | corretto (`rpc.ts`, protocollo rigenerato, IDE guide) |
+| 6 | `docs/ide-guide.md:98` | il destino platform-only si sceglie al momento dell'approvazione | va scelto sul `flow.next` che prepara il Result packet (parametri `fate`, `reason`); una volta impostato `asked`, `flow.next` non esegue più nulla e aspetta la firma | corretto (IDE guide; testo del parametro `fate` in `rpc.ts`) |
+| 7 | decisioni 0062/0114, `README.md` ("4 paused (budget)"), `docs/ide-guide.md:149` | i tetti di budget mettono in pausa con exit 4, controllati ovunque | `budgets.change` dà exit 3 con `waiting`; `changeBudget` (prima di read/scenari/revise) ignora i tetti high-risk, `changeCaps` (prima di Verify/Result) li usa; solo `run`/`ir`/`gate` danno exit 4 | corretto (README, IDE guide, note in 0062 e 0114); **proprietario**: se `changeBudget` debba leggere anche la coppia high-risk |
+| 8 | `docs/ide-guide.md:148` | quando un flusso resta indietro "le sue firme non contano più" | annulla Behavior, Result e `asked`, **non** l'approvazione G1 del brief | corretto (IDE guide) |
+| 9 | decisione 0113 | i finding advisory non arrivano alla Result | la Result li conta e li riporta come note (cambiato da 0170) | corretto (nota in 0113) |
+| 10 | `docs/ide-guide.md:147`, `docs/protocol.md` §4 | ogni passo di un flusso si ferma tra le parti e la chiamata al modello in corso finisce prima | lo stop tra le parti (`Steps`) vale solo per Verify, Result packet, Result e ready; il motore smette di attendere la chiamata in corso invece di farla finire | corretto (protocollo §4, IDE guide, nota in 0114) |
+| 11 | `README.md:18` | G4 ha quattro layer, con un'approvazione | G4 ha cinque layer (`drift`, `integrated`, `parity`, `pipeline`, `project`/`consumer`) e nessuna approvazione propria | corretto (README) |
+| 12 | `README.md:189` | G5 ha i layer record, floors, local, package, approval | ha sette layer: anche `g4` e `online` | corretto (README) |
+| 13 | `README.md:135` | ragioni dell'exception packet: major, high risk, port | anche rischio abbassato, capacità nuova o con testo d'uso cambiato, uso di dati nuovo | corretto (README) |
+| 14 | descrizioni di `packet/language` | rifiuta ogni ID IR | rifiuta solo gli ID con forma da identificatore; le righe che iniziano con `**` sono esenti dal controllo YAML | corretto (README) |
+| 15 | regola dei ruoli di G2 su un port | solo il port-owner agisce su un port | solo il port-owner **approva**, ma un owner può decidere (uphold/dismiss) i finding di G2 di un port | corretto (README) |
+| 16 | `docs/ide-guide.md:15,123` | ogni guess dei giudici va a una persona | vale per i guess del probe (`g2.guess`); gli altri giudici seguono la regola ordinaria | corretto (IDE guide, protocollo §11, nota in 0170) |
+| 17 | piano / README (regola del rischio abbassato) | un rischio abbassato attiva la revisione del rischio | vale a G2; G3 attiva il revisore solo con `risk.level: high` | corretto nel README; **proprietario**: il piano chiede il revisore anche a G3 per un rischio abbassato, il codice no |
+| 18 | `docs/protocol.md` | le stringhe di comando di `gate.packet` e `gate.approve` elencano `G1\|G2\|G3`, quella di `gate.run` `G1–G4` | i parametri accettano anche G5 (e G4 per `gate.run`) | corretto (stringhe in `rpc.ts`, protocollo rigenerato; §6 del protocollo) |
+| 19 | `docs/packs.md` | descrive il manifest | è indietro: mancano `viewTests.host`/`hostOnly`, `hosted`, `hostIds`, le guide per kind, `from: app.language`/`app.icon`, l'elenco completo degli adapter | corretto (`docs/packs.md`, che ora rimanda allo schema per il resto) |
+| 20 | decisioni 0153/0157, messaggio d'errore in `src/core/targets.ts:223` | `release cut --version <v>` | la versione è posizionale: `release cut <app> <version>` | corretto (note in 0153 e 0157; i due messaggi in `targets.ts`, solo testo) |
+| 21 | decisioni 0156/0157 | i pack passano a 0.4.0 con M17 | i pack sono ancora 0.3.0 | annotato in 0156 e 0157; **proprietario**: il bump a 0.4.0 e la rigenerazione del sample non sono fatti |
+| 22 | `README.md:125`, `README.md:187` | scenarioWriter e diffReader "usati da M7/M8"; il canary non prende casi | sono in uso; il canary accetta `--case` | corretto (README) |
+| 23 | descrizioni del fingerprint | `profiles` copre i profili | copre solo i profili del motore, non `.sherpa/profiles/` del progetto | corretto (README, `docs/profiles.md`); **proprietario**: se i profili del progetto debbano entrare nel fingerprint |
+| 24 | `ChangeRecord.route` (`change.ts`) | union `token\|platform-only\|backport\|neutral` | `result.ts:405` scrive anche `"create"`, fuori dall'union | corretto nel tipo (`"create"` aggiunto all'union; solo il tipo) |
+| 25 | testo di `flow.decide` | `park` parcheggia il flusso | `close` e `park` portano entrambi lo stato a `closed` (cambia solo il testo dell'esito) | corretto nei testi (`rpc.ts`, protocollo rigenerato, README; il CLI suggerisce `flow decide`); **proprietario**: se `park` debba essere uno stato distinto |
+| 26 | decisioni del flusso | "al più due decisioni" per un flusso semplice | non è imposto dal codice: è un esito atteso, non un controllo | corretto (README, nota in 0170) |
 
-Tre comportamenti sospetti trovati in sola lettura del codice, non riprodotti: un flusso spec da intento può restare fermo se lo scenario writer non tiene alcuno scenario (nessun draft si apre e nessuna domanda arriva); una Result fermata a metà può far risultare il flusso `behind` per gli IR che ha già congelato in una copia; `flow.revise` su un flusso B `neutral` può tentare di rivedere un IR congelato.
+**Tre comportamenti sospetti**, trovati in sola lettura del codice, ora verificati con un test ciascuno in `test/change.test.ts` ("three behaviours suspected by reading the code"), con lo stand-in e i tool finti, senza modelli:
+
+1. **Un flusso spec da intento resta fermo se lo scenario writer non tiene alcuno scenario.** Riprodotto. `proposeForChange` porta il flusso a `behavior` senza draft (il percorso del neutro di B); `flow.status` dice `revise`, il reviser rifiuta l'IR congelato, poi ogni `flow.next` fallisce a Verify ("has no draft to verify") con `waiting: null`: nessun draft si apre e nessuna domanda arriva. **Non corretto: proprietario.** La correzione è una scelta (chiedere di nuovo l'intento in un nuovo round, riproporre fino al limite, o aprire un exception packet), e `setIntent` rifiuta un flusso a `behavior`: non è un cambio locale. Il test è `it.skip` con la nota, e asserisce ciò che dovrebbe accadere (il flusso aspetta una persona).
+2. **Una Result fermata a metà fa risultare il flusso `behind` per gli IR che ha già congelato.** Riprodotto (nel progetto, non in una copia: la copia è solo lo staging). `signResult` registrava in `made` le versioni congelate solo a Result completa; fermata dopo le freeze, il flusso cadeva `behind` per le sue stesse freeze, perdeva la firma di Behavior e spostava in `voided` le approvazioni G2 delle IR appena congelate. **Corretto:** `signResult` registra in `made` (e in `result.frozen`) ciò che congela man mano, anche se si ferma; `flow.approve` lascia cadere il packet firmato (che non descrive più ciò che resta) e `flow.next` ne prepara uno nuovo, che la persona firma. Ogni approvazione resta legata a un packet firmato.
+3. **`flow.revise` su un flusso B `neutral` può tentare di rivedere un IR congelato.** Riprodotto. Dopo un intento neutro (nessun draft), `flow.status` diceva `revise`; `changeRevise` contava una revisione e poi falliva sull'IR congelato; il flusso proseguiva a `check` solo al passo dopo. **Corretto:** a `behavior` senza draft `flow.status` porta a `check` (C2/C3 e le walk decidono, come per il neutro), e `changeRevise` rifiuta un IR congelato prima di contare la revisione.
