@@ -26,7 +26,7 @@ import { checkWorkspace } from "./ir/checks.js";
 import { irHash } from "./ir/link.js";
 import { writeLinks } from "./ir/link-write.js";
 import type { Level } from "./ir/version.js";
-import { metricsOf } from "./metrics.js";
+import { metricsOf, runCostUsd } from "./metrics.js";
 import { ModelRunner } from "./model/runner.js";
 import type { Exec } from "./generate/adapter.js";
 import { acceptEval, acceptedModels, changedSince, loadBaseline, loadCases, runEval, type EvalEngine, type EvalOptions } from "./eval/run.js";
@@ -433,8 +433,8 @@ export function sourceHash(root: string, path: string): { path: string; hash: st
 }
 
 /** Where everything stands: briefs, IR files, what waits for a person, and what the models have cost. */
-export function status(root: string): Obj {
-  const ws = Workspace.load(root);
+export function status(root: string, loaded?: Workspace): Obj {
+  const ws = loaded ?? Workspace.load(root);
   const paths = new Paths(root);
   // What a client is told is approved is what the gates count (S0-09): `recorded` names a record that does not count.
   const approved = approvalLookup(root);
@@ -467,7 +467,7 @@ export function status(root: string): Obj {
   // The code of each target: what is written, what waits, what a person changed by hand, and which IR a person approved at G3.
   let targets: Obj;
   try {
-    targets = (metricsOf(root)["targets"] ?? {}) as Obj;
+    targets = (metricsOf(root, undefined, ws)["targets"] ?? {}) as Obj;
   } catch (error) {
     targets = { problem: (error as Error).message };
   }
@@ -1017,7 +1017,8 @@ export function coldProofUnits(root: string, target: string, n = 3): ColdChoice[
 function changeBudget(root: string, id: string): void {
   const caps = ((Workspace.load(root).config?.["budgets"] ?? {}) as Obj)["change"] as Obj | undefined;
   if (!caps) return;
-  const spent = (metricsOf(root, id)["total"] as { costUsd: number }).costUsd;
+  // From the change's own run log, as costOfChange adds it: not the project's metrics (S0-07).
+  const spent = runCostUsd(root, id);
   if (spent >= (caps["hard"] as number)) throw new ChangeStopped(`${id} spent $${spent.toFixed(2)}, past its hard cap of $${caps["hard"]}: it needs a person and spends nothing more`);
   if (spent >= (caps["soft"] as number)) throw new ChangeStopped(`${id} spent $${spent.toFixed(2)}, past its soft cap of $${caps["soft"]}: a person decides whether it goes on (raise budgets.change.soft in a copy to go on)`);
 }
@@ -1119,7 +1120,7 @@ export function expectCheck(root: string, ir: string, scenarios: Obj[]) {
  */
 export function workspaceState(root: string, now = clockNow()) {
   const ws = Workspace.load(root);
-  const base = status(root) as { briefs: Obj[]; irs: Obj[] } & Obj;
+  const base = status(root, ws) as { briefs: Obj[]; irs: Obj[] } & Obj;
   const irs = base.irs.map((ir) => {
     const file = ws.file(String(ir["id"]))!;
     return { ...ir, path: file.path, fileVersion: versionOfFile(root, file.path), view: relative(root, new Paths(root).view(basename(file.path))) };
@@ -1147,7 +1148,7 @@ export function workspaceState(root: string, now = clockNow()) {
     findings,
     approvals,
     changes,
-    inbox: inbox(root, now),
+    inbox: inbox(root, now, ws),
     hand: listHand(root),
     targets: base["targets"],
     g4: base["g4"],
@@ -1315,7 +1316,7 @@ function changeCaps(root: string, id: string): void {
   const change = loadChange(root, id);
   const caps = capsOf(ws.config ?? undefined, (ws.file(change.ir)?.data["risk"] as Obj | undefined)?.["level"] === "high");
   if (!caps) return;
-  const spent = (metricsOf(root, id)["total"] as { costUsd: number }).costUsd;
+  const spent = runCostUsd(root, id);
   if (spent >= caps.hard) throw new ChangeStopped(`${id} spent $${spent.toFixed(2)}, past its hard cap of $${caps.hard}: it needs a person and spends nothing more`);
   if (spent >= caps.soft) throw new ChangeStopped(`${id} spent $${spent.toFixed(2)}, past its soft cap of $${caps.soft}: a person decides whether it goes on (raise budgets.change.soft in a copy to go on)`);
 }

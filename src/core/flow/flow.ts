@@ -183,7 +183,6 @@ function behaviorWait(root: string, c: ChangeRecord, phase: Phase, at: At): Flow
 }
 
 function specStatus(root: string, c: ChangeRecord, at: At): FlowStatus {
-  const reviser = reviserQuestions(root, c);
   if (c.entry === "interview" || c.entry === "interview-delta") {
     if (c.status === "open") {
       const interview = interviewStatus(root, c, at);
@@ -196,13 +195,14 @@ function specStatus(root: string, c: ChangeRecord, at: At): FlowStatus {
     if (c.status === "behavior") return at("ir", "revise", "revise");
   }
   if (c.status === "revised" || c.status === "behavior") {
+    // One load of the project for what follows (S0-07).
+    const ws = Workspace.load(root);
+    const reviser = reviserQuestions(root, c, ws);
     if (reviser.length > 0) return at("g2", "answer", null, { who: "person", what: "answer", act: "question.close", subject: c.ir, questions: reviser });
     if (c.mode === "create" || c.entry === "interview-delta") {
-      const ws0 = Workspace.load(root);
-      const features = irsOf(c).filter((x) => ws0.file(x)?.kind === "feature" && !ws0.frozen.has(x));
+      const features = irsOf(c).filter((x) => ws.file(x)?.kind === "feature" && !ws.frozen.has(x));
       if (features.length > 0 && done(c, "scenarios") === 0) return at("ir", "scenarios", "scenarios");
     }
-    const ws = Workspace.load(root);
     const verified = c.verify && irsOf(c).some((x) => ws.file(x) && ws.file(x)!.data["status"] !== "frozen") && last(c) === "verify";
     if (verified && !c.verify!.ok) {
       if (done(c, "revise") >= changeLimits(ws).revisions) return at("g2", "unblock", null, { who: "person", what: "unblock", act: "flow.show", subject: c.id, why: `Verify blocks: ${c.verify!.blocking.map((b) => b.message).join("; ")}; the reviser had its ${changeLimits(ws).revisions} attempts` });
@@ -214,9 +214,9 @@ function specStatus(root: string, c: ChangeRecord, at: At): FlowStatus {
 }
 
 /** The questions about the flow's drafts that wait for a person (the reviser's; G2's guesses, 0160): they close before Verify goes on. */
-function reviserQuestions(root: string, c: ChangeRecord): FlowQuestion[] {
+function reviserQuestions(root: string, c: ChangeRecord, ws: Workspace): FlowQuestion[] {
   const mine = new Set(irsOf(c));
-  return allQuestions(root, clockNow())
+  return allQuestions(root, clockNow(), ws)
     .filter((q) => q.subject.kind === "ir" && mine.has(q.subject.id) && (q.status === "open" || q.status === "parked"))
     .map((q) => ({ id: q.id, by: "reviser", question: q.question, ...(q.options?.length ? { options: q.options } : {}), default: q.default, about: [q.subject.id] }));
 }

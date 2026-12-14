@@ -56,6 +56,11 @@ function grouped(calls: readonly Obj[], key: (call: Obj) => string | undefined):
 }
 
 /** The events of the run logs of a project, or of one run. */
+/** What a run's model calls cost, cached answers excluded: the number a change's caps compare (S0-07), from its run log alone. */
+export function runCostUsd(root: string, run: string): number {
+  return Number(runEvents(root, run).filter((e) => e["event"] === "call" && !e["cached"]).reduce((n, e) => n + ((e["costUsd"] as number | undefined) ?? 0), 0).toFixed(6));
+}
+
 export function runEvents(root: string, run?: string): Obj[] {
   return listFiles(join(new Paths(root).dir, "runs"), ".jsonl")
     .filter((path) => run === undefined || basename(path, ".jsonl") === run)
@@ -140,13 +145,13 @@ const workOf = (call: Obj): string => String(call["label"] ?? "").split(":")[0]!
  * tokens and its price at the pinned rates. A call answered by a subscription costs nothing to the account; its
  * cost here is what the same tokens cost at the API rates in the configuration.
  */
-export function metricsOf(root: string, run?: string): Obj {
+export function metricsOf(root: string, run?: string, loaded?: Workspace): Obj {
   const events = runEvents(root, run);
   const calls = events.filter((e) => e["event"] === "call");
   const total = zero();
   for (const call of calls) add(total, call);
   const paid = calls.filter((c) => !c["cached"]);
-  const ws = Workspace.load(root);
+  const ws = loaded ?? Workspace.load(root);
   const approvals = loadApprovals(root);
   const approved = approvalLookup(root);
   const byIr = grouped(calls, (c) => c["ir"] as string | undefined);
@@ -154,7 +159,10 @@ export function metricsOf(root: string, run?: string): Obj {
   // finding decided, a decision added), from the decision logs.
   const signedApprovals = approvals.filter((a) => a.signature !== undefined && !POLICY.test(a.by));
   const answers = loadLogs(root).flatMap((log) => log.entries.filter((e) => e["signature"] !== undefined).map((e) => ({ log: log.log, entry: e })));
-  const questionsOf = (id: string) => new Set(allQuestions(root, clockNow()).filter((q) => q.subject.id === id).map((q) => q.id));
+  // Every question once, by the file it is about (S0-07): not a load of the project per file.
+  const questionsBySubject = new Map<string, string[]>();
+  for (const q of allQuestions(root, clockNow(), ws)) questionsBySubject.set(q.subject.id, [...(questionsBySubject.get(q.subject.id) ?? []), q.id]);
+  const questionsOf = (id: string) => new Set(questionsBySubject.get(id) ?? []);
   const irs = ws.files.map((file) => {
     const findings = ["G2"].flatMap((gate) => loadFindings(root, gate, file.id));
     const about = new Set([...findings.map((f) => f.id), ...questionsOf(file.id)]);

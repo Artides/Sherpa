@@ -2083,6 +2083,15 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 - Acceptance: none beyond the engine's test; noted for the IDE audit (I-5).
 - Behaviour name: none.
 
+### RQ-03: reads load the project once (TypeScript part)
+- Engine change: S0-07 (S-1); S0-08 (reads off the event loop) follows at S7-R8.
+- What changed: `status`, `workspace.state`, `flow.status` (spec branch) and `checkWaiting` load the project once per call; a change's caps read its own run log, not the project's metrics. Results are identical (the sample's `status` is a snapshot in `test/scale.test.ts`). Measured: +10 features, `status` 16 loads and 2.8 s → 1 load and 0.6 s; `workspace.state` 18 loads → 1.
+- Why the IDE must follow: the IDE reads `workspace.state` after a 150 ms settle on every `workspace` event (`ide-core/src/session.rs:22`, read on ide/main 2026-12-14), and follows plan §0.5's "no `flow.status` or `workspace.state` during a long write". The first still holds; the second can relax only once S0-08 keeps reads off the event loop.
+- IDE crate / screen: `ide-core` session (refresh), the busy indicator.
+- IDE follow-up it closes or touches: the IDE plan's §0.5 rule on reads during writes (with RQ-36 at S7-R8).
+- Acceptance: a live test: a `workspace.state` sent during a long write is answered before the write ends (after S7-R8).
+- Behaviour name: `"reads-linear"` (here), `"reads-off-loop"` (S7-R8).
+
 ---
 
 ## Appendix A. Traceability matrix

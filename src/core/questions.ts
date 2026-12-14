@@ -101,8 +101,9 @@ function timed(q: Omit<Question, "due" | "parksAt" | "status">, limits: { questi
 }
 
 /** Every question of the project, with its due date and status at `now`. */
-export function allQuestions(root: string, now: Date): Question[] {
-  const ws = Workspace.load(root);
+export function allQuestions(root: string, now: Date, loaded?: Workspace): Question[] {
+  // A caller that has the project loaded passes it: a read loads the project once (S0-07).
+  const ws = loaded ?? Workspace.load(root);
   const limits = limitsOf(ws);
   const out: Question[] = [];
   const logs = loadLogs(root);
@@ -188,8 +189,8 @@ export function allQuestions(root: string, now: Date): Question[] {
  * when its brief has a parked question; a brief is parked when one of its questions is. Throws `Waiting`; the CLI exits with 3.
  */
 export function checkWaiting(root: string, subject: string, now: Date): void {
-  const questions = allQuestions(root, now);
   const ws = Workspace.load(root);
+  const questions = allQuestions(root, now, ws);
   const file = ws.file(subject);
   const brief = file ? loadLogs(root).find((l) => l.log === file.data["log"])?.brief : subject;
   const mine = questions.filter((q) => (q.subject.kind === "ir" && q.subject.id === subject) || (q.subject.kind === "brief" && q.subject.id === brief));
@@ -218,11 +219,11 @@ export interface InboxEntry {
 }
 
 /** What waits for each person: a question for its owner, and once due for every owner of the approvers file too. */
-export function inbox(root: string, now: Date): InboxEntry[] {
+export function inbox(root: string, now: Date, ws?: Workspace): InboxEntry[] {
   const approvers = loadApprovers(root);
   const owners = approvers.people.filter((p) => p.roles.includes("owner")).map((p) => p.id);
   const out: InboxEntry[] = [];
-  for (const q of allQuestions(root, now)) {
+  for (const q of allQuestions(root, now, ws)) {
     if (q.status !== "open" && q.status !== "parked") continue;
     const named = approvers.people.find((p) => p.id === q.owner || p.name === q.owner)?.id;
     const due = q.due !== undefined && now.toISOString() >= q.due;
