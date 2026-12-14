@@ -39,7 +39,23 @@ export function sign(data: string, namespace: Namespace, key: string): string {
 }
 
 /** Whether the signature is of these bytes, in this namespace, by this public key. */
+/**
+ * What `ssh-keygen -Y verify` answered, by the hash of everything it was given (S0-09): the same data, signature, namespace and
+ * key always give the same answer, so a status that reads every record runs it once per record, not once per question.
+ */
+const verified = new Map<string, boolean>();
+
 export function verify(data: string, signature: string, namespace: Namespace, publicKey: string): boolean {
+  const key = createHash("sha256").update(JSON.stringify([data, signature, namespace, publicKey])).digest("hex");
+  const known = verified.get(key);
+  if (known !== undefined) return known;
+  const answer = verifyOnce(data, signature, namespace, publicKey);
+  if (verified.size >= 10_000) verified.clear();
+  verified.set(key, answer);
+  return answer;
+}
+
+function verifyOnce(data: string, signature: string, namespace: Namespace, publicKey: string): boolean {
   const dir = mkdtempSync(join(tmpdir(), "sherpa-verify-"));
   try {
     const [type, blob] = publicKey.trim().split(/\s+/);

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
-import { POLICY, loadApprovals, type Approval } from "./gates/approvals.js";
+import { POLICY, approvalLookup, loadApprovals, type Approval } from "./gates/approvals.js";
 import { allQuestions } from "./questions.js";
 import { loadLogs } from "./spec/decisions.js";
 import { loadFindings } from "./gates/findings.js";
@@ -148,6 +148,7 @@ export function metricsOf(root: string, run?: string): Obj {
   const paid = calls.filter((c) => !c["cached"]);
   const ws = Workspace.load(root);
   const approvals = loadApprovals(root);
+  const approved = approvalLookup(root);
   const byIr = grouped(calls, (c) => c["ir"] as string | undefined);
   // What people did: decisions are signed approvals; interactions are signed answers (a question closed or reopened, a
   // finding decided, a decision added), from the decision logs.
@@ -177,6 +178,12 @@ export function metricsOf(root: string, run?: string): Obj {
       const states: Record<string, number> = {};
       for (const unit of plan.units) states[stateOf(ws, plan, lock, unit)] = (states[stateOf(ws, plan, lock, unit)] ?? 0) + 1;
       const written = plan.units.filter((u) => u.writer === "model").map((u) => lock.files[u.path]?.model ?? "not written");
+      // G3 as the gate counts it (S0-09): `g3Recorded` names, by IR, a record of this code that does not count.
+      const g3 = plan.files.map((file) => {
+        const units = [...plan.units.filter((u) => !u.ir), ...plan.units.filter((u) => u.ir === file.id)];
+        return [file.id, approved("G3", `${file.id}@${target}`, codeHashOf(root, units, lock, file, target, plan.pack))] as const;
+      });
+      const g3Recorded = Object.fromEntries(g3.filter(([, a]) => a.recorded).map(([id, a]) => [id, a.recorded!]));
       return [
         target,
         {
@@ -186,13 +193,8 @@ export function metricsOf(root: string, run?: string): Obj {
           // Code people write and keep (0090): by rung and by reason, with the escalations open.
           hand: handCounts(root)[target] ?? { seed: 0, unit: 0, byReason: {}, escalations: 0, declared: 0, retired: 0 },
           writtenBy: Object.fromEntries([...new Set(written)].sort().map((m) => [m, written.filter((w) => w === m).length])),
-          g3: Object.fromEntries(
-            plan.files.map((file) => {
-              const units = [...plan.units.filter((u) => !u.ir), ...plan.units.filter((u) => u.ir === file.id)];
-              const hash = codeHashOf(root, units, lock, file, target, plan.pack);
-              return [file.id, approvals.find((a) => a.gate === "G3" && a.artifact === `${file.id}@${target}` && a.artifactHash === hash)?.id ?? null];
-            }),
-          ),
+          g3: Object.fromEntries(g3.map(([id, a]) => [id, a.approval?.id ?? null])),
+          ...(Object.keys(g3Recorded).length > 0 ? { g3Recorded } : {}),
         },
       ];
     }),

@@ -14,7 +14,7 @@ import { Workspace, type IrFile, type Pack } from "../workspace.js";
 import { appFacts, deliveryChoiceProblems, deliveryOf, moduleDir, type AppFacts } from "../app.js";
 import { exposedFiles, libraryName, surfaceProblems } from "../library.js";
 import { checkObservation } from "../interpreter/samples.js";
-import { loadApprovals } from "./approvals.js";
+import { approvalLookup } from "./approvals.js";
 import { codeHashOf } from "./g3.js";
 import { handProblems } from "../hand/record.js";
 import { gateOf, type GateContext, type GateResult, type LayerResult } from "./gate.js";
@@ -174,7 +174,8 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
   if (failed) return done({ targets: status, parity: parityPacket, complete: false });
 
   // Layer 4: the code of every IR below passed its own gate, a person's review included.
-  const approvals = loadApprovals(ctx.root);
+  // The approvals G3 itself counts (S0-09): a record that does not hold is not a review.
+  const approved = approvalLookup(ctx.root);
   const open: string[] = [];
   for (const [target, implementer] of implementers) {
     const lock = readLock(ws, implementer.plan);
@@ -183,7 +184,7 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
       const artifact = `${ir.id}@${target}`;
       const units = [...implementer.plan.units.filter((u) => !u.ir && (!u.gates || u.gates.includes(ir.kind))), ...implementer.unitsOf(ir.id)];
       const hash = codeHashOf(ctx.root, units, lock, ir, target, implementer.plan.pack);
-      (approvals.some((a) => a.gate === "G3" && a.artifact === artifact && a.artifactHash === hash) ? mine.approved : mine.open).push(artifact);
+      (approved("G3", artifact, hash).approval ? mine.approved : mine.open).push(artifact);
     }
     status[target]!["g3"] = mine;
     open.push(...mine.open);

@@ -164,12 +164,12 @@ const PROTOCOL_METHODS: Record<string, Method> = {
 
 export const METHODS: Record<string, Method> = {
   ...PROTOCOL_METHODS,
-  status: { doc: "Where the project stands: briefs, IRs, targets, G4 and model cost", cli: "status", reads: true, result: "`{problems, briefs, irs, targets, g4, models}`", run: (_p, s) => api.status(s.root) },
+  status: { doc: "Where the project stands: briefs, IRs, targets, G4 and model cost", cli: "status", reads: true, result: "`{problems, briefs, irs, targets, g4, models}`; `g1`, `g2` and each target's `g3` name only approvals the gates count, and `recorded` (`g3Recorded` by IR) names a record of the same content that does not count", run: (_p, s) => api.status(s.root) },
   "workspace.state": {
     doc: "Everything an IDE's tree views show: briefs, IRs with the versions of their files, the last run of each gate, findings, approvals, changes, the inbox and code people write",
     cli: "workspace",
     reads: true,
-    result: "`{root, version, briefs, irs, gates, findings, approvals, changes, inbox, hand, targets, g4, models}`; `version` changes when a file the server watches changes",
+    result: "`{root, version, briefs, irs, gates, findings, approvals, changes, inbox, hand, targets, g4, models}`; `version` changes when a file the server watches changes; each of `approvals` says whether it `counts` as the gates count it",
     run: (_p, s) => api.workspaceState(s.root, s.now?.() ?? clockNow()),
   },
   "file.read": {

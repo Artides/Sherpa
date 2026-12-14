@@ -5,7 +5,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from "node:pat
 import { ENGINE_ROOT } from "./ir/validate.js";
 import { parse } from "yaml";
 import { hasErrors, type Diagnostic } from "./diagnostics.js";
-import { POLICY, findApproval, loadApprovals, ratify } from "./gates/approvals.js";
+import { POLICY, approvalHolds, approvalLookup, findApproval, loadApprovals, ratify } from "./gates/approvals.js";
 import { answerFinding, decideFinding, loadFindings, type Finding } from "./gates/findings.js";
 import { allQuestions, checkWaiting, closeIrQuestion, inbox, notify, reopenQuestion } from "./questions.js";
 import { answerRoles, signAnswer } from "./answers.js";
@@ -436,15 +436,18 @@ export function sourceHash(root: string, path: string): { path: string; hash: st
 export function status(root: string): Obj {
   const ws = Workspace.load(root);
   const paths = new Paths(root);
-  const approvals = loadApprovals(root);
+  // What a client is told is approved is what the gates count (S0-09): `recorded` names a record that does not count.
+  const approved = approvalLookup(root);
   const briefs = listFiles(join(paths.dir, "briefs"), ".brief.yaml").map((path) => {
     const id = basename(path, ".brief.yaml");
     const brief = loadBrief(root, id)!;
+    const g1 = approved("G1", id, brief.hash);
     return {
       id,
       hash: brief.hash,
       valid: brief.diagnostics.length === 0,
-      g1: findApproval(root, "G1", id, brief.hash)?.id ?? null,
+      g1: g1.approval?.id ?? null,
+      ...(g1.recorded ? { recorded: g1.recorded } : {}),
       openQuestions: brief.diagnostics.length === 0 ? openQuestions(root, brief).map((q) => ({ id: q["id"], closesAt: q["closesAt"], owner: q["owner"] })) : [],
     };
   });
@@ -454,7 +457,7 @@ export function status(root: string): Obj {
     version: file.version,
     status: file.data["status"],
     hash: irHash(file.data),
-    g2: approvals.find((a) => a.gate === "G2" && a.artifact === file.id && a.artifactHash === irHash(file.data))?.id ?? null,
+    ...((g2) => ({ g2: g2.approval?.id ?? null, ...(g2.recorded ? { recorded: g2.recorded } : {}) }))(approved("G2", file.id, irHash(file.data))),
     frozenVersions: (ws.frozen.get(file.id) ?? []).map((c) => c.version),
     ladder: ladderCount(file),
     openFindings: loadFindings(root, "G2", file.id).filter((f) => f.status !== "dismissed").length,
@@ -1129,7 +1132,9 @@ export function workspaceState(root: string, now = clockNow()) {
       return { ...f, problem: (error as Error).message };
     }
   });
-  const approvals = loadApprovals(root).map((a) => ({ id: a.id, gate: a.gate, artifact: a.artifact, artifactHash: a.artifactHash, packetHash: a.packetHash, by: a.by, at: a.at, signed: a.signature !== undefined }));
+  // `counts`: the record holds as a person's approval, by the predicate the gates use (S0-09); `signed` alone does not say it.
+  const holds = approvalHolds(root);
+  const approvals = loadApprovals(root).map((a) => ({ id: a.id, gate: a.gate, artifact: a.artifact, artifactHash: a.artifactHash, packetHash: a.packetHash, by: a.by, at: a.at, signed: a.signature !== undefined, counts: holds(a) }));
   const changes = listChanges(root).map((c) => ({ id: c.id, target: c.target, ir: c.ir, status: c.status, ...(c.outcome ? { outcome: c.outcome } : {}), rounds: c.rounds.length, openQuestions: c.questions.filter((q) => !q.answer).map((q) => q.id), fileVersion: versionOfFile(root, relative(root, join(changesDir(root), `${c.id}.yaml`))) }));
   const stamps = [...stampsOf(root)].sort(([a], [b]) => a.localeCompare(b));
   return {

@@ -94,12 +94,36 @@ function portIn(root: string, gate: string, artifact: string): string | undefine
  * an approval of this.
  */
 export function findApproval(root: string, gate: string, artifact: string, artifactHash: string, packet?: Obj): Approval | undefined {
-  const packetHash = packet ? hashOf(packet) : undefined;
-  const candidates = loadApprovals(root).filter((a) => a.gate === gate && a.artifact === artifact && a.artifactHash === artifactHash && (packetHash === undefined || a.packetHash === packetHash));
-  if (candidates.length === 0) return undefined;
-  const approvers = loadApprovers(root);
-  const ratified = loadRatification(root, approvers);
-  return candidates.find((a) => approvalProblem(root, a, approvers, ratified) === undefined);
+  return approvalLookup(root)(gate, artifact, artifactHash, packet).approval;
+}
+
+/**
+ * The approval that counts for each artifact a caller asks about, with the records loaded once (S0-09, S-12): the one predicate
+ * of `findApproval`, for whoever tells a client what is approved. `recorded` names a record of exactly this content that does
+ * not count (unsigned and not ratified, a key or role that does not hold), so that nothing silently disappears.
+ */
+export function approvalLookup(root: string): (gate: string, artifact: string, artifactHash: string, packet?: Obj) => { approval?: Approval; recorded?: string } {
+  const all = loadApprovals(root);
+  const holds = approvalHolds(root);
+  return (gate, artifact, artifactHash, packet) => {
+    const packetHash = packet ? hashOf(packet) : undefined;
+    const candidates = all.filter((a) => a.gate === gate && a.artifact === artifact && a.artifactHash === artifactHash && (packetHash === undefined || a.packetHash === packetHash));
+    if (candidates.length === 0) return {};
+    const approval = candidates.find(holds);
+    return approval ? { approval } : { recorded: candidates[0]!.id };
+  };
+}
+
+/** Whether a record counts as a person's approval of what it names, with the approvers file and ratification loaded once. */
+export function approvalHolds(root: string): (a: Approval) => boolean {
+  let trust: { approvers: Approvers; ratified: Ratification | undefined } | undefined;
+  return (a) => {
+    if (!trust) {
+      const approvers = loadApprovers(root);
+      trust = { approvers, ratified: loadRatification(root, approvers) };
+    }
+    return approvalProblem(root, a, trust.approvers, trust.ratified) === undefined;
+  };
 }
 
 /** A policy names itself `policy@<version>`; only the engine's freeze writes its record, never a person's approval. */

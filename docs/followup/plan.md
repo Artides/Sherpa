@@ -2065,6 +2065,15 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 - Acceptance: an IDE test that applies, with `git apply --check`, a diff of an edit within three lines of the end of a file ending in a newline.
 - Behaviour name: none.
 
+### RQ-04: status and workspace.state name only approvals the gates count
+- Engine change: S0-09 (S-12).
+- What changed: `status` `briefs[].g1`, `irs[].g2` and `targets.<t>.g3` name only records that hold (the predicate of `findApproval`); a record of the same content that does not hold is named in the new `recorded` (briefs, IRs) or `g3Recorded` (by IR). `workspace.state` `approvals[]` gains `counts: boolean`. G4's layer 4 now counts only G3 approvals that hold. On the committed sample (unsigned, unratified) every `g2` becomes `null` with `recorded` set.
+- Why the IDE must follow: the activity bar treats any `g2` as passed (`ide-core/src/activity.rs:107`, read on ide/main 2026-12-14): it still works, but a frozen IR whose record does not count now shows its last G2 run instead, and the IDE says nothing of the record. The IDE has no "recorded (unverified)" guard to remove.
+- IDE crate / screen: `ide-core` model (`model.rs` `Ir`, the approvals list) and activity bar; the tree's IR row.
+- IDE follow-up it closes or touches: none.
+- Acceptance: a tree view-model test: an IR with `g2: null, recorded: "G2-…"` shows "recorded, not counted" with the record's ID; one with `g2` set shows approved; an approval with `counts: false` is not shown as approved.
+- Behaviour name: `"status-verified-approvals"`.
+
 ---
 
 ## Appendix A. Traceability matrix
