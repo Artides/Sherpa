@@ -1,6 +1,6 @@
 # 0003: Template- and data-written units may be edited for a code flow; not adopted as hand code
 
-**Status:** accepted, 2026-12-14 (I0), pending the owner's review in the I0 stop.
+**Status:** accepted, 2026-12-14 (I0); confirmed by the owner at the I0 stop.
 
 ## Context
 

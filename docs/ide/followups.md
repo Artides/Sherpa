@@ -95,5 +95,5 @@ candidate of the plan not yet checked against the code.
 - 11.4: no project place for storyboard positions: by design of the plan (IDE data folder); to write in I7.
 - 11.8: real keys and a solo mode: open in `docs/followups.md`.
 - 11.9: the stalled spec flow (Appendix A, suspect 1); `park` equal to `close` is verified (`flow.decide`'s doc, `src/server/rpc.ts:317`).
-- 11.10: whether the engine runs on Linux and Windows: macOS verified in I0; Linux and Windows wait for the first CI run of `ide/main` (the owner pushes).
+- 11.10: whether the engine runs on Linux and Windows: macOS verified in I0; Linux and Windows are not run for now (decision 0005), and wait for a manual run of the workflow with `platforms = all`.
 - 11.13: the engine's package is private: verified (`docs/sherpa.md` §9.1); an IDE user must clone the repository.

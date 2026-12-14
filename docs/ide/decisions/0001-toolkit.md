@@ -1,7 +1,6 @@
 # 0001: The toolkit
 
-**Status:** proposed, 2026-12-14 (end of I0). **Waits for the owner's choice** (plan, I0: "Needs: the owner's choice of
-toolkit. Stop.").
+**Status:** accepted by the owner, 2026-12-14 (end of I0): GPUI; MPL-2.0 allowed in `deny.toml`.
 
 ## Context
 
@@ -9,11 +8,11 @@ D1: a pure-Rust GUI, no webview. Spike S1 compared GPUI (through gpui-kit 0.13 o
 0.38 on the plan's three probes; iced 0.14 and Slint 1.19 were left out with reasons. Measurements, criteria and sources:
 `docs/ide/reports/S1.md`.
 
-## Proposed decision
+## Decision
 
 GPUI through gpui-kit, on the line gpui-kit pins. `ide-ui` is the only crate that depends on it; `ide-core`, `ide-editor`
 and `ide-canvas` stay free of toolkit types (plan 8.1), so a change of line (official `gpui`, `gpui-pre`, GPUI Fast) or of
-toolkit touches `ide-ui` alone. `deny.toml` allows MPL-2.0 for the crates GPUI's graph brings, if the owner agrees.
+toolkit touches `ide-ui` alone. `deny.toml` allows MPL-2.0 (and 0BSD) for the crates GPUI's graph brings (owner's answer).
 
 ## Alternatives refused
 
@@ -27,5 +26,5 @@ toolkit touches `ide-ui` alone. `deny.toml` allows MPL-2.0 for the crates GPUI's
 
 - The IDE follows a pre-1.0, fast-moving stack: pin gpui-kit exactly, upgrade in a commit of its own with the probes run
   again.
-- If the owner chooses egui, this file is rewritten with that choice and the editor work of I5 grows (gutter, folding,
-  visible-line layout).
+- The manual checks of S1 (IME, selection, clipboard, undo, VoiceOver, focus) are done on the GPUI probe before I2 builds
+  the shell on it, and listed in the I2 report.

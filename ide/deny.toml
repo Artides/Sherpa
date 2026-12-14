@@ -22,6 +22,10 @@ allow = [
   "CC0-1.0",
   "BSL-1.0",
   "OFL-1.1",
+  # GPUI's graph (decision 0001; the owner allowed MPL-2.0 on 2026-12-14): cbindgen at build time, dwrote on Windows,
+  # option-ext. File-level copyleft on those files only; the IDE does not modify them.
+  "MPL-2.0",
+  "0BSD",
 ]
 confidence-threshold = 0.9
 # The list is the policy, not an inventory: allowances not used today stay.
