@@ -1,0 +1,97 @@
+//! The harness every live test uses (plan, sections 9 and 10): a copy of `examples/notes` in a temporary folder, a
+//! settings folder of its own (`SHERPA_HOME`, so `approvers simulate` never touches the person's `~/.config/sherpa`), and
+//! the engine of this repository started on the copy.
+//!
+//! The copy holds what a clean clone holds: the per-machine caches, run logs and build outputs are left behind.
+
+use std::ffi::OsString;
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+
+use sherpa_client::{Client, ClientError, EngineCommand, Spawn, discover, discover::on_path};
+use tempfile::TempDir;
+
+/// The engine's repository: the folder above `ide/`.
+pub fn repository() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(3)
+        .expect("ide/crates/sherpa-testkit sits three levels down")
+        .to_path_buf()
+}
+
+/// Names never copied: per-machine state and build output (the engine's `.gitignore`).
+const SKIPPED: &[&str] = &[
+    "cache",
+    "runs",
+    ".build",
+    ".swiftpm",
+    "build",
+    ".gradle",
+    ".kotlin",
+    ".DS_Store",
+    "node_modules",
+];
+
+/// A copy of the sample with its own settings folder. Both go when it is dropped.
+pub struct Sample {
+    dir: TempDir,
+}
+
+impl Sample {
+    /// Copies `examples/notes`.
+    pub fn copy() -> io::Result<Self> {
+        let dir = tempfile::Builder::new().prefix("sherpa-ide-").tempdir()?;
+        copy_tree(
+            &repository().join("examples").join("notes"),
+            &dir.path().join("project"),
+        )?;
+        fs::create_dir(dir.path().join("home"))?;
+        Ok(Self { dir })
+    }
+
+    pub fn root(&self) -> PathBuf {
+        self.dir.path().join("project")
+    }
+
+    /// The settings folder the engine gets as `SHERPA_HOME`.
+    pub fn home(&self) -> PathBuf {
+        self.dir.path().join("home")
+    }
+
+    /// The engine of this repository, as discovery finds it with no setting.
+    pub fn engine() -> Result<EngineCommand, String> {
+        let node = on_path("node").ok_or("node is not on the PATH")?;
+        discover(None, &node, Some(&repository())).map_err(|e| e.to_string())
+    }
+
+    /// Starts `sherpa serve` on the copy, with no periodic check unless asked.
+    pub fn serve(&self, watch_seconds: u32) -> Result<Client, ClientError> {
+        let engine = Self::engine().map_err(|e| ClientError::Spawn(io::Error::other(e)))?;
+        Client::spawn(&Spawn {
+            engine,
+            root: self.root(),
+            watch_seconds,
+            env: vec![(OsString::from("SHERPA_HOME"), self.home().into_os_string())],
+        })
+    }
+}
+
+fn copy_tree(from: &Path, to: &Path) -> io::Result<()> {
+    fs::create_dir_all(to)?;
+    for entry in fs::read_dir(from)? {
+        let entry = entry?;
+        let name = entry.file_name();
+        if SKIPPED.iter().any(|s| name == *s) {
+            continue;
+        }
+        let kind = entry.file_type()?;
+        if kind.is_dir() {
+            copy_tree(&entry.path(), &to.join(&name))?;
+        } else if kind.is_file() {
+            fs::copy(entry.path(), to.join(&name))?;
+        }
+    }
+    Ok(())
+}

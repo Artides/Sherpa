@@ -1,0 +1,12 @@
+[package]
+name = "ide-core"
+description = "Project model, flow driver, view-models and commands of Sherpa IDE; no toolkit types"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

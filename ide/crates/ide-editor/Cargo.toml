@@ -1,0 +1,12 @@
+[package]
+name = "ide-editor"
+description = "Text buffer, highlighting and diff of Sherpa IDE's code editor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

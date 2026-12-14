@@ -1,0 +1,59 @@
+# Sherpa IDE (ide/, docs/ide/plan.md): build, lint and test on the three platforms. Triggered only by the IDE's branches,
+# pull requests that touch ide/, and by hand, so the engine's pushes spend no macOS or Windows minutes.
+name: ide
+on:
+  push:
+    branches: ["ide/**"]
+  pull_request:
+    paths: ["ide/**", ".github/workflows/ide.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ide-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: always
+defaults:
+  run:
+    working-directory: ide
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      # The engine the live tests start: its sources, run through its own tsx (no build needed).
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        working-directory: .
+      # rust-toolchain.toml pins the toolchain; rustup installs it on first use.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ide
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      # Facts the I0 report needs when the engine fails on a platform: which tools the engine shells out to are present.
+      - name: Tools the engine needs on this platform
+        shell: bash
+        run: |
+          node --version
+          git --version
+          command -v ssh-keygen || echo "ssh-keygen: not on the PATH"
+          ssh -V 2>&1 || true
+      - run: cargo test --workspace
+  deny:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: ide/Cargo.toml

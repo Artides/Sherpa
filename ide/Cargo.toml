@@ -1,0 +1,48 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/sherpa-protocol",
+  "crates/sherpa-client",
+  "crates/sherpa-testkit",
+  "crates/ide-core",
+  "crates/ide-editor",
+  "crates/ide-canvas",
+  "crates/ide-ui",
+  "crates/ide-app",
+  "xtask",
+]
+# The toolkit spikes (S1) pull large dependency trees; they are built on demand, never by the workspace's CI.
+exclude = ["spikes"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/Artides/Sherpa"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "io-util", "sync", "time"] }
+tempfile = "3"
+
+sherpa-protocol = { path = "crates/sherpa-protocol" }
+sherpa-client = { path = "crates/sherpa-client" }
+sherpa-testkit = { path = "crates/sherpa-testkit" }
+ide-core = { path = "crates/ide-core" }
+ide-editor = { path = "crates/ide-editor" }
+ide-canvas = { path = "crates/ide-canvas" }
+ide-ui = { path = "crates/ide-ui" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

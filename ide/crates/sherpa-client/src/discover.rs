@@ -1,0 +1,205 @@
+//! Where the engine is (plan, section 7.1). The engine's package is private, so the IDE looks, in this order, for: the
+//! person's setting; `node <repo>/dist/cli/main.js` when `dist/` was built; the sources through the repository's own `tsx`;
+//! a `sherpa` on the `PATH`. Node must be at least 22. A `dist/` older than the repository's `src/` is not used: the
+//! sources are.
+
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+/// What the person set, if anything.
+#[derive(Debug, Clone)]
+pub enum EngineSetting {
+    /// A full command line, program first; `serve …` is appended.
+    Command(Vec<OsString>),
+    /// The engine's repository: it is then used as in the steps that follow.
+    Repository(PathBuf),
+}
+
+/// Which rule found the engine: shown to the person in the status bar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Discovery {
+    Setting,
+    RepositoryBuild,
+    RepositorySources,
+    Path,
+}
+
+/// How to start the engine: a program and the arguments that come before `serve`.
+#[derive(Debug, Clone)]
+pub struct EngineCommand {
+    pub program: OsString,
+    pub args: Vec<OsString>,
+    pub found_by: Discovery,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum DiscoveryError {
+    #[error(
+        "Node was not found on the PATH: install Node 22 or later, or set the Node path in the settings"
+    )]
+    NoNode,
+    #[error("Node {0} is too old: the engine needs Node 22 or later")]
+    OldNode(String),
+    #[error(
+        "the engine was not found: set its repository or command in the settings, build it there (npm install && npm run build), or run npm link in it"
+    )]
+    NotFound,
+    #[error("the setting names an empty command")]
+    EmptyCommand,
+}
+
+/// Finds the engine. `node` is the Node program (a setting, or `node` from the `PATH`); `repository` is the engine's
+/// repository when the IDE runs from it.
+pub fn discover(
+    setting: Option<&EngineSetting>,
+    node: &Path,
+    repository: Option<&Path>,
+) -> Result<EngineCommand, DiscoveryError> {
+    if let Some(EngineSetting::Command(line)) = setting {
+        let (program, args) = line.split_first().ok_or(DiscoveryError::EmptyCommand)?;
+        return Ok(EngineCommand {
+            program: program.clone(),
+            args: args.to_vec(),
+            found_by: Discovery::Setting,
+        });
+    }
+    let (repository, by_setting) = match setting {
+        Some(EngineSetting::Repository(repo)) => (Some(repo.as_path()), true),
+        _ => (repository, false),
+    };
+    if let Some(repo) = repository {
+        let built = repo.join("dist").join("cli").join("main.js");
+        if built.is_file() && !stale(&built, &repo.join("src")) {
+            check_node(node)?;
+            let found_by = if by_setting {
+                Discovery::Setting
+            } else {
+                Discovery::RepositoryBuild
+            };
+            return Ok(EngineCommand {
+                program: node.into(),
+                args: vec![built.into()],
+                found_by,
+            });
+        }
+        let tsx = repo
+            .join("node_modules")
+            .join("tsx")
+            .join("dist")
+            .join("cli.mjs");
+        let sources = repo.join("src").join("cli").join("main.ts");
+        if tsx.is_file() && sources.is_file() {
+            check_node(node)?;
+            let found_by = if by_setting {
+                Discovery::Setting
+            } else {
+                Discovery::RepositorySources
+            };
+            return Ok(EngineCommand {
+                program: node.into(),
+                args: vec![tsx.into(), sources.into()],
+                found_by,
+            });
+        }
+    }
+    if let Some(sherpa) = on_path("sherpa") {
+        return Ok(EngineCommand {
+            program: sherpa.into(),
+            args: vec![],
+            found_by: Discovery::Path,
+        });
+    }
+    Err(DiscoveryError::NotFound)
+}
+
+/// A build is stale when a file of the sources is newer than it: `npm run build` was not run since. The IDE then runs the
+/// sources rather than an engine that does not match them.
+fn stale(built: &Path, sources: &Path) -> bool {
+    let Ok(built_at) = built.metadata().and_then(|m| m.modified()) else {
+        return true;
+    };
+    newest(sources).is_some_and(|at| at > built_at)
+}
+
+fn newest(dir: &Path) -> Option<std::time::SystemTime> {
+    std::fs::read_dir(dir)
+        .ok()?
+        .filter_map(Result::ok)
+        .filter_map(|e| {
+            let kind = e.file_type().ok()?;
+            if kind.is_dir() {
+                newest(&e.path())
+            } else {
+                e.metadata().ok()?.modified().ok()
+            }
+        })
+        .max()
+}
+
+/// Runs `node --version` and refuses a Node older than 22.
+pub fn check_node(node: &Path) -> Result<String, DiscoveryError> {
+    let out = Command::new(node)
+        .arg("--version")
+        .output()
+        .map_err(|_| DiscoveryError::NoNode)?;
+    let version = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let major = version
+        .trim_start_matches('v')
+        .split('.')
+        .next()
+        .and_then(|m| m.parse::<u32>().ok());
+    match major {
+        Some(m) if m >= 22 => Ok(version),
+        Some(_) => Err(DiscoveryError::OldNode(version)),
+        None => Err(DiscoveryError::NoNode),
+    }
+}
+
+/// The first file named `name` (with the platform's executable extensions) on the `PATH`.
+pub fn on_path(name: &str) -> Option<PathBuf> {
+    let path = std::env::var_os("PATH")?;
+    let extensions: &[&str] = if cfg!(windows) {
+        &["exe", "cmd", "bat"]
+    } else {
+        &[""]
+    };
+    std::env::split_paths(&path).find_map(|dir| {
+        extensions
+            .iter()
+            .map(|ext| {
+                if ext.is_empty() {
+                    dir.join(name)
+                } else {
+                    dir.join(format!("{name}.{ext}"))
+                }
+            })
+            .find(|p| p.is_file())
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_command_setting_wins() {
+        let setting = EngineSetting::Command(vec!["/opt/sherpa".into(), "--flag".into()]);
+        let found = discover(Some(&setting), Path::new("node"), None).unwrap();
+        assert_eq!(found.found_by, Discovery::Setting);
+        assert_eq!(found.program, OsString::from("/opt/sherpa"));
+        assert_eq!(found.args, vec![OsString::from("--flag")]);
+    }
+
+    #[test]
+    fn an_empty_command_is_refused() {
+        assert!(matches!(
+            discover(
+                Some(&EngineSetting::Command(vec![])),
+                Path::new("node"),
+                None
+            ),
+            Err(DiscoveryError::EmptyCommand)
+        ));
+    }
+}
