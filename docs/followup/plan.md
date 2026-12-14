@@ -44,6 +44,7 @@ No model was called to write this plan and nothing was pushed. Held-out cases of
 | T6 | Confirmed: a decision file records the owner's **standing go-ahead** for real-model runs, scope: measurement/improvement experiments only, on copies only; reaching the subscription limit pauses the work | §2.1-10 |
 | T7 | Independent evaluator: **another Claude tier in a clean context** for now; an external provider is a follow-up evaluated with E10 | S4-11, §8 |
 | T8 | Suite lives at `~/Projects/sherpa-blind/` on the owner's Mac (outside the repo). New cases are written by a **model of another family** from `docs/followup/suite-generation-prompt.md`, placed in `sherpa-blind/x/`, checked with `f/tools/check.ts` and split by seed without printing content; scoring of held-out is count-only by the harness (0108). Owner-written domain cases are not required | S5-01 |
+| T9 | **The user never edits the IR** (14 December): an IR change is only the result of one of the two flows. The IDE shows the IR read-only and hides the element edit (IDE plan 0.4 point 9). Engine side to decide in Stream S: remove or restrict `ir.edit` and flow A's direct-edit entry (`ir.bump` + `ir.edit` → `flow.start {ir}`). Rename and quick-fixes become spec flows (owner, 14 December): the preview stays, the act starts a spec flow, and the engine applies the refactoring deterministically inside it (no model), then gates and the single green light | S1-18 |
 
 ---
 
@@ -559,6 +560,14 @@ C-15 is covered by S1-02's `before-result/` copy.
 - **Acceptance:** tests: with `signing: none` a flow runs to `done` with no key and no approvers file, and every act records the git author; with `signing: ssh` and no key the act is refused with exit 5 naming the setting; old signed records still verify; `Q-1` is no longer parked on `examples/notes` (if the owner gave the answer).
 - **IDE impact:** yes (protocol 2.0): `key` becomes optional and meaningful only with `ssh`; `capabilities.signing` reports the project mode; the IDE drops "no approvers file → signing disabled" and the simulated-signer advice. Queue RQ; capability `"signing-optional"`.
 - **Depends on:** S1-01. **Decision:** OD-10 / P-D, OD-4.
+
+#### S1-18 No direct IR edit by a person (T9)
+- **Traces:** owner decision T9 (2026-12-14); IDE plan 0.4 point 9; `docs/ide/design-alignment.md` 4b P1.
+- **Problem:** the engine lets a person edit an IR element directly (`ir.edit`, recorded as theirs) and start flow A from that edit. The owner wants every IR change to come only from one of the two flows (spec: the IR writer from the brief and the intent; code: the backport from the diff).
+- **Fix:** ask the owner first. The options are: remove `ir.edit` from the protocol; restrict it to the engine's own pipelines; or keep it CLI-only for maintainers. Then drop flow A's direct-edit entry, or limit it accordingly. **Rename and quick-fixes become spec flows (decided):** add a refactor intent to `flow.start {mode: spec}`, for example `{refactor: {kind: rename, element, to, derived?}}` or a quick-fix id. The engine applies it with today's `ir.rename` logic, with no model call, as the flow's IR step; then the usual gates and the single green light run. Add the dry run and derived names (IDE plan §11 candidates). Remove the direct `ir.rename` from the protocol, or keep it CLI-only for maintainers (ask the owner). Update `docs/sherpa.md`, `docs/ide-guide.md` and the protocol doc.
+- **Acceptance:** tests showing a person's direct edit is refused (or limited as decided); flows A and B unchanged.
+- **IDE impact:** the IDE already hides the edit (0.4 point 9). Queue an RQ to delete the unused view-model and client code and to regenerate the bindings.
+- **Owner decision:** T9 (rename and quick-fix as spec flows decided 2026-12-14).
 
 **S1 exit:** all 11 audit tests are `it` and green; `npm test`, CI commands, and the sample's replay green; stop report.
 
