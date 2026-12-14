@@ -1824,7 +1824,7 @@ Ogni caso gira su una copia del sample. `sherpa eval [--case <id,…>] [--keep] 
 
 ### 10.3 L'harness dei giudici
 
-`scripts/judges.ts <base> <suite> [--readings 3] [--parallel 3] [--only …] [--out <file>]` (decisione 0108) esegue la catena dei giudici di G2 (verifier e probe su ogni file, revisore del rischio sui file ad alto rischio) su una suite di file IR, in copie nuove (nessuna risposta dalla cache), più volte. Misura:
+`scripts/judges.ts <base> <suite> [--readings 3] [--parallel 3] [--only …] [--out <cartella>] [--layered]` (decisione 0108) esegue la catena dei giudici di G2 (verifier e probe su ogni file, revisore del rischio sui file ad alto rischio) su una suite di file IR, in copie nuove (nessuna risposta dalla cache), più volte. Ogni lettura lascia un record (S0-03, `scripts/judges-lib.ts`) in `<out>/judges/<run>/<caso>.json` (default `.judges/`, ignorata da git): ogni flag di ogni giudice, cosa ne ha fatto `settle` (tenuto, scartato per evidenza vuota, unito a un altro) e perché non ha bloccato, la risposta grezza di ogni chiamata e il costo per giudice; con `--layered` anche dove si sarebbe fermata G2 eseguendo i layer in ordine. Un caso held-out non ha record: solo conteggi e tallies per motivo in `held-out.json`. Misura:
 
 - **found** (il difetto è bloccato) e **seen** (un finding qualsiasi sull'elemento giusto);
 - recall proprio e **marginale** di ogni giudice (ciò che solo lui trova);

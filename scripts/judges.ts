@@ -1,7 +1,7 @@
 /**
  * M9's deciding measure (0108): the chain of G2's judges, read three times, on a suite of seeded defects and on sound IR files.
  *
- *   tsx scripts/judges.ts <base> <suite> [--readings 3] [--parallel 3] [--only tuning|held-out|sound|defects] [--out <file>]
+ *   tsx scripts/judges.ts <base> <suite> [--readings 3] [--parallel 3] [--only tuning|held-out|sound|defects] [--out <folder>] [--layered]
  *
  * <base> is a copy of the sample whose G0 baseline counts (its signers and its accepted baseline): every reading runs in a
  * new copy of it, so no answer comes from the call cache. <suite> is a folder of cases (`cases/<id>.yaml`: file, edits,
@@ -11,18 +11,23 @@
  * by program that the deterministic layer and the scenarios see as the same.
  *
  * Blind (0108): the held-out cases are never printed one by one, only counted. The tuning cases and the sound files are.
+ *
+ * What is kept (S0-03): `<out>/judges/<run>/<case>.json` for each tuning case and sound file, every reading with every flag,
+ * what `settle` did with it and why it did not block, and each call's raw answer (`scripts/judges-lib.ts`); `held-out.json`
+ * with counts and tallies only; `summary.json`. `<out>` defaults to `.judges/` in the repository, which git ignores. With
+ * `--layered` each reading also says where G2's layers, run in order, would have stopped (J-20). A run's summary goes to
+ * `docs/m<N>/` when the owner accepts it.
  */
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isMap, isPair, isScalar, parse, parseDocument, stringify, visit } from "yaml";
-import { contextOf } from "../src/core/api.js";
-import { inspectG2 } from "../src/core/gates/g2.js";
 import { checkWorkspace } from "../src/core/ir/checks.js";
+import { ENGINE_ROOT } from "../src/core/ir/validate.js";
 import { Workspace } from "../src/core/workspace.js";
+import { asDraft, copyOf as copyFrom, heldOutTally, readCase, writeCase, type JudgeCase, type ReadingRecord } from "./judges-lib.js";
 
-type Case = { id: string; file: string; edits: { find: string; replace: string }[]; expected: string[]; set: "tuning" | "held-out" | "sound"; kind?: string };
-type Finding = { id: string; severity: string; element: string; message: string; judge: string; question?: { calls: number; raised: number; blocking: number } };
+type Case = JudgeCase;
+type Finding = ReadingRecord["findings"][number];
 
 const args = process.argv.slice(2);
 const flag = (name: string, fallback: string) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1]! : fallback);
@@ -31,30 +36,12 @@ if (!base || !suite) throw new Error("usage: tsx scripts/judges.ts <base> <suite
 const READINGS = Number(flag("readings", "3"));
 const PARALLEL = Number(flag("parallel", "3"));
 const ONLY = flag("only", "all");
-const OUT = flag("out", join(tmpdir(), `judges-${Date.now()}.json`));
+const OUT = flag("out", join(ENGINE_ROOT, ".judges"));
+const LAYERED = args.includes("--layered");
+const RUN = `run-${new Date().toISOString().replace(/[:.]/g, "-")}`;
 const FILES = ["notes.domain.yaml", "note-store.port.yaml", "notes.feature.yaml", "app.composition.yaml"].map((f) => `.sherpa/ir/${f}`);
 
-/** The file under review at G2 is a draft of a new major version; the files it requires stay frozen. */
-function asDraft(text: string): string {
-  const cut = text.indexOf("\nfrozen:\n");
-  return (cut >= 0 ? text.slice(0, cut + 1) : text).replace(/^status: frozen$/m, "status: draft").replace(/^version: (\d+)\.\d+\.\d+$/m, (_, major) => `version: ${Number(major) + 1}.0.0`);
-}
-
-function copyOf(): string {
-  const dir = mkdtempSync(join(tmpdir(), "judges-"));
-  cpSync(base!, dir, { recursive: true, filter: (from) => !/\/(\.sherpa\/(cache|runs|reports|findings)|generated|build|\.build|\.gradle|\.swiftpm)$/.test(from) });
-  return dir;
-}
-
-function applied(dir: string, c: Pick<Case, "file" | "edits">): void {
-  const path = join(dir, c.file);
-  let text = readFileSync(path, "utf8");
-  for (const e of c.edits) {
-    if (text.split(e.find).length !== 2) throw new Error(`an edit does not apply once to ${c.file}`);
-    text = text.replace(e.find, () => e.replace);
-  }
-  writeFileSync(path, asDraft(text));
-}
+const copyOf = (): string => copyFrom(base!);
 
 function errorsOf(dir: string): string[] {
   return checkWorkspace(Workspace.load(dir)).filter((d) => d.severity === "error").map((d) => `${d.file} ${d.ruleId} ${d.message}`);
@@ -143,30 +130,6 @@ function loadSuite(): Case[] {
 
 const onTarget = (f: Finding, expected: string[]) => expected.some((e) => [e, e.split(".").at(-1)].includes(f.element) || [e, e.split(".").at(-1)].includes(f.element?.split(".").at(-1)));
 
-async function reading(c: Case, n: number): Promise<{ findings: Finding[]; cost: number; byJudge: Record<string, number> }> {
-  const dir = copyOf();
-  try {
-    if (c.edits.length > 0) applied(dir, c);
-    else writeFileSync(join(dir, c.file), asDraft(readFileSync(join(dir, c.file), "utf8")));
-    const ws = Workspace.load(dir);
-    const file = ws.files.find((f) => f.path === c.file)!;
-    const ctx = await contextOf({ root: dir, runId: `judges-${c.id}-${n}` } as never);
-    const judges = ["verifier", "probe", ...((file.data["risk"] as { level?: string } | undefined)?.level === "high" ? ["risk"] : [])] as const;
-    const findings: Finding[] = [];
-    for (const judge of judges) for (const f of await inspectG2(ctx, file.id, judge)) findings.push({ ...f, judge });
-    const runs = join(dir, ".sherpa", "runs");
-    const entries = existsSync(runs) ? readdirSync(runs).flatMap((r) => readFileSync(join(runs, r), "utf8").trim().split("\n")).filter((l) => l.trim() !== "").map((l) => JSON.parse(l) as { role?: string; costUsd?: number }) : [];
-    const cost = entries.map((e) => Number(e.costUsd ?? 0)).reduce((a, b) => a + b, 0);
-    // The cost of each judge, by the role of its calls (report-m9 §8.4).
-    const role: Record<string, string> = { verifier: "verifier", implementerProxy: "probe", highRiskReviewer: "risk" };
-    const byJudge: Record<string, number> = {};
-    for (const e of entries) if (e.costUsd) byJudge[role[e.role ?? ""] ?? e.role ?? "other"] = (byJudge[role[e.role ?? ""] ?? e.role ?? "other"] ?? 0) + e.costUsd;
-    return { findings, cost, byJudge };
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
-
 async function pool<T, R>(items: T[], n: number, work: (t: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let next = 0;
@@ -184,17 +147,18 @@ const cases = [...loadSuite(), ...soundVariants(), ...FILES.map((file, i): Case 
 );
 const jobs = cases.flatMap((c) => Array.from({ length: READINGS }, (_, n) => ({ c, n })));
 let done = 0;
-const results = await pool(jobs, PARALLEL, async ({ c, n }) => {
+const records = await pool(jobs, PARALLEL, async ({ c, n }): Promise<ReadingRecord> => {
   try {
-    const r = await reading(c, n);
+    const r = await readCase(base!, c, n, { layered: LAYERED });
     process.stderr.write(`\r${++done}/${jobs.length} readings`);
-    return { id: c.id, n, ...r };
+    return r;
   } catch (error) {
     process.stderr.write(`\r${++done}/${jobs.length} readings`);
-    return { id: c.id, n, findings: [] as Finding[], cost: 0, byJudge: {} as Record<string, number>, error: (error as Error).message.slice(0, 300) };
+    return { case: c.id, set: c.set, reading: n, file: c.file, judges: [], sampling: {}, flags: [], findings: [], calls: [], costUsd: 0, costByJudge: {}, error: (error as Error).message.slice(0, 300) };
   }
 });
 process.stderr.write("\n");
+const results = records.map((r) => ({ id: r.case, n: r.reading, findings: r.findings, cost: r.costUsd, byJudge: r.costByJudge as Record<string, number>, ...(r.error ? { error: r.error } : {}) }));
 
 // Per case and reading: blocked at all, found (blocking on target), seen (any finding on target), by judge.
 // Blocking is what holds the freeze: since 0161 every guess does, until a person closes it. `own` is run 2's reading, by the
@@ -220,7 +184,7 @@ const majority = (xs: boolean[]) => xs.filter(Boolean).length * 2 > xs.length;
 const defects = rows.filter((r) => r.c.set !== "sound");
 const sound = rows.filter((r) => r.c.set === "sound");
 const rate = (rs: typeof rows, pick: (v: (typeof rows)[number]["verdicts"][number]) => boolean) => `${rs.filter((r) => majority(r.verdicts.map(pick))).length}/${rs.length}`;
-const judgeNames = ["verifier", "probe", "risk"];
+const judgeNames = ["verifier", "probe", "risk"] as const;
 const summary = {
   readings: READINGS,
   costUsd: Number(results.reduce((a, r) => a + r.cost, 0).toFixed(4)),
@@ -245,6 +209,10 @@ const open = rows.filter((r) => r.c.set !== "held-out").map((r) => ({
   verdicts: r.verdicts,
   blocking: r.rs.flatMap((x) => x.findings.filter((f) => f.severity === "blocking").map((f) => `${x.n} ${f.judge} ${f.id}${f.question ? ` [raised ${f.question.raised}/${f.question.calls}, blocking ${f.question.blocking}]` : ""}: ${f.message.slice(0, 400)}`)),
 }));
-writeFileSync(OUT, JSON.stringify({ summary, open }, null, 2));
+const dir = join(OUT, "judges", RUN);
+mkdirSync(dir, { recursive: true });
+for (const c of cases) writeCase(dir, c, records.filter((r) => r.case === c.id));
+writeFileSync(join(dir, "held-out.json"), `${JSON.stringify(heldOutTally(records), null, 2)}\n`);
+writeFileSync(join(dir, "summary.json"), `${JSON.stringify({ summary, open }, null, 2)}\n`);
 console.log(JSON.stringify(summary, null, 2));
-console.log(`details of the tuning cases and the sound files: ${OUT}`);
+console.log(`the records of the tuning cases and the sound files, and the held-out counts: ${dir}`);

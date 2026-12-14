@@ -16,3 +16,6 @@ dist/
 **/native/android/**/build/
 .gradle/
 .kotlin/
+
+# The judges harness: records of each run, kept on this machine (S0-03); a run the owner accepts goes to docs/m<N>/.
+.judges/

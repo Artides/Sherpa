@@ -74,13 +74,24 @@ export interface Flag {
  * and a program has checked its evidence again; every other flag is advisory and goes to the person who approves.
  */
 export function settle(flags: readonly Flag[]): { kept: Omit<Finding, "status" | "artifactHash" | "rounds">[]; discarded: number } {
+  const { kept, discarded } = settleTraced(flags);
+  return { kept, discarded };
+}
+
+/** What `settle` did with one flag (S0-03): kept as a finding, discarded for empty evidence, or merged into the first flag of its ID. */
+export type Settled = { outcome: "kept" } | { outcome: "discarded-empty-evidence" } | { outcome: "merged"; into: string };
+
+/** `settle`, with what it did to each flag, in the order of the flags: what the judges' harness records (S0-03). */
+export function settleTraced(flags: readonly Flag[]): { kept: Omit<Finding, "status" | "artifactHash" | "rounds">[]; discarded: number; outcomes: Settled[] } {
   const kept: Omit<Finding, "status" | "artifactHash" | "rounds">[] = [];
+  const outcomes: Settled[] = [];
   let discarded = 0;
   for (const flag of flags) {
     const e = flag.evidence;
     const has = e !== undefined && (e.kind === "quote" ? (e.quote ?? "").trim() !== "" : (e.detail ?? "").trim() !== "");
     if (!has) {
       discarded++;
+      outcomes.push({ outcome: "discarded-empty-evidence" });
       continue;
     }
     // A question is never turned into advice: it holds the gate until a person closes it (0161).
@@ -90,12 +101,14 @@ export function settle(flags: readonly Flag[]): { kept: Omit<Finding, "status" |
       // The first flag of an ID is kept (behaviour unchanged); what was merged into it is counted, and said when it would have blocked.
       first.merged = (first.merged ?? 0) + 1;
       if (first.severity === "advisory" && severity === "blocking") first.advisoryWhy = "merged";
+      outcomes.push({ outcome: "merged", into: first.id });
       continue;
     }
     const why: AdvisoryWhy | undefined = severity === "blocking" ? undefined : (flag.why ?? (flag.blocks ? "evidence-not-found" : "by-design"));
     kept.push({ id: flag.id, check: flag.check, layer: flag.layer, severity, element: flag.element, message: flag.message, evidence: { ...e!, verified: flag.verified }, ...(flag.question ? { question: flag.question } : {}), ...(why ? { advisoryWhy: why } : {}) });
+    outcomes.push({ outcome: "kept" });
   }
-  return { kept, discarded };
+  return { kept, discarded, outcomes };
 }
 
 export function loadFindings(root: string, gate: string, artifact: string): Finding[] {

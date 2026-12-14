@@ -508,14 +508,22 @@ async function probe(ctx: GateContext, s: Subject): Promise<{ flags: Flag[]; dia
 export async function inspectG2(ctx: GateContext, irId: string, layer: "verifier" | "probe" | "risk" | "skill" | "write" | "repair" | "diff"): Promise<{ id: string; severity: string; element: string; message: string; question?: Finding["question"] }[]> {
   // The kinds of G0 case that measure other roles than G2's verifier and probe (0077): the same way in, so that G0's engine needs no change.
   if (layer === "skill" || layer === "write" || layer === "repair" || layer === "diff") return (await import("../eval/kinds.js")).inspectKind(ctx, irId, layer);
+  return settle(await layerFlags(ctx, irId, layer)).kept.map((f) => ({ id: f.id, severity: f.severity, element: f.element, message: f.message, ...(f.question ? { question: f.question } : {}) }));
+}
+
+/**
+ * The flags one model layer of G2 raises on a file, before `settle`: what the judges' harness records flag by flag (S0-03).
+ * Nothing is stored.
+ */
+export async function layerFlags(ctx: GateContext, irId: string, layer: "verifier" | "probe" | "risk"): Promise<Flag[]> {
   const ws = Workspace.load(ctx.root);
   const file = ws.file(irId);
   if (!file) throw new Error(`there is no IR ${irId}`);
   if (!ctx.runner) throw new Error("the verifier and the probe need a model");
   const s = subjectOf(ws, file);
   // The high-risk reviewer reads the file with what it requires, as G2 has it read a high-risk file, whatever the file's class.
-  const risk = async () => riskReview(ctx, { gate: "G2", ir: irId, artifact: irId, reasons: asArray<string>((file.data["risk"] as Obj | undefined)?.["reasons"]), review: "review-risk-spec", sources: s.texts, known: elementIds(file) });
-  return settle(layer === "verifier" ? await verify(ctx, s, []) : layer === "risk" ? await risk() : (await probe(ctx, s)).flags).kept.map((f) => ({ id: f.id, severity: f.severity, element: f.element, message: f.message, ...(f.question ? { question: f.question } : {}) }));
+  if (layer === "risk") return riskReview(ctx, { gate: "G2", ir: irId, artifact: irId, reasons: asArray<string>((file.data["risk"] as Obj | undefined)?.["reasons"]), review: "review-risk-spec", sources: s.texts, known: elementIds(file) });
+  return layer === "verifier" ? verify(ctx, s, []) : (await probe(ctx, s)).flags;
 }
 
 export function diffOf(ws: Workspace, file: IrFile): Obj {
