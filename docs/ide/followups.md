@@ -153,6 +153,17 @@ candidate of the plan not yet checked against the code.
   content, input, origin}}`.
 - Re-alignment: the Provenance tab reads it and links the element into the IR view (I4's `ir-edit` jump).
 
+### F-22: `hand.list` gives neither the cap nor the owners' cap decisions
+- Kind: missing field. Found in: I6, verified: `hand.list` returns `{records, counts}` (`handStatus`; `handCounts`,
+  `src/core/hand/hand.ts`); the cap is `limits.personUnits` of the project's config (`capOf`, `src/core/hand/record.ts:175`),
+  and a signed `hand.cap` decision is kept in the target's hand file (`hand.caps[ir]`), neither served.
+- Needs: plan 7.8, "the count against `limits.personUnits`", and showing that an owner lifted the cap.
+- Does today: counts kept units per IR from the records against 2, the engine's default (`ide-core/src/hand.rs`,
+  `DEFAULT_CAP`); a cap accepted in this session is shown as accepted from `hand.cap`'s answer, and after a restart it
+  shows over the cap again although G4 no longer waits on it.
+- Proposed: `hand.list` gives `cap` and, per target, `caps: {<ir>: {count, by, at}}`, or `{ir, units, cap, accepted}` per IR.
+- Re-alignment: `DEFAULT_CAP` and the session memory go.
+
 ## Documents
 
 ### F-D1: `ir.edit` on a frozen IR
