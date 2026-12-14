@@ -198,7 +198,8 @@ export async function verifyChange(session: ChangeSession, open: Opener, id: str
     const g2: GateResult = await steps.guard(runGate(ctx, "G2", draft!.id));
     // A provider still a draft is the flow's own: it freezes first, in the Result.
     for (const d of g2.layers[0]?.diagnostics.filter((x) => x.severity === "error" && !(many && x.ruleId.startsWith("freeze/"))) ?? []) if (!blocking.some((b) => b.check === d.ruleId && b.message === d.message)) blocking.push({ check: d.ruleId, message: d.message });
-    advisory.push(...g2.layers.slice(1).flatMap((l) => l.findings.map((f) => ({ id: f.id, severity: f.severity, message: f.message, verified: f.severity === "blocking" }))));
+    // `verified`: a program checked the finding's evidence (S0-11, J-19). A guess blocks the freeze, yet nothing checked it.
+    advisory.push(...g2.layers.slice(1).flatMap((l) => l.findings.map((f) => ({ id: f.id, severity: f.severity, message: f.message, verified: f.evidence.verified === true }))));
   }
   steps.end();
   const record: VerifyRecord = { at: now.toISOString(), hash: irHash(file.data), ok: blocking.length === 0, blocking, advisory, machineMs: Math.round(performance.now() - started) };

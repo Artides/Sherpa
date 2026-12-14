@@ -378,6 +378,29 @@ describe("Spec mode, Verify, cancellation", () => {
     expect(loadChange(s.root, change.id).status).not.toBe("ready");
   });
 
+  it("Verify says a guess is not verified: it blocks the freeze, but no program checked its evidence (S0-11, J-19)", async () => {
+    const s = copy();
+    script = {
+      "scenario.propose:": (call) => ({ label: call.label, output: { scenarios: [CLEARS] } }),
+      "ir.revise.repair:": (call) => ({ label: call.label, output: { answers: [], operations: [PATCH] } }),
+    };
+    probeOn(s);
+    const predictions = script["g2.probe:"]!;
+    // A guess at an element no file has: blocking (a question for a person), its evidence unchecked by any program.
+    script["g2.probe:"] = (call) => {
+      const answer = predictions(call) as { label: string; output: { guesses: unknown[]; predictions: unknown[] } };
+      return { ...answer, output: { ...answer.output, guesses: [{ element: "nowhereInTheFiles", checked: "the file", question: "What does it mean?", observable: "two behaviors", blocking: true }] } };
+    };
+    const change = api.changeStart(s.root, { mode: "spec", ir: "notes.feature" }, NOW());
+    api.changeIntent(s.root, change.id, "Once the user changes the title after a failed save, the notice of the failure goes away.", { key: OWNER }, NOW());
+    await api.changeScenarios(s, change.id);
+    api.changeBehavior(s.root, change.id, api.changeBehaviorPacket(s.root, change.id).hash, OWNER, NOW());
+    await api.changeRevise(s, change.id);
+    const verify = await api.changeVerify(s, change.id);
+    const guess = verify.advisory.find((a) => a.id === "g2.guess:nowhereInTheFiles");
+    expect(guess).toMatchObject({ severity: "blocking", verified: false });
+  });
+
   it("a cancelled step stops between its parts and leaves the Change at the last step done", async () => {
     const s = copy();
     script = {};

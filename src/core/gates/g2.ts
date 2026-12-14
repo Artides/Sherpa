@@ -595,23 +595,37 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
 }
 
 /**
- * The hash of an element of an IR file, by the ID a finding names: every object of the file with that ID (the last part
- * of a dotted name), so that a change to any of them reopens a person's decision on it. Undefined when none has it.
+ * The hash of an element of an IR file, by the name a finding gives it, so that a change to it reopens a person's decision
+ * on it. The name is a path of IDs (S0-11, J-21): its first ID is the object of the file with that ID nearest the top (all
+ * of them when several are equally near), and each next ID the nearest object with that ID inside the one before. A step
+ * whose local ID is also a scenario's is not the scenario. Undefined when the path names nothing.
  */
 export function elementHashOf(data: Obj): (element: string) => string | undefined {
-  return (element) => {
-    const id = element.split(".").at(-1)!;
-    const found: unknown[] = [];
-    const walk = (node: unknown): void => {
-      if (Array.isArray(node)) node.forEach(walk);
-      else if (node && typeof node === "object") {
-        if ((node as Obj)["id"] === id) found.push(node);
-        Object.values(node as Obj).forEach(walk);
-      }
-    };
-    walk(data);
-    return found.length > 0 ? hashOf(found) : undefined;
+  /** The objects with `id` nearest the top of `roots`' subtrees, the roots themselves excluded. */
+  const nearest = (roots: unknown[], id: string): unknown[] => {
+    let level: unknown[] = roots.flatMap(children);
+    while (level.length > 0) {
+      const hits = level.filter((node) => !Array.isArray(node) && (node as Obj)["id"] === id);
+      if (hits.length > 0) return hits;
+      level = level.flatMap(children);
+    }
+    return [];
   };
+  return (element) => {
+    let found: unknown[] = [data];
+    for (const id of element.split(".")) {
+      found = nearest(found, id);
+      if (found.length === 0) return undefined;
+    }
+    return hashOf(found);
+  };
+}
+
+/** The values directly under a node: an array's items, an object's fields. */
+function children(node: unknown): unknown[] {
+  if (Array.isArray(node)) return node;
+  if (node && typeof node === "object") return Object.values(node as Obj);
+  return [];
 }
 
 /** The lines of a rendered packet's body that are not in words (R1), as diagnostics that quote the line. */
