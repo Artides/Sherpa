@@ -45,6 +45,8 @@ An audit of the engine produced `docs/followup/plan.md`, which a later session e
 7. **Change and decision IDs will become ULID-based** (for example `CH-01JF8Q`). Never parse them as numbers; always show the title beside the ID.
 8. **Protocol 2.0.0** will group the breaking changes. Keep the bindings generated from `rpc.describe` (rule 2 of section 3), so that the re-alignment is a regeneration plus the screens listed in Stream I.
 
+9. **The user never edits the IR** (owner, 14 December). An IR change is only the result of one of the two flows (spec or code). The IR view is always read-only, draft or frozen, with two doors: **Propose change…** (a spec flow from an intent) and **Edit the code** (flow B). The element edit of 7.5 ("Edit a draft"), its tray and "Start a flow from this edit" are removed from the UI. The code behind them stays, unused, until the engine side is decided in `docs/followup/plan.md`. Whether rename and quick-fix stay is pending the owner. Visual guidance: `docs/ide/design-alignment.md` (milestone I8b).
+
 If something in the rest of this plan conflicts with these points, these points win. Note the conflict in your milestone report.
 
 
@@ -253,7 +255,7 @@ A packet card: the packet text rendered as Markdown exactly as returned, its has
 ### 7.5 IR view
 
 - **Read:** `ir.read {id}` (YAML) and `{view: "markdown"}`. YAML with outline (the Structure tab), folding, element chips, version switcher over `frozenVersions`, findings in the margin (`finding.list`), `ir.refs` on any element (Find usages), `ir.graph` rendered as a graph, vectors and expected views on demand (`ir.vectors`, `ir.views`).
-- **Edit a draft:** the person edits the YAML of **one element** in a side buffer; the IDE turns the change into `ir.edit` operations `{file, op: replace|add|remove, at, yaml}` and sends them with `base`. It shows `applied`, `refused` and `diagnostics`. The IDE never writes the file. Run `ir.check` after each applied edit and show the diagnostics.
+- **Edit a draft** (*superseded by 0.4 point 9: not offered in the UI*): the person edits the YAML of **one element** in a side buffer; the IDE turns the change into `ir.edit` operations `{file, op: replace|add|remove, at, yaml}` and sends them with `base`. It shows `applied`, `refused` and `diagnostics`. The IDE never writes the file. Run `ir.check` after each applied edit and show the diagnostics.
 - **Frozen file:** read-only strip; "Open next version…" asks the level (patch, minor, major, each explained in one line), calls `ir.bump`, shows the impact report.
 - **Rename:** preview from `ir.refs`, then `ir.rename`; each refusal rule (`rename/frozen`, `collision`, `ambiguous`, `frozen-dependent`, `not-element`, `name`, `breaks`) has its own message and next act.
 - **After edits:** "Start a flow from this edit" (`flow.start {mode: "spec", ir}`).
