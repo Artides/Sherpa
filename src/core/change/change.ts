@@ -18,6 +18,7 @@ import { openChange } from "../backport/loop.js";
 import { baseOf, git, guard, isGitRoot } from "./base.js";
 import { Steps, type ChangeSession, type Opener } from "./session.js";
 import { tokenEdit } from "./token.js";
+import { clockNow } from "../clock.js";
 
 export { ChangeBehind } from "./base.js";
 export { ChangeCancelled, type ChangeSession, type Progress } from "./session.js";
@@ -173,7 +174,7 @@ function nextId(root: string): string {
  * mode a Verify that passes makes the Change ready.
  */
 export async function verifyChange(session: ChangeSession, open: Opener, id: string): Promise<VerifyRecord> {
-  const now = session.now?.() ?? new Date();
+  const now = session.now?.() ?? clockNow();
   const change = guard(session.root, id, now);
   const ws = Workspace.load(session.root);
   const files = irsOf(change).map((x) => ws.file(x)).filter((f) => f !== undefined && f.data["status"] !== "frozen");
@@ -277,7 +278,7 @@ export function costOfChange(root: string, id: string): { change: string; costUs
  * holds, the base has not moved, and the normal path asked for at most two decisions. Then the Change is `done`.
  */
 export async function readyChange(session: ChangeSession, open: Opener, id: string): Promise<{ change: ChangeRecord; g4: GateResult[]; count: ChangeCount }> {
-  const now = session.now?.() ?? new Date();
+  const now = session.now?.() ?? clockNow();
   const change = guard(session.root, id, now);
   if (change.status !== "result") throw new Error(`${id} is ${change.status}: a Change is ready once its Result was given`);
   const count = countChange(session.root, id);

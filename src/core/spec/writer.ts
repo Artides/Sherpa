@@ -17,6 +17,7 @@ import { loadBrief, type Brief } from "./brief.js";
 import { authorsText, loadLogs } from "./decisions.js";
 import { repairDraft } from "./reviser.js";
 import { refuseHandContext } from "../hand/record.js";
+import { clockNow } from "../clock.js";
 
 const FILES_SCHEMA = {
   type: "object",
@@ -121,7 +122,7 @@ export async function writeIr(runner: ModelRunner, root: string, briefId: string
           const own = diagnostics.filter((d) => d.file === rel);
           const id = ws.files.find((f) => f.path === rel)?.id;
           if (own.length === 0 || !id) continue;
-          const repaired = await repairDraft(runner, root, id, own, `ir.write.repair:${briefId}:${id}:${attempt}`, options.now ?? new Date());
+          const repaired = await repairDraft(runner, root, id, own, `ir.write.repair:${briefId}:${id}:${attempt}`, options.now ?? clockNow());
           if (repaired.refused.length > 0) feedback += `\n\nThe reviser's operations on ${rel} were refused: ${repaired.refused.join("; ")}`;
         }
       } else {

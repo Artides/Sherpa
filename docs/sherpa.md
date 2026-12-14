@@ -91,6 +91,7 @@ Conseguenze per un client:
 - **Gli oracoli memorizzati** (`vectors.json`, `walks.json`) si scrivono al freeze e poi si leggono, non si ricalcolano. Un cambio dell'interprete non cambia file approvati. All'ingresso di G3 e G4 il motore li ricontrolla: byte diversi da quelli che calcola danno `oracle/edited`; un'altra versione dell'oracolo (`ORACLE_VERSION = "1.0.0"`, `src/core/interpreter/walks.ts:15`) dà `oracle/version` e chiede `sherpa vectors write` / `sherpa walks write`, eventi espliciti che riaprono G3.
 - Nessun parametro di sampling viene inviato ai modelli: il determinismo non si fonda sul campionamento.
 - **`SHERPA_RECORDING=<file>`** sostituisce il provider con risposte registrate (`ScriptedProvider`): ogni comando gira senza modelli. È così che girano i test (`test/support/stand-in.ts`) e `scripts/demo.sh`.
+- **`--now <ISO>`** (o `SHERPA_NOW`, decisione 0174) fa partire l'orologio del motore da quell'istante, e da lì l'orologio corre: serve ai test e alle dimostrazioni su una copia. È accettato solo con `SHERPA_RECORDING` e mai sul `examples/notes` del motore stesso, così nessuno può retrodatare un atto sul sample. `npx tsx scripts/prepare-copy.ts <cartella>` prepara una copia del sample (repository git, firmatario simulato, `Q-1` del brief risposta con la risposta del proprietario del 14 dicembre), che quindi non si parcheggia dal 2026-12-24.
 
 ### 1.3 Firme e gate
 

@@ -28,6 +28,7 @@ import { irsOf, loadChange, saveChange, type ChangeRecord, type ResultRecord } f
 import { changeRoles } from "../backport/loop.js";
 import { guard } from "./base.js";
 import { ChangeCancelled, Steps, cancellable, type ChangeSession, type Opener } from "./session.js";
+import { clockNow } from "../clock.js";
 
 /**
  * The Result decision of a Change (R8, M13, 0111): one packet, one signature. What the Change does after its loop (the
@@ -367,7 +368,7 @@ export const resultHash = (r: ResultObject): string => hashOf(r);
 
 /** Shows the Result: stages it and gives the packet in words and its hash. Nothing in the project changes but its caches and run log. */
 export async function resultPacket(session: ChangeSession, open: Opener, id: string, choice: ResultChoice): Promise<{ text: string; hash: string; result: ResultObject; problems: string[] }> {
-  const now = session.now?.() ?? new Date();
+  const now = session.now?.() ?? clockNow();
   const change = guard(session.root, id, now);
   const refused = resultRefusal(change);
   if (refused) throw new Error(refused);
@@ -389,7 +390,7 @@ export async function resultPacket(session: ChangeSession, open: Opener, id: str
  * recording each gate's approval with the same key.
  */
 export async function signResult(session: ChangeSession, open: Opener, id: string, hash: string, choice: ResultChoice & { key: string }): Promise<ChangeRecord> {
-  const now = session.now?.() ?? new Date();
+  const now = session.now?.() ?? clockNow();
   const change = guard(session.root, id, now);
   const refused = resultRefusal(change);
   if (refused) throw new Error(refused);

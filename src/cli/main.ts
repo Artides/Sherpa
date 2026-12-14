@@ -17,8 +17,9 @@ import { RenameRefused } from "../core/ir/rename.js";
 import { UnknownField } from "../core/targets.js";
 import { RpcServer } from "../server/rpc.js";
 import { serveStdio, serveWebSocket } from "../server/serve.js";
+import { clockNow, clockRefusal, setClock } from "../core/clock.js";
 
-const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
+const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <ISO>]
 
   interview <brief> [--request <text>] [--answer <text>] [--fixture <file>]   interview the developer and write the brief
   gate run <G1|G2> <brief or IR>                            run a gate
@@ -138,6 +139,7 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>]
   file read <path>                                          a file of the project, with its version (not .git, not the cache)
   status
 
+--now <ISO> (or SHERPA_NOW): the clock starts at that instant; a test facility, only with SHERPA_RECORDING and never on the engine's own sample.
 Exit status: 0 done or passed, 1 failed, 2 usage, 3 waits for a person, 4 paused, 5 refused.`;
 
 /** The engine's version, as the server tells it in the handshake. */
@@ -212,6 +214,21 @@ async function main(argv: string[]): Promise<number> {
   const { words, flags } = parseArgs(argv);
   const json = flags.has("json");
   const root = resolve(flags.get("root") ?? process.cwd());
+  // A test run may start the clock at another instant (S0-15, 0174): never on the engine's own sample, only with a recording.
+  const nowAt = flags.get("now") ?? process.env["SHERPA_NOW"];
+  if (nowAt !== undefined) {
+    const refused = clockRefusal(root);
+    if (refused) {
+      if (json) console.log(JSON.stringify({ status: "refused", message: refused }, null, 2));
+      else console.error(refused);
+      return 5;
+    }
+    try {
+      setClock(nowAt);
+    } catch (error) {
+      return usage((error as Error).message);
+    }
+  }
   // G3 runs on an IR and a target: `sherpa gate run G3 notes.feature --target ios`.
   const artifactOf = (gate: string, artifact: string): string => (gate === "G3" && !artifact.includes("@") ? `${artifact}@${need("target")}` : artifact);
   const session: api.Session = { root, ...(flags.has("run") ? { runId: flags.get("run")! } : {}) };
@@ -312,7 +329,7 @@ async function main(argv: string[]): Promise<number> {
   if (words[0] === "change") console.error("note: \"sherpa change\" is deprecated; it is \"sherpa flow\" (0171) and goes for good in the next version");
   if (words[0] === "flow") {
     const step = word(1, "the step");
-    const now = new Date();
+    const now = clockNow();
     const steps = (): api.Session => {
       const controller = new AbortController();
       process.once("SIGINT", () => controller.abort());

@@ -24,6 +24,7 @@ import { deliveryChoice, deliveryOf } from "./app.js";
 import { deliversApp, deliversLibrary, semverMinimum, semverProblem, type SemverMinimum } from "./library.js";
 import { Workspace, type Pack } from "./workspace.js";
 import type { Diagnostic } from "./diagnostics.js";
+import { clockNow } from "./clock.js";
 
 /**
  * The `target` and `release` commands (M16, 0141 and 0142): one family for every pack-declared setting, and the app's version.
@@ -200,7 +201,7 @@ export async function targetCheck(root: string, target?: string, options: { app?
   for (const pack of targets) {
     const record = recordLayer(ws, app, pack.target, env);
     const form = (file && deliveryOf(ws, file, pack.target)) || "app";
-    const floors = floorsLayer(pack, options.now ?? new Date(), form);
+    const floors = floorsLayer(pack, options.now ?? clockNow(), form);
     const missing = resolveAll(ws, pack, { app, env, group: "build" })
       .filter((r) => r.value === undefined && r.reference === undefined && r.source !== "tool")
       .map((r) => `${r.field}: ${howToSet(pack.target, settingOf(pack, r.field)!)}`);

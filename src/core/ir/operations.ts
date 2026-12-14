@@ -2,6 +2,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from
 import { basename, join } from "node:path";
 import { parseDocument } from "yaml";
 import { sha256 } from "../util.js";
+import { clockNow } from "../clock.js";
 
 /**
  * The operation log (the provenance register of the brief): for each IR file, every operation that wrote it, in order. A draft
@@ -68,7 +69,7 @@ export function record(root: string, file: string, before: string | null, after:
     ...(who.model ? { model: who.model } : {}),
     ...(who.run ? { run: who.run } : {}),
     ...(who.conventions ? { conventions: who.conventions } : {}),
-    at: (who.at ?? new Date()).toISOString(),
+    at: (who.at ?? clockNow()).toISOString(),
   };
   appendFileSync(logPath(root, file), `${JSON.stringify(line)}\n`);
 }

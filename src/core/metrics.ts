@@ -13,6 +13,7 @@ import { Paths, listFiles } from "./store.js";
 import type { Obj } from "./util.js";
 import { Workspace } from "./workspace.js";
 import { changeMetrics } from "./change/change.js";
+import { clockNow } from "./clock.js";
 
 interface Sum {
   calls: number;
@@ -152,7 +153,7 @@ export function metricsOf(root: string, run?: string): Obj {
   // finding decided, a decision added), from the decision logs.
   const signedApprovals = approvals.filter((a) => a.signature !== undefined && !POLICY.test(a.by));
   const answers = loadLogs(root).flatMap((log) => log.entries.filter((e) => e["signature"] !== undefined).map((e) => ({ log: log.log, entry: e })));
-  const questionsOf = (id: string) => new Set(allQuestions(root, new Date()).filter((q) => q.subject.id === id).map((q) => q.id));
+  const questionsOf = (id: string) => new Set(allQuestions(root, clockNow()).filter((q) => q.subject.id === id).map((q) => q.id));
   const irs = ws.files.map((file) => {
     const findings = ["G2"].flatMap((gate) => loadFindings(root, gate, file.id));
     const about = new Set([...findings.map((f) => f.id), ...questionsOf(file.id)]);

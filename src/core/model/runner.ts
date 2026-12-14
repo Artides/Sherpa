@@ -6,6 +6,7 @@ import { blockedRoles } from "../eval/run.js";
 import { isConfigured } from "./providers.js";
 import { findLeaks } from "./redact.js";
 import { ProviderUnavailable, RunStop, type Block, type Message, type Part, type Provider, type ProviderCall, type ProviderResult, type RoleName, type ToolSpec, type Usage } from "./types.js";
+import { clockNow } from "../clock.js";
 
 export interface CallRequest {
   role: RoleName;
@@ -123,7 +124,7 @@ export class ModelRunner {
 
   constructor(private readonly options: RunnerOptions) {
     this.paths = new Paths(options.root);
-    this.now = options.now ?? (() => new Date());
+    this.now = options.now ?? (() => clockNow());
     this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
     for (const entry of readLines(this.logPath)) if (typeof entry["costUsd"] === "number") this.count(entry["costUsd"], entry["ir"], entry["gate"]);
   }

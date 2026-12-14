@@ -5,6 +5,7 @@ import { irHash } from "../ir/link.js";
 import { Paths } from "../store.js";
 import { Workspace } from "../workspace.js";
 import { changesDir, loadChange, saveChange, type ChangeBase, type ChangeRecord, type ChangeStatus } from "../backport/change.js";
+import { clockNow } from "../clock.js";
 
 /**
  * The base of a Change (M13, 0110): what it started from, and whether that moved under it. A Change whose base moved is
@@ -113,7 +114,7 @@ function fallBehind(root: string, change: ChangeRecord, why: string, now: Date):
  * The guard every step of a Change goes through: refuses a Change that is behind, and makes behind one whose base moved.
  * Read-only callers use `behindReason`.
  */
-export function guard(root: string, id: string, now: Date = new Date()): ChangeRecord {
+export function guard(root: string, id: string, now: Date = clockNow()): ChangeRecord {
   const change = loadChange(root, id);
   if (change.status === "behind") throw new ChangeBehind(`${id} is behind its base: rebase it ("change rebase") before going on`);
   const why = behindReason(root, change);

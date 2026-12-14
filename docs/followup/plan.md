@@ -2036,6 +2036,17 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 | RQ-47 | S7-R0-05, S7-R0-07, S7-R8; refinement **Q-11**, IDE follow-up F-05 | update any IDE test that matched a library error text or a list order changed by the code-point ordering; re-measure the engine's idle CPU with `--watch 2` against the Rust watcher and answer Q-11. (The legacy-pack and hook-advice parts were dropped by OD-30.) | — | idle CPU recorded in the I-5 report |
 | RQ-48 | S7-R9 (OD-20 answered: the IDE depends one-way on the engine crates) | make `ide/crates/*` and `ide/xtask` members of the root workspace (one `Cargo.lock`, one `rust-toolchain.toml`, one `deny.toml`, `default-members` = engine crates so engine CI stays light); move `xtask` subcommands under one `xtask` or keep two named ones | — | `cargo build --workspace` and both CIs green; `cargo deny check` once |
 
+### Queue entries confirmed or added as items land (§2.2 format)
+
+### RQ-06: the harness answers Q-1 and may shift the clock
+- Engine change: S0-15 (0174), commit noted in the S0 report.
+- What changed: `sherpa serve` and every CLI command take `--now <ISO>` / `SHERPA_NOW` (the clock starts at that instant and runs); refused with exit 5 without `SHERPA_RECORDING` or on the engine's own `examples/notes`. `scripts/prepare-copy.ts` prepares a sample copy with `Q-1` answered. No wire change.
+- Why the IDE must follow: the IDE's live suite runs a real-clock `sherpa serve` on sample copies; its harness already answers `Q-1` (`sherpa-testkit` `Sample::prepare`), but a test that needs a date (parking, due dates) has no way to set one.
+- IDE crate / screen: `sherpa-testkit` (spawn arguments, copy preparation); no screen.
+- IDE follow-up it closes or touches: none (the IDE plan's 0.5 N-1 note becomes history).
+- Acceptance: the IDE's live suite green with the system clock after 2026-12-24; one live test that passes `--now` and sees a parked brief.
+- Behaviour name: `"clock-override"`.
+
 ---
 
 ## Appendix A. Traceability matrix

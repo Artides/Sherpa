@@ -12,6 +12,7 @@ import { apply } from "../ir/operations.js";
 import { Paths, writeText } from "../store.js";
 import { asArray, type Obj } from "../util.js";
 import { Workspace } from "../workspace.js";
+import { clockNow } from "../clock.js";
 
 /**
  * The checks of a backport on the code a person edited (plan 4.3): in a copy of the project the IR is staged as the tests
@@ -58,7 +59,7 @@ function actionOf(record: StepRecord): string {
 }
 
 /** Runs the IR's tests on the code of a target as it is on disk, with the IR's records; the IR may be a draft. */
-export async function runOnCode(root: string, target: string, irId: string, exec?: Exec, now: () => Date = () => new Date()): Promise<CodeRun> {
+export async function runOnCode(root: string, target: string, irId: string, exec?: Exec, now: () => Date = () => clockNow()): Promise<CodeRun> {
   const started = Date.now();
   const copy = mkdtempSync(join(tmpdir(), "sherpa-backport-"));
   try {

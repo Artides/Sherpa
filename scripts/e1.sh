@@ -37,6 +37,8 @@ if [ "$1" = "prepare" ]; then
   # The signer of M6b: it signs only what a person said to approve, and every record it signs says by: simulated-owner.
   KEY=$($SHERPA approvers simulate --root "$WORK" | sed -n 's/^simulated-owner signs here with \(.*\) (.*/\1/p')
   echo "$KEY" > "$WORK/.e1-key"
+  # Q-1 of the sample's brief parks every IR from 2026-12-24 unless answered (S0-15, 0174): the owner's answer of 14 December (T3).
+  $SHERPA question close notes Q-1 --answer "No, archived notes are not shown anywhere." --key "$KEY" --root "$WORK" >/dev/null
   # The caps of a change (6.2): soft asks, hard stops. The run cap is raised with them.
   sed -i.bak "s/^budgets: .*/budgets: {run: $BUDGET, ir: $BUDGET, gate: $BUDGET, change: {soft: 3.8, hard: 6.8, softHighRisk: 5.3, hardHighRisk: 8.3}}/" "$WORK/.sherpa/config.yaml" && rm "$WORK/.sherpa/config.yaml.bak"
   ( cd "$WORK" && git init -q && git add -A && git -c user.name=e1 -c user.email=e1@localhost commit -qm "E1 base: the sample frozen" )

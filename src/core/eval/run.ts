@@ -10,6 +10,7 @@ import { ENGINE_ROOT } from "../ir/validate.js";
 import { asArray, hashOf, sha256, type Obj } from "../util.js";
 import { openChange } from "../backport/loop.js";
 import { unifiedDiff } from "../backport/diff.js";
+import { clockNow } from "../clock.js";
 
 /** What running one golden case needs from the engine. Given by the caller so that this module does not depend on the API it is part of. */
 export interface EvalEngine {
@@ -279,7 +280,7 @@ function diffCase(dir: string, c: Obj): string {
     after = after.replace(e["find"] as string, e["replace"] as string);
   }
   writeFileSync(path, after);
-  const opened = openChange(dir, { target, diff: unifiedDiff(change["file"] as string, before, after), ...(c["intent"] !== undefined ? { given: String(c["intent"]) } : {}), id: "CH-1" }, new Date());
+  const opened = openChange(dir, { target, diff: unifiedDiff(change["file"] as string, before, after), ...(c["intent"] !== undefined ? { given: String(c["intent"]) } : {}), id: "CH-1" }, clockNow());
   // The hunks the labels name, by the lines each edit's replacement takes in the file after the change.
   const hunks: Obj = {};
   for (const e of asArray<Obj>(change["edits"]).filter((x) => x["hunk"])) {

@@ -19,6 +19,7 @@ import { conventionsHash } from "./conventions.js";
 import { BRIEF_WIRE_SCHEMA, addTurn, answersSinceReadBack, choiceOf, loadTranscript, questionText, readBack, type Transcript, type Turn } from "./interview.js";
 import { operationOf, type Patch } from "./reviser.js";
 import { writerContext } from "./writer.js";
+import { clockNow } from "../clock.js";
 
 /**
  * The incremental interview (0172): a new feature of an existing app, added to its one brief. Each interview of the app is a
@@ -268,7 +269,7 @@ export async function writeIrDelta(runner: ModelRunner, root: string, briefId: s
   if (!brief) throw new Error(`there is no brief ${briefId}`);
   // G0's case runs in a copy thrown away: nobody signs G1 there, and no key is read (0172).
   if (brief.diagnostics.length > 0 || (!options.evaluating && !findApproval(root, "G1", briefId, brief.hash))) throw new Error(`the brief ${briefId} has not passed G1; the IR is written only from an approved brief`);
-  const now = options.now ?? new Date();
+  const now = options.now ?? clockNow();
   const from = transcript;
   const asked = [...asArray<Obj>((brief.data["domain"] as Obj)["terms"]).filter((t) => t["interview"] === from).map((t) => `term ${t["term"]}`), ...SECTIONS.flatMap((s) => asArray<Obj>(brief.data[s]).filter((x) => x["interview"] === from).map((x) => String(x["id"])))];
   const { system, sources } = writerContext(root, brief);

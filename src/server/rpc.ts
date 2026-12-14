@@ -14,6 +14,7 @@ import { RenameRefused } from "../core/ir/rename.js";
 import { RunStop } from "../core/model/types.js";
 import { Waiting } from "../core/questions.js";
 import type { Obj } from "../core/util.js";
+import { clockNow } from "../core/clock.js";
 
 /**
  * The engine over JSON-RPC 2.0 for an IDE (0033, M15: 0120–0126). `docs/protocol.md` is the reference; its method, event and
@@ -169,7 +170,7 @@ export const METHODS: Record<string, Method> = {
     cli: "workspace",
     reads: true,
     result: "`{root, version, briefs, irs, gates, findings, approvals, changes, inbox, hand, targets, g4, models}`; `version` changes when a file the server watches changes",
-    run: (_p, s) => api.workspaceState(s.root, s.now?.() ?? new Date()),
+    run: (_p, s) => api.workspaceState(s.root, s.now?.() ?? clockNow()),
   },
   "file.read": {
     doc: "A file of the project, for an IDE that shows it: an IR, a view, a report, generated code; not in .git or the cache, at most 4 MiB",
@@ -243,7 +244,7 @@ export const METHODS: Record<string, Method> = {
         ...some(optional(p, "key"), "key"),
         ...(p["blind"] === true ? { blind: true } : {}),
         ...(p["branch"] === true ? { branch: true } : {}),
-      }, s.now?.() ?? new Date());
+      }, s.now?.() ?? clockNow());
     },
   },
   "flow.status": {
@@ -253,7 +254,7 @@ export const METHODS: Record<string, Method> = {
     params: [str("id", "The flow, CH-n")],
     result: "`{id, mode, flow, entry, phase, step, waiting: {who, what, act, subject?, approve?, packet?, questions?, why?} | null, next, change, behind?, count}`; `change` is the record, as `change.status` gave it",
     exit: { doc: "3 when a person must act or the flow is behind its base, 1 when it disagrees, else 0", of: (r: any) => (r?.behind || (r?.waiting && r.phase !== "done") ? 3 : changeExit(r?.change as ChangeRecord)) },
-    run: (p, s) => flow.flowStatus(s.root, text(p, "id"), s.now?.() ?? new Date()),
+    run: (p, s) => flow.flowStatus(s.root, text(p, "id"), s.now?.() ?? clockNow()),
   },
   "flow.next": {
     doc: "Runs the one next machine step of a flow (the interviewer, G1's packet, the IR writer, the scenario writer, the reviser, Verify, the diff reader, the checks, the Result packet, G4) and says who must act after it; runs nothing while a person must act",
@@ -276,8 +277,8 @@ export const METHODS: Record<string, Method> = {
     run: (p, s) => {
       const c = api.changeShow(s.root, text(p, "id"))[0]!;
       // A 1.0 client answers the diff reader with change.answer: the question, then the answer, and gets the question back.
-      if ((c.mode ?? "code") === "code" && optional(p, "question")) return api.changeAnswer(s.root, text(p, "id"), text(p, "question"), text(p, "answer"), s.now?.() ?? new Date());
-      return flow.flowAnswer(s.root, text(p, "id"), text(p, "answer"), optional(p, "question"), s.now?.() ?? new Date());
+      if ((c.mode ?? "code") === "code" && optional(p, "question")) return api.changeAnswer(s.root, text(p, "id"), text(p, "question"), text(p, "answer"), s.now?.() ?? clockNow());
+      return flow.flowAnswer(s.root, text(p, "id"), text(p, "answer"), optional(p, "question"), s.now?.() ?? clockNow());
     },
   },
   "flow.approve": {
@@ -326,7 +327,7 @@ export const METHODS: Record<string, Method> = {
   "e1.table": { doc: "E1's table per change, written to .sherpa/reports/e1.*", cli: "e1 table", result: "`{rows, report, table}`", run: (_p, s) => api.e1Table(s.root) },
   "expect.transcribe": { doc: "The scenario writer turns an expectation held aside into scenarios", cli: "expect transcribe <IR> <file>", long: true, artifact: (p) => optional(p, "ir"), params: [str("ir", "The frozen IR"), str("text", "The expectation, as text")], result: "`{scenarios, refused}`", run: (p, s) => api.expectTranscribe(s, text(p, "ir"), text(p, "text")) },
   "expect.check": { doc: "Runs transcribed scenarios on the frozen IR in the interpreter", cli: "expect check <IR> <file>", reads: true, params: [str("ir", "The frozen IR"), { name: "scenarios", type: "objects", required: true, doc: "The scenarios to run" }], result: "`{ir, version, results}`", exit: { doc: "0 when every scenario passes, else 1", of: (r: any) => ((r?.results ?? []).every((x: any) => x.ok) ? 0 : 1) }, run: (p, s) => api.expectCheck(s.root, text(p, "ir"), p["scenarios"] as Obj[]) },
-  "inbox.list": { doc: "What waits for each person, with due dates", cli: "inbox list", reads: true, result: "`{entries, questions}`", run: (_p, s) => api.inboxList(s.root, s.now?.() ?? new Date()) },
+  "inbox.list": { doc: "What waits for each person, with due dates", cli: "inbox list", reads: true, result: "`{entries, questions}`", run: (_p, s) => api.inboxList(s.root, s.now?.() ?? clockNow()) },
   "inbox.notify": { doc: "Runs notify.command of the person's settings for what was born, due or parked", cli: "inbox notify", result: "`{command, events, failed}`", exit: exits.failed, run: (_p, s) => api.inboxNotify(s.root) },
   "inbox.reopen": { doc: "Lets a parked question wait again, signed", cli: "inbox reopen <brief|IR> <id> [--key <file>]", signs: true, params: [str("subject", "The brief or IR"), str("question", "The question"), KEY], result: "`{decision, due}`", run: (p, s) => api.inboxReopen(s.root, text(p, "subject"), text(p, "question"), optional(p, "key")) },
   "question.close": {
@@ -377,12 +378,12 @@ export const METHODS: Record<string, Method> = {
     artifact: (p) => optional(p, "id"),
     params: [str("id", "The draft"), str("element", "The element's ID"), str("to", "The new ID")],
     result: "`{ir, from, to, files, changed, prose, linked}`; refused with `data.rule`: rename/frozen, rename/collision, rename/ambiguous, rename/frozen-dependent, rename/not-element, rename/name, rename/breaks",
-    run: (p, s) => api.irRename(s.root, text(p, "id"), text(p, "element"), text(p, "to"), s.now?.() ?? new Date()),
+    run: (p, s) => api.irRename(s.root, text(p, "id"), text(p, "element"), text(p, "to"), s.now?.() ?? clockNow()),
   },
   "ir.freeze": { doc: "Runs G2 and freezes", cli: "ir freeze <IR>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The IR")], result: "`{result, frozen}`: the gate's result, and what was frozen", exit: exits.gate, run: (p, s) => api.irFreeze(s, text(p, "id")) },
   "ir.revise": { doc: "The reviser answers the open findings of G2", cli: "ir revise <IR>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The draft")], result: "`{ok, answers, questions, refused, applied, diagnostics}`", exit: exits.ok, run: (p, s) => api.irRevise(s, text(p, "id")) },
   "ir.replay": { doc: "Applies the recorded operations of the drafts again, with no model, and compares the bytes", cli: "ir replay [<IR>]", reads: true, params: [opt("id", "One IR")], result: "`{ok, files}`", exit: exits.ok, run: (p, s) => api.irReplay(s.root, optional(p, "id")) },
-  "ir.edit": { doc: "A person's direct edit of a draft (0170): operations on its elements, applied all or none and recorded as the person's; a frozen IR gets a new version first", cli: "ir edit <IR> <operations.yaml>", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The draft"), { name: "operations", type: "objects", required: true, doc: "`[{op: replace|add|remove, at, yaml}]`, as the reviser writes them: `at` a path of IDs and keys, `yaml` the new value" }], result: "`{ir, applied, refused, diagnostics, ok}`", exit: exits.ok, run: (p, s) => api.irEdit(s.root, text(p, "id"), p["operations"] as never, s.now?.() ?? new Date()) },
+  "ir.edit": { doc: "A person's direct edit of a draft (0170): operations on its elements, applied all or none and recorded as the person's; a frozen IR gets a new version first", cli: "ir edit <IR> <operations.yaml>", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The draft"), { name: "operations", type: "objects", required: true, doc: "`[{op: replace|add|remove, at, yaml}]`, as the reviser writes them: `at` a path of IDs and keys, `yaml` the new value" }], result: "`{ir, applied, refused, diagnostics, ok}`", exit: exits.ok, run: (p, s) => api.irEdit(s.root, text(p, "id"), p["operations"] as never, s.now?.() ?? clockNow()) },
   "ir.bump": { doc: "Opens a new version of a frozen IR", cli: "ir bump <IR> <patch|minor|major>", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The frozen IR"), oneOfParam("level", ["patch", "minor", "major"], "The level")], result: "`{version, impact, report}`", run: (p, s) => api.irBump(s.root, text(p, "id"), text(p, "level") as Level) },
   "gate.run": { doc: "Runs a gate", cli: "gate run <G1|G2|G3|G4|G5> <artifact> [--target <target>]", long: true, base: artifactOf, artifact: artifactOf, params: gateParams(), result: "The gate's result: `{gate, artifact, status, layers, packet?, approval?}`", exit: exits.gate, run: (p, s) => api.gateRun(s, text(p, "gate"), artifactOf(p)) },
   "gate.approve": {
@@ -920,7 +921,7 @@ export class RpcServer {
    * The periodic check of `serve`: files changed outside the server, the inbox's entries that were born, changed or went away,
    * and the checks given (M16's release deadlines). The first tick sets what the next ones compare with.
    */
-  tick(now: Date = this.base.now?.() ?? new Date()): void {
+  tick(now: Date = this.base.now?.() ?? clockNow()): void {
     if (this.running.size === 0) this.looked("outside");
     const entries = api.inboxList(this.root, now).entries as unknown as Obj[];
     const seen = new Map(entries.map((e) => [`${e["person"]}|${e["subject"]}|${e["question"]}`, JSON.stringify(e)]));

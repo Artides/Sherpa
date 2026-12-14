@@ -28,7 +28,9 @@ if [ "$1" = "prepare" ]; then
   cp -R "$REPO/examples/notes/." "$WORK"
   rm -rf "$WORK/.sherpa/cache" "$WORK/generated"
   # The signer first, while the port is there to give its role; it ratifies the approvals made before M6a, the brief's among them.
-  $SHERPA approvers simulate --root "$WORK"
+  KEY=$($SHERPA approvers simulate --root "$WORK" | tee /dev/stderr | sed -n 's/^simulated-owner signs here with \(.*\) (.*/\1/p')
+  # Q-1 of the sample's brief parks every IR from 2026-12-24 unless answered (S0-15, 0174): the owner's answer of 14 December (T3).
+  $SHERPA question close notes Q-1 --answer "No, archived notes are not shown anywhere." --key "$KEY" --root "$WORK" >/dev/null
   # Back to the approved brief: no IR file and nothing made from one.
   for made in ir views findings tests reports runs policy questions strings; do rm -rf "$WORK/.sherpa/$made"; done
   find "$WORK/.sherpa/approvals" -name '*.yaml' ! -name 'G1-*' -delete

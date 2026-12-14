@@ -7,6 +7,7 @@ import { applyAndRecord, type Path } from "./operations.js";
 import { asArray, type Obj } from "../util.js";
 import type { IrFile } from "../workspace.js";
 import { Workspace } from "../workspace.js";
+import { clockNow } from "../clock.js";
 
 /**
  * Where an element of an IR is named, and its rename (M15, `ir.refs` and `ir.rename`). Only a top-level element: one of the
@@ -192,7 +193,7 @@ const errorsOf = (root: string) => new Set(checkWorkspace(Workspace.load(root)).
  * snapshots of the dependents are linked again. Tried first on a copy: a rename after which a check of layer 1 fails that passed
  * before is refused, and nothing is written.
  */
-export function renameElement(root: string, id: string, from: string, to: string, at: Date = new Date()): Renamed {
+export function renameElement(root: string, id: string, from: string, to: string, at: Date = clockNow()): Renamed {
   const ws = Workspace.load(root);
   const { sets, prose } = planRename(ws, id, from, to);
   const before = errorsOf(root);

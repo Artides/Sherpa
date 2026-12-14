@@ -3,6 +3,7 @@ import type { Exec } from "../generate/adapter.js";
 import type { GateContext } from "../gates/gate.js";
 import type { Provider } from "../model/types.js";
 import type { Obj } from "../util.js";
+import { clockNow } from "../clock.js";
 
 /**
  * What the steps of a Change run with (M13, 0114): the engine's session, a signal that cancels a step between its parts and
@@ -56,7 +57,7 @@ export class Steps {
   next(what: string, part = this.step): void {
     if (this.session.signal?.aborted) throw new ChangeCancelled(`${this.change}: ${this.step} was cancelled before ${what}; the Change stays at its last step done`);
     if (this.done >= this.of) this.of = this.done + 1;
-    const progress: Progress = { event: "progress", change: this.change, step: part, done: this.done, of: this.of, what, at: (this.session.now?.() ?? new Date()).toISOString() };
+    const progress: Progress = { event: "progress", change: this.change, step: part, done: this.done, of: this.of, what, at: (this.session.now?.() ?? clockNow()).toISOString() };
     this.done += 1;
     this.session.onProgress?.(progress);
     this.session.onEvent?.(progress as unknown as Obj);

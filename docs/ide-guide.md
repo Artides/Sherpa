@@ -176,6 +176,8 @@ There is no `flow` event: after any `stage` that finished, a `waiting` or a `wor
 
 ## 10. A minimal client
 
+**Testing a client.** Start `sherpa serve` with `SHERPA_RECORDING=<file>` so no model is called, on a copy made by `npx tsx scripts/prepare-copy.ts <folder>` (the sample's `Q-1` answered, so nothing parks from 2026-12-24). `--now <ISO>` starts the engine's clock at that instant; it is refused without a recording and on the engine's own sample (0174).
+
 [`scripts/ide-client.ts`](../scripts/ide-client.ts) is a client with no CLI: `IdeClient` speaks the protocol over standard streams or a WebSocket and keeps the events; `flowSequence` runs a flow with the loop of §3 and no list of steps. `test/ide-client.test.ts` drives flow B from a hand edit to `done` with it, every signature over the server.
 
 ```

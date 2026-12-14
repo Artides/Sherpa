@@ -12,6 +12,7 @@ import { startDelta } from "../spec/delta.js";
 import { Paths } from "../store.js";
 import { asArray, type Obj } from "../util.js";
 import { Workspace } from "../workspace.js";
+import { clockNow } from "../clock.js";
 
 /**
  * The two flows (0170, 0171): a thin layer over the Change record, which stays the session record of both. Flow A goes from
@@ -79,7 +80,7 @@ const done = (c: ChangeRecord, step: string): number => (c.steps ?? []).filter((
 const last = (c: ChangeRecord): string | undefined => c.steps?.at(-1);
 
 /** Starts a flow: `flow.start`. Spec mode with an intent records it, signed, at once; the other modes start with no model call. */
-export function flowStart(root: string, input: StartInput & { diffFile?: string; intent?: string; key?: string }, now = new Date()): ChangeRecord {
+export function flowStart(root: string, input: StartInput & { diffFile?: string; intent?: string; key?: string }, now = clockNow()): ChangeRecord {
   const { intent, key, ...rest } = input;
   const mode = rest.mode ?? "code";
   const spec = mode === "spec" && rest.ir !== undefined && rest.irs === undefined;
@@ -104,7 +105,7 @@ export function transcriptOf(c: ChangeRecord): string {
 }
 
 /** Where a flow stands, who must act, and its one next machine step. Reads only (it records a base that moved, as change.status did). */
-export function flowStatus(root: string, id: string, now = new Date()): FlowStatus {
+export function flowStatus(root: string, id: string, now = clockNow()): FlowStatus {
   const seen = api.changeStatus(root, id, now);
   const c = seen.change;
   const mode = modeOf(c);
@@ -215,7 +216,7 @@ function specStatus(root: string, c: ChangeRecord, at: At): FlowStatus {
 /** The questions about the flow's drafts that wait for a person (the reviser's; G2's guesses, 0160): they close before Verify goes on. */
 function reviserQuestions(root: string, c: ChangeRecord): FlowQuestion[] {
   const mine = new Set(irsOf(c));
-  return allQuestions(root, new Date())
+  return allQuestions(root, clockNow())
     .filter((q) => q.subject.kind === "ir" && mine.has(q.subject.id) && (q.status === "open" || q.status === "parked"))
     .map((q) => ({ id: q.id, by: "reviser", question: q.question, ...(q.options?.length ? { options: q.options } : {}), default: q.default, about: [q.subject.id] }));
 }
@@ -260,7 +261,7 @@ export interface NextResult {
 
 /** Runs the one next machine step of a flow, and says where it stands after it. Nothing runs while a person must act. */
 export async function flowNext(session: api.Session, id: string, choice: { fate?: "absorbed" | "discarded" | "platform-only"; reason?: string } = {}): Promise<NextResult> {
-  const now = session.now?.() ?? new Date();
+  const now = session.now?.() ?? clockNow();
   const before = flowStatus(session.root, id, now);
   const step = before.next;
   if (!step || (before.waiting && before.waiting.what !== "unblock")) return { ran: null, status: before };
@@ -374,11 +375,11 @@ export async function flowNext(session: api.Session, id: string, choice: { fate?
     default:
       throw new Error(`${id}: no machine step ${step}`);
   }
-  return { ran: step, result, status: flowStatus(session.root, id, session.now?.() ?? new Date()) };
+  return { ran: step, result, status: flowStatus(session.root, id, session.now?.() ?? clockNow()) };
 }
 
 /** The person answers what the flow asks: the interviewer's question, or a question of the diff reader. */
-export function flowAnswer(root: string, id: string, answer: string, question?: string, now = new Date()): FlowStatus {
+export function flowAnswer(root: string, id: string, answer: string, question?: string, now = clockNow()): FlowStatus {
   const status = flowStatus(root, id, now);
   const c = status.change;
   if (status.waiting?.what !== "answer" || status.waiting.act !== "flow.answer") throw new Error(`${id} does not wait for an answer: it is at ${status.phase}, ${status.step}`);
@@ -402,7 +403,7 @@ export function flowAnswer(root: string, id: string, answer: string, question?: 
  * for; `packet` is the hash of the packet the person was shown, and another is refused.
  */
 export async function flowApprove(session: api.Session, id: string, packet: string, options: { key?: string; fate?: "absorbed" | "discarded" | "platform-only"; reason?: string } = {}): Promise<FlowStatus> {
-  const now = session.now?.() ?? new Date();
+  const now = session.now?.() ?? clockNow();
   const status = flowStatus(session.root, id, now);
   const w = status.waiting;
   if (w?.what !== "approve" || !w.approve) throw new Error(`${id} waits for no signature: it is at ${status.phase}, ${status.step}`);

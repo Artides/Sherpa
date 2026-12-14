@@ -74,6 +74,7 @@ import { frozenNow, look, rebase } from "./change/base.js";
 import { resultPacket, signResult, type ResultChoice, type ResultObject } from "./change/result.js";
 import { capsOf, type Progress } from "./change/session.js";
 import type { VerifyRecord } from "./backport/change.js";
+import { clockNow } from "./clock.js";
 
 /**
  * The use cases of the engine, one function each. The command line calls them and prints what they
@@ -107,7 +108,7 @@ function stamp(date: Date): string {
 
 /** Builds what a gate needs to call models. Fails when the configuration is missing or names an unpinned model. */
 export async function contextOf(session: Session): Promise<GateContext> {
-  const now = session.now ?? (() => new Date());
+  const now = session.now ?? (() => clockNow());
   const ws = Workspace.load(session.root);
   if (!ws.config) {
     const why = ws.diagnostics.filter((d) => d.file.endsWith("config.yaml")).map((d) => `${d.ruleId}: ${d.message}`);
@@ -172,7 +173,7 @@ export async function irWrite(session: Session, briefId: string) {
 
 /** The reviser answers the open findings of G2 on a draft: operations on its elements, a rejection with evidence, or a question. */
 export async function irRevise(session: Session, id: string) {
-  checkWaiting(session.root, id, session.now?.() ?? new Date());
+  checkWaiting(session.root, id, session.now?.() ?? clockNow());
   const ctx = await contextOf(session);
   // Errors of G2's first layer are not findings: the reviser repairs them with operations, as it does for the writer (0059).
   let first: GateResult | undefined;
@@ -209,13 +210,13 @@ export function policyShow(root: string, id: string, version?: string): Verdict[
 
 /** The scenario writer proposes scenarios for a draft feature, from the intent and the vocabulary only (R4, 0055). */
 export async function scenarioPropose(session: Session, id: string, intent?: string) {
-  checkWaiting(session.root, id, session.now?.() ?? new Date());
+  checkWaiting(session.root, id, session.now?.() ?? clockNow());
   const ctx = await contextOf(session);
   return proposeScenarios(ctx.runner!, session.root, id, { ...(intent !== undefined ? { intent } : {}), now: ctx.now() });
 }
 
 export async function irFreeze(session: Session, id: string) {
-  checkWaiting(session.root, id, session.now?.() ?? new Date());
+  checkWaiting(session.root, id, session.now?.() ?? clockNow());
   return freezeIr(await contextOf(session), id);
 }
 
@@ -234,7 +235,7 @@ export function irReplay(root: string, id?: string): { ok: boolean; files: Repla
  * A person's direct edit of a draft (0170, flow A's entry `ir-edit`): the reviser's operations, typed by a person or sent by
  * an IDE, applied all or none and recorded as the person's. A frozen file is refused: it gets a new version first (`ir bump`).
  */
-export function irEdit(root: string, id: string, patches: Patch[], now = new Date()): { ir: string; applied: number; refused: string[]; diagnostics: Diagnostic[]; ok: boolean } {
+export function irEdit(root: string, id: string, patches: Patch[], now = clockNow()): { ir: string; applied: number; refused: string[]; diagnostics: Diagnostic[]; ok: boolean } {
   const ws = Workspace.load(root);
   const file = ws.file(id) ?? fail(`there is no IR ${id}`);
   if (file.data["status"] === "frozen") throw new Error(`${id} is frozen: open a new version first ("ir bump"), then edit the draft`);
@@ -314,7 +315,7 @@ export async function gatePacket(session: Session, gate: string, artifact: strin
 export async function gateApprove(session: Session, gate: string, artifact: string, packetHash: string, key?: string) {
   if (POLICY.test(key ?? "")) throw new Error("a policy does not approve: only freeze writes its record");
   // A subject that waits for an answer, or is parked, is not approved meanwhile (0053).
-  checkWaiting(session.root, artifact.split("@")[0]!, session.now?.() ?? new Date());
+  checkWaiting(session.root, artifact.split("@")[0]!, session.now?.() ?? clockNow());
   const ctx = await contextOf(session);
   const started = performance.now();
   const out = await approve(ctx, gate, artifact, packetHash, signingKey(key));
@@ -370,20 +371,20 @@ export function findingList(root: string, gate: string, artifact: string): { fin
   return { findings: loadFindings(root, gate, artifact) };
 }
 
-export function findingAnswer(root: string, gate: string, artifact: string, id: string, action: "accept" | "reject", evidence: string | undefined, now = new Date()) {
+export function findingAnswer(root: string, gate: string, artifact: string, id: string, action: "accept" | "reject", evidence: string | undefined, now = clockNow()) {
   return answerFinding(root, gate, artifact, id, action, evidence, now);
 }
 
 /** The decision of a person on a finding, recorded in the decision log of the IR; at G3 the artifact is `<ir>@<target>`. */
 /** A person decides an escalated finding: the decision is signed with their key (`key`, else the key of their settings). */
-export function findingDecide(root: string, gate: string, artifact: string, id: string, action: "uphold" | "dismiss", reason: string, key?: string, now = new Date()) {
+export function findingDecide(root: string, gate: string, artifact: string, id: string, action: "uphold" | "dismiss", reason: string, key?: string, now = clockNow()) {
   const file = gate === "G1" ? undefined : Workspace.load(root).file(artifact.split("@")[0]!);
   const log = gate === "G1" ? artifact : ((file?.data["log"] as string | undefined) ?? fail(`${artifact} names no decision log to record the decision in`));
   return decideFinding(root, gate, artifact, id, action, signingKey(key), reason, log, now, file?.kind === "port" ? file.id : undefined);
 }
 
 /** A person adds a decision, signed: an owner's. A code entry names the elements it touches, or the IR's authors never read it. */
-export function decisionAdd(root: string, log: string, decision: string, options: { supersedes?: string; rejected?: string[]; side?: "spec" | "code"; touches?: string[]; change?: string; key?: string } = {}, now = new Date()): { id: string } {
+export function decisionAdd(root: string, log: string, decision: string, options: { supersedes?: string; rejected?: string[]; side?: "spec" | "code"; touches?: string[]; change?: string; key?: string } = {}, now = clockNow()): { id: string } {
   const entry = {
     decision,
     source: "spec",
@@ -400,7 +401,7 @@ export function decisionAdd(root: string, log: string, decision: string, options
  * An owner closes an open question, signed: one of a brief, or one the reviser asked about an IR (by the finding it was asked
  * on). With `convention`, the answer to a question of a brief also becomes a convention.
  */
-export function questionClose(root: string, subject: string, questionId: string, how: { answer?: string; convention?: string; key?: string }, now = new Date()): { decision: string; convention?: string } {
+export function questionClose(root: string, subject: string, questionId: string, how: { answer?: string; convention?: string; key?: string }, now = clockNow()): { decision: string; convention?: string } {
   if (Workspace.load(root).file(subject)) {
     if (how.convention !== undefined) throw new Error("a convention comes from the answer to a question of a brief");
     return closeIrQuestion(root, subject, questionId, { ...(how.answer !== undefined ? { answer: how.answer } : {}), key: signingKey(how.key) }, now);
@@ -410,17 +411,17 @@ export function questionClose(root: string, subject: string, questionId: string,
 }
 
 /** What waits for each person: the open and parked questions, by person, with their due dates. */
-export function inboxList(root: string, now = new Date()) {
+export function inboxList(root: string, now = clockNow()) {
   return { entries: inbox(root, now), questions: allQuestions(root, now).filter((q) => q.status !== "closed") };
 }
 
 /** Tells, through the command of the user's settings, what was born, fell due or was parked since last time. */
-export function inboxNotify(root: string, now = new Date()) {
+export function inboxNotify(root: string, now = clockNow()) {
   return notify(root, now);
 }
 
 /** Lets a parked question wait again, signed by an owner. */
-export function inboxReopen(root: string, subject: string, questionId: string, key?: string, now = new Date()) {
+export function inboxReopen(root: string, subject: string, questionId: string, key?: string, now = clockNow()) {
   return reopenQuestion(root, subject, questionId, signingKey(key), now);
 }
 
@@ -647,7 +648,7 @@ export function metrics(root: string, run?: string) {
  * accepted baseline. With `accept`, a passing result becomes the baseline.
  */
 export async function evalRun(session: Session, options: EvalOptions & { accept?: string } = {}) {
-  const now = session.now ?? (() => new Date());
+  const now = session.now ?? (() => clockNow());
   const runId = session.runId ?? `eval-${stamp(now())}`;
   // Each case runs in its own copy, with its own run log; the session's provider and tools stand in when a test gives them.
   const inner = (root: string): Session => ({ ...session, root, runId, evaluating: true });
@@ -740,7 +741,7 @@ export function approversSign(root: string, proposal: string, key?: string): { p
  * what came before M6a ratified. Refused where an approvers file already exists, so it never covers a real chain; every
  * record it signs says `by: simulated-owner`.
  */
-export function approversSimulate(root: string, now = new Date()): { key: string; person: string; roles: string[]; ratified: number } {
+export function approversSimulate(root: string, now = clockNow()): { key: string; person: string; roles: string[]; ratified: number } {
   if (existsSync(join(approversDir(root), "0001.yaml"))) throw new Error("this project already has an approvers file; a simulated signer is only for a project without one");
   const dir = join(settingsDir(), "simulated", sha256(root).slice(7, 23));
   mkdirSync(dir, { recursive: true });
@@ -772,7 +773,7 @@ export function approversTrust(root: string): { root: string; settings: string }
 }
 
 /** Accepts once, signed by an owner, the approvals and the G0 baseline made before M6a, by the hash of their text. */
-export function approvalsRatify(root: string, key?: string, now = new Date()): { records: number; baseline: boolean } {
+export function approvalsRatify(root: string, key?: string, now = clockNow()): { records: number; baseline: boolean } {
   const baseline = loadBaseline(root);
   const text = baseline && baseline["signature"] === undefined ? readFileSync(join(root, ".sherpa", "evals", "baseline.yaml"), "utf8") : undefined;
   const r = ratify(root, signingKey(key), now, text);
@@ -806,7 +807,7 @@ export async function handAdopt(session: Session, target: string, path: string, 
 }
 
 /** Declares an edit by hand as work in progress (`in-change`): it passes the hook, and G3 and G4 refuse it until it is adopted or taken back. */
-export function handDeclare(root: string, target: string, path: string, note?: string, now = new Date()) {
+export function handDeclare(root: string, target: string, path: string, note?: string, now = clockNow()) {
   return declareHand(root, target, path, now, note);
 }
 
@@ -819,7 +820,7 @@ export async function handDecide(session: Session, target: string, path: string,
 }
 
 /** An owner accepts, signed, that an IR keeps more units of code people write than `limits.personUnits` on a target. */
-export function handCap(root: string, target: string, ir: string, key?: string, now = new Date()) {
+export function handCap(root: string, target: string, ir: string, key?: string, now = clockNow()) {
   return capHand(root, target, ir, signingKey(key), now);
 }
 
@@ -860,7 +861,7 @@ export async function handClimb(
     seed: () => tryRung("seed"),
     unit: () => tryRung("unit"),
   };
-  const ladder = await climb(probes, { target, path, at: (session.now ?? (() => new Date()))() });
+  const ladder = await climb(probes, { target, path, at: (session.now ?? (() => clockNow()))() });
   recordLadder(session.root, ladder);
   return ladder;
 }
@@ -946,7 +947,7 @@ export function policyShowG3(root: string, id: string, target?: string): G3Verdi
  * baseline. It accepts nothing; a role whose case fell is drifted in P7 until a new baseline is accepted.
  */
 export async function evalCanary(session: Session, options: EvalOptions = {}): Promise<{ canary: Canary; path: string; result: Obj }> {
-  const now = session.now ?? (() => new Date());
+  const now = session.now ?? (() => clockNow());
   // `--case` narrows the canary to the cases named among those it would run.
   const canary = canaryCases(session.root, options.projectOnly === true);
   const cases = options.cases ? canary.filter((id) => options.cases!.includes(id)) : canary;
@@ -995,7 +996,7 @@ export async function coldProof(session: Session, target: string, options: { k?:
   const holds = runs.every((r) => r.units.every((u) => u.status === "done" && u.how === "model"));
   const paths = new Paths(session.root);
   const report = join(paths.dir, "reports", `cold-proof-${target}.yaml`);
-  writeYaml(report, { target, k, at: (session.now ?? (() => new Date()))().toISOString(), chosen, runs, holds }, "The cold proof (0073): chosen units written from nothing k times. Written by the engine.");
+  writeYaml(report, { target, k, at: (session.now ?? (() => clockNow()))().toISOString(), chosen, runs, holds }, "The cold proof (0073): chosen units written from nothing k times. Written by the engine.");
   return { target, k, chosen, runs, holds, report: relative(session.root, report) };
 }
 
@@ -1019,7 +1020,7 @@ function changeBudget(root: string, id: string): void {
 }
 
 /** Opens a change from a diff of the code of one target (a unified diff, its text or its file). */
-export function changeOpen(root: string, input: { target: string; diff?: string; diffFile?: string; given?: string; blind?: boolean; ir?: string; id?: string }, now = new Date()): ChangeRecord {
+export function changeOpen(root: string, input: { target: string; diff?: string; diffFile?: string; given?: string; blind?: boolean; ir?: string; id?: string }, now = clockNow()): ChangeRecord {
   const diff = input.diff ?? (input.diffFile ? readFileSync(isAbsolute(input.diffFile) ? input.diffFile : join(root, input.diffFile), "utf8") : fail("a change is opened with a diff"));
   return openChange(root, { target: input.target, diff, ...(input.given !== undefined ? { given: input.given } : {}), ...(input.blind ? { blind: true } : {}), ...(input.ir ? { ir: input.ir } : {}), ...(input.id ? { id: input.id } : {}) }, now);
 }
@@ -1031,12 +1032,12 @@ export async function changeRead(session: Session, id: string) {
   return readChange(ctx.runner!, session.root, id, ctx.now());
 }
 
-export function changeAnswer(root: string, id: string, questionId: string, answer: string, now = new Date()) {
+export function changeAnswer(root: string, id: string, questionId: string, answer: string, now = clockNow()) {
   return answerQuestion(root, id, questionId, answer, now);
 }
 
 /** The person's intent, in their own words; refused when it copies the reader (2.4 step 2). */
-export function changeIntent(root: string, id: string, text: string, options: { neutral?: boolean; key?: string } = {}, now = new Date()): ChangeRecord {
+export function changeIntent(root: string, id: string, text: string, options: { neutral?: boolean; key?: string } = {}, now = clockNow()): ChangeRecord {
   return setIntent(root, id, text, { ...(options.neutral ? { neutral: true } : {}), key: signingKey(options.key) }, now);
 }
 
@@ -1053,7 +1054,7 @@ export function changeBehaviorPacket(root: string, id: string) {
 }
 
 /** A person signs the Behavior packet they were shown; the new scenarios are locked (2.4 step 4). */
-export function changeBehavior(root: string, id: string, packetHash: string, key?: string, now = new Date()) {
+export function changeBehavior(root: string, id: string, packetHash: string, key?: string, now = clockNow()) {
   return signBehavior(root, id, packetHash, signingKey(key), now);
 }
 
@@ -1069,19 +1070,19 @@ export async function changeRevise(session: Session, id: string) {
 
 /** C1, C2, C3 and the differential on the code, and the divergences as questions (2.4 steps 5–6, 4.3). */
 export async function changeCheck(session: Session, id: string, exec?: Exec): Promise<ChangeRecord> {
-  const change = await checkChange(session.root, id, exec ?? session.exec, session.now ?? (() => new Date()));
+  const change = await checkChange(session.root, id, exec ?? session.exec, session.now ?? (() => clockNow()));
   const run = change.rounds.at(-1)?.check;
-  appendLine(new Paths(session.root).run(id), { at: (session.now ?? (() => new Date()))().toISOString(), run: id, event: "change-check", change: id, status: change.status, durationMs: run?.machineMs ?? 0 });
+  appendLine(new Paths(session.root).run(id), { at: (session.now ?? (() => clockNow()))().toISOString(), run: id, event: "change-check", change: id, status: change.status, durationMs: run?.machineMs ?? 0 });
   return change;
 }
 
 /** A person answers a divergence question: code, intent or platform (2.4 step 6). */
-export function changeResolve(root: string, id: string, questionId: string, answer: "code" | "intent" | "platform", now = new Date()) {
+export function changeResolve(root: string, id: string, questionId: string, answer: "code" | "intent" | "platform", now = clockNow()) {
   return resolveGroup(root, id, questionId, answer, now);
 }
 
 /** An owner decides a change's exception packet, signed: freeze, close or park (2.4 step 7). */
-export function changeDecide(root: string, id: string, choice: "freeze" | "close" | "park", key?: string, now = new Date()) {
+export function changeDecide(root: string, id: string, choice: "freeze" | "close" | "park", key?: string, now = clockNow()) {
   return decideException(root, id, choice, signingKey(key), now);
 }
 
@@ -1113,7 +1114,7 @@ export function expectCheck(root: string, ir: string, scenarios: Obj[]) {
  * gate, every finding, every approval, every change, what waits for a person and the code people write. `version` changes when
  * any file the server watches changes.
  */
-export function workspaceState(root: string, now = new Date()) {
+export function workspaceState(root: string, now = clockNow()) {
   const ws = Workspace.load(root);
   const base = status(root) as { briefs: Obj[]; irs: Obj[] } & Obj;
   const irs = base.irs.map((ir) => {
@@ -1180,7 +1181,7 @@ export function irRefs(root: string, id: string, element: string) {
 }
 
 /** Renames a top-level element of a draft and its references, by recorded operations; the views are written again. */
-export function irRename(root: string, id: string, element: string, to: string, now = new Date()) {
+export function irRename(root: string, id: string, element: string, to: string, now = clockNow()) {
   const result = renameElement(root, id, element, to, now);
   writeViews(root);
   return result;
@@ -1249,20 +1250,20 @@ const changeContext = (session: ChangeSession) => contextOf(session as Session);
  * else goes through the loop of 2.4. Spec mode: on a frozen feature, with no diff. `branch` makes `change/<CH-n>`;
  * `worktree` makes a git worktree on that branch and opens the Change there (its `worktree` is the root of every later step).
  */
-export function changeStart(root: string, input: StartInput & { diffFile?: string }, now = new Date()): ChangeRecord {
+export function changeStart(root: string, input: StartInput & { diffFile?: string }, now = clockNow()): ChangeRecord {
   const diff = input.diff ?? (input.diffFile ? readFileSync(isAbsolute(input.diffFile) ? input.diffFile : join(root, input.diffFile), "utf8") : undefined);
   const { diffFile: _file, ...given } = input;
   return startChange(root, { ...given, ...(diff !== undefined ? { diff } : {}) }, now);
 }
 
 /** Where a Change stands: its record, whether its base moved (which makes it behind and voids its decisions), and its counts. */
-export function changeStatus(root: string, id: string, now = new Date()): { change: ChangeRecord; behind?: string; count: ChangeCount } {
+export function changeStatus(root: string, id: string, now = clockNow()): { change: ChangeRecord; behind?: string; count: ChangeCount } {
   const seen = look(root, id, now);
   return { ...seen, count: countChange(root, id) };
 }
 
 /** Takes the new base of a Change that is behind, and sends it back to the first decision it lost. */
-export function changeRebase(root: string, id: string, now = new Date()): ChangeRecord {
+export function changeRebase(root: string, id: string, now = clockNow()): ChangeRecord {
   return rebase(root, id, now);
 }
 
