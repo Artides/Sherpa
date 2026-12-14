@@ -1,10 +1,11 @@
 //! The embedded editor's model (plan, sections 7.6 and 8.1), with no toolkit types: the unified diff of the person's edit
 //! against the engine's bytes, the snapshots those bytes are kept in, and the journal that keeps an unsaved buffer across a
-//! crash. Highlighting is the toolkit's (gpui-component's tree-sitter grammars); a language-server client comes in I8 if
-//! spike S2 adopts one.
+//! crash. Highlighting is the toolkit's (gpui-component's tree-sitter grammars). The language-server client (`lsp`) is the
+//! one S2 adopted: `sourcekit-lsp` for Swift, nothing for Kotlin (decision 0010).
 
 pub mod diff;
 pub mod journal;
+pub mod lsp;
 pub mod snapshot;
 
 use std::path::Path;
