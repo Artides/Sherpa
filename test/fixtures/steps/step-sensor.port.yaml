@@ -1,0 +1,134 @@
+sherpa: "0.1"
+kind: port
+id: steps.step-sensor
+version: 0.1.0
+status: draft
+title: Step sensor
+description: Reads the steps the phone counted and where access to motion data stands.
+origin: {type: decision, ref: D-002}
+log: steps
+risk:
+  level: high
+  reasons: [l4-port, personal-data]
+
+owner: steps-platform-team
+approval: {request: D-002}
+implementations:
+  ios: {module: native/ios/StepSensor}
+  android: {module: native/android/stepsensor}
+# What the app asks the person for, and why (M16, 0143): it replaces the usage text and permissions of the deleted hosts (0083).
+capabilities:
+  - capability: motion
+    purpose: {en: Counts the steps you take each day.}
+  - capability: background.after-restart
+    purpose: {en: Keeps counting your steps after the phone restarts.}
+
+ladder:
+  - element: StepSensor
+    rung: L4
+    decision: D-002
+    rejected:
+      - {rung: L0, reason: The core IR describes behavior and reads no sensor.}
+      - {rung: L1, reason: No profile for motion sensors exists and one feature does not justify one.}
+      - {rung: L2, reason: Step data is not an asset authored in a tool.}
+      - {rung: L3, reason: A mark chooses how a declared behavior is realized and cannot add a source of data.}
+
+provides:
+  - {element: access, kind: operation}
+  - {element: today, kind: operation}
+  - {element: history, kind: operation}
+  - {element: Denied, kind: error}
+  - {element: Restricted, kind: error}
+  - {element: NoSensor, kind: error}
+  - {element: Unavailable, kind: error}
+requires:
+  - ir: steps.domain
+    version: ^0.1.0
+    as: domain
+    uses: [Access, DaySteps, StepHistory]
+
+operations:
+  - id: access
+    title: Access
+    description: Says where the user's permission to read motion data stands. It never asks the user.
+    origin: {type: decision, ref: D-004}
+    input: []
+    output: domain.Access
+    errors: [Unavailable]
+    timing: {mode: suspending, timeoutMs: 5000, onTimeout: Unavailable}
+    threading: {call: any, completion: caller}
+
+  - id: today
+    title: Today's steps
+    description: Gives the steps counted since the start of today.
+    origin: {type: decision, ref: D-001}
+    input: []
+    output: int
+    errors: [Denied, Restricted, NoSensor, Unavailable]
+    postconditions:
+      - id: notNegative
+        title: Not negative
+        description: The count is zero or more.
+        expr: result >= 0
+    timing: {mode: suspending, timeoutMs: 5000, onTimeout: Unavailable}
+    threading: {call: any, completion: caller}
+
+  - id: history
+    title: History
+    description: Gives the steps of the last days, today included, for the days the phone can answer for, and the first such day.
+    origin: {type: decision, ref: D-003}
+    input:
+      - {id: days, type: int, title: Days, description: "How many days, today included."}
+    output: domain.StepHistory
+    errors: [Denied, Restricted, NoSensor, Unavailable]
+    preconditions:
+      - id: daysInRange
+        title: One to seven days
+        description: At least one day and at most seven.
+        expr: days >= 1 && days <= 7
+    postconditions:
+      - id: noMoreDays
+        title: No more days than asked
+        description: The history holds at most the days asked for.
+        expr: size(result.days) <= days
+      - id: noDayBeforeAvailable
+        title: Nothing before the first day
+        description: No day of the history is before the first day the phone can answer for.
+        expr: result.days.all(d, d.day >= result.availableFrom)
+    timing: {mode: suspending, timeoutMs: 5000, onTimeout: Unavailable}
+    threading: {call: any, completion: caller}
+
+errors:
+  - id: Denied
+    title: Access denied
+    description: The user refused access to motion data.
+    origin: {type: decision, ref: D-004}
+  - id: Restricted
+    title: Access restricted
+    description: Access to motion data is restricted on the device.
+    origin: {type: decision, ref: D-004}
+  - id: NoSensor
+    title: No step sensor
+    description: The phone cannot count steps.
+    origin: {type: decision, ref: D-002}
+  - id: Unavailable
+    title: Sensor unavailable
+    description: The steps could not be read, or reading took longer than the timeout.
+    origin: {type: decision, ref: D-002}
+
+stateMachine:
+  id: StepSensor
+  title: Step sensor states
+  description: The sensor is always ready; an operation that fails leaves it ready.
+  origin: {type: decision, ref: D-002}
+  initial: ready
+  states:
+    - {id: ready, title: Ready, description: Every operation may be called.}
+  events:
+    - {id: access, title: access is called, description: The operation access is called.}
+    - {id: today, title: today is called, description: The operation today is called.}
+    - {id: history, title: history is called, description: The operation history is called.}
+  transitions:
+    - {id: accessWhenReady, from: ready, event: access, to: ready, title: Access, description: access runs and the sensor stays ready.}
+    - {id: todayWhenReady, from: ready, event: today, to: ready, title: Today, description: today runs and the sensor stays ready.}
+    - {id: historyWhenReady, from: ready, event: history, to: ready, title: History, description: history runs and the sensor stays ready.}

@@ -1,0 +1,9 @@
+# Rules a program checks on every unit a model wrote. `pattern` is a regular expression that must not match.
+rules:
+  - {id: AND-1, statement: "No placeholder is left in generated code.", pattern: "\\b(TODO|FIXME|XXX)\\b|sherpa: not generated|NotImplementedError"}
+  - {id: AND-2, statement: "Nothing is forced: no !! and no unchecked cast.", pattern: "!!|@Suppress\\("}
+  - {id: AND-3, statement: "Generated code prints and logs nothing.", pattern: "\\b(println|print)\\(|\\bLog\\.[a-z]\\("}
+  - {id: AND-4, statement: "A state holder exposes one immutable StateFlow; no LiveData and no mutable state of Compose.", pattern: "LiveData|mutableStateOf|GlobalScope", units: [screenModel]}
+  - {id: AND-5, statement: "A view shows no text of its own: every text comes from the string resources.", pattern: "(Text|Button|contentDescription\\s*=|label\\s*=\\s*\\{\\s*Text)\\(?\\s*\"[^\"]*[A-Za-z]", units: [screenView]}
+  - {id: AND-6, statement: "No exception is thrown or caught: failures are values of the result types.", pattern: "\\bthrow\\b|\\bcatch\\b|runCatching", units: [useCase, screenModel, machine, invariants]}
+  - {id: AND-7, statement: "A unit declares no type of its own: every type comes from the IR through a template. Helpers are private functions.", pattern: "^[ \\t]*(private|internal)[ \\t]+((enum|data|sealed|value|annotation)[ \\t]+)*(class|object|interface|typealias)\\b", units: [screenView, useCase, invariants, machine]}

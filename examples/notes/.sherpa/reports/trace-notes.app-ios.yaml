@@ -1,0 +1,33 @@
+# Where each element of the IR is in the generated code. Written by the engine at G3.
+ir: notes.app
+version: 0.2.0
+target: ios
+code: sha256:5a958e0696c5f6413a066e4967efafbd59e2e2943d1e0a254e80e804b65b8e77
+files:
+  - path: generated/ios/Package.swift
+    unit: workspace/package
+    writer: template
+  - path: generated/ios/Sources/NotesApp/NotesAppRoot.swift
+    unit: notes.app/root
+    writer: template
+  - path: generated/ios/Tests/NotesAppTests/EndToEndNotesTests.swift
+    unit: notes.app/endToEndTests/notes
+    writer: template
+  - path: generated/ios/Tests/NotesAppTests/vectors-notes.json
+    unit: notes.app/endToEndVectors/notes
+    writer: data
+elements: []
+scenarios: []
+tests:
+  - test_archiveANote
+  - test_archivedNoteCannotBeEdited
+  - test_archiveFails
+  - test_blankTitleIsRejected
+  - test_cancelKeepsTheNote
+  - test_createANote
+  - test_editANote
+  - test_emptyListSaysSo
+  - test_invalidEditIsRejected
+  - test_listShowsSavedNotes
+  - test_loadFailsThenRetry
+  - test_saveFailsThenSucceeds

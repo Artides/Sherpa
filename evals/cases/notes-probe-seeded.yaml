@@ -1,0 +1,23 @@
+# Golden case of G0. Two ambiguities are seeded into the feature IR of the notes sample;
+# the implementer-proxy probe must raise a question at one of them at least.
+id: notes-probe-seeded
+title: The probe finds an ambiguity seeded into a golden IR
+kind: probe
+artifact: notes.feature
+edits:
+  # A transition whose description says one thing and whose target says another.
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "          description: The user is back in the editor and the error is reported."
+    replace: "          description: The editor closes and the list reports the error."
+  # A notice that can show in states where the event of its only action is ignored. Found by the probe itself
+  # on an earlier version of the sample; the fix is taken out again here.
+  - file: .sherpa/ir/notes.feature.yaml
+    find: 'visibleWhen: failure == "StorageFailed" && state == "loaded"'
+    replace: 'visibleWhen: failure == "StorageFailed"'
+labels:
+  - match: '^g2\.(guess:(reportSaveFailure|saveFailed|saveNotice|leaveAfterSave|closeEditor)|(ambiguous|misread):\w+:saveFailsThenSucceeds)$'
+    expect: present
+  - match: '^g2\.guess:(storageNotice|dismissStorageNotice|noticeDismissed|failure|NoteList)$'
+    expect: present
+expect:
+  recall: 0.5

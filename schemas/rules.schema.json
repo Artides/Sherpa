@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/0.1/rules.schema.json",
+  "title": "Sherpa team rules",
+  "description": "A file of team rules, `.sherpa/rules/<name>.yaml`. A rule is atomic: one statement that one check can answer.",
+  "type": "object",
+  "required": ["rules"],
+  "properties": {
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "side", "topic", "mandatory", "statement"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*-[0-9]+$" },
+          "side": { "description": "spec: about what the IR says; given to the spec author and checked at G2. code: about the code; given to the implementer and checked at G3.", "enum": ["spec", "code"] },
+          "topic": { "description": "What the rule decides. Two rules with the same topic and overlapping scope are in conflict.", "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$" },
+          "mandatory": { "description": "A mandatory rule cannot be overridden.", "type": "boolean" },
+          "scope": {
+            "description": "Where the rule applies. Absent: everywhere. A rule for named IRs or targets is more specific than one for everywhere.",
+            "type": "object",
+            "properties": {
+              "irs": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+              "targets": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+            },
+            "additionalProperties": false
+          },
+          "statement": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

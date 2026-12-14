@@ -1,0 +1,2221 @@
+Tests: 2344 (cel-spec simple conformance as shipped in @bufbuild/cel-spec)
+  proto-free: 1648, core files & proto-free: 1104
+
+TOTALS                             all        proto-free     core proto-free     needs-proto
+buf-eval              1893/2344  80.8% 1310/1648  79.5% 1078/1104  97.6%   583/696  83.8%
+buf-check              471/2344  20.1%  401/1648  24.3%  325/1104  29.4%    70/696  10.1%
+marc-eval             1137/2344  48.5% 1127/1648  68.4%  977/1104  88.5%    10/696   1.4%
+marc-check            1137/2344  48.5% 1127/1648  68.4%  977/1104  88.5%    10/696   1.4%
+chromegg-eval-loose    416/2344  17.7%  410/1648  24.9%  389/1104  35.2%     6/696   0.9%
+
+PER FILE, proto-free tests (pass/total)
+file                          buf-eval           buf-check           marc-eval          marc-check chromegg-eval-loose
+basic                            43/43               38/43               41/43               41/43               29/43
+bindings_ext*                      0/5                 0/5                 5/5                 5/5                 0/5
+block_ext*                        0/25                0/25                0/25                0/25                0/25
+comparisons                    334/334              21/334             309/334             309/334             135/334
+conversions                    109/109              11/109              96/109              96/109               8/109
+encoders_ext*                      0/4                 0/4                 0/4                 0/4                 0/4
+fields                           53/60               17/60               43/60               43/60               20/60
+fp_math                          30/30                1/30               30/30               30/30               24/30
+integer_math                     64/64               19/64               62/64               62/64               50/64
+lists                            39/39                7/39               34/39               34/39               26/39
+logic                            30/30               14/30               25/30               25/30               23/30
+macros                           44/44                6/44               42/44               42/44                5/44
+macros2*                          8/46                8/46                8/46                8/46                4/46
+math_ext*                       17/199              17/199              17/199              17/199              16/199
+namespace                          3/3                 2/3                 0/3                 0/3                 0/3
+optionals*                        1/59                1/59               22/59               22/59                1/59
+parse                          193/193             164/193             167/193             167/193              36/193
+plumbing                           5/5                 4/5                 5/5                 5/5                 5/5
+string                           51/51                0/51               51/51               51/51               14/51
+string_ext*                    206/206              50/206              98/206              98/206               0/206
+timestamps                       73/73               14/73               54/73               54/73               14/73
+type_deductions                   7/26                7/26               18/26               18/26                0/26
+
+PER FILE, needs-proto tests (pass/total)
+file                          buf-eval           buf-check           marc-eval          marc-check chromegg-eval-loose
+block_ext*                        0/12                0/12                0/12                0/12                0/12
+comparisons                      72/72                0/72                0/72                0/72                0/72
+dynamic                        226/226              43/226               0/226               0/226               0/226
+enums                            56/85               12/85                8/85                8/85                6/85
+optionals*                        0/11                0/11                0/11                0/11                0/11
+parse                            26/26                0/26                0/26                0/26                0/26
+proto2                          88/108               6/108               0/108               0/108               0/108
+proto2_ext*                       0/18                0/18                0/18                0/18                0/18
+proto3                           73/75                6/75                0/75                0/75                0/75
+string_ext*                        3/3                 3/3                 0/3                 0/3                 0/3
+timestamps                         3/3                 0/3                 2/3                 2/3                 0/3
+type_deductions                   0/21                0/21                0/21                0/21                0/21
+wrappers                         36/36                0/36                0/36                0/36                0/36
+(* = extension file, not core language)
+
+FAILURES buf-eval (core, proto-free), first 400
+  fields/quoted_map_fields/field_access_slash
+      "{'/api/v1': true, '/api/v2': false}.`/api/v1`"  -> parse error: <input>:1:36: found . but expecting end of input
+  fields/quoted_map_fields/field_access_dash
+      "{'content-type': 'application/json', 'content-length': 145}.`content-type` == 'application/json'"  -> parse error: <input>:1:60: found . but expecting end of input
+  fields/quoted_map_fields/field_access_dot
+      "{'foo.txt': 32, 'bar.csv': 1024}.`foo.txt`"  -> parse error: <input>:1:33: found . but expecting end of input
+  fields/quoted_map_fields/has_field_slash
+      "has({'/api/v1': true, '/api/v2': false}.`/api/v3`)"  -> parse error: <input>:1:4: found ( but expecting end of input
+  fields/quoted_map_fields/has_field_dash
+      "has({'content-type': 'application/json', 'content-length': 145}.`content-type`)"  -> parse error: <input>:1:4: found ( but expecting end of input
+  fields/quoted_map_fields/has_field_dot
+      "has({'foo.txt': 32, 'bar.csv': 1024}.`foo.txt`)"  -> parse error: <input>:1:4: found ( but expecting end of input
+  fields/qualified_identifier_resolution/map_value_repeat_key_heterogeneous
+      "{0: 1, 0u: 2}[0.0]"  -> expected an error, got a value
+  type_deductions/complex_initializers/list
+      "[1]"  -> check error: Unsupported expression kind: listExpr
+  type_deductions/complex_initializers/map
+      "{'abc': 123}"  -> check error: Unsupported expression kind: structExpr
+  type_deductions/indexing/list
+      "['foo'][0]"  -> check error: Unsupported expression kind: callExpr
+  type_deductions/indexing/map
+      "{'abc': 123}['abc']"  -> check error: Unsupported expression kind: callExpr
+  type_deductions/functions/nested_calls
+      "('foo' + 'bar').startsWith('foo')"  -> check error: Unsupported expression kind: callExpr
+  type_deductions/functions/function_result_type
+      "fn('abc', 123)"  -> check error: Unsupported expression kind: callExpr
+  type_deductions/flexible_type_parameter_assignment/list_parameter
+      "[[], [[]], [[[]]], [[[[]]]]]"  -> check error: Unsupported expression kind: listExpr
+  type_deductions/flexible_type_parameter_assignment/list_parameter_order_independent
+      "[[[[[]]]], [], [[[]]]]"  -> check error: Unsupported expression kind: listExpr
+  type_deductions/flexible_type_parameter_assignment/unconstrained_type_var_as_dyn
+      "([].map(x,x))[0].foo"  -> check error: Unsupported expression kind: selectExpr
+  type_deductions/flexible_type_parameter_assignment/optional_none
+      "[optional.none(), optional.of(1)]"  -> check error: Unsupported expression kind: listExpr
+  type_deductions/flexible_type_parameter_assignment/optional_none_2
+      "[optional.of(1), optional.none()]"  -> check error: Unsupported expression kind: listExpr
+  type_deductions/flexible_type_parameter_assignment/optional_dyn_promotion
+      "[optional.of(1), optional.of(dyn(1))]"  -> check error: Unsupported expression kind: listExpr
+  type_deductions/flexible_type_parameter_assignment/optional_dyn_promotion_2
+      "[optional.of(dyn(1)), optional.of(1)]"  -> check error: Unsupported expression kind: listExpr
+  type_deductions/flexible_type_parameter_assignment/optional_in_ternary
+      "true ? optional.of(dyn(1)) : optional.of(1)"  -> check error: Unsupported expression kind: callExpr
+  type_deductions/type_parameters/multiple_parameters_generality
+      "[tuple(1, 2u, 3.0), tuple(dyn(1), dyn(2u), dyn(3.0))][0]"  -> check error: environment: unsupported type passed to protoTypeToCelType: typeParam
+  type_deductions/type_parameters/multiple_parameters_generality_2
+      "sort(tuple(dyn(1), 2u, 3.0))"  -> check error: environment: unsupported type passed to protoTypeToCelType: typeParam
+  type_deductions/type_parameters/multiple_parameters_parameterized_ovl
+      "tuple(1, 2u, 3.0) == tuple(1, dyn(2u), dyn(3.0))"  -> check error: environment: unsupported type passed to protoTypeToCelType: typeParam
+  type_deductions/type_parameters/multiple_parameters_parameterized_ovl_2
+      "tuple(dyn(1), dyn(2u), 3.0) == tuple(1, 2u, 3.0)"  -> check error: environment: unsupported type passed to protoTypeToCelType: typeParam
+  type_deductions/legacy_nullable_types/null_assignable_to_abstract_parameter_candidate
+      "[optional.of(1), null][0]"  -> check error: Unsupported expression kind: callExpr
+
+FAILURES buf-check (core, proto-free), first 400
+  basic/self_eval_zeroish/self_eval_empty_list
+      "[]"  -> check error: Unsupported expression kind: listExpr
+  basic/self_eval_zeroish/self_eval_empty_map
+      "{}"  -> check error: Unsupported expression kind: structExpr
+  basic/self_eval_nonzeroish/self_eval_list_singleitem
+      "[-1]"  -> check error: Unsupported expression kind: listExpr
+  basic/self_eval_nonzeroish/self_eval_map_singleitem
+      "{\"k\":\"v\"}"  -> check error: Unsupported expression kind: structExpr
+  basic/functions/binop
+      "1 + 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_int
+      "1 == 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_int
+      "-1 == 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_int_uint
+      "dyn(1) == 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_int_uint
+      "dyn(2) == 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_int_double
+      "dyn(1) == 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_int_double
+      "dyn(2) == 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_uint
+      "2u == 2u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_uint
+      "1u == 2u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_uint_int
+      "dyn(1u) == 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_uint_int
+      "dyn(2u) == 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_uint_double
+      "dyn(1u) == 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_uint_double
+      "dyn(2u) == 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_double
+      "1.0 == 1.0e+0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_double
+      "-1.0 == 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_double_nan
+      "0.0/0.0 == 0.0/0.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_int_double_nan
+      "dyn(1) == 0.0/0.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_uint_double_nan
+      "dyn(1u) == 0.0/0.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_double_int
+      "dyn(1.0) == 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_double_int
+      "dyn(2.0) == 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_double_uint
+      "dyn(1.0) == 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_double_uint
+      "dyn(2.0) == 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_string
+      "'' == \"\""  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_string
+      "'a' == 'b'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_raw_string
+      "'abc' == r'abc'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_string_case
+      "'abc' == 'ABC'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_string_unicode
+      "'ίσος' == 'ίσος'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_string_unicode_ascii
+      "'a' == 'à'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/no_string_normalization
+      "'Am\\u00E9lie' == 'Ame\\u0301lie'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_null
+      "null == null"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_bool
+      "true == true"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_bool
+      "false == true"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_bytes
+      "b'ÿ' == b'\\303\\277'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_bytes
+      "b'abc' == b'abcd'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_list_empty
+      "[] == []"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_list_null
+      "[null] == [null]"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_list_null
+      "['1', '2', null] == ['1', '2', '3']"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_list_numbers
+      "[1, 2, 3] == [1, 2, 3]"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_list_mixed_type_numbers
+      "[1.0, 2.0, 3] == [1u, 2, 3u]"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_list_mixed_type_numbers
+      "[1.0, 2.1] == [1u, 2]"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_list_order
+      "[1, 2, 3] == [1, 3, 2]"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_list_string_case
+      "['case'] == ['cAse']"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_list_false_vs_types
+      "[1, 'dos', 3] == [1, 2, 4]"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_map_empty
+      "{} == {}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_map_null
+      "{'k': null} == {'k': null}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_map_null
+      "{'k': 1, 'j': 2} == {'k': 1, 'j': null}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_map_onekey
+      "{'k':'v'} == {\"k\":\"v\"}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_map_double_value
+      "{'k':1.0} == {'k':1e+0}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_map_mixed_type_numbers
+      "{1: 1.0, 2u: 3u} == {1u: 1, 2: 3.0}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_map_value
+      "{'k':'v'} == {'k':'v1'}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_map_extra_key
+      "{'k':'v','k1':'v1'} == {'k':'v'}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_map_key_order
+      "{'k1':'v1','k2':'v2'} == {'k2':'v2','k1':'v1'}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_map_key_casing
+      "{'key':'value'} == {'Key':'value'}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_map_false_vs_types
+      "{'k1': 1, 'k2': 'dos', 'k3': 3} == {'k1': 1, 'k2': 2, 'k3': 4}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_map_value_mixed_types
+      "{'k':'v', 1:1} == {'k':'v', 1:'v1'}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_dyn_bool_null
+      "dyn(false) == null"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_dyn_bytes_null
+      "dyn(b'') == null"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_dyn_double_null
+      "dyn(2.1) == null"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_dyn_duration_null
+      "dyn(duration('0s')) == null"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_dyn_int_null
+      "dyn(1) == null"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_dyn_list_null
+      "dyn([]) == null"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_dyn_map_null
+      "dyn({}) == null"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_dyn_string_null
+      "dyn('') == null"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_dyn_timestamp_null
+      "dyn(timestamp(0)) == null"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_list_elem_null
+      "[1, 2, null] == [1, null, 3]"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_map_value_null
+      "{1:'hello', 2:'world'} == {1:'goodbye', 2:null}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_dyn_int_uint
+      "dyn(1) == 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_dyn_int_double
+      "dyn(1) == 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_dyn_uint_int
+      "dyn(1u) == 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_dyn_uint_double
+      "dyn(1u) == 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_dyn_double_int
+      "dyn(1.0) == 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/eq_dyn_double_uint
+      "dyn(1.0) == 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_dyn_int_uint
+      "dyn(1) == 2u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_dyn_int_double
+      "dyn(1) == 2.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_dyn_uint_int
+      "dyn(1u) == 2"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_dyn_uint_double
+      "dyn(1u) == 120"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_dyn_double_int
+      "dyn(1.0) == 2"  -> check error: Unsupported expression kind: callExpr
+  comparisons/eq_literal/not_eq_dyn_double_uint
+      "dyn(1.0) == 2u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_int
+      "24 != 42"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_int
+      "1 != 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_int_double
+      "dyn(24) != 24.1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_int_double
+      "dyn(1) != 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_int_uint
+      "dyn(24) != 42u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_int_uint
+      "dyn(1) != 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_uint
+      "1u != 2u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_uint
+      "99u != 99u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_uint_double
+      "dyn(1u) != 2.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_uint_double
+      "dyn(99u) != 99.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_double
+      "9.0e+3 != 9001.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_double_nan
+      "0.0/0.0 != 0.0/0.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_int_double_nan
+      "dyn(1) != 0.0/0.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_uint_double_nan
+      "dyn(1u) != 0.0/0.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_double
+      "1.0 != 1e+0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_double_int
+      "dyn(9000) != 9001.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_double_int
+      "dyn(1) != 1e+0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_double_uint
+      "dyn(9000u) != 9001.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_double_uint
+      "dyn(1u) != 1e+0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_double_nan
+      "0.0/0.0 != 0.0/0.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_string
+      "'abc' != ''"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_string
+      "'abc' != 'abc'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_string_unicode
+      "'résumé' != 'resume'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_string_unicode
+      "'ίδιο' != 'ίδιο'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_bytes
+      "b'\\x00\\xFF' != b'ÿ'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_bytes
+      "b'\\303\\277' != b'ÿ'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_bool
+      "false != true"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_bool
+      "true != true"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_null
+      "null != null"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_list_empty
+      "[] != [1]"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_list_empty
+      "[] != []"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_list_bool
+      "[true, false, true] != [true, true, false]"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_list_bool
+      "[false, true] != [false, true]"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_list_of_list
+      "[[]] != [[]]"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_map_by_value
+      "{'k':'v'} != {'k':'v1'}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/ne_map_by_key
+      "{'k':true} != {'k1':true}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_map_int_to_float
+      "{1:1.0} != {1:1.0}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/ne_literal/not_ne_map_key_order
+      "{'a':'b','c':'d'} != {'c':'d','a':'b'}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_int
+      "-1 < 0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_int
+      "0 < 0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_uint
+      "0u < 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_uint
+      "2u < 2u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_double
+      "1.0 < 1.0000001"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_double
+      "-0.0 < 0.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_string
+      "'a' < 'b'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_string_empty_to_nonempty
+      "'' < 'a'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_string_case
+      "'Abc' < 'aBC'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_string_length
+      "'abc' < 'abcd'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_string_diacritical_mark_sensitive
+      "'a' < '\\u00E1'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_string_empty
+      "'' < ''"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_string_same
+      "'abc' < 'abc'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_string_case_length
+      "'a' < 'AB'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/unicode_order_lexical
+      "'f' < '\\u1EBF'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_bytes
+      "b'a' < b'b'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_bytes_same
+      "b'abc' < b'abc'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_bytes_width
+      "b'á' < b'b'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_bool_false_first
+      "false < true"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_bool_same
+      "true < true"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_bool_true_first
+      "true < false"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_dyn_int_uint
+      "dyn(1) < 2u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_dyn_int_double
+      "dyn(1) < 2.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_dyn_uint_int
+      "dyn(1u) < 2"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_dyn_uint_double
+      "dyn(1u) < 2.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_dyn_double_int
+      "dyn(1.0) < 2"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_dyn_double_uint
+      "dyn(1.0) < 2u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_dyn_int_uint
+      "dyn(1) < 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_dyn_int_double
+      "dyn(1) < 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_dyn_uint_int
+      "dyn(1u) < 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_dyn_uint_double
+      "dyn(1u) < 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_dyn_double_int
+      "dyn(1.0) < 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_dyn_double_uint
+      "dyn(1.0) < 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_dyn_int_big_uint
+      "dyn(1) < 9223372036854775808u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_dyn_small_int_uint
+      "dyn(-1) < 0u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_dyn_int_big_lossy_double
+      "dyn(9223372036854775807) < 9223372036854775808.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_dyn_int_big_lossy_double
+      "dyn(9223372036854775807) < 9223372036854777857.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_dyn_int_small_double
+      "dyn(9223372036854775807) < -9223372036854777857.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_dyn_int_small_lossy_double
+      "dyn(-9223372036854775808) < -9223372036854775809.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_dyn_uint_small_int
+      "dyn(1u) < -9223372036854775808"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_dyn_big_uint_int
+      "dyn(9223372036854775808u) < 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_dyn_uint_small_double
+      "dyn(18446744073709551615u) < -1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/lt_dyn_uint_big_double
+      "dyn(18446744073709551615u) < 18446744073709590000.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_dyn_big_double_uint
+      "dyn(18446744073709553665.0) < 18446744073709551615u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_dyn_big_double_int
+      "dyn(9223372036854775808.0) < 9223372036854775807"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lt_literal/not_lt_dyn_small_double_int
+      "dyn(-9223372036854775809.0) < -9223372036854775808"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_int
+      "42 > -42"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_int
+      "0 > 0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_uint
+      "48u > 46u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_uint
+      "0u > 999u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_double
+      "1e+1 > 1e+0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_double
+      ".99 > 9.9e-1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_string_case
+      "'abc' > 'aBc'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_string_to_empty
+      "'A' > ''"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_string_empty_to_empty
+      "'' > ''"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_string_unicode
+      "'α' > 'omega'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_bytes_one
+      "b'\u0001' > b'\u0000'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_bytes_one_to_empty
+      "b'\u0000' > b''"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_bytes_sorting
+      "b'\u0000\u0001' > b'\u0001'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_bool_true_false
+      "true > false"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_bool_false_true
+      "false > true"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_bool_same
+      "true > true"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_dyn_int_uint
+      "dyn(2) > 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_dyn_int_double
+      "dyn(2) > 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_dyn_uint_int
+      "dyn(2u) > 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_dyn_uint_double
+      "dyn(2u) > 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_dyn_double_int
+      "dyn(2.0) > 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_dyn_double_uint
+      "dyn(2.0) > 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_dyn_int_uint
+      "dyn(1) > 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_dyn_int_double
+      "dyn(1) > 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_dyn_uint_int
+      "dyn(1u) > 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_dyn_uint_double
+      "dyn(1u) > 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_dyn_double_int
+      "dyn(1.0) > 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_dyn_double_uint
+      "dyn(1.0) > 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_dyn_int_big_uint
+      "dyn(1) > 9223372036854775808u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_dyn_small_int_uint
+      "dyn(-1) > 0u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_dyn_int_big_double
+      "dyn(9223372036854775807) > 9223372036854775808.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_dyn_int_small_lossy_double
+      "dyn(-9223372036854775808) > -9223372036854775809.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_dyn_int_small_lossy_double_greater
+      "dyn(-9223372036854775808) > -9223372036854777857.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_dyn_uint_small_int
+      "dyn(1u) > -1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_dyn_big_uint_int
+      "dyn(9223372036854775808u) > 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_dyn_uint_small_double
+      "dyn(9223372036854775807u) > -1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_dyn_uint_big_double
+      "dyn(18446744073709551615u) > 18446744073709590000.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/gt_dyn_big_double_uint
+      "dyn(18446744073709553665.0) > 18446744073709551615u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_dyn_big_double_int
+      "dyn(9223372036854775808.0) > 9223372036854775807"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gt_literal/not_gt_dyn_small_double_int
+      "dyn(-9223372036854775809.0) > -9223372036854775808"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_int_lt
+      "0 <= 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_int_eq
+      "1 <= 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_int_gt
+      "1 <= -1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_uint_lt
+      "0u <= 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_uint_eq
+      "1u <= 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_uint_gt
+      "1u <= 0u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_double_lt
+      "0.0 <= 0.1e-31"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_double_eq
+      "0.0 <= 0e-1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_double_gt
+      "1.0 <= 0.99"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_string_empty
+      "'' <= ''"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_string_from_empty
+      "'' <= 'a'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_string_to_empty
+      "'a' <= ''"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_string_lexicographical
+      "'aBc' <= 'abc'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_string_unicode_eq
+      "'α' <= 'α'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_string_unicode_lt
+      "'a' <= 'α'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_string_unicode
+      "'α' <= 'a'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_bytes_empty
+      "b'' <= b'\u0000'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_bytes_length
+      "b'\u0001\u0000' <= b'\u0001'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_bool_false_true
+      "false <= true"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_bool_false_false
+      "false <= false"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_bool_true_false
+      "true <= false"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_dyn_int_uint
+      "dyn(1) <= 2u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_dyn_int_double
+      "dyn(1) <= 2.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_dyn_uint_int
+      "dyn(1u) <= 2"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_dyn_uint_double
+      "dyn(1u) <= 2.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_dyn_double_int
+      "dyn(1.0) <= 2"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_dyn_double_uint
+      "dyn(1.0) <= 2u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_dyn_int_uint
+      "dyn(2) <= 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_dyn_int_double
+      "dyn(2) <= 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_dyn_uint_int
+      "dyn(2u) <= 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_dyn_uint_double
+      "dyn(2u) <= 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_dyn_double_int
+      "dyn(2.0) <= 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_dyn_double_uint
+      "dyn(2.0) <= 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_dyn_int_big_uint
+      "dyn(1) <= 9223372036854775808u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_dyn_small_int_uint
+      "dyn(-1) <= 0u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_dyn_int_big_double
+      "dyn(9223372036854775807) <= 9223372036854775808.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_dyn_int_small_lossy_double
+      "dyn(-9223372036854775808) <= -9223372036854775809.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_dyn_int_small_lossy_double_less
+      "dyn(-9223372036854775808) <= -9223372036854777857.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_dyn_uint_small_int
+      "dyn(1u) <= -9223372036854775808"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_dyn_big_uint_int
+      "dyn(9223372036854775808u) <= 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_dyn_uint_small_double
+      "dyn(18446744073709551615u) <= -1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_dyn_uint_big_double
+      "dyn(18446744073709551615u) <= 18446744073709590000.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/not_lte_dyn_big_double_uint
+      "dyn(18446744073709553665.0) <= 18446744073709551615u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_dyn_big_double_int
+      "dyn(9223372036854775808.0) <= 9223372036854775807"  -> check error: Unsupported expression kind: callExpr
+  comparisons/lte_literal/lte_dyn_small_double_int
+      "dyn(-9223372036854775809.0) <= -9223372036854775808"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_int_gt
+      "0 >= -1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_int_eq
+      "999 >= 999"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_gte_int_lt
+      "999 >= 1000"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_uint_gt
+      "1u >= 0u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_uint_eq
+      "0u >= 0u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_gte_uint_lt
+      "1u >= 10u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_double_gt
+      "1e+1 >= 1e+0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_double_eq
+      "9.80665 >= 9.80665e+0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_gte_double_lt
+      "0.9999 >= 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_string_empty
+      "'' >= ''"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_string_to_empty
+      "'a' >= ''"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_string_empty_to_nonempty
+      "'' >= 'a'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_string_length
+      "'abcd' >= 'abc'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_gte_string_lexicographical
+      "'abc' >= 'abd'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_string_unicode_eq
+      "'τ' >= 'τ'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_string_unicode_gt
+      "'τ' >= 't'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_get_string_unicode
+      "'t' >= 'τ'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_bytes_to_empty
+      "b'\u0000' >= b''"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_gte_bytes_empty_to_nonempty
+      "b'' >= b'\u0000'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_bytes_samelength
+      "b'\u0000\u0001' >= b'\u0001\u0000'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_bool_gt
+      "true >= false"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_bool_eq
+      "true >= true"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_gte_bool_lt
+      "false >= true"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_dyn_int_uint
+      "dyn(2) >= 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_dyn_int_double
+      "dyn(2) >= 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_dyn_uint_int
+      "dyn(2u) >= 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_dyn_uint_double
+      "dyn(2u) >= 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_dyn_double_int
+      "dyn(2.0) >= 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_dyn_double_uint
+      "dyn(2.0) >= 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_gte_dyn_int_uint
+      "dyn(0) >= 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_gte_dyn_int_double
+      "dyn(0) >= 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_gte_dyn_uint_int
+      "dyn(0u) >= 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_gte_dyn_uint_double
+      "dyn(0u) >= 1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_gte_dyn_double_int
+      "dyn(0.0) >= 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_gte_dyn_double_uint
+      "dyn(0.0) >= 1u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_gte_dyn_int_big_uint
+      "dyn(1) >= 9223372036854775808u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_gte_dyn_small_int_uint
+      "dyn(-1) >= 0u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_dyn_int_big_lossy_double
+      "dyn(9223372036854775807) >= 9223372036854775808.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_gte_dyn_int_big_double
+      "dyn(9223372036854775807) >= 9223372036854777857.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_dyn_int_small_lossy_double_equal
+      "dyn(-9223372036854775808) >= -9223372036854775809.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_dyn_int_small_lossy_double_greater
+      "dyn(-9223372036854775808) >= -9223372036854777857.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_dyn_uint_small_int
+      "dyn(1u) >= -1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_dyn_big_uint_int
+      "dyn(9223372036854775808u) >= 1"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_dyn_uint_small_double
+      "dyn(9223372036854775807u) >= -1.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/not_gte_dyn_uint_big_double
+      "dyn(18446744073709551615u) >= 18446744073709553665.0"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_dyn_big_double_uint
+      "dyn(18446744073709553665.0) >= 18446744073709551615u"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_dyn_big_double_int
+      "dyn(9223372036854775808.0) >= 9223372036854775807"  -> check error: Unsupported expression kind: callExpr
+  comparisons/gte_literal/gte_dyn_small_double_int
+      "dyn(-9223372036854775809.0) >= -9223372036854775808"  -> check error: Unsupported expression kind: callExpr
+  comparisons/in_list_literal/elem_not_in_empty_list
+      "'empty' in []"  -> check error: Unsupported expression kind: callExpr
+  comparisons/in_list_literal/elem_in_list
+      "'elem' in ['elem', 'elemA', 'elemB']"  -> check error: Unsupported expression kind: callExpr
+  comparisons/in_list_literal/elem_not_in_list
+      "'not' in ['elem1', 'elem2', 'elem3']"  -> check error: Unsupported expression kind: callExpr
+  comparisons/in_list_literal/elem_in_mixed_type_list
+      "'elem' in [1, 'elem', 2]"  -> check error: Unsupported expression kind: callExpr
+  comparisons/in_list_literal/elem_in_mixed_type_list_cross_type
+      "'elem' in [1u, 'str', 2, b'bytes']"  -> check error: Unsupported expression kind: callExpr
+  comparisons/in_map_literal/key_not_in_empty_map
+      "'empty' in {}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/in_map_literal/key_in_map
+      "'key' in {'key':'1', 'other':'2'}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/in_map_literal/key_not_in_map
+      "'key' in {'lock':1, 'gate':2}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/in_map_literal/key_in_mixed_key_type_map
+      "'key' in {3:3.0, 'key':2u}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/in_map_literal/key_in_mixed_key_type_map_cross_type
+      "'key' in {1u:'str', 2:b'bytes'}"  -> check error: Unsupported expression kind: callExpr
+  comparisons/bound/bytes_gt_left_false
+      "x > b'\u0000'"  -> check error: Unsupported expression kind: callExpr
+  comparisons/bound/int_lte_right_true
+      "123 <= x"  -> check error: Unsupported expression kind: callExpr
+  comparisons/bound/bool_lt_right_true
+      "false < x"  -> check error: Unsupported expression kind: callExpr
+  comparisons/bound/double_ne_left_false
+      "x != 9.8"  -> check error: Unsupported expression kind: callExpr
+  comparisons/bound/map_ne_right_false
+      "{'a':'b','c':'d'} != x"  -> check error: Unsupported expression kind: callExpr
+  comparisons/bound/null_eq_left_true
+      "x == null"  -> check error: Unsupported expression kind: callExpr
+  comparisons/bound/list_eq_right_false
+      "[1, 2] == x"  -> check error: Unsupported expression kind: callExpr
+  comparisons/bound/string_gte_right_true
+      "'abcd' >= x"  -> check error: Unsupported expression kind: callExpr
+  comparisons/bound/uint_eq_right_false
+      "999u == x"  -> check error: Unsupported expression kind: callExpr
+  conversions/bytes/string_empty
+      "bytes('')"  -> check error: Unsupported expression kind: callExpr
+  conversions/bytes/string
+      "bytes('abc')"  -> check error: Unsupported expression kind: callExpr
+  conversions/bytes/string_unicode
+      "bytes('ÿ')"  -> check error: Unsupported expression kind: callExpr
+  conversions/bytes/string_unicode_vs_literal
+      "bytes('\\377') == b'\\377'"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/int_zero
+      "double(0)"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/int_pos
+      "double(1000000000000)"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/int_neg
+      "double(-1000000000000000)"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/int_min_exact
+      "double(-9007199254740992)"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/int_max_exact
+      "double(9007199254740992)"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/int_range
+      "double(9223372036854775807)"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/uint_zero
+      "double(0u)"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/uint_pos
+      "double(123u)"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/uint_max_exact
+      "double(9007199254740992u)"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/uint_range
+      "double(18446744073709551615u)"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/string_zero
+      "double('0')"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/string_zero_dec
+      "double('0.0')"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/string_neg_zero
+      "double('-0.0')"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/string_no_dec
+      "double('123')"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/string_pos
+      "double('123.456')"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/string_neg
+      "double('-987.654')"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/string_exp_pos_pos
+      "double('6.02214e23')"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/string_exp_pos_neg
+      "double('1.38e-23')"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/string_exp_neg_pos
+      "double('-84.32e7')"  -> check error: Unsupported expression kind: callExpr
+  conversions/double/string_exp_neg_neg
+      "double('-5.43e-21')"  -> check error: Unsupported expression kind: callExpr
+  conversions/dyn/dyn_heterogeneous_list
+      "type(dyn([1, 'one']))"  -> check error: Unsupported expression kind: callExpr
+  conversions/int/uint
+      "int(42u)"  -> check error: Unsupported expression kind: callExpr
+  conversions/int/uint_zero
+      "int(0u)"  -> check error: Unsupported expression kind: callExpr
+  conversions/int/uint_max_exact
+      "int(9223372036854775807u)"  -> check error: Unsupported expression kind: callExpr
+  conversions/int/double_round_neg
+      "int(-123.456)"  -> check error: Unsupported expression kind: callExpr
+  conversions/int/double_truncate
+      "int(1.9)"  -> check error: Unsupported expression kind: callExpr
+  conversions/int/double_truncate_neg
+      "int(-7.9)"  -> check error: Unsupported expression kind: callExpr
+  conversions/int/double_half_pos
+      "int(11.5)"  -> check error: Unsupported expression kind: callExpr
+  conversions/int/double_half_neg
+      "int(-3.5)"  -> check error: Unsupported expression kind: callExpr
+  conversions/int/double_big_exact
+      "int(double(36028797018963968))"  -> check error: Unsupported expression kind: callExpr
+  conversions/int/double_big_precision
+      "int(double(36028797018963969))"  -> check error: Unsupported expression kind: callExpr
+  conversions/int/string
+      "int('987')"  -> check error: Unsupported expression kind: callExpr
+  conversions/int/timestamp
+      "int(timestamp('2004-09-16T23:59:59Z'))"  -> check error: Unsupported expression kind: callExpr
+  conversions/string/int
+      "string(123)"  -> check error: Unsupported expression kind: callExpr
+  conversions/string/int_neg
+      "string(-456)"  -> check error: Unsupported expression kind: callExpr
+  conversions/string/uint
+      "string(9876u)"  -> check error: Unsupported expression kind: callExpr
+  conversions/string/double
+      "string(123.456)"  -> check error: Unsupported expression kind: callExpr
+  conversions/string/double_hard
+      "string(-4.5e-3)"  -> check error: Unsupported expression kind: callExpr
+  conversions/string/bytes
+      "string(b'abc')"  -> check error: Unsupported expression kind: callExpr
+  conversions/string/bytes_unicode
+      "string(b'\\303\\277')"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/bool
+      "type(true)"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/bool_denotation
+      "bool"  -> check error: undeclared reference to 'bool' (in container '')
+  conversions/type/int
+      "type(0)"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/int_denotation
+      "int"  -> check error: undeclared reference to 'int' (in container '')
+  conversions/type/eq_same
+      "type(true) == type(false)"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/uint
+      "type(64u)"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/uint_denotation
+      "uint"  -> check error: undeclared reference to 'uint' (in container '')
+  conversions/type/double
+      "type(3.14)"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/double_denotation
+      "double"  -> check error: undeclared reference to 'double' (in container '')
+  conversions/type/null_type
+      "type(null)"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/null_type_denotation
+      "null_type"  -> check error: undeclared reference to 'null_type' (in container '')
+  conversions/type/string
+      "type('foo')"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/string_denotation
+      "string"  -> check error: undeclared reference to 'string' (in container '')
+  conversions/type/bytes
+      "type(b'\\xff')"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/bytes_denotation
+      "bytes"  -> check error: undeclared reference to 'bytes' (in container '')
+  conversions/type/list
+      "type([1, 2, 3])"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/list_denotation
+      "list"  -> check error: undeclared reference to 'list' (in container '')
+  conversions/type/lists_monomorphic
+      "type([1, 2, 3]) == type(['one', 'two', 'three'])"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/map
+      "type({4: 16})"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/map_denotation
+      "map"  -> check error: undeclared reference to 'map' (in container '')
+  conversions/type/map_monomorphic
+      "type({'one': 1}) == type({1: 'one'})"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/eq_diff
+      "type(7) == type(7u)"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/neq_same
+      "type(0.0) != type(-0.0)"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/neq_diff
+      "type(0.0) != type(0)"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/meta
+      "type(type(7)) == type(type(7u))"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/type
+      "type(int)"  -> check error: Unsupported expression kind: callExpr
+  conversions/type/type_denotation
+      "type"  -> check error: undeclared reference to 'type' (in container '')
+  conversions/type/type_type
+      "type(type)"  -> check error: Unsupported expression kind: callExpr
+  conversions/uint/int
+      "uint(1729)"  -> check error: Unsupported expression kind: callExpr
+  conversions/uint/int_max
+      "uint(9223372036854775807)"  -> check error: Unsupported expression kind: callExpr
+  conversions/uint/double
+      "uint(3.14159265)"  -> check error: Unsupported expression kind: callExpr
+  conversions/uint/double_truncate
+      "uint(1.9)"  -> check error: Unsupported expression kind: callExpr
+  conversions/uint/double_half
+      "uint(25.5)"  -> check error: Unsupported expression kind: callExpr
+  conversions/uint/double_big_exact
+      "uint(double(36028797018963968u))"  -> check error: Unsupported expression kind: callExpr
+  conversions/uint/double_big_precision
+      "uint(double(36028797018963969u))"  -> check error: Unsupported expression kind: callExpr
+  conversions/uint/string
+      "uint('300')"  -> check error: Unsupported expression kind: callExpr
+  conversions/bool/string_1
+      "bool('1')"  -> check error: Unsupported expression kind: callExpr
+  conversions/bool/string_t
+      "bool('t')"  -> check error: Unsupported expression kind: callExpr
+
+FAILURES marc-eval (core, proto-free), first 400
+  basic/self_eval_nonzeroish/self_eval_bytes_escape
+      "b'ÿ'"  -> wrong value
+  basic/functions/unbound_is_runtime_error
+      "f_unknown(17) || true"  -> eval error: found no matching overload for 'f_unknown(int)'
+  comparisons/eq_literal/eq_bytes
+      "b'ÿ' == b'\\303\\277'"  -> wrong value
+  comparisons/eq_literal/eq_list_mixed_type_numbers
+      "[1.0, 2.0, 3] == [1u, 2, 3u]"  -> wrong value
+  comparisons/eq_literal/not_eq_list_length
+      "['one'] == [2, 3]"  -> eval error: no such overload: list<string> == list<int>
+  comparisons/eq_literal/eq_map_mixed_type_numbers
+      "{1: 1.0, 2u: 3u} == {1u: 1, 2: 3.0}"  -> wrong value
+  comparisons/eq_literal/eq_mixed_types
+      "1.0 == 1"  -> eval error: no such overload: double == int
+  comparisons/eq_literal/eq_list_elem_mixed_types
+      "[1] == [1.0]"  -> eval error: no such overload: list<int> == list<double>
+  comparisons/ne_literal/not_ne_bytes
+      "b'\\303\\277' != b'ÿ'"  -> wrong value
+  comparisons/ne_literal/ne_mixed_types
+      "2u != 2"  -> eval error: no such overload: uint != int
+  comparisons/lt_literal/lt_bytes
+      "b'a' < b'b'"  -> eval error: no such overload: bytes < bytes
+  comparisons/lt_literal/not_lt_bytes_same
+      "b'abc' < b'abc'"  -> eval error: no such overload: bytes < bytes
+  comparisons/lt_literal/not_lt_bytes_width
+      "b'á' < b'b'"  -> eval error: no such overload: bytes < bytes
+  comparisons/lt_literal/not_lt_dyn_int_big_lossy_double
+      "dyn(9223372036854775807) < 9223372036854775808.0"  -> wrong value
+  comparisons/gt_literal/not_gt_double
+      ".99 > 9.9e-1"  -> parse error: Unexpected token: DOT
+  comparisons/gt_literal/gt_bytes_one
+      "b'\u0001' > b'\u0000'"  -> eval error: no such overload: bytes > bytes
+  comparisons/gt_literal/gt_bytes_one_to_empty
+      "b'\u0000' > b''"  -> eval error: no such overload: bytes > bytes
+  comparisons/gt_literal/not_gt_bytes_sorting
+      "b'\u0000\u0001' > b'\u0001'"  -> eval error: no such overload: bytes > bytes
+  comparisons/gt_literal/not_gt_dyn_big_double_int
+      "dyn(9223372036854775808.0) > 9223372036854775807"  -> wrong value
+  comparisons/lte_literal/lte_bytes_empty
+      "b'' <= b'\u0000'"  -> eval error: no such overload: bytes <= bytes
+  comparisons/lte_literal/not_lte_bytes_length
+      "b'\u0001\u0000' <= b'\u0001'"  -> eval error: no such overload: bytes <= bytes
+  comparisons/lte_literal/lte_dyn_big_double_int
+      "dyn(9223372036854775808.0) <= 9223372036854775807"  -> wrong value
+  comparisons/gte_literal/gte_bytes_to_empty
+      "b'\u0000' >= b''"  -> eval error: no such overload: bytes >= bytes
+  comparisons/gte_literal/not_gte_bytes_empty_to_nonempty
+      "b'' >= b'\u0000'"  -> eval error: no such overload: bytes >= bytes
+  comparisons/gte_literal/gte_bytes_samelength
+      "b'\u0000\u0001' >= b'\u0001\u0000'"  -> eval error: no such overload: bytes >= bytes
+  comparisons/gte_literal/gte_dyn_int_big_lossy_double
+      "dyn(9223372036854775807) >= 9223372036854775808.0"  -> wrong value
+  comparisons/bound/bytes_gt_left_false
+      "x > b'\u0000'"  -> eval error: no such overload: bytes > bytes
+  conversions/int/uint
+      "int(42u)"  -> eval error: found no matching overload for 'int(uint)'
+  conversions/int/uint_zero
+      "int(0u)"  -> eval error: found no matching overload for 'int(uint)'
+  conversions/int/uint_max_exact
+      "int(9223372036854775807u)"  -> eval error: found no matching overload for 'int(uint)'
+  conversions/int/double_int_max_range
+      "int(9223372036854775807.0)"  -> expected an error, got a value
+  conversions/int/double_int_min_range
+      "int(-9223372036854775808.0)"  -> expected an error, got a value
+  conversions/int/double_range
+      "int(1e99)"  -> expected an error, got a value
+  conversions/int/timestamp
+      "int(timestamp('2004-09-16T23:59:59Z'))"  -> eval error: found no matching overload for 'int(google.protobuf.Timestamp)'
+  conversions/string/bytes_invalid
+      "string(b'\\000\\xff')"  -> expected an error, got a value
+  conversions/type/null_type
+      "type(null)"  -> wrong value
+  conversions/type/null_type_denotation
+      "null_type"  -> wrong value
+  conversions/uint/double_uint_max_range
+      "int(18446744073709551615.0)"  -> expected an error, got a value
+  conversions/identity/duration
+      "duration(duration('100s')) == duration('100s')"  -> eval error: found no matching overload for 'duration(google.protobuf.Duration)'
+  conversions/identity/timestamp
+      "timestamp(timestamp(1000000000)) == timestamp(1000000000)"  -> eval error: found no matching overload for 'timestamp(google.protobuf.Timestamp)'
+  fields/map_has/has
+      "has({'a': 1, 'b': 2}.a)"  -> eval error: has() invalid argument
+  fields/map_has/has_not
+      "has({'a': 1, 'b': 2}.c)"  -> eval error: has() invalid argument
+  fields/map_has/has_empty
+      "has({}.a)"  -> eval error: has() invalid argument
+  fields/quoted_map_fields/field_access_slash
+      "{'/api/v1': true, '/api/v2': false}.`/api/v1`"  -> parse error: Unexpected character: `
+  fields/quoted_map_fields/field_access_dash
+      "{'content-type': 'application/json', 'content-length': 145}.`content-type` == 'application/json'"  -> parse error: Unexpected character: `
+  fields/quoted_map_fields/field_access_dot
+      "{'foo.txt': 32, 'bar.csv': 1024}.`foo.txt`"  -> parse error: Unexpected character: `
+  fields/quoted_map_fields/has_field_slash
+      "has({'/api/v1': true, '/api/v2': false}.`/api/v3`)"  -> parse error: Unexpected character: `
+  fields/quoted_map_fields/has_field_dash
+      "has({'content-type': 'application/json', 'content-length': 145}.`content-type`)"  -> parse error: Unexpected character: `
+  fields/quoted_map_fields/has_field_dot
+      "has({'foo.txt': 32, 'bar.csv': 1024}.`foo.txt`)"  -> parse error: Unexpected character: `
+  fields/qualified_identifier_resolution/qualified_ident
+      "a.b.c"  -> eval error: Unknown variable: a
+  fields/qualified_identifier_resolution/map_field_select
+      "a.b.c"  -> eval error: Unknown variable: a
+  fields/qualified_identifier_resolution/qualified_identifier_resolution_unchecked
+      "a.b.c"  -> eval error: Unknown variable: a
+  fields/qualified_identifier_resolution/ident_with_longest_prefix_check
+      "a.b.c"  -> eval error: Unknown variable: a
+  fields/qualified_identifier_resolution/map_key_float
+      "{3.3:15.15, 1.0: 5}[1.0]"  -> expected an error, got a value
+  fields/qualified_identifier_resolution/map_key_null
+      "{null:false}[null]"  -> expected an error, got a value
+  fields/qualified_identifier_resolution/map_value_repeat_key
+      "{true:1,false:2,true:3}[true]"  -> expected an error, got a value
+  fields/qualified_identifier_resolution/map_value_repeat_key_heterogeneous
+      "{0: 1, 0u: 2}[0.0]"  -> expected an error, got a value
+  integer_math/int64_math/int64_min_negate
+      "-(-9223372036854775808)"  -> expected an error, got a value
+  integer_math/int64_math/int64_min_negate_div
+      "(-9223372036854775808)/-1"  -> expected an error, got a value
+  lists/index/zero_based_uint
+      "[7, 8, 9][dyn(0u)]"  -> eval error: No such key: 0
+  lists/in/uint_in_ints
+      "dyn(3u) in [5, 4, 3, 2, 1]"  -> wrong value
+  lists/in/uint_in_doubles
+      "dyn(3u) in [5.0, 4.0, 3.0, 2.0, 1.0]"  -> wrong value
+  lists/in/int_in_uints
+      "dyn(3) in [5u, 4u, 3u, 2u, 1u]"  -> wrong value
+  lists/in/double_in_uints
+      "dyn(3.0) in [5u, 4u, 3u, 2u, 1u]"  -> wrong value
+  logic/conditional/mixed_type
+      "true ? 'cows' : 17"  -> eval error: Ternary branches must have the same type, got 'string' and 'int'
+  logic/AND/short_circuit_type_left
+      "false && 32"  -> eval error: Logical operator requires bool operands, got 'int'
+  logic/AND/short_circuit_type_right
+      "'horses' && false"  -> eval error: Logical operator requires bool operands, got 'string'
+  logic/OR/short_circuit_type_left
+      "true || 32"  -> eval error: Logical operator requires bool operands, got 'int'
+  logic/OR/short_circuit_type_right
+      "'horses' || true"  -> eval error: Logical operator requires bool operands, got 'string'
+  macros/all/list_empty
+      "[].all(e, e > 0)"  -> eval error: Operator overload 'int > int: bool' overlaps with 'double > int: bool'.
+  macros/exists_one/map_one
+      "{6: 'six', 7: 'seven', 8: 'eight'}.exists_one(foo, foo % 5 == 2)"  -> eval error: Variable 'foo' is not of type 'int', got 'string'
+  namespace/qualified/self_eval_qualified_lookup
+      "x.y"  -> eval error: Unknown variable: x
+  namespace/namespace/self_eval_container_lookup
+      "y"  -> wrong value
+  namespace/namespace/self_eval_container_lookup_unchecked
+      "y"  -> wrong value
+  parse/nest/funcall
+      "int(uint(int(uint(int(uint(int(uint(int(uint(int(uint(7))))))))))))"  -> eval error: found no matching overload for 'int(uint)'
+  parse/bytes_literals/raw_single_quoted_escapes
+      "br' \\\\ \\? \\\" \\` \\a \\b \\f \\t \\v \\n \\r \\000 \\x00 \\X00 \\u0000 \\U00000000 '"  -> parse error: Unexpected character: '''
+  parse/bytes_literals/raw_double_quoted_escapes
+      "br\" \\\\ \\? \\' \\` \\a \\b \\f \\t \\v \\n \\r \\000 \\x00 \\X00 \\u0000 \\U00000000 \""  -> parse error: Unexpected character: '"'
+  parse/bytes_literals/raw_triple_single_quoted_escapes
+      "br''' \\\\ \\? \\\" \\' \\` \\a \\b \\f \\t \\v \\n \\r \\000 \\x00 \\X00 \\u0000 \\U00000000 '''"  -> parse error: Unexpected character: '''
+  parse/bytes_literals/raw_triple_double_quoted_escapes
+      "br\"\"\" \\\\ \\? \\\" \\' \\` \\a \\b \\f \\t \\v \\n \\r \\000 \\x00 \\X00 \\u0000 \\U00000000 \"\"\""  -> parse error: Unexpected character: '"'
+  parse/bytes_literals/upper_raw_single_quoted_escapes
+      "bR' \\\\ \\? \\\" \\` \\a \\b \\f \\t \\v \\n \\r \\000 \\x00 \\X00 \\u0000 \\U00000000 '"  -> parse error: Unexpected character: '''
+  parse/bytes_literals/upper_raw_double_quoted_escapes
+      "bR\" \\\\ \\? \\' \\` \\a \\b \\f \\t \\v \\n \\r \\000 \\x00 \\X00 \\u0000 \\U00000000 \""  -> parse error: Unexpected character: '"'
+  parse/bytes_literals/upper_raw_triple_single_quoted_escapes
+      "bR''' \\\\ \\? \\\" \\' \\` \\a \\b \\f \\t \\v \\n \\r \\000 \\x00 \\X00 \\u0000 \\U00000000 '''"  -> parse error: Unexpected character: '''
+  parse/bytes_literals/upper_raw_triple_double_quoted_escapes
+      "bR\"\"\" \\\\ \\? \\\" \\' \\` \\a \\b \\f \\t \\v \\n \\r \\000 \\x00 \\X00 \\u0000 \\U00000000 \"\"\""  -> parse error: Unexpected character: '"'
+  parse/receiver_function_names/as
+      "a.as() || true"  -> eval error: found no matching overload for 'dyn.as()'
+  parse/receiver_function_names/break
+      "a.break() || true"  -> eval error: found no matching overload for 'dyn.break()'
+  parse/receiver_function_names/const
+      "a.const() || true"  -> eval error: found no matching overload for 'dyn.const()'
+  parse/receiver_function_names/continue
+      "a.continue() || true"  -> eval error: found no matching overload for 'dyn.continue()'
+  parse/receiver_function_names/else
+      "a.else() || true"  -> eval error: found no matching overload for 'dyn.else()'
+  parse/receiver_function_names/for
+      "a.for() || true"  -> eval error: found no matching overload for 'dyn.for()'
+  parse/receiver_function_names/function
+      "a.function() || true"  -> eval error: found no matching overload for 'dyn.function()'
+  parse/receiver_function_names/if
+      "a.if() || true"  -> eval error: found no matching overload for 'dyn.if()'
+  parse/receiver_function_names/import
+      "a.import() || true"  -> eval error: found no matching overload for 'dyn.import()'
+  parse/receiver_function_names/let
+      "a.let() || true"  -> eval error: found no matching overload for 'dyn.let()'
+  parse/receiver_function_names/loop
+      "a.loop() || true"  -> eval error: found no matching overload for 'dyn.loop()'
+  parse/receiver_function_names/package
+      "a.package() || true"  -> eval error: found no matching overload for 'dyn.package()'
+  parse/receiver_function_names/namespace
+      "a.namespace() || true"  -> eval error: found no matching overload for 'dyn.namespace()'
+  parse/receiver_function_names/return
+      "a.return() || true"  -> eval error: found no matching overload for 'dyn.return()'
+  parse/receiver_function_names/var
+      "a.var() || true"  -> eval error: found no matching overload for 'dyn.var()'
+  parse/receiver_function_names/void
+      "a.void() || true"  -> eval error: found no matching overload for 'dyn.void()'
+  parse/receiver_function_names/while
+      "a.while() || true"  -> eval error: found no matching overload for 'dyn.while()'
+  timestamps/timestamp_conversions/toInt_timestamp
+      "int(timestamp('2009-02-13T23:31:30Z'))"  -> eval error: found no matching overload for 'int(google.protobuf.Timestamp)'
+  timestamps/timestamp_conversions/toString_timestamp
+      "string(timestamp('2009-02-13T23:31:30Z'))"  -> eval error: found no matching overload for 'string(google.protobuf.Timestamp)'
+  timestamps/timestamp_conversions/toString_timestamp_nanos
+      "string(timestamp('9999-12-31T23:59:59.999999999Z'))"  -> eval error: found no matching overload for 'string(google.protobuf.Timestamp)'
+  timestamps/duration_conversions/toString_duration
+      "string(duration('1000000s'))"  -> eval error: found no matching overload for 'string(google.protobuf.Duration)'
+  timestamps/timestamp_selectors_tz/getHours
+      "timestamp('2009-02-13T23:31:30Z').getHours('02:00')"  -> eval error: Invalid time zone specified: 02:00
+  timestamps/timestamp_arithmetic/add_time_to_duration
+      "duration('120s') + timestamp('2009-02-13T23:01:00Z') == timestamp('2009-02-13T23:03:00Z')"  -> eval error: no such overload: google.protobuf.Duration == google.protobuf.Timestamp
+  timestamps/timestamp_arithmetic/add_time_to_duration_nanos_positive
+      "timestamp('0001-01-01T00:00:01.999999999Z') + duration('999999999ns') == timestamp('0001-01-01T00:00:02.99999  -> wrong value
+  timestamps/timestamp_range/add_duration_under
+      "timestamp('0001-01-01T00:00:00Z') + duration('-1s')"  -> expected an error, got a value
+  timestamps/timestamp_range/add_duration_over
+      "timestamp('9999-12-31T23:59:59Z') + duration('1s')"  -> expected an error, got a value
+  timestamps/timestamp_range/add_duration_nanos_over
+      "timestamp('9999-12-31T23:59:59.999999999Z') + duration('1ns')"  -> expected an error, got a value
+  timestamps/timestamp_range/add_duration_nanos_under
+      "timestamp('0001-01-01T00:00:00Z') + duration('-1ns')"  -> expected an error, got a value
+  timestamps/timestamp_range/sub_time_duration_over
+      "timestamp('9999-12-31T23:59:59Z') - timestamp('0001-01-01T00:00:00Z')"  -> expected an error, got a value
+  timestamps/timestamp_range/sub_time_duration_under
+      "timestamp('0001-01-01T00:00:00Z') - timestamp('9999-12-31T23:59:59Z')"  -> expected an error, got a value
+  timestamps/duration_range/from_string_under
+      "duration('-320000000000s')"  -> expected an error, got a value
+  timestamps/duration_range/from_string_over
+      "duration('320000000000s')"  -> expected an error, got a value
+  timestamps/duration_range/add_under
+      "duration('-200000000000s') + duration('-200000000000s')"  -> expected an error, got a value
+  timestamps/duration_range/add_over
+      "duration('200000000000s') + duration('200000000000s')"  -> expected an error, got a value
+  timestamps/duration_range/sub_under
+      "duration('-200000000000s') - duration('200000000000s')"  -> expected an error, got a value
+  timestamps/duration_range/sub_over
+      "duration('200000000000s') - duration('-200000000000s')"  -> expected an error, got a value
+  type_deductions/flexible_type_parameter_assignment/list_parameter
+      "[[], [[]], [[[]]], [[[[]]]]]"  -> type list<list<list<list<list<T>>>>> != list(list(list(list(list(dyn)))))
+  type_deductions/flexible_type_parameter_assignment/list_parameter_order_independent
+      "[[[[[]]]], [], [[[]]]]"  -> type list<list<list<list<list<T>>>>> != list(list(list(list(list(dyn)))))
+  type_deductions/flexible_type_parameter_assignment/unconstrained_type_var_as_dyn
+      "([].map(x,x))[0].foo"  -> check error: Cannot index type 'undefined'
+  type_deductions/type_parameters/multiple_parameters_generality
+      "[tuple(1, 2u, 3.0), tuple(dyn(1), dyn(2u), dyn(3.0))][0]"  -> check error: environment: Invalid function declaration 'tuple(dyn, dyn, dyn): tuple<dyn, dyn, dyn>': Unknown type: tuple<dyn, dyn, dyn>
+  type_deductions/type_parameters/multiple_parameters_generality_2
+      "sort(tuple(dyn(1), 2u, 3.0))"  -> check error: environment: Invalid function declaration 'tuple(dyn, dyn, dyn): tuple<dyn, dyn, dyn>': Unknown type: tuple<dyn, dyn, dyn>
+  type_deductions/type_parameters/multiple_parameters_parameterized_ovl
+      "tuple(1, 2u, 3.0) == tuple(1, dyn(2u), dyn(3.0))"  -> check error: environment: Invalid function declaration 'tuple(dyn, dyn, dyn): tuple<dyn, dyn, dyn>': Unknown type: tuple<dyn, dyn, dyn>
+  type_deductions/type_parameters/multiple_parameters_parameterized_ovl_2
+      "tuple(dyn(1), dyn(2u), 3.0) == tuple(1, 2u, 3.0)"  -> check error: environment: Invalid function declaration 'tuple(dyn, dyn, dyn): tuple<dyn, dyn, dyn>': Unknown type: tuple<dyn, dyn, dyn>
+  type_deductions/legacy_nullable_types/null_assignable_to_abstract_parameter_candidate
+      "[optional.of(1), null][0]"  -> type dyn != null
+
+FAILURES marc-check (core, proto-free), first 400
+  basic/self_eval_nonzeroish/self_eval_bytes_escape
+      "b'ÿ'"  -> wrong value
+  basic/functions/unbound_is_runtime_error
+      "f_unknown(17) || true"  -> eval error: found no matching overload for 'f_unknown(int)'
+  comparisons/eq_literal/eq_bytes
+      "b'ÿ' == b'\\303\\277'"  -> wrong value
+  comparisons/eq_literal/eq_list_mixed_type_numbers
+      "[1.0, 2.0, 3] == [1u, 2, 3u]"  -> wrong value
+  comparisons/eq_literal/not_eq_list_length
+      "['one'] == [2, 3]"  -> eval error: no such overload: list<string> == list<int>
+  comparisons/eq_literal/eq_map_mixed_type_numbers
+      "{1: 1.0, 2u: 3u} == {1u: 1, 2: 3.0}"  -> wrong value
+  comparisons/eq_literal/eq_mixed_types
+      "1.0 == 1"  -> eval error: no such overload: double == int
+  comparisons/eq_literal/eq_list_elem_mixed_types
+      "[1] == [1.0]"  -> eval error: no such overload: list<int> == list<double>
+  comparisons/ne_literal/not_ne_bytes
+      "b'\\303\\277' != b'ÿ'"  -> wrong value
+  comparisons/ne_literal/ne_mixed_types
+      "2u != 2"  -> eval error: no such overload: uint != int
+  comparisons/lt_literal/lt_bytes
+      "b'a' < b'b'"  -> check error: no such overload: bytes < bytes
+  comparisons/lt_literal/not_lt_bytes_same
+      "b'abc' < b'abc'"  -> check error: no such overload: bytes < bytes
+  comparisons/lt_literal/not_lt_bytes_width
+      "b'á' < b'b'"  -> check error: no such overload: bytes < bytes
+  comparisons/lt_literal/not_lt_dyn_int_big_lossy_double
+      "dyn(9223372036854775807) < 9223372036854775808.0"  -> wrong value
+  comparisons/gt_literal/not_gt_double
+      ".99 > 9.9e-1"  -> parse error: Unexpected token: DOT
+  comparisons/gt_literal/gt_bytes_one
+      "b'\u0001' > b'\u0000'"  -> check error: no such overload: bytes > bytes
+  comparisons/gt_literal/gt_bytes_one_to_empty
+      "b'\u0000' > b''"  -> check error: no such overload: bytes > bytes
+  comparisons/gt_literal/not_gt_bytes_sorting
+      "b'\u0000\u0001' > b'\u0001'"  -> check error: no such overload: bytes > bytes
+  comparisons/gt_literal/not_gt_dyn_big_double_int
+      "dyn(9223372036854775808.0) > 9223372036854775807"  -> wrong value
+  comparisons/lte_literal/lte_bytes_empty
+      "b'' <= b'\u0000'"  -> check error: no such overload: bytes <= bytes
+  comparisons/lte_literal/not_lte_bytes_length
+      "b'\u0001\u0000' <= b'\u0001'"  -> check error: no such overload: bytes <= bytes
+  comparisons/lte_literal/lte_dyn_big_double_int
+      "dyn(9223372036854775808.0) <= 9223372036854775807"  -> wrong value
+  comparisons/gte_literal/gte_bytes_to_empty
+      "b'\u0000' >= b''"  -> check error: no such overload: bytes >= bytes
+  comparisons/gte_literal/not_gte_bytes_empty_to_nonempty
+      "b'' >= b'\u0000'"  -> check error: no such overload: bytes >= bytes
+  comparisons/gte_literal/gte_bytes_samelength
+      "b'\u0000\u0001' >= b'\u0001\u0000'"  -> check error: no such overload: bytes >= bytes
+  comparisons/gte_literal/gte_dyn_int_big_lossy_double
+      "dyn(9223372036854775807) >= 9223372036854775808.0"  -> wrong value
+  comparisons/bound/bytes_gt_left_false
+      "x > b'\u0000'"  -> check error: no such overload: bytes > bytes
+  conversions/int/uint
+      "int(42u)"  -> check error: found no matching overload for 'int(uint)'
+  conversions/int/uint_zero
+      "int(0u)"  -> check error: found no matching overload for 'int(uint)'
+  conversions/int/uint_max_exact
+      "int(9223372036854775807u)"  -> check error: found no matching overload for 'int(uint)'
+  conversions/int/double_int_max_range
+      "int(9223372036854775807.0)"  -> expected an error, got a value
+  conversions/int/double_int_min_range
+      "int(-9223372036854775808.0)"  -> expected an error, got a value
+  conversions/int/double_range
+      "int(1e99)"  -> expected an error, got a value
+  conversions/int/timestamp
+      "int(timestamp('2004-09-16T23:59:59Z'))"  -> check error: found no matching overload for 'int(google.protobuf.Timestamp)'
+  conversions/string/bytes_invalid
+      "string(b'\\000\\xff')"  -> expected an error, got a value
+  conversions/type/null_type
+      "type(null)"  -> wrong value
+  conversions/type/null_type_denotation
+      "null_type"  -> wrong value
+  conversions/uint/double_uint_max_range
+      "int(18446744073709551615.0)"  -> expected an error, got a value
+  conversions/identity/duration
+      "duration(duration('100s')) == duration('100s')"  -> check error: found no matching overload for 'duration(google.protobuf.Duration)'
+  conversions/identity/timestamp
+      "timestamp(timestamp(1000000000)) == timestamp(1000000000)"  -> check error: found no matching overload for 'timestamp(google.protobuf.Timestamp)'
+  fields/map_has/has
+      "has({'a': 1, 'b': 2}.a)"  -> check error: has() invalid argument
+  fields/map_has/has_not
+      "has({'a': 1, 'b': 2}.c)"  -> check error: has() invalid argument
+  fields/map_has/has_empty
+      "has({}.a)"  -> check error: has() invalid argument
+  fields/quoted_map_fields/field_access_slash
+      "{'/api/v1': true, '/api/v2': false}.`/api/v1`"  -> parse error: Unexpected character: `
+  fields/quoted_map_fields/field_access_dash
+      "{'content-type': 'application/json', 'content-length': 145}.`content-type` == 'application/json'"  -> parse error: Unexpected character: `
+  fields/quoted_map_fields/field_access_dot
+      "{'foo.txt': 32, 'bar.csv': 1024}.`foo.txt`"  -> parse error: Unexpected character: `
+  fields/quoted_map_fields/has_field_slash
+      "has({'/api/v1': true, '/api/v2': false}.`/api/v3`)"  -> parse error: Unexpected character: `
+  fields/quoted_map_fields/has_field_dash
+      "has({'content-type': 'application/json', 'content-length': 145}.`content-type`)"  -> parse error: Unexpected character: `
+  fields/quoted_map_fields/has_field_dot
+      "has({'foo.txt': 32, 'bar.csv': 1024}.`foo.txt`)"  -> parse error: Unexpected character: `
+  fields/qualified_identifier_resolution/qualified_ident
+      "a.b.c"  -> eval error: Unknown variable: a
+  fields/qualified_identifier_resolution/map_field_select
+      "a.b.c"  -> eval error: Unknown variable: a
+  fields/qualified_identifier_resolution/qualified_identifier_resolution_unchecked
+      "a.b.c"  -> eval error: Unknown variable: a
+  fields/qualified_identifier_resolution/ident_with_longest_prefix_check
+      "a.b.c"  -> eval error: Unknown variable: a
+  fields/qualified_identifier_resolution/map_key_float
+      "{3.3:15.15, 1.0: 5}[1.0]"  -> expected an error, got a value
+  fields/qualified_identifier_resolution/map_key_null
+      "{null:false}[null]"  -> expected an error, got a value
+  fields/qualified_identifier_resolution/map_value_repeat_key
+      "{true:1,false:2,true:3}[true]"  -> expected an error, got a value
+  fields/qualified_identifier_resolution/map_value_repeat_key_heterogeneous
+      "{0: 1, 0u: 2}[0.0]"  -> expected an error, got a value
+  integer_math/int64_math/int64_min_negate
+      "-(-9223372036854775808)"  -> expected an error, got a value
+  integer_math/int64_math/int64_min_negate_div
+      "(-9223372036854775808)/-1"  -> expected an error, got a value
+  lists/index/zero_based_uint
+      "[7, 8, 9][dyn(0u)]"  -> eval error: No such key: 0
+  lists/in/uint_in_ints
+      "dyn(3u) in [5, 4, 3, 2, 1]"  -> wrong value
+  lists/in/uint_in_doubles
+      "dyn(3u) in [5.0, 4.0, 3.0, 2.0, 1.0]"  -> wrong value
+  lists/in/int_in_uints
+      "dyn(3) in [5u, 4u, 3u, 2u, 1u]"  -> wrong value
+  lists/in/double_in_uints
+      "dyn(3.0) in [5u, 4u, 3u, 2u, 1u]"  -> wrong value
+  logic/conditional/mixed_type
+      "true ? 'cows' : 17"  -> eval error: Ternary branches must have the same type, got 'string' and 'int'
+  logic/AND/short_circuit_type_left
+      "false && 32"  -> eval error: Logical operator requires bool operands, got 'int'
+  logic/AND/short_circuit_type_right
+      "'horses' && false"  -> eval error: Logical operator requires bool operands, got 'string'
+  logic/OR/short_circuit_type_left
+      "true || 32"  -> eval error: Logical operator requires bool operands, got 'int'
+  logic/OR/short_circuit_type_right
+      "'horses' || true"  -> eval error: Logical operator requires bool operands, got 'string'
+  macros/all/list_empty
+      "[].all(e, e > 0)"  -> check error: Operator overload 'int > int: bool' overlaps with 'double > int: bool'.
+  macros/exists_one/map_one
+      "{6: 'six', 7: 'seven', 8: 'eight'}.exists_one(foo, foo % 5 == 2)"  -> eval error: Variable 'foo' is not of type 'int', got 'string'
+  namespace/qualified/self_eval_qualified_lookup
+      "x.y"  -> eval error: Unknown variable: x
+  namespace/namespace/self_eval_container_lookup
+      "y"  -> wrong value
+  namespace/namespace/self_eval_container_lookup_unchecked
+      "y"  -> wrong value
+  parse/nest/funcall
+      "int(uint(int(uint(int(uint(int(uint(int(uint(int(uint(7))))))))))))"  -> check error: found no matching overload for 'int(uint)'
+  parse/bytes_literals/raw_single_quoted_escapes
+      "br' \\\\ \\? \\\" \\` \\a \\b \\f \\t \\v \\n \\r \\000 \\x00 \\X00 \\u0000 \\U00000000 '"  -> parse error: Unexpected character: '''
+  parse/bytes_literals/raw_double_quoted_escapes
+      "br\" \\\\ \\? \\' \\` \\a \\b \\f \\t \\v \\n \\r \\000 \\x00 \\X00 \\u0000 \\U00000000 \""  -> parse error: Unexpected character: '"'
+  parse/bytes_literals/raw_triple_single_quoted_escapes
+      "br''' \\\\ \\? \\\" \\' \\` \\a \\b \\f \\t \\v \\n \\r \\000 \\x00 \\X00 \\u0000 \\U00000000 '''"  -> parse error: Unexpected character: '''
+  parse/bytes_literals/raw_triple_double_quoted_escapes
+      "br\"\"\" \\\\ \\? \\\" \\' \\` \\a \\b \\f \\t \\v \\n \\r \\000 \\x00 \\X00 \\u0000 \\U00000000 \"\"\""  -> parse error: Unexpected character: '"'
+  parse/bytes_literals/upper_raw_single_quoted_escapes
+      "bR' \\\\ \\? \\\" \\` \\a \\b \\f \\t \\v \\n \\r \\000 \\x00 \\X00 \\u0000 \\U00000000 '"  -> parse error: Unexpected character: '''
+  parse/bytes_literals/upper_raw_double_quoted_escapes
+      "bR\" \\\\ \\? \\' \\` \\a \\b \\f \\t \\v \\n \\r \\000 \\x00 \\X00 \\u0000 \\U00000000 \""  -> parse error: Unexpected character: '"'
+  parse/bytes_literals/upper_raw_triple_single_quoted_escapes
+      "bR''' \\\\ \\? \\\" \\' \\` \\a \\b \\f \\t \\v \\n \\r \\000 \\x00 \\X00 \\u0000 \\U00000000 '''"  -> parse error: Unexpected character: '''
+  parse/bytes_literals/upper_raw_triple_double_quoted_escapes
+      "bR\"\"\" \\\\ \\? \\\" \\' \\` \\a \\b \\f \\t \\v \\n \\r \\000 \\x00 \\X00 \\u0000 \\U00000000 \"\"\""  -> parse error: Unexpected character: '"'
+  parse/receiver_function_names/as
+      "a.as() || true"  -> eval error: found no matching overload for 'dyn.as()'
+  parse/receiver_function_names/break
+      "a.break() || true"  -> eval error: found no matching overload for 'dyn.break()'
+  parse/receiver_function_names/const
+      "a.const() || true"  -> eval error: found no matching overload for 'dyn.const()'
+  parse/receiver_function_names/continue
+      "a.continue() || true"  -> eval error: found no matching overload for 'dyn.continue()'
+  parse/receiver_function_names/else
+      "a.else() || true"  -> eval error: found no matching overload for 'dyn.else()'
+  parse/receiver_function_names/for
+      "a.for() || true"  -> eval error: found no matching overload for 'dyn.for()'
+  parse/receiver_function_names/function
+      "a.function() || true"  -> eval error: found no matching overload for 'dyn.function()'
+  parse/receiver_function_names/if
+      "a.if() || true"  -> eval error: found no matching overload for 'dyn.if()'
+  parse/receiver_function_names/import
+      "a.import() || true"  -> eval error: found no matching overload for 'dyn.import()'
+  parse/receiver_function_names/let
+      "a.let() || true"  -> eval error: found no matching overload for 'dyn.let()'
+  parse/receiver_function_names/loop
+      "a.loop() || true"  -> eval error: found no matching overload for 'dyn.loop()'
+  parse/receiver_function_names/package
+      "a.package() || true"  -> eval error: found no matching overload for 'dyn.package()'
+  parse/receiver_function_names/namespace
+      "a.namespace() || true"  -> eval error: found no matching overload for 'dyn.namespace()'
+  parse/receiver_function_names/return
+      "a.return() || true"  -> eval error: found no matching overload for 'dyn.return()'
+  parse/receiver_function_names/var
+      "a.var() || true"  -> eval error: found no matching overload for 'dyn.var()'
+  parse/receiver_function_names/void
+      "a.void() || true"  -> eval error: found no matching overload for 'dyn.void()'
+  parse/receiver_function_names/while
+      "a.while() || true"  -> eval error: found no matching overload for 'dyn.while()'
+  timestamps/timestamp_conversions/toInt_timestamp
+      "int(timestamp('2009-02-13T23:31:30Z'))"  -> check error: found no matching overload for 'int(google.protobuf.Timestamp)'
+  timestamps/timestamp_conversions/toString_timestamp
+      "string(timestamp('2009-02-13T23:31:30Z'))"  -> check error: found no matching overload for 'string(google.protobuf.Timestamp)'
+  timestamps/timestamp_conversions/toString_timestamp_nanos
+      "string(timestamp('9999-12-31T23:59:59.999999999Z'))"  -> check error: found no matching overload for 'string(google.protobuf.Timestamp)'
+  timestamps/duration_conversions/toString_duration
+      "string(duration('1000000s'))"  -> check error: found no matching overload for 'string(google.protobuf.Duration)'
+  timestamps/timestamp_selectors_tz/getHours
+      "timestamp('2009-02-13T23:31:30Z').getHours('02:00')"  -> eval error: Invalid time zone specified: 02:00
+  timestamps/timestamp_arithmetic/add_time_to_duration
+      "duration('120s') + timestamp('2009-02-13T23:01:00Z') == timestamp('2009-02-13T23:03:00Z')"  -> check error: no such overload: google.protobuf.Duration == google.protobuf.Timestamp
+  timestamps/timestamp_arithmetic/add_time_to_duration_nanos_positive
+      "timestamp('0001-01-01T00:00:01.999999999Z') + duration('999999999ns') == timestamp('0001-01-01T00:00:02.99999  -> wrong value
+  timestamps/timestamp_range/add_duration_under
+      "timestamp('0001-01-01T00:00:00Z') + duration('-1s')"  -> expected an error, got a value
+  timestamps/timestamp_range/add_duration_over
+      "timestamp('9999-12-31T23:59:59Z') + duration('1s')"  -> expected an error, got a value
+  timestamps/timestamp_range/add_duration_nanos_over
+      "timestamp('9999-12-31T23:59:59.999999999Z') + duration('1ns')"  -> expected an error, got a value
+  timestamps/timestamp_range/add_duration_nanos_under
+      "timestamp('0001-01-01T00:00:00Z') + duration('-1ns')"  -> expected an error, got a value
+  timestamps/timestamp_range/sub_time_duration_over
+      "timestamp('9999-12-31T23:59:59Z') - timestamp('0001-01-01T00:00:00Z')"  -> expected an error, got a value
+  timestamps/timestamp_range/sub_time_duration_under
+      "timestamp('0001-01-01T00:00:00Z') - timestamp('9999-12-31T23:59:59Z')"  -> expected an error, got a value
+  timestamps/duration_range/from_string_under
+      "duration('-320000000000s')"  -> expected an error, got a value
+  timestamps/duration_range/from_string_over
+      "duration('320000000000s')"  -> expected an error, got a value
+  timestamps/duration_range/add_under
+      "duration('-200000000000s') + duration('-200000000000s')"  -> expected an error, got a value
+  timestamps/duration_range/add_over
+      "duration('200000000000s') + duration('200000000000s')"  -> expected an error, got a value
+  timestamps/duration_range/sub_under
+      "duration('-200000000000s') - duration('200000000000s')"  -> expected an error, got a value
+  timestamps/duration_range/sub_over
+      "duration('200000000000s') - duration('-200000000000s')"  -> expected an error, got a value
+  type_deductions/flexible_type_parameter_assignment/list_parameter
+      "[[], [[]], [[[]]], [[[[]]]]]"  -> type list<list<list<list<list<T>>>>> != list(list(list(list(list(dyn)))))
+  type_deductions/flexible_type_parameter_assignment/list_parameter_order_independent
+      "[[[[[]]]], [], [[[]]]]"  -> type list<list<list<list<list<T>>>>> != list(list(list(list(list(dyn)))))
+  type_deductions/flexible_type_parameter_assignment/unconstrained_type_var_as_dyn
+      "([].map(x,x))[0].foo"  -> check error: Cannot index type 'undefined'
+  type_deductions/type_parameters/multiple_parameters_generality
+      "[tuple(1, 2u, 3.0), tuple(dyn(1), dyn(2u), dyn(3.0))][0]"  -> check error: environment: Invalid function declaration 'tuple(dyn, dyn, dyn): tuple<dyn, dyn, dyn>': Unknown type: tuple<dyn, dyn, dyn>
+  type_deductions/type_parameters/multiple_parameters_generality_2
+      "sort(tuple(dyn(1), 2u, 3.0))"  -> check error: environment: Invalid function declaration 'tuple(dyn, dyn, dyn): tuple<dyn, dyn, dyn>': Unknown type: tuple<dyn, dyn, dyn>
+  type_deductions/type_parameters/multiple_parameters_parameterized_ovl
+      "tuple(1, 2u, 3.0) == tuple(1, dyn(2u), dyn(3.0))"  -> check error: environment: Invalid function declaration 'tuple(dyn, dyn, dyn): tuple<dyn, dyn, dyn>': Unknown type: tuple<dyn, dyn, dyn>
+  type_deductions/type_parameters/multiple_parameters_parameterized_ovl_2
+      "tuple(dyn(1), dyn(2u), 3.0) == tuple(1, 2u, 3.0)"  -> check error: environment: Invalid function declaration 'tuple(dyn, dyn, dyn): tuple<dyn, dyn, dyn>': Unknown type: tuple<dyn, dyn, dyn>
+  type_deductions/legacy_nullable_types/null_assignable_to_abstract_parameter_candidate
+      "[optional.of(1), null][0]"  -> type dyn != null
+
+FAILURES chromegg-eval-loose (core, proto-free), first 400
+  basic/self_eval_zeroish/self_eval_float_zerowithexp
+      "0e+0"  -> parse error: Redundant input, expecting EOF but found: e
+  basic/self_eval_zeroish/self_eval_string_raw_prefix
+      "r\"\""  -> parse error: Redundant input, expecting EOF but found: ""
+  basic/self_eval_zeroish/self_eval_bytes_empty
+      "b\"\""  -> parse error: Redundant input, expecting EOF but found: ""
+  basic/self_eval_zeroish/self_eval_string_raw_prefix_triple_double
+      "r\"\"\"\"\"\""  -> parse error: Redundant input, expecting EOF but found: ""
+  basic/self_eval_zeroish/self_eval_string_raw_prefix_triple_single
+      "r''''''"  -> parse error: Redundant input, expecting EOF but found: ''
+  basic/self_eval_nonzeroish/self_eval_float_negative_exp
+      "-2.3e+1"  -> parse error: Redundant input, expecting EOF but found: e
+  basic/self_eval_nonzeroish/self_eval_string_escape
+      "'\\''"  -> wrong value
+  basic/self_eval_nonzeroish/self_eval_bytes_escape
+      "b'ÿ'"  -> parse error: Redundant input, expecting EOF but found: 'ÿ'
+  basic/self_eval_nonzeroish/self_eval_bytes_invalid_utf8
+      "b'\\000\\xff'"  -> parse error: Redundant input, expecting EOF but found: '\000\xff'
+  basic/self_eval_nonzeroish/self_eval_unicode_escape_four
+      "\"\\u270c\""  -> wrong value
+  basic/self_eval_nonzeroish/self_eval_unicode_escape_eight
+      "\"\\U0001f431\""  -> wrong value
+  basic/self_eval_nonzeroish/self_eval_ascii_escape_seq
+      "\"\\a\\b\\f\\n\\r\\t\\v\\\"\\'\\\\\""  -> wrong value
+  basic/variables/unbound_is_runtime_error
+      "x || true"  -> eval error: Identifier "x" not found, no context passed
+  basic/functions/unbound_is_runtime_error
+      "f_unknown(17) || true"  -> eval error: Macros f_unknown not recognized
+  comparisons/eq_literal/eq_int_uint
+      "dyn(1) == 1u"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_int_uint
+      "dyn(2) == 1u"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/eq_int_double
+      "dyn(1) == 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_int_double
+      "dyn(2) == 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/eq_uint_int
+      "dyn(1u) == 1"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_uint_int
+      "dyn(2u) == 1"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/eq_uint_double
+      "dyn(1u) == 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_uint_double
+      "dyn(2u) == 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/eq_double
+      "1.0 == 1.0e+0"  -> parse error: Redundant input, expecting EOF but found: e
+  comparisons/eq_literal/not_eq_double_nan
+      "0.0/0.0 == 0.0/0.0"  -> eval error: Division by zero
+  comparisons/eq_literal/not_eq_int_double_nan
+      "dyn(1) == 0.0/0.0"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_uint_double_nan
+      "dyn(1u) == 0.0/0.0"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/eq_double_int
+      "dyn(1.0) == 1"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_double_int
+      "dyn(2.0) == 1"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/eq_double_uint
+      "dyn(1.0) == 1u"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_double_uint
+      "dyn(2.0) == 1u"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/eq_raw_string
+      "'abc' == r'abc'"  -> parse error: Redundant input, expecting EOF but found: 'abc'
+  comparisons/eq_literal/eq_bytes
+      "b'ÿ' == b'\\303\\277'"  -> parse error: Redundant input, expecting EOF but found: 'ÿ'
+  comparisons/eq_literal/not_eq_bytes
+      "b'abc' == b'abcd'"  -> parse error: Redundant input, expecting EOF but found: 'abc'
+  comparisons/eq_literal/not_eq_map_null
+      "{'k': 1, 'j': 2} == {'k': 1, 'j': null}"  -> eval error: invalid_argument: null
+  comparisons/eq_literal/eq_map_double_value
+      "{'k':1.0} == {'k':1e+0}"  -> parse error: Expecting token of type --> Colon <-- but found --> '}' <--
+  comparisons/eq_literal/eq_map_mixed_type_numbers
+      "{1: 1.0, 2u: 3u} == {1u: 1, 2: 3.0}"  -> eval error: invalid_argument: 1
+  comparisons/eq_literal/not_eq_map_false_vs_types
+      "{'k1': 1, 'k2': 'dos', 'k3': 3} == {'k1': 1, 'k2': 2, 'k3': 4}"  -> eval error: invalid_argument: dos
+  comparisons/eq_literal/eq_map_value_mixed_types
+      "{'k':'v', 1:1} == {'k':'v', 1:'v1'}"  -> eval error: invalid_argument: 1
+  comparisons/eq_literal/not_eq_dyn_bool_null
+      "dyn(false) == null"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_dyn_bytes_null
+      "dyn(b'') == null"  -> parse error: Expecting token of type --> CloseParenthesis <-- but found --> '''' <--
+  comparisons/eq_literal/not_eq_dyn_double_null
+      "dyn(2.1) == null"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_dyn_duration_null
+      "dyn(duration('0s')) == null"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_dyn_int_null
+      "dyn(1) == null"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_dyn_list_null
+      "dyn([]) == null"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_dyn_map_null
+      "dyn({}) == null"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_dyn_string_null
+      "dyn('') == null"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_dyn_timestamp_null
+      "dyn(timestamp(0)) == null"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_map_value_null
+      "{1:'hello', 2:'world'} == {1:'goodbye', 2:null}"  -> eval error: invalid_argument: 1
+  comparisons/eq_literal/eq_dyn_int_uint
+      "dyn(1) == 1u"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/eq_dyn_int_double
+      "dyn(1) == 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/eq_dyn_uint_int
+      "dyn(1u) == 1"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/eq_dyn_uint_double
+      "dyn(1u) == 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/eq_dyn_double_int
+      "dyn(1.0) == 1"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/eq_dyn_double_uint
+      "dyn(1.0) == 1u"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_dyn_int_uint
+      "dyn(1) == 2u"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_dyn_int_double
+      "dyn(1) == 2.0"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_dyn_uint_int
+      "dyn(1u) == 2"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_dyn_uint_double
+      "dyn(1u) == 120"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_dyn_double_int
+      "dyn(1.0) == 2"  -> eval error: Macros dyn not recognized
+  comparisons/eq_literal/not_eq_dyn_double_uint
+      "dyn(1.0) == 2u"  -> eval error: Macros dyn not recognized
+  comparisons/ne_literal/ne_int_double
+      "dyn(24) != 24.1"  -> eval error: Macros dyn not recognized
+  comparisons/ne_literal/not_ne_int_double
+      "dyn(1) != 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/ne_literal/ne_int_uint
+      "dyn(24) != 42u"  -> eval error: Macros dyn not recognized
+  comparisons/ne_literal/not_ne_int_uint
+      "dyn(1) != 1u"  -> eval error: Macros dyn not recognized
+  comparisons/ne_literal/ne_uint_double
+      "dyn(1u) != 2.0"  -> eval error: Macros dyn not recognized
+  comparisons/ne_literal/not_ne_uint_double
+      "dyn(99u) != 99.0"  -> eval error: Macros dyn not recognized
+  comparisons/ne_literal/ne_double
+      "9.0e+3 != 9001.0"  -> parse error: Redundant input, expecting EOF but found: e
+  comparisons/ne_literal/not_ne_double_nan
+      "0.0/0.0 != 0.0/0.0"  -> eval error: Division by zero
+  comparisons/ne_literal/not_ne_int_double_nan
+      "dyn(1) != 0.0/0.0"  -> eval error: Macros dyn not recognized
+  comparisons/ne_literal/not_ne_uint_double_nan
+      "dyn(1u) != 0.0/0.0"  -> eval error: Macros dyn not recognized
+  comparisons/ne_literal/not_ne_double
+      "1.0 != 1e+0"  -> parse error: Redundant input, expecting EOF but found: e
+  comparisons/ne_literal/ne_double_int
+      "dyn(9000) != 9001.0"  -> eval error: Macros dyn not recognized
+  comparisons/ne_literal/not_ne_double_int
+      "dyn(1) != 1e+0"  -> parse error: Redundant input, expecting EOF but found: e
+  comparisons/ne_literal/ne_double_uint
+      "dyn(9000u) != 9001.0"  -> eval error: Macros dyn not recognized
+  comparisons/ne_literal/not_ne_double_uint
+      "dyn(1u) != 1e+0"  -> parse error: Redundant input, expecting EOF but found: e
+  comparisons/ne_literal/ne_double_nan
+      "0.0/0.0 != 0.0/0.0"  -> eval error: Division by zero
+  comparisons/ne_literal/ne_bytes
+      "b'\\x00\\xFF' != b'ÿ'"  -> parse error: Redundant input, expecting EOF but found: '\x00\xFF'
+  comparisons/ne_literal/not_ne_bytes
+      "b'\\303\\277' != b'ÿ'"  -> parse error: Redundant input, expecting EOF but found: '\303\277'
+  comparisons/ne_literal/not_ne_map_int_to_float
+      "{1:1.0} != {1:1.0}"  -> eval error: invalid_argument: 1
+  comparisons/lt_literal/lt_string_diacritical_mark_sensitive
+      "'a' < '\\u00E1'"  -> wrong value
+  comparisons/lt_literal/unicode_order_lexical
+      "'f' < '\\u1EBF'"  -> wrong value
+  comparisons/lt_literal/lt_bytes
+      "b'a' < b'b'"  -> parse error: Redundant input, expecting EOF but found: 'a'
+  comparisons/lt_literal/not_lt_bytes_same
+      "b'abc' < b'abc'"  -> parse error: Redundant input, expecting EOF but found: 'abc'
+  comparisons/lt_literal/not_lt_bytes_width
+      "b'á' < b'b'"  -> parse error: Redundant input, expecting EOF but found: 'á'
+  comparisons/lt_literal/lt_bool_false_first
+      "false < true"  -> eval error: CelTypeError: lessThan operation cannot be applied to (bool, bool)
+  comparisons/lt_literal/not_lt_bool_same
+      "true < true"  -> eval error: CelTypeError: lessThan operation cannot be applied to (bool, bool)
+  comparisons/lt_literal/not_lt_bool_true_first
+      "true < false"  -> eval error: CelTypeError: lessThan operation cannot be applied to (bool, bool)
+  comparisons/lt_literal/lt_dyn_int_uint
+      "dyn(1) < 2u"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/lt_dyn_int_double
+      "dyn(1) < 2.0"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/lt_dyn_uint_int
+      "dyn(1u) < 2"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/lt_dyn_uint_double
+      "dyn(1u) < 2.0"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/lt_dyn_double_int
+      "dyn(1.0) < 2"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/lt_dyn_double_uint
+      "dyn(1.0) < 2u"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/not_lt_dyn_int_uint
+      "dyn(1) < 1u"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/not_lt_dyn_int_double
+      "dyn(1) < 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/not_lt_dyn_uint_int
+      "dyn(1u) < 1"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/not_lt_dyn_uint_double
+      "dyn(1u) < 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/not_lt_dyn_double_int
+      "dyn(1.0) < 1"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/not_lt_dyn_double_uint
+      "dyn(1.0) < 1u"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/lt_dyn_int_big_uint
+      "dyn(1) < 9223372036854775808u"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/lt_dyn_small_int_uint
+      "dyn(-1) < 0u"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/not_lt_dyn_int_big_lossy_double
+      "dyn(9223372036854775807) < 9223372036854775808.0"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/lt_dyn_int_big_lossy_double
+      "dyn(9223372036854775807) < 9223372036854777857.0"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/not_lt_dyn_int_small_double
+      "dyn(9223372036854775807) < -9223372036854777857.0"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/not_lt_dyn_int_small_lossy_double
+      "dyn(-9223372036854775808) < -9223372036854775809.0"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/not_lt_dyn_uint_small_int
+      "dyn(1u) < -9223372036854775808"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/not_lt_dyn_big_uint_int
+      "dyn(9223372036854775808u) < 1"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/not_lt_dyn_uint_small_double
+      "dyn(18446744073709551615u) < -1.0"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/lt_dyn_uint_big_double
+      "dyn(18446744073709551615u) < 18446744073709590000.0"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/not_lt_dyn_big_double_uint
+      "dyn(18446744073709553665.0) < 18446744073709551615u"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/not_lt_dyn_big_double_int
+      "dyn(9223372036854775808.0) < 9223372036854775807"  -> eval error: Macros dyn not recognized
+  comparisons/lt_literal/not_lt_dyn_small_double_int
+      "dyn(-9223372036854775809.0) < -9223372036854775808"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/gt_double
+      "1e+1 > 1e+0"  -> parse error: Redundant input, expecting EOF but found: e
+  comparisons/gt_literal/not_gt_double
+      ".99 > 9.9e-1"  -> parse error: Expecting: one of these possible Token sequences:
+  comparisons/gt_literal/gt_bytes_one
+      "b'\u0001' > b'\u0000'"  -> parse error: Redundant input, expecting EOF but found: ''
+  comparisons/gt_literal/gt_bytes_one_to_empty
+      "b'\u0000' > b''"  -> parse error: Redundant input, expecting EOF but found: ' '
+  comparisons/gt_literal/not_gt_bytes_sorting
+      "b'\u0000\u0001' > b'\u0001'"  -> parse error: Redundant input, expecting EOF but found: ' '
+  comparisons/gt_literal/gt_bool_true_false
+      "true > false"  -> eval error: CelTypeError: greaterThan operation cannot be applied to (bool, bool)
+  comparisons/gt_literal/not_gt_bool_false_true
+      "false > true"  -> eval error: CelTypeError: greaterThan operation cannot be applied to (bool, bool)
+  comparisons/gt_literal/not_gt_bool_same
+      "true > true"  -> eval error: CelTypeError: greaterThan operation cannot be applied to (bool, bool)
+  comparisons/gt_literal/gt_dyn_int_uint
+      "dyn(2) > 1u"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/gt_dyn_int_double
+      "dyn(2) > 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/gt_dyn_uint_int
+      "dyn(2u) > 1"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/gt_dyn_uint_double
+      "dyn(2u) > 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/gt_dyn_double_int
+      "dyn(2.0) > 1"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/gt_dyn_double_uint
+      "dyn(2.0) > 1u"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/not_gt_dyn_int_uint
+      "dyn(1) > 1u"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/not_gt_dyn_int_double
+      "dyn(1) > 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/not_gt_dyn_uint_int
+      "dyn(1u) > 1"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/not_gt_dyn_uint_double
+      "dyn(1u) > 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/not_gt_dyn_double_int
+      "dyn(1.0) > 1"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/not_gt_dyn_double_uint
+      "dyn(1.0) > 1u"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/not_gt_dyn_int_big_uint
+      "dyn(1) > 9223372036854775808u"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/not_gt_dyn_small_int_uint
+      "dyn(-1) > 0u"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/not_gt_dyn_int_big_double
+      "dyn(9223372036854775807) > 9223372036854775808.0"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/not_gt_dyn_int_small_lossy_double
+      "dyn(-9223372036854775808) > -9223372036854775809.0"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/gt_dyn_int_small_lossy_double_greater
+      "dyn(-9223372036854775808) > -9223372036854777857.0"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/gt_dyn_uint_small_int
+      "dyn(1u) > -1"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/gt_dyn_big_uint_int
+      "dyn(9223372036854775808u) > 1"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/gt_dyn_uint_small_double
+      "dyn(9223372036854775807u) > -1.0"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/not_gt_dyn_uint_big_double
+      "dyn(18446744073709551615u) > 18446744073709590000.0"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/gt_dyn_big_double_uint
+      "dyn(18446744073709553665.0) > 18446744073709551615u"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/not_gt_dyn_big_double_int
+      "dyn(9223372036854775808.0) > 9223372036854775807"  -> eval error: Macros dyn not recognized
+  comparisons/gt_literal/not_gt_dyn_small_double_int
+      "dyn(-9223372036854775809.0) > -9223372036854775808"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/lte_double_lt
+      "0.0 <= 0.1e-31"  -> parse error: Redundant input, expecting EOF but found: e
+  comparisons/lte_literal/lte_double_eq
+      "0.0 <= 0e-1"  -> parse error: Redundant input, expecting EOF but found: e
+  comparisons/lte_literal/lte_bytes_empty
+      "b'' <= b'\u0000'"  -> parse error: Redundant input, expecting EOF but found: ''
+  comparisons/lte_literal/not_lte_bytes_length
+      "b'\u0001\u0000' <= b'\u0001'"  -> parse error: Redundant input, expecting EOF but found: ' '
+  comparisons/lte_literal/lte_bool_false_true
+      "false <= true"  -> eval error: CelTypeError: lessOrEqualThan operation cannot be applied to (bool, bool)
+  comparisons/lte_literal/lte_bool_false_false
+      "false <= false"  -> eval error: CelTypeError: lessOrEqualThan operation cannot be applied to (bool, bool)
+  comparisons/lte_literal/lte_bool_true_false
+      "true <= false"  -> eval error: CelTypeError: lessOrEqualThan operation cannot be applied to (bool, bool)
+  comparisons/lte_literal/lte_dyn_int_uint
+      "dyn(1) <= 2u"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/lte_dyn_int_double
+      "dyn(1) <= 2.0"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/lte_dyn_uint_int
+      "dyn(1u) <= 2"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/lte_dyn_uint_double
+      "dyn(1u) <= 2.0"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/lte_dyn_double_int
+      "dyn(1.0) <= 2"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/lte_dyn_double_uint
+      "dyn(1.0) <= 2u"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/not_lte_dyn_int_uint
+      "dyn(2) <= 1u"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/not_lte_dyn_int_double
+      "dyn(2) <= 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/not_lte_dyn_uint_int
+      "dyn(2u) <= 1"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/not_lte_dyn_uint_double
+      "dyn(2u) <= 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/not_lte_dyn_double_int
+      "dyn(2.0) <= 1"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/not_lte_dyn_double_uint
+      "dyn(2.0) <= 1u"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/lte_dyn_int_big_uint
+      "dyn(1) <= 9223372036854775808u"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/lte_dyn_small_int_uint
+      "dyn(-1) <= 0u"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/lte_dyn_int_big_double
+      "dyn(9223372036854775807) <= 9223372036854775808.0"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/lte_dyn_int_small_lossy_double
+      "dyn(-9223372036854775808) <= -9223372036854775809.0"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/not_lte_dyn_int_small_lossy_double_less
+      "dyn(-9223372036854775808) <= -9223372036854777857.0"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/not_lte_dyn_uint_small_int
+      "dyn(1u) <= -9223372036854775808"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/not_lte_dyn_big_uint_int
+      "dyn(9223372036854775808u) <= 1"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/not_lte_dyn_uint_small_double
+      "dyn(18446744073709551615u) <= -1.0"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/lte_dyn_uint_big_double
+      "dyn(18446744073709551615u) <= 18446744073709590000.0"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/not_lte_dyn_big_double_uint
+      "dyn(18446744073709553665.0) <= 18446744073709551615u"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/lte_dyn_big_double_int
+      "dyn(9223372036854775808.0) <= 9223372036854775807"  -> eval error: Macros dyn not recognized
+  comparisons/lte_literal/lte_dyn_small_double_int
+      "dyn(-9223372036854775809.0) <= -9223372036854775808"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/gte_double_gt
+      "1e+1 >= 1e+0"  -> parse error: Redundant input, expecting EOF but found: e
+  comparisons/gte_literal/gte_double_eq
+      "9.80665 >= 9.80665e+0"  -> parse error: Redundant input, expecting EOF but found: e
+  comparisons/gte_literal/gte_bytes_to_empty
+      "b'\u0000' >= b''"  -> parse error: Redundant input, expecting EOF but found: ' '
+  comparisons/gte_literal/not_gte_bytes_empty_to_nonempty
+      "b'' >= b'\u0000'"  -> parse error: Redundant input, expecting EOF but found: ''
+  comparisons/gte_literal/gte_bytes_samelength
+      "b'\u0000\u0001' >= b'\u0001\u0000'"  -> parse error: Redundant input, expecting EOF but found: ' '
+  comparisons/gte_literal/gte_bool_gt
+      "true >= false"  -> eval error: CelTypeError: greaterOrEqualThan operation cannot be applied to (bool, bool)
+  comparisons/gte_literal/gte_bool_eq
+      "true >= true"  -> eval error: CelTypeError: greaterOrEqualThan operation cannot be applied to (bool, bool)
+  comparisons/gte_literal/not_gte_bool_lt
+      "false >= true"  -> eval error: CelTypeError: greaterOrEqualThan operation cannot be applied to (bool, bool)
+  comparisons/gte_literal/gte_dyn_int_uint
+      "dyn(2) >= 1u"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/gte_dyn_int_double
+      "dyn(2) >= 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/gte_dyn_uint_int
+      "dyn(2u) >= 1"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/gte_dyn_uint_double
+      "dyn(2u) >= 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/gte_dyn_double_int
+      "dyn(2.0) >= 1"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/gte_dyn_double_uint
+      "dyn(2.0) >= 1u"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/not_gte_dyn_int_uint
+      "dyn(0) >= 1u"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/not_gte_dyn_int_double
+      "dyn(0) >= 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/not_gte_dyn_uint_int
+      "dyn(0u) >= 1"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/not_gte_dyn_uint_double
+      "dyn(0u) >= 1.0"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/not_gte_dyn_double_int
+      "dyn(0.0) >= 1"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/not_gte_dyn_double_uint
+      "dyn(0.0) >= 1u"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/not_gte_dyn_int_big_uint
+      "dyn(1) >= 9223372036854775808u"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/not_gte_dyn_small_int_uint
+      "dyn(-1) >= 0u"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/gte_dyn_int_big_lossy_double
+      "dyn(9223372036854775807) >= 9223372036854775808.0"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/not_gte_dyn_int_big_double
+      "dyn(9223372036854775807) >= 9223372036854777857.0"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/gte_dyn_int_small_lossy_double_equal
+      "dyn(-9223372036854775808) >= -9223372036854775809.0"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/gte_dyn_int_small_lossy_double_greater
+      "dyn(-9223372036854775808) >= -9223372036854777857.0"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/gte_dyn_uint_small_int
+      "dyn(1u) >= -1"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/gte_dyn_big_uint_int
+      "dyn(9223372036854775808u) >= 1"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/gte_dyn_uint_small_double
+      "dyn(9223372036854775807u) >= -1.0"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/not_gte_dyn_uint_big_double
+      "dyn(18446744073709551615u) >= 18446744073709553665.0"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/gte_dyn_big_double_uint
+      "dyn(18446744073709553665.0) >= 18446744073709551615u"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/gte_dyn_big_double_int
+      "dyn(9223372036854775808.0) >= 9223372036854775807"  -> eval error: Macros dyn not recognized
+  comparisons/gte_literal/gte_dyn_small_double_int
+      "dyn(-9223372036854775809.0) >= -9223372036854775808"  -> eval error: Macros dyn not recognized
+  comparisons/in_list_literal/elem_in_mixed_type_list_cross_type
+      "'elem' in [1u, 'str', 2, b'bytes']"  -> parse error: Expecting token of type --> CloseBracket <-- but found --> ''bytes'' <--
+  comparisons/in_map_literal/key_in_mixed_key_type_map
+      "'key' in {3:3.0, 'key':2u}"  -> eval error: invalid_argument: 3
+  comparisons/in_map_literal/key_in_mixed_key_type_map_cross_type
+      "'key' in {1u:'str', 2:b'bytes'}"  -> parse error: Expecting token of type --> Colon <-- but found --> '}' <--
+  comparisons/bound/bytes_gt_left_false
+      "x > b'\u0000'"  -> parse error: Redundant input, expecting EOF but found: ' '
+  comparisons/bound/bool_lt_right_true
+      "false < x"  -> eval error: CelTypeError: lessThan operation cannot be applied to (bool, bool)
+  conversions/bytes/string_empty
+      "bytes('')"  -> eval error: Macros bytes not recognized
+  conversions/bytes/string
+      "bytes('abc')"  -> eval error: Macros bytes not recognized
+  conversions/bytes/string_unicode
+      "bytes('ÿ')"  -> eval error: Macros bytes not recognized
+  conversions/bytes/string_unicode_vs_literal
+      "bytes('\\377') == b'\\377'"  -> parse error: Redundant input, expecting EOF but found: '\377'
+  conversions/double/int_zero
+      "double(0)"  -> eval error: Macros double not recognized
+  conversions/double/int_pos
+      "double(1000000000000)"  -> eval error: Macros double not recognized
+  conversions/double/int_neg
+      "double(-1000000000000000)"  -> eval error: Macros double not recognized
+  conversions/double/int_min_exact
+      "double(-9007199254740992)"  -> eval error: Macros double not recognized
+  conversions/double/int_max_exact
+      "double(9007199254740992)"  -> eval error: Macros double not recognized
+  conversions/double/int_range
+      "double(9223372036854775807)"  -> eval error: Macros double not recognized
+  conversions/double/uint_zero
+      "double(0u)"  -> eval error: Macros double not recognized
+  conversions/double/uint_pos
+      "double(123u)"  -> eval error: Macros double not recognized
+  conversions/double/uint_max_exact
+      "double(9007199254740992u)"  -> eval error: Macros double not recognized
+  conversions/double/uint_range
+      "double(18446744073709551615u)"  -> eval error: Macros double not recognized
+  conversions/double/string_zero
+      "double('0')"  -> eval error: Macros double not recognized
+  conversions/double/string_zero_dec
+      "double('0.0')"  -> eval error: Macros double not recognized
+  conversions/double/string_neg_zero
+      "double('-0.0')"  -> eval error: Macros double not recognized
+  conversions/double/string_no_dec
+      "double('123')"  -> eval error: Macros double not recognized
+  conversions/double/string_pos
+      "double('123.456')"  -> eval error: Macros double not recognized
+  conversions/double/string_neg
+      "double('-987.654')"  -> eval error: Macros double not recognized
+  conversions/double/string_exp_pos_pos
+      "double('6.02214e23')"  -> eval error: Macros double not recognized
+  conversions/double/string_exp_pos_neg
+      "double('1.38e-23')"  -> eval error: Macros double not recognized
+  conversions/double/string_exp_neg_pos
+      "double('-84.32e7')"  -> eval error: Macros double not recognized
+  conversions/double/string_exp_neg_neg
+      "double('-5.43e-21')"  -> eval error: Macros double not recognized
+  conversions/dyn/dyn_heterogeneous_list
+      "type(dyn([1, 'one']))"  -> eval error: Macros type not recognized
+  conversions/int/uint
+      "int(42u)"  -> eval error: Macros int not recognized
+  conversions/int/uint_zero
+      "int(0u)"  -> eval error: Macros int not recognized
+  conversions/int/uint_max_exact
+      "int(9223372036854775807u)"  -> eval error: Macros int not recognized
+  conversions/int/double_round_neg
+      "int(-123.456)"  -> eval error: Macros int not recognized
+  conversions/int/double_truncate
+      "int(1.9)"  -> eval error: Macros int not recognized
+  conversions/int/double_truncate_neg
+      "int(-7.9)"  -> eval error: Macros int not recognized
+  conversions/int/double_half_pos
+      "int(11.5)"  -> eval error: Macros int not recognized
+  conversions/int/double_half_neg
+      "int(-3.5)"  -> eval error: Macros int not recognized
+  conversions/int/double_big_exact
+      "int(double(36028797018963968))"  -> eval error: Macros int not recognized
+  conversions/int/double_big_precision
+      "int(double(36028797018963969))"  -> eval error: Macros int not recognized
+  conversions/int/double_range
+      "int(1e99)"  -> expected an evaluation error, got a parse error: Expecting token of type --> CloseParenthesis <-- but found --> 'e99' <--
+  conversions/int/string
+      "int('987')"  -> eval error: Macros int not recognized
+  conversions/int/timestamp
+      "int(timestamp('2004-09-16T23:59:59Z'))"  -> eval error: Macros int not recognized
+  conversions/string/int
+      "string(123)"  -> eval error: Macros string not recognized
+  conversions/string/int_neg
+      "string(-456)"  -> eval error: Macros string not recognized
+  conversions/string/uint
+      "string(9876u)"  -> eval error: Macros string not recognized
+  conversions/string/double
+      "string(123.456)"  -> eval error: Macros string not recognized
+  conversions/string/double_hard
+      "string(-4.5e-3)"  -> parse error: Expecting token of type --> CloseParenthesis <-- but found --> 'e' <--
+  conversions/string/bytes
+      "string(b'abc')"  -> parse error: Expecting token of type --> CloseParenthesis <-- but found --> ''abc'' <--
+  conversions/string/bytes_unicode
+      "string(b'\\303\\277')"  -> parse error: Expecting token of type --> CloseParenthesis <-- but found --> ''\303\277'' <--
+  conversions/string/bytes_invalid
+      "string(b'\\000\\xff')"  -> expected an evaluation error, got a parse error: Expecting token of type --> CloseParenthesis <-- but found --> ''\000\xff'' <--
+  conversions/type/bool
+      "type(true)"  -> eval error: Macros type not recognized
+  conversions/type/bool_denotation
+      "bool"  -> eval error: Identifier "bool" not found, no context passed
+  conversions/type/int
+      "type(0)"  -> eval error: Macros type not recognized
+  conversions/type/int_denotation
+      "int"  -> eval error: Identifier "int" not found, no context passed
+  conversions/type/eq_same
+      "type(true) == type(false)"  -> eval error: Macros type not recognized
+  conversions/type/uint
+      "type(64u)"  -> eval error: Macros type not recognized
+  conversions/type/uint_denotation
+      "uint"  -> eval error: Identifier "uint" not found, no context passed
+  conversions/type/double
+      "type(3.14)"  -> eval error: Macros type not recognized
+  conversions/type/double_denotation
+      "double"  -> eval error: Identifier "double" not found, no context passed
+  conversions/type/null_type
+      "type(null)"  -> eval error: Macros type not recognized
+  conversions/type/null_type_denotation
+      "null_type"  -> parse error: Redundant input, expecting EOF but found: _type
+  conversions/type/string
+      "type('foo')"  -> eval error: Macros type not recognized
+  conversions/type/string_denotation
+      "string"  -> eval error: Identifier "string" not found, no context passed
+  conversions/type/bytes
+      "type(b'\\xff')"  -> parse error: Expecting token of type --> CloseParenthesis <-- but found --> ''\xff'' <--
+  conversions/type/bytes_denotation
+      "bytes"  -> eval error: Identifier "bytes" not found, no context passed
+  conversions/type/list
+      "type([1, 2, 3])"  -> eval error: Macros type not recognized
+  conversions/type/list_denotation
+      "list"  -> eval error: Identifier "list" not found, no context passed
+  conversions/type/lists_monomorphic
+      "type([1, 2, 3]) == type(['one', 'two', 'three'])"  -> eval error: Macros type not recognized
+  conversions/type/map
+      "type({4: 16})"  -> eval error: Macros type not recognized
+  conversions/type/map_denotation
+      "map"  -> eval error: Identifier "map" not found, no context passed
+  conversions/type/map_monomorphic
+      "type({'one': 1}) == type({1: 'one'})"  -> eval error: Macros type not recognized
+  conversions/type/eq_diff
+      "type(7) == type(7u)"  -> eval error: Macros type not recognized
+  conversions/type/neq_same
+      "type(0.0) != type(-0.0)"  -> eval error: Macros type not recognized
+  conversions/type/neq_diff
+      "type(0.0) != type(0)"  -> eval error: Macros type not recognized
+  conversions/type/meta
+      "type(type(7)) == type(type(7u))"  -> eval error: Macros type not recognized
+  conversions/type/type
+      "type(int)"  -> eval error: Macros type not recognized
+  conversions/type/type_denotation
+      "type"  -> eval error: Identifier "type" not found, no context passed
+  conversions/type/type_type
+      "type(type)"  -> eval error: Macros type not recognized
+  conversions/uint/int
+      "uint(1729)"  -> eval error: Macros uint not recognized
+  conversions/uint/int_max
+      "uint(9223372036854775807)"  -> eval error: Macros uint not recognized
+  conversions/uint/double
+      "uint(3.14159265)"  -> eval error: Macros uint not recognized
+  conversions/uint/double_truncate
+      "uint(1.9)"  -> eval error: Macros uint not recognized
+  conversions/uint/double_half
+      "uint(25.5)"  -> eval error: Macros uint not recognized
+  conversions/uint/double_big_exact
+      "uint(double(36028797018963968u))"  -> eval error: Macros uint not recognized
+  conversions/uint/double_big_precision
+      "uint(double(36028797018963969u))"  -> eval error: Macros uint not recognized
+  conversions/uint/double_range_beyond_uint
+      "uint(6.022e23)"  -> expected an evaluation error, got a parse error: Expecting token of type --> CloseParenthesis <-- but found --> 'e23' <--
+  conversions/uint/string
+      "uint('300')"  -> eval error: Macros uint not recognized
+  conversions/bool/string_1
+      "bool('1')"  -> eval error: Macros bool not recognized
+  conversions/bool/string_t
+      "bool('t')"  -> eval error: Macros bool not recognized
+  conversions/bool/string_true_lowercase
+      "bool('true')"  -> eval error: Macros bool not recognized
+  conversions/bool/string_true_uppercase
+      "bool('TRUE')"  -> eval error: Macros bool not recognized
+  conversions/bool/string_true_pascalcase
+      "bool('True')"  -> eval error: Macros bool not recognized
+  conversions/bool/string_0
+      "bool('0')"  -> eval error: Macros bool not recognized
+  conversions/bool/string_f
+      "bool('f')"  -> eval error: Macros bool not recognized
+  conversions/bool/string_false_lowercase
+      "bool('false')"  -> eval error: Macros bool not recognized
+  conversions/bool/string_false_uppercase
+      "bool('FALSE')"  -> eval error: Macros bool not recognized
+  conversions/bool/string_false_pascalcase
+      "bool('False')"  -> eval error: Macros bool not recognized
+  conversions/identity/bool
+      "bool(true)"  -> eval error: Macros bool not recognized
+  conversions/identity/int
+      "int(1)"  -> eval error: Macros int not recognized
+  conversions/identity/uint
+      "uint(1u)"  -> eval error: Macros uint not recognized
+  conversions/identity/double
+      "double(5.5)"  -> eval error: Macros double not recognized
+  conversions/identity/string
+      "string('hello')"  -> eval error: Macros string not recognized
+  conversions/identity/bytes
+      "bytes(b'abc')"  -> parse error: Expecting token of type --> CloseParenthesis <-- but found --> ''abc'' <--
+  conversions/identity/duration
+      "duration(duration('100s')) == duration('100s')"  -> eval error: Macros duration not recognized
+  conversions/identity/timestamp
+      "timestamp(timestamp(1000000000)) == timestamp(1000000000)"  -> eval error: Macros timestamp not recognized
+  fields/map_fields/map_key_int64
+      "{0:1,2:2,5:true}[5]"  -> eval error: invalid_argument: 0
+  fields/map_fields/map_key_uint64
+      "{0u:1u,2u:'happy',5u:3u}[2u]"  -> eval error: invalid_argument: 0
+  fields/map_fields/map_key_bool
+      "{true:5}[true]"  -> eval error: invalid_argument: true
+  fields/map_fields/map_key_mixed_type
+      "{true:1,2:2,5u:3}[true]"  -> eval error: invalid_argument: true
+  fields/map_fields/map_key_mixed_numbers_double_key
+      "{1u: 1.0, 2: 2.0, 3u: 3.0}[3.0]"  -> eval error: invalid_argument: 1
+  fields/map_fields/map_key_mixed_numbers_uint_key
+      "{1u: 1.0, 2: 2.0, 3u: 3.0}[2u]"  -> eval error: invalid_argument: 1
+  fields/map_fields/map_key_mixed_numbers_int_key
+      "{1u: 1.0, 2: 2.0, 3u: 3.0}[1]"  -> eval error: invalid_argument: 1
+  fields/map_fields/map_no_such_key_or_true
+      "dyn({0:1,2:2,5:3}[1]) || true"  -> eval error: Macros dyn not recognized
+  fields/map_fields/map_no_such_key_and_false
+      "dyn({0:1,2:2,5:3}[1]) && false"  -> eval error: Macros dyn not recognized
+  fields/map_fields/map_bad_key_type
+      "{0:1,2:2,5:3}[dyn(b'')]"  -> expected an evaluation error, got a parse error: Expecting token of type --> CloseParenthesis <-- but found --> '''' <--
+  fields/map_fields/map_bad_key_type_or_false
+      "dyn({0:1,2:2,5:3}[dyn(b'')]) || false"  -> expected an evaluation error, got a parse error: Expecting token of type --> CloseParenthesis <-- but found --> '''' <--
+  fields/map_fields/map_bad_key_type_or_true
+      "dyn({0:1,2:2,5:3}[dyn(b'')]) || true"  -> parse error: Expecting token of type --> CloseParenthesis <-- but found --> '''' <--
+  fields/map_fields/map_bad_key_type_and_false
+      "dyn({0:1,2:2,5:3}[dyn(b'')]) && false"  -> parse error: Expecting token of type --> CloseParenthesis <-- but found --> '''' <--
+  fields/map_fields/map_bad_key_type_and_true
+      "dyn({0:1,2:2,5:3}[dyn(b'')]) && true"  -> expected an evaluation error, got a parse error: Expecting token of type --> CloseParenthesis <-- but found --> '''' <--
+  fields/map_fields/map_field_select_no_such_key_or_true
+      "dyn(x.name) || true"  -> eval error: Macros dyn not recognized
+  fields/map_fields/map_field_select_no_such_key_and_false
+      "dyn(x.name) && false"  -> eval error: Macros dyn not recognized
+  fields/map_fields/map_value_null
+      "{true:null}[true]"  -> eval error: invalid_argument: true
+  fields/map_fields/map_value_bool
+      "{27:false}[27]"  -> eval error: invalid_argument: 27
+  fields/map_fields/map_value_float
+      "{3:15.15}[3]"  -> eval error: invalid_argument: 3
+  fields/map_fields/map_value_uint64
+      "{0u:1u,2u:2u,5u:3u}[0u]"  -> eval error: invalid_argument: 0
+  fields/map_fields/map_value_int64
+      "{true:1,false:2}[true]"  -> eval error: invalid_argument: true
+  fields/map_fields/map_value_bytes
+      "{0:b''}[0]"  -> parse error: Expecting token of type --> Colon <-- but found --> '}' <--
+  fields/map_fields/map_value_list
+      "{0u:[1]}[0u]"  -> eval error: invalid_argument: 0
+  fields/map_fields/map_value_mix_type
+      "{'map': {'k': 'v'}, 'list': [1]}['map']"  -> eval error: invalid_argument: 1
+  fields/map_has/has
+      "has({'a': 1, 'b': 2}.a)"  -> eval error: has() does not support atomic expressions
+  fields/map_has/has_not
+      "has({'a': 1, 'b': 2}.c)"  -> eval error: has() does not support atomic expressions
+  fields/map_has/has_empty
+      "has({}.a)"  -> eval error: has() does not support atomic expressions
+  fields/quoted_map_fields/field_access_slash
+      "{'/api/v1': true, '/api/v2': false}.`/api/v1`"  -> parse error: Expecting token of type --> Identifier <-- but found --> '/' <--
+  fields/quoted_map_fields/field_access_dash
+      "{'content-type': 'application/json', 'content-length': 145}.`content-type` == 'application/json'"  -> eval error: invalid_argument: 145
+  fields/quoted_map_fields/field_access_dot
+      "{'foo.txt': 32, 'bar.csv': 1024}.`foo.txt`"  -> eval error: Identifier "foo" not found, no context passed
+  fields/quoted_map_fields/has_field_slash
+      "has({'/api/v1': true, '/api/v2': false}.`/api/v3`)"  -> parse error: Expecting token of type --> Identifier <-- but found --> '/' <--
+  fields/quoted_map_fields/has_field_dash
+      "has({'content-type': 'application/json', 'content-length': 145}.`content-type`)"  -> eval error: has() does not support atomic expressions
+  fields/quoted_map_fields/has_field_dot
+      "has({'foo.txt': 32, 'bar.csv': 1024}.`foo.txt`)"  -> eval error: has() does not support atomic expressions
+  fields/qualified_identifier_resolution/qualified_ident
+      "a.b.c"  -> eval error: Identifier "a" not found in context: {"a.b.c":"yeah"}
+  fields/qualified_identifier_resolution/map_field_select
+      "a.b.c"  -> eval error: Identifier "a" not found in context: {"a.b":{"c":"yeah"}}
+  fields/qualified_identifier_resolution/qualified_identifier_resolution_unchecked
+      "a.b.c"  -> eval error: Identifier "a" not found in context: {"a.b":{"c":"oops"},"a.b.c":"yeah"}
+  fields/qualified_identifier_resolution/ident_with_longest_prefix_check
+      "a.b.c"  -> eval error: Identifier "a" not found in context: {"a.b":{"c":"oops"},"a.b.c":"yeah"}
+  fields/in/singleton
+      "true in {true: 1}"  -> eval error: invalid_argument: true
+  fields/in/mixed_numbers_and_keys_present
+      "3.0 in {1: 1, 2: 2, 3u: 3} && 2u in {1u: 1, 2: 2} && 1 in {1u: 1, 2: 2}"  -> eval error: invalid_argument: 1
+  fields/in/mixed_numbers_and_keys_absent
+      "3.1 in {1: 1, 2: 2, 3u: 3}"  -> eval error: invalid_argument: 1
+  fp_math/fp_math/divide_positive_positive
+      "0.0625 / 0.002"  -> eval error: CelTypeError: division operation cannot be applied to (float, float)
+  fp_math/fp_math/divide_negative_negative
+      "-8.875 / (-0.0625)"  -> eval error: CelTypeError: division operation cannot be applied to (float, float)
+  fp_math/fp_math/divide_zero
+      "15.75 / 0.0"  -> eval error: Division by zero
+  fp_math/fp_math/fp_overflow_positive
+      "2.0 * 8.988466e+307 "  -> parse error: Redundant input, expecting EOF but found: e
+  fp_math/fp_math/fp_overflow_negative
+      "2.0 * -8.988466e+307 "  -> parse error: Redundant input, expecting EOF but found: e
+  fp_math/fp_math/fp_underflow
+      "1e-324  / 2.0"  -> parse error: Redundant input, expecting EOF but found: e
+  integer_math/int64_math/unary_minus_no_overload
+      "-(42u)"  -> expected an error, got a value
+  integer_math/int64_math/int64_overflow_positive
+      "9223372036854775807 + 1"  -> expected an error, got a value
+  integer_math/int64_math/int64_overflow_negative
+      "-9223372036854775808 - 1"  -> expected an error, got a value
+  integer_math/int64_math/int64_overflow_add_negative
+      "-9223372036854775808 + (-1)"  -> expected an error, got a value
+  integer_math/int64_math/int64_overflow_sub_positive
+      "1 - (-9223372036854775807)"  -> expected an error, got a value
+  integer_math/int64_math/int64_min_negate
+      "-(-9223372036854775808)"  -> expected an error, got a value
+  integer_math/int64_math/int64_min_negate_mul
+      "(-9223372036854775808) * -1"  -> expected an error, got a value
+  integer_math/int64_math/int64_min_negate_div
+      "(-9223372036854775808)/-1"  -> expected an error, got a value
+  integer_math/int64_math/int64_overflow_mul_positive
+      "5000000000 * 5000000000"  -> expected an error, got a value
+  integer_math/int64_math/int64_overflow_mul_negative
+      "(-5000000000) * 5000000000"  -> expected an error, got a value
+  integer_math/int64_math/uint64_overflow_positive
+      "18446744073709551615u + 1u"  -> expected an error, got a value
+  integer_math/int64_math/uint64_overflow_negative
+      "0u - 1u"  -> expected an error, got a value
+  integer_math/int64_math/uint64_overflow_mul_positive
+      "5000000000u * 5000000000u"  -> expected an error, got a value
+  integer_math/uint64_math/negative_no_overload
+      "-(5u)"  -> expected an error, got a value
+  lists/index/zero_based_double
+      "[7, 8, 9][dyn(0.0)]"  -> eval error: Macros dyn not recognized
+  lists/index/zero_based_uint
+      "[7, 8, 9][dyn(0u)]"  -> eval error: Macros dyn not recognized
+  lists/index/index_out_of_bounds_or_true
+      "dyn([1, 2, 3][3]) || true"  -> eval error: Macros dyn not recognized
+  lists/index/index_out_of_bounds_and_false
+      "dyn([1, 2, 3][3]) && false"  -> eval error: Macros dyn not recognized
+  lists/index/bad_index_type_or_true
+      "dyn([1, 2, 3][dyn('')]) || true"  -> eval error: Macros dyn not recognized
+  lists/index/bad_index_type_and_false
+      "dyn([1, 2, 3][dyn('')]) && false"  -> eval error: Macros dyn not recognized
+  lists/in/double_in_ints
+      "dyn(3.0) in [5, 4, 3, 2, 1]"  -> eval error: Macros dyn not recognized
+  lists/in/uint_in_ints
+      "dyn(3u) in [5, 4, 3, 2, 1]"  -> eval error: Macros dyn not recognized
+  lists/in/int_in_doubles
+      "dyn(3) in [5.0, 4.0, 3.0, 2.0, 1.0]"  -> eval error: Macros dyn not recognized
+  lists/in/uint_in_doubles
+      "dyn(3u) in [5.0, 4.0, 3.0, 2.0, 1.0]"  -> eval error: Macros dyn not recognized
+  lists/in/int_in_uints
+      "dyn(3) in [5u, 4u, 3u, 2u, 1u]"  -> eval error: Macros dyn not recognized
+  lists/in/double_in_uints
+      "dyn(3.0) in [5u, 4u, 3u, 2u, 1u]"  -> eval error: Macros dyn not recognized
+  lists/size/map
+      "size({1: 'one', 2: 'two', 3: 'three'})"  -> eval error: invalid_argument: 1
+  logic/conditional/bad_type
+      "'cows' ? false : 17"  -> expected an error, got a value
+  logic/AND/short_circuit_type_right
+      "'horses' && false"  -> eval error: CelTypeError: logicalAnd operation cannot be applied to (string, bool)
+  logic/AND/short_circuit_error_right
+      "(2 / 0 > 3 ? false : true) && false"  -> eval error: Division by zero
+  logic/OR/short_circuit_type_left
+      "true || 32"  -> eval error: CelTypeError: logicalOr operation cannot be applied to (bool, uint)
+  logic/OR/short_circuit_type_right
+      "'horses' || true"  -> eval error: CelTypeError: logicalOr operation cannot be applied to (string, bool)
+  logic/OR/short_circuit_error_left
+      "true || (2 / 0 > 3 ? false : true)"  -> eval error: Division by zero
+  logic/OR/short_circuit_error_right
+      "(2 / 0 > 3 ? false : true) || true"  -> eval error: Division by zero
+  macros/exists/list_elem_all_true
+      "[1, 2, 3].exists(e, e > 0)"  -> parse error: Redundant input, expecting EOF but found: .
+  macros/exists/list_elem_some_true
+      "[1, 2, 3].exists(e, e == 2)"  -> parse error: Redundant input, expecting EOF but found: .
+  macros/exists/list_elem_none_true
+      "[1, 2, 3].exists(e, e > 3)"  -> parse error: Redundant input, expecting EOF but found: .
+  macros/exists/list_elem_type_shortcircuit
+      "[1, 'foo', 3].exists(e, e != '1')"  -> parse error: Redundant input, expecting EOF but found: .
+  macros/exists/list_elem_type_exhaustive
+      "[1, 'foo', 3].exists(e, e == '10')"  -> parse error: Redundant input, expecting EOF but found: .
+  macros/exists/list_elem_exists_error
+      "[1, 2, 3].exists(e, e / 0 == 17)"  -> expected an evaluation error, got a parse error: Redundant input, expecting EOF but found: .

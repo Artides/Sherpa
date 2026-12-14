@@ -1,0 +1,46 @@
+# Approval record. Bound to the hashes it names; a change to the artifact or to what was shown voids it.
+id: G2-notes.note-store-d657ef1c498d
+gate: G2
+artifact: notes.note-store
+artifactHash: sha256:f5743acbe4ec93d0a47a7f68de3ccbae124b531c2588aa091d4276d196f5f023
+packetHash: sha256:d657ef1c498d34ffcb93ad96299787d7f0864cf6cf957c49e45fdb439ce7a051
+by: sample developer
+at: 2026-12-10T16:20:31.404Z
+packet:
+  ir: notes.note-store
+  kind: port
+  version: 0.1.0
+  hash: sha256:f5743acbe4ec93d0a47a7f68de3ccbae124b531c2588aa091d4276d196f5f023
+  diff:
+    since: null
+    note: "first version: everything is new"
+  assumptions: []
+  findings: []
+  ladder:
+    - element: NoteStore
+      rung: L4
+      decision: D-004
+      why: Notes are stored through a native port, NoteStore, implemented by a human-owned module per target.
+      rejected:
+        - rung: L0
+          reason: The core IR describes behavior and performs no input or output.
+        - rung: L1
+          reason: No profile for local storage exists and one feature does not justify one.
+        - rung: L2
+          reason: Storage is not an asset authored in a tool.
+        - rung: L3
+          reason: A mark chooses how a declared behavior is realized and cannot add one.
+  port:
+    owner: notes-platform-team
+    approval:
+      request: D-004
+    rung: L4
+  risk:
+    level: high
+    reasons:
+      - l4-port
+    review: "not run: the high-risk review is a stub in this version"
+decisions:
+  log: notes
+  count: 11
+  hash: sha256:a757dc77a568c8165a1200431b89a843ea13cdfe9f897c72010fd3eb351b1997

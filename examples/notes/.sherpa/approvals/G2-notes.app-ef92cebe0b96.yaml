@@ -1,0 +1,65 @@
+# Approval record. Bound to the hashes it names; a change to the artifact or to what was shown voids it.
+id: G2-notes.app-ef92cebe0b96
+gate: G2
+artifact: notes.app
+artifactHash: sha256:8fd0d191f344c472b570f1aae0c4ba8619867732bcb3df21eb7990080258d1f2
+packetHash: sha256:ef92cebe0b969ef345fc7c3e650418271f7a3ba6a4c526a96141f8a30ce65391
+by: sample developer
+at: 2026-12-11T10:48:17.284Z
+packet:
+  ir: notes.app
+  kind: composition
+  version: 0.2.0
+  hash: sha256:8fd0d191f344c472b570f1aae0c4ba8619867732bcb3df21eb7990080258d1f2
+  diff:
+    since: 0.1.0
+    added: []
+    removed: []
+    changed: []
+  assumptions: []
+  findings:
+    - id: g2.untraced:notes.app
+      severity: advisory
+      status: open
+      element: notes.app
+      message: 'notes.app is not shown to follow from decision D-008: Decision D-008 supports only the idea that the app has one feature and starts at the list, which matches the description "An app with the notes feature alone," but it says nothing about the title "Notes app," the composition kind, version 0.2.0, draft status, the sherpa 0.1 version, the id notes.app, or the log: notes field, so the whole statement is not supported.'
+      evidence:
+        kind: check
+        detail: no words of decision D-008 were found that support the element
+        verified: true
+    - id: g2.untraced:features.notesFeature
+      severity: advisory
+      status: open
+      element: notesFeature
+      message: "features.notesFeature is not shown to follow from decision D-008: Decision D-008 says the app has one feature and starts at the list, which loosely fits the notes feature's list. It says nothing about the feature's title, its id, or its description \"The list of notes and the editor,\" and never mentions an editor."
+      evidence:
+        kind: check
+        detail: no words of decision D-008 were found that support the element
+        verified: true
+    - id: g2.untraced:entry
+      severity: advisory
+      status: open
+      element: start
+      message: "entry is not shown to follow from decision D-008: D-008 says the app \"starts at the list\" but never says the list is a list of notes, and it says nothing about a target of notes.main or an entry with id start and title Start, so the statement's specific details are not in the source."
+      evidence:
+        kind: check
+        detail: no words of decision D-008 were found that support the element
+        verified: true
+    - id: g2.untraced:wiring.noteStoreForNotes
+      severity: advisory
+      status: open
+      element: noteStoreForNotes
+      message: "wiring.noteStoreForNotes is not shown to follow from decision D-004: Decision D-004 says notes are stored through a native port called NoteStore, implemented per target by a human-owned module. It does not say the notes feature gets \"the one note store of the app\" or mention app scope, so the statement's claim about a single app-wide store is not in the source."
+      evidence:
+        kind: check
+        detail: no words of decision D-004 were found that support the element
+        verified: true
+  ladder: []
+  risk:
+    level: low
+    reasons: []
+    review: not required
+decisions:
+  log: notes
+  count: 12
+  hash: sha256:12b3a47e808c4835fe85bf3b2d90c2270146c939e9bf2e72e1912e6469097499

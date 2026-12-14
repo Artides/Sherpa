@@ -1,0 +1,41 @@
+# Approval record. Bound to the hashes it names; a change to the artifact or to what was shown voids it.
+id: G3-notes.feature@android-c981970c25f8
+gate: G3
+artifact: notes.feature@android
+artifactHash: sha256:e84c0157525ed6003239b395c6ef114b50c549b04ff3a3a0800e26af6cde36a4
+packetHash: sha256:c981970c25f814c024f000f6190c65a94a9c3e045580fa38b66066f5a2427efc
+by: Claudio Pisanu
+at: 2026-12-11T14:59:28.785Z
+packet:
+  ir: notes.feature
+  version: 0.2.0
+  target: android
+  code: sha256:e84c0157525ed6003239b395c6ef114b50c549b04ff3a3a0800e26af6cde36a4
+  report: .sherpa/reports/trace-notes.feature-android.yaml
+  files:
+    program: 13
+    model:
+      - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/ListNotes.kt
+        model: claude-haiku-5-5
+      - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/CreateNote.kt
+        model: claude-haiku-5-5
+      - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/EditNote.kt
+        model: claude-haiku-5-5
+      - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/ArchiveNote.kt
+        model: claude-haiku-5-5
+      - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListViewModel.kt
+        model: claude-haiku-5-5
+      - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditViewModel.kt
+        model: claude-haiku-5-5
+      - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt
+        model: claude-haiku-5-5
+      - path: generated/android/notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt
+        model: claude-haiku-5-5
+  traced:
+    elements: 53
+    scenarios: 12
+    tests: 12
+  findings: []
+  risk:
+    level: low
+    review: not required

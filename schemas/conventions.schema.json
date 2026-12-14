@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/0.1/conventions.schema.json",
+  "title": "Sherpa conventions",
+  "description": "`.sherpa/conventions.yaml`: permanent intent of the team, one atomic entry each, every one born from a person's signed answer to a question. The writer and the reviser read it as they read the brief; the implementer and the probe never do. Append-only: an entry is superseded, never edited.",
+  "type": "object",
+  "required": ["entries"],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "from", "at"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^C-[0-9]+$" },
+          "text": { "description": "The convention, in the person's words.", "type": "string", "minLength": 1 },
+          "from": { "description": "The signed answer it comes from: <log>#<D-n>.", "type": "string", "pattern": "^[a-z][a-z0-9-]*#D-[0-9]+$" },
+          "at": { "type": "string", "format": "date-time" },
+          "supersedes": { "type": "string", "pattern": "^C-[0-9]+$" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

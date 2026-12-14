@@ -1,0 +1,27 @@
+# Approval record. Bound to the hashes it names; a change to the artifact or to what was shown voids it.
+id: G2-notes.domain-a7d80409ada7
+gate: G2
+artifact: notes.domain
+artifactHash: sha256:fee9f91fed3953ccd2d6fe101d13d490d02383a99dbe3eaf94d4ab072f5634bd
+packetHash: sha256:a7d80409ada72ae11d1dc647e11769d08eec813520b241192c689cd0a6ea70e5
+by: sample developer
+at: 2026-12-10T16:20:30.553Z
+packet:
+  ir: notes.domain
+  kind: domain
+  version: 0.1.0
+  hash: sha256:fee9f91fed3953ccd2d6fe101d13d490d02383a99dbe3eaf94d4ab072f5634bd
+  diff:
+    since: null
+    note: "first version: everything is new"
+  assumptions: []
+  findings: []
+  ladder: []
+  risk:
+    level: low
+    reasons: []
+    review: not required
+decisions:
+  log: notes
+  count: 11
+  hash: sha256:a757dc77a568c8165a1200431b89a843ea13cdfe9f897c72010fd3eb351b1997

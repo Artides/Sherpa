@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/0.1/interview.schema.json",
+  "title": "Sherpa interview transcript",
+  "description": "`.sherpa/briefs/<id>.interview.yaml`: the turns of the interview, numbered from 1. Append-only.",
+  "type": "object",
+  "required": ["sherpa", "kind", "id", "turns"],
+  "properties": {
+    "sherpa": { "const": "0.1" },
+    "kind": { "const": "interview" },
+    "id": { "description": "The brief's ID; `<brief>.<n>` for the n-th interview of the chain (0172).", "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[0-9]+)?$" },
+    "from": { "description": "An incremental interview's first turn number: the turns of the chain are numbered on (0172).", "type": "integer", "minimum": 1 },
+    "request": { "description": "What the developer asked for when the interview began.", "type": "string" },
+    "turns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["n", "by", "text"],
+        "properties": {
+          "n": { "type": "integer", "minimum": 1 },
+          "by": { "enum": ["interviewer", "developer"] },
+          "text": { "type": "string", "minLength": 1 },
+          "kind": { "description": "An interviewer's turn: a question (the default) or a read-back of what it understood, which the developer confirms or corrects.", "enum": ["question", "readback"] },
+          "options": { "description": "A question's options, which the developer may pick by number.", "type": "array", "items": { "type": "string", "minLength": 1 } },
+          "default": { "description": "The option the interviewer proposes; the developer picks it with \"default\".", "type": "string", "minLength": 1 },
+          "points": {
+            "description": "A read-back's points, each citing the developer's turns it rests on.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["statement", "turns"],
+              "properties": { "statement": { "type": "string", "minLength": 1 }, "turns": { "type": "array", "items": { "type": "integer", "minimum": 1 } } },
+              "additionalProperties": false
+            }
+          },
+          "chose": { "description": "A developer's answer that picked an option by number or as the default: the option's text.", "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

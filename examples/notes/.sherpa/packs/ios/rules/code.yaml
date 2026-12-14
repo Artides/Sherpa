@@ -1,0 +1,8 @@
+# Rules a program checks on every unit a model wrote. `pattern` is a regular expression that must not match.
+rules:
+  - {id: IOS-1, statement: "No placeholder is left in generated code.", pattern: "\\b(TODO|FIXME|XXX)\\b|sherpa: not generated|fatalError\\(|preconditionFailure\\("}
+  - {id: IOS-2, statement: "Nothing is forced: no try!, no as!, no forced unwrap of an optional result.", pattern: "\\btry!|\\bas!"}
+  - {id: IOS-3, statement: "Generated code prints nothing.", pattern: "\\b(print|debugPrint|NSLog)\\("}
+  - {id: IOS-4, statement: "State holders use the Observation framework, not ObservableObject.", pattern: "ObservableObject|@Published|@StateObject|@ObservedObject", units: [screenModel, screenView]}
+  - {id: IOS-5, statement: "A view shows no text of its own: every text comes from Strings.", pattern: "(Text|Button|Label|TextField|ProgressView|navigationTitle|accessibilityLabel)\\(\\s*\"[^\"\\\\]*[A-Za-z]", units: [screenView]}
+  - {id: IOS-6, statement: "No unchecked concurrency escape.", pattern: "@unchecked Sendable|nonisolated\\(unsafe\\)|@preconcurrency"}

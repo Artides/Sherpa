@@ -1,0 +1,67 @@
+sherpa: "0.1"
+kind: composition
+id: notes.app
+version: 0.1.0
+status: frozen
+title: Notes app
+description: An app with the notes feature alone.
+origin: {type: decision, ref: D-008}
+log: notes
+risk: {level: low}
+
+provides: []
+requires:
+  - ir: notes.feature
+    version: ^0.1.0
+    as: notes
+    uses: [main]
+    snapshot:
+      version: 0.1.0
+      hash: sha256:269dc250bb38cd60f848742c606a2ad58a3d85bdebeb3f022bcaaa816d48ef6c
+      elements:
+        - id: main
+          kind: entry
+          signature:
+            id: main
+            screen: NoteList
+  - ir: notes.note-store
+    version: ^0.1.0
+    as: store
+    uses: []
+    snapshot:
+      version: 0.1.0
+      hash: sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      elements: []
+
+app:
+  name: Notes
+  targets: [ios, android]
+
+features:
+  - id: notesFeature
+    feature: notes
+    title: Notes
+    description: The list of notes and the editor.
+    origin: {type: decision, ref: D-008}
+
+entry:
+  id: start
+  title: Start
+  description: The app opens on the list of notes.
+  origin: {type: decision, ref: D-008}
+  to: notes.main
+
+wiring:
+  - id: noteStoreForNotes
+    title: Note store for notes
+    description: The notes feature gets the one note store of the app.
+    origin: {type: decision, ref: D-004}
+    port: store
+    consumers: [notes]
+    scope: app
+
+navigation: []
+frozen:
+  hash: sha256:0fc89f899dab9747ad5d28e4b8869956b5db491a8f9034add143190f5cf8ffd4
+  approval: G2-notes.app-cfe0e91d5157
+  at: 2026-12-11T08:55:01.669Z

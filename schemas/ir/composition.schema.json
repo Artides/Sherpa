@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/ir/0.2/composition.schema.json",
+  "title": "Sherpa IR: composition",
+  "description": "The app shell: which features exist, where the app starts, which native module implements each port, and how features reach each other. Nothing is wired implicitly.",
+  "allOf": [{ "$ref": "common.schema.json#/$defs/header" }],
+  "required": ["app", "features", "entry", "wiring", "navigation"],
+  "properties": {
+    "kind": { "const": "composition" },
+    "app": {
+      "type": "object",
+      "required": ["name", "targets"],
+      "properties": {
+        "name": { "description": "The name of the app, as shown to the user.", "type": "string", "minLength": 1 },
+        "targets": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/target" }, "minItems": 1, "uniqueItems": true },
+        "icon": {
+          "description": "The app's icon (M16), by role, each an L2 asset of format png: flat, the whole icon; foreground and monochrome, the layers of an adaptive icon. Optional until G5: without it a pack writes a placeholder, which G4 warns about and G5 refuses.",
+          "type": "object",
+          "required": ["flat"],
+          "properties": {
+            "flat": { "$ref": "common.schema.json#/$defs/localId" },
+            "foreground": { "$ref": "common.schema.json#/$defs/localId" },
+            "monochrome": { "$ref": "common.schema.json#/$defs/localId" }
+          },
+          "additionalProperties": false
+        },
+        "launch": {
+          "description": "How the app looks while it starts (M16): a background colour, the path of a DTCG colour token, and optionally a mark, an L2 asset of format png.",
+          "type": "object",
+          "required": ["background"],
+          "properties": {
+            "background": { "type": "string", "pattern": "^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$" },
+            "mark": { "$ref": "common.schema.json#/$defs/localId" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "features": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
+        "required": ["feature"],
+        "properties": {
+          "feature": { "description": "The alias of a required feature IR.", "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" }
+        },
+        "unevaluatedProperties": false
+      }
+    },
+    "entry": {
+      "description": "Where the app starts.",
+      "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
+      "required": ["to"],
+      "properties": {
+        "to": { "description": "An entry a feature provides, as `alias.Entry`.", "$ref": "common.schema.json#/$defs/ref" },
+        "with": { "$ref": "common.schema.json#/$defs/celMap" }
+      },
+      "unevaluatedProperties": false
+    },
+    "wiring": {
+      "description": "One element per port a feature requires.",
+      "type": "array",
+      "items": {
+        "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
+        "required": ["port", "consumers", "scope"],
+        "properties": {
+          "port": { "description": "The alias of a required port IR.", "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+          "consumers": { "description": "The features that receive it.", "type": "array", "items": { "type": "string" }, "minItems": 1, "uniqueItems": true },
+          "scope": { "description": "app: one instance for the life of the app. feature: one per entry into the feature.", "enum": ["app", "feature"] }
+        },
+        "unevaluatedProperties": false
+      }
+    },
+    "navigation": {
+      "description": "Links from an exit of one feature to an entry of another. Empty when the app has one feature.",
+      "type": "array",
+      "items": {
+        "allOf": [{ "$ref": "common.schema.json#/$defs/sourcedElement" }],
+        "required": ["from", "to"],
+        "properties": {
+          "from": { "description": "An exit, as `alias.Exit`.", "$ref": "common.schema.json#/$defs/ref" },
+          "to": { "description": "An entry, as `alias.Entry`.", "$ref": "common.schema.json#/$defs/ref" },
+          "with": { "$ref": "common.schema.json#/$defs/celMap" }
+        },
+        "unevaluatedProperties": false
+      }
+    }
+  },
+  "unevaluatedProperties": false
+}

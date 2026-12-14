@@ -1,0 +1,20 @@
+# Approval record. Bound to the hashes it names; a change to the artifact or to what was shown voids it.
+id: G1-notes-f741b2168132
+gate: G1
+artifact: notes
+artifactHash: sha256:602cfc78cd1a78620d97a7d2c5ae1b36276243118a0cb8dfba6a9466fb26f14f
+packetHash: sha256:f741b216813219c30a9c023e7755c7782a1a4cec84ce3eb630a2e893adbbacc1
+by: sample developer
+at: 2026-12-10T16:20:30.160Z
+packet:
+  brief: notes
+  title: Notes
+  hash: sha256:602cfc78cd1a78620d97a7d2c5ae1b36276243118a0cb8dfba6a9466fb26f14f
+  statements: 22
+  openQuestions:
+    - id: Q-1
+      question: Can archived notes be looked at somewhere later?
+      owner: the product owner
+      closesAt: G4
+      default: No, archived notes are not shown anywhere.
+  findings: []

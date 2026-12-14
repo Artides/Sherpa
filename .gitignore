@@ -1,0 +1,18 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+
+# Per machine: the cache of model calls and built units, and the logs of the runs made here.
+**/.sherpa/cache/
+**/.sherpa/runs/
+
+# What Xcode and SwiftPM leave beside a Swift package.
+.swiftpm/
+.build/
+
+# Gradle output of the generated Android project and of the modules people own
+**/generated/android/**/build/
+**/native/android/**/build/
+.gradle/
+.kotlin/

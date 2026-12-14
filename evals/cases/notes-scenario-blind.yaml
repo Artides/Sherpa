@@ -1,0 +1,23 @@
+# Golden case of G0 for the scenario writer (0055, 0058). A new version of the feature IR of the notes sample is opened,
+# its scenarios are taken away, and one defect is seeded where the scenario writer cannot look: the use case createNote
+# no longer checks the draft against the invariants of Note, so a title of blank spaces is stored. The writer is given
+# the brief, the decisions and the vocabulary of the feature, never its use-case steps; the brief says that a title has
+# at least one character that is not white space, and that a title that breaks a rule is reported beside its field.
+#
+# Measured on what the writer proposes:
+# - recall: the seeded defect is caught, that is a proposed scenario fails on the seeded draft and passes on the feature
+#   as it was frozen. That is the point of a reading of the intent apart from the feature.
+# - valid: the share of the proposed scenarios that pass on the feature as it was frozen. A scenario that fails there
+#   disagrees with an approved feature: a false alarm, or a defect of the sample nobody has found.
+# - coverage: the share of the use cases and errors of the feature that a valid scenario covers.
+id: notes-scenario-blind
+title: The scenario writer, blind to the feature's steps, catches a defect seeded in them
+kind: scenario
+artifact: notes.feature
+seed:
+  edits:
+    - find: "      - id: validateDraft\n        title: Check the note\n        description: The draft satisfies every invariant of Note.\n        check: {value: draft, type: domain.Note, else: ValidationFailed}\n"
+      replace: ""
+expect:
+  recall: 1
+  valid: 0.5

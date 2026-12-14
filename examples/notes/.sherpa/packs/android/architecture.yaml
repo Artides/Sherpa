@@ -1,0 +1,9 @@
+# What a unit may import, besides its own package and the packages of the IRs its own IR requires.
+imports:
+  type: [kotlinx.serialization]
+  error: [kotlinx.serialization]
+  invariants: []
+  machine: []
+  useCase: []
+  screenModel: [androidx.lifecycle, kotlinx.coroutines]
+  screenView: [androidx.compose, androidx.lifecycle, kotlinx.coroutines]

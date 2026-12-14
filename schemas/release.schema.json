@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/0.1/release.schema.json",
+  "title": "Sherpa release record",
+  "description": "One version of an app's release record, `.sherpa/release/<composition>/NNNN.yaml` (M16): who the app belongs to on each target and which release it is. A chain like the approvers file: each version names the hash of the one before it and is signed by an owner of the current approvers file, in the namespace sherpa-release. Each version holds the whole state. Written by `sherpa target link` and `sherpa release cut`; never edited by hand.",
+  "type": "object",
+  "required": ["version", "previous", "app", "targets", "signedBy", "signature"],
+  "properties": {
+    "version": { "description": "The version of the record, from 1.", "type": "integer", "minimum": 1 },
+    "previous": { "description": "The hash of the text of the version before; null for the first.", "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }] },
+    "app": { "description": "The composition the record is of.", "type": "string", "minLength": 1 },
+    "release": {
+      "description": "The release: a semantic version and, when the form's pack settings declare one, a build number, the same on every target, that only grows.",
+      "type": "object",
+      "required": ["version"],
+      "properties": {
+        "version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+        "build": { "type": "integer", "minimum": 0, "maximum": 2100000000 },
+        "surface": {
+          "description": "For a composition some target delivers as a library (M17): what this release published, so the next cut's least semantic version can be computed (release/semver). The versions of the IR files of the composition's closure, and the hash of each element of the public surface.",
+          "type": "object",
+          "required": ["closure", "elements"],
+          "properties": {
+            "closure": { "type": "object", "additionalProperties": { "type": "string" } },
+            "elements": { "type": "object", "additionalProperties": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" } }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "targets": {
+      "description": "By target: the values of the pack's settings of scope identity, validated against the pack. A per-environment field is a map of environment to value.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": { "type": "string" } }]
+        }
+      }
+    },
+    "signedBy": { "description": "The id of the owner in the approvers file whose key signed.", "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "signature": { "type": "string", "minLength": 1 }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,17 @@
+# 0100 View tests read the accessibility tree; the engine computes the tree the IR expects and compares
+
+2026-12-12 · M14 · plan `docs/review/3-piano-rivisto.md` §M14, D2's declared limit; `docs/m14/study-m14.md` §1.1, questions 2, 3 and 5. Amends 0029 ("views are compiled and read, not run").
+
+**Context.** The scenario tests compare what the state holder says is visible. A view that hides a button the state holder shows, reads it with another label, disables it or puts it out of order passes every gate today: no vector reaches the view (0029, 0041).
+
+**Decision.**
+
+- **The expected tree is the engine's.** `src/core/interpreter/views.ts`: the scenarios run on the reference semantics, and an observer of the interpreter reads, at every record, the accessibility tree of the screen on top: each visible node in reading order, one entry per item under a list (with the item's key), its kind and role, its label (the accessibility label, else its text, in the catalog's source language with the arguments filled in; a value for a text node without a key), and `enabled` for actions and inputs. The records themselves are not changed: `vectors.json` and `walks.json` keep their bytes (0050). `api.viewVectorsOf`.
+- **The comparison is the engine's.** A pack's view test prints `SHERPA-VIEW {suite, scenario, step, tree}` per step. By node and item, never by the platform's kind or traits: `view/hidden` (absent here, shown at another step), `view/missing` (never shown), `view/label`, `view/enabled`, `view/order` (the reading order of the nodes both trees have), `view/extra` (shown where the IR does not show it), `view/unobserved` (no line for a step). Each of the plan's five seeded defects has its rule.
+- **In the packs**, under `when: viewTests`: a data unit `viewVectors` (`views.json`, the expected trees, computed at plan time, locked like every unit, not a stored oracle) and a template unit `viewTests` (`ViewTests.swift`: the view in a `UIHostingController`, its accessibility elements walked; `ViewTests.kt`: a Compose rule under Robolectric, the semantics tree walked). The platform cannot name the item of a row; the test gives the k-th element of a node the k-th key the IR expects, so a wrong count still shows as `view/missing` or `view/extra`.
+- **G3**, after the tests: every step's tree must be the IR's; the packet and the trace report say how many steps were compared.
+- **Opt-in for now**: `viewTests: true` in the configuration. The sample does not set it, so its plan, its lock and its eight G3 hashes do not move, and the packs stay 0.1.0.
+
+**What was checked.** On the sample's feature, the five seeded defects each give their rule and only it; a faithful tree gives nothing; a step with no line is `view/unobserved`; the vectors are byte-identical with and without the observer. With `viewTests: true` the plan gains `ViewTests.swift` and `views.json` (equal to `viewVectorsOf`), G3 passes on a faithful view and fails with `view/hidden` on one that drops a button; without it, the plan is what it was.
+
+**Limits.** The templates are written and **not run**: no build runs in this stream, so the plan's acceptance (≥ 4 of 5 seeded defects found on real views) is measured by the integrator. Android needs `androidx.compose.ui:ui-test-junit4` and Robolectric on the allowlist and in the feature's build file; adding them changes the keys of the build templates, which is why it waits for the pack bump. The tree covers the written scenarios, not the walks. Layout, timing and colour stay outside every check.

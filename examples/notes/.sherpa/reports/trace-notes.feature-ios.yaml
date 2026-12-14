@@ -1,0 +1,331 @@
+# Where each element of the IR is in the generated code. Written by the engine at G3.
+ir: notes.feature
+version: 0.2.0
+target: ios
+code: sha256:3bd4ba14e8257e21c0c9eee2079ccd81d049c734dc535a463c5b5b192ba90476
+files:
+  - path: generated/ios/Package.swift
+    unit: workspace/package
+    writer: template
+  - path: generated/ios/Sources/NotesFeature/Errors.swift
+    unit: notes.feature/errors
+    writer: template
+  - path: generated/ios/Sources/NotesFeature/Strings.swift
+    unit: notes.feature/strings
+    writer: template
+  - path: generated/ios/Sources/NotesFeature/Resources/en.lproj/Localizable.strings
+    unit: notes.feature/stringTable/en
+    writer: template
+  - path: generated/ios/Sources/NotesFeature/Resources/it.lproj/Localizable.strings
+    unit: notes.feature/stringTable/it
+    writer: template
+  - path: generated/ios/Sources/NotesFeature/Contracts.swift
+    unit: notes.feature/contracts
+    writer: template
+  - path: generated/ios/Sources/NotesFeature/Flow.swift
+    unit: notes.feature/flow
+    writer: template
+  - path: generated/ios/Sources/NotesFeature/ListNotes.swift
+    unit: notes.feature/useCase/listNotes
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/ios/Sources/NotesFeature/CreateNote.swift
+    unit: notes.feature/useCase/createNote
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/ios/Sources/NotesFeature/EditNote.swift
+    unit: notes.feature/useCase/editNote
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/ios/Sources/NotesFeature/ArchiveNote.swift
+    unit: notes.feature/useCase/archiveNote
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/ios/Sources/NotesFeature/NoteListModel.swift
+    unit: notes.feature/screenModel/NoteList
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/ios/Sources/NotesFeature/NoteEditModel.swift
+    unit: notes.feature/screenModel/NoteEdit
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/ios/Sources/NotesFeature/NoteListView.swift
+    unit: notes.feature/screenView/NoteList
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/ios/Sources/NotesFeature/NoteEditView.swift
+    unit: notes.feature/screenView/NoteEdit
+    writer: model
+    model: claude-haiku-5-5
+  - path: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift
+    unit: notes.feature/scenarioTests
+    writer: template
+  - path: generated/ios/Tests/NotesFeatureTests/vectors.json
+    unit: notes.feature/featureVectors
+    writer: data
+  - path: generated/ios/Sources/NotesFeature/MotionTokens.swift
+    unit: notes.feature/lowering-motion-tokens
+    writer: template
+elements:
+  - element: readAll
+    unit: notes.feature/useCase/listNotes
+    file: generated/ios/Sources/NotesFeature/ListNotes.swift
+    line: 15
+  - element: keepSaved
+    unit: notes.feature/useCase/listNotes
+    file: generated/ios/Sources/NotesFeature/ListNotes.swift
+    line: 25
+  - element: draftIt
+    unit: notes.feature/useCase/createNote
+    file: generated/ios/Sources/NotesFeature/CreateNote.swift
+    line: 15
+  - element: validateDraft
+    unit: notes.feature/useCase/createNote
+    file: generated/ios/Sources/NotesFeature/CreateNote.swift
+    line: 17
+  - element: markSaved
+    unit: notes.feature/useCase/createNote
+    file: generated/ios/Sources/NotesFeature/CreateNote.swift
+    line: 21
+  - element: storeIt
+    unit: notes.feature/useCase/createNote
+    file: generated/ios/Sources/NotesFeature/CreateNote.swift
+    line: 25
+  - element: giveStored
+    unit: notes.feature/useCase/createNote
+    file: generated/ios/Sources/NotesFeature/CreateNote.swift
+    line: 35
+  - element: changeIt
+    unit: notes.feature/useCase/editNote
+    file: generated/ios/Sources/NotesFeature/EditNote.swift
+    line: 15
+  - element: validateChanged
+    unit: notes.feature/useCase/editNote
+    file: generated/ios/Sources/NotesFeature/EditNote.swift
+    line: 17
+  - element: markSavedAgain
+    unit: notes.feature/useCase/editNote
+    file: generated/ios/Sources/NotesFeature/EditNote.swift
+    line: 21
+  - element: storeChanged
+    unit: notes.feature/useCase/editNote
+    file: generated/ios/Sources/NotesFeature/EditNote.swift
+    line: 25
+  - element: giveChanged
+    unit: notes.feature/useCase/editNote
+    file: generated/ios/Sources/NotesFeature/EditNote.swift
+    line: 35
+  - element: markArchived
+    unit: notes.feature/useCase/archiveNote
+    file: generated/ios/Sources/NotesFeature/ArchiveNote.swift
+    line: 15
+  - element: storeArchived
+    unit: notes.feature/useCase/archiveNote
+    file: generated/ios/Sources/NotesFeature/ArchiveNote.swift
+    line: 19
+  - element: giveArchived
+    unit: notes.feature/useCase/archiveNote
+    file: generated/ios/Sources/NotesFeature/ArchiveNote.swift
+    line: 29
+  - element: showNotes
+    unit: notes.feature/screenModel/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListModel.swift
+    line: 90
+  - element: showLoadFailure
+    unit: notes.feature/screenModel/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListModel.swift
+    line: 95
+  - element: retryLoad
+    unit: notes.feature/screenModel/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListModel.swift
+    line: 98
+  - element: openNew
+    unit: notes.feature/screenModel/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListModel.swift
+    line: 102
+  - element: openExisting
+    unit: notes.feature/screenModel/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListModel.swift
+    line: 106
+  - element: startArchive
+    unit: notes.feature/screenModel/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListModel.swift
+    line: 110
+  - element: reloadAfterArchive
+    unit: notes.feature/screenModel/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListModel.swift
+    line: 117
+  - element: reportArchiveFailure
+    unit: notes.feature/screenModel/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListModel.swift
+    line: 121
+  - element: reloadAfterEdit
+    unit: notes.feature/screenModel/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListModel.swift
+    line: 126
+  - element: dismissNotice
+    unit: notes.feature/screenModel/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListModel.swift
+    line: 130
+  - element: editTitle
+    unit: notes.feature/screenModel/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditModel.swift
+    line: 64
+  - element: editBody
+    unit: notes.feature/screenModel/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditModel.swift
+    line: 71
+  - element: saveNew
+    unit: notes.feature/screenModel/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditModel.swift
+    line: 78
+  - element: saveExisting
+    unit: notes.feature/screenModel/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditModel.swift
+    line: 93
+  - element: leaveAfterSave
+    unit: notes.feature/screenModel/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditModel.swift
+    line: 108
+  - element: reportSaveFailure
+    unit: notes.feature/screenModel/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditModel.swift
+    line: 113
+  - element: leaveWithoutSaving
+    unit: notes.feature/screenModel/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditModel.swift
+    line: 118
+  - element: busy
+    unit: notes.feature/screenView/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListView.swift
+    line: 16
+  - element: loadError
+    unit: notes.feature/screenView/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListView.swift
+    line: 22
+  - element: retry
+    unit: notes.feature/screenView/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListView.swift
+    line: 29
+  - element: storageNotice
+    unit: notes.feature/screenView/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListView.swift
+    line: 36
+  - element: dismissStorageNotice
+    unit: notes.feature/screenView/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListView.swift
+    line: 43
+  - element: notEditableNotice
+    unit: notes.feature/screenView/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListView.swift
+    line: 50
+  - element: dismissNotEditableNotice
+    unit: notes.feature/screenView/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListView.swift
+    line: 57
+  - element: emptyList
+    unit: notes.feature/screenView/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListView.swift
+    line: 64
+  - element: noteRows
+    unit: notes.feature/screenView/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListView.swift
+    line: 69
+  - element: openNote
+    unit: notes.feature/screenView/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListView.swift
+    line: 74
+  - element: archiveRow
+    unit: notes.feature/screenView/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListView.swift
+    line: 83
+  - element: addNote
+    unit: notes.feature/screenView/NoteList
+    file: generated/ios/Sources/NotesFeature/NoteListView.swift
+    line: 102
+  - element: titleInput
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditView.swift
+    line: 16
+  - element: bodyInput
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditView.swift
+    line: 34
+  - element: saving
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditView.swift
+    line: 48
+  - element: saveNotice
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditView.swift
+    line: 54
+  - element: retrySave
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditView.swift
+    line: 61
+  - element: lockedNotice
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditView.swift
+    line: 72
+  - element: leaveLocked
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditView.swift
+    line: 79
+  - element: save
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditView.swift
+    line: 90
+  - element: cancel
+    unit: notes.feature/screenView/NoteEdit
+    file: generated/ios/Sources/NotesFeature/NoteEditView.swift
+    line: 99
+scenarios:
+  - scenario: listShowsSavedNotes
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_listShowsSavedNotes
+    passed: true
+  - scenario: emptyListSaysSo
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_emptyListSaysSo
+    passed: true
+  - scenario: loadFailsThenRetry
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_loadFailsThenRetry
+    passed: true
+  - scenario: createANote
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_createANote
+    passed: true
+  - scenario: blankTitleIsRejected
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_blankTitleIsRejected
+    passed: true
+  - scenario: invalidEditIsRejected
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_invalidEditIsRejected
+    passed: true
+  - scenario: editANote
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_editANote
+    passed: true
+  - scenario: saveFailsThenSucceeds
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_saveFailsThenSucceeds
+    passed: true
+  - scenario: archiveANote
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_archiveANote
+    passed: true
+  - scenario: archiveFails
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_archiveFails
+    passed: true
+  - scenario: cancelKeepsTheNote
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_cancelKeepsTheNote
+    passed: true
+  - scenario: archivedNoteCannotBeEdited
+    test: generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_archivedNoteCannotBeEdited
+    passed: true
+tests:
+  - test_archiveANote
+  - test_archivedNoteCannotBeEdited
+  - test_archiveFails
+  - test_blankTitleIsRejected
+  - test_cancelKeepsTheNote
+  - test_createANote
+  - test_editANote
+  - test_emptyListSaysSo
+  - test_invalidEditIsRejected
+  - test_listShowsSavedNotes
+  - test_loadFailsThenRetry
+  - test_saveFailsThenSucceeds

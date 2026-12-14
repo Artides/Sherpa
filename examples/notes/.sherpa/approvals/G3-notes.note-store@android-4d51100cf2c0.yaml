@@ -1,0 +1,90 @@
+# Approval record. Bound to the hashes it names; a change to the artifact or to what was shown voids it.
+id: G3-notes.note-store@android-4d51100cf2c0
+gate: G3
+artifact: notes.note-store@android
+artifactHash: sha256:b92030214a2653aa0d95b900ec78a37c4e55b5b433f115bf7c30a24639505f11
+packetHash: sha256:4d51100cf2c0a4fde99a1c0aa1a0a889bfde6a918aa01692afc85c71392ec1f1
+by: Claudio Pisanu
+at: 2026-12-11T14:59:18.132Z
+packet:
+  ir: notes.note-store
+  version: 0.1.0
+  target: android
+  code: sha256:b92030214a2653aa0d95b900ec78a37c4e55b5b433f115bf7c30a24639505f11
+  report: .sherpa/reports/trace-notes.note-store-android.yaml
+  files:
+    program: 9
+    model: []
+  traced:
+    elements: 0
+    scenarios: 0
+    tests: 0
+  findings:
+    - id: g3.risk:contract:save
+      severity: advisory
+      status: open
+      element: save
+      message: "contract: The IR promises `timeoutMs: 5000, onTimeout: Unavailable` for both operations, but neither the wait for the mutex nor the file I/O is bounded. A stalled disk, or a queue behind a slow save, leaves the caller suspended with no Unavailable ever returned."
+      evidence:
+        kind: quote
+        quote: "override suspend fun save(note: Note): NoteStoreResult<Note> = lock.withLock {"
+        source: native/android/notestore/src/main/kotlin/notestore/JsonFileNoteStore.kt
+        verified: true
+    - id: g3.risk:concurrency:native/android/notestore/src/main/kotlin/notestore/JsonFileNoteStore.kt
+      severity: advisory
+      status: open
+      element: native/android/notestore/src/main/kotlin/notestore/JsonFileNoteStore.kt
+      message: "concurrency: The read, JSON decode, write and fsync of the whole file run on whatever thread calls the suspend function; there is no `withContext(Dispatchers.IO)`. The port declares `call: any`, so a call from the main dispatcher blocks the UI thread for the full rewrite, which grows with every note, and can become an ANR on a slow device."
+      evidence:
+        kind: quote
+        quote: out.fd.sync()
+        source: native/android/notestore/src/main/kotlin/notestore/JsonFileNoteStore.kt
+        verified: true
+    - id: g3.risk:other:native/android/notestore/src/main/kotlin/notestore/JsonFileNoteStore.kt
+      severity: advisory
+      status: open
+      element: native/android/notestore/src/main/kotlin/notestore/JsonFileNoteStore.kt
+      message: "other: `java.nio.file` and `File.toPath()` exist on Android only from API 26 or with nio desugaring, and this plain JVM module gets no Android lint check for it. On a lower minSdk every save throws NoClassDefFoundError, which the `catch (_: IOException)` does not turn into Unavailable; check the app's minSdk."
+      evidence:
+        kind: quote
+        quote: Files.move(draft.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+        source: native/android/notestore/src/main/kotlin/notestore/JsonFileNoteStore.kt
+        verified: true
+    - id: g3.risk:data:native/android/notestore/src/main/kotlin/notestore/JsonFileNoteStore.kt
+      severity: advisory
+      status: open
+      element: native/android/notestore/src/main/kotlin/notestore/JsonFileNoteStore.kt
+      message: "data: A file that does not decode (damaged, or written by another app version with an unknown key or enum value) makes every later list and save return Unavailable for good. The notes are not overwritten, but the cause is dropped with no log and there is no recovery path."
+      evidence:
+        kind: quote
+        quote: "} catch (_: SerializationException) {"
+        source: native/android/notestore/src/main/kotlin/notestore/JsonFileNoteStore.kt
+        verified: true
+    - id: g3.risk:data:list
+      severity: advisory
+      status: open
+      element: list
+      message: "data: `File.exists()` also returns false when the directory cannot be reached (permission denied, storage not yet unlocked), so list answers Ok with no notes instead of Unavailable. A save that then succeeds would replace the real file with a single note."
+      evidence:
+        kind: quote
+        quote: if (!file.exists()) return emptyList()
+        source: native/android/notestore/src/main/kotlin/notestore/JsonFileNoteStore.kt
+        verified: true
+    - id: g3.risk:security:native/android/notestore/src/main/kotlin/notestore/JsonFileNoteStore.kt
+      severity: advisory
+      status: open
+      element: native/android/notestore/src/main/kotlin/notestore/JsonFileNoteStore.kt
+      message: "security: Note titles and bodies are stored as plain JSON, and their only protection is the directory the host passes in. The class does not check or set permissions, so a host that passes external storage, or includes `filesDir` in backups, exposes the notes."
+      evidence:
+        kind: quote
+        quote: private val file = File(directory, "notes.json")
+        source: native/android/notestore/src/main/kotlin/notestore/JsonFileNoteStore.kt
+        verified: true
+  contract:
+    module: native/android/notestore
+    owner: notes-platform-team
+    hash: sha256:c7fd6f44d02b3ede79dfa9cc408dbde6e894787d88d5a29b548f4a38be4e5d09
+    calls: 17
+  risk:
+    level: high
+    review: "run by the high-risk reviewer: 6 finding(s), none blocking"

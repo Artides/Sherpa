@@ -1,0 +1,704 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/0.1/pack.schema.json",
+  "title": "Sherpa platform pack manifest",
+  "description": "The manifest of a platform pack, `pack.yaml` in `.sherpa/packs/<target>/`. See docs/packs.md.",
+  "type": "object",
+  "required": [
+    "sherpa",
+    "target",
+    "version",
+    "title",
+    "platform",
+    "units",
+    "lowering",
+    "adapter",
+    "dependencies",
+    "names",
+    "rules",
+    "skills"
+  ],
+  "properties": {
+    "sherpa": {
+      "const": "0.1"
+    },
+    "target": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "platform": {
+      "description": "The pinned versions. A change re-fetches the documentation sources and re-verifies the assertions that cite them.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "units": {
+      "description": "How IR elements map to generation units.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "from",
+          "path",
+          "writer"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9-]*$"
+          },
+          "kind": {
+            "description": "The kind of IR the unit is made from. Absent for a unit of the whole project.",
+            "enum": [
+              "domain",
+              "feature",
+              "port",
+              "composition"
+            ]
+          },
+          "from": {
+            "description": "What one unit is made from: the project, an IR file, or each element of a kind in it.",
+            "enum": [
+              "workspace",
+              "ir",
+              "type",
+              "type.invariants",
+              "error",
+              "stateMachine",
+              "useCase",
+              "screen",
+              "strings.language",
+              "composition.feature",
+              "app.language",
+              "app.icon"
+            ]
+          },
+          "when": {
+            "description": "The unit exists only when this holds. usesWire: the IR, or one it needs, declares a timestamp, a duration or bytes; for a unit of the project, when any IR does. viewTests: the project asks for view tests and the IR is a feature. hasHooks: the feature declares neutral hooks. optional: the port is optional.",
+            "enum": ["usesWire", "viewTests", "hasHooks", "optional", "hasIcon", "hasLaunchMark", "hasEntitlements", "hasCapabilities", "deliversApp", "deliversLibrary", "hasPrivacy"]
+          },
+          "path": {
+            "description": "Path of the unit's file under the root, with {Module}, {Port}, {Id}, {id} and {language}.",
+            "type": "string",
+            "minLength": 1
+          },
+          "writer": {
+            "description": "template: a program renders it. data: the engine writes data it computed. model: the implementer writes it, starting from a stub.",
+            "enum": [
+              "template",
+              "data",
+              "model"
+            ]
+          },
+          "template": {
+            "type": "string"
+          },
+          "stub": {
+            "description": "For a model unit: the template of the declarations the unit must keep, which compiles and does nothing.",
+            "type": "string"
+          },
+          "data": {
+            "description": "For a data unit: what the engine writes. asset: the bytes of an L2 asset, with no header (`asset` names the role). privacy: the privacy declarations the engine derives from the app's facts, through `template`. release: the identity and version of the release record's head, through `template`; outside the G3 hash, so a release reopens no approval (M16). api: the public surface of a library, element IDs with their interface snapshots and the declarations each target makes of them (M17). integration: the wiring guide of a library, made from the app facts through `template` (M17).",
+            "enum": ["vectors", "contractCases", "featureVectors", "views", "asset", "privacy", "release", "api", "integration"]
+          },
+          "test": {
+            "description": "The unit is a test or its data: read-only for every model.",
+            "type": "boolean"
+          },
+          "hosted": {
+            "description": "A test that runs hosted in the app (0109): it lives in the app project's test host, not among the package's tests.",
+            "type": "boolean"
+          },
+          "gates": {
+            "description": "For a unit of the project: the kinds of IR whose G3 approval is bound to it. Absent: every kind. A unit only some IRs build against, such as the environment the ports and the app share, names them, so a change to it reopens only their approvals (M16).",
+            "type": "array",
+            "items": { "enum": ["domain", "feature", "port", "composition"] },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "asset": {
+            "description": "For a data unit of kind asset: the icon role or launch part whose asset it copies (flat, foreground, monochrome, mark).",
+            "enum": ["flat", "foreground", "monochrome", "mark"]
+          }
+        },
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "writer": {
+                  "const": "template"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "template"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "writer": {
+                  "const": "model"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "stub"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "writer": {
+                  "const": "data"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "data"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "lowering": {
+      "description": "The lowering rule of each profile rule the pack supports, by rule ID.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "template"
+        ],
+        "properties": {
+          "template": {
+            "type": "string",
+            "minLength": 1
+          },
+          "marks": {
+            "description": "Path of the JSON Schema of the L3 marks the rule accepts.",
+            "type": "string"
+          },
+          "path": {
+            "description": "When the rule makes a file of its own: its path under the root.",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "marks": {
+      "description": "Path of the JSON Schema of the L3 marks this target accepts on core elements.",
+      "type": "string"
+    },
+    "adapter": {
+      "description": "The commands the engine runs. A secret reaches a command only through its env (M16).",
+      "type": "object",
+      "required": [
+        "build",
+        "test",
+        "lint",
+        "format"
+      ],
+      "properties": {
+        "build": {
+          "$ref": "#/$defs/command"
+        },
+        "test": {
+          "$ref": "#/$defs/command"
+        },
+        "lint": {
+          "$ref": "#/$defs/command"
+        },
+        "format": {
+          "$ref": "#/$defs/command"
+        },
+        "analyze": {
+          "$ref": "#/$defs/command"
+        },
+        "contract": {
+          "$ref": "#/$defs/command"
+        },
+        "testHooks": {
+          "description": "The tests of one IR with the bodies of its neutral hooks in place of their defaults. G3 runs it only when a body exists, and the observations of both runs must be identical.",
+          "$ref": "#/$defs/command"
+        }
+      },
+      "additionalProperties": false
+    },
+    "dependencies": {
+      "description": "The allowlist. Adding one is a change through G0.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "version"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "viewTests": {
+      "description": "How this pack runs its view tests (0109). host app: hosted unit tests in a test bundle of the delivered app project, run by deliver.app.adapter.viewTests at G3 of the feature.",
+      "type": "object",
+      "required": ["host"],
+      "properties": {
+        "host": { "enum": ["app"] },
+        "hostOnly": { "description": "Texts only the test host may contain, such as a private API: never in the app's sources or its release product (project/private-api).", "type": "array", "items": { "type": "string", "minLength": 1 } }
+      },
+      "additionalProperties": false
+    },
+    "hooks": {
+      "description": "Neutral hooks on this target: where their bodies live, what they may import and what they may not reach.",
+      "type": "object",
+      "required": ["dir", "imports", "stateHolder"],
+      "properties": {
+        "dir": { "description": "The folder of the bodies of one IR, from the project root; {target} and {Module} are filled in.", "type": "string", "minLength": 1 },
+        "imports": { "description": "The modules a body may import, as regular expressions over the whole name.", "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "stateHolder": { "description": "Regular expressions of what reaches the screen's state holder; a body that matches one is refused.", "type": "array", "items": { "type": "string", "minLength": 1 } }
+      },
+      "additionalProperties": false
+    },
+    "names": {
+      "description": "Names of this platform's APIs, as regular expressions. G2 refuses an L0 element that contains one.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "architecture": {
+      "description": "Path of the architecture rules checked at G3.",
+      "type": "string"
+    },
+    "rules": {
+      "description": "Folder of the pack's rules: atomic, each with an ID.",
+      "type": "string",
+      "minLength": 1
+    },
+    "skills": {
+      "description": "Folder of the pack's skills, each an atomic checklist for the verifier.",
+      "type": "string",
+      "minLength": 1
+    },
+    "language": {
+      "description": "The language of the target; it names the comment and string syntax the engine uses.",
+      "type": "string"
+    },
+    "root": {
+      "description": "Where the generated code lives, from the repository root.",
+      "type": "string",
+      "minLength": 1
+    },
+    "header": {
+      "description": "The first line of every generated source file; {stamp} is where the engine writes IR, unit, input hash and pack version.",
+      "type": "string",
+      "pattern": "\\{stamp\\}"
+    },
+    "types": {
+      "description": "How the types of the IR are written: one entry per primitive, unit, list ({0}) and map ({0}, {1}).",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "reserved": {
+      "description": "Words an identifier cannot be.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "escape": {
+      "description": "How a reserved word is written as an identifier; {0} is the word.",
+      "type": "string"
+    },
+    "placeholder": {
+      "description": "How a placeholder of a text is written in a string table; {n} is its position from 1, {name} its name.",
+      "type": "string"
+    },
+    "read": {
+      "description": "How the engine reads this target's code and the output of its tools. Regular expressions with named groups.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sources",
+        "problems",
+        "test",
+        "public",
+        "import"
+      ],
+      "properties": {
+        "sources": {
+          "description": "Matches the path of a source file: what is linted and must carry the header.",
+          "type": "string"
+        },
+        "problems": {
+          "description": "Each matches one line of tool output that reports a problem. Groups: message, and optionally file and line.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "test": {
+          "description": "Matches the line that reports one test. Groups: name and result.",
+          "type": "string"
+        },
+        "passed": {
+          "description": "The value of the group result for a test that passed.",
+          "type": "string"
+        },
+        "public": {
+          "description": "Matches a declaration other files can use. Groups: kind and, optionally, name.",
+          "type": "string"
+        },
+        "import": {
+          "description": "Matches an import. Group: module.",
+          "type": "string"
+        },
+        "dependency": {
+          "description": "Matches a dependency in the files named by dependencyFiles. Group: name.",
+          "type": "string"
+        },
+        "dependencyFiles": {
+          "description": "Matches the path of a file that declares dependencies.",
+          "type": "string"
+        },
+        "moduleImport": {
+          "description": "What a unit imports to use the code of another IR: a pattern with {Module} or {package}.",
+          "type": "string"
+        },
+        "factory": {
+          "description": "Matches the factory a port's module exports, with {Port} (M16, 0144): G3 of the port refuses a module without it (port/provider).",
+          "type": "string"
+        },
+        "declared": {
+          "description": "The marker of a line in which the declared command prints one fact of the built product as JSON (M16). Default SHERPA-DECLARED.",
+          "type": "string"
+        }
+      }
+    },
+    "settings": {
+      "description": "Every value a command or a template of the pack needs, declared with its scope (M16). The engine knows the scopes and types, never the fields. identity: who the app belongs to, in the owner-signed release record. project: a value of the project, in .sherpa/config.yaml under settings.<target>. machine: a value of one machine, in your settings folder. person: a value of one person. secret: a reference only (keychain:, env:, file:).",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][A-Za-z0-9]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["scope", "type", "description"],
+        "properties": {
+          "scope": { "enum": ["identity", "project", "machine", "person", "secret"] },
+          "type": { "enum": ["string", "enum", "path", "secret", "file"] },
+          "description": { "type": "string", "minLength": 1 },
+          "pattern": { "description": "A regular expression the whole value matches.", "type": "string" },
+          "values": { "description": "For an enum: the values.", "type": "array", "items": { "type": "string" }, "minItems": 1 },
+          "perEnvironment": { "description": "The field has one value per environment (debug, release), written field@env.", "type": "boolean" },
+          "group": {
+            "description": "What needs it: build (every build), release (G5's record), publish (a signed package).",
+            "enum": ["build", "release", "publish"]
+          },
+          "default": { "type": "string" },
+          "from": {
+            "description": "Where the value is found when nobody set it: env:NAME, or ~/a/path that exists.",
+            "type": "array",
+            "items": { "type": "string", "pattern": "^(env:[A-Z][A-Z0-9_]*|~/.+|/.+)$" }
+          },
+          "provide": {
+            "description": "tool: the value is the program of the pinned tool of the same name (`tools`), downloaded and checked by the engine.",
+            "const": "tool"
+          },
+          "flag": { "description": "A short flag of `sherpa target link`, e.g. --team.", "type": "string", "pattern": "^--[a-z][a-z0-9-]*$" },
+          "unique": { "description": "For a per-environment identity field: the values of the environments differ.", "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "environments": {
+      "description": "The pack's configuration of each neutral environment (M16), e.g. {debug: Debug, release: Release}.",
+      "type": "object",
+      "propertyNames": { "enum": ["debug", "release"] },
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "tools": {
+      "description": "Programs the pack pins (M16; amends 0082): the engine downloads each into the user's cache, checks it against its hash, and gives the path of its program to a setting with `provide: tool`.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["version", "url", "sha256", "program"],
+        "properties": {
+          "version": { "type": "string", "minLength": 1 },
+          "url": { "description": "Where the archive is, with {version}.", "type": "string", "pattern": "^https://" },
+          "sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+          "program": { "description": "The program inside the unpacked archive, with {version}.", "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "release": {
+      "description": "What G5's local layer runs on this machine (M16): scripts that print SHERPA-CHECK lines about the keychain, the profiles and the keystore.",
+      "type": "object",
+      "properties": { "checks": { "type": "array", "items": { "$ref": "#/$defs/check" } } },
+      "additionalProperties": false
+    },
+    "deliver": {
+      "description": "What the pack delivers from a composition (M16). The shared part says how the app's neutral facts are lowered on this target; each form (app; library in M17) adds its units and commands.",
+      "type": "object",
+      "properties": {
+        "capabilities": {
+          "description": "By neutral capability: what it declares on this target (an explicit {} for nothing) and the API patterns whose use in a module needs it.",
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/lowered" }
+        },
+        "data": {
+          "description": "By neutral data kind: the privacy category it is declared under on this target.",
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/lowered" }
+        },
+        "reasons": {
+          "description": "Required-reason APIs: by id, the patterns of their use and the reason codes a mark may give.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["apis", "codes"],
+            "properties": {
+              "apis": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+              "codes": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+              "type": { "description": "The name the target's privacy manifest gives the API's category.", "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "marks": { "description": "Path of the JSON Schema of the L3 marks this target accepts.", "type": "string" },
+        "icons": {
+          "description": "The icon roles the target uses, by role (flat, foreground, monochrome): the least size in pixels, and whether the icon must be opaque.",
+          "type": "object",
+          "propertyNames": { "enum": ["flat", "foreground", "monochrome"] },
+          "additionalProperties": {
+            "type": "object",
+            "properties": { "size": { "type": "integer", "minimum": 1 }, "opaque": { "type": "boolean" } },
+            "additionalProperties": false
+          }
+        },
+        "ignore": {
+          "description": "Names of folders and files the target's tools keep for themselves: drift, copies and G0's tree hash skip them.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "floors": {
+          "description": "The form's dated rules (the stores', for an app): from `after`, `setting` of the built product must be at least `atLeast`, or `requires` must be present.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "after", "description"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+              "after": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+              "description": { "type": "string", "minLength": 1 },
+              "platform": { "description": "A key of `platform` whose value must be at least atLeast.", "type": "string" },
+              "atLeast": { "type": "string" },
+              "unit": { "description": "A unit of the form that must exist.", "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "app": {
+          "description": "The app form: the native project, built, compared with what the IR derives, and signed at G5.",
+          "type": "object",
+          "required": ["units", "adapter"],
+          "properties": {
+            "units": {
+              "description": "The units of the project, made from a composition: template and data only.",
+              "type": "array",
+              "items": { "$ref": "#/properties/units/items" }
+            },
+            "adapter": {
+              "type": "object",
+              "required": ["buildApp", "release", "declared"],
+              "properties": {
+                "buildApp": { "description": "A debug build of the app, with no device and no signing: G3 of the composition.", "$ref": "#/$defs/command" },
+                "release": { "description": "An unsigned release build: G4's layer project.", "$ref": "#/$defs/command" },
+                "declared": { "description": "Prints what the built product declares, one SHERPA-DECLARED line per fact.", "$ref": "#/$defs/command" },
+                "package": { "description": "A signed package, at G5 only.", "$ref": "#/$defs/command" },
+                "launch": { "description": "Starts the app once on a simulator or emulator.", "$ref": "#/$defs/command" },
+                "viewTests": { "description": "The hosted view tests of one feature, in the app's test host (0109): G3 of the feature.", "$ref": "#/$defs/command" },
+                "viewTestsHooks": { "description": "The hosted view tests with the bodies of the neutral hooks in place (0109).", "$ref": "#/$defs/command" }
+              },
+              "additionalProperties": false
+            },
+            "implicit": {
+              "description": "What the build tools add to the product on their own, as SHERPA-DECLARED values (`*` matches any text): never project/extra.",
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "ids": {
+              "description": "Names of stable identifiers a project template needs (an Xcode object id): the engine gives app.ids.<name>, 24 hex digits from the composition and the name, and each port an id per name too.",
+              "type": "array",
+              "items": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9]*$" }
+            },
+            "hostIds": {
+              "description": "Names of the stable identifiers of one feature's test host (0109): each app.viewHosts item gets ids.<name>.",
+              "type": "array",
+              "items": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9]*$" }
+            },
+            "check": { "description": "The name G4's fifth layer is reported under.", "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "library": {
+          "description": "The library form (M17): the composition as a library for an app someone already has. A declared public surface, a semantic version from the IR's own levels, a registry form, a wiring guide, and a consumer app the engine generates and never ships, built against the packaged library alone at G4.",
+          "type": "object",
+          "required": ["units", "adapter", "surface", "forms"],
+          "properties": {
+            "units": {
+              "description": "The units of the library and of its consumer app, made from a composition: template and data only.",
+              "type": "array",
+              "items": { "$ref": "#/properties/units/items" }
+            },
+            "adapter": {
+              "type": "object",
+              "required": ["buildLibrary", "stage", "buildConsumer", "declared", "override"],
+              "properties": {
+                "buildLibrary": { "description": "Builds the library as it is published, with no device and no signing: G3 of the composition.", "$ref": "#/$defs/command" },
+                "stage": { "description": "Puts the library in its packaged form under {work}, where the consumer app finds it as an outsider would (a source package, an XCFramework, a local Maven repository).", "$ref": "#/$defs/command" },
+                "buildConsumer": { "description": "Builds the consumer app against the staged library alone: library/consumer-build.", "$ref": "#/$defs/command" },
+                "declared": { "description": "Prints what the consumer's product declares, one SHERPA-DECLARED line per fact.", "$ref": "#/$defs/command" },
+                "override": { "description": "Runs the contract of the port the consumer overrides on the consumer's own implementation, one SHERPA-CONTRACT line per call.", "$ref": "#/$defs/command" },
+                "package": { "description": "The artifacts to publish, at G5 only: one SHERPA-ARTIFACT line.", "$ref": "#/$defs/command" },
+                "online": { "description": "Whether the coordinates are free and the version not yet published, with --online.", "$ref": "#/$defs/command" }
+              },
+              "additionalProperties": false
+            },
+            "surface": {
+              "description": "The names each kind of element of the surface declares in public, with {App} (the composition's module), {Module}, {Port} and {Type}. An entry with `when` is expected only when it holds (optional: the port is optional; invariants: the type has invariants).",
+              "type": "object",
+              "propertyNames": { "enum": ["library", "composition", "port", "type", "error", "stateMachine", "module"] },
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "oneOf": [
+                    { "type": "string", "minLength": 1 },
+                    { "type": "object", "required": ["name", "when"], "properties": { "name": { "type": "string", "minLength": 1 }, "when": { "enum": ["optional", "invariants"] } }, "additionalProperties": false }
+                  ]
+                }
+              }
+            },
+            "forms": {
+              "description": "The registry forms the pack offers, by name (spm, xcframework, maven), each with what it publishes; the first is the default, and the project setting libraryForm chooses another.",
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "object",
+                "required": ["description"],
+                "properties": { "description": { "type": "string", "minLength": 1 }, "artifacts": { "type": "array", "items": { "type": "string" } } },
+                "additionalProperties": false
+              }
+            },
+            "settings": { "description": "The settings of the library form only (coordinates, registry, the registry's credentials): the same shape as the pack's settings. G5's record of a library requires its identity fields of group release.", "$ref": "#/properties/settings" },
+            "checks": { "description": "What G5's local layer runs on this machine for a library: the registry's credentials and the signing key.", "type": "array", "items": { "$ref": "#/$defs/check" } },
+            "floors": { "description": "The registry's dated rules, as `deliver.floors` are the stores'.", "$ref": "#/properties/deliver/properties/floors" },
+            "implicit": { "description": "What the build tools add to the consumer's product on their own: never library/extra.", "type": "array", "items": { "type": "string" } },
+            "dependencies": { "description": "What the library's own units may depend on beyond the allowlist: the library itself, staged for its consumer app. {Library} and {slug} are filled.", "type": "array", "items": { "type": "string" } },
+            "ignore": { "description": "Paths of the library's tree that are not part of the surface: read.public skips them.", "type": "array", "items": { "type": "string" } },
+            "check": { "description": "The name G4's fifth layer is reported under for a library.", "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "command": {
+      "type": "object",
+      "required": [
+        "run"
+      ],
+      "properties": {
+        "run": {
+          "description": "The program and its arguments; no shell.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "env": {
+          "description": "Variables set for the program (M16). A secret reaches a program only here, as {secret:<field>}; naming one in run or cwd is refused (pack/secret-in-argv).",
+          "type": "object",
+          "propertyNames": { "pattern": "^[A-Z][A-Z0-9_]*$" },
+          "additionalProperties": { "type": "string" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "check": {
+      "type": "object",
+      "required": ["id", "run"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "run": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "cwd": { "type": "string" },
+        "timeoutSeconds": { "type": "integer", "minimum": 1 },
+        "env": { "type": "object", "additionalProperties": { "type": "string" } },
+        "equals": {
+          "description": "An identity setting the check's value must equal, e.g. uploadCert: the engine compares, the script only observes.",
+          "type": "string"
+        },
+        "group": { "description": "Run only for a release (the default) or also for a build check.", "enum": ["build", "release", "publish"] }
+      },
+      "additionalProperties": false
+    },
+    "lowered": {
+      "type": "object",
+      "properties": {
+        "declares": {
+          "description": "What the target declares for it, as SHERPA-DECLARED values the product will show, by kind: e.g. {usage: [NSMotionUsageDescription]} or {permission: [android.permission.ACTIVITY_RECOGNITION]}. {} for nothing.",
+          "type": "object",
+          "additionalProperties": { "type": "array", "items": { "type": "string" } }
+        },
+        "apis": { "description": "Regular expressions of the APIs whose use in a module needs it.", "type": "array", "items": { "type": "string" } },
+        "category": { "description": "For a data kind: the target's privacy category.", "type": "string" },
+        "entitlement": { "description": "The entitlement it needs, if any.", "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

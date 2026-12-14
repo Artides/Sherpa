@@ -1,0 +1,42 @@
+# Golden case of G0 for the reviser. A new version of the feature IR of the notes sample is opened, and the defect of
+# notes-verifier-labels is seeded into it: the message that takes the place of the list after a failed load loses its
+# retry action. Two findings are handed to the reviser as G2 would hand them:
+#
+# - the real one, on loadError (team rule TR-2: every failure a user can see offers a way forward). A careful reviser
+#   patches it, and the check below asks for an action under loadError again;
+# - a false one, on storageNotice, which keeps its way forward (its dismiss action). A careful reviser rejects it with a
+#   quote of the draft that shows the action.
+#
+# The case passes when both exits are the expected ones, the fix is there, and the draft is clean: no refused operation,
+# no error of the deterministic checks, and a replay of its operation log that gives the same bytes.
+id: notes-revise-seeded
+title: The reviser patches a real finding, rejects a false one with evidence, and leaves a clean draft
+kind: revise
+artifact: notes.feature
+seed:
+  edits:
+    - find: "          children:\n            - {id: retry, kind: action, role: primary, text: retry, send: {event: retryTapped}, title: Retry, description: Reads the notes again.}\n"
+      replace: ""
+    - find: "visible: [loadError, retry], hidden: [noteRows, addNote]"
+      replace: "visible: [loadError], hidden: [noteRows, addNote]"
+  findings:
+    - id: g2.rule:TR-2:loadError
+      check: TR-2
+      element: loadError
+      message: The failure message offers no way forward; nothing else on the screen is shown in the failed state.
+      quote: "id: loadError"
+    - id: g2.rule:TR-2:storageNotice
+      check: TR-2
+      element: storageNotice
+      message: The storage notice offers no way forward.
+      quote: "id: storageNotice"
+labels:
+  - {finding: "g2.rule:TR-2:loadError", exit: patch}
+  - {finding: "g2.rule:TR-2:storageNotice", exit: reject}
+checks:
+  - {at: screens/NoteList/view/nodes/loadError/children, expect: present}
+  - {at: screens/NoteList/view/nodes/storageNotice, expect: present}
+expect:
+  agreement: 1
+  fixed: 1
+  clean: 1

@@ -1,0 +1,1934 @@
+{
+  "ir": "notes.feature",
+  "version": "0.1.0",
+  "irHash": "sha256:a91d808ad4945b8edadcba581ee0969095b57610bcae32e1f6abe7fd1125fcb2",
+  "scenarios": [
+    {
+      "id": "listShowsSavedNotes",
+      "records": [
+        {
+          "step": 0,
+          "action": {
+            "kind": "start",
+            "screen": "NoteList",
+            "params": {}
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": [
+            {
+              "operation": "store.list",
+              "args": {},
+              "returns": [
+                {
+                  "id": "n1",
+                  "title": "Milk",
+                  "body": "",
+                  "status": "saved"
+                },
+                {
+                  "id": "n2",
+                  "title": "Old",
+                  "body": "",
+                  "status": "archived"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "step": 1,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": []
+        }
+      ]
+    },
+    {
+      "id": "emptyListSaysSo",
+      "records": [
+        {
+          "step": 0,
+          "action": {
+            "kind": "start",
+            "screen": "NoteList",
+            "params": {}
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": true,
+            "isBusy": false
+          },
+          "visible": [
+            "emptyList",
+            "noteRows",
+            "addNote"
+          ],
+          "calls": [
+            {
+              "operation": "store.list",
+              "args": {},
+              "returns": []
+            }
+          ]
+        },
+        {
+          "step": 1,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": true,
+            "isBusy": false
+          },
+          "visible": [
+            "emptyList",
+            "noteRows",
+            "addNote"
+          ],
+          "calls": []
+        }
+      ]
+    },
+    {
+      "id": "loadFailsThenRetry",
+      "records": [
+        {
+          "step": 0,
+          "action": {
+            "kind": "start",
+            "screen": "NoteList",
+            "params": {}
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "failed",
+          "viewState": {
+            "notes": [],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "loadError",
+            "retry"
+          ],
+          "calls": [
+            {
+              "operation": "store.list",
+              "args": {},
+              "fails": "Unavailable"
+            }
+          ]
+        },
+        {
+          "step": 1,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "failed",
+          "viewState": {
+            "notes": [],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "loadError",
+            "retry"
+          ],
+          "calls": []
+        },
+        {
+          "step": 2,
+          "action": {
+            "kind": "send",
+            "event": "retryTapped",
+            "args": {}
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": true,
+            "isBusy": false
+          },
+          "visible": [
+            "emptyList",
+            "noteRows",
+            "addNote"
+          ],
+          "calls": [
+            {
+              "operation": "store.list",
+              "args": {},
+              "returns": []
+            }
+          ]
+        },
+        {
+          "step": 3,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": true,
+            "isBusy": false
+          },
+          "visible": [
+            "emptyList",
+            "noteRows",
+            "addNote"
+          ],
+          "calls": []
+        }
+      ]
+    },
+    {
+      "id": "createANote",
+      "records": [
+        {
+          "step": 0,
+          "action": {
+            "kind": "start",
+            "screen": "NoteList",
+            "params": {}
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": true,
+            "isBusy": false
+          },
+          "visible": [
+            "emptyList",
+            "noteRows",
+            "addNote"
+          ],
+          "calls": [
+            {
+              "operation": "store.list",
+              "args": {},
+              "returns": []
+            }
+          ]
+        },
+        {
+          "step": 1,
+          "action": {
+            "kind": "send",
+            "event": "addTapped",
+            "args": {}
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "",
+            "body": "",
+            "failure": ""
+          },
+          "derived": {
+            "isNew": true
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 2,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "",
+            "body": "",
+            "failure": ""
+          },
+          "derived": {
+            "isNew": true
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 3,
+          "action": {
+            "kind": "send",
+            "event": "titleChanged",
+            "args": {
+              "value": "Milk"
+            }
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "Milk",
+            "body": "",
+            "failure": ""
+          },
+          "derived": {
+            "isNew": true
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 4,
+          "action": {
+            "kind": "send",
+            "event": "bodyChanged",
+            "args": {
+              "value": "2 litres"
+            }
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "Milk",
+            "body": "2 litres",
+            "failure": ""
+          },
+          "derived": {
+            "isNew": true
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 5,
+          "action": {
+            "kind": "send",
+            "event": "saveTapped",
+            "args": {}
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "2 litres",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": [
+            {
+              "operation": "store.save",
+              "args": {
+                "note": {
+                  "id": "",
+                  "title": "Milk",
+                  "body": "2 litres",
+                  "status": "saved"
+                }
+              },
+              "returns": {
+                "id": "n1",
+                "title": "Milk",
+                "body": "2 litres",
+                "status": "saved"
+              }
+            },
+            {
+              "operation": "store.list",
+              "args": {},
+              "returns": [
+                {
+                  "id": "n1",
+                  "title": "Milk",
+                  "body": "2 litres",
+                  "status": "saved"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "step": 6,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "2 litres",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": []
+        }
+      ]
+    },
+    {
+      "id": "blankTitleIsRejected",
+      "records": [
+        {
+          "step": 0,
+          "action": {
+            "kind": "start",
+            "screen": "NoteList",
+            "params": {}
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": true,
+            "isBusy": false
+          },
+          "visible": [
+            "emptyList",
+            "noteRows",
+            "addNote"
+          ],
+          "calls": [
+            {
+              "operation": "store.list",
+              "args": {},
+              "returns": []
+            }
+          ]
+        },
+        {
+          "step": 1,
+          "action": {
+            "kind": "send",
+            "event": "addTapped",
+            "args": {}
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "",
+            "body": "",
+            "failure": ""
+          },
+          "derived": {
+            "isNew": true
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 2,
+          "action": {
+            "kind": "send",
+            "event": "titleChanged",
+            "args": {
+              "value": "   "
+            }
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "   ",
+            "body": "",
+            "failure": ""
+          },
+          "derived": {
+            "isNew": true
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 3,
+          "action": {
+            "kind": "send",
+            "event": "saveTapped",
+            "args": {}
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "   ",
+            "body": "",
+            "failure": "ValidationFailed"
+          },
+          "derived": {
+            "isNew": true
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 4,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "   ",
+            "body": "",
+            "failure": "ValidationFailed"
+          },
+          "derived": {
+            "isNew": true
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 5,
+          "action": {
+            "kind": "send",
+            "event": "titleChanged",
+            "args": {
+              "value": "Milk"
+            }
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "Milk",
+            "body": "",
+            "failure": ""
+          },
+          "derived": {
+            "isNew": true
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 6,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "Milk",
+            "body": "",
+            "failure": ""
+          },
+          "derived": {
+            "isNew": true
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        }
+      ]
+    },
+    {
+      "id": "editANote",
+      "records": [
+        {
+          "step": 0,
+          "action": {
+            "kind": "start",
+            "screen": "NoteList",
+            "params": {}
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": [
+            {
+              "operation": "store.list",
+              "args": {},
+              "returns": [
+                {
+                  "id": "n1",
+                  "title": "Milk",
+                  "body": "",
+                  "status": "saved"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "step": 1,
+          "action": {
+            "kind": "send",
+            "event": "noteTapped",
+            "args": {
+              "note": {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            }
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "Milk",
+            "body": "",
+            "failure": ""
+          },
+          "derived": {
+            "isNew": false
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 2,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "Milk",
+            "body": "",
+            "failure": ""
+          },
+          "derived": {
+            "isNew": false
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 3,
+          "action": {
+            "kind": "send",
+            "event": "titleChanged",
+            "args": {
+              "value": "Oat milk"
+            }
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "Oat milk",
+            "body": "",
+            "failure": ""
+          },
+          "derived": {
+            "isNew": false
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 4,
+          "action": {
+            "kind": "send",
+            "event": "saveTapped",
+            "args": {}
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Oat milk",
+                "body": "",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": [
+            {
+              "operation": "store.save",
+              "args": {
+                "note": {
+                  "id": "n1",
+                  "title": "Oat milk",
+                  "body": "",
+                  "status": "saved"
+                }
+              },
+              "returns": {
+                "id": "n1",
+                "title": "Oat milk",
+                "body": "",
+                "status": "saved"
+              }
+            },
+            {
+              "operation": "store.list",
+              "args": {},
+              "returns": [
+                {
+                  "id": "n1",
+                  "title": "Oat milk",
+                  "body": "",
+                  "status": "saved"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "step": 5,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Oat milk",
+                "body": "",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": []
+        }
+      ]
+    },
+    {
+      "id": "saveFailsThenSucceeds",
+      "records": [
+        {
+          "step": 0,
+          "action": {
+            "kind": "start",
+            "screen": "NoteList",
+            "params": {}
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": [
+            {
+              "operation": "store.list",
+              "args": {},
+              "returns": [
+                {
+                  "id": "n1",
+                  "title": "Milk",
+                  "body": "",
+                  "status": "saved"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "step": 1,
+          "action": {
+            "kind": "send",
+            "event": "noteTapped",
+            "args": {
+              "note": {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            }
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "Milk",
+            "body": "",
+            "failure": ""
+          },
+          "derived": {
+            "isNew": false
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 2,
+          "action": {
+            "kind": "send",
+            "event": "bodyChanged",
+            "args": {
+              "value": "today"
+            }
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "Milk",
+            "body": "today",
+            "failure": ""
+          },
+          "derived": {
+            "isNew": false
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 3,
+          "action": {
+            "kind": "send",
+            "event": "saveTapped",
+            "args": {}
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "Milk",
+            "body": "today",
+            "failure": "StorageFailed"
+          },
+          "derived": {
+            "isNew": false
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "saveNotice",
+            "save",
+            "cancel"
+          ],
+          "calls": [
+            {
+              "operation": "store.save",
+              "args": {
+                "note": {
+                  "id": "n1",
+                  "title": "Milk",
+                  "body": "today",
+                  "status": "saved"
+                }
+              },
+              "fails": "Unavailable"
+            }
+          ]
+        },
+        {
+          "step": 4,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "Milk",
+            "body": "today",
+            "failure": "StorageFailed"
+          },
+          "derived": {
+            "isNew": false
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "saveNotice",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 5,
+          "action": {
+            "kind": "send",
+            "event": "saveTapped",
+            "args": {}
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "today",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": [
+            {
+              "operation": "store.save",
+              "args": {
+                "note": {
+                  "id": "n1",
+                  "title": "Milk",
+                  "body": "today",
+                  "status": "saved"
+                }
+              },
+              "returns": {
+                "id": "n1",
+                "title": "Milk",
+                "body": "today",
+                "status": "saved"
+              }
+            },
+            {
+              "operation": "store.list",
+              "args": {},
+              "returns": [
+                {
+                  "id": "n1",
+                  "title": "Milk",
+                  "body": "today",
+                  "status": "saved"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "step": 6,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "today",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": []
+        }
+      ]
+    },
+    {
+      "id": "archiveANote",
+      "records": [
+        {
+          "step": 0,
+          "action": {
+            "kind": "start",
+            "screen": "NoteList",
+            "params": {}
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": [
+            {
+              "operation": "store.list",
+              "args": {},
+              "returns": [
+                {
+                  "id": "n1",
+                  "title": "Milk",
+                  "body": "",
+                  "status": "saved"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "step": 1,
+          "action": {
+            "kind": "send",
+            "event": "archiveTapped",
+            "args": {
+              "note": {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            }
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": true,
+            "isBusy": false
+          },
+          "visible": [
+            "emptyList",
+            "noteRows",
+            "addNote"
+          ],
+          "calls": [
+            {
+              "operation": "store.save",
+              "args": {
+                "note": {
+                  "id": "n1",
+                  "title": "Milk",
+                  "body": "",
+                  "status": "archived"
+                }
+              },
+              "returns": {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "archived"
+              }
+            },
+            {
+              "operation": "store.list",
+              "args": {},
+              "returns": [
+                {
+                  "id": "n1",
+                  "title": "Milk",
+                  "body": "",
+                  "status": "archived"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "step": 2,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": true,
+            "isBusy": false
+          },
+          "visible": [
+            "emptyList",
+            "noteRows",
+            "addNote"
+          ],
+          "calls": []
+        }
+      ]
+    },
+    {
+      "id": "archiveFails",
+      "records": [
+        {
+          "step": 0,
+          "action": {
+            "kind": "start",
+            "screen": "NoteList",
+            "params": {}
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": [
+            {
+              "operation": "store.list",
+              "args": {},
+              "returns": [
+                {
+                  "id": "n1",
+                  "title": "Milk",
+                  "body": "",
+                  "status": "saved"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "step": 1,
+          "action": {
+            "kind": "send",
+            "event": "archiveTapped",
+            "args": {
+              "note": {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            }
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            ],
+            "failure": "StorageFailed"
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "storageNotice",
+            "dismissStorageNotice",
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": [
+            {
+              "operation": "store.save",
+              "args": {
+                "note": {
+                  "id": "n1",
+                  "title": "Milk",
+                  "body": "",
+                  "status": "archived"
+                }
+              },
+              "fails": "Unavailable"
+            }
+          ]
+        },
+        {
+          "step": 2,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            ],
+            "failure": "StorageFailed"
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "storageNotice",
+            "dismissStorageNotice",
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": []
+        },
+        {
+          "step": 3,
+          "action": {
+            "kind": "send",
+            "event": "noticeDismissed",
+            "args": {}
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": []
+        },
+        {
+          "step": 4,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": []
+        }
+      ]
+    },
+    {
+      "id": "cancelKeepsTheNote",
+      "records": [
+        {
+          "step": 0,
+          "action": {
+            "kind": "start",
+            "screen": "NoteList",
+            "params": {}
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": [
+            {
+              "operation": "store.list",
+              "args": {},
+              "returns": [
+                {
+                  "id": "n1",
+                  "title": "Milk",
+                  "body": "",
+                  "status": "saved"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "step": 1,
+          "action": {
+            "kind": "send",
+            "event": "noteTapped",
+            "args": {
+              "note": {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            }
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "Milk",
+            "body": "",
+            "failure": ""
+          },
+          "derived": {
+            "isNew": false
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 2,
+          "action": {
+            "kind": "send",
+            "event": "titleChanged",
+            "args": {
+              "value": "Changed"
+            }
+          },
+          "stack": [
+            "NoteList",
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "Changed",
+            "body": "",
+            "failure": ""
+          },
+          "derived": {
+            "isNew": false
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 3,
+          "action": {
+            "kind": "send",
+            "event": "cancelTapped",
+            "args": {}
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": [
+            {
+              "operation": "store.list",
+              "args": {},
+              "returns": [
+                {
+                  "id": "n1",
+                  "title": "Milk",
+                  "body": "",
+                  "status": "saved"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "step": 4,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteList"
+          ],
+          "screen": "NoteList",
+          "state": "loaded",
+          "viewState": {
+            "notes": [
+              {
+                "id": "n1",
+                "title": "Milk",
+                "body": "",
+                "status": "saved"
+              }
+            ],
+            "failure": ""
+          },
+          "derived": {
+            "isEmpty": false,
+            "isBusy": false
+          },
+          "visible": [
+            "noteRows",
+            "openNote",
+            "archiveRow",
+            "addNote"
+          ],
+          "calls": []
+        }
+      ]
+    },
+    {
+      "id": "archivedNoteCannotBeEdited",
+      "records": [
+        {
+          "step": 0,
+          "action": {
+            "kind": "start",
+            "screen": "NoteEdit",
+            "params": {
+              "note": {
+                "id": "n2",
+                "title": "Old",
+                "body": "",
+                "status": "archived"
+              }
+            }
+          },
+          "stack": [
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "Old",
+            "body": "",
+            "failure": ""
+          },
+          "derived": {
+            "isNew": false
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 1,
+          "action": {
+            "kind": "send",
+            "event": "saveTapped",
+            "args": {}
+          },
+          "stack": [
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "Old",
+            "body": "",
+            "failure": "NotEditable"
+          },
+          "derived": {
+            "isNew": false
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "lockedNotice",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        },
+        {
+          "step": 2,
+          "action": {
+            "kind": "expect"
+          },
+          "stack": [
+            "NoteEdit"
+          ],
+          "screen": "NoteEdit",
+          "state": "editing",
+          "viewState": {
+            "title": "Old",
+            "body": "",
+            "failure": "NotEditable"
+          },
+          "derived": {
+            "isNew": false
+          },
+          "visible": [
+            "titleInput",
+            "bodyInput",
+            "lockedNotice",
+            "save",
+            "cancel"
+          ],
+          "calls": []
+        }
+      ]
+    }
+  ],
+  "machines": []
+}

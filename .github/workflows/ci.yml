@@ -1,0 +1,41 @@
+# The checks of the engine that need no model and no platform tool: types, and the tests, which answer for the
+# models with recorded answers and for Xcode and Gradle with stand-ins. G3 and G4 on the sample with the real
+# tools, and the eval suite with real models, are run by people: see README.
+name: ci
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run sherpa -- ir check --root examples/notes
+      - run: npm run sherpa -- drift --root examples/notes
+      # Provenance: every draft is what its recorded operations give, applied again with no model (decision 0047).
+      - run: npm run sherpa -- ir replay --root examples/notes
+  # D1 (decision 0071): a second clone of the commit, where nothing ignored or untracked can help, and what generate would
+  # write and call on both targets of the sample computed with no model and no tool: 0 calls, 0 writes, no drift.
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: git clone --no-local --quiet "$GITHUB_WORKSPACE" "$RUNNER_TEMP/clean"
+      - run: npm ci
+        working-directory: ${{ runner.temp }}/clean
+      - run: npx tsx scripts/replay.ts --root examples/notes
+        working-directory: ${{ runner.temp }}/clean

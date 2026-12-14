@@ -1,0 +1,29 @@
+# Approval record. Bound to the hashes it names; a change to the artifact or to what was shown voids it.
+id: G3-notes.domain@android-d7b477fee15e
+gate: G3
+artifact: notes.domain@android
+artifactHash: sha256:4cd6671b3d437967838ffa7e33b28bef63628d47e7f56cde707b7066dd8fa860
+packetHash: sha256:d7b477fee15eaadf3f2407b6c168871fbaf911e69dcef061fdb44a6f664e86c1
+by: Claudio Pisanu
+at: 2026-12-11T14:59:09.181Z
+packet:
+  ir: notes.domain
+  version: 0.1.0
+  target: android
+  code: sha256:4cd6671b3d437967838ffa7e33b28bef63628d47e7f56cde707b7066dd8fa860
+  report: .sherpa/reports/trace-notes.domain-android.yaml
+  files:
+    program: 10
+    model:
+      - path: generated/android/notes-domain/src/main/kotlin/generated/notes/domain/NoteInvariants.kt
+        model: claude-haiku-5-5
+      - path: generated/android/notes-domain/src/main/kotlin/generated/notes/domain/NoteLifecycle.kt
+        model: claude-haiku-5-5
+  traced:
+    elements: 6
+    scenarios: 0
+    tests: 3
+  findings: []
+  risk:
+    level: low
+    review: not required

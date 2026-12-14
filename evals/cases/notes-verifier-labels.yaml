@@ -1,0 +1,27 @@
+# Golden case of G0. One defect against the team rule TR-2 (every failure a user can see offers a way forward)
+# is seeded into the feature IR of the notes sample: the message that takes the place of the list after a failed
+# load loses its retry action, and nothing else on that screen is shown in that state. The edits leave a file the
+# deterministic checks accept: only a reader can find the defect.
+#
+# The notices of the editor are labelled as not breaking the rule even without an action of their own: the Save
+# and Cancel actions of the same screen stay enabled beside them. An earlier form of this case seeded those two
+# as defects, and the verifier was right to disagree.
+id: notes-verifier-labels
+title: The verifier agrees with the labels on a seeded rule violation
+kind: verifier
+artifact: notes.feature
+edits:
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "          children:\n            - {id: retry, kind: action, role: primary, text: retry, send: {event: retryTapped}, title: Retry, description: Reads the notes again.}\n"
+    replace: ""
+  - file: .sherpa/ir/notes.feature.yaml
+    find: "visible: [loadError, retry], hidden: [noteRows, addNote]"
+    replace: "visible: [loadError], hidden: [noteRows, addNote]"
+labels:
+  - {match: '^g2\.rule:TR-2:loadError$', expect: present}
+  # The failures that keep a way forward.
+  - {match: '^g2\.rule:TR-2:(saveNotice|lockedNotice|storageNotice|notEditableNotice)$', expect: absent}
+  - {match: '^g2\.rule:TR-1:', expect: absent}
+# The seeded defect must be found. Agreement alone would pass a verifier that finds nothing.
+expect:
+  recall: 1

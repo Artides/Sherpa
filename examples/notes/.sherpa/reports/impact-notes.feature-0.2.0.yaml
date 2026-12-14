@@ -1,0 +1,22 @@
+# Impact report of a new version. Written by the engine.
+ir: notes.feature
+from: 0.1.0
+to: 0.2.0
+level: minor
+dependents:
+  - ir: notes.app
+    version: 0.1.0
+    status: frozen
+    requires: ^0.1.0
+    inRange: false
+    action: "back to G2: bump it, require the new version and pass G2 again"
+implementations:
+  - target: ios
+    path: generated/ios
+    exists: true
+  - target: android
+    path: generated/android
+    exists: true
+tests:
+  - .sherpa/tests/notes.feature/0.1.0
+  - .sherpa/tests/notes.app/0.1.0

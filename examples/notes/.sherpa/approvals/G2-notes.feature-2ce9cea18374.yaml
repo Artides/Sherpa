@@ -1,0 +1,41 @@
+# Approval record. Bound to the hashes it names; a change to the artifact or to what was shown voids it.
+id: G2-notes.feature-2ce9cea18374
+gate: G2
+artifact: notes.feature
+artifactHash: sha256:a91d808ad4945b8edadcba581ee0969095b57610bcae32e1f6abe7fd1125fcb2
+packetHash: sha256:2ce9cea18374996da2a3c20e69f32a8ffcb18724fb9235895dbe956e21181ff0
+by: sample developer
+at: 2026-12-10T16:20:32.350Z
+packet:
+  ir: notes.feature
+  kind: feature
+  version: 0.1.0
+  hash: sha256:a91d808ad4945b8edadcba581ee0969095b57610bcae32e1f6abe7fd1125fcb2
+  diff:
+    since: null
+    note: "first version: everything is new"
+  assumptions: []
+  findings: []
+  ladder:
+    - element: newNote
+      rung: L1
+      decision: D-007
+      why: The move from the list to the editor uses the motion token motion.transition.listToEdit.
+      rejected:
+        - rung: L0
+          reason: The core IR says that a screen opens and has no vocabulary for how the move is animated.
+    - element: existingNote
+      rung: L1
+      decision: D-007
+      why: The move from the list to the editor uses the motion token motion.transition.listToEdit.
+      rejected:
+        - rung: L0
+          reason: The core IR says that a screen opens and has no vocabulary for how the move is animated.
+  risk:
+    level: low
+    reasons: []
+    review: not required
+decisions:
+  log: notes
+  count: 11
+  hash: sha256:a757dc77a568c8165a1200431b89a843ea13cdfe9f897c72010fd3eb351b1997

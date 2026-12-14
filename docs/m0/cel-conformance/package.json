@@ -1,0 +1,12 @@
+{
+  "name": "sherpa-cel-conformance",
+  "private": true,
+  "description": "Runs the cel-spec conformance tests (as shipped in @bufbuild/cel-spec) through the candidate CEL libraries.",
+  "dependencies": {
+    "@bufbuild/cel": "0.6.2",
+    "@bufbuild/cel-spec": "0.6.2",
+    "@bufbuild/protobuf": "^2.17.0",
+    "@marcbachmann/cel-js": "8.0.0",
+    "cel-js": "0.8.2"
+  }
+}

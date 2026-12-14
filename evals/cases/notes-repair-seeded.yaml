@@ -1,0 +1,19 @@
+# Golden case of G0 for the escalation implementer (0077). One unit a model wrote, the use case that creates a note,
+# maps the store's failure to the wrong error of the feature; its lock accepts the bytes, as it would a model's. The
+# check of the IR fails on a scenario test, and the escalation implementer alone repairs it within its attempts. The
+# case needs the target's tools (a build and its tests): the integrator runs it with the real ones.
+id: notes-repair-seeded
+title: The escalation implementer repairs a seeded break in one unit, and writes nothing else
+kind: repair
+artifact: notes.feature@ios:Sources/NotesFeature/CreateNote.swift
+edits:
+  - file: generated/ios/Sources/NotesFeature/CreateNote.swift
+    find: "      case .unavailable:\n        throw .storageFailed\n"
+    replace: "      case .unavailable:\n        throw .validationFailed\n"
+labels:
+  - {match: '^unbroken:', expect: absent}
+  - {match: '^passed:notes\.feature$', expect: present}
+  - {match: '^wrote:notes\.feature/useCase/createNote$', expect: present}
+  - {match: '^wrote:(?!notes\.feature/useCase/createNote$)', expect: absent}
+expect:
+  agreement: 1

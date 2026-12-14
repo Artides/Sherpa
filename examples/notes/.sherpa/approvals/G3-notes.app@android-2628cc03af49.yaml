@@ -1,0 +1,25 @@
+# Approval record. Bound to the hashes it names; a change to the artifact or to what was shown voids it.
+id: G3-notes.app@android-2628cc03af49
+gate: G3
+artifact: notes.app@android
+artifactHash: sha256:e5dcbc75b41d5f04ada38db1177aef5064f1aeb99552040e548e6c0be2415fe6
+packetHash: sha256:2628cc03af49872300cb01154d3d2cffea8a7fcb3173353deefe49563dd83814
+by: Claudio Pisanu
+at: 2026-12-11T14:59:38.171Z
+packet:
+  ir: notes.app
+  version: 0.2.0
+  target: android
+  code: sha256:e5dcbc75b41d5f04ada38db1177aef5064f1aeb99552040e548e6c0be2415fe6
+  report: .sherpa/reports/trace-notes.app-android.yaml
+  files:
+    program: 8
+    model: []
+  traced:
+    elements: 0
+    scenarios: 0
+    tests: 12
+  findings: []
+  risk:
+    level: low
+    review: not required

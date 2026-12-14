@@ -1,0 +1,157 @@
+# What the eval suite of G0 last measured. Written by the engine.
+at: 2026-12-11T15:45:19.035Z
+gate: G0
+status: pass
+partial: false
+fingerprint:
+  prompts: sha256:ec41c48cc0257295bf25a2adb9816402c2fdf443bf0ee1f02cb78da57c267d02
+  schemas: sha256:f11121aacc7a7eff58b2c1308cdf27035a7420e36387f07a3331393770f8d401
+  profiles: sha256:a4ce7fe0cadf615cd441d39a33f7e6ef2e3c795f80bdd2e83ab65799df578764
+  cases: sha256:206e5a01dc2d2a4fdf84a3f873de94e4ef7ee30da1ade40ec44d567a4e0a39e9
+  rules: sha256:26847a2060f64d9b19e0a274ea21f1483d7cc2241efceeadca98b8148b99d381
+  packs: sha256:8be389bd6e1dc2ff323721b39b2c7295a5f03a3bdf9f1fc26ac9f61bc1ff8b0a
+  models: sha256:97affd27216b2aaa66717b24a8512be3b4ddc593d07701951abb65873ee9baac
+models:
+  interviewer: claude-opus-5-5
+  irWriter: claude-opus-5-5
+  verifier: claude-haiku-5-5
+  implementerProxy: claude-haiku-5-5
+  implementer: claude-haiku-5-5
+  escalationImplementer: claude-sonnet-5-5
+  highRiskReviewer: claude-fable-5-2
+summary:
+  firstPassBuildRate: 1
+  testPassRate: 1
+  specGapsPerIr: 0
+  verifierAgreement: 1
+  probeRecall: 1
+  costPerIr: 0.027
+  costUsd: 0.137774
+baseline: null
+failed: []
+regressed: []
+cases:
+  - id: notes-generate
+    kind: generate
+    targets:
+      ios:
+        irs: 4
+        firstPass: 4
+        done: 4
+        gaps: 0
+        tests: 26
+        testsPassed: 26
+        statuses:
+          notes.domain: done
+          notes.note-store: done
+          notes.feature: done
+          notes.app: done
+      android:
+        irs: 4
+        firstPass: 4
+        done: 4
+        gaps: 0
+        tests: 27
+        testsPassed: 27
+        statuses:
+          notes.domain: done
+          notes.note-store: done
+          notes.feature: done
+          notes.app: done
+    metrics:
+      firstPassBuildRate: 1
+      testPassRate: 1
+      specGapsPerIr: 0
+      doneRate: 1
+      costPerIr: 0.008196
+    costUsd: 0.065566
+    calls: 20
+    failed: []
+  - id: notes-probe-seeded
+    kind: probe
+    artifact: notes.feature
+    labels:
+      - match: ^g2\.(guess:(reportSaveFailure|saveFailed|saveNotice|leaveAfterSave|closeEditor)|(ambiguous|misread):\w+:saveFailsThenSucceeds)$
+        expect: present
+        found:
+          - g2.guess:reportSaveFailure
+        agrees: true
+      - match: ^g2\.guess:(storageNotice|dismissStorageNotice|noticeDismissed|failure|NoteList)$
+        expect: present
+        found:
+          - g2.guess:failure
+          - g2.guess:storageNotice
+          - g2.guess:dismissStorageNotice
+        agrees: true
+    found:
+      - advisory g2.guess:archivedNoteCannotBeEdited
+      - advisory g2.guess:invalidEditIsRejected
+      - advisory g2.guess:failure
+      - advisory g2.guess:storageNotice
+      - advisory g2.guess:dismissStorageNotice
+      - advisory g2.guess:createANote
+      - advisory g2.guess:newNote
+      - blocking g2.guess:reportSaveFailure
+      - "advisory g2.guess:scenarios (step `with` values, e.g. noteTapped with note: \"notes[0]\" and titleChanged with value: '\"Milk\"')"
+      - advisory g2.guess:scenarios (ports, `expect` clauses on store.save)
+      - advisory g2.guess:archiveANote
+    metrics:
+      agreement: 1
+      recall: 1
+      falseAlarms: 0
+      costPerIr: 0.047125
+    costUsd: 0.047125
+    calls: 4
+    failed: []
+  - id: notes-verifier-labels
+    kind: verifier
+    artifact: notes.feature
+    labels:
+      - match: ^g2\.rule:TR-2:loadError$
+        expect: present
+        found:
+          - g2.rule:TR-2:loadError
+        agrees: true
+      - match: ^g2\.rule:TR-2:(saveNotice|lockedNotice|storageNotice|notEditableNotice)$
+        expect: absent
+        found: []
+        agrees: true
+      - match: "^g2\\.rule:TR-1:"
+        expect: absent
+        found: []
+        agrees: true
+    found:
+      - blocking g2.rule:TR-2:loadError
+      - advisory g2.uncovered:R-6
+      - advisory g2.uncovered:R-9
+      - advisory g2.uncovered:N-1
+      - advisory g2.untraced:assets.notesStrings
+      - advisory g2.untraced:useCases.listNotes
+      - advisory g2.untraced:useCases.createNote
+      - advisory g2.untraced:useCases.editNote
+      - advisory g2.untraced:errors.ValidationFailed
+      - advisory g2.untraced:screens.NoteList
+      - advisory g2.untraced:screens.NoteEdit
+      - advisory g2.untraced:navigation.entries.main
+      - advisory g2.untraced:navigation.routes.newNote
+      - advisory g2.untraced:navigation.routes.existingNote
+      - advisory g2.untraced:navigation.routes.closeEditor
+      - advisory g2.untraced:scenarios.emptyListSaysSo
+      - advisory g2.untraced:scenarios.createANote
+      - advisory g2.untraced:scenarios.blankTitleIsRejected
+      - advisory g2.untraced:scenarios.invalidEditIsRejected
+      - advisory g2.untraced:scenarios.editANote
+      - advisory g2.untraced:scenarios.saveFailsThenSucceeds
+      - advisory g2.untraced:scenarios.archiveANote
+      - advisory g2.untraced:scenarios.archiveFails
+      - advisory g2.untraced:scenarios.cancelKeepsTheNote
+      - advisory g2.untraced:scenarios.archivedNoteCannotBeEdited
+      - advisory g2.untraced:discretion.layout
+    metrics:
+      agreement: 1
+      recall: 1
+      falseAlarms: 0
+      costPerIr: 0.025083
+    costUsd: 0.025083
+    calls: 54
+    failed: []

@@ -1,0 +1,25 @@
+# Approval record. Bound to the hashes it names; a change to the artifact or to what was shown voids it.
+id: G3-notes.app@ios-5c1d3e8be829
+gate: G3
+artifact: notes.app@ios
+artifactHash: sha256:5a958e0696c5f6413a066e4967efafbd59e2e2943d1e0a254e80e804b65b8e77
+packetHash: sha256:5c1d3e8be8290c5ea48ac19c83dfc25adcae2d9ac3656ce145a0d9f037be41b9
+by: Claudio Pisanu
+at: 2026-12-11T14:58:51.119Z
+packet:
+  ir: notes.app
+  version: 0.2.0
+  target: ios
+  code: sha256:5a958e0696c5f6413a066e4967efafbd59e2e2943d1e0a254e80e804b65b8e77
+  report: .sherpa/reports/trace-notes.app-ios.yaml
+  files:
+    program: 4
+    model: []
+  traced:
+    elements: 0
+    scenarios: 0
+    tests: 12
+  findings: []
+  risk:
+    level: low
+    review: not required
