@@ -34,7 +34,7 @@ async fn main() {
         }
         None | Some("help") => {
             println!(
-                "cargo xtask <task>\n\n  describe   snapshot rpc.describe and generate the protocol bindings\n  package    build Sherpa IDE.app and its zip (macOS)\n  budget [n] check the budget of plan 8.1 on the packaged app, n runs (3)"
+                "cargo xtask <task>\n\n  describe   snapshot rpc.describe and generate the protocol bindings\n  package    build sherpa IDE.app and its zip (macOS)\n  budget [n] check the budget of plan 8.1 on the packaged app, n runs (3)"
             );
             Ok(())
         }

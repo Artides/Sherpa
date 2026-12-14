@@ -315,6 +315,7 @@ impl Shell {
                             cell(0).child(
                                 div()
                                     .id(SharedString::from(format!("hand-file-{}-{r}", t.target)))
+                                    .aria_label(format!("Open {}", path))
                                     .cursor_pointer()
                                     .pressable(c)
                                     .text_color(c.get(Token::Accent))

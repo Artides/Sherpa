@@ -569,6 +569,7 @@ impl Shell {
                 side = side.child(
                     div()
                         .id(("story-filter", i))
+                        .aria_label(format!("{} {}, {} screen(s)", if shown { "Hide" } else { "Show" }, f.title, f.screens.len()))
                         .flex()
                         .gap(px(6.))
                         .cursor_pointer()
@@ -611,6 +612,7 @@ impl Shell {
 fn crumb(id: &'static str, text: String, link: bool, c: Colors) -> Stateful<Div> {
     div()
         .id(id)
+        .aria_label(text.clone())
         .text_color(c.get(if link { Token::Accent } else { Token::Ink }))
         .when(link, |d| d.cursor_pointer().pressable(c))
         .child(text)

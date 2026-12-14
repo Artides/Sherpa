@@ -297,7 +297,10 @@ impl Shell {
         shell.start_session(cx);
         shell.wire_ask(window, cx);
         shell.sync_component_theme(window, cx);
-        if let Some(link) = shell.launch.open.clone().filter(|o| o == "inbox" || LINKS.iter().any(|p| o.starts_with(p))) {
+        if shell.launch.open.as_deref() == Some("settings") {
+            // `--open settings`: the Settings page, for the report's captures (I10).
+            shell.center = Center::Settings;
+        } else if let Some(link) = shell.launch.open.clone().filter(|o| o == "inbox" || LINKS.iter().any(|p| o.starts_with(p))) {
             shell.pending_open = Some(link);
         } else if let Some(path) = shell.launch.open.clone() {
             shell.tree.reveal(&path);
@@ -1112,20 +1115,43 @@ impl Shell {
                             ide_core::flow::PhaseState::Future => d.border_1().border_color(c.get(Token::LineStrong)),
                         });
                         let current = state == ide_core::flow::PhaseState::Current;
-                        stages = stages.child(div().flex().items_center().gap(px(4.)).child(dot).when(current || wide, |d| {
-                            d.child(
-                                div()
-                                    .text_size(px(12.))
-                                    .whitespace_nowrap()
-                                    .when(current, |d| d.font_weight(FontWeight::BOLD).text_color(c.get(Token::Ink)))
-                                    .when(!current, |d| d.text_color(c.get(Token::Ink3)))
-                                    .child(p.label),
-                            )
-                        }));
+                        // Only the current stage is named; every dot says its stage in a tooltip and to VoiceOver (I10: the bar
+                        // holds the stages and the gates at 1440 px).
+                        let tip = format!(
+                            "{} · {}",
+                            p.label,
+                            match state {
+                                ide_core::flow::PhaseState::Past => "done",
+                                ide_core::flow::PhaseState::Current => "now",
+                                ide_core::flow::PhaseState::Future => "later",
+                            }
+                        );
+                        let named = tip.clone();
+                        stages = stages.child(
+                            div()
+                                .id(("stage", i))
+                                .aria_label(named)
+                                .tooltip(move |w, cx| gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(w, cx))
+                                .flex()
+                                .items_center()
+                                .gap(px(4.))
+                                .child(dot)
+                                .when(current, |d| {
+                                    d.child(
+                                        div()
+                                            .text_size(px(12.))
+                                            .whitespace_nowrap()
+                                            .when(current, |d| d.font_weight(FontWeight::BOLD).text_color(c.get(Token::Ink)))
+                                            .when(!current, |d| d.text_color(c.get(Token::Ink3)))
+                                            .child(p.label),
+                                    )
+                                }),
+                        );
                     }
                     bar = bar.child(stages);
                     bar = bar.child(div().w(px(1.)).h(px(20.)).bg(c.get(Token::Line)));
-                    bar = bar.child(self.stations(&segments, wide, c));
+                    // During a flow the gates are named only; their state is the glyph, and the word is in the tooltip.
+                    bar = bar.child(self.stations(&segments, false, c));
                 }
                 bar = bar.child(div().flex_1());
                 if let Some(n) = self.work.numbers.get(id) {
@@ -1968,6 +1994,7 @@ impl Shell {
                     .child(
                         div()
                             .id("status-cancel")
+                            .aria_label("Cancel the running call")
                             .cursor_pointer()
                             .pressable(c)
                             .text_color(c.get(Token::Ink2))
@@ -2138,6 +2165,7 @@ impl Shell {
             let selected = i == goto.selected;
             div()
                 .id(("hit", i))
+                .aria_label(format!("{} {}", h.kind.word(), h.label))
                 .px(px(10.))
                 .py(px(4.))
                 .flex()

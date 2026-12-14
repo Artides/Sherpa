@@ -545,6 +545,7 @@ impl Shell {
             let top = e.kind == ElementKind::Item && e.depth == 1;
             let mut row = div()
                 .id(("structure-row", i))
+                .aria_label(format!("{}, line {}", e.name, e.line))
                 .h(px(24.))
                 .pl(px(12. + 14. * e.depth as f32))
                 .pr(px(8.))
@@ -1058,6 +1059,7 @@ impl Shell {
                             b = b.child(
                                 div()
                                     .id(("usage", i))
+                                    .aria_label(format!("{}, line {}, {}", x.ir, x.line, x.kind))
                                     .cursor_pointer()
                                     .pressable(c)
                                     .hover(|d| d.bg(c.get(Token::Hover)))

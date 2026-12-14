@@ -890,6 +890,8 @@ impl Shell {
                     } else {
                         card.cursor_pointer()
                             .pressable(c)
+                            .role(Role::RadioButton)
+                            .aria_label(format!("{name}: {why}"))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 if let Some(CodeDrawer::Start { mode, .. }) = this.code.drawer.as_mut() {
                                     *mode = m;

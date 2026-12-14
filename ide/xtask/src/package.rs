@@ -1,11 +1,13 @@
-//! `cargo xtask package` (plan I9): the macOS app `Sherpa IDE.app` and a zip of it, in `target/package/`. macOS only in
+//! `cargo xtask package` (plan I9, named and given its icon in I10): the macOS app `sherpa IDE.app` and a zip of it, in `target/package/`. macOS only in
 //! v1 (plan 0.4). Signed with `SHERPA_IDE_SIGN_IDENTITY` when the owner gives one (hardened runtime, for notarization);
 //! otherwise signed ad hoc, which Apple silicon needs to run it at all, and opened the first time as `ide/README.md` says.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-pub const APP: &str = "Sherpa IDE.app";
+pub const APP: &str = "sherpa IDE.app";
+/// The app icon, derived from the logo by `ide/xtask/logo.py` (design alignment brief 1.7).
+pub const ICON: &str = "assets/logo/sherpa.icns";
 pub const IDENTITY_VARIABLE: &str = "SHERPA_IDE_SIGN_IDENTITY";
 /// The bundle's identifier. Not a domain anyone owns: the owner may change it before signing with a real identity.
 pub const BUNDLE_ID: &str = "local.sherpa.ide";
@@ -34,6 +36,7 @@ pub fn package(ide: &Path) -> Result<PathBuf, String> {
     std::fs::create_dir_all(contents.join("Resources")).map_err(|e| e.to_string())?;
     std::fs::copy(ide.join("target/release/sherpa-ide"), contents.join("MacOS/sherpa-ide"))
         .map_err(|e| format!("the release binary: {e}"))?;
+    std::fs::copy(ide.join(ICON), contents.join("Resources/sherpa.icns")).map_err(|e| format!("the app icon {ICON}: {e}"))?;
     std::fs::write(contents.join("Info.plist"), info_plist(version)).map_err(|e| e.to_string())?;
 
     let identity = std::env::var(IDENTITY_VARIABLE).ok().filter(|i| !i.trim().is_empty());
@@ -47,7 +50,7 @@ pub fn package(ide: &Path) -> Result<PathBuf, String> {
     run(Command::new("codesign").args(["--verify", "--strict", "--verbose=2"]).arg(&app))?;
 
     let arch = if cfg!(target_arch = "aarch64") { "arm64" } else { std::env::consts::ARCH };
-    let zip = out.join(format!("Sherpa-IDE-{version}-macos-{arch}.zip"));
+    let zip = out.join(format!("sherpa-IDE-{version}-macos-{arch}.zip"));
     let _ = std::fs::remove_file(&zip);
     run(Command::new("ditto").args(["-c", "-k", "--sequesterRsrc", "--keepParent"]).arg(&app).arg(&zip))?;
     let size = |p: &Path| p.metadata().map(|m| m.len() as f64 / 1_048_576.0).unwrap_or(0.0);
@@ -69,8 +72,9 @@ pub fn info_plist(version: &str) -> String {
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Sherpa IDE</string>
-  <key>CFBundleDisplayName</key><string>Sherpa IDE</string>
+  <key>CFBundleName</key><string>sherpa IDE</string>
+  <key>CFBundleDisplayName</key><string>sherpa IDE</string>
+  <key>CFBundleIconFile</key><string>sherpa</string>
   <key>CFBundleIdentifier</key><string>{BUNDLE_ID}</string>
   <key>CFBundleExecutable</key><string>sherpa-ide</string>
   <key>CFBundlePackageType</key><string>APPL</string>
@@ -108,6 +112,7 @@ mod tests {
             assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stdout));
         }
         assert!(text.contains("<string>1.2.3</string>"));
+        assert!(text.contains("<string>sherpa IDE</string>") && text.contains("<key>CFBundleIconFile</key><string>sherpa</string>"));
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

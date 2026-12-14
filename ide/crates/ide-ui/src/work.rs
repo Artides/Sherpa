@@ -646,6 +646,7 @@ impl Shell {
                     body = body.child(
                         div()
                             .id("neutral")
+                            .aria_label("Neutral intent")
                             .cursor_pointer()
                             .pressable(c)
                             .text_color(c.get(Token::Ink2))
@@ -686,6 +687,7 @@ impl Shell {
             body = body.child(
                 div()
                     .id("history")
+                    .aria_label(if open { "Hide the history" } else { "Show the history" })
                     .cursor_pointer()
                     .pressable(c)
                     .text_color(c.get(Token::Ink2))
