@@ -30,7 +30,7 @@ Where to read more:
 
 ## Try it
 
-Node.js 22 or later; `.nvmrc` names the LTS release the CI runs on. No command in this block calls a model or needs Xcode or Gradle.
+Node.js 22 or later; `.nvmrc` names the LTS release the CI runs on, on macOS (the reference) and Ubuntu. No command in this block calls a model or needs Xcode or Gradle.
 
 ```sh
 npm install

@@ -1,10 +1,13 @@
 # The checks of the engine that need no model and no platform tool: types, and the tests, which answer for the
 # models with recorded answers and for Xcode and Gradle with stand-ins. G3 and G4 on the sample with the real
 # tools, and the eval suite with real models, are run by people: see README.
+#
+# macOS is the reference platform (OD-13, S0-14): its two jobs are the ones that must pass. The Ubuntu jobs stay as they
+# were, a cheap signal that the engine still runs elsewhere. There is no Windows job (DF-2).
 name: ci
 on:
   push:
-    branches: [develop, main]
+    branches: [develop, main, sherpa/followup]
   pull_request:
 permissions:
   contents: read
@@ -28,6 +31,34 @@ jobs:
   # write and call on both targets of the sample computed with no model and no tool: 0 calls, 0 writes, no drift.
   replay:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: git clone --no-local --quiet "$GITHUB_WORKSPACE" "$RUNNER_TEMP/clean"
+      - run: npm ci
+        working-directory: ${{ runner.temp }}/clean
+      - run: npx tsx scripts/replay.ts --root examples/notes
+        working-directory: ${{ runner.temp }}/clean
+  # The same two jobs on macOS, the reference platform (S0-14).
+  test-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run sherpa -- ir check --root examples/notes
+      - run: npm run sherpa -- drift --root examples/notes
+      - run: npm run sherpa -- ir replay --root examples/notes
+  replay-macos:
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

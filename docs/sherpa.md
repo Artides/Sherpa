@@ -1890,7 +1890,7 @@ Questo documento non ne descrive il contenuto.
 - **`xcframework`**: dichiarata ma non funziona (mancano swiftinterface e privacy manifest).
 - **Test di view su librerie iOS**: non esistono (nessuna app che li ospiti).
 - **Pack 0.4.0**: il bump promesso da 0156/0157 non è stato fatto.
-- **Piattaforme del motore.** La CI (`.github/workflows/ci.yml`) gira solo su `ubuntu-latest`; le persone lo usano su macOS. Su **Windows** il motore non è mai stato eseguito: firme e verifiche dipendono da `ssh-keygen -Y` e i flussi con branch o worktree da `git`, entrambi da trovare nel `PATH`.
+- **Piattaforme del motore.** La CI (`.github/workflows/ci.yml`) gira su `macos-latest`, la piattaforma di riferimento (OD-13, S0-14), e su `ubuntu-latest` come segnale di portabilità; le persone usano il motore su macOS. Su **Windows** il motore non è mai stato eseguito: firme e verifiche dipendono da `ssh-keygen -Y` e i flussi con branch o worktree da `git`, entrambi da trovare nel `PATH`.
 
 ### 11.4 Costi osservati
 
