@@ -7,7 +7,7 @@ import { parse, stringify } from "yaml";
 import * as api from "../src/core/api.js";
 import { EXAMPLE, NOW, REPO, asDraft, edit, sampleCopy, standIn } from "./support/stand-in.js";
 import { unifiedDiff } from "../src/core/backport/diff.js";
-import { approveAs } from "./support/signers.js";
+import { approveAs, freezeAs } from "./support/signers.js";
 import { OWNER, STRANGER } from "./support/signers.js";
 
 const RECORDING = join(EXAMPLE, "fixtures", "recording.yaml");
@@ -34,7 +34,7 @@ describe("the recording of the sample", () => {
     await api.scenarioPropose(session, "notes.feature");
     for (const id of IDS) {
       await approveAs(session, "G2", id);
-      await api.irFreeze(session, id);
+      await freezeAs(session, id);
     }
     const text =
       "# Answers of a stand-in for the models on the notes sample, by the label of the call. Not the output of a model:\n" +
@@ -50,7 +50,7 @@ describe("the recording of the sample", () => {
 describe("the command line", () => {
   const env = { SHERPA_RECORDING: "fixtures/recording.yaml" };
 
-  it("takes the sample from the interview fixture to four frozen IR files, with no model", () => {
+  it("takes the sample from the interview fixture to four IR drafts at their green light, with no model; nothing outside a flow approves (0183)", async () => {
     const root = sampleCopy({ ir: false });
     const interview = sherpa(root, ["interview", "notes", "--fixture", join(root, "fixtures", "interview.yaml"), "--json"], env);
     expect(interview.code, interview.err + interview.out).toBe(0);
@@ -61,10 +61,12 @@ describe("the command line", () => {
     expect(g1.json().status).toBe("needs-human");
     const packet = sherpa(root, ["gate", "packet", "G1", "notes", "--json"], env).json().packetHash;
     expect(packet).toMatch(/^sha256:/);
-    expect(sherpa(root, ["gate", "approve", "G1", "notes", "--packet", "sha256:0000", "--key", OWNER], env).err).toContain("what you were shown is not what the gate shows now");
-    expect(sherpa(root, ["gate", "approve", "G1", "notes", "--packet", packet, "--key", STRANGER], env).err).toContain("is not in the approvers file");
-    expect(sherpa(root, ["gate", "approve", "G1", "notes", "--packet", packet, "--key", OWNER], env).code).toBe(0);
-    expect(sherpa(root, ["gate", "run", "G1", "notes"], env).out).toContain("G1 notes: pass (approval G1-notes-");
+    // The brief is confirmed in a flow, never approved at its gate: only G5 takes an approval of its own.
+    const refused = sherpa(root, ["gate", "approve", "G1", "notes", "--packet", packet, "--key", OWNER], env);
+    expect(refused.code).toBe(5);
+    expect(refused.err).toContain("gate/flow-only");
+    // The brief confirmed as a flow does it (the test helper records what flow.confirm would), so the writer can run.
+    await approveAs({ root, provider: standIn(root), runId: "cli", now: NOW }, "G1", "notes");
 
     const write = sherpa(root, ["ir", "write", "notes", "--json"], env);
     expect(write.code, write.out).toBe(0);
@@ -75,22 +77,19 @@ describe("the command line", () => {
     expect(parse(readFileSync(join(root, ".sherpa", "ir", "notes.feature.yaml"), "utf8")).scenarios).toEqual([]);
     expect(sherpa(root, ["scenario", "propose", "notes.feature"], env).code).toBe(0);
     expect(parse(readFileSync(join(root, ".sherpa", "ir", "notes.feature.yaml"), "utf8"))).toEqual(parse(asDraft(readFileSync(join(EXAMPLE, ".sherpa", "ir", "notes.feature.yaml"), "utf8"))));
-    for (const id of IDS) {
-      expect(sherpa(root, ["ir", "freeze", id], env).code, id).toBe(3);
-      const hash = sherpa(root, ["gate", "packet", "G2", id, "--json"], env).json().packetHash;
-      expect(sherpa(root, ["gate", "approve", "G2", id, "--packet", hash, "--key", OWNER], env).code, id).toBe(0);
-      const freeze = sherpa(root, ["ir", "freeze", id, "--json"], env);
-      expect(freeze.code, freeze.out).toBe(0);
-      expect(freeze.json().frozen).toMatchObject({ ir: id, version: "0.1.0" });
-    }
+    // The domain reaches its green light at G2, and is frozen only by a flow's green light: there is no `ir freeze`. The files
+    // that require it wait for it at G2's first layer.
+    const hash = sherpa(root, ["gate", "packet", "G2", "notes.domain", "--json"], env).json().packetHash;
+    expect(hash).toMatch(/^sha256:/);
+    expect(sherpa(root, ["gate", "approve", "G2", "notes.domain", "--packet", hash, "--key", OWNER], env).code).toBe(5);
+    const port = sherpa(root, ["gate", "run", "G2", "notes.note-store", "--json"], env).json();
+    expect(port.layers[0].diagnostics.map((d: any) => d.ruleId)).toContain("freeze/provider");
+    expect(sherpa(root, ["ir", "freeze", IDS[0]!]).code).toBe(2);
     expect(sherpa(root, ["ir", "check"]).out).toContain("4 file(s), 0 finding(s)");
     const status = sherpa(root, ["status", "--json"]).json();
-    expect(status.irs.map((i: any) => [i.id, i.status])).toEqual([["notes.app", "frozen"], ["notes.note-store", "frozen"], ["notes.domain", "frozen"], ["notes.feature", "frozen"]]);
+    expect(status.irs.map((i: any) => [i.id, i.status, i.greenLight])).toEqual([["notes.app", "draft", null], ["notes.note-store", "draft", null], ["notes.domain", "draft", null], ["notes.feature", "draft", null]]);
     expect(status.models.calls).toBeGreaterThan(100);
     expect(status.briefs[0].openQuestions).toEqual([{ id: "Q-1", closesAt: "G4", owner: "the product owner" }]);
-
-    const bump = sherpa(root, ["ir", "bump", "notes.feature", "patch", "--json"]);
-    expect(bump.json()).toMatchObject({ version: "0.1.1", report: ".sherpa/reports/impact-notes.feature-0.1.1.yaml" });
     expect(sherpa(root, ["question", "close", "notes", "Q-1", "--by", "the product owner"]).err).toContain("--by is no longer taken");
     expect(sherpa(root, ["question", "close", "notes", "Q-1", "--key", OWNER]).out).toMatch(/closed by D-014/);
     expect(sherpa(root, ["decision", "add", "notes", "The list is sorted by title.", "--key", OWNER, "--json"]).json()).toEqual({ id: "D-015" });
@@ -120,7 +119,7 @@ describe("the command line", () => {
     const root = sampleCopy();
     mkdirSync(join(root, ".sherpa/questions"), { recursive: true });
     writeFileSync(join(root, ".sherpa/questions/notes.feature.yaml"), stringify([{ finding: "g2.rule:TR-2:loadError", question: "Does a failed load offer a retry?", options: ["yes", "no"], default: "yes", at: new Date().toISOString() }]));
-    const waiting = sherpa(root, ["ir", "freeze", "notes.feature", "--json"]);
+    const waiting = sherpa(root, ["ir", "revise", "notes.feature", "--json"]);
     expect(waiting.code).toBe(3);
     expect(waiting.json()).toMatchObject({ status: "waiting", subject: "notes.feature", questions: [{ id: "g2.rule:TR-2:loadError" }] });
     expect(sherpa(root, ["inbox", "list"]).out).toMatch(/^sample-developer: notes.feature g2.rule:TR-2:loadError open, due \d{4}-\d{2}-\d{2}: Does a failed load offer a retry\?$/m);
@@ -130,8 +129,8 @@ describe("the command line", () => {
   it("exits 2 on a command it does not know, 4 when a run pauses and 5 when a call is refused", () => {
     const root = sampleCopy();
     expect(sherpa(root, ["ir", "explode"]).code).toBe(2);
-    expect(sherpa(root, ["gate", "approve", "G1", "notes"]).err).toContain("--packet is required");
-    expect(sherpa(root, ["gate", "approve", "G1", "notes", "--by", "someone"]).err).toContain("--by is gone");
+    expect(sherpa(root, ["gate", "approve", "G5", "notes"]).err).toContain("--packet is required");
+    expect(sherpa(root, ["gate", "approve", "G5", "notes", "--by", "someone"]).err).toContain("--by is gone");
     const fixture = ["interview", "notes", "--fixture", join(root, "fixtures", "interview.yaml"), "--json"];
     edit(root, ".sherpa/config.yaml", (c) => (c.budgets.run = 0.000001));
     const paused = sherpa(root, fixture, env);
@@ -159,8 +158,10 @@ describe("the command line", () => {
     expect(Object.keys(status.targets).sort()).toEqual(["android", "ios"]);
     expect(status.targets.ios.states).toEqual({ current: status.targets.ios.units.total });
     expect(status.targets.android.states).toEqual({ current: status.targets.android.units.total });
-    // The sample does not sign its acts (0179): its approval records count, bound to what they name (S0-09 said `recorded`).
-    expect(status.irs.every((i: any) => i.status === "frozen" && /^G2-/.test(i.g2) && i.recorded === undefined)).toBe(true);
+    // The sample does not sign its acts (0179): its green lights count, bound to what they name (0183).
+    expect(status.irs.every((i: any) => i.status === "frozen" && /^GL-sample-/.test(i.greenLight))).toBe(true);
+    expect(status.briefs[0].confirmed).toMatchObject({ greenLight: "GL-sample-1" });
+    expect(status.unapproved).toBeUndefined();
 
     const file = join(root, "generated/ios/Sources/NotesFeature/Errors.swift");
     const written = readFileSync(file, "utf8");
@@ -219,7 +220,7 @@ describe("the command line", () => {
     expect(opened.code, opened.out + opened.err).toBe(0);
     expect(opened.json()).toMatchObject({ id: "CH-1", target: "ios", ir: "notes.feature", arm: "reader", status: "open", given: "Changing the title clears any failure.", files: [model] });
     // One change at a time on an IR.
-    expect(sherpa(root, ["change", "open", "ios", "--diff-file", patch]).code).toBe(1);
+    expect(sherpa(root, ["flow", "open", "ios", "--diff-file", patch]).code).toBe(1);
 
     const shown = sherpa(root, ["flow", "show", "CH-1", "--json"]);
     expect(shown.code, shown.err).toBe(0);
@@ -228,18 +229,14 @@ describe("the command line", () => {
     const status = sherpa(root, ["flow", "status", "CH-1", "--json"]);
     expect(status.code, status.err).toBe(0);
     expect(status.json()).toMatchObject({ id: "CH-1", flow: "B", mode: "code", phase: "diff", next: "read", waiting: null, change: { id: "CH-1" } });
-    // The 1.0 command stays one version, and says it goes.
-    const old = sherpa(root, ["change", "show", "CH-1", "--json"]);
-    expect(old.code).toBe(0);
-    expect(old.err).toMatch(/"sherpa change" is deprecated; it is "sherpa flow"/);
     expect(shown.json()).toMatchObject([{ id: "CH-1", status: "open", questions: [], rounds: [] }]);
-    expect(sherpa(root, ["change", "show"]).out).toMatch(/^CH-1 on ios: notes\.feature from \S+, reader arm, open$/m);
-    expect(sherpa(root, ["change", "resolve", "CH-1", "Q1", "maybe"]).code).toBe(2);
-    expect(sherpa(root, ["change", "frob", "CH-1"]).code).toBe(2);
-    expect(sherpa(root, ["change", "packet", "CH-1", "--json"]).json().message).toMatch(/no new scenario to sign/);
-    const table = sherpa(root, ["e1", "table", "--json"]);
-    expect(table.code, table.err).toBe(0);
-    expect(table.json().rows).toMatchObject([{ change: "CH-1", status: "open" }]);
+    expect(sherpa(root, ["flow", "show"]).out).toMatch(/^CH-1 on ios: notes\.feature from \S+, reader arm, open$/m);
+    expect(sherpa(root, ["flow", "resolve", "CH-1", "Q1", "maybe"]).code).toBe(2);
+    expect(sherpa(root, ["flow", "frob", "CH-1"]).code).toBe(2);
+    expect(sherpa(root, ["flow", "packet", "CH-1", "--json"]).json().message).toMatch(/no new scenario to sign/);
+    // The commands of 1.0 are gone (OD-30): `change` and the E1 table.
+    expect(sherpa(root, ["change", "show", "CH-1"]).code).toBe(2);
+    expect(sherpa(root, ["e1", "table"]).code).toBe(2);
   }, 120000);
 
   it("refuses to run a model role on a model that is not pinned", () => {

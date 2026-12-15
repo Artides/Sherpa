@@ -1024,7 +1024,7 @@ function checkSize(c: Check): void {
 function checkFrozen(c: Check): void {
   if (c.data["status"] !== "frozen") return;
   const record = c.data["frozen"] as Obj | undefined;
-  if (!record) return c.add(["status"], "freeze/record", "the file says it is frozen and has no freeze record; only \"sherpa ir freeze\" freezes");
+  if (!record) return c.add(["status"], "freeze/record", "the file says it is frozen and has no freeze record; only a flow's green light freezes");
   if (record["hash"] !== irHash(c.data)) c.add([], "freeze/changed", `${c.file.id} ${c.file.version} is frozen and its content has changed; a change needs a new version ("sherpa ir bump")`);
 }
 

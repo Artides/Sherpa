@@ -17,7 +17,7 @@ import { conventionsHash } from "../spec/conventions.js";
 import { writeText } from "../store.js";
 import { asArray, hashOf, type Obj } from "../util.js";
 import { Workspace, type IrFile } from "../workspace.js";
-import { changeLimits, holderOf, irsOf, recordText, saveChangeFrom, filesOfDiff, irsOfFiles, listChanges, loadChange, nextChangeId, questionsAsked, saveChange, settled, writeDiff, type ChangeQuestion, type ChangeRecord, type Round } from "./change.js";
+import { changeLimits, holderOf, irsOf, recordText, saveChangeFrom, filesOfDiff, irsOfFiles, loadChange, nextChangeId, questionsAsked, saveChange, settled, writeDiff, type ChangeQuestion, type ChangeRecord, type Round } from "./change.js";
 import { runOnCode } from "./code.js";
 import { ANSWERS, DEFAULT_ANSWER, divergencesOf, groupDivergences, type GroupAnswer } from "./divergence.js";
 import { readerTexts } from "./reader.js";

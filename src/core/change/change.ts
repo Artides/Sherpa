@@ -4,7 +4,8 @@ import { dirname, isAbsolute, join, resolve } from "node:path";
 import { answerProblem } from "../answers.js";
 import { loadApprovers } from "../approvers.js";
 import { runGate } from "../gates/freeze.js";
-import { findApproval } from "../gates/approvals.js";
+import { approvalHolds, loadApprovals } from "../gates/approvals.js";
+import { briefEntry } from "../gates/confirmations.js";
 import type { GateResult } from "../gates/gate.js";
 import { runScenarios } from "../interpreter/run.js";
 import { irHash } from "../ir/link.js";
@@ -283,20 +284,23 @@ export function countChange(root: string, id: string): ChangeCount {
   const approvers = loadApprovers(root);
   const items: ChangeCount["items"] = [];
   const opened = change.shown?.["opened"] ?? change.opened;
+  // The scenarios a person confirmed each round (what Behavior was): recorded answers, not approvals (0183).
   for (const round of change.rounds) {
     const b = round.behavior;
     if (!b) continue;
     const holds = answerProblem({ change: id, round: round.n, packet: b.hash, scenarios: b.scenarios, by: b.by, at: b.at, ...(b.signer ? { signer: b.signer } : {}), ...(b.signature ? { signature: b.signature } : {}) }, approvers) === undefined;
-    items.push({ kind: "decision", what: `behavior of round ${round.n}`, holds, minutes: minutesBetween(change.intent?.at ?? opened, b.at) });
+    items.push({ kind: "interaction", what: `scenarios of round ${round.n}`, holds, minutes: minutesBetween(change.intent?.at ?? opened, b.at) });
   }
+  // The one decision of a flow: its green light (P-A, 0183), an approval record that counts.
   if (change.result) {
     const r = change.result;
-    const holds = answerProblem({ change: id, result: r.hash, fate: r.fate, ...(r.reason ? { reason: r.reason } : {}), by: r.by, at: r.at, ...(r.signer ? { signer: r.signer } : {}), ...(r.signature ? { signature: r.signature } : {}) }, approvers) === undefined;
-    items.push({ kind: "decision", what: "result", holds, minutes: minutesBetween(change.shown?.["result"], r.at) });
+    const lit = r.greenLight ? loadApprovals(root).find((a) => a.id === r.greenLight) : undefined;
+    items.push({ kind: "decision", what: "green light", holds: lit !== undefined && approvalHolds(root)(lit), minutes: minutesBetween(change.shown?.["result"], r.at) });
   }
-  // A flow's brief, approved at G1 by a person: the first decision of a creation or of a new feature (0170).
-  if (change.g1) items.push({ kind: "decision", what: "brief", holds: findApproval(root, "G1", change.brief ?? change.ir, change.g1.hash) !== undefined, minutes: minutesBetween(change.shown?.["g1"] ?? opened, change.g1.at) });
-  if (change.exception?.decided) items.push({ kind: "decision", what: "exception", holds: true, minutes: CAP_MINUTES });
+  // The brief a person confirmed, the first answer of a creation or of a new feature (0183).
+  const brief = change.confirmed?.brief;
+  if (brief) items.push({ kind: "interaction", what: "brief", holds: answerProblem({ ...briefEntry(id, brief), by: brief.by, at: brief.at, ...(brief.signer ? { signer: brief.signer } : {}), ...(brief.signature ? { signature: brief.signature } : {}) }, approvers) === undefined, minutes: minutesBetween(change.shown?.["g1"] ?? opened, brief.at) });
+  if (change.exception?.decided) items.push({ kind: "interaction", what: "exception", holds: true, minutes: CAP_MINUTES });
   const asked = new Map(change.reads.map((r) => [r.n, r.at]));
   for (const q of change.questions.filter((x) => x.answer !== undefined && x.by !== "exception")) items.push({ kind: "interaction", what: `${q.by} ${q.id}`, holds: true, minutes: minutesBetween(q.by === "reader" ? asked.get(1) : change.rounds.at(-1)?.check?.at, q.answeredAt) });
   const reviser = reviserQuestionsSince(root, change.ir, change.opened);
@@ -328,11 +332,11 @@ export function costOfChange(root: string, id: string): { change: string; costUs
 export async function readyChange(session: ChangeSession, open: Opener, id: string): Promise<{ change: ChangeRecord; g4: GateResult[]; count: ChangeCount }> {
   const now = session.now?.() ?? clockNow();
   const change = guard(session.root, id, now);
-  if (change.status !== "result") throw new Error(`${id} is ${change.status}: a Change is ready once its Result was given`);
+  if (change.status !== "result") throw new Error(`${id} is ${change.status}: a flow is ready once its green light was applied`);
   const count = countChange(session.root, id);
   const failing = count.items.filter((i) => i.kind === "decision" && !i.holds);
-  if (failing.length > 0) throw new Error(`refused: the ${failing.map((f) => (f.what === "result" ? "Result" : f.what)).join(", ")} of ${id} does not hold: its signature is not a listed person's over what it names`);
-  if (!change.result?.applied) throw new Error(`refused: the Result of ${id} stopped part way; ask for its packet again`);
+  if (failing.length > 0) throw new Error(`refused: the ${failing.map((f) => f.what).join(", ")} of ${id} does not hold: its signature is not a listed person's over what it names`);
+  if (!change.result?.applied) throw new Error(`refused: the green light of ${id} was not applied; ask for its packet again`);
   const ws = Workspace.load(session.root);
   const mine = irsOf(change);
   const compositions = ws.files.filter((f) => f.kind === "composition" && f.data["status"] === "frozen" && (mine.includes(f.id) || closureOf(ws, f).some((b) => mine.includes(b.id))));

@@ -19,10 +19,11 @@ import { assumedDefaults } from "../questions.js";
 import { lockedProblems } from "../spec/scenarios.js";
 import { asArray, hashOf, type Obj } from "../util.js";
 import { rulesFor, Workspace, type IrFile } from "../workspace.js";
-import { findApproval, loadApprovals } from "./approvals.js";
+import { GREEN_LIGHT, findGreenLight, loadApprovals } from "./approvals.js";
+import { briefConfirmed } from "./confirmations.js";
 import { judged } from "./samples.js";
 import { TRACE_SCHEMA } from "./g1.js";
-import { advisory, blocking, escalated, mergeFindings, settle, summary, type Finding, type Flag } from "./findings.js";
+import { advisory, blocking, escalated, mergeFindings, settle, type Finding, type Flag } from "./findings.js";
 import { gateOf, type GateContext, type GateResult, type LayerResult } from "./gate.js";
 import { riskReview } from "./risk.js";
 import { behaviorPacket, renderPacket } from "../packets/behavior.js";
@@ -176,7 +177,7 @@ function preconditions(ctx: GateContext, s: Subject): Diagnostic[] {
   else {
     out.push(...s.brief.diagnostics);
     if (s.brief.diagnostics.length === 0) {
-      if (!findApproval(ws.root, "G1", s.brief.id, s.brief.hash)) add(["log"], "gate/g1", `the brief ${s.brief.id} has not passed G1 as it is now; nothing downstream starts before that`);
+      if (!briefConfirmed(ws.root, s.brief.id, s.brief.hash)) add(["log"], "gate/g1", `the brief ${s.brief.id} has not passed G1 as it is now (its programs, and a person's confirmation in a flow); nothing downstream starts before that`);
       out.push(...overdueQuestions(ws.root, s.brief, "G2"));
     }
   }
@@ -623,13 +624,13 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
   const packet = behavior as unknown as Obj;
   const language = packetLanguage(ws, file, renderPacket(behavior));
   if (language.length > 0) {
-    layers.push({ layer: 5, name: "human", status: "fail", diagnostics: language, findings: [] });
+    layers.push({ layer: 5, name: "green light", status: "fail", diagnostics: language, findings: [] });
     return gateOf("G2", irId, s.hash, layers);
   }
-  // A frozen file keeps the approval its freeze recorded: the packet it was given on may have had another form.
-  const recorded = file.data["status"] === "frozen" ? (file.data["frozen"] as Obj | undefined)?.["approval"] : undefined;
-  const approval = recorded ? [findApproval(ctx.root, "G2", irId, s.hash)].find((a) => a?.id === recorded) ?? findApproval(ctx.root, "G2", irId, s.hash, packet) : findApproval(ctx.root, "G2", irId, s.hash, packet);
-  layers.push({ layer: 5, name: "human", status: approval ? "pass" : "needs-human", diagnostics: [], findings: [], ...(approval ? {} : { note: 'a person reads the behavior packet ("sherpa gate packet G2") and approves it with "sherpa gate approve G2"' }) });
+  // The person's one approval is the flow's green light (0183): it names this content by its hash. The packet above is what the
+  // green light's packet shows of this file.
+  const approval = findGreenLight(ctx.root, irId, s.hash);
+  layers.push({ layer: 5, name: "green light", status: approval ? "pass" : "needs-human", diagnostics: [], findings: [], ...(approval ? {} : { note: "a flow's green light freezes this file (\"sherpa flow green-light\")" }) });
   const signals = {
     downgraded: downgraded.map((d) => String(d["statement"] ?? "")),
     assumed: assumedDefaults(ctx.root, irId, ctx.now()).map((a) => a.statement),
@@ -695,14 +696,14 @@ export function irTextLanguage(ws: Workspace, file: IrFile): Diagnostic[] {
 
 /**
  * Whether the plan's exit is reached for the version of an IR under review: G2 has reviewed it with its models `limits.g2Reviews`
- * times (default 3), or the reviser has asked `limits.reviserQuestions` questions about it (default 8), since the last G2
- * approval of the IR. Then every blocking finding still open goes to a person, with this text as the reason (0059 §14).
+ * times (default 3), or the reviser has asked `limits.reviserQuestions` questions about it (default 8), since the last green
+ * light that named the IR (0183). Then every blocking finding still open goes to a person, with this text as the reason (0059 §14).
  */
 export function reviewsSpent(ws: Workspace, root: string, irId: string): string | undefined {
   const limits = (ws.config?.["limits"] as Obj | undefined) ?? {};
   const maxReviews = (limits["g2Reviews"] as number | undefined) ?? 3;
   const maxQuestions = (limits["reviserQuestions"] as number | undefined) ?? 8;
-  const since = loadApprovals(root).filter((a) => a.gate === "G2" && a.artifact === irId).map((a) => a.at).sort().at(-1) ?? "";
+  const since = loadApprovals(root).filter((a) => a.gate === GREEN_LIGHT && (a.irs ?? []).some((x) => x.ir === irId)).map((a) => a.at).sort().at(-1) ?? "";
   const reviews = runEvents(root).filter((e) => e["event"] === "gate" && e["gate"] === "G2" && e["artifact"] === irId && String(e["at"] ?? "") > since && asArray(e["layers"]).length >= 2).length;
   const path = join(root, ".sherpa", "questions", `${irId}.yaml`);
   const questions = existsSync(path) ? asArray<Obj>(parse(readFileSync(path, "utf8"))).filter((q) => String(q["at"] ?? "") > since).length : 0;

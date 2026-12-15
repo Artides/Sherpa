@@ -264,14 +264,14 @@ describe("the plan's exit (0059 §14)", () => {
   it("after three reviews of a version, what still blocks goes to a person; an advisory note stays as it is", async () => {
     const { reviewsSpent } = await import("../src/core/gates/g2.js");
     const { loadApprovals } = await import("../src/core/gates/approvals.js");
-    // The sample as committed: its feature has G2 approvals, and the version after the last one is the one under review.
+    // The sample as committed: its feature has green lights, and the version after the last one is the one under review (0183).
     const session = { root: sampleCopy() };
     cpSync(join(EXAMPLE, ".sherpa/approvals"), join(session.root, ".sherpa/approvals"), { recursive: true });
     const ws = () => Workspace.load(session.root);
-    const approved = loadApprovals(session.root).filter((a) => a.gate === "G2" && a.artifact === "notes.feature").map((a) => a.at).sort().at(-1);
+    const approved = loadApprovals(session.root).filter((a) => a.gate === "GL" && (a.irs ?? []).some((x) => x.ir === "notes.feature")).map((a) => a.at).sort().at(-1);
     mkdirSync(join(session.root, ".sherpa/runs"), { recursive: true });
     const later = new Date(Date.parse(approved!) + 60_000).toISOString();
-    // An event before the last approval of the IR belongs to the version before.
+    // An event before the last green light of the IR belongs to the version before.
     writeFileSync(join(session.root, ".sherpa/runs/r.jsonl"), [gateEvent("2000-01-01T00:00:00.000Z"), gateEvent(later), gateEvent(later)].join("\n") + "\n");
     expect(reviewsSpent(ws(), session.root, "notes.feature")).toBeUndefined();
     writeFileSync(join(session.root, ".sherpa/runs/r.jsonl"), [gateEvent(later), gateEvent(later), gateEvent(later)].join("\n") + "\n");

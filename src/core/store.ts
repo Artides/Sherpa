@@ -27,6 +27,10 @@ export class Paths {
   approvals(): string {
     return join(this.dir, "approvals");
   }
+  /** Program verdicts made under a green light (0183): G3's, by code hash. */
+  verdicts(): string {
+    return join(this.dir, "verdicts");
+  }
   run(runId: string): string {
     return join(this.dir, "runs", `${runId}.jsonl`);
   }

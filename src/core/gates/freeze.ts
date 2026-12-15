@@ -4,7 +4,6 @@ import { locksOf } from "../spec/scenarios.js";
 import { loadVerdict, policyInputs, policyVerdict, writeVerdict } from "../policy.js";
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
-import { parseDocument } from "yaml";
 import { computeOracles } from "../interpreter/oracle.js";
 import { irHash } from "../ir/link.js";
 import { bumped, impactOf, type Impact, type Level } from "../ir/version.js";
@@ -25,8 +24,6 @@ import { runG5 } from "./g5.js";
 import { runG2 } from "./g2.js";
 import type { GateContext, GateResult } from "./gate.js";
 
-const YAML_OUT = { lineWidth: 0, flowCollectionPadding: false } as const;
-
 export function runGate(ctx: GateContext, gate: string, artifact: string): Promise<GateResult> {
   if (gate === "G1") return runG1(ctx, artifact, 2);
   if (gate === "G2") return runG2(ctx, artifact);
@@ -44,30 +41,35 @@ export function runGate(ctx: GateContext, gate: string, artifact: string): Promi
   throw new Error(`there is no gate ${gate} to run on an artifact; G1, G2, G3, G4 and G5 are. G0 runs with sherpa eval`);
 }
 
-/** What a person is shown before approving: the packet of the gate's human layer and its hash, or nothing when the gate is not there. */
+/**
+ * What a gate shows of an artifact: its packet and the packet's hash, once its programs reached it (G1's brief to confirm, G2's
+ * behavior, G3's evidence, G5's release), or nothing when the gate stopped before it.
+ */
 export async function packetOf(ctx: GateContext, gate: string, artifact: string): Promise<{ result: GateResult; packet?: Obj; packetHash?: string }> {
   const result = await runGate(ctx, gate, artifact);
-  const last = result.layers.at(-1)!;
-  if (result.status === "pass" || (last.name !== "human" && last.name !== "approval") || !result.packet) return { result };
+  if (result.status === "fail" || !result.packet) return { result };
   return { result, packet: result.packet, packetHash: hashOf(result.packet) };
 }
 
 /**
- * Records a person's approval at a gate, signed with their key. It is given only when the gate has reached its human layer,
- * and only of the packet the person was shown: the gate runs again, and a packet with another hash is refused.
+ * Records a person's approval of a release at G5 (T1: the release keeps its act). It is given only when the gate has reached its
+ * approval layer, and only of the packet the person was shown: the gate runs again, and a packet with another hash is refused.
+ * The rest of the pipeline has one approval, a flow's green light (0183).
  */
 export async function approve(ctx: GateContext, gate: string, artifact: string, packetHash: string, key: string | undefined): Promise<{ result: GateResult; approval?: Approval }> {
+  if (gate !== "G5") throw new Refused("gate/flow-only", `gate/flow-only: ${gate} has no approval of its own; a flow's green light is the one approval before G5 (0183). Start a flow ("sherpa flow start")`);
   const { result, packet, packetHash: now } = await packetOf(ctx, gate, artifact);
-  if (!packet) return { result };
+  if (!packet || result.status === "pass") return { result };
   if (now !== packetHash) throw new Refused("packet/stale", `packet/stale: the packet of ${gate} on ${artifact} is ${now}, not ${packetHash}: what you were shown is not what the gate shows now. Run "sherpa gate packet" again`);
-  let decisions: Approval["decisions"];
-  if (gate === "G2") {
-    const file = Workspace.load(ctx.root).file(artifact);
-    const log = file?.data["log"] ? loadLog(ctx.root, file.data["log"]) : undefined;
-    if (log) decisions = logMark(log);
-  }
-  const approval = recordApproval(ctx.root, gate, artifact, result.artifactHash, packet, key, ctx.now(), decisions);
+  const approval = recordApproval(ctx.root, gate, artifact, result.artifactHash, packet, key, ctx.now());
   return { result: await runGate(ctx, gate, artifact), approval };
+}
+
+/** The mark of an IR's decision log, kept with the green light that freezes it: an old entry edited afterwards is noticed. */
+export function decisionsMark(root: string, irId: string): Approval["decisions"] | undefined {
+  const file = Workspace.load(root).file(irId);
+  const log = file?.data["log"] ? loadLog(root, file.data["log"]) : undefined;
+  return log ? logMark(log) : undefined;
 }
 
 /** Writes the Markdown view of every IR file and the dependency diagram. A diagram with an orphan node or an unlabelled edge is refused. */

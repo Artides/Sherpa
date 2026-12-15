@@ -197,7 +197,7 @@ import { readFileSync as read, writeFileSync as write } from "node:fs";
 import { parse, stringify } from "yaml";
 import { toFlat } from "../../src/core/spec/scenarios.js";
 import * as api from "../../src/core/api.js";
-import { approveAs, ratifiedProject } from "./signers.js";
+import { approveAs, freezeAs, ratifiedProject } from "./signers.js";
 import { record } from "../../src/core/ir/operations.js";
 
 /** Changes a YAML file of a sample copy through its parsed form. */
@@ -226,7 +226,7 @@ export function rulesOf(root: string): string[] {
   return api.irCheck(root).diagnostics.map((d) => d.ruleId);
 }
 
-/** A sample copy with the brief written and approved at G1. */
+/** A sample copy with the brief written and confirmed at G1. */
 export async function briefed(override?: Override, options: { packs?: boolean; real?: boolean } = {}): Promise<api.Session & { provider: ScriptedProvider }> {
   const root = sampleCopy(options);
   const provider = standIn(root, override);
@@ -236,11 +236,11 @@ export async function briefed(override?: Override, options: { packs?: boolean; r
   return session;
 }
 
-/** Approves and freezes the IR files named, in order. */
+/** Green-lights and freezes the IR files named, in order, as a flow's green light would. */
 export async function freeze(session: api.Session, ...ids: string[]): Promise<void> {
   for (const id of ids) {
     await approveAs(session, "G2", id);
-    const { result } = await api.irFreeze(session, id);
+    const { result } = await freezeAs(session, id);
     if (result.status !== "pass") throw new Error(`${id} did not freeze: ${JSON.stringify(result.layers.at(-1))}`);
   }
 }

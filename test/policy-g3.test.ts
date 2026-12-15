@@ -58,21 +58,22 @@ describe("the policy's verdict at G3, one condition at a time", () => {
 });
 
 describe("the G3 verdict beside the approval", () => {
-  it("is written when a person approves the code, decides nothing, and is read back by target", async () => {
+  it("is written when G3 records its verdict under a green light, decides nothing, and is read back by target", async () => {
     const session = await frozenSample();
     await api.generateRun(session, "ios");
     expect(api.policyShowG3(session.root, "notes.feature")).toEqual([]);
     const { approval } = await approveAs(session, "G3", "notes.feature@ios");
     expect(approval).toBeDefined();
     const [verdict] = api.policyShowG3(session.root, "notes.feature", "ios");
-    expect(verdict).toMatchObject({ ir: "notes.feature", target: "ios", shadow: true, approval: approval!.id });
+    // The policy's verdict names the green light the G3 verdict was recorded under (0183).
+    expect(verdict).toMatchObject({ ir: "notes.feature", target: "ios", shadow: true, approval: (approval as { greenLight: string }).greenLight });
     expect(verdict!.conditions.map((c) => c.id)).toEqual(["Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8"]);
     const by = Object.fromEntries(verdict!.conditions.map((c) => [c.id, c.holds]));
     // The stand-in wrote every unit on the first try, and nothing is high risk.
     expect(by["Q1"]).toBe("holds");
     expect(by["Q3"]).toBe("holds");
     expect(by["Q4"]).toBe("holds");
-    // The gate passes on the person's approval whatever the verdict says.
+    // The gate passes on its programs whatever the policy's verdict says.
     expect((await api.gateRun(session, "G3", "notes.feature@ios")).status).toBe("pass");
     expect(api.policyShowG3(session.root, "notes.feature", "ios")).toHaveLength(1);
     expect(api.policyShowG3(session.root, "notes.feature", "android")).toEqual([]);

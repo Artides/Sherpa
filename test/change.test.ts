@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
+import { loadApprovals } from "../src/core/gates/approvals.js";
 import { loadChange } from "../src/core/backport/change.js";
 import { unifiedDiff } from "../src/core/backport/diff.js";
 import { ChangeBehind, ChangeCancelled } from "../src/core/change/change.js";
@@ -12,13 +13,13 @@ import type { ProviderCall } from "../src/core/model/types.js";
 import { runScenarios } from "../src/core/interpreter/run.js";
 import { Workspace } from "../src/core/workspace.js";
 import { METHODS, RpcServer } from "../src/server/rpc.js";
-import { flowApprove, flowNext, flowStart, flowStatus } from "../src/core/flow/flow.js";
-import { drive } from "./support/flow.js";
+import { flowConfirm, flowGreenLight, flowNext, flowStart, flowStatus } from "../src/core/flow/flow.js";
+import { drive, expectOneApproval } from "./support/flow.js";
 import { irHash } from "../src/core/ir/link.js";
 import { parse, stringify } from "yaml";
 import { fakeTools, frozenSample, type FakeTools } from "./support/code-side.js";
 import { NOW, freeze } from "./support/stand-in.js";
-import { OWNER, STRANGER, approveAs } from "./support/signers.js";
+import { OWNER, STRANGER, approveAs, freezeAs } from "./support/signers.js";
 
 /**
  * M13, the Change (0110–0114): a Change from a hand edit to G4 on both targets with two signed decisions, the token and
@@ -134,7 +135,7 @@ describe("the negative tests of M13", () => {
     await api.changeRevise(s, id);
     expect(loadChange(s.root, id).status).toBe("revised");
     await expect(api.changeResultPacket(s, id)).rejects.toThrow(/checks on the code/);
-    await expect(api.changeResult(s, id, "sha256:none", { key: OWNER })).rejects.toThrow(/checks on the code/);
+    await expect(api.changeGreenLight(s, id, "sha256:none", { key: OWNER })).rejects.toThrow(/checks on the code/);
     expect(Workspace.load(s.root).file("notes.feature")!.data["status"]).toBe("draft");
     expect(existsSync(join(s.root, ".sherpa/approvals")) && readdirSync(join(s.root, ".sherpa/approvals")).some((n) => n.startsWith("G2-notes.feature-") && readFileSync(join(s.root, ".sherpa/approvals", n), "utf8").includes("0.2.0"))).toBe(false);
   });
@@ -147,7 +148,7 @@ describe("the negative tests of M13", () => {
     const checked = await api.changeCheck(s, id, s.tools.exec);
     expect(checked.status).toBe("disagree");
     await expect(api.changeResultPacket(s, id)).rejects.toThrow(/disagree/);
-    await expect(api.irFreeze(s, "notes.feature")).rejects.toThrow(/disagree/);
+    await expect(freezeAs(s, "notes.feature")).rejects.toThrow(/disagree/);
   });
 
   it("ready is refused while G4 fails, and the Change stays where it was", async () => {
@@ -155,7 +156,7 @@ describe("the negative tests of M13", () => {
     script = {};
     const change = api.changeStart(s.root, { mode: "code", target: "ios", diff: editToken(s.root) }, NOW());
     const packet = await api.changeResultPacket(s, change.id);
-    await api.changeResult(s, change.id, packet.hash, { key: OWNER });
+    await api.changeGreenLight(s, change.id, packet.hash, { key: OWNER });
     // The targets now observe a step differently: G4's parity fails.
     s.tools.observed = (target, line) => (target === "android" && line.scenario === "blankTitleIsRejected" && line.observed.viewState?.failure === "ValidationFailed" ? { ...line, observed: { ...line.observed, viewState: { ...line.observed.viewState, failure: "" } } } : line);
     await expect(api.changeReady(s, change.id)).rejects.toThrow(/G4 on notes.app is fail/);
@@ -181,7 +182,8 @@ describe("the negative tests of M13", () => {
       api.changeBehavior(s.root, change.id, api.changeBehaviorPacket(s.root, change.id).hash, OWNER, NOW());
       return change.id;
     })();
-    expect(api.changeCount(s.root, id).decisions).toBe(1);
+    // The scenarios confirmed: an answer, not a decision (0183).
+    expect(api.changeCount(s.root, id)).toMatchObject({ decisions: 0, interactions: 1 });
     // Someone else lands work on the base branch.
     git(s.root, "stash", "-u", "-q");
     git(s.root, "checkout", "-q", "main");
@@ -199,22 +201,22 @@ describe("the negative tests of M13", () => {
     expect(status.change.status).toBe("behind");
     expect(status.behind).toMatch(/main moved/);
     expect(status.change.voided!.map((v) => v.what)).toEqual(["behavior of round 1"]);
-    expect(api.changeCount(s.root, id).decisions).toBe(0);
+    expect(api.changeCount(s.root, id).interactions).toBe(0);
     await expect(api.changeResultPacket(s, id)).rejects.toThrow(ChangeBehind);
     // A rebase takes it back to the decision it lost.
     const rebased = api.changeRebase(s.root, id, NOW());
     expect(rebased).toMatchObject({ status: "scenarios" });
     api.changeBehavior(s.root, id, api.changeBehaviorPacket(s.root, id).hash, OWNER, NOW());
-    expect(api.changeCount(s.root, id).decisions).toBe(1);
+    expect(api.changeCount(s.root, id).interactions).toBe(1);
   });
 
-  it("the approvals a Result gave are void once the base moves, and come back only with a new Result", async () => {
+  it("the green light a flow gave is void once the base moves, and comes back only with a new one", async () => {
     const s = copy();
     script = {};
     const change = api.changeStart(s.root, { mode: "code", target: "ios", diff: editToken(s.root) }, NOW());
     const packet = await api.changeResultPacket(s, change.id);
-    const done = await api.changeResult(s, change.id, packet.hash, { key: OWNER });
-    expect(done.result!.approvals).toHaveLength(2);
+    const done = await api.changeGreenLight(s, change.id, packet.hash, { key: OWNER });
+    expect(done.result!.approvals).toEqual([`GL-${change.id}-1`]);
     // Another IR is frozen under the Change, by a version the Change did not make.
     const frozenDir = join(s.root, ".sherpa/ir/frozen/notes.domain");
     const other = parse(readFileSync(join(frozenDir, "0.1.0.yaml"), "utf8")) as Record<string, unknown> & { frozen: { hash: string } };
@@ -237,20 +239,20 @@ describe("the negative tests of M13", () => {
     api.changeIntent(s.root, change.id, "A tidier editor; nothing a user sees changes.", { neutral: true, key: OWNER }, NOW());
     expect((await api.changeCheck(s, change.id, s.tools.exec)).status).toBe("neutral");
     const packet = await api.changeResultPacket(s, change.id, { fate: "platform-only", reason: "neutral" });
-    await expect(api.changeResult(s, change.id, packet.hash, { fate: "platform-only", reason: "neutral", key: STRANGER })).rejects.toThrow(/not in the approvers file/);
+    await expect(api.changeGreenLight(s, change.id, packet.hash, { fate: "platform-only", reason: "neutral", key: STRANGER })).rejects.toThrow(/not in the approvers file/);
     expect(api.handStatus(s.root).records).toEqual([]);
     expect(loadChange(s.root, change.id).result).toBeUndefined();
-    // A Result record whose signature was taken away does not count, and ready refuses it.
-    await api.changeResult(s, change.id, packet.hash, { fate: "platform-only", reason: "neutral", key: OWNER });
-    const path = join(s.root, ".sherpa/changes", `${change.id}.yaml`);
-    writeFileSync(path, readFileSync(path, "utf8").replace(/^ {2}signature: .*$/m, "  signature: forged"));
+    // A green light whose signature was taken away does not count, and ready refuses it.
+    await api.changeGreenLight(s, change.id, packet.hash, { fate: "platform-only", reason: "neutral", key: OWNER });
+    const path = join(s.root, ".sherpa/approvals", `GL-${change.id}-1.yaml`);
+    writeFileSync(path, readFileSync(path, "utf8").replace(/^signature: .*$/m, "signature: forged"));
     expect(api.changeCount(s.root, change.id).decisions).toBe(0);
-    await expect(api.changeReady(s, change.id)).rejects.toThrow(/Result .*does not hold/);
+    await expect(api.changeReady(s, change.id)).rejects.toThrow(/green light of .* does not hold/);
   });
 });
 
 describe("a code-driven Change, from a hand edit to G4 on both targets (M13)", () => {
-  it("backports the edit with two signed decisions: Behavior, then one Result that freezes, regenerates and approves G3", async () => {
+  it("backports the edit with one decision: its scenarios confirmed, then one green light that freezes, regenerates and runs G3 (0183)", async () => {
     const s = copy();
     const events: any[] = [];
     const session = { ...s, onEvent: (e: any) => events.push(e) };
@@ -261,7 +263,7 @@ describe("a code-driven Change, from a hand edit to G4 on both targets (M13)", (
     expect(verify).toMatchObject({ ok: true, blocking: [] });
     const packet = await api.changeResultPacket(session, id);
     expect(packet.problems).toEqual([]);
-    expect(packet.text).toMatch(/## What you approve/);
+    expect(packet.text).toMatch(/## What the green light does/);
     expect(packet.text).toMatch(/The specification is frozen/);
     expect(packet.text).toMatch(/both targets/i);
     // The person's file is the model's starting point (S1-06): its unit is one the specification changed.
@@ -271,24 +273,26 @@ describe("a code-driven Change, from a hand edit to G4 on both targets (M13)", (
     // Nothing of the project changed while the packet was made: it was staged in a copy.
     expect(Workspace.load(s.root).file("notes.feature")!.data["status"]).toBe("draft");
     expect(events.some((e) => e.event === "progress" && e.change === id)).toBe(true);
-    const done = await api.changeResult(session, id, packet.hash, { key: OWNER });
+    const done = await api.changeGreenLight(session, id, packet.hash, { key: OWNER });
     expect(done.status).toBe("result");
     expect(done.result).toMatchObject({ fate: "absorbed", applied: true, frozen: ["notes.feature@0.2.0", "notes.app@0.2.0"] });
-    // G2 of the feature and of the app, and G3 of every IR whose code changed on both targets: one decision.
-    expect(done.result!.approvals.filter((a) => a.startsWith("G2-"))).toHaveLength(2);
-    expect(done.result!.approvals.filter((a) => a.startsWith("G3-")).length).toBeGreaterThanOrEqual(4);
+    // One green light names the feature and the app; G3's program verdicts cover every IR whose code changed on both targets.
+    expect(done.result!.approvals).toEqual([`GL-${id}-1`]);
+    expect(loadApprovals(s.root).find((a) => a.id === `GL-${id}-1`)!.irs!.map((x) => `${x.ir}@${x.version}`)).toEqual(["notes.feature@0.2.0", "notes.app@0.2.0"]);
+    expect(done.result!.verdicts!.length).toBeGreaterThanOrEqual(4);
     const ready = await api.changeReady(session, id);
     expect(ready.change.status).toBe("done");
+    expectOneApproval(s.root, id);
     expect(ready.g4.map((g) => [g.artifact, g.status])).toEqual([["notes.app", "pass"]]);
     const count = api.changeCount(s.root, id);
-    expect(count).toMatchObject({ decisions: 2 });
+    expect(count).toMatchObject({ decisions: 1 });
     expect(count.interactions).toBeLessThanOrEqual(8);
     // The three numbers of the Change.
     const cost = api.changeCost(s.root, id);
     expect(cost.costUsd).toBeGreaterThanOrEqual(0);
     expect(cost.machineMinutes).toBeGreaterThan(0);
-    expect(cost.people).toMatchObject({ decisions: 2 });
-    expect(api.metrics(s.root, id)).toMatchObject({ change: { id, decisions: 2 } });
+    expect(cost.people).toMatchObject({ decisions: 1 });
+    expect(api.metrics(s.root, id)).toMatchObject({ change: { id, decisions: 1 } });
     // No model was called twice for the same thing: what the staging wrote, the application found in the caches.
     const implementCalls = s.provider.calls.filter((c) => c.label.startsWith("implement:"));
     expect(new Set(implementCalls.map((c) => c.label)).size).toBe(implementCalls.length);
@@ -304,12 +308,13 @@ describe("a code-driven Change, from a hand edit to G4 on both targets (M13)", (
     expect(change.token!.edits).toEqual([{ token: "motion.transition.listToEdit", before: { duration: { value: 300, unit: "ms" } }, after: { duration: { value: 250, unit: "ms" } } }]);
     expect(change.ladder![0]).toMatchObject({ rung: "token", outcome: "taken" });
     const packet = await api.changeResultPacket(s, change.id);
-    await api.changeResult(s, change.id, packet.hash, { key: OWNER });
+    await api.changeGreenLight(s, change.id, packet.hash, { key: OWNER });
     // The other platform follows: Android's constant is now 250 ms.
     const kotlin = readFileSync(join(s.root, "generated/android/notes-feature/src/main/kotlin/generated/notes/feature/MotionTokens.kt"), "utf8");
     expect(kotlin).toContain("durationMillis = 250");
     const ready = await api.changeReady(s, change.id);
     expect(ready.change.status).toBe("done");
+    expectOneApproval(s.root, change.id);
     expect(readFileSync(join(s.root, FEATURE), "utf8")).toBe(ir);
     expect(api.changeCount(s.root, change.id)).toMatchObject({ decisions: 1, interactions: 0 });
   });
@@ -334,11 +339,12 @@ describe("a code-driven Change, from a hand edit to G4 on both targets (M13)", (
     await api.changeCheck(s, change.id, s.tools.exec);
     const packet = await api.changeResultPacket(s, change.id, { fate: "platform-only", reason: "neutral" });
     expect(packet.text).toMatch(/only on ios/);
-    const result = await api.changeResult(s, change.id, packet.hash, { fate: "platform-only", reason: "neutral", key: OWNER });
+    const result = await api.changeGreenLight(s, change.id, packet.hash, { fate: "platform-only", reason: "neutral", key: OWNER });
     expect(result.route).toBe("platform-only");
     expect(api.handStatus(s.root).records).toMatchObject([{ path: MODEL, rung: "unit", reason: "neutral", target: "ios" }]);
     const ready = await api.changeReady(s, change.id);
     expect(ready.change.status).toBe("done");
+    expectOneApproval(s.root, change.id);
     expect(readFileSync(join(s.root, FEATURE), "utf8")).toBe(ir);
     expect(api.changeCount(s.root, change.id).decisions).toBe(1);
   });
@@ -363,8 +369,9 @@ describe("Spec mode, Verify, cancellation", () => {
     expect(verify.ok).toBe(true);
     expect(loadChange(s.root, change.id).status).toBe("ready");
     const packet = await api.changeResultPacket(s, change.id);
-    await api.changeResult(s, change.id, packet.hash, { key: OWNER });
+    await api.changeGreenLight(s, change.id, packet.hash, { key: OWNER });
     expect((await api.changeReady(s, change.id)).change.status).toBe("done");
+    expectOneApproval(s.root, change.id);
   });
 
   it("Verify blocks on what a program finds, and only lists what the judges say", async () => {
@@ -436,9 +443,10 @@ describe("the two flows on an app at G4 (0170)", () => {
     expect(started).toMatchObject({ mode: "spec", entry: "intent", status: "intent" });
     expect(flowStatus(s.root, started.id, NOW())).toMatchObject({ flow: "A", phase: "ir", next: "scenarios" });
     const { phases, acts, last } = await drive(s, started.id);
-    expect(phases).toEqual(["ir", "g2", "g4", "done"]);
-    expect(acts).toEqual(["approve behavior", "approve result"]);
-    expect(last.count.decisions).toBe(2);
+    expect(phases).toEqual(["ir", "g2", "green-light", "g4", "done"]);
+    expect(acts).toEqual(["confirm scenarios", "green-light"]);
+    // One decision, the green light; the scenarios confirmed are an answer (0183).
+    expect(last.count).toMatchObject({ decisions: 1, interactions: 1 });
   });
 
   it("flow A on drafts (no person edits the IR since S1-18; here a test makes the draft): Verify, one Result and G4", async () => {
@@ -455,9 +463,10 @@ describe("the two flows on an app at G4 (0170)", () => {
     expect(started).toMatchObject({ mode: "spec", entry: "drafts", status: "revised", from: "0.1.0" });
     expect(flowStatus(s.root, started.id, NOW())).toMatchObject({ phase: "g2", next: "verify", waiting: null });
     const { phases, acts, last } = await drive(s, started.id);
-    expect(phases).toEqual(["g2", "g4", "done"]);
-    expect(acts).toEqual(["approve result"]);
+    expect(phases).toEqual(["g2", "green-light", "g4", "done"]);
+    expect(acts).toEqual(["green-light"]);
     expect(last.count.decisions).toBe(1);
+    expectOneApproval(s.root, started.id);
     expect(Workspace.load(s.root).file("notes.feature")!.version).toBe("0.2.0");
   });
 
@@ -465,8 +474,8 @@ describe("the two flows on an app at G4 (0170)", () => {
     const s = copy();
     script = {};
     const token = flowStart(s.root, { mode: "code", target: "ios", diff: editToken(s.root) }, NOW());
-    expect(flowStatus(s.root, token.id, NOW())).toMatchObject({ flow: "B", phase: "g2", next: "result-packet" });
-    expect((await drive(s, token.id)).phases).toEqual(["g2", "g4", "done"]);
+    expect(flowStatus(s.root, token.id, NOW())).toMatchObject({ flow: "B", phase: "green-light", next: "green-light-packet" });
+    expect((await drive(s, token.id)).phases).toEqual(["green-light", "g4", "done"]);
 
     const t = copy();
     script = {
@@ -477,8 +486,8 @@ describe("the two flows on an app at G4 (0170)", () => {
     const backport = flowStart(t.root, { mode: "code", target: "ios", diff: editByHand(t.root) }, NOW());
     expect(flowStatus(t.root, backport.id, NOW())).toMatchObject({ phase: "diff", next: "read" });
     const driven = await drive(t, backport.id, { answers: ["Yes, keep it", "Yes, keep it", "Yes, keep it"], intent: INTENT });
-    expect(driven.phases).toEqual(["diff", "backport", "g2", "g4", "done"]);
-    expect(driven.acts.filter((a) => a.startsWith("approve"))).toEqual(["approve behavior", "approve result"]);
+    expect(driven.phases).toEqual(["diff", "backport", "green-light", "g4", "done"]);
+    expect(driven.acts.filter((a) => a.startsWith("confirm") || a === "green-light")).toEqual(["confirm scenarios", "green-light"]);
   });
 
   it("flow A for a new feature: an incremental interview, the brief merged, G1 again, new files beside the frozen ones, to the Result (0172)", async () => {
@@ -513,11 +522,12 @@ describe("the two flows on an app at G4 (0170)", () => {
     expect(flowStatus(s.root, started.id, NOW())).toMatchObject({ flow: "A", phase: "interview", next: "interview" });
     // To the Result packet: the stand-in tools build and test the sample's modules only, not a new one (the Result of several
     // files, to G4, is the creation's test in flows.test.ts).
-    const { phases, acts, last } = await drive(s, started.id, { answers: ["1"], until: (x) => x.next === "result-packet" });
-    expect(phases).toEqual(["interview", "g1", "ir", "g2"]);
-    expect(acts).toEqual(["answer", "approve brief"]);
-    expect(last).toMatchObject({ phase: "g2", next: "result-packet", waiting: null, change: { status: "ready", verify: { ok: true } } });
-    expect(last.count.decisions).toBe(1);
+    const { phases, acts, last } = await drive(s, started.id, { answers: ["1"], until: (x) => x.next === "green-light-packet" });
+    expect(phases).toEqual(["interview", "g1", "ir", "g2", "green-light"]);
+    expect(acts).toEqual(["answer", "confirm brief"]);
+    expect(last).toMatchObject({ phase: "green-light", next: "green-light-packet", waiting: null, change: { status: "ready", verify: { ok: true } } });
+    // Before its green light the flow has no decision: the brief confirmed is an answer (0183).
+    expect(last.count).toMatchObject({ decisions: 0 });
     // The interviewer had the brief as data; the brief kept every old statement as it was, and names the new transcript.
     expect(JSON.stringify(seen[0]!.messages)).toContain("notes.brief.yaml");
     const after = parse(readFileSync(join(s.root, ".sherpa/briefs/notes.brief.yaml"), "utf8"));
@@ -539,14 +549,14 @@ describe("the two flows on an app at G4 (0170)", () => {
     script = {};
     const started = flowStart(s.root, { mode: "code", target: "ios", diff: editToken(s.root) }, NOW());
     await flowNext(s, started.id);
-    expect(flowStatus(s.root, started.id, NOW()).waiting).toMatchObject({ what: "approve", approve: "result" });
+    expect(flowStatus(s.root, started.id, NOW()).waiting).toMatchObject({ what: "green-light" });
     // Someone else freezes a new version meanwhile: the base moved.
     api.irBump(s.root, "notes.domain", "patch");
     await freeze(s, "notes.domain");
     expect(flowStatus(s.root, started.id, NOW())).toMatchObject({ step: "rebase", next: null, waiting: { what: "rebase", act: "flow.rebase" } });
     expect((await flowNext(s, started.id)).ran).toBeNull();
     api.changeRebase(s.root, started.id, NOW());
-    expect(flowStatus(s.root, started.id, NOW())).toMatchObject({ next: "result-packet" });
+    expect(flowStatus(s.root, started.id, NOW())).toMatchObject({ next: "green-light-packet" });
   });
 });
 
@@ -566,24 +576,24 @@ describe("over the server (M15, 0121)", () => {
         if (!cancelled && e?.type === "progress" && e.change && e.step === "generate") cancelled = ask(rpc, 9, "rpc.cancel", { call: e.call });
       },
     });
-    const started = await ask(rpc, 1, "change.start", { target: "ios", diff: editToken(s.root) });
+    const started = await ask(rpc, 1, "flow.start", { target: "ios", diff: editToken(s.root) });
     const id = started.result.id as string;
     expect(started.result.status).toBe("token");
-    const packet = await ask(rpc, 2, "change.resultPacket", { id });
+    const packet = await ask(rpc, 2, "flow.greenLightPacket", { id });
     expect(packet.error).toMatchObject({ code: -32800, data: { exit: 4, cancelled: true, started: true } });
     expect((await cancelled)!.result).toMatchObject({ state: "running" });
     const progress = events.filter((e) => e.type === "progress" && e.change === id);
-    expect(progress[0]).toMatchObject({ method: "change.resultPacket", change: id, done: 0, of: expect.any(Number), what: expect.any(String), at: expect.any(String) });
+    expect(progress[0]).toMatchObject({ method: "flow.greenLightPacket", change: id, done: 0, of: expect.any(Number), what: expect.any(String), at: expect.any(String) });
     // A part is told once: as progress, never also as a log entry.
     expect(events.filter((e) => e.type === "log" && e.entry?.event === "progress")).toEqual([]);
-    expect(events.filter((e) => e.type === "stage").at(-1)).toMatchObject({ method: "change.resultPacket", phase: "cancelled", exit: 4 });
+    expect(events.filter((e) => e.type === "stage").at(-1)).toMatchObject({ method: "flow.greenLightPacket", phase: "cancelled", exit: 4 });
     expect(loadChange(s.root, id).status).toBe("token");
-    const status = await ask(rpc, 3, "change.status", { id });
+    const status = await ask(rpc, 3, "flow.status", { id });
     expect(status.result.change.status).toBe("token");
-    expect((await ask(rpc, 4, "change.cost", { id })).result).toMatchObject({ change: id, costUsd: expect.any(Number) });
+    expect((await ask(rpc, 4, "flow.cost", { id })).result).toMatchObject({ change: id, costUsd: expect.any(Number) });
     // A Spec Change names its feature; a Code Change its diff.
-    expect(await ask(rpc, 5, "change.start", { mode: "spec" })).toMatchObject({ error: { code: -32602, data: { exit: 2 } } });
-    expect(await ask(rpc, 6, "change.start", { target: "ios" })).toMatchObject({ error: { code: -32602, data: { exit: 2 } } });
+    expect(await ask(rpc, 5, "flow.start", { mode: "spec" })).toMatchObject({ error: { code: -32602, data: { exit: 2 } } });
+    expect(await ask(rpc, 6, "flow.start", { target: "ios" })).toMatchObject({ error: { code: -32602, data: { exit: 2 } } });
   });
 });
 
@@ -634,13 +644,13 @@ describe("three behaviours suspected by reading the code (sherpa.md, Appendix A)
     };
     probeOn(s);
     const started = flowStart(s.root, { mode: "spec", ir: "notes.feature", intent: INTENT, key: OWNER }, NOW());
-    const asked = (await drive(s, started.id, { until: (st) => st.waiting?.approve === "result" })).last;
+    const asked = (await drive(s, started.id, { until: (st) => st.waiting?.what === "green-light" })).last;
     const before = files(s.root, [".sherpa/ir", ".sherpa/approvals", "generated"]);
     // The signed Result is cancelled once it froze both drafts (in its copy), before it writes the code again.
     const controller = new AbortController();
     let g2 = 0;
     const session = { ...s, signal: controller.signal, onProgress: (p: any) => { if (p.step === "g2") g2 += 1; if (p.step === "generate" && g2 > 2) controller.abort(); } };
-    await expect(flowApprove(session, started.id, asked.waiting!.packet!, { key: OWNER })).rejects.toThrow(ChangeCancelled);
+    await expect(flowGreenLight(session, started.id, asked.waiting!.packet!, { key: OWNER })).rejects.toThrow(ChangeCancelled);
     const ws = Workspace.load(s.root);
     expect(["notes.feature", "notes.app"].map((x) => [ws.file(x)!.data["status"], ws.file(x)!.version])).toEqual([["draft", "0.2.0"], ["frozen", "0.1.0"]]); // the dependent bump of notes.app happens only in the Result
     expect(files(s.root, [".sherpa/ir", ".sherpa/approvals", "generated"]), "the stopped Result changed the project").toEqual(before);
@@ -676,18 +686,18 @@ describe("a person who changes the fate before signing gets a new packet (S1-07)
     const change = api.changeStart(s.root, { mode: "code", target: "ios", diff: editByHand(s.root, "// tidier") }, NOW());
     api.changeIntent(s.root, change.id, "A tidier editor; nothing a user sees changes.", { neutral: true, key: OWNER }, NOW());
     expect((await api.changeCheck(s, change.id, s.tools.exec)).status).toBe("neutral");
-    expect((await flowNext(s, change.id)).ran).toBe("result-packet");
+    expect((await flowNext(s, change.id)).ran).toBe("green-light-packet");
     const first = flowStatus(s.root, change.id, NOW()).waiting!;
-    expect(first).toMatchObject({ what: "approve", approve: "result" });
+    expect(first).toMatchObject({ what: "green-light" });
     // The same fate again runs nothing; another fate stages another packet.
     expect((await flowNext(s, change.id, { fate: (loadChange(s.root, change.id).asked?.fate ?? "discarded") as "absorbed" | "discarded" | "platform-only" })).ran).toBeNull();
     const next = await flowNext(s, change.id, { fate: "platform-only", reason: "neutral" });
-    expect(next.ran).toBe("result-packet");
+    expect(next.ran).toBe("green-light-packet");
     const second = flowStatus(s.root, change.id, NOW()).waiting!.packet!;
     expect(second).not.toBe(first.packet);
     expect(loadChange(s.root, change.id).asked).toMatchObject({ fate: "platform-only", packet: second });
-    await expect(flowApprove(s, change.id, first.packet!, { key: OWNER })).rejects.toThrow(/not what waits/);
-    await flowApprove(s, change.id, second, { key: OWNER });
+    await expect(flowGreenLight(s, change.id, first.packet!, { key: OWNER })).rejects.toThrow(/not what waits/);
+    await flowGreenLight(s, change.id, second, { key: OWNER });
     expect(loadChange(s.root, change.id)).toMatchObject({ route: "platform-only", result: { fate: "platform-only", applied: true } });
   });
 });
@@ -735,7 +745,7 @@ describe("reads write nothing (S1-03, C-4)", () => {
     script = {};
     const change = api.changeStart(s.root, { mode: "code", target: "ios", diff: editToken(s.root) }, NOW());
     const packet = await api.changeResultPacket(s, change.id);
-    const done = await api.changeResult(s, change.id, packet.hash, { key: OWNER });
+    const done = await api.changeGreenLight(s, change.id, packet.hash, { key: OWNER });
     moveBase(s.root);
     const before = files(s.root, [".sherpa"]);
     const status = flowStatus(s.root, change.id, NOW());
@@ -755,7 +765,7 @@ describe("reads write nothing (S1-03, C-4)", () => {
     script = {};
     const change = api.changeStart(s.root, { mode: "code", target: "ios", diff: editToken(s.root) }, NOW());
     const packet = await api.changeResultPacket(s, change.id);
-    await api.changeResult(s, change.id, packet.hash, { key: OWNER });
+    await api.changeGreenLight(s, change.id, packet.hash, { key: OWNER });
     await api.changeReady(s, change.id);
     moveBase(s.root);
     const before = files(s.root, [".sherpa"]);

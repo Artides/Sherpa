@@ -2,7 +2,7 @@ import { existsSync, readFileSync, rmSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { hasErrors, type Diagnostic } from "../diagnostics.js";
-import { findApproval } from "../gates/approvals.js";
+import { briefConfirmed } from "../gates/confirmations.js";
 import { checkWorkspace } from "../ir/checks.js";
 import { writeLinks } from "../ir/link-write.js";
 import { record } from "../ir/operations.js";
@@ -99,7 +99,7 @@ export function writerContext(root: string, brief: Brief): { system: { text: str
 export async function writeIr(runner: ModelRunner, root: string, briefId: string, attempts: number, options: { now?: Date } = {}): Promise<WriteResult> {
   const brief = loadBrief(root, briefId);
   if (!brief) throw new Error(`there is no brief ${briefId}`);
-  if (brief.diagnostics.length > 0 || !findApproval(root, "G1", briefId, brief.hash)) throw new Error(`the brief ${briefId} has not passed G1; the IR is written only from an approved brief`);
+  if (brief.diagnostics.length > 0 || !briefConfirmed(root, briefId, brief.hash)) throw new Error(`the brief ${briefId} has not passed G1; the IR is written only from a brief a person confirmed in a flow (0183)`);
   const { system, sources } = writerContext(root, brief);
 
   const written: string[] = [];

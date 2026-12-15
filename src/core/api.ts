@@ -5,13 +5,14 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from "node:pat
 import { ENGINE_ROOT } from "./ir/validate.js";
 import { parse } from "yaml";
 import { hasErrors, type Diagnostic } from "./diagnostics.js";
-import { POLICY, approvalHolds, approvalLookup, findApproval, loadApprovals, ratify } from "./gates/approvals.js";
+import { POLICY, approvalHolds, greenLightLookup, loadApprovals, ratify } from "./gates/approvals.js";
+import { briefConfirmed } from "./gates/confirmations.js";
 import { answerFinding, decideFinding, loadFindings, type Finding } from "./gates/findings.js";
 import { allQuestions, checkWaiting, closeIrQuestion, inbox, notify, reopenQuestion } from "./questions.js";
 import { signAnswer } from "./answers.js";
 import { proposeScenarios } from "./spec/scenarios.js";
 import { loadVerdict, type Verdict } from "./policy.js";
-import { approve, bumpIr, freezeIr, packetOf, runGate, writeViews } from "./gates/freeze.js";
+import { approve, bumpIr, packetOf, runGate, writeViews } from "./gates/freeze.js";
 import { actKey, loadSettings, saveSettings, settingsDir, signingKey } from "./signing.js";
 import { apply as applyOperation, drafts, readLog, record as recordOperation, replay, type Operation, type Replayed } from "./ir/operations.js";
 import { runScenarios } from "./interpreter/run.js";
@@ -31,10 +32,10 @@ import { ModelRunner } from "./model/runner.js";
 import type { Exec } from "./generate/adapter.js";
 import { acceptEval, acceptedModels, changedSince, loadBaseline, loadCases, runEval, type EvalEngine, type EvalOptions } from "./eval/run.js";
 import { inspectG2, irTextLanguage } from "./gates/g2.js";
-import { driftOf, restoreDrift, targetsOf, type DriftEntry } from "./generate/drift.js";
+import { driftOf, restoreDrift, type DriftEntry } from "./generate/drift.js";
 import { cachePath, generate, type GenerateResult } from "./generate/implement.js";
 import { planTarget } from "./generate/plan.js";
-import { LOCK_FORMAT, bodyOf, migrateLock, readLock, summaryOf, type Lock, type Migration } from "./generate/write.js";
+import { LOCK_FORMAT, bodyOf, readLock, summaryOf, type Lock } from "./generate/write.js";
 import { providerResolver } from "./model/providers.js";
 import { ScriptedProvider } from "./model/scripted.js";
 import { renderPacket, type BehaviorPacket } from "./packets/behavior.js";
@@ -45,7 +46,6 @@ import { closeQuestion, loadBrief, openQuestions } from "./spec/brief.js";
 import { appendDecision } from "./spec/decisions.js";
 import { interview } from "./spec/interview.js";
 import { loadTranscript } from "./spec/interview.js";
-import { ensureTool, pinOf } from "./generate/tools.js";
 import * as targets from "./targets.js";
 import { appFacts, deliveryChoice, deliveryOf } from "./app.js";
 import { librarySurface } from "./library.js";
@@ -62,16 +62,17 @@ import { coldUnits, type ColdChoice } from "./generate/cold.js";
 import { canaryCases, writeCanary, type Canary } from "./eval/canary.js";
 import { loadG3Verdicts, type G3Verdict } from "./policy.js";
 import { listChanges, loadChange, type ChangeRecord } from "./backport/change.js";
+import { Refused } from "./refused.js";
 import { ChangeStopped, answerQuestion, behaviorOf, checkChange, countRevision, refuseRevisionPastLimit, decideException, openChange, proposeForChange, resolveGroup, setIntent, signBehavior } from "./backport/loop.js";
 import { readChange } from "./backport/reader.js";
-import { checkExpectations, transcribe, writeE1Table } from "./backport/table.js";
+import { checkExpectations, transcribe } from "./backport/table.js";
 import { appendLine } from "./store.js";
 import { allFindings, lastGates, readProjectFile, stampsOf, versionOfFile } from "./ide.js";
 import { refsOf, renameElement } from "./ir/rename.js";
 import { changesDir } from "./backport/change.js";
 import { costOfChange, countChange, readyChange, startChange, verifyChange, type ChangeCount, type ChangeSession, type StartInput } from "./change/change.js";
 import { frozenNow, look, rebase } from "./change/base.js";
-import { resultPacket, signResult, type ResultChoice, type ResultObject } from "./change/result.js";
+import { resultPacket, giveGreenLight, type ResultChoice, type ResultObject } from "./change/result.js";
 import { capsOf, type Progress } from "./change/session.js";
 import type { VerifyRecord } from "./backport/change.js";
 import { clockNow } from "./clock.js";
@@ -219,11 +220,6 @@ export async function scenarioPropose(session: Session, id: string, intent?: str
   return proposeScenarios(ctx.runner!, session.root, id, { ...(intent !== undefined ? { intent } : {}), now: ctx.now() });
 }
 
-export async function irFreeze(session: Session, id: string) {
-  checkWaiting(session.root, id, session.now?.() ?? clockNow());
-  return freezeIr(await contextOf(session), id);
-}
-
 /**
  * Applies again the recorded operations of every draft (or of the one named), with no model, and compares the bytes.
  * Writes nothing. CI runs it on a clean clone.
@@ -318,6 +314,7 @@ export async function gatePacket(session: Session, gate: string, artifact: strin
  */
 export async function gateApprove(session: Session, gate: string, artifact: string, packetHash: string, key?: string) {
   if (POLICY.test(key ?? "")) throw new Error("a policy does not approve: only freeze writes its record");
+  if (gate !== "G5") throw new Refused("gate/flow-only", `gate/flow-only: ${gate} has no approval of its own; a flow's green light is the one approval before G5 (0183). Start a flow ("sherpa flow start")`);
   // A subject that waits for an answer, or is parked, is not approved meanwhile (0053).
   checkWaiting(session.root, artifact.split("@")[0]!, session.now?.() ?? clockNow());
   const ctx = await contextOf(session);
@@ -440,18 +437,17 @@ export function sourceHash(root: string, path: string): { path: string; hash: st
 export function status(root: string, loaded?: Workspace): Obj {
   const ws = loaded ?? Workspace.load(root);
   const paths = new Paths(root);
-  // What a client is told is approved is what the gates count (S0-09): `recorded` names a record that does not count.
-  const approved = approvalLookup(root);
+  // What a client is told is what the gates count (S0-09): a brief a person confirmed, an IR a green light names (0183).
+  const lit = greenLightLookup(root);
   const briefs = listFiles(join(paths.dir, "briefs"), ".brief.yaml").map((path) => {
     const id = basename(path, ".brief.yaml");
     const brief = loadBrief(root, id)!;
-    const g1 = approved("G1", id, brief.hash);
+    const confirmed = briefConfirmed(root, id, brief.hash);
     return {
       id,
       hash: brief.hash,
       valid: brief.diagnostics.length === 0,
-      g1: g1.approval?.id ?? null,
-      ...(g1.recorded ? { recorded: g1.recorded } : {}),
+      confirmed: confirmed ? { by: confirmed.by, at: confirmed.at, ...(confirmed.change ? { change: confirmed.change } : {}), ...(confirmed.greenLight ? { greenLight: confirmed.greenLight } : {}) } : null,
       openQuestions: brief.diagnostics.length === 0 ? openQuestions(root, brief).map((q) => ({ id: q["id"], closesAt: q["closesAt"], owner: q["owner"] })) : [],
     };
   });
@@ -461,14 +457,14 @@ export function status(root: string, loaded?: Workspace): Obj {
     version: file.version,
     status: file.data["status"],
     hash: irHash(file.data),
-    ...((g2) => ({ g2: g2.approval?.id ?? null, ...(g2.recorded ? { recorded: g2.recorded } : {}) }))(approved("G2", file.id, irHash(file.data))),
+    greenLight: lit(file.id, irHash(file.data))?.id ?? null,
     frozenVersions: (ws.frozen.get(file.id) ?? []).map((c) => c.version),
     ladder: ladderCount(file),
     openFindings: loadFindings(root, "G2", file.id).filter((f) => f.status !== "dismissed").length,
   }));
   const entries = listFiles(join(paths.dir, "runs"), ".jsonl").flatMap(readLines);
   const calls = entries.filter((e) => e["event"] === "call");
-  // The code of each target: what is written, what waits, what a person changed by hand, and which IR a person approved at G3.
+  // The code of each target: what is written, what waits, what a person changed by hand, and G3's verdict on each IR's code.
   let targets: Obj;
   try {
     targets = (metricsOf(root, undefined, ws)["targets"] ?? {}) as Obj;
@@ -490,10 +486,12 @@ export function status(root: string, loaded?: Workspace): Obj {
   if (only && targets && typeof targets === "object" && !("problem" in targets)) for (const [t, d] of Object.entries(only)) targets[t] = { ...((targets[t] as Obj | undefined) ?? {}), delivery: d };
   // A frozen version whose approval has no record in approvals/ (S1-08): listed for a person to look at, never repaired here.
   const approvalsDir = paths.approvals();
+  // A frozen version is approved when the record its freeze names exists, or a green light names its content: the green
+  // lights of a project rewritten by 0183 list the approvals its frozen files still name (frozen files never change).
   const unapproved = [...ws.frozen.entries()].flatMap(([id, copies]) =>
     copies.flatMap((c) => {
       const approval = (c.data["frozen"] as { approval?: string } | undefined)?.approval;
-      return approval && !existsSync(join(approvalsDir, `${approval}.yaml`)) ? [{ ir: id, version: c.version, approval }] : [];
+      return approval && !existsSync(join(approvalsDir, `${approval}.yaml`)) && !lit(id, irHash(c.data)) ? [{ ir: id, version: c.version, approval }] : [];
     }),
   );
   return {
@@ -604,12 +602,6 @@ export function packInstall(root: string, target: string, force = false): { path
 /** Rewrites a stored oracle of a frozen IR (vectors or walks) with the engine's oracle version: an explicit event that reopens G3. */
 export function oracleWrite(root: string, id: string, kind: OracleKind): OracleRewrite {
   return rewriteOracle(Workspace.load(root), id, kind);
-}
-
-export function lockMigrate(root: string, target?: string): { ok: boolean; targets: Migration[] } {
-  const ws = Workspace.load(root);
-  const targets = (target ? [target] : targetsOf(ws)).map((t) => migrateLock(ws, planTarget(ws, t)));
-  return { ok: targets.every((t) => t.refused.length === 0), targets };
 }
 
 export function generatePlan(root: string, target: string) {
@@ -938,14 +930,6 @@ export async function evalDelta(session: Session, input: { brief: string; reques
  * Fetches ahead the Gradle a pack pins, into the user's cache, checked against the hash the installed pack holds (0082, amended
  * by M16: the pin is the pack's `tools.gradle`). Kept for one engine version beside `tools ensure`, which replaces it.
  */
-export async function toolsGradle(root: string, version?: string): Promise<{ path: string; version: string; downloaded: boolean }> {
-  const found = pinOf(Workspace.load(root).packs.values(), "gradle");
-  if (!found) throw new Error("the project has no pack that pins Gradle (tools.gradle)");
-  if (version && version !== found.pin.version) throw new Error(`the pack ${found.pack.target} pins Gradle ${found.pin.version}, not ${version}; a pin changes with the pack, through G0`);
-  const { path, version: got, downloaded } = await ensureTool("gradle", found.pin);
-  return { path, version: got, downloaded };
-}
-
 // M9: determinism and measured judges (stream B). Added functions only.
 
 /**
@@ -1115,10 +1099,6 @@ export function changeShow(root: string, id?: string): ChangeRecord[] {
 }
 
 /** The table of E1 per change, with the sequential rule and the return criterion (4.2), written to `.sherpa/reports/e1.*`. */
-export function e1Table(root: string) {
-  return writeE1Table(root);
-}
-
 /** The scenario writer turns an expectation held aside into a scenario, in a new context: its text and the vocabulary only (4.2). */
 export async function expectTranscribe(session: Session, ir: string, text: string) {
   const ctx = await contextOf(session);
@@ -1318,11 +1298,14 @@ export async function changeResultPacket(session: ChangeSession, id: string, cho
   return resultPacket(session, changeContext, id, choice);
 }
 
-/** The Result decision: one signature over the packet's hash; then the freeze, the code and every G3 approval it named, in the project. */
-export async function changeResult(session: ChangeSession, id: string, packetHash: string, options: ResultChoice & { key?: string } = {}): Promise<ChangeRecord> {
+/** The green light (0183): the flow's one approval, on the packet's hash; then the freeze, the code, G3 and G4, programs only. */
+export async function changeGreenLight(session: ChangeSession, id: string, packetHash: string, options: ResultChoice & { key?: string } = {}): Promise<ChangeRecord> {
   changeCaps(session.root, id);
+  // A subject that waits for an answer, or is parked, is not approved meanwhile (0053): a green light names every IR of its flow.
+  const change = loadChange(session.root, id);
+  for (const ir of change.irs ?? [change.ir]) if (ir) checkWaiting(session.root, ir, session.now?.() ?? clockNow());
   const { key, ...choice } = options;
-  return signResult(session, changeContext, id, packetHash, { ...choice, ...keyed(actKey(session.root, key)) });
+  return giveGreenLight(session, changeContext, id, packetHash, { ...choice, ...keyed(actKey(session.root, key)) });
 }
 
 /** `ready`: G4 passes on the app, every decision holds and the base did not move; the Change is then done. Refused otherwise. */

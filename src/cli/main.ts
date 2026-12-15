@@ -14,6 +14,7 @@ import type { Diagnostic } from "../core/diagnostics.js";
 import type { GateResult } from "../core/gates/gate.js";
 import { RunStop } from "../core/model/types.js";
 import { RenameRefused } from "../core/ir/rename.js";
+import { Refused } from "../core/refused.js";
 import { UnknownField } from "../core/targets.js";
 import { METHODS, RpcServer } from "../server/rpc.js";
 import { Locked, takeLock } from "../core/lock.js";
@@ -29,13 +30,12 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <
   gate run <G1|G2> <brief or IR>                            run a gate
   gate run G3 <IR> --target <target>                        run the gate of the generated code of an IR
   gate run G5 <composition>@<target>[:<env>]                run the release gate of an app on a target: record, floors, local signing checks, package
-  gate packet <G1|G2|G3|G5> <artifact> [--target <target>]  show what a person approves at a gate, and its hash
-  gate approve <G1|G2|G3|G5> <artifact> [--target <target>] --packet <hash> [--key <file>]  approve that packet, signed with your SSH key
+  gate packet <G1|G2|G3|G5> <artifact> [--target <target>]  show what a gate shows once its programs reached it, and its hash
+  gate approve G5 <composition> --target <target> --packet <hash> [--key <file>]  approve a release (the rest has one approval: a flow's green light)
   approvers list                                            who may sign, and whether the approvers file holds and is trusted here
   approvers sign <people.yaml> [--key <file>]               sign the next version of the approvers file (a listed person's key)
   approvers trust                                           trust, in your settings, the first version of this project's approvers file
   approvers simulate                                        on a copy with no approvers file: a throwaway signer, simulated-owner
-  approvals ratify [--key <file>]                           accept once the approvals and the G0 baseline made before M6a
   question close <brief|IR> <id> [--answer <text>] [--convention <text>] [--key <file>]
                                                             close an open question of a brief (Q-n) or one the reviser asked
                                                             about an IR (by its finding), signed; its default without --answer;
@@ -58,8 +58,9 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <
   flow next <CH-n> [--fate discarded|platform-only] [--reason <text>] [--confirm]
                                                             run the flow's one next machine step; a neutral edit's fate
   flow answer <CH-n> <answer> [--question <Q>]              answer what the flow asks: the interviewer, or the diff reader
-  flow approve <CH-n> <hash> [--fate ...] [--reason ...] [--key <file>]
-                                                            sign what the flow waits for: the brief, Behavior, or the Result
+  flow confirm <CH-n> <hash> [--key <file>]                 confirm what the flow shows: the brief, or a round's scenarios (an answer)
+  flow green-light <CH-n> <hash> [--fate ...] [--reason ...] [--key <file>]
+                                                            the flow's one approval: freeze, write the code; then programs only
   flow intent <CH-n> <text> [--neutral] [--key <file>]      your intent, in your own words, signed
   flow resolve <CH-n> <Q> code|intent|platform              answer a divergence: the code is right, the intent is, or the platform
   flow decide <CH-n> freeze|close|park [--key <file>]       a person decides a flow's exception packet
@@ -71,13 +72,8 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <
   flow read|scenarios|revise|check|verify|ready|packet <CH-n>
                                                             advanced: one machine step by its name (flow next runs the right one)
   flow packet-text <CH-n> <hash>                            a packet the flow staged, as the person was shown it (kept by hash)
-  flow behavior <CH-n> <hash> [--key <file>]                advanced: sign the Behavior packet (flow approve does it)
-  flow result-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]
-                                                            advanced: the Result packet, staged in a copy and told in words
-  flow result <CH-n> <hash> [--fate ...] [--reason ...] [--key <file>]
-                                                            advanced: the Result decision (flow approve does it)
-  change <step> ...                                         deprecated: the same as flow <step>, kept for one version (0171)
-  e1 table                                                  E1's table per change, written to .sherpa/reports/e1.*
+  flow green-light-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]
+                                                            advanced: the green light's packet, staged in a copy and told in words
   expect transcribe <IR> <file>                             the scenario writer turns an expectation held aside into scenarios
   expect check <IR> <file>                                  run transcribed scenarios on the frozen IR in the interpreter
   policy show <IR> [--version <v>]                          the policy's verdict at each freeze, in shadow: P1-P8 with their evidence
@@ -99,7 +95,6 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <
   ir read <IR> [--view yaml|markdown]                       an IR file's text, or its Markdown view, with the version of the file
   ir refs <IR> <element>                                    where an element is named: its declaration, its file, the files that require it, the prose
   ir views <IR>                                             the accessibility tree the view tests of a feature must read after each step
-  ir freeze <IR>                                            run G2 and freeze
   ir bump <IR> <patch|minor|major>                          open a new version of a frozen IR
   vectors write <IR>                                         compute the frozen IR's vectors again with this engine's oracle, show what changes; reopens G3
   walks write <IR>                                           compute the frozen feature's random walks again with this engine's oracle, show what changes; reopens G3
@@ -118,7 +113,6 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <
   hand list                                                 every record of code people write, and the counts per target
   hand notify                                               run notify.command of your settings for what happened to code people write
   tools ensure [<target>] [--tool <name>]                   fetch the tools the packs pin into your cache, each checked against its hash
-  tools gradle [--version <v>]                              deprecated, for one version: tools ensure android --tool gradle
   target show [<target>] [--app <composition>] [--env <env>] [--group <g>]   every setting: value or reference, scope, where it came from
   target link <target> --set <field>[@<env>]=<value> ... [--app <composition>] [--per-project] [--key <file>]
                                                             set settings: identity fields as a new owner-signed version of the release record
@@ -133,7 +127,6 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <
   library surface <app> --target <target>                   a library's public surface on a target, as its api.json holds it
   app facts <composition> --target <target>                 the neutral facts of an app on a target: capabilities, data, ports, icon, languages
   replay                                                    what generate would write and call on every target, drift, and the replay of every draft; no model, no tool
-  lock migrate [--target <target>]                          rewrite the generated trees' locks made before M6a
   gate run G4 <composition IR>                              run the gate of an app: drift, integrated build, parity
   drift [--target <target>] [--restore]                     say where generated code is not what the engine wrote
   hook install                                              refuse commits of generated code edited by hand
@@ -204,7 +197,7 @@ function printFlow(s: flow.FlowStatus): void {
   if (s.waiting) {
     console.log(`  waits for the ${s.waiting.who}: ${s.waiting.what}${s.waiting.subject ? ` on ${s.waiting.subject}` : ""}${s.waiting.why ? ` (${s.waiting.why})` : ""}; with ${s.waiting.act}`);
     for (const q of s.waiting.questions ?? []) console.log(`  ${q.id} (${q.by}): ${q.question}${q.options ? ` [${q.options.join(" | ")}]` : ""}${q.default ? ` default ${q.default}` : ""}`);
-    if (s.waiting.packet) console.log(`  packet ${s.waiting.packet}\n  to sign it: sherpa flow approve ${s.id} ${s.waiting.packet}`);
+    if (s.waiting.packet) console.log(`  packet ${s.waiting.packet}\n  ${s.waiting.what === "green-light" ? "to give the green light" : "to confirm it"}: sherpa flow ${s.waiting.what === "green-light" ? "green-light" : "confirm"} ${s.id} ${s.waiting.packet}`);
   } else if (s.next) console.log(`  next: sherpa flow next ${s.id} (${s.next})`);
   console.log(`  ${s.count.decisions} decision(s), ${s.count.interactions} interaction(s)`);
 }
@@ -322,8 +315,8 @@ async function commands(argv: string[]): Promise<number> {
     const text = "text" in shown ? shown.text : undefined;
     out({ result, packet: packet ?? null, packetHash: packetHash ?? null, ...(text ? { text } : {}) }, () => {
       printGate(result);
-      if (packet) console.log(`${text ?? stringify(packet, { lineWidth: 0 })}\npacket ${packetHash}\nto approve it: sherpa gate approve ${result.gate} ${word(3, "the artifact")}${flags.has("target") ? ` --target ${flags.get("target")}` : ""} --packet ${packetHash}`);
-      else console.log("no packet: the gate has not reached its human layer, or needs no person");
+      if (packet) console.log(`${text ?? stringify(packet, { lineWidth: 0 })}\npacket ${packetHash}${result.gate === "G5" && result.status !== "pass" ? `\nto approve it: sherpa gate approve G5 ${word(3, "the artifact")}${flags.has("target") ? ` --target ${flags.get("target")}` : ""} --packet ${packetHash}` : ""}`);
+      else console.log("no packet: the gate stopped before its programs reached it");
     });
     return GATE_EXIT[result.status];
   }
@@ -332,7 +325,7 @@ async function commands(argv: string[]): Promise<number> {
     const { result, approval } = await api.gateApprove(session, word(2, "the gate"), artifactOf(word(2, "the gate"), word(3, "the artifact")), need("packet"), flags.get("key"));
     out({ result, approval: approval?.id ?? null }, () => {
       printGate(result);
-      console.log(approval ? `approval recorded: ${approval.id}` : "nothing was approved: the gate has not reached its human layer, or was already approved");
+      console.log(approval ? `approval recorded: ${approval.id}` : "nothing was approved: the release has not reached its approval layer, or was already approved");
     });
     return GATE_EXIT[result.status];
   }
@@ -373,7 +366,6 @@ async function commands(argv: string[]): Promise<number> {
     });
     return 0;
   }
-  if (words[0] === "change") console.error("note: \"sherpa change\" is deprecated; it is \"sherpa flow\" (0171) and goes for good in the next version");
   if (words[0] === "flow") {
     const step = word(1, "the step");
     const now = clockNow();
@@ -430,16 +422,18 @@ async function commands(argv: string[]): Promise<number> {
       return shown(result.status);
     }
     if (step === "answer") return shown(flow.flowAnswer(root, word(2, "the flow"), word(3, "the answer"), flags.get("question"), now));
-    if (step === "approve") {
+    if (step === "confirm") {
+      noBy();
+      return shown(await flow.flowConfirm(steps(), word(2, "the flow"), word(3, "the packet's hash"), flags.has("key") ? { key: flags.get("key")! } : {}));
+    }
+    if (step === "green-light") {
       noBy();
       const fate = flags.get("fate");
       if (fate !== undefined && fate !== "absorbed" && fate !== "discarded" && fate !== "platform-only") return usage("the fate is absorbed, discarded or platform-only");
-      return shown(await flow.flowApprove(steps(), word(2, "the flow"), word(3, "the packet's hash"), { ...(flags.has("key") ? { key: flags.get("key")! } : {}), ...(fate ? { fate } : {}), ...(flags.has("reason") ? { reason: flags.get("reason")! } : {}) }));
+      return shown(await flow.flowGreenLight(steps(), word(2, "the flow"), word(3, "the packet's hash"), { ...(flags.has("key") ? { key: flags.get("key")! } : {}), ...(fate ? { fate } : {}), ...(flags.has("reason") ? { reason: flags.get("reason")! } : {}) }));
     }
-    // Every other step is the Change's own, under its new name.
-    words[0] = "change";
   }
-  if (words[0] === "change") {
+  if (words[0] === "flow") {
     const action = word(1, "the step");
     if (action === "open") {
       if (!words[3] && !flags.has("diff-file")) return usage("a change is opened with a diff: its text, or --diff-file <file>");
@@ -451,22 +445,6 @@ async function commands(argv: string[]): Promise<number> {
         ...(flags.has("ir") ? { ir: flags.get("ir")! } : {}),
       });
       out(change, () => printChange(change));
-      return changeExit(change);
-    }
-    if (action === "start") {
-      const spec = flags.get("spec");
-      if (spec === undefined && !words[3] && !flags.has("diff-file")) return usage("a Code Change starts with a diff: its text, or --diff-file <file>; a Spec Change with --spec <IR>");
-      const change = api.changeStart(root, {
-        ...(spec !== undefined ? { mode: "spec" as const, ir: spec } : { target: word(2, "the target"), ...(words[3] ? { diff: words[3] } : { diffFile: resolve(flags.get("diff-file")!) }), ...(flags.has("ir") ? { ir: flags.get("ir")! } : {}) }),
-        ...(flags.has("intent") ? { given: flags.get("intent")! } : {}),
-        ...(flags.has("blind") ? { blind: true } : {}),
-        ...(flags.has("branch") ? { branch: true } : {}),
-        ...(flags.has("worktree") ? { worktree: resolve(flags.get("worktree")!) } : {}),
-      });
-      out(change, () => {
-        printChange(change);
-        if (change.worktree) console.log(`the Change lives in ${change.worktree}: run its next steps there (--root ${change.worktree})`);
-      });
       return changeExit(change);
     }
     if (action === "show") {
@@ -505,7 +483,7 @@ async function commands(argv: string[]): Promise<number> {
       case "intent": {
         noBy();
         const change = api.changeIntent(root, id, word(3, "the intent"), { ...(flags.has("neutral") ? { neutral: true } : {}), ...(flags.has("key") ? { key: flags.get("key")! } : {}) });
-        out(change, () => console.log(`${change.id}: intent recorded as ${change.intent?.decision}, round ${change.rounds.at(-1)?.n ?? 0}; next: sherpa change scenarios ${change.id}`));
+        out(change, () => console.log(`${change.id}: intent recorded as ${change.intent?.decision}, round ${change.rounds.at(-1)?.n ?? 0}; next: sherpa flow next ${change.id}`));
         return changeExit(change);
       }
       case "scenarios": {
@@ -528,15 +506,9 @@ async function commands(argv: string[]): Promise<number> {
         out(packet, () => {
           console.log(packet.text);
           packet.problems.forEach((p) => console.log(`not in words: ${p}`));
-          console.log(`packet ${packet.hash}\nto sign it: sherpa change behavior ${id} ${packet.hash}`);
+          console.log(`packet ${packet.hash}\nto confirm the scenarios: sherpa flow confirm ${id} ${packet.hash}`);
         });
         return packet.problems.length > 0 ? 1 : 0;
-      }
-      case "behavior": {
-        noBy();
-        const round = api.changeBehavior(root, id, word(3, "the packet's hash"), flags.get("key"));
-        out(round, () => console.log(`${id} round ${round.n}: Behavior signed by ${round.behavior?.by}; locked ${round.behavior?.scenarios.join(", ")}`));
-        return 0;
       }
       case "revise": {
         const result = await api.changeRevise(session, id);
@@ -569,20 +541,14 @@ async function commands(argv: string[]): Promise<number> {
         });
         return result.ok ? 0 : 1;
       }
-      case "result-packet": {
+      case "green-light-packet": {
         const packet = await api.changeResultPacket(steps(), id, fateOf());
         out(packet, () => {
           console.log(packet.text);
           packet.problems.forEach((p) => console.log(`not in words: ${p}`));
-          console.log(`packet ${packet.hash}\nto sign it: sherpa change result ${id} ${packet.hash}`);
+          console.log(`packet ${packet.hash}\nto give the green light: sherpa flow green-light ${id} ${packet.hash}`);
         });
         return packet.problems.length > 0 ? 1 : 0;
-      }
-      case "result": {
-        noBy();
-        const change = await api.changeResult(steps(), id, word(3, "the packet's hash"), { ...fateOf(), ...(flags.has("key") ? { key: flags.get("key")! } : {}) });
-        out(change, () => printChange(change));
-        return changeExit(change);
       }
       case "ready": {
         const result = await api.changeReady(steps(), id);
@@ -591,15 +557,6 @@ async function commands(argv: string[]): Promise<number> {
           console.log(`${id}: ${result.change.status}; ${result.count.decisions} decision(s), ${result.count.interactions} interaction(s), at most ${result.count.humanMinutes} human minute(s)`);
         });
         return changeExit(result.change);
-      }
-      case "status": {
-        const result = api.changeStatus(root, id);
-        out(result, () => {
-          printChange(result.change);
-          if (result.behind) console.log(`behind its base: ${result.behind}; to go on: sherpa change rebase ${id}`);
-          console.log(`${result.count.decisions} decision(s), ${result.count.interactions} interaction(s)`);
-        });
-        return result.behind ? 3 : changeExit(result.change);
       }
       case "rebase": {
         const change = api.changeRebase(root, id);
@@ -633,13 +590,9 @@ async function commands(argv: string[]): Promise<number> {
         return 0;
       }
     }
-    return usage(`change ${action} is not a command`);
+    return usage(`flow ${action} is not a command`);
   }
-  if (command === "e1 table") {
-    const result = api.e1Table(root);
-    out(result, () => console.log(`${readFileSync(resolve(root, result.table), "utf8")}written to ${result.report} and ${result.table}`));
-    return 0;
-  }
+
   if (command === "expect transcribe") {
     const result = await api.expectTranscribe(session, word(2, "the IR"), readFileSync(resolve(word(3, "the file of the expectation")), "utf8"));
     out(result, () => {
@@ -851,11 +804,6 @@ async function commands(argv: string[]): Promise<number> {
     out(result, () => console.log(`trusted ${result.root} in ${result.settings}`));
     return 0;
   }
-  if (command === "approvals ratify") {
-    const result = api.approvalsRatify(root, flags.get("key"));
-    out(result, () => console.log(`ratified ${result.records} approval record(s)${result.baseline ? " and the G0 baseline" : ""}`));
-    return 0;
-  }
   if (command === "ir revise") {
     const result = await api.irRevise(session, word(2, "the IR"));
     out(result, () => {
@@ -883,13 +831,6 @@ async function commands(argv: string[]): Promise<number> {
       if (result.changed) console.log(`the tests of ${result.ir} change at the next "sherpa generate", and G3 opens again`);
     });
     return 0;
-  }
-  if (command === "lock migrate") {
-    const result = api.lockMigrate(root, flags.get("target"));
-    out(result, () => {
-      for (const t of result.targets) console.log(t.already ? `${t.target}: already in the current format` : t.refused.length > 0 ? `${t.target}: not migrated; these files are not what the lock says: ${t.refused.join(", ")}` : `${t.target}: ${t.files} file(s) migrated`);
-    });
-    return result.ok ? 0 : 1;
   }
   if (words[0] === "hand") {
     const action = word(1, "the action");
@@ -930,12 +871,6 @@ async function commands(argv: string[]): Promise<number> {
     }
     const result = api.handCap(root, target, word(2, "the IR"), flags.get("key"));
     out(result, () => console.log(`${result.ir} on ${result.target}: ${result.count} unit(s) of code people write accepted by ${result.by}`));
-    return 0;
-  }
-  if (command === "tools gradle") {
-    console.error('"sherpa tools gradle" is deprecated and goes in the next version: use "sherpa tools ensure android --tool gradle"');
-    const result = await api.toolsGradle(root, flags.get("version"));
-    out(result, () => console.log(`Gradle ${result.version}: ${result.path}${result.downloaded ? " (downloaded)" : " (already there)"}`));
     return 0;
   }
   if (command === "tools ensure") {
@@ -1157,14 +1092,6 @@ async function commands(argv: string[]): Promise<number> {
         });
         return result.ok ? 0 : 1;
       }
-      case "freeze": {
-        const { result, frozen } = await api.irFreeze(session, word(2, "the IR"));
-        out({ result, frozen: frozen ?? null }, () => {
-          printGate(result);
-          if (frozen) console.log(`frozen: ${frozen.ir} ${frozen.version} ${frozen.hash}`);
-        });
-        return GATE_EXIT[result.status];
-      }
       case "bump": {
         const level = word(3, "the level");
         if (level !== "patch" && level !== "minor" && level !== "major") return usage("the level is patch, minor or major");
@@ -1213,7 +1140,7 @@ main(process.argv.slice(2)).then(
       if (json) console.log(JSON.stringify({ status: "usage", message: error.message }, null, 2));
       else console.error(error.message);
       process.exitCode = 2;
-    } else if (error instanceof RenameRefused) {
+    } else if (error instanceof RenameRefused || error instanceof Refused) {
       if (json) console.log(JSON.stringify({ status: "refused", rule: error.rule, message: error.message }, null, 2));
       else console.error(error.message);
       process.exitCode = 5;

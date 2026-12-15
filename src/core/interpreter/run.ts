@@ -1,6 +1,6 @@
 import { Cel, CelError, type Scope } from "../cel/cel.js";
 import { parseType } from "../ir/types.js";
-import { eventOf, fieldScope, isIgnored, isTerminal, screenScope, splitRef, statesOf, subjectName, walkNodes } from "../ir/scopes.js";
+import { eventOf, fieldScope, isIgnored, isTerminal, screenScope, splitRef, statesOf, subjectName } from "../ir/scopes.js";
 import { asArray, type Obj } from "../util.js";
 import type { IrFile, Workspace } from "../workspace.js";
 

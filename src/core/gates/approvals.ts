@@ -22,10 +22,26 @@ export interface Approval {
   packet: Obj;
   /** For G2: how long the decision log was and what it held, to notice later that an old entry was edited. */
   decisions?: { log: string; count: number; hash: string };
+  /** For a green light (0183): the IR versions it freezes, each with the hash it was shown with. */
+  irs?: GreenLit[];
+  /** For a green light: the brief the flow confirmed, when it has one. */
+  brief?: { id: string; hash: string };
+  /** For a green light: the targets whose code it lets the engine write. */
+  targets?: string[];
   /** The fingerprint of the key that signed, and the signature. Absent only in records made before M6a. */
   signer?: string;
   signature?: string;
 }
+
+/** An IR version a green light freezes, with the hash of its content as shown (0183). */
+export interface GreenLit {
+  ir: string;
+  version: string;
+  hash: string;
+}
+
+/** The gate of a flow's green light (0183): the one approval a flow asks of a person. */
+export const GREEN_LIGHT = "GL";
 
 /** What a person signs when they approve: the gate, the artifact and the two hashes, who and when. Not the packet itself: its hash. */
 export function signedPart(a: Pick<Approval, "gate" | "artifact" | "artifactHash" | "packetHash" | "by" | "at">): string {
@@ -122,19 +138,54 @@ export function approvalHolds(root: string): (a: Approval) => boolean {
   };
 }
 
+/**
+ * The green light that covers this IR content, if a person gave one that counts (0183): G2's last layer, and the freeze, read it.
+ * Every record is loaded once per lookup.
+ */
+export function greenLightLookup(root: string): (ir: string, hash: string) => Approval | undefined {
+  const all = loadApprovals(root).filter((a) => a.gate === GREEN_LIGHT);
+  const holds = approvalHolds(root);
+  return (ir, hash) => all.find((a) => (a.irs ?? []).some((x) => x.ir === ir && x.hash === hash) && holds(a));
+}
+
+export function findGreenLight(root: string, ir: string, hash: string): Approval | undefined {
+  return greenLightLookup(root)(ir, hash);
+}
+
+/** The green lights of a flow, oldest first: `GL-<flow>-<n>`, one per attempt (T1). */
+export function greenLightsOf(root: string, change: string): Approval[] {
+  return loadApprovals(root)
+    .filter((a) => a.gate === GREEN_LIGHT && a.artifact === change)
+    .sort((a, b) => a.at.localeCompare(b.at));
+}
+
 /** A policy names itself `policy@<version>`; only the engine's freeze writes its record, never a person's approval. */
 export const POLICY = /^policy@/;
+
+/**
+ * Records a flow's green light (0183): the person's one approval, of the packet shown, naming what it freezes. Its ID counts the
+ * flow's attempts: a failure after a green light asks for a new one (T1).
+ */
+export function recordGreenLight(root: string, change: string, packet: Obj, what: { irs: GreenLit[]; targets: string[]; brief?: { id: string; hash: string }; decisions?: Approval["decisions"] }, key: string | undefined, now: Date): Approval {
+  return recordApproval(root, GREEN_LIGHT, change, hashOf({ irs: what.irs, targets: what.targets }), packet, key, now, { id: nextGreenLight(root, change), irs: what.irs, targets: what.targets, ...(what.brief ? { brief: what.brief } : {}), ...(what.decisions ? { decisions: what.decisions } : {}) });
+}
+
+/** The ID the next green light of a flow will have: a staging names it in the copy it throws away. */
+export function nextGreenLight(root: string, change: string): string {
+  return `${GREEN_LIGHT}-${change}-${greenLightsOf(root, change).length + 1}`;
+}
 
 /**
  * Records a person's approval of the packet shown. When the project does not sign (0179), a record with the git author; with
  * `signing: ssh`, signed with a key of a person of the trusted approvers file. Any person may approve any gate (P-C, 0178).
  */
-export function recordApproval(root: string, gate: string, artifact: string, artifactHash: string, packet: Obj, key: string | undefined, now: Date, decisions?: Approval["decisions"]): Approval {
+export function recordApproval(root: string, gate: string, artifact: string, artifactHash: string, packet: Obj, key: string | undefined, now: Date, extra: Pick<Approval, "decisions" | "irs" | "brief" | "targets"> & { id?: string } = {}): Approval {
   const packetHash = hashOf(packet);
-  const id = `${gate}-${artifact}-${packetHash.slice(7, 19)}`;
+  const { id: given, ...more } = extra;
+  const id = given ?? `${gate}-${artifact}-${packetHash.slice(7, 19)}`;
   if (signingMode(root) === "none") {
     const author = gitAuthor(root);
-    const approval: Approval = { id, gate, artifact, artifactHash, packetHash, by: author.name, author: `${author.name} <${author.email}>`, at: now.toISOString(), packet, ...(decisions ? { decisions } : {}) };
+    const approval: Approval = { id, gate, artifact, artifactHash, packetHash, by: author.name, author: `${author.name} <${author.email}>`, at: now.toISOString(), packet, ...more };
     writeYaml(`${new Paths(root).approvals()}/${id}.yaml`, approval, "Approval record. Bound to the hashes it names; a change to the artifact or to what was shown voids it.");
     return approval;
   }
@@ -145,7 +196,7 @@ export function recordApproval(root: string, gate: string, artifact: string, art
   if (!person) throw new Error(`the key ${key} is not in the approvers file`);
   const base = { gate, artifact, artifactHash, packetHash, by: person.id, at: now.toISOString() };
   const signature = sign(signedPart(base), NAMESPACES.approval, key);
-  const approval: Approval = { id, ...base, packet, ...(decisions ? { decisions } : {}), signer: fingerprintOf(person.key), signature, keySource: keySource(key) };
+  const approval: Approval = { id, ...base, packet, ...more, signer: fingerprintOf(person.key), signature, keySource: keySource(key) };
   writeYaml(`${new Paths(root).approvals()}/${id}.yaml`, approval, "Approval record, signed. Bound to the hashes it names; a change to the artifact or to what was shown voids it.");
   return approval;
 }

@@ -76,9 +76,9 @@ export function contentHash(lock: Lock, plan: Plan, content: string | Buffer): s
   return lock.format === LOCK_FORMAT ? sha256(bodyOf(content, headerMark(plan))) : sha256(content);
 }
 
-/** A lock written before M6a is read as it is, and written only after `sherpa lock migrate`. */
+/** A lock in a format before M6a is not written: none exists outside history, and `lock migrate` went in S2-01 (OD-30). */
 function writable(ws: Workspace, plan: Plan, lock: Lock): void {
-  if (lock.format !== LOCK_FORMAT && Object.keys(lock.files).length > 0) throw new Error(`the lock of ${plan.target} (${ws.rel(lockPath(ws, plan))}) is in the format before M6a: run "sherpa lock migrate" first`);
+  if (lock.format !== LOCK_FORMAT && Object.keys(lock.files).length > 0) throw new Error(`the lock of ${plan.target} (${ws.rel(lockPath(ws, plan))}) is in a format before M6a, which this engine does not write: generate the target again from a clean tree`);
 }
 
 export function lockPath(ws: Workspace, plan: Plan): string {
@@ -228,39 +228,4 @@ export function recordPersonUnit(ws: Workspace, plan: Plan, lock: Lock, unit: Un
 
 export function summaryOf(ws: Workspace, plan: Plan, lock: Lock): Obj[] {
   return plan.units.map((unit) => ({ unit: unit.id, path: unit.path, writer: unit.writer, state: stateOf(ws, plan, lock, unit) }));
-}
-
-export interface Migration {
-  target: string;
-  /** The lock was already in the current format. */
-  already: boolean;
-  files: number;
-  /** Files whose bytes are not what the old lock says: nothing is written while there is one. */
-  refused: string[];
-}
-
-/**
- * Rewrites a lock of the format before M6a: content hashes of the body, and each entry validated under the key it was
- * written under. A file that is not what the old lock says is not blessed by the migration: the lock is left as it was.
- */
-export function migrateLock(ws: Workspace, plan: Plan): Migration {
-  const lock = readLock(ws, plan);
-  if (lock.format === LOCK_FORMAT) return { target: plan.target, already: true, files: Object.keys(lock.files).length, refused: [] };
-  const units = new Map(plan.units.map((u) => [u.path, u]));
-  const refused: string[] = [];
-  const files: Record<string, LockEntry> = {};
-  for (const [path, entry] of Object.entries(lock.files)) {
-    const full = join(ws.root, plan.root, path);
-    const content = existsSync(full) ? readFileSync(full, "utf8") : undefined;
-    if (content === undefined || sha256(content) !== entry.content) {
-      refused.push(path);
-      continue;
-    }
-    const unit = units.get(path);
-    // The halves of the key are known only when the file was written under the key the plan gives now.
-    const halves = unit?.inputs && unit.key === entry.input ? { inputs: unit.inputs, process: unit.process! } : {};
-    files[path] = { ...entry, validatedUnder: entry.input, ...halves, content: sha256(bodyOf(content, headerMark(plan))) };
-  }
-  if (refused.length === 0) writeLock(ws, plan, { ...lock, format: LOCK_FORMAT, files });
-  return { target: plan.target, already: false, files: Object.keys(files).length, refused };
 }

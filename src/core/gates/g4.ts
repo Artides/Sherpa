@@ -14,7 +14,7 @@ import { Workspace, type IrFile, type Pack } from "../workspace.js";
 import { appFacts, deliveryChoiceProblems, deliveryOf, moduleDir, type AppFacts } from "../app.js";
 import { exposedFiles, libraryName, surfaceProblems } from "../library.js";
 import { checkObservation } from "../interpreter/samples.js";
-import { approvalLookup } from "./approvals.js";
+import { verdictLookup } from "./verdicts.js";
 import { codeHashOf } from "./g3.js";
 import { handProblems } from "../hand/record.js";
 import { gateOf, type GateContext, type GateResult, type LayerResult } from "./gate.js";
@@ -173,9 +173,8 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
   const parityPacket = { compared, declared: declared.length, report: ws.rel(reportPath) };
   if (failed) return done({ targets: status, parity: parityPacket, complete: false });
 
-  // Layer 4: the code of every IR below passed its own gate, a person's review included.
-  // The approvals G3 itself counts (S0-09): a record that does not hold is not a review.
-  const approved = approvalLookup(ctx.root);
+  // Layer 4: the code of every IR below passed its own gate under a flow's green light: G3's program verdicts (0183, S2-05).
+  const verdict = verdictLookup(ctx.root);
   const open: string[] = [];
   for (const [target, implementer] of implementers) {
     const lock = readLock(ws, implementer.plan);
@@ -184,24 +183,25 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
       const artifact = `${ir.id}@${target}`;
       const units = [...implementer.plan.units.filter((u) => !u.ir && (!u.gates || u.gates.includes(ir.kind))), ...implementer.unitsOf(ir.id)];
       const hash = codeHashOf(ctx.root, units, lock, ir, target, implementer.plan.pack);
-      (approved("G3", artifact, hash).approval ? mine.approved : mine.open).push(artifact);
+      (verdict(artifact, hash) ? mine.approved : mine.open).push(artifact);
     }
     status[target]!["g3"] = mine;
     open.push(...mine.open);
   }
   // Over the cap of units of code people keep, a person decides (0090).
   const capped = targets.flatMap((target) => handProblems(ws.root, target, ws.config).filter((p) => p.waits).map((p) => diagnostic(file.path, p.rule, p.message, "warning")));
-  const pending = open.length > 0 || capped.length > 0;
-  const notes = [...(open.length > 0 ? [`the code of ${open.join(", ")} has no approval at G3 for what is on disk; a person gives it with "sherpa approve G3"`] : []), ...capped.map((d) => d.message)];
+  const pending = capped.length > 0;
+  const unwritten = open.length > 0;
+  const notes = [...(unwritten ? [`the code of ${open.join(", ")} has no G3 verdict for what is on disk: no flow's green light wrote it`] : []), ...capped.map((d) => d.message)];
   layers.push({
     layer: 4,
     name: "pipeline",
-    status: pending ? "needs-human" : "pass",
+    status: unwritten ? "fail" : pending ? "needs-human" : "pass",
     diagnostics: capped,
     findings: [],
     ...(notes.length > 0 ? { note: notes.join("; ") } : {}),
   });
-  if (pending) return done({ targets: status, parity: parityPacket, complete: false });
+  if (pending || unwritten) return done({ targets: status, parity: parityPacket, complete: false });
 
   // Layer 5, for a target that delivers the composition (M16, 0146; M17): reproducible, with the pinned tools and nothing else.
   // An app is checked by its unsigned release build (project); a library by a consumer app that uses its packaged form (consumer).

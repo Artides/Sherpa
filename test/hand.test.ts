@@ -226,7 +226,8 @@ describe("code people write: the negative tests of M12", () => {
       await api.handAdopt(s, "ios", path, { rung: "unit", reason: "model-capability", key: OWNER });
     }
     const gate = await api.gateRun(s, "G4", "notes.app");
-    expect(gate.layers.map((l) => [l.name, l.status])).toEqual([["drift", "pass"], ["integrated", "pass"], ["parity", "pass"], ["pipeline", "needs-human"]]);
+    // The adopted code has no G3 verdict of a green light yet, so the pipeline fails; the cap is told beside it (0183).
+    expect(gate.layers.map((l) => [l.name, l.status])).toEqual([["drift", "pass"], ["integrated", "pass"], ["parity", "pass"], ["pipeline", "fail"]]);
     expect(rules(gate)).toContain("hand/cap");
     expect(api.handCap(s.root, "ios", "notes.feature", OWNER, NOW())).toMatchObject({ kind: "hand-cap", ir: "notes.feature", count: 2, by: "sample-developer" });
     expect(rules(await api.gateRun(s, "G4", "notes.app"))).not.toContain("hand/cap");

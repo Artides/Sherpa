@@ -6,7 +6,7 @@ import * as api from "../src/core/api.js";
 import { Waiting, addWorkingDays, allQuestions, assumedDefaults, checkWaiting } from "../src/core/questions.js";
 import { loadSettings, saveSettings, settingsDir } from "../src/core/signing.js";
 import { NOW, briefed, freeze } from "./support/stand-in.js";
-import { OWNER } from "./support/signers.js";
+import { OWNER, freezeAs } from "./support/signers.js";
 
 // NOW is Thursday 2026-12-10. With the defaults, a question born then is due three working days later and parks after ten.
 const DUE = new Date("2026-12-15T10:00:00.000Z");
@@ -43,7 +43,8 @@ describe("questions in time", () => {
     const id = asked(session.root, "notes.feature");
     waits(() => checkWaiting(session.root, "notes.feature", NOW()), "waiting");
     await expect(api.irRevise(session, "notes.feature")).rejects.toBeInstanceOf(Waiting);
-    await expect(api.gateApprove(session, "G2", "notes.feature", "sha256:x", OWNER)).rejects.toThrow(/notes.feature waits for a person: g2.rule:TR-2:loadError/);
+    // A green light, and the freeze it makes, wait too (0053, 0183).
+    await expect(freezeAs(session, "notes.feature")).rejects.toThrow(/notes.feature waits for a person: g2.rule:TR-2:loadError/);
     expect(api.inboxList(session.root, NOW()).entries.filter((e) => e.subject === "notes.feature")).toEqual(
       // No roles (0178): a question that names no person is every person's of the approvers file.
       ["android-reviewer", "sample-developer"].map((person) => ({ person, question: id, subject: "notes.feature", text: "Does a failed load offer a retry?", due: DUE.toISOString(), status: "open", delegated: false })),
@@ -67,7 +68,7 @@ describe("questions in time", () => {
     const id = asked(session.root, "notes.note-store", "g2.rule:TR-1:NoteStore");
     waits(() => checkWaiting(session.root, "notes.note-store", DUE), "waiting");
     waits(() => checkWaiting(session.root, "notes.note-store", PARKED), "parked");
-    await expect(api.irFreeze({ ...session, now: at(PARKED) }, "notes.note-store")).rejects.toThrow(/is parked: g2.rule:TR-1:NoteStore had no answer by 2026-12-24/);
+    await expect(freezeAs({ ...session, now: at(PARKED) }, "notes.note-store")).rejects.toThrow(/is parked: g2.rule:TR-1:NoteStore had no answer by 2026-12-24/);
     expect(api.inboxList(session.root, PARKED).entries.map((e) => [e.person, e.status])).toEqual([["android-reviewer", "parked"], ["sample-developer", "parked"]]);
     expect(() => api.questionClose(session.root, "notes.note-store", id, { key: OWNER }, PARKED)).toThrow(/cannot be closed with its default/);
 

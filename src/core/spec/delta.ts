@@ -2,7 +2,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { hasErrors, type Diagnostic } from "../diagnostics.js";
-import { findApproval } from "../gates/approvals.js";
+import { briefConfirmed } from "../gates/confirmations.js";
 import { bumpIr } from "../gates/freeze.js";
 import { checkWorkspace } from "../ir/checks.js";
 import { writeLinks } from "../ir/link-write.js";
@@ -268,7 +268,7 @@ export async function writeIrDelta(runner: ModelRunner, root: string, briefId: s
   const brief = loadBrief(root, briefId);
   if (!brief) throw new Error(`there is no brief ${briefId}`);
   // G0's case runs in a copy thrown away: nobody signs G1 there, and no key is read (0172).
-  if (brief.diagnostics.length > 0 || (!options.evaluating && !findApproval(root, "G1", briefId, brief.hash))) throw new Error(`the brief ${briefId} has not passed G1; the IR is written only from an approved brief`);
+  if (brief.diagnostics.length > 0 || (!options.evaluating && !briefConfirmed(root, briefId, brief.hash))) throw new Error(`the brief ${briefId} has not passed G1; the IR is written only from a brief a person confirmed in a flow (0183)`);
   const now = options.now ?? clockNow();
   const from = transcript;
   const asked = [...asArray<Obj>((brief.data["domain"] as Obj)["terms"]).filter((t) => t["interview"] === from).map((t) => `term ${t["term"]}`), ...SECTIONS.flatMap((s) => asArray<Obj>(brief.data[s]).filter((x) => x["interview"] === from).map((x) => String(x["id"])))];

@@ -5,7 +5,7 @@ import { parse } from "yaml";
 import * as api from "../src/core/api.js";
 import { BRIEF } from "./support/notes.js";
 import { briefed, dataOf, handEdit, IR, type Override } from "./support/stand-in.js";
-import { approveAs, OWNER, PORT_OWNER } from "./support/signers.js";
+import { OWNER, PORT_OWNER, approveAs, freezeAs } from "./support/signers.js";
 import { pilotSession, STEPS, stepsInterview } from "./support/steps.js";
 
 /** The pilot from its fixture interview to a brief approved at G1 and its domain frozen: where its port is next. */
@@ -15,7 +15,7 @@ async function pilotAtPort() {
   if (!interview.brief || (interview.diagnostics ?? []).length > 0) throw new Error(`the pilot's brief did not pass its checks: ${JSON.stringify(interview)}`);
   await approveAs(session, "G1", "steps");
   await approveAs(session, "G2", "steps.domain");
-  const { result } = await api.irFreeze(session, "steps.domain");
+  const { result } = await freezeAs(session, "steps.domain");
   if (result.status !== "pass") throw new Error(`steps.domain did not freeze: ${JSON.stringify(result.layers.at(-1))}`);
   return session;
 }
@@ -125,7 +125,7 @@ describe("the pilot's port: its exception packet is signed by its port owner (M1
 
   it("shows a packet in words (packet/language) that says why a person signs", async () => {
     const { packet, result } = await api.gatePacket(session, "G2", "steps.step-sensor");
-    expect(result.layers.at(-1)!.name).toBe("human");
+    expect(result.layers.at(-1)!.name).toBe("green light");
     expect((packet as any).exception.reasons.join(" ")).toMatch(/high risk.*port to code people write \(rung L4\)/s);
     // No port owner signs it alone any more (0080 superseded by 0178): any person of the project.
     expect((packet as any).exception.signer).toBe("a person of the project");
@@ -134,16 +134,16 @@ describe("the pilot's port: its exception packet is signed by its port owner (M1
   });
 
   it("before any approval the port does not freeze", async () => {
-    const { result, frozen } = await api.irFreeze(session, "steps.step-sensor");
+    const { result, frozen } = await freezeAs(session, "steps.step-sensor");
     expect(frozen).toBeUndefined();
     expect(result.status).not.toBe("pass");
   });
 
   it("freezes on the approval of any person, here who writes its modules, and the policy refuses to attest it (P6)", async () => {
     await approveAs(session, "G2", "steps.step-sensor", PORT_OWNER);
-    const { result, frozen } = await api.irFreeze(session, "steps.step-sensor");
+    const { result, frozen } = await freezeAs(session, "steps.step-sensor");
     expect(result.status).toBe("pass");
-    expect(frozen!.approval).toMatch(/^G2-steps.step-sensor-/);
+    expect(frozen!.approval).toMatch(/^GL-test-/);
     const [verdict] = api.policyShow(session.root, "steps.step-sensor");
     expect(verdict!.verdict).toBe("refuse");
     expect(verdict!.conditions.find((c) => c.id === "P6")!.holds).toBe("fails");

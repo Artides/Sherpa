@@ -189,42 +189,19 @@ Names that arrive later are reserved, so that a client written today does not ta
 ## 12. Methods
 
 <!-- generated:methods -->
-126 methods, protocol 1.1.0.
+99 methods, protocol 1.1.0.
 
 | Method | Kind | Command |
 | --- | --- | --- |
 | [`app.facts`](#m-app-facts) | reads, answered at once | `sherpa app facts <composition> --target <target>` |
-| [`approvals.ratify`](#m-approvals-ratify) | writes, in the queue; signs | `sherpa approvals ratify [--key <file>]` |
 | [`approvers.list`](#m-approvers-list) | reads, answered at once | `sherpa approvers list` |
 | [`approvers.sign`](#m-approvers-sign) | writes, in the queue; signs | `sherpa approvers sign <people.yaml> [--key <file>]` |
 | [`approvers.simulate`](#m-approvers-simulate) | writes, in the queue; signs | `sherpa approvers simulate` |
 | [`approvers.trust`](#m-approvers-trust) | writes, in the queue | `sherpa approvers trust` |
-| [`change.answer`](#m-change-answer) | deprecated: use `flow.answer`; writes, in the queue | `sherpa change answer <CH-n> <Q> <answer>` |
-| [`change.behavior`](#m-change-behavior) | deprecated: use `flow.behavior`; writes, in the queue; signs | `sherpa change behavior <CH-n> <hash> [--key <file>]` |
-| [`change.check`](#m-change-check) | deprecated: use `flow.check`; writes, in the queue; long: cancellable, with progress | `sherpa change check <CH-n>` |
-| [`change.cost`](#m-change-cost) | deprecated: use `flow.cost`; reads, answered at once | `sherpa change cost <CH-n>` |
-| [`change.count`](#m-change-count) | deprecated: use `flow.count`; reads, answered at once | `sherpa change count <CH-n>` |
-| [`change.decide`](#m-change-decide) | deprecated: use `flow.decide`; writes, in the queue; signs | `sherpa change decide <CH-n> freeze\|close\|park [--key <file>]` |
-| [`change.intent`](#m-change-intent) | deprecated: use `flow.intent`; writes, in the queue; signs | `sherpa change intent <CH-n> <text> [--neutral] [--key <file>]` |
-| [`change.open`](#m-change-open) | deprecated: use `flow.open`; writes, in the queue | `sherpa change open <target> <patch>\|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]` |
-| [`change.packet`](#m-change-packet) | deprecated: use `flow.packet`; reads, answered at once | `sherpa change packet <CH-n>` |
-| [`change.read`](#m-change-read) | deprecated: use `flow.read`; writes, in the queue; long: cancellable, with progress | `sherpa change read <CH-n>` |
-| [`change.ready`](#m-change-ready) | deprecated: use `flow.ready`; writes, in the queue; long: cancellable, with progress | `sherpa change ready <CH-n>` |
-| [`change.rebase`](#m-change-rebase) | deprecated: use `flow.rebase`; writes, in the queue | `sherpa change rebase <CH-n>` |
-| [`change.resolve`](#m-change-resolve) | deprecated: use `flow.resolve`; writes, in the queue | `sherpa change resolve <CH-n> <Q> code\|intent\|platform` |
-| [`change.result`](#m-change-result) | deprecated: use `flow.result`; writes, in the queue; long: cancellable, with progress; signs | `sherpa change result <CH-n> <hash> [--fate absorbed\|discarded\|platform-only] [--reason <text>] [--key <file>]` |
-| [`change.resultPacket`](#m-change-resultPacket) | deprecated: use `flow.resultPacket`; writes, in the queue; long: cancellable, with progress | `sherpa change result-packet <CH-n> [--fate absorbed\|discarded\|platform-only] [--reason <text>]` |
-| [`change.revise`](#m-change-revise) | deprecated: use `flow.revise`; writes, in the queue; long: cancellable, with progress | `sherpa change revise <CH-n>` |
-| [`change.scenarios`](#m-change-scenarios) | deprecated: use `flow.scenarios`; writes, in the queue; long: cancellable, with progress | `sherpa change scenarios <CH-n>` |
-| [`change.show`](#m-change-show) | deprecated: use `flow.show`; reads, answered at once | `sherpa change show [<CH-n>]` |
-| [`change.start`](#m-change-start) | deprecated: use `flow.start`; writes, in the queue | `sherpa change start <target> <patch>\|--diff-file <file> [--branch] [--worktree <dir>] [--intent <text>] [--blind] [--ir <id>] · change start --spec <IR> [--branch] [--worktree <dir>]` |
-| [`change.status`](#m-change-status) | deprecated: use `flow.status`; reads, answered at once | `sherpa change status <CH-n>` |
-| [`change.verify`](#m-change-verify) | deprecated: use `flow.verify`; writes, in the queue; long: cancellable, with progress | `sherpa change verify <CH-n>` |
 | [`decision.add`](#m-decision-add) | writes, in the queue; signs | `sherpa decision add <log> <text> [--supersedes <D-n>] [--side spec\|code] [--touches <a,b>] [--key <file>]` |
 | [`delivery.show`](#m-delivery-show) | reads, answered at once | `sherpa delivery show [<app>]` |
 | [`drift.check`](#m-drift-check) | reads, answered at once | `sherpa drift [--target <target>]` |
 | [`drift.restore`](#m-drift-restore) | writes, in the queue | `sherpa drift [--target <target>] --restore` |
-| [`e1.table`](#m-e1-table) | writes, in the queue | `sherpa e1 table` |
 | [`eval.blocked`](#m-eval-blocked) | reads, answered at once | `sherpa eval --blocked` |
 | [`eval.canary`](#m-eval-canary) | writes, in the queue; long: cancellable, with progress | `sherpa eval --canary [--case <ids>] [--keep]` |
 | [`eval.check`](#m-eval-check) | reads, answered at once | `sherpa eval --check` |
@@ -236,12 +213,13 @@ Names that arrive later are reserved, so that a client written today does not ta
 | [`finding.decide`](#m-finding-decide) | writes, in the queue; signs | `sherpa finding uphold\|dismiss <gate> <artifact> <id> --reason <text> [--key <file>]` |
 | [`finding.list`](#m-finding-list) | reads, answered at once | `sherpa finding list <G1\|G2\|G3> <artifact>` |
 | [`flow.answer`](#m-flow-answer) | writes, in the queue | `sherpa flow answer <CH-n> <answer> [--question <Q>]` |
-| [`flow.approve`](#m-flow-approve) | writes, in the queue; long: cancellable, with progress; signs | `sherpa flow approve <CH-n> <hash> [--fate absorbed\|discarded\|platform-only] [--reason <text>] [--key <file>]` |
-| [`flow.behavior`](#m-flow-behavior) | writes, in the queue; signs | `sherpa flow behavior <CH-n> <hash> [--key <file>]` |
 | [`flow.check`](#m-flow-check) | writes, in the queue; long: cancellable, with progress | `sherpa flow check <CH-n>` |
+| [`flow.confirm`](#m-flow-confirm) | writes, in the queue; long: cancellable, with progress; signs | `sherpa flow confirm <CH-n> <hash> [--key <file>]` |
 | [`flow.cost`](#m-flow-cost) | reads, answered at once | `sherpa flow cost <CH-n>` |
 | [`flow.count`](#m-flow-count) | reads, answered at once | `sherpa flow count <CH-n>` |
 | [`flow.decide`](#m-flow-decide) | writes, in the queue; signs | `sherpa flow decide <CH-n> freeze\|close\|park [--key <file>]` |
+| [`flow.greenLight`](#m-flow-greenLight) | writes, in the queue; long: cancellable, with progress; signs | `sherpa flow green-light <CH-n> <hash> [--fate absorbed\|discarded\|platform-only] [--reason <text>] [--key <file>]` |
+| [`flow.greenLightPacket`](#m-flow-greenLightPacket) | writes, in the queue; long: cancellable, with progress | `sherpa flow green-light-packet <CH-n> [--fate absorbed\|discarded\|platform-only] [--reason <text>]` |
 | [`flow.intent`](#m-flow-intent) | writes, in the queue; signs | `sherpa flow intent <CH-n> <text> [--neutral] [--key <file>]` |
 | [`flow.next`](#m-flow-next) | writes, in the queue; long: cancellable, with progress | `sherpa flow next <CH-n>` |
 | [`flow.open`](#m-flow-open) | writes, in the queue | `sherpa flow open <target> <patch>\|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]` |
@@ -252,8 +230,6 @@ Names that arrive later are reserved, so that a client written today does not ta
 | [`flow.ready`](#m-flow-ready) | writes, in the queue; long: cancellable, with progress | `sherpa flow ready <CH-n>` |
 | [`flow.rebase`](#m-flow-rebase) | writes, in the queue | `sherpa flow rebase <CH-n>` |
 | [`flow.resolve`](#m-flow-resolve) | writes, in the queue | `sherpa flow resolve <CH-n> <Q> code\|intent\|platform` |
-| [`flow.result`](#m-flow-result) | writes, in the queue; long: cancellable, with progress; signs | `sherpa flow result <CH-n> <hash> [--fate absorbed\|discarded\|platform-only] [--reason <text>] [--key <file>]` |
-| [`flow.resultPacket`](#m-flow-resultPacket) | writes, in the queue; long: cancellable, with progress | `sherpa flow result-packet <CH-n> [--fate absorbed\|discarded\|platform-only] [--reason <text>]` |
 | [`flow.resume`](#m-flow-resume) | writes, in the queue | `sherpa flow resume <CH-n>` |
 | [`flow.revise`](#m-flow-revise) | writes, in the queue; long: cancellable, with progress | `sherpa flow revise <CH-n>` |
 | [`flow.scenarios`](#m-flow-scenarios) | writes, in the queue; long: cancellable, with progress | `sherpa flow scenarios <CH-n>` |
@@ -261,8 +237,8 @@ Names that arrive later are reserved, so that a client written today does not ta
 | [`flow.start`](#m-flow-start) | writes, in the queue; signs | `sherpa flow create <brief> --request <text> · flow create --irs <a,b> · flow spec <intent> --ir <IR> [--key <file>] · flow spec --ir <IR> --rename <element>=<new> [--derived <a>=<b>,...] · flow spec <request> --brief <brief> · flow code <target> <patch>\|--diff-file <file> [--intent <text>] [--blind] [--ir <id>] [--branch] [--worktree <dir>]` |
 | [`flow.status`](#m-flow-status) | reads, answered at once | `sherpa flow status <CH-n>` |
 | [`flow.verify`](#m-flow-verify) | writes, in the queue; long: cancellable, with progress | `sherpa flow verify <CH-n>` |
-| [`gate.approve`](#m-gate-approve) | writes, in the queue; long: cancellable, with progress; signs | `sherpa gate approve <G1\|G2\|G3\|G5> <artifact> [--target <target>] --packet <hash> [--key <file>]` |
-| [`gate.packet`](#m-gate-packet) | writes, in the queue; long: cancellable, with progress | `sherpa gate packet <G1\|G2\|G3\|G5> <artifact> [--target <target>]` |
+| [`gate.approve`](#m-gate-approve) | writes, in the queue; long: cancellable, with progress; signs | `sherpa gate approve G5 <composition> --target <target> --packet <hash> [--key <file>]` |
+| [`gate.packet`](#m-gate-packet) | writes, in the queue; long: cancellable, with progress | `sherpa gate packet <G1\|G2\|G3\|G4\|G5> <artifact> [--target <target>]` |
 | [`gate.run`](#m-gate-run) | writes, in the queue; long: cancellable, with progress | `sherpa gate run <G1\|G2\|G3\|G4\|G5> <artifact> [--target <target>]` |
 | [`generate.coldProof`](#m-generate-coldProof) | writes, in the queue; long: cancellable, with progress | `sherpa generate --target <target> --cold --proof [--k <n>] [--units <a,b>]` |
 | [`generate.plan`](#m-generate-plan) | reads, answered at once | `sherpa generate --target <target> --plan` |
@@ -281,7 +257,6 @@ Names that arrive later are reserved, so that a client written today does not ta
 | [`interview.run`](#m-interview-run) | writes, in the queue; long: cancellable, with progress | `sherpa interview <brief> [--request <text>] [--answer <text>] [--fixture <file>]` |
 | [`ir.bump`](#m-ir-bump) | writes, in the queue | `sherpa ir bump <IR> <patch\|minor\|major>` |
 | [`ir.check`](#m-ir-check) | reads, answered at once | `sherpa ir check` |
-| [`ir.freeze`](#m-ir-freeze) | writes, in the queue; long: cancellable, with progress | `sherpa ir freeze <IR>` |
 | [`ir.graph`](#m-ir-graph) | reads, answered at once | `sherpa ir graph [<IR>]` |
 | [`ir.link`](#m-ir-link) | writes, in the queue | `sherpa ir link` |
 | [`ir.read`](#m-ir-read) | reads, answered at once | `sherpa ir read <IR> [--view yaml\|markdown]` |
@@ -293,7 +268,6 @@ Names that arrive later are reserved, so that a client written today does not ta
 | [`ir.views`](#m-ir-views) | reads, answered at once | `sherpa ir views <IR>` |
 | [`ir.write`](#m-ir-write) | writes, in the queue; long: cancellable, with progress | `sherpa ir write <brief>` |
 | [`library.surface`](#m-library-surface) | reads, answered at once | `sherpa library surface <app> --target <t>` |
-| [`lock.migrate`](#m-lock-migrate) | writes, in the queue | `sherpa lock migrate [--target <target>]` |
 | [`metrics`](#m-metrics) | reads, answered at once | `sherpa metrics [--run <run>]` |
 | [`pack.install`](#m-pack-install) | writes, in the queue | `sherpa pack install <target> [--force]` |
 | [`policy.show`](#m-policy-show) | reads, answered at once | `sherpa policy show <IR> [--version <v>]` |
@@ -315,7 +289,6 @@ Names that arrive later are reserved, so that a client written today does not ta
 | [`target.show`](#m-target-show) | reads, answered at once | `sherpa target show [<target>] [--app <composition>] [--env <env>] [--group <g>]` |
 | [`target.unlink`](#m-target-unlink) | writes, in the queue; signs | `sherpa target unlink <target> <field>[@<env>] ... [--app <composition>] [--per-project] [--key <file>]` |
 | [`tools.ensure`](#m-tools-ensure) | writes, in the queue; long: cancellable, with progress | `sherpa tools ensure [<target>] [--tool <name>]` |
-| [`tools.gradle`](#m-tools-gradle) | writes, in the queue; long: cancellable, with progress | `sherpa tools gradle [--version <v>]` |
 | [`vectors.write`](#m-vectors-write) | writes, in the queue | `sherpa vectors write <IR>` |
 | [`walks.write`](#m-walks-write) | writes, in the queue | `sherpa walks write <IR>` |
 | [`workspace.state`](#m-workspace-state) | reads, answered at once | `sherpa workspace` |
@@ -335,21 +308,6 @@ The neutral facts of an app on a target, as the project templates and G4 read th
 | --- | --- | --- | --- |
 | `app` | string | yes | The composition |
 | `target` | string | yes | The target |
-
-### approvals
-
-#### <a id="m-approvals-ratify"></a>`approvals.ratify`
-
-Accepts once the approvals and the G0 baseline made before M6a.
-
-- **Command:** `sherpa approvals ratify [--key <file>]`
-- **Kind:** writes, in the queue; signs
-- **Result:** `{records, baseline}`
-- **Exit:** 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 
 ### approvers
 
@@ -399,325 +357,6 @@ Trusts, in the person's settings, the first version of this project's approvers 
 - **Exit:** 0
 
 No parameters.
-
-### change
-
-#### <a id="m-change-answer"></a>`change.answer`
-
-Deprecated alias of flow.answer, for one version (0171). Answers what the flow asks: the interviewer's question, or a question of the diff reader.
-
-- **Command:** `sherpa change answer <CH-n> <Q> <answer>`
-- **Kind:** deprecated: use `flow.answer`; writes, in the queue
-- **Result:** The flow's status after the answer
-- **Exit:** 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The flow |
-| `answer` | string | yes | The answer, in the person's words, a number of an option, or default |
-| `question` | string | no | The question's ID (T-n of the interview; Q1, Q2, … of the diff reader and of a divergence); needed when several are open |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
-#### <a id="m-change-behavior"></a>`change.behavior`
-
-Deprecated alias of flow.behavior, for one version (0171). Signs the Behavior packet the person was shown; its new scenarios are locked.
-
-- **Command:** `sherpa change behavior <CH-n> <hash> [--key <file>]`
-- **Kind:** deprecated: use `flow.behavior`; writes, in the queue; signs
-- **Result:** The round, with its Behavior signature
-- **Exit:** 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The change |
-| `packet` | string | yes | The hash of the packet shown |
-| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
-#### <a id="m-change-check"></a>`change.check`
-
-Deprecated alias of flow.check, for one version (0171). The three checks on the code: C2, C3 and the walks.
-
-- **Command:** `sherpa change check <CH-n>`
-- **Kind:** deprecated: use `flow.check`; writes, in the queue; long: cancellable, with progress
-- **Result:** The change's record
-- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The change |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
-#### <a id="m-change-cost"></a>`change.cost`
-
-Deprecated alias of flow.cost, for one version (0171). The three numbers of a Change: dollars, machine minutes and people.
-
-- **Command:** `sherpa change cost <CH-n>`
-- **Kind:** deprecated: use `flow.cost`; reads, answered at once
-- **Result:** `{change, costUsd, machineMinutes, people}`
-- **Exit:** 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The Change |
-
-#### <a id="m-change-count"></a>`change.count`
-
-Deprecated alias of flow.count, for one version (0171). The decisions and interactions of a Change, with human minutes (an upper estimate).
-
-- **Command:** `sherpa change count <CH-n>`
-- **Kind:** deprecated: use `flow.count`; reads, answered at once
-- **Result:** `{decisions, interactions, humanMinutes, items}`
-- **Exit:** 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The Change |
-
-#### <a id="m-change-decide"></a>`change.decide`
-
-Deprecated alias of flow.decide, for one version (0171). A person decides a change's exception packet: `freeze` makes it neutral with no draft, sends a spec flow's draft through Verify again, and makes a code flow's draft ready; `close` takes the flow's drafts back to their last frozen version and closes it; `park` keeps its drafts and files, held, until `flow.resume` (status `parked`).
-
-- **Command:** `sherpa change decide <CH-n> freeze|close|park [--key <file>]`
-- **Kind:** deprecated: use `flow.decide`; writes, in the queue; signs
-- **Result:** The change's record
-- **Exit:** 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The change |
-| `choice` | `"freeze"` \| `"close"` \| `"park"` | yes | The decision |
-| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
-#### <a id="m-change-intent"></a>`change.intent`
-
-Deprecated alias of flow.intent, for one version (0171). The person's intent, in their own words, signed.
-
-- **Command:** `sherpa change intent <CH-n> <text> [--neutral] [--key <file>]`
-- **Kind:** deprecated: use `flow.intent`; writes, in the queue; signs
-- **Result:** The change's record
-- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The change |
-| `text` | string | yes | The intent |
-| `neutral` | boolean | no | The person means no change of behavior |
-| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
-#### <a id="m-change-open"></a>`change.open`
-
-Deprecated alias of flow.open, for one version (0171). Opens a change from a diff of a target's code.
-
-- **Command:** `sherpa change open <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]`
-- **Kind:** deprecated: use `flow.open`; writes, in the queue
-- **Result:** The change's record
-- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `target` | string | yes | The target whose code was edited |
-| `diff` | string | no | The diff, as text |
-| `diffFile` | string (path) | no | The diff, as a file |
-| `intent` | string | no | The one line the change comes with |
-| `blind` | boolean | no | The blind arm of E1: the reader gets the IR and the intent only |
-| `ir` | string | no | The IR it backports into, when the lock cannot say |
-
-#### <a id="m-change-packet"></a>`change.packet`
-
-Deprecated alias of flow.packet, for one version (0171). The Behavior packet of a change, in words, and its hash.
-
-- **Command:** `sherpa change packet <CH-n>`
-- **Kind:** deprecated: use `flow.packet`; reads, answered at once
-- **Result:** `{text, hash, problems}`
-- **Exit:** 1 when the packet is not in words, else 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The change |
-
-#### <a id="m-change-read"></a>`change.read`
-
-Deprecated alias of flow.read, for one version (0171). The diff reader reads the change and asks.
-
-- **Command:** `sherpa change read <CH-n>`
-- **Kind:** deprecated: use `flow.read`; writes, in the queue; long: cancellable, with progress
-- **Result:** `{kept, refused}`: the questions kept, and why others were dropped
-- **Exit:** as the change's record after the step: 3 waits for a person, 1 disagrees, else 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The change, CH-n |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
-#### <a id="m-change-ready"></a>`change.ready`
-
-Deprecated alias of flow.ready, for one version (0171). G4 on every composition that holds the IR, every decision holds, the base did not move: the Change is done; refused otherwise.
-
-- **Command:** `sherpa change ready <CH-n>`
-- **Kind:** deprecated: use `flow.ready`; writes, in the queue; long: cancellable, with progress
-- **Result:** `{change, g4, count}`
-- **Exit:** 0 when the Change is done, else as its record
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The Change |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
-#### <a id="m-change-rebase"></a>`change.rebase`
-
-Deprecated alias of flow.rebase, for one version (0171). Takes the new base of a Change that is behind and sends it back to the first decision it lost.
-
-- **Command:** `sherpa change rebase <CH-n>`
-- **Kind:** deprecated: use `flow.rebase`; writes, in the queue
-- **Result:** The Change's record
-- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The Change |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
-#### <a id="m-change-resolve"></a>`change.resolve`
-
-Deprecated alias of flow.resolve, for one version (0171). Answers a divergence: the code is right, the intent is, or the platform.
-
-- **Command:** `sherpa change resolve <CH-n> <Q> code|intent|platform`
-- **Kind:** deprecated: use `flow.resolve`; writes, in the queue
-- **Result:** The change's record
-- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The change |
-| `question` | string | yes | The divergence's question |
-| `answer` | `"code"` \| `"intent"` \| `"platform"` | yes | Which is right |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
-#### <a id="m-change-result"></a>`change.result`
-
-Deprecated alias of flow.result, for one version (0171). The Result decision: one signature over the packet's hash, then the freeze, the code and every G3 approval it named.
-
-- **Command:** `sherpa change result <CH-n> <hash> [--fate absorbed|discarded|platform-only] [--reason <text>] [--key <file>]`
-- **Kind:** deprecated: use `flow.result`; writes, in the queue; long: cancellable, with progress; signs
-- **Result:** The Change's record
-- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The Change |
-| `packet` | string | yes | The hash of the Result packet shown |
-| `fate` | `"absorbed"` \| `"discarded"` \| `"platform-only"` | no | What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash |
-| `reason` | string | no | A platform-only outcome's reason |
-| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
-#### <a id="m-change-resultPacket"></a>`change.resultPacket`
-
-Deprecated alias of flow.resultPacket, for one version (0171). The Result packet: everything the Change does after its loop, staged in a copy and told in words, and its hash (0111).
-
-- **Command:** `sherpa change result-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]`
-- **Kind:** deprecated: use `flow.resultPacket`; writes, in the queue; long: cancellable, with progress
-- **Result:** `{text, hash, result, problems}`
-- **Exit:** 1 when the packet is not in words, else 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The Change |
-| `fate` | `"absorbed"` \| `"discarded"` \| `"platform-only"` | no | What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash |
-| `reason` | string | no | A platform-only outcome's reason: neutral or platform-quirk |
-
-#### <a id="m-change-revise"></a>`change.revise`
-
-Deprecated alias of flow.revise, for one version (0171). The reviser revises the draft for the change.
-
-- **Command:** `sherpa change revise <CH-n>`
-- **Kind:** deprecated: use `flow.revise`; writes, in the queue; long: cancellable, with progress
-- **Result:** `{answers, questions, refused, applied, ok}`
-- **Exit:** 1 when the revision failed, else as the change's record
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The change |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
-#### <a id="m-change-scenarios"></a>`change.scenarios`
-
-Deprecated alias of flow.scenarios, for one version (0171). The scenario writer proposes the change's scenarios; those that discriminate nothing are left out.
-
-- **Command:** `sherpa change scenarios <CH-n>`
-- **Kind:** deprecated: use `flow.scenarios`; writes, in the queue; long: cancellable, with progress
-- **Result:** `{added, dropped, refused, status}`
-- **Exit:** as the change's record after the step: 3 waits for a person, 1 disagrees, else 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The change |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
-#### <a id="m-change-show"></a>`change.show`
-
-Deprecated alias of flow.show, for one version (0171). A change's record, or every change's.
-
-- **Command:** `sherpa change show [<CH-n>]`
-- **Kind:** deprecated: use `flow.show`; reads, answered at once
-- **Result:** A list of change records
-- **Exit:** 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | no | The change; absent: every one |
-
-#### <a id="m-change-start"></a>`change.start`
-
-Deprecated alias of flow.start, for one version (0171). Starts a Change (M13, 0110): Code mode from a diff of one target's code, the token rung tried first; Spec mode on a frozen feature, with no diff.
-
-- **Command:** `sherpa change start <target> <patch>|--diff-file <file> [--branch] [--worktree <dir>] [--intent <text>] [--blind] [--ir <id>] · change start --spec <IR> [--branch] [--worktree <dir>]`
-- **Kind:** deprecated: use `flow.start`; writes, in the queue
-- **Result:** The Change's record
-- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `mode` | `"code"` \| `"spec"` | no | code (the default) or spec |
-| `target` | string | no | Code mode: the target whose code was edited |
-| `diff` | string | no | Code mode: the diff, as text |
-| `diffFile` | string (path) | no | Code mode: the diff, as a file |
-| `ir` | string | no | Spec mode: the frozen feature; Code mode: the IR it backports into, when the lock cannot say |
-| `intent` | string | no | The one line the Change comes with |
-| `blind` | boolean | no | The blind arm of E1 |
-| `branch` | boolean | no | Makes the branch change/<CH-n> and works on it |
-| `worktree` | string (path) | no | Makes a git worktree there on change/<CH-n>; the Change lives in it, so its later steps go to a server on that folder |
-| `id` | string | no | The Change's ID; the next CH-n when absent |
-
-#### <a id="m-change-status"></a>`change.status`
-
-Deprecated alias of flow.status, for one version (0171). Where a flow stands: its phase on the shared spine, its step, who must act and on what (`waiting`, with `questions?`), its one next machine step, and the record underneath.
-
-- **Command:** `sherpa change status <CH-n>`
-- **Kind:** deprecated: use `flow.status`; reads, answered at once
-- **Result:** `{id, mode, flow, entry, phase, step, waiting: {who, what, act, subject?, approve?, packet?, questions?, why?} | null, next, change, behind?, count}`; `change` is the record, as `change.status` gave it
-- **Exit:** 3 when a person must act or the flow is behind its base, 1 when it disagrees, else 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The flow, CH-n |
-
-#### <a id="m-change-verify"></a>`change.verify`
-
-Deprecated alias of flow.verify, for one version (0171). Verify: the deterministic checks on the draft block, the judges' findings advise (0113); in Spec mode a pass makes the Change ready.
-
-- **Command:** `sherpa change verify <CH-n>`
-- **Kind:** deprecated: use `flow.verify`; writes, in the queue; long: cancellable, with progress
-- **Result:** `{at, hash, ok, blocking, advisory, machineMs}`
-- **Exit:** 0 when `ok`, else 1
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The Change |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 ### decision
 
@@ -783,19 +422,6 @@ Puts back what the engine wrote, where it can.
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `target` | string | no | One target |
-
-### e1
-
-#### <a id="m-e1-table"></a>`e1.table`
-
-E1's table per change, written to .sherpa/reports/e1.*.
-
-- **Command:** `sherpa e1 table`
-- **Kind:** writes, in the queue
-- **Result:** `{rows, report, table}`
-- **Exit:** 0
-
-No parameters.
 
 ### eval
 
@@ -970,40 +596,6 @@ Answers what the flow asks: the interviewer's question, or a question of the dif
 | `question` | string | no | The question's ID (T-n of the interview; Q1, Q2, … of the diff reader and of a divergence); needed when several are open |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
-#### <a id="m-flow-approve"></a>`flow.approve`
-
-Signs what the flow waits for: the brief at G1, the Behavior packet, or the Result (one signature: the freezes, the code of both targets and every G3 approval); the packet is the one the person was shown.
-
-- **Command:** `sherpa flow approve <CH-n> <hash> [--fate absorbed|discarded|platform-only] [--reason <text>] [--key <file>]`
-- **Kind:** writes, in the queue; long: cancellable, with progress; signs
-- **Result:** The flow's status after the signature
-- **Exit:** 3 when a person must act after it, else 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The flow |
-| `packet` | string | yes | The hash of the packet shown, as `flow.status` gave it in `waiting.packet` |
-| `fate` | `"absorbed"` \| `"discarded"` \| `"platform-only"` | no | What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash |
-| `reason` | string | no | A platform-only outcome's reason |
-| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
-#### <a id="m-flow-behavior"></a>`flow.behavior`
-
-Signs the Behavior packet the person was shown; its new scenarios are locked.
-
-- **Command:** `sherpa flow behavior <CH-n> <hash> [--key <file>]`
-- **Kind:** writes, in the queue; signs
-- **Result:** The round, with its Behavior signature
-- **Exit:** 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The change |
-| `packet` | string | yes | The hash of the packet shown |
-| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
 #### <a id="m-flow-check"></a>`flow.check`
 
 The three checks on the code: C2, C3 and the walks.
@@ -1016,6 +608,22 @@ The three checks on the code: C2, C3 and the walks.
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` | string | yes | The change |
+| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
+
+#### <a id="m-flow-confirm"></a>`flow.confirm`
+
+Confirms what the flow shows (0183): the brief at G1, or a round's scenarios (what Behavior was). A recorded answer bound to the packet shown, not an approval.
+
+- **Command:** `sherpa flow confirm <CH-n> <hash> [--key <file>]`
+- **Kind:** writes, in the queue; long: cancellable, with progress; signs
+- **Result:** The flow's status after the confirmation
+- **Exit:** 3 when a person must act after it, else 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `id` | string | yes | The flow |
+| `packet` | string | yes | The hash of the packet shown, as `flow.status` gave it in `waiting.packet` |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 #### <a id="m-flow-cost"></a>`flow.cost`
@@ -1060,6 +668,39 @@ A person decides a change's exception packet: `freeze` makes it neutral with no 
 | `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
+#### <a id="m-flow-greenLight"></a>`flow.greenLight`
+
+Gives the flow's green light, its one approval (0183, P-A), on the packet shown: the freezes, the code of both targets, G3 and G4, programs only, applied whole or not at all.
+
+- **Command:** `sherpa flow green-light <CH-n> <hash> [--fate absorbed|discarded|platform-only] [--reason <text>] [--key <file>]`
+- **Kind:** writes, in the queue; long: cancellable, with progress; signs
+- **Result:** The flow's status after the green light
+- **Exit:** 3 when a person must act after it, else 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `id` | string | yes | The flow |
+| `packet` | string | yes | The hash of the green light's packet shown, as `flow.status` gave it in `waiting.packet` |
+| `fate` | `"absorbed"` \| `"discarded"` \| `"platform-only"` | no | What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash |
+| `reason` | string | no | A platform-only outcome's reason |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
+| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
+
+#### <a id="m-flow-greenLightPacket"></a>`flow.greenLightPacket`
+
+The green light's packet: everything the flow does after its iteration, staged in a copy and told in words, and its hash (0183).
+
+- **Command:** `sherpa flow green-light-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]`
+- **Kind:** writes, in the queue; long: cancellable, with progress
+- **Result:** `{text, hash, result, problems}`
+- **Exit:** 1 when the packet is not in words, else 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `id` | string | yes | The Change |
+| `fate` | `"absorbed"` \| `"discarded"` \| `"platform-only"` | no | What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash |
+| `reason` | string | no | A platform-only outcome's reason: neutral or platform-quirk |
+
 #### <a id="m-flow-intent"></a>`flow.intent`
 
 The person's intent, in their own words, signed.
@@ -1079,7 +720,7 @@ The person's intent, in their own words, signed.
 
 #### <a id="m-flow-next"></a>`flow.next`
 
-Runs the one next machine step of a flow (the interviewer, G1's packet, the IR writer, the scenario writer, the reviser, Verify, the diff reader, the checks, the Result packet, G4) and says who must act after it; runs nothing while a person must act.
+Runs the one next machine step of a flow (the interviewer, G1's packet, the IR writer, the scenario writer, the reviser, Verify, the diff reader, the checks, the green light's packet, G4) and says who must act after it; runs nothing while a person must act.
 
 - **Command:** `sherpa flow next <CH-n>`
 - **Kind:** writes, in the queue; long: cancellable, with progress
@@ -1114,7 +755,7 @@ Opens a change from a diff of a target's code.
 
 #### <a id="m-flow-packet"></a>`flow.packet`
 
-The Behavior packet of a change, in words, and its hash.
+The scenarios a round asks the person to confirm (what Behavior was), in words, and its hash.
 
 - **Command:** `sherpa flow packet <CH-n>`
 - **Kind:** reads, answered at once
@@ -1127,7 +768,7 @@ The Behavior packet of a change, in words, and its hash.
 
 #### <a id="m-flow-packetText"></a>`flow.packetText`
 
-A packet a flow staged (G1, Behavior, Result), as the person was shown it: its text and its object, kept by hash with the flow (S1-12); after a restart too.
+A packet a flow staged (the brief, the green light), as the person was shown it: its text and its object, kept by hash with the flow (S1-12); after a restart too.
 
 - **Command:** `sherpa flow packet-text <CH-n> <hash>`
 - **Kind:** reads, answered at once
@@ -1210,39 +851,6 @@ Answers a divergence: the code is right, the intent is, or the platform.
 | `question` | string | yes | The divergence's question |
 | `answer` | `"code"` \| `"intent"` \| `"platform"` | yes | Which is right |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
-#### <a id="m-flow-result"></a>`flow.result`
-
-The Result decision: one signature over the packet's hash, then the freeze, the code and every G3 approval it named.
-
-- **Command:** `sherpa flow result <CH-n> <hash> [--fate absorbed|discarded|platform-only] [--reason <text>] [--key <file>]`
-- **Kind:** writes, in the queue; long: cancellable, with progress; signs
-- **Result:** The Change's record
-- **Exit:** 3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The Change |
-| `packet` | string | yes | The hash of the Result packet shown |
-| `fate` | `"absorbed"` \| `"discarded"` \| `"platform-only"` | no | What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash |
-| `reason` | string | no | A platform-only outcome's reason |
-| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
-#### <a id="m-flow-resultPacket"></a>`flow.resultPacket`
-
-The Result packet: everything the Change does after its loop, staged in a copy and told in words, and its hash (0111).
-
-- **Command:** `sherpa flow result-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]`
-- **Kind:** writes, in the queue; long: cancellable, with progress
-- **Result:** `{text, hash, result, problems}`
-- **Exit:** 1 when the packet is not in words, else 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The Change |
-| `fate` | `"absorbed"` \| `"discarded"` \| `"platform-only"` | no | What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash |
-| `reason` | string | no | A platform-only outcome's reason: neutral or platform-quirk |
 
 #### <a id="m-flow-resume"></a>`flow.resume`
 
@@ -1357,16 +965,16 @@ Verify: the deterministic checks on the draft block, the judges' findings advise
 
 #### <a id="m-gate-approve"></a>`gate.approve`
 
-Approves the packet a person was shown, signed with their SSH key.
+Approves a release at G5, on the packet a person was shown (T1). The rest of the pipeline has one approval, a flow's green light (`flow.greenLight`, 0183): G1, G2 and G3 are refused here.
 
-- **Command:** `sherpa gate approve <G1|G2|G3|G5> <artifact> [--target <target>] --packet <hash> [--key <file>]`
+- **Command:** `sherpa gate approve G5 <composition> --target <target> --packet <hash> [--key <file>]`
 - **Kind:** writes, in the queue; long: cancellable, with progress; signs
 - **Result:** `{result, approval}`: the gate's result, and the approval's ID or null
 - **Exit:** 0 pass, 1 fail, 3 needs a person
 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `gate` | `"G1"` \| `"G2"` \| `"G3"` \| `"G5"` | yes | The gate |
+| `gate` | `"G5"` | yes | The gate |
 | `artifact` | string | yes | The brief, the IR, or `<IR>@<target>` for G3; the composition for G4; `<composition>@<target>[:<env>]` for G5 |
 | `target` | string | no | The target, for G3: the artifact is then `<IR>@<target>` |
 | `packet` | string | yes | The hash of the packet shown, from gate.packet |
@@ -1375,16 +983,16 @@ Approves the packet a person was shown, signed with their SSH key.
 
 #### <a id="m-gate-packet"></a>`gate.packet`
 
-What a person approves at a gate, and its hash.
+What a gate shows once its programs reached it (G1's brief to confirm, G2's behavior, G3's evidence, G5's release), and its hash.
 
-- **Command:** `sherpa gate packet <G1|G2|G3|G5> <artifact> [--target <target>]`
+- **Command:** `sherpa gate packet <G1|G2|G3|G4|G5> <artifact> [--target <target>]`
 - **Kind:** writes, in the queue; long: cancellable, with progress
 - **Result:** `{result, packet, packetHash, text?}`
 - **Exit:** 0 pass, 1 fail, 3 needs a person
 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `gate` | `"G1"` \| `"G2"` \| `"G3"` \| `"G5"` | yes | The gate |
+| `gate` | `"G1"` \| `"G2"` \| `"G3"` \| `"G4"` \| `"G5"` | yes | The gate |
 | `artifact` | string | yes | The brief, the IR, or `<IR>@<target>` for G3; the composition for G4; `<composition>@<target>[:<env>]` for G5 |
 | `target` | string | no | The target, for G3: the artifact is then `<IR>@<target>` |
 
@@ -1649,20 +1257,6 @@ The deterministic checks of G2, on every file.
 
 No parameters.
 
-#### <a id="m-ir-freeze"></a>`ir.freeze`
-
-Runs G2 and freezes.
-
-- **Command:** `sherpa ir freeze <IR>`
-- **Kind:** writes, in the queue; long: cancellable, with progress
-- **Result:** `{result, frozen}`: the gate's result, and what was frozen
-- **Exit:** 0 pass, 1 fail, 3 needs a person
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The IR |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
 #### <a id="m-ir-graph"></a>`ir.graph`
 
 The projections, as Mermaid.
@@ -1807,21 +1401,6 @@ The public surface of a library on a target, as its api.json holds it (M17).
 | --- | --- | --- | --- |
 | `app` | string | yes | The composition |
 | `target` | string | yes | The target |
-
-### lock
-
-#### <a id="m-lock-migrate"></a>`lock.migrate`
-
-Rewrites the generated trees' locks made before M6a.
-
-- **Command:** `sherpa lock migrate [--target <target>]`
-- **Kind:** writes, in the queue
-- **Result:** `{ok, targets}`
-- **Exit:** 0 when `ok`, else 1
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `target` | string | no | One target |
 
 ### metrics
 
@@ -2141,19 +1720,6 @@ Fetches the tools the packs pin into the person's cache, each checked against it
 | --- | --- | --- | --- |
 | `target` | string | no | One target |
 | `tool` | string | no | One tool |
-
-#### <a id="m-tools-gradle"></a>`tools.gradle`
-
-Deprecated alias of tools.ensure for the Gradle the Android pack pins, kept for one version.
-
-- **Command:** `sherpa tools gradle [--version <v>]`
-- **Kind:** writes, in the queue; long: cancellable, with progress
-- **Result:** `{version, path, downloaded}`
-- **Exit:** 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `version` | string | no | The pinned version; another is refused |
 
 ### vectors
 

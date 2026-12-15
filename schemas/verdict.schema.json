@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "sherpa://schemas/0.1/verdict.schema.json",
+  "title": "Sherpa program verdict",
+  "description": "`.sherpa/verdicts/G3-<ir>@<target>-<code>.yaml`: the programs of G3 passed on this code, written under a flow's green light (0183, S2-05). Not a person's approval: nothing after the green light is.",
+  "type": "object",
+  "required": ["id", "gate", "artifact", "codeHash", "packetHash", "greenLight", "change", "at"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "gate": { "enum": ["G3"] },
+    "artifact": { "description": "`<ir>@<target>`.", "type": "string", "minLength": 1 },
+    "codeHash": { "description": "The hash of the code G3 checked, as G4 computes it again.", "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "packetHash": { "description": "The hash of G3's evidence, as the green light's packet named it.", "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "greenLight": { "description": "The green light the code was written under.", "type": "string", "minLength": 1 },
+    "change": { "description": "The flow that wrote the code.", "type": "string", "minLength": 1 },
+    "at": { "type": "string" }
+  },
+  "additionalProperties": false
+}

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
 import { readLines } from "../src/core/store.js";
 import { NOW, sampleCopy, standIn } from "./support/stand-in.js";
-import { approveAs } from "./support/signers.js";
+import { approveAs, freezeAs } from "./support/signers.js";
 
 describe("the spec side, end to end on the notes sample", () => {
   it("goes from the interview fixture to four frozen IR files", async () => {
@@ -29,11 +29,11 @@ describe("the spec side, end to end on the notes sample", () => {
     await api.scenarioPropose(session, "notes.feature");
 
     for (const id of ["notes.domain", "notes.note-store", "notes.feature", "notes.app"]) {
-      const before = await api.irFreeze(session, id);
+      const before = await freezeAs(session, id);
       expect(before.result.status, `${id}: ${JSON.stringify(before.result.layers.at(-1))}`).toBe("needs-human");
-      expect(before.result.layers.map((l) => l.name)).toEqual(["deterministic", "verifier", "implementer-proxy probe", "risk-based review", "human"]);
+      expect(before.result.layers.map((l) => l.name)).toEqual(["deterministic", "verifier", "implementer-proxy probe", "risk-based review", "green light"]);
       await approveAs(session, "G2", id);
-      const { result, frozen } = await api.irFreeze(session, id);
+      const { result, frozen } = await freezeAs(session, id);
       expect(result.status).toBe("pass");
       expect(frozen?.version).toBe("0.1.0");
       expect(existsSync(join(root, ".sherpa", "ir", "frozen", id, "0.1.0.yaml"))).toBe(true);
@@ -44,8 +44,8 @@ describe("the spec side, end to end on the notes sample", () => {
     expect(api.irCheck(root).diagnostics).toEqual([]);
 
     const status = api.status(root) as any;
-    expect(status.irs.every((ir: any) => ir.status === "frozen" && ir.g2)).toBe(true);
-    expect(status.briefs[0].g1).toBeTruthy();
+    expect(status.irs.every((ir: any) => ir.status === "frozen" && ir.greenLight)).toBe(true);
+    expect(status.briefs[0].confirmed).toBeTruthy();
     // Every model call is in the run log with its cost.
     const calls = readLines(join(root, ".sherpa", "runs", "flow.jsonl")).filter((e) => e["event"] === "call");
     expect(calls.length).toBeGreaterThan(provider.calls.length - 1);

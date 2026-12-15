@@ -6,7 +6,9 @@ import { ChangeStopped, behaviorOf } from "../backport/loop.js";
 import { changeLimits, irsOf, loadChange, saveChange, settled, settleRunning, type ChangeRecord } from "../backport/change.js";
 import { freezeOrder, type StartInput } from "../change/change.js";
 import type { ChangeCount } from "../change/change.js";
-import { findApproval } from "../gates/approvals.js";
+import { briefConfirmed, briefEntry } from "../gates/confirmations.js";
+import { signAnswer } from "../answers.js";
+import { actKey } from "../signing.js";
 import { loadBrief, openQuestions } from "../spec/brief.js";
 import { allQuestions } from "../questions.js";
 import { addTurn, choiceOf, loadTranscript } from "../spec/interview.js";
@@ -23,14 +25,15 @@ import { refuseUnseen, storePacket, textOfObject } from "../change/packets.js";
 /**
  * The two flows (0170, 0171): a thin layer over the Change record, which stays the session record of both. Flow A goes from
  * the specification to the code: an interview (a new app, or a new feature of one), a typed intent, or a direct edit of the
- * IR, then G1 when the brief changed, G2 with Verify, the Result (freeze, the code of both targets, G3) and G4. Flow B goes
- * from the code to the specification and back: a diff, the backport, then the same G2, Result and G4. `flowStatus` reads where
- * a flow stands and who must act; `flowNext` runs its one next machine step; the person acts with `flowAnswer`, `flowApprove`
- * and the Change's own acts (intent, resolve, decide, rebase).
+ * IR, then G1 when the brief changed, G2 with Verify, the green light (freeze, the code of both targets, G3) and G4. Flow B
+ * goes from the code to the specification and back: a diff, the backport, then the same G2, green light and G4. `flowStatus`
+ * reads where a flow stands and who must act; `flowNext` runs its one next machine step. The person answers (`flowAnswer`, the
+ * Change's own acts: intent, resolve, decide, rebase), confirms the brief and the scenarios (`flowConfirm`), and gives one
+ * approval, the green light (`flowGreenLight`, 0183): after it only programs run.
  */
 
-/** The shared spine; B adds `diff` and `backport` before `ir`. `freeze`, `generate` and `g3` are run by the signed Result. */
-export const PHASES = ["interview", "brief", "g1", "diff", "backport", "ir", "g2", "freeze", "generate", "g3", "g4", "done"] as const;
+/** The shared spine; B adds `diff` and `backport` before `ir`. `freeze`, `generate` and `g3` are run by the green light (0183). */
+export const PHASES = ["interview", "brief", "g1", "diff", "backport", "ir", "g2", "green-light", "freeze", "generate", "g3", "g4", "done"] as const;
 export type Phase = (typeof PHASES)[number];
 
 /** A question a person answers, wherever it comes from: the interviewer, the diff reader, a divergence, the reviser, G2's guesses. */
@@ -48,14 +51,15 @@ export interface FlowQuestion {
 export interface Waiting {
   /** person: any person of the project (there are no roles: P-C, 0178); machine: the engine's own next step. */
   who: "person" | "machine";
-  /** What is asked: answer, intent, approve, resolve, decide, rebase, unblock. */
+  /** What is asked: answer, intent, confirm, green-light, resolve, decide, resume, rebase, unblock. */
   what: string;
   /** The method that does it. */
   act: string;
   /** What it is about: the brief, the IR, the Change. */
   subject?: string;
-  /** For `approve`: what is signed (brief, behavior, result) and the hash of the packet shown. */
-  approve?: "brief" | "behavior" | "result";
+  /** For `confirm`: what the person confirms, a recorded answer (the brief, the scenarios); `packet` is the hash shown (0183). */
+  confirm?: "brief" | "scenarios";
+  /** For `confirm` and `green-light`: the hash of the packet shown. */
   packet?: string;
   questions?: FlowQuestion[];
   /** Why the flow waits, in words, when nothing else says it. */
@@ -113,13 +117,13 @@ export function transcriptOf(c: ChangeRecord): string {
 }
 
 /** The steps that read the person's code: they wait when the edit changed since the flow started (S1-05). */
-const READS_CODE = new Set(["check", "result-packet", "result"]);
+const READS_CODE = new Set(["check", "green-light-packet"]);
 
 /** Where a flow stands, who must act, and its one next machine step. Reads only: a base that moved is said, not recorded (S1-03). */
 export function flowStatus(root: string, id: string, now = clockNow()): FlowStatus {
   const status = statusOf(root, id, now);
   const c = status.change;
-  const reads = (status.next !== null && READS_CODE.has(status.next)) || status.waiting?.approve === "result";
+  const reads = (status.next !== null && READS_CODE.has(status.next)) || status.waiting?.what === "green-light";
   if (!reads || !c.held) return status;
   const changed = heldChanged(root, c);
   if (changed.length === 0) return status;
@@ -154,8 +158,8 @@ function statusOf(root: string, id: string, now: Date): FlowStatus {
   if (c.status === "exception") return at(mode === "code" ? "backport" : "g2", "decide", null, { who: "person", what: "decide", act: "flow.decide", subject: id, ...(c.exception ? { why: c.exception.reasons.join("; ") } : {}) });
   if (c.status === "result") return at("g4", "ready", "ready");
   if (["ready", "token", "neutral"].includes(c.status)) {
-    if (c.asked?.what === "result") return at("g2", "approve", null, { who: "person", what: "approve", act: "flow.approve", approve: "result", packet: c.asked.packet, subject: id });
-    return at("g2", "result-packet", "result-packet", c.cause ? { who: "person", what: "unblock", act: "flow.next", subject: id, why: c.cause } : null);
+    if (c.asked?.what === "green-light") return at("green-light", "green-light", null, { who: "person", what: "green-light", act: "flow.greenLight", packet: c.asked.packet, subject: id });
+    return at("green-light", "green-light-packet", "green-light-packet", c.cause ? { who: "person", what: "unblock", act: "flow.next", subject: id, why: c.cause } : null);
   }
   if (mode === "code") return codeStatus(root, c, at);
   return specStatus(root, c, at);
@@ -166,7 +170,7 @@ type At = (phase: Phase, step: string, next: string | null, waiting?: Waiting | 
 function phaseBefore(c: ChangeRecord): Phase {
   const before = c.before ?? "open";
   if (before === "result" || before === "done") return "g4";
-  if (["ready", "token", "neutral"].includes(before)) return "g2";
+  if (["ready", "token", "neutral"].includes(before)) return "green-light";
   return c.mode === "code" ? "backport" : "ir";
 }
 
@@ -202,7 +206,7 @@ function codeStatus(root: string, c: ChangeRecord, at: At): FlowStatus {
 function behaviorWait(root: string, c: ChangeRecord, phase: Phase, at: At): FlowStatus {
   try {
     const packet = behaviorOf(root, c.id);
-    return at(phase, "approve", null, { who: "person", what: "approve", act: "flow.approve", approve: "behavior", packet: packet.hash, subject: c.ir });
+    return at(phase, "confirm", null, { who: "person", what: "confirm", act: "flow.confirm", confirm: "scenarios", packet: packet.hash, subject: c.ir });
   } catch (error) {
     // No scenario discriminates: the person says the intent again, or what the change is.
     return at(phase, "intent", null, { who: "person", what: "intent", act: "flow.intent", subject: c.ir, why: (error as Error).message });
@@ -279,8 +283,8 @@ function interviewStatus(root: string, c: ChangeRecord, at: At): FlowStatus | un
     return at("interview", "interview", "interview");
   }
   if (brief!.diagnostics.length > 0) return at("brief", "unblock", null, { who: "person", what: "unblock", act: "flow.show", subject: briefId, why: `the brief does not pass its checks: ${brief!.diagnostics.map((d) => `${d.ruleId} ${d.message}`).join("; ")}` });
-  if (!findApproval(root, "G1", briefId, brief!.hash)) {
-    if (c.asked?.what === "brief") return at("g1", "approve", null, { who: "person", what: "approve", act: "flow.approve", approve: "brief", packet: c.asked.packet, subject: briefId });
+  if (!briefConfirmed(root, briefId, brief!.hash)) {
+    if (c.asked?.what === "brief") return at("g1", "confirm", null, { who: "person", what: "confirm", act: "flow.confirm", confirm: "brief", packet: c.asked.packet, subject: briefId });
     if (c.cause && last(c) === "g1") {
       const questions = openQuestions(root, brief!).map((q) => ({ id: String(q["id"]), by: "brief", question: String(q["question"]), ...(q["default"] ? { default: String(q["default"]) } : {}), about: asArray<string>(q["about"]) }));
       return at("g1", "unblock", "g1", { who: "person", what: questions.length > 0 ? "answer" : "unblock", act: questions.length > 0 ? "question.close" : "flow.next", subject: briefId, why: c.cause, ...(questions.length > 0 ? { questions } : {}) });
@@ -316,9 +320,9 @@ export async function flowNext(session: api.Session, id: string, choice: { fate?
     saveChange(session.root, latest);
     before = flowStatus(session.root, id, now);
   }
-  // A person who changes the fate before signing asks for another Result packet: it is staged again (S1-07).
-  const refate = before.waiting?.approve === "result" && choice.fate !== undefined && choice.fate !== before.change.asked?.fate;
-  const step = refate ? "result-packet" : before.next;
+  // A person who changes the fate before the green light asks for another packet: it is staged again (S1-07).
+  const refate = before.waiting?.what === "green-light" && choice.fate !== undefined && choice.fate !== before.change.asked?.fate;
+  const step = refate ? "green-light-packet" : before.next;
   if (!step || (before.waiting && before.waiting.what !== "unblock" && !refate)) return { ran: null, status: before };
   // A cap the project set is checked before every step, whatever it is (S1-16); with none, nothing stops for money.
   api.changeCaps(session.root, id);
@@ -326,14 +330,13 @@ export async function flowNext(session: api.Session, id: string, choice: { fate?
   // The step is recorded as running before it starts (S1-00): a step that did its work and stopped before it was marked done is
   // marked when the flow has moved on; one that stopped before its work ends runs again, and is marked once.
   const pending = loadChange(session.root, id);
-  const taken = tookBriefApproval(session.root, pending);
   // The same step still marked running: it stopped part way, and runs again.
   const resumed = pending.running === step;
   if (pending.running !== step) {
     if (pending.running) pending.steps = [...(pending.steps ?? []), pending.running];
     pending.running = step;
     saveChange(session.root, pending);
-  } else if (taken) saveChange(session.root, pending);
+  }
   const c = loadChange(session.root, id);
   const mark = (patch: Partial<ChangeRecord> = {}, cause?: string) => {
     const latest = loadChange(session.root, id);
@@ -452,13 +455,13 @@ export async function flowNext(session: api.Session, id: string, choice: { fate?
         result = await api.changeCheck(s, id);
         mark();
         break;
-      case "result-packet": {
+      case "green-light-packet": {
         // A neutral backport's fate is the person's: set aside (the engine's choice), or kept on this platform only.
         const out = await api.changeResultPacket(s, id, choice);
         result = out;
         // The fate the packet was staged with, the engine's choice included: another fate is another packet (S1-07).
         const fate = choice.fate ?? (out.result.fate !== "none" ? out.result.fate : undefined);
-        mark({ asked: { what: "result", packet: out.hash, at: now.toISOString(), ...(fate ? { fate } : {}), ...(out.result.reason ? { reason: out.result.reason } : choice.reason ? { reason: choice.reason } : {}) } });
+        mark({ asked: { what: "green-light", packet: out.hash, at: now.toISOString(), ...(fate ? { fate } : {}), ...(out.result.reason ? { reason: out.result.reason } : choice.reason ? { reason: choice.reason } : {}) } });
         break;
       }
       case "refactor":
@@ -498,53 +501,74 @@ export function flowAnswer(root: string, id: string, answer: string, question?: 
 }
 
 /**
- * The person signs what the flow shows: the brief at G1, the Behavior packet, or the Result. One act, by what the flow waits
- * for; `packet` is the hash of the packet the person was shown, and another is refused.
+ * The person confirms what the flow shows (0183): the brief at G1, or the scenarios of a round (what Behavior was). A recorded
+ * answer bound to the packet shown, not an approval; `packet` is its hash, and another is refused.
  */
-export async function flowApprove(session: api.Session, id: string, packet: string, options: { key?: string; fate?: "absorbed" | "discarded" | "platform-only"; reason?: string } = {}): Promise<FlowStatus> {
+export async function flowConfirm(session: api.Session, id: string, packet: string, options: { key?: string } = {}): Promise<FlowStatus> {
   const now = session.now?.() ?? clockNow();
   const status = flowStatus(session.root, id, now);
   const w = status.waiting;
-  if (w?.what !== "approve" || !w.approve) throw new Error(`${id} waits for no signature: it is at ${status.phase}, ${status.step}`);
+  if (w?.what !== "confirm" || !w.confirm) throw new Error(`${id} waits for no confirmation: it is at ${status.phase}, ${status.step}`);
   if (w.packet !== packet) throw new Error(`the packet of ${id} is ${w.packet}, not ${packet}: what you were shown is not what waits; read the flow's status again`);
   settleRunning(session.root, id);
   const c = status.change;
   try {
-    await approveWhat(session, id, w.approve, packet, c, options, now);
+    if (w.confirm === "brief") await confirmBrief(session, id, packet, c, options.key, now);
+    else api.changeBehavior(session.root, id, packet, options.key, now);
   } catch (error) {
-    // The packet the person was shown is stale (S1-07, C-5): it is dropped, so that "flow next" stages a new one.
-    if (error instanceof Refused && error.rule === "packet/stale") {
-      const latest = loadChange(session.root, id);
-      if (latest.asked?.packet === packet) {
-        delete latest.asked;
-        saveChange(session.root, latest);
-      }
-    }
+    dropStale(session.root, id, packet, error);
     throw error;
   }
   return flowStatus(session.root, id, now);
 }
 
-async function approveWhat(session: api.Session, id: string, what: "brief" | "behavior" | "result", packet: string, c: ChangeRecord, options: { key?: string; fate?: "absorbed" | "discarded" | "platform-only"; reason?: string }, now: Date): Promise<void> {
-  if (what === "brief") {
-    refuseUnseen(session.root, id, packet);
-    const out = await api.gateApprove({ ...session, runId: id }, "G1", c.brief!, packet, options.key);
-    if (!out.approval) throw new Error(`G1 on ${c.brief} did not record an approval: ${out.result.status}`);
-    const latest = loadChange(session.root, id);
+/** The brief, confirmed as G1 shows it now: G1 runs again (its calls cached), and the answer is kept with the flow (0183). */
+async function confirmBrief(session: api.Session, id: string, packet: string, c: ChangeRecord, key: string | undefined, now: Date): Promise<void> {
+  refuseUnseen(session.root, id, packet);
+  const out = await api.gatePacket({ ...session, runId: id }, "G1", c.brief!);
+  if (out.packetHash !== packet) throw new Refused("packet/stale", `packet/stale: the brief's packet of ${id} is ${out.packetHash ?? out.result.status}, not ${packet}: what you were shown is not what G1 shows now; it is staged again with "flow next"`);
+  const brief = loadBrief(session.root, c.brief!)!;
+  const answer = signAnswer(session.root, briefEntry(id, { id: c.brief!, hash: brief.hash, packet }), actKey(session.root, key), now);
+  const latest = loadChange(session.root, id);
+  delete latest.asked;
+  latest.confirmed = { ...(latest.confirmed ?? {}), brief: { id: c.brief!, hash: brief.hash, packet, by: String(answer["by"]), at: String(answer["at"]), ...(answer["author"] ? { author: String(answer["author"]) } : {}), ...(answer["signer"] ? { signer: String(answer["signer"]), signature: String(answer["signature"]) } : {}) } };
+  saveChange(session.root, latest);
+}
+
+/**
+ * The flow's one approval, its green light (0183, P-A): given on the packet shown, it freezes the flow's IRs and lets the engine
+ * write the code; programs decide everything after it. A green light that fails changes nothing (S1-02): its packet still
+ * waits, and the same act can be given again.
+ */
+export async function flowGreenLight(session: api.Session, id: string, packet: string, options: { key?: string; fate?: "absorbed" | "discarded" | "platform-only"; reason?: string } = {}): Promise<FlowStatus> {
+  const now = session.now?.() ?? clockNow();
+  const status = flowStatus(session.root, id, now);
+  if (status.waiting?.what !== "green-light") throw new Error(`${id} does not wait for its green light: it is at ${status.phase}, ${status.step}`);
+  if (status.waiting.packet !== packet) throw new Error(`the packet of ${id} is ${status.waiting.packet}, not ${packet}: what you were shown is not what waits; read the flow's status again`);
+  settleRunning(session.root, id);
+  const c = status.change;
+  // The fate the packet was staged with, unless the person names one (another fate is another packet, refused by its hash).
+  const fate = options.fate ?? (c.asked?.fate as typeof options.fate);
+  const reason = options.reason ?? c.asked?.reason;
+  try {
+    await api.changeGreenLight({ ...session, runId: id }, id, packet, { ...(options.key ? { key: options.key } : {}), ...(fate ? { fate } : {}), ...(reason ? { reason } : {}) });
+  } catch (error) {
+    dropStale(session.root, id, packet, error);
+    throw error;
+  }
+  const latest = loadChange(session.root, id);
+  delete latest.asked;
+  saveChange(session.root, latest);
+  return flowStatus(session.root, id, now);
+}
+
+/** A packet the person was shown that is stale (S1-07, C-5) is dropped, so that "flow next" stages a new one. */
+function dropStale(root: string, id: string, packet: string, error: unknown): void {
+  if (!(error instanceof Refused) || error.rule !== "packet/stale") return;
+  const latest = loadChange(root, id);
+  if (latest.asked?.packet === packet) {
     delete latest.asked;
-    latest.g1 = { approval: out.approval.id, hash: out.result.artifactHash, at: now.toISOString() };
-    saveChange(session.root, latest);
-  } else if (what === "behavior") {
-    api.changeBehavior(session.root, id, packet, options.key, now);
-  } else {
-    // The fate the packet was staged with, unless the person names one (another fate is another packet, refused by its hash).
-    const fate = options.fate ?? (c.asked?.fate as typeof options.fate);
-    const reason = options.reason ?? c.asked?.reason;
-    // A Result that fails changes nothing (S1-02): the packet still waits, and the same act can be given again.
-    await api.changeResult({ ...session, runId: id }, id, packet, { ...(options.key ? { key: options.key } : {}), ...(fate ? { fate } : {}), ...(reason ? { reason } : {}) });
-    const latest = loadChange(session.root, id);
-    delete latest.asked;
-    saveChange(session.root, latest);
+    saveChange(root, latest);
   }
 }
 
@@ -559,20 +583,6 @@ function wroteScenarios(root: string, ws: Workspace, ir: string, run: string): b
   const path = file && join(root, file.path);
   const last = file && readLog(root, file.path).at(-1);
   return !!path && !!last && last.role === "scenarioWriter" && last.run === run && existsSync(path) && last.to === sha256(readFileSync(path, "utf8"));
-}
-
-/**
- * The approval of the brief writes the approval, then the flow's record. Cut between the two (S1-00), the brief is approved and
- * the flow goes on, with a record that does not name the approval: the next step takes it in, as the act would have.
- */
-function tookBriefApproval(root: string, c: ChangeRecord): boolean {
-  if (c.asked?.what !== "brief" || !c.brief) return false;
-  const brief = loadBrief(root, c.brief);
-  const approval = brief && findApproval(root, "G1", c.brief, brief.hash);
-  if (!approval || c.g1?.approval === approval.id) return false;
-  delete c.asked;
-  c.g1 = { approval: approval.id, hash: approval.artifactHash, at: approval.at };
-  return true;
 }
 
 /** Whether a flow's interview transcript exists: for the IDE's tree. */

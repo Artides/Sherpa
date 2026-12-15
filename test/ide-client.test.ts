@@ -85,14 +85,15 @@ describe("an IDE client with no CLI, through sherpa serve (M15's acceptance)", (
     };
     const intent = "Once the user changes the title after a failed save, the notice of the failure goes away.";
     const done = await flowSequence(client, { start: { mode: "code", target: "ios", diff: unifiedDiff(MODEL, before, after) }, key: OWNER, answer: () => "Yes, keep it", intent });
-    // Flow B, driven by the status alone: the diff, the backport, G2 and the Result, G4.
-    expect(done).toMatchObject({ phase: "done", status: "done", phases: ["diff", "backport", "g2", "g4", "done"] });
+    // Flow B, driven by the status alone: the diff, the backport (to its confirmed scenarios and G2), the green light, G4.
+    expect(done).toMatchObject({ phase: "done", status: "done", phases: ["diff", "backport", "green-light", "g4", "done"] });
     const methods = (done["steps"] as { method: string }[]).map((x) => x.method);
     expect(methods[0]).toBe("flow.start");
-    expect(new Set(methods)).toEqual(new Set(["flow.start", "flow.next", "flow.answer", "flow.intent", "flow.approve"]));
-    // Two signatures of the person: Behavior and the Result, each over the packet the status showed.
-    expect(methods.filter((m) => m === "flow.approve").length).toBe(2);
-    expect(done["count"]).toMatchObject({ decisions: 2 });
+    expect(new Set(methods)).toEqual(new Set(["flow.start", "flow.next", "flow.answer", "flow.intent", "flow.confirm", "flow.greenLight"]));
+    // The person confirms the scenarios (an answer) and gives one green light, each over the packet the status showed (0183).
+    expect(methods.filter((m) => m === "flow.confirm").length).toBe(1);
+    expect(methods.filter((m) => m === "flow.greenLight").length).toBe(1);
+    expect(done["count"]).toMatchObject({ decisions: 1 });
     // Every signature was made on this machine with a key named by its path: nothing of it went back to the client.
     expect(JSON.stringify(client.events)).not.toMatch(/PRIVATE KEY/);
     const state = await client.call("workspace.state");

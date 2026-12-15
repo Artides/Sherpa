@@ -72,7 +72,7 @@ describe("S1-05: an in-place code flow holds its files", () => {
     api.changeIntent(s.root, y.id, "A tidier editor; nothing a user sees changes.", { neutral: true, key: OWNER }, NOW());
     expect((await api.changeCheck(s, y.id, s.tools.exec)).status).toBe("neutral");
     const packet = await api.changeResultPacket(s, y.id, { fate: "discarded" });
-    await api.changeResult(s, y.id, packet.hash, { fate: "discarded", key: OWNER });
+    await api.changeGreenLight(s, y.id, packet.hash, { fate: "discarded", key: OWNER });
     expect(readFileSync(join(s.root, GEN, MODEL), "utf8")).not.toContain("// tidier");
     expect(readFileSync(join(s.root, GEN, OTHER_MODEL), "utf8")).toContain("// X's work");
     const hand = loadHand(s.root, "ios");
@@ -171,9 +171,9 @@ describe("S1-12: the packets a person is shown are kept with the flow", () => {
     const answer = (await rpc.handle(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "flow.packetText", params: { id: change.id, hash: packet.hash } }))) as any;
     expect(answer.result).toMatchObject({ id: change.id, hash: packet.hash, text: packet.text, object: { fate: "discarded", change: change.id } });
     // An act on a hash the flow never staged is refused, exit 5.
-    await expect(api.changeResult(s, change.id, "sha256:0000", { fate: "discarded", key: OWNER })).rejects.toMatchObject({ rule: "packet/unseen" });
+    await expect(api.changeGreenLight(s, change.id, "sha256:0000", { fate: "discarded", key: OWNER })).rejects.toMatchObject({ rule: "packet/unseen" });
     // The packet signed is the one kept: the applied Result renders from its file.
-    await api.changeResult(s, change.id, packet.hash, { fate: "discarded", key: OWNER });
+    await api.changeGreenLight(s, change.id, packet.hash, { fate: "discarded", key: OWNER });
     expect(packetText(s.root, change.id, loadChange(s.root, change.id).result!.hash).text).toBe(packet.text);
   }, LONG);
 });
@@ -207,7 +207,7 @@ describe("S1-13: a token Result applies the person's values to the token file as
       t.motion.transition.listToEdit.$value.delay.value = 50;
     });
     const packet = await api.changeResultPacket(s, change.id);
-    await api.changeResult(s, change.id, packet.hash, { key: OWNER });
+    await api.changeGreenLight(s, change.id, packet.hash, { key: OWNER });
     const after = tokens(s.root);
     expect(after.motion.transition.listToEdit.$value.duration).toEqual({ value: 250, unit: "ms" });
     expect(after.motion.transition.listToEdit.$value.delay.value).toBe(50);

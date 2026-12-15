@@ -118,7 +118,7 @@ describe("the lock: the hash of the body, what a file was validated under, and c
     expect(domainEntry.input).toBe(domainEntry.validatedUnder);
   });
 
-  it("migrates a lock made before M6a, and refuses while a file is not what that lock says", async () => {
+  it("reads a lock made before M6a, and refuses to write over it: there is no migration (OD-30)", async () => {
     const session = await frozenSample();
     await api.generateRun(session, "ios");
     const migrated = lockOf(session.root);
@@ -128,24 +128,9 @@ describe("the lock: the hash of the body, what a file was validated under, and c
     // Read as it is: nothing is drift.
     expect(api.driftCheck(session.root, "ios").entries).toEqual([]);
     expect(api.generatePlan(session.root, "ios").units.every((u) => u["state"] === "current")).toBe(true);
-    // Not written before it is migrated.
-    await expect(api.generateRun(session, "ios")).rejects.toThrow(/sherpa lock migrate/);
-
-    const path = join(session.root, GEN, UNIT);
-    const original = readFileSync(path, "utf8");
-    writeFileSync(path, `${original}// by hand\n`);
-    const refused = api.lockMigrate(session.root, "ios");
-    expect(refused).toMatchObject({ ok: false, targets: [{ target: "ios", already: false, refused: [UNIT] }] });
+    // Not written: the engine writes only its own format, and the lock is left as it was.
+    await expect(api.generateRun(session, "ios")).rejects.toThrow(/in a format before M6a/);
     expect(lockOf(session.root)).toEqual(legacy);
-
-    writeFileSync(path, original);
-    expect(api.lockMigrate(session.root, "ios")).toMatchObject({ ok: true, targets: [{ target: "ios", already: false, refused: [] }] });
-    // A lock of the format before M6a never said where a file came from (D3): the migration cannot know it either.
-    const unproven = { ...migrated, files: Object.fromEntries(Object.entries(migrated.files).map(([path, e]: [string, any]) => { const { effort: _e, provider: _p, promptHash: _h, ...rest } = e; return [path, rest]; })) };
-    expect(lockOf(session.root)).toEqual(unproven);
-    expect(api.lockMigrate(session.root, "ios").targets[0]!.already).toBe(true);
-    const again = await api.generateRun(session, "ios");
-    expect(again.irs.flatMap((o) => o.units.map((u) => u.how))).toEqual(Array(10).fill("current"));
   });
 
   it("a cold generation writes every model unit again with the caches full, and changes nothing in the project but the run log", async () => {

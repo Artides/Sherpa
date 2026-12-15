@@ -18,11 +18,12 @@ async function generated(override?: Override) {
 }
 
 describe("G3 layer 1, deterministic", () => {
-  it("passes the generated sample and hands a traceability report to the person", async () => {
+  it("passes the generated sample on programs alone, and writes a traceability report (0183)", async () => {
     const session = await generated();
     const gate = await api.gateRun(session, "G3", "notes.feature@ios");
-    expect(gate.layers.map((l) => [l.name, l.status])).toEqual([["deterministic", "pass"], ["verifier", "pass"], ["risk-based review", "pass"], ["human", "needs-human"]]);
-    expect(gate.status).toBe("needs-human");
+    expect(gate.layers.map((l) => [l.name, l.status])).toEqual([["deterministic", "pass"], ["verifier", "pass"], ["risk-based review", "pass"]]);
+    // G3 has no person: its programs pass, and a flow's green light records the verdict (S2-05).
+    expect(gate.status).toBe("pass");
     const report = parse(readFileSync(join(session.root, ".sherpa/reports/trace-notes.feature-ios.yaml"), "utf8"));
     expect(report.scenarios.length).toBe(12);
     expect(report.scenarios.every((s: any) => s.passed && s.test === `generated/ios/Tests/NotesFeatureTests/ScenarioTests.swift#test_${s.scenario}`)).toBe(true);
@@ -138,16 +139,16 @@ describe("G3 layer 2, verifier", () => {
     expect(gate.layers.length).toBe(2);
   });
 
-  it("a finding whose quote is not in the file does not block: it goes to the person as advice", async () => {
+  it("a finding whose quote is not in the file does not block: it is advice in the packet", async () => {
     const session = await generated((call) => (call.label.endsWith("NoteListView.swift:IOS-S5") ? { label: call.label, output: { holds: false, quote: "@State var notes: [Note] = []", reason: "The view keeps the list of notes itself." } } : undefined));
     const gate = await api.gateRun(session, "G3", "notes.feature@ios");
     expect(gate.layers[1]).toMatchObject({ status: "pass", findings: [{ severity: "advisory", evidence: { verified: false } }] });
-    expect(gate.status).toBe("needs-human");
+    expect(gate.status).toBe("pass");
     expect((gate.packet!["findings"] as any[]).length).toBe(1);
   });
 });
 
-describe("G3 layers 3 and 4", () => {
+describe("G3 layer 3", () => {
   it("layer 3: the high-risk reviewer reads the code of a high-risk IR with the module people wrote; a finding blocks only with words a program finds", async () => {
     let answer: unknown[] = [];
     const session = await generated((call) => (call.label === "g3.risk:notes.note-store@ios" ? { label: call.label, output: { findings: answer } } : undefined));
@@ -179,7 +180,7 @@ describe("G3 layers 3 and 4", () => {
     writeFileSync(join(session.root, store), readFileSync(join(session.root, store), "utf8") + "\n// The write is atomic now.\n");
     answer = [];
     const again = await api.gateRun(session, "G3", "notes.note-store@ios");
-    expect(again.layers.map((l) => l.status)).toEqual(["pass", "pass", "pass", "needs-human"]);
+    expect(again.layers.map((l) => l.status)).toEqual(["pass", "pass", "pass"]);
     expect(session.provider.calls.filter((c) => c.label === "g3.risk:notes.note-store@ios").length).toBe(2);
   });
 });
@@ -229,14 +230,14 @@ describe("the same frozen IR on Android, with the Jetpack Compose pack", () => {
     expect(result.ok).toBe(true);
     for (const id of FROZEN) {
       const gate = await api.gateRun(session, "G3", `${id}@android`);
-      expect([id, ...gate.layers.map((l) => l.status)]).toEqual([id, "pass", "pass", "pass", "needs-human"]);
+      expect([id, ...gate.layers.map((l) => l.status)]).toEqual([id, "pass", "pass", "pass"]);
     }
     const report = parse(read(session.root, ".sherpa/reports/trace-notes.feature-android.yaml"));
     expect(report.scenarios.length).toBe(12);
     expect(report.scenarios.every((s: any) => s.passed && s.test === `${AND}/notes-feature/src/test/kotlin/generated/notes/feature/ScenarioTests.kt#test_${s.scenario}`)).toBe(true);
     const port = await api.gateRun(session, "G3", "notes.note-store@android");
     expect(port.packet!["contract"]).toMatchObject({ module: "native/android/notestore", calls: 19 });
-    // The approval of one target says nothing about the other.
+    // A verdict on one target says nothing about the other.
     const approved = await approveAs(session, "G3", "notes.domain@android");
     expect(approved.result.status).toBe("pass");
     expect((await api.gateRun(session, "G3", "notes.domain@ios")).status).not.toBe("pass");

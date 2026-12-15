@@ -13,7 +13,7 @@ import type { Provider } from "../src/core/model/types.js";
 import { RpcServer } from "../src/server/rpc.js";
 import { Workspace } from "../src/core/workspace.js";
 import { fakeTools, frozenSample, type FakeTools } from "./support/code-side.js";
-import { drive } from "./support/flow.js";
+import { drive, expectOneApproval } from "./support/flow.js";
 import { approveAs } from "./support/signers.js";
 import { NOW, freeze } from "./support/stand-in.js";
 
@@ -132,6 +132,7 @@ describe("no direct IR edit by a person; a rename is a spec flow (S1-18, T9)", (
     // Then as any spec flow: G2, the one Result, G4.
     const { last } = await drive(session, first);
     expect({ phase: last.phase, waiting: last.waiting }).toEqual({ phase: "done", waiting: null });
+    expectOneApproval(s.root, first);
     const ws = Workspace.load(s.root);
     expect(ws.file("notes.feature")).toMatchObject({ version: "0.2.0" });
     expect(ws.file("notes.feature")!.data["status"]).toBe("frozen");

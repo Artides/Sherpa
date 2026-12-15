@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import * as api from "../src/core/api.js";
 import { loadChange } from "../src/core/backport/change.js";
-import { PHASES, flowAnswer, flowApprove, flowNext, flowStart, flowStatus } from "../src/core/flow/flow.js";
+import { PHASES, flowAnswer, flowConfirm, flowNext, flowStart, flowStatus } from "../src/core/flow/flow.js";
+import { loadApprovals } from "../src/core/gates/approvals.js";
 import { drive } from "./support/flow.js";
 import { Workspace } from "../src/core/workspace.js";
 import { fakeTools, writtenFrom } from "./support/code-side.js";
@@ -40,20 +41,24 @@ describe("flow A, the first time: a creation from an interview", () => {
     expect((await flowNext(session, started.id)).ran).toBeNull();
 
     const { phases, acts, last } = await drive(session, started.id, { answers: fixture.answers! });
-    // The phases of flow A, in the order of the spine; freeze, generate and G3 run inside the signed Result.
-    expect(phases).toEqual(["interview", "g1", "ir", "g2", "g4", "done"]);
+    // The phases of flow A, in the order of the spine; freeze, generate and G3 run inside the green light, programs only.
+    expect(phases).toEqual(["interview", "g1", "ir", "g2", "green-light", "g4", "done"]);
     expect(phases.every((p, i) => i === 0 || PHASES.indexOf(p as never) > PHASES.indexOf(phases[i - 1] as never))).toBe(true);
-    expect(acts.filter((a) => a.startsWith("approve"))).toEqual(["approve brief", "approve result"]);
+    // The person confirms the brief (an answer) and gives one green light (S2-01, 0183).
+    expect(acts.filter((a) => a !== "answer")).toEqual(["confirm brief", "green-light"]);
     expect(last.change.status).toBe("done");
     const change = loadChange(root, started.id);
     expect(change.irs).toEqual(["notes.domain", "notes.note-store", "notes.feature", "notes.app"]);
-    expect(change.g1).toMatchObject({ approval: expect.stringMatching(/^G1-notes-/) });
-    // One signature for the Result: it gave every G2 and G3 approval of the app.
-    expect(change.result!.approvals.filter((a) => a.startsWith("G2-")).length).toBe(4);
-    expect(change.result!.approvals.filter((a) => a.startsWith("G3-")).length).toBe(8);
+    expect(change.confirmed?.brief).toMatchObject({ id: "notes", by: "sample-developer" });
+    // Exactly one approval recorded by the flow: its green light, which names every IR it froze; G3's are program verdicts.
+    expect(change.result!.approvals).toEqual([`GL-${started.id}-1`]);
+    const lit = loadApprovals(root).filter((a) => a.artifact === started.id);
+    expect(lit.map((a) => a.id)).toEqual([`GL-${started.id}-1`]);
+    expect(lit[0]!.irs!.map((x) => x.ir)).toEqual(change.irs);
+    expect(change.result!.verdicts!.length).toBe(8);
     const ws = Workspace.load(root);
     expect(change.irs!.every((x) => ws.file(x)!.data["status"] === "frozen")).toBe(true);
-    expect(api.changeCount(root, started.id)).toMatchObject({ decisions: 2 });
+    expect(api.changeCount(root, started.id)).toMatchObject({ decisions: 1 });
     expect(api.changeCost(root, started.id).costUsd).toBeGreaterThanOrEqual(0);
     expect(existsSync(join(root, ".sherpa", "runs", `${started.id}.jsonl`))).toBe(true);
   }, 600_000);
@@ -72,21 +77,21 @@ describe("flow A, the first time: a creation from an interview", () => {
     }
     await flowNext(session, started.id); // G1's packet
     const g1 = flowStatus(root, started.id, NOW());
-    expect(g1).toMatchObject({ phase: "g1", waiting: { who: "person", what: "approve", approve: "brief", packet: expect.stringMatching(/^sha256:/) } });
-    await expect(flowApprove(session, started.id, "sha256:other", { key: OWNER })).rejects.toThrow(/not what waits/);
-    await expect(flowApprove(session, started.id, g1.waiting!.packet!, { key: STRANGER })).rejects.toThrow();
+    expect(g1).toMatchObject({ phase: "g1", waiting: { who: "person", what: "confirm", confirm: "brief", packet: expect.stringMatching(/^sha256:/) } });
+    await expect(flowConfirm(session, started.id, "sha256:other", { key: OWNER })).rejects.toThrow(/not what waits/);
+    await expect(flowConfirm(session, started.id, g1.waiting!.packet!, { key: STRANGER })).rejects.toThrow();
     expect(flowStatus(root, started.id, NOW()).phase).toBe("g1");
     // The brief changes between its packet and the signature (S1-07): the packet is stale, dropped, and staged again.
     const open = ((parse(readFileSync(join(root, ".sherpa/briefs/notes.brief.yaml"), "utf8")) as { openQuestions?: { id: string }[] }).openQuestions ?? []).map((q) => q.id);
     expect(open.length).toBeGreaterThan(0);
     api.questionClose(root, "notes", open[0]!, { key: OWNER });
-    const stale = await flowApprove(session, started.id, g1.waiting!.packet!, { key: OWNER }).then(() => undefined, (e: Error & { rule?: string }) => e);
+    const stale = await flowConfirm(session, started.id, g1.waiting!.packet!, { key: OWNER }).then(() => undefined, (e: Error & { rule?: string }) => e);
     expect(stale?.rule).toBe("packet/stale");
     expect(flowStatus(root, started.id, NOW())).toMatchObject({ phase: "g1", waiting: null, next: "g1" });
     await flowNext(session, started.id);
     const again = flowStatus(root, started.id, NOW()).waiting!.packet!;
     expect(again).not.toBe(g1.waiting!.packet);
-    await flowApprove(session, started.id, again, { key: OWNER });
-    expect(loadChange(root, started.id).g1).toMatchObject({ approval: expect.stringMatching(/^G1-notes-/) });
+    await flowConfirm(session, started.id, again, { key: OWNER });
+    expect(loadChange(root, started.id).confirmed?.brief).toMatchObject({ id: "notes", packet: again });
   }, 300_000);
 });

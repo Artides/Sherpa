@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Workspace } from "../src/core/workspace.js";
 import { RpcServer, describe as describeTable } from "../src/server/rpc.js";
 import { serveWebSocket } from "../src/server/serve.js";
-import { NOW, briefed } from "./support/stand-in.js";
+import { NOW, briefed, freeze } from "./support/stand-in.js";
 import { OWNER, STRANGER } from "./support/signers.js";
 
 const call = (id: number | string, method: string, params?: unknown) => JSON.stringify({ jsonrpc: "2.0", id, method, ...(params !== undefined ? { params } : {}) });
@@ -138,28 +138,26 @@ describe("reads during a write", () => {
 
 describe("two clients (0122)", () => {
   it("a second client's write on a version it did not see is refused with the live version, and both are told what changed", async () => {
-    const { a, b } = await twoClients();
+    const { a, b, session } = await twoClients();
     await a.ask(0, "rpc.hello", hello);
     await b.ask(0, "rpc.hello", hello);
+    // The domain frozen by a green light, as a flow would have (0183: nothing outside a flow freezes).
+    await freeze(session, "notes.domain");
     const seen = (await a.ask(1, "ir.read", { id: "notes.domain" })).result;
-    expect(seen).toMatchObject({ id: "notes.domain", status: "draft", path: ".sherpa/ir/notes.domain.yaml", fileVersion: expect.stringMatching(/^sha256:/), shown: "yaml" });
+    expect(seen).toMatchObject({ id: "notes.domain", status: "frozen", path: ".sherpa/ir/notes.domain.yaml", fileVersion: expect.stringMatching(/^sha256:/), shown: "yaml" });
     expect(seen.text).toContain("id: NoteLifecycle");
-    // B writes first, on the version it read: a person approves the domain at G2 through it, then it freezes the domain.
-    const shown = (await b.ask(1, "gate.packet", { gate: "G2", artifact: "notes.domain" })).result;
-    expect((await b.ask(2, "gate.approve", { gate: "G2", artifact: "notes.domain", packet: shown.packetHash, key: OWNER })).result.approval).toBeTruthy();
-    const frozen = await b.ask(3, "ir.freeze", { id: "notes.domain", base: seen.fileVersion });
-    expect(frozen.result.frozen).toMatchObject({ ir: "notes.domain", version: "0.1.0" });
-    const live = (await b.ask(4, "ir.read", { id: "notes.domain" })).result.fileVersion;
+    // B writes first, on the version it read: it bumps the frozen domain to its next draft.
+    const bumped = await b.ask(1, "ir.bump", { id: "notes.domain", level: "minor", base: seen.fileVersion });
+    expect(bumped.result.version).toBe("0.2.0");
+    const live = (await b.ask(2, "ir.read", { id: "notes.domain" })).result.fileVersion;
     expect(live).not.toBe(seen.fileVersion);
     // A acts on what it read before: refused, with the live version, and nothing written.
-    const stale = await a.ask(2, "ir.bump", { id: "notes.domain", level: "minor", base: seen.fileVersion });
+    const stale = await a.ask(2, "ir.bump", { id: "notes.domain", level: "patch", base: seen.fileVersion });
     expect(stale.error).toMatchObject({ code: -32001, data: { exit: 5, artifact: "notes.domain", base: seen.fileVersion, live } });
-    expect((await a.ask(3, "ir.read", { id: "notes.domain" })).result).toMatchObject({ fileVersion: live, status: "frozen" });
+    expect((await a.ask(3, "ir.read", { id: "notes.domain" })).result).toMatchObject({ fileVersion: live, status: "draft", version: "0.2.0" });
     // A was told of B's writes, with the files and their versions.
     const told = a.events().filter((e) => e.type === "workspace").flatMap((e) => e.changed);
     expect(told).toContainEqual({ path: ".sherpa/ir/notes.domain.yaml", version: live });
-    // With the live version, A's write goes through.
-    expect((await a.ask(4, "ir.bump", { id: "notes.domain", level: "minor", base: live })).result.version).toBe("0.2.0");
   }, 300_000);
 
   it("a change made outside the server is told at the periodic check, by outside", async () => {
@@ -173,38 +171,37 @@ describe("two clients (0122)", () => {
 });
 
 describe("signing over the server (0123)", () => {
-  it("no key material crosses the wire: a key given as its bytes is refused, and a signed approval sends none back", async () => {
+  it("no key material crosses the wire: a key given as its bytes is refused, and a signed act sends none back", async () => {
     const { a } = await twoClients();
     await a.ask(0, "rpc.hello", hello);
     const material = readFileSync(OWNER, "utf8");
     expect(material).toContain("PRIVATE KEY");
-    const shown = (await a.ask(1, "gate.packet", { gate: "G2", artifact: "notes.domain" })).result;
-    const given = await a.ask(2, "gate.approve", { gate: "G2", artifact: "notes.domain", packet: shown.packetHash, key: material });
+    const given = await a.ask(2, "question.close", { brief: "notes", question: "Q-1", key: material });
     expect(given.error).toMatchObject({ code: -32602, message: expect.stringMatching(/the key itself is never sent/) });
-    expect(await a.ask(3, "gate.approve", { gate: "G2", artifact: "notes.domain", packet: shown.packetHash, key: "ssh-ed25519 AAAAC3Nza" })).toMatchObject({ error: { code: -32602 } });
+    expect(await a.ask(3, "question.close", { brief: "notes", question: "Q-1", key: "ssh-ed25519 AAAAC3Nza" })).toMatchObject({ error: { code: -32602 } });
     // The safe flow: the key is named by its path on this machine, and the server signs with ssh-keygen.
-    const approved = await a.ask(4, "gate.approve", { gate: "G2", artifact: "notes.domain", packet: shown.packetHash, key: OWNER });
-    expect(approved.result.approval).toMatch(/^G2-notes.domain-/);
+    const approved = await a.ask(4, "question.close", { brief: "notes", question: "Q-1", key: OWNER });
+    expect(approved.result.decision).toMatch(/^D-/);
     const wire = JSON.stringify(a.told) + JSON.stringify([given, approved]);
     expect(wire).not.toMatch(/PRIVATE KEY/);
     expect(wire).not.toContain(material.split("\n")[1]!);
   });
 
-  it("an approval over the server without a valid signature is refused", async () => {
+  it("an act over the server without a valid signature is refused, and an approval of a gate before G5 is refused for everyone (0183)", async () => {
     const { a, root } = await twoClients();
     await a.ask(0, "rpc.hello", hello);
-    const shown = (await a.ask(1, "gate.packet", { gate: "G2", artifact: "notes.domain" })).result;
-    const stranger = await a.ask(2, "gate.approve", { gate: "G2", artifact: "notes.domain", packet: shown.packetHash, key: STRANGER });
+    const stranger = await a.ask(2, "question.close", { brief: "notes", question: "Q-1", key: STRANGER });
     expect(stranger.error).toMatchObject({ code: -32000, data: { exit: 1 } });
-    expect(await a.ask(3, "gate.approve", { gate: "G2", artifact: "notes.domain", packet: "sha256:0", key: OWNER })).toMatchObject({ error: { code: -32000 } });
+    const shown = (await a.ask(1, "gate.packet", { gate: "G2", artifact: "notes.domain" })).result;
+    expect(await a.ask(3, "gate.approve", { gate: "G2", artifact: "notes.domain", packet: shown.packetHash, key: OWNER })).toMatchObject({ error: { code: -32602 } });
     expect(Workspace.load(root).file("notes.domain")).toBeDefined();
-    expect((await a.ask(4, "workspace.state")).result.approvals.filter((x: any) => x.gate === "G2")).toEqual([]);
+    expect((await a.ask(4, "workspace.state")).result.approvals.filter((x: any) => x.artifact === "notes.domain")).toEqual([]);
   });
 
   it("a connection that is not on this machine cannot sign", async () => {
     const { a } = await twoClients({ local: false });
     expect((await a.ask(0, "rpc.hello", hello)).result.capabilities.acts).toBe("none");
-    expect(await a.ask(1, "gate.approve", { gate: "G2", artifact: "notes.domain", packet: "sha256:0", key: OWNER })).toMatchObject({ error: { code: -32004, data: { exit: 5 } } });
+    expect(await a.ask(1, "gate.approve", { gate: "G5", artifact: "notes", packet: "sha256:0", key: OWNER })).toMatchObject({ error: { code: -32004, data: { exit: 5 } } });
     expect((await a.ask(2, "ir.check")).result.ok).toBe(true);
   });
 
@@ -224,7 +221,8 @@ describe("what an IDE reads, and the rename (0124)", () => {
     const state = (await a.ask(2, "workspace.state")).result;
     expect(state.version).toMatch(/^sha256:/);
     expect(state.irs.map((i: any) => [i.id, i.path])).toContainEqual(["notes.domain", ".sherpa/ir/notes.domain.yaml"]);
-    expect(state.approvals.map((x: any) => x.gate)).toEqual(["G1"]);
+    // The brief confirmed, as a flow's green light records it (0183).
+    expect(state.approvals.map((x: any) => x.gate)).toEqual(["GL"]);
     expect(state.briefs[0]).toMatchObject({ id: "notes", fileVersion: expect.stringMatching(/^sha256:/) });
     expect(Object.keys(state)).toEqual(expect.arrayContaining(["gates", "findings", "changes", "inbox", "hand"]));
     const view = (await a.ask(3, "ir.read", { id: "notes.domain", view: "markdown" })).result;

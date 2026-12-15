@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
 import { policyVerdict, type PolicyInputs } from "../src/core/policy.js";
 import { briefed, dataOf, freeze } from "./support/stand-in.js";
-import { approveAs } from "./support/signers.js";
+import { approveAs, freezeAs } from "./support/signers.js";
 
 /** A version every condition attests. */
 const sound = (): PolicyInputs => ({
@@ -74,19 +74,19 @@ describe("the policy's verdict, one condition at a time", () => {
 });
 
 describe("the verdict at freeze", () => {
-  it("is written beside the approval for each file, decides nothing, and policy show reads it", async () => {
+  it("is written beside the green light for each file, decides nothing, and policy show reads it", async () => {
     const session = await briefed();
     rmSync(join(session.root, ".sherpa", "ir"), { recursive: true });
     await api.irWrite(session, "notes");
     await api.scenarioPropose(session, "notes.feature");
     for (const id of ["notes.domain", "notes.note-store", "notes.feature", "notes.app"]) {
       await approveAs(session, "G2", id);
-      expect((await api.irFreeze(session, id)).frozen, id).toBeDefined();
+      expect((await freezeAs(session, id)).frozen, id).toBeDefined();
     }
     const [feature] = api.policyShow(session.root, "notes.feature");
     const by = Object.fromEntries(feature!.conditions.map((c) => [c.id, c]));
     expect(feature).toMatchObject({ ir: "notes.feature", version: "0.1.0", shadow: true });
-    expect(feature!.approval).toMatch(/^G2-notes\.feature-/);
+    expect(feature!.approval).toMatch(/^GL-test-/);
     // The scenarios came from the scenario writer, were in the packet the owner signed, and the freeze locked them.
     expect(by["P2"]!.holds).toBe("holds");
     expect(by["P1"]!.holds).toBe("holds");

@@ -5,11 +5,12 @@ import { parse, stringify } from "yaml";
 import * as api from "../src/core/api.js";
 import { loadApprovers, signApprovers } from "../src/core/approvers.js";
 import { acceptedModels } from "../src/core/eval/run.js";
-import { loadApprovals } from "../src/core/gates/approvals.js";
+import { loadApprovals, recordGreenLight } from "../src/core/gates/approvals.js";
 import { PEOPLE, OWNER, REVIEWER, STRANGER, approveAs, proposal, rootHash, signedProject } from "./support/signers.js";
 import { NOW, briefed, sampleCopy, standIn } from "./support/stand-in.js";
 
-const G1_RECORD = (root: string) => join(root, ".sherpa/approvals", `${loadApprovals(root).find((a) => a.gate === "G1")!.id}.yaml`);
+/** The green light that confirmed the brief in a test (0183: G1 has no approval of its own). */
+const G1_RECORD = (root: string) => join(root, ".sherpa/approvals", `${loadApprovals(root).find((a) => a.gate === "GL" && a.brief?.id === "notes")!.id}.yaml`);
 const VERSION = (root: string, n: number) => join(root, ".sherpa/approvers", `${String(n).padStart(4, "0")}.yaml`);
 
 describe("the approvers file: a chain of versions, each signed by an owner of the one before", () => {
@@ -52,7 +53,9 @@ describe("the approvers file: a chain of versions, each signed by an owner of th
 
   it("a file written with roles, before 0178, still loads; its roles give no right and take none away", () => {
     const root = sampleCopy({ unsigned: true });
-    signApprovers(root, [{ ...PEOPLE[0]!, roles: ["owner"] }, { ...PEOPLE[1]!, roles: ["platform-expert:android", "port-owner:notes.note-store"] }], OWNER);
+    // A person as a file written before 0178 has them: the field is gone from the type, not from files already signed.
+    const withRoles = (p: (typeof PEOPLE)[number], roles: string[]) => ({ ...p, roles }) as (typeof PEOPLE)[number];
+    signApprovers(root, [withRoles(PEOPLE[0]!, ["owner"]), withRoles(PEOPLE[1]!, ["platform-expert:android", "port-owner:notes.note-store"])], OWNER);
     api.approversTrust(root);
     const loaded = loadApprovers(root);
     expect(loaded.problems).toEqual([]);
@@ -63,21 +66,23 @@ describe("the approvers file: a chain of versions, each signed by an owner of th
 });
 
 describe("signed approvals", () => {
-  it("approves only the packet shown, with a key of the approvers file and a role that may approve the gate", async () => {
+  it("a green light is signed with a key of the approvers file, by any person; no gate before G5 takes an approval of its own (0183)", async () => {
     const session = await briefed();
     const record = parse(readFileSync(G1_RECORD(session.root), "utf8"));
-    expect(record).toMatchObject({ gate: "G1", artifact: "notes", by: "sample-developer", signer: expect.stringMatching(/^SHA256:/), signature: expect.stringContaining("BEGIN SSH SIGNATURE") });
+    expect(record).toMatchObject({ gate: "GL", brief: { id: "notes" }, by: "sample-developer", signer: expect.stringMatching(/^SHA256:/), signature: expect.stringContaining("BEGIN SSH SIGNATURE") });
     expect((await api.gateRun(session, "G1", "notes")).status).toBe("pass");
 
-    // The packet of G2 on the domain, once written.
+    // The packet of G2 on the domain, once written: shown, and approved only by a flow's green light.
     await api.irWrite(session, "notes");
     const { packetHash } = await api.gatePacket(session, "G2", "notes.domain");
     expect(packetHash).toMatch(/^sha256:/);
-    await expect(api.gateApprove(session, "G2", "notes.domain", "sha256:other", OWNER)).rejects.toThrow(/what you were shown is not what the gate shows now/);
-    await expect(api.gateApprove(session, "G2", "notes.domain", packetHash!, STRANGER)).rejects.toThrow(/is not in the approvers file/);
-    await expect(api.gateApprove(session, "G2", "notes.domain", packetHash!, "policy@1")).rejects.toThrow(/a policy does not approve/);
-    // Any person of the approvers file approves any gate (no roles: P-C, 0178).
-    expect((await api.gateApprove(session, "G2", "notes.domain", packetHash!, REVIEWER)).approval).toMatchObject({ by: "android-reviewer" });
+    await expect(api.gateApprove(session, "G2", "notes.domain", packetHash!, OWNER)).rejects.toMatchObject({ rule: "gate/flow-only" });
+    await expect(api.gateApprove(session, "G1", "notes", "sha256:none", OWNER)).rejects.toMatchObject({ rule: "gate/flow-only" });
+    const irs = [{ ir: "notes.domain", version: "0.1.0", hash: "sha256:x" }];
+    expect(() => recordGreenLight(session.root, "test", { shown: 1 }, { irs, targets: [] }, STRANGER, NOW())).toThrow(/is not in the approvers file/);
+    await expect(api.gateApprove(session, "G5", "app", "sha256:x", "policy@1")).rejects.toThrow(/a policy does not approve/);
+    // Any person of the approvers file gives a green light (no roles: P-C, 0178).
+    expect(recordGreenLight(session.root, "test", { shown: 1 }, { irs, targets: [] }, REVIEWER, NOW())).toMatchObject({ gate: "GL", by: "android-reviewer" });
   });
 
   it("a record edited after it was signed, or signed by someone who left the file, no longer counts", async () => {
@@ -135,8 +140,7 @@ describe("what was made before M6a", () => {
     expect(api.approversList(root)).toMatchObject({ ok: true });
     const session = { root, provider: standIn(root), runId: "test", now: NOW };
     await api.interviewRun(session, "notes", api.interviewFixture(join(root, "fixtures", "interview.yaml")));
-    const { packetHash } = await api.gatePacket(session, "G1", "notes");
-    expect((await api.gateApprove(session, "G1", "notes", packetHash!, sim.key)).approval).toMatchObject({ by: "simulated-owner" });
+    expect((await approveAs(session, "G1", "notes", sim.key)).approval).toMatchObject({ by: "simulated-owner" });
     expect(() => api.approversSimulate(root, NOW())).toThrow(/already has an approvers file/);
   });
 });

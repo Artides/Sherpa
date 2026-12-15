@@ -1,5 +1,7 @@
+import { expect } from "vitest";
 import * as api from "../../src/core/api.js";
-import { flowAnswer, flowApprove, flowNext, flowStatus, type FlowStatus } from "../../src/core/flow/flow.js";
+import { loadApprovals } from "../../src/core/gates/approvals.js";
+import { flowAnswer, flowConfirm, flowGreenLight, flowNext, flowStatus, type FlowStatus } from "../../src/core/flow/flow.js";
 import { NOW } from "./stand-in.js";
 import { OWNER } from "./signers.js";
 
@@ -17,10 +19,11 @@ export async function drive(session: api.Session, id: string, person: { answers?
     seen.push(`${s.phase}/${s.step}/${s.change.status}`);
     if (s.phase === "done" || person.until?.(s)) return { phases, acts, last: s };
     if (s.waiting && s.waiting.what !== "unblock") {
-      acts.push(`${s.waiting.what}${s.waiting.approve ? ` ${s.waiting.approve}` : ""}`);
+      acts.push(`${s.waiting.what}${s.waiting.confirm ? ` ${s.waiting.confirm}` : ""}`);
       if (s.waiting.what === "answer" && s.waiting.act === "flow.answer") flowAnswer(session.root, id, answers.shift() ?? "default", undefined, NOW());
       else if (s.waiting.what === "intent" && person.intent) api.changeIntent(session.root, id, person.intent, keyed, NOW());
-      else if (s.waiting.what === "approve") await flowApprove(session, id, s.waiting.packet!, keyed);
+      else if (s.waiting.what === "confirm") await flowConfirm(session, id, s.waiting.packet!, keyed);
+      else if (s.waiting.what === "green-light") await flowGreenLight(session, id, s.waiting.packet!, keyed);
       else return { phases, acts, last: s };
       continue;
     }
@@ -30,3 +33,9 @@ export async function drive(session: api.Session, id: string, person: { answers?
   throw new Error(`${id} did not end: ${seen.slice(-8).join(", ")}`);
 }
 
+
+/** S2-01's acceptance (0183): a flow that reached done recorded exactly one approval, its green light, and counts one decision. */
+export function expectOneApproval(root: string, id: string): void {
+  expect(loadApprovals(root).filter((a) => a.artifact === id).map((a) => a.id)).toEqual([`GL-${id}-1`]);
+  expect(api.changeCount(root, id).decisions).toBe(1);
+}

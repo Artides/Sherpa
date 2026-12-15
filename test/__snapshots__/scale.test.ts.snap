@@ -4,7 +4,11 @@ exports[`a read loads the project once, whatever its size (S0-07, S-1) > status 
 {
   "briefs": [
     {
-      "g1": "G1-notes-f741b2168132",
+      "confirmed": {
+        "at": "2026-12-11T08:55:01.175Z",
+        "by": "sample developer",
+        "greenLight": "GL-sample-1",
+      },
       "hash": "sha256:602cfc78cd1a78620d97a7d2c5ae1b36276243118a0cb8dfba6a9466fb26f14f",
       "id": "notes",
       "openQuestions": [
@@ -38,7 +42,7 @@ exports[`a read loads the project once, whatever its size (S0-07, S-1) > status 
         "0.1.0",
         "0.2.0",
       ],
-      "g2": "G2-notes.app-ef92cebe0b96",
+      "greenLight": "GL-sample-2",
       "hash": "sha256:8fd0d191f344c472b570f1aae0c4ba8619867732bcb3df21eb7990080258d1f2",
       "id": "notes.app",
       "kind": "composition",
@@ -57,7 +61,7 @@ exports[`a read loads the project once, whatever its size (S0-07, S-1) > status 
       "frozenVersions": [
         "0.1.0",
       ],
-      "g2": "G2-notes.note-store-d657ef1c498d",
+      "greenLight": "GL-sample-1",
       "hash": "sha256:f5743acbe4ec93d0a47a7f68de3ccbae124b531c2588aa091d4276d196f5f023",
       "id": "notes.note-store",
       "kind": "port",
@@ -76,7 +80,7 @@ exports[`a read loads the project once, whatever its size (S0-07, S-1) > status 
       "frozenVersions": [
         "0.1.0",
       ],
-      "g2": "G2-notes.domain-a7d80409ada7",
+      "greenLight": "GL-sample-1",
       "hash": "sha256:fee9f91fed3953ccd2d6fe101d13d490d02383a99dbe3eaf94d4ab072f5634bd",
       "id": "notes.domain",
       "kind": "domain",
@@ -96,7 +100,7 @@ exports[`a read loads the project once, whatever its size (S0-07, S-1) > status 
         "0.1.0",
         "0.2.0",
       ],
-      "g2": "G2-notes.feature-c5f71440ea8d",
+      "greenLight": "GL-sample-2",
       "hash": "sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a",
       "id": "notes.feature",
       "kind": "feature",

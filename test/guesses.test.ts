@@ -7,7 +7,7 @@ import { guessDecisions } from "../src/core/gates/findings.js";
 import { loadLog } from "../src/core/spec/decisions.js";
 import { Workspace } from "../src/core/workspace.js";
 import { IR, NOW, briefed, edit, standIn, type Override } from "./support/stand-in.js";
-import { OWNER } from "./support/signers.js";
+import { OWNER, freezeAs } from "./support/signers.js";
 
 // One test takes the probe's G0 cases away, so that the probe is a judge no G0 case measures (0076).
 const unmeasured = vi.hoisted(() => ({ probe: false }));
@@ -63,7 +63,7 @@ describe("every guess of the probe reaches a person (0160, 0161)", () => {
     });
     // Nobody but a person closes a question: the author cannot reject it, and the freeze waits.
     expect(() => api.findingAnswer(session.root, "G2", "notes.domain", "g2.guess:Note", "reject", "The rules say so.", NOW())).toThrow(/a question for a person/);
-    const { frozen } = await api.irFreeze(session, "notes.domain");
+    const { frozen } = await freezeAs(session, "notes.domain");
     expect(frozen).toBeUndefined();
   });
 

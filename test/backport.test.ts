@@ -8,7 +8,6 @@ import { loadChange, type Divergence } from "../src/core/backport/change.js";
 import { unifiedDiff } from "../src/core/backport/diff.js";
 import { groupDivergences } from "../src/core/backport/divergence.js";
 import { IntentCopied } from "../src/core/backport/loop.js";
-import { sequentialVerdict } from "../src/core/backport/table.js";
 import { ReaderContextRefused } from "../src/core/backport/change.js";
 import type { ScriptedAnswer } from "../src/core/model/scripted.js";
 import type { ProviderCall } from "../src/core/model/types.js";
@@ -17,7 +16,7 @@ import { Workspace } from "../src/core/workspace.js";
 import { runScenarios } from "../src/core/interpreter/run.js";
 import { fakeTools, frozenSample, type FakeTools } from "./support/code-side.js";
 import { NOW, freeze } from "./support/stand-in.js";
-import { OWNER } from "./support/signers.js";
+import { OWNER, freezeAs } from "./support/signers.js";
 
 const GEN = "generated/ios";
 const MODEL = "Sources/NotesFeature/NoteEditModel.swift";
@@ -222,7 +221,7 @@ describe("the negative tests of M8", () => {
     expect(change.rounds[0]!.check!.c2).toEqual({ passed: [], failed: ["titleChangeClearsNotice"] });
     expect(change.questions.filter((q) => q.by === "divergence").map((q) => q.default)).toEqual(["The intent is right: the code has a bug, which the expert fixes"]);
     // The change holds its draft (S1-09): only its own Result freezes it.
-    await expect(api.irFreeze(s, "notes.feature")).rejects.toThrow(/notes\.feature is held by the change CH-1, which is disagree/);
+    await expect(freezeAs(s, "notes.feature")).rejects.toThrow(/notes\.feature is held by the change CH-1, which is disagree/);
     expect(Workspace.load(s.root).file("notes.feature")!.data["status"]).toBe("draft");
   });
 
@@ -281,22 +280,16 @@ describe("the loop of 2.4, to the end", () => {
       return { label: call.label, output: { guesses: [], predictions } };
     };
     // The change holds its draft until its Result (S1-09): the Result freezes it, and applies the code.
-    await api.changeResult(s, id, (await api.changeResultPacket(s, id)).hash, { key: OWNER });
+    await api.changeGreenLight(s, id, (await api.changeResultPacket(s, id)).hash, { key: OWNER });
     expect(Workspace.load(s.root).file("notes.feature")!.data["status"]).toBe("frozen");
-    // Every call of the change was made under its ID, so its cost is the run log of that ID.
-    const table = api.e1Table(s.root);
-    expect(table.rows[0]).toMatchObject({ change: id, status: "result", codeHolds: true, irFaithful: null, faithful: null, rounds: 1, proposals: 1, revisions: 1, decisions: 1, interactions: 1 });
-    expect(table.rows[0]!.calls).toBeGreaterThan(0);
-    expect(readFileSync(join(s.root, ".sherpa/reports/e1.md"), "utf8")).toContain(`| ${id} | reader |`);
-    // The integrator's measures complete the row: an expectation held aside, transcribed and run on the frozen IR, and the cold target.
+    // The flow's one decision is its green light; the scenarios it confirmed and its answers are interactions (0183).
+    expect(api.changeCount(s.root, id)).toMatchObject({ decisions: 1 });
+    // An expectation held aside, transcribed and run on the frozen IR.
     script = { "expect.transcribe:": (call) => ({ label: call.label, output: { scenarios: [flat("heldAside", { where: ['failure == ""'] })] } }) };
     const transcribed = await api.expectTranscribe(s, "notes.feature", "Given a failed save, when the user changes the title, then no notice is shown.");
     const context = s.provider.calls.filter((c) => c.label.startsWith("expect.transcribe:")).at(-1)!.messages.map((m) => String(m.content)).join("\n");
     expect(context).not.toContain("The approved brief");
     expect(api.expectCheck(s.root, "notes.feature", transcribed.scenarios).results).toEqual([{ id: "heldAside", ok: true }]);
-    mkdirSync(join(s.root, ".sherpa/changes", id), { recursive: true });
-    writeFileSync(join(s.root, ".sherpa/changes", id, "measures.yaml"), stringify({ intent: "curated", class: "behavior", expectations: { passed: 1, total: 1, inexpressible: 0 }, cold: true, portingMinutes: 40, humanMinutes: 6 }));
-    expect(api.e1Table(s.root).rows[0]).toMatchObject({ faithful: true, class: "behavior", humanMinutes: 6, portingMinutes: 40 });
   });
 
   it("a refactor that changes nothing a user sees closes as behavior-neutral, with no IR operation", async () => {
@@ -308,13 +301,6 @@ describe("the loop of 2.4, to the end", () => {
     const checked = await api.changeCheck(s, change.id, s.tools.exec);
     expect(checked).toMatchObject({ status: "neutral", outcome: expect.stringMatching(/^behavior-neutral/) });
     expect(readFileSync(join(s.root, FEATURE), "utf8")).toBe(before);
-  });
-});
-
-describe("the reading of E1 (4.2)", () => {
-  it("the sequential rule, declared before", () => {
-    expect([4, 5, 8, 9].map((n) => sequentialVerdict(n, 10))).toEqual(["no-go", "ten more", "ten more", "go"]);
-    expect([11, 12, 14, 15].map((n) => sequentialVerdict(n, 20))).toEqual(["no-go", "owner decides", "owner decides", "go"]);
   });
 });
 

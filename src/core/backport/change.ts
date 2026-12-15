@@ -140,10 +140,10 @@ export interface ChangeRecord {
   brief?: string;
   /** An incremental interview's transcript, `<brief>.<n>` (0172). */
   transcript?: string;
-  /** The G1 approval the flow's brief got, signed by a person: a decision of the flow (0170). */
-  g1?: { approval: string; hash: string; at: string };
-  /** The packet the flow last staged for a person to sign, by what it is for (0171): what `flow.approve` signs. */
-  asked?: { what: "brief" | "behavior" | "result"; packet: string; at: string; fate?: string; reason?: string };
+  /** What the person confirmed (0183): recorded answers bound to the packet shown, not approvals. The scenarios' are in `rounds`. */
+  confirmed?: { brief?: BriefConfirmation };
+  /** The packet the flow last staged for a person, by what it is for: the brief to confirm, or the green light (0183). */
+  asked?: { what: "brief" | "green-light"; packet: string; at: string; fate?: string; reason?: string };
   /** The machine steps of the flow done, in order (`flow.next`): what the next step is read from. */
   steps?: string[];
   /** The machine step `flow.next` started and has not marked done (S1-00): what a stop in the middle of a step leaves. */
@@ -192,6 +192,18 @@ export interface VerifyRecord {
   machineMs: number;
 }
 
+/** The person's confirmation of a brief (0183): a recorded answer, bound to the brief's hash and to the G1 packet shown. */
+export interface BriefConfirmation {
+  id: string;
+  hash: string;
+  packet: string;
+  by: string;
+  at: string;
+  author?: string;
+  signer?: string;
+  signature?: string;
+}
+
 export interface ResultRecord {
   hash: string;
   by: string;
@@ -203,8 +215,12 @@ export interface ResultRecord {
   /** What the person chose for the hand code: absorbed, kept as a seed, kept as a unit (platform-only), or set aside. */
   fate: string;
   reason?: string;
-  /** The gate approvals this one decision gave, by ID: recorded with the same key in the same command. */
+  /** The green light this decision is (0183): the flow's one approval record. */
+  greenLight?: string;
+  /** The approvals this decision gave, by ID: the green light alone (0183). */
   approvals: string[];
+  /** G3's program verdicts made under it, by ID (S2-05). */
+  verdicts?: string[];
   /** The versions the Result froze. */
   frozen: string[];
   applied: boolean;

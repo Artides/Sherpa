@@ -92,8 +92,8 @@ export interface FlowOptions {
 /**
  * A flow through the server, as an IDE drives it (0171, docs/ide-guide.md): `flow.start`, then a loop on `flow.status`. While
  * nobody must act, `flow.next` runs the one next machine step; when someone must, `waiting` says who and what, and the client
- * acts: `flow.answer` for each question, `flow.intent`, or `flow.approve` over the packet the status showed. No step is
- * hard-coded: the order is the engine's.
+ * acts: `flow.answer` for each question, `flow.intent`, `flow.confirm` (the brief, the scenarios) or `flow.greenLight` over the
+ * packet the status showed (0183). No step is hard-coded: the order is the engine's.
  */
 export async function flowSequence(client: IdeClient, options: FlowOptions): Promise<Json> {
   const steps: Json[] = [];
@@ -116,7 +116,8 @@ export async function flowSequence(client: IdeClient, options: FlowOptions): Pro
     }
     if (waiting.what === "answer" && waiting.act === "flow.answer") for (const q of waiting.questions ?? []) await step("flow.answer", { id, question: q.id, answer: options.answer?.(q) ?? q.default ?? "default" });
     else if (waiting.what === "intent" && options.intent) await step("flow.intent", { id, text: options.intent, key: options.key });
-    else if (waiting.what === "approve") await step("flow.approve", { id, packet: waiting.packet, key: options.key });
+    else if (waiting.what === "confirm") await step("flow.confirm", { id, packet: waiting.packet, key: options.key });
+    else if (waiting.what === "green-light") await step("flow.greenLight", { id, packet: waiting.packet, key: options.key });
     else return { flow: id, phase: status.phase, status: status.change.status, phases, waiting, steps };
   }
   throw new Error(`${id} did not end`);

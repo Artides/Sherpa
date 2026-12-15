@@ -16,13 +16,11 @@ import { sha256 } from "./util.js";
 
 /**
  * A person who may sign. There are no roles (P-C, 0178): anyone listed may give any act, and git review judges who did what.
- * `roles` of a file written before 0178 are read and ignored.
  */
 export interface Person {
   id: string;
   name: string;
   key: string;
-  roles?: string[];
 }
 
 export interface ApproversVersion {

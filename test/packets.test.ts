@@ -106,18 +106,18 @@ describe("packet/language", () => {
     expect(lintPacket("It shows “Version 2.0: notes.app, a == b”.", ["notes.app"])).toEqual([]);
   });
 
-  it("fails G2's human layer when a packet would show an identifier, and shows no packet", async () => {
+  it("fails G2's last layer when a packet would show an identifier, and shows no packet", async () => {
     const session = await briefed();
     edit(session.root, IR("notes.domain"), (d) => (d.types[1].invariants[0].description = "Holds when size(title) > 0 && title != body."));
     const result = await api.gateRun(session, "G2", "notes.domain");
-    expect(result.layers.at(-1)).toMatchObject({ name: "human", status: "fail" });
+    expect(result.layers.at(-1)).toMatchObject({ name: "green light", status: "fail" });
     expect(result.layers.at(-1)!.diagnostics.map((d) => d.ruleId)).toEqual(["packet/language"]);
     expect(result.packet).toBeUndefined();
   });
 });
 
 describe("approving a packet", () => {
-  it("an exception packet changed after the signature is no approval", async () => {
+  it("an exception packet changed after the green light is no green light", async () => {
     const session = await briefed();
     await freeze(session, "notes.domain");
     const port = await api.gatePacket(session, "G2", "notes.note-store");
@@ -125,7 +125,8 @@ describe("approving a packet", () => {
     await approveAs(session, "G2", "notes.note-store");
     expect((await api.gateRun(session, "G2", "notes.note-store")).status).toBe("pass");
     const dir = join(session.root, ".sherpa/approvals");
-    const path = join(dir, (await import("node:fs")).readdirSync(dir).find((n) => n.startsWith("G2-notes.note-store"))!);
+    // The green light that named the port (the domain's freeze made one before it).
+    const path = join(dir, (await import("node:fs")).readdirSync(dir).find((n) => n.startsWith("GL-test-") && (parse(readFileSync(join(dir, n), "utf8")).irs ?? []).some((x: { ir: string }) => x.ir === "notes.note-store"))!);
     const record = parse(readFileSync(path, "utf8"));
     record.packet.exception.reasons = ["Nothing to see here."];
     writeFileSync(path, stringify(record));
@@ -141,15 +142,15 @@ describe("approving a packet", () => {
     expect((port.packet as any).unrendered).toEqual([]);
   });
 
-  it("a frozen file keeps the approval its freeze recorded, though the packet now has another form", async () => {
-    // The sample as it is: frozen, with the approvals of its freezes, ratified by an owner.
+  it("a frozen file keeps the green light its freeze recorded, though the packet now has another form", async () => {
+    // The sample as it is: frozen, with the green lights of its freezes, ratified by an owner.
     const root = mkdtempSync(join(tmpdir(), "sherpa-"));
     cpSync(EXAMPLE, root, { recursive: true, filter: (from) => !/\/(\.sherpa\/cache|\.sherpa\/runs|\.swiftpm|\.build)$/.test(from) });
     ratifiedProject(root);
     const session = { root, provider: standIn(root), runId: "test", now: NOW } as api.Session;
     for (const id of ["notes.domain", "notes.note-store", "notes.feature", "notes.app"]) {
       const result = await api.gateRun(session, "G2", id);
-      expect(result.layers.at(-1), id).toMatchObject({ name: "human", status: "pass" });
+      expect(result.layers.at(-1), id).toMatchObject({ name: "green light", status: "pass" });
     }
   });
 });

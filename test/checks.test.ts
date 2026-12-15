@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
 import { Workspace, ruleConflicts, rulesFor, type Rule } from "../src/core/workspace.js";
 import { IR, NOW, edit, rulesOf, sampleCopy, standIn } from "./support/stand-in.js";
-import { OWNER } from "./support/signers.js";
+import { OWNER, freezeAs } from "./support/signers.js";
 
 const DOMAIN = IR("notes.domain");
 const FEATURE = IR("notes.feature");
@@ -201,7 +201,7 @@ describe("team rules", () => {
     await expect(api.gateRun(session, "G1", "notes")).rejects.toThrow(refusal);
     await expect(api.gateRun(session, "G2", "notes.domain")).rejects.toThrow(refusal);
     await expect(api.irWrite(session, "notes")).rejects.toThrow(refusal);
-    await expect(api.irFreeze(session, "notes.domain")).rejects.toThrow(refusal);
+    await expect(freezeAs(session, "notes.domain")).rejects.toThrow(refusal);
     expect(session.provider.calls).toEqual([]);
   });
 });

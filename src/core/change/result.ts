@@ -2,9 +2,9 @@ import { Refused } from "../refused.js";
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
-import { signAnswer } from "../answers.js";
-import { recordApproval, findApproval } from "../gates/approvals.js";
-import { approve, bumpIr, freezeIr, packetOf, runGate } from "../gates/freeze.js";
+import { nextGreenLight, recordGreenLight } from "../gates/approvals.js";
+import { bumpIr, decisionsMark, freezeIr, packetOf, runGate } from "../gates/freeze.js";
+import { findVerdict, recordVerdict } from "../gates/verdicts.js";
 import type { GateContext, GateResult } from "../gates/gate.js";
 import { codeHashOf } from "../gates/g3.js";
 import { restoreDrift } from "../generate/drift.js";
@@ -28,19 +28,18 @@ import { Workspace } from "../workspace.js";
 import { changePath, irsOf, loadChange, saveChange, type ChangeRecord, type ResultRecord } from "../backport/change.js";
 import { swapIn } from "../swap.js";
 import { guard } from "./base.js";
-import { ChangeCancelled, Steps, cancellable, type ChangeSession, type Opener } from "./session.js";
+import { Steps, cancellable, type ChangeSession, type Opener } from "./session.js";
 import { clockNow } from "../clock.js";
 import { refuseIfChanged, releaseFiles, setAside } from "../backport/hold.js";
 import { refuseUnseen, storePacket } from "./packets.js";
 import { applyTokenEdits } from "./token.js";
 
 /**
- * The Result decision of a Change (R8, M13, 0111): one packet, one signature. What the Change does after its loop (the
- * draft frozen with what depends on it, the hand code absorbed, kept or set aside, both targets generated again, G3 of every
- * IR whose code changed, G4's first three layers) is first staged in a copy of the project that is thrown away, and told in
- * words. The person signs its hash once; then the same steps run in the project, each gate's approval recorded with the
- * same key and checked against what the packet named. Every approval stays an ordinary signed record (0046): the gates read
- * them as they always did, and the Change lists them as the one decision that gave them.
+ * The green light of a flow (0183, P-A): its one approval. What the flow does after its iteration (the drafts frozen with what
+ * depends on them, the hand code absorbed, kept or set aside, both targets generated again, G3 of every IR whose code changed,
+ * G4) is first staged in a copy of the project that is thrown away, and told in words. The person gives the green light on
+ * its hash; then the same steps run again in a copy of the project, programs only, checked against what the packet named, and
+ * the copy comes in whole (S1-02). The green light is the one approval record; G3's verdicts are programs' (S2-05).
  */
 
 export type Fate = "absorbed" | "discarded" | "platform-only" | "none";
@@ -69,7 +68,7 @@ export interface ResultObject {
   policy: { ir: string; version: string; verdict: string; failing: string[] }[];
   dependents: { ir: string; from: string; to: string }[];
   generated: Record<string, { model: number; programs: number }>;
-  g3: { artifact: string; title: string; target: string; codeHash: string; tests: number; scenarios: number; findings: number }[];
+  g3: { artifact: string; title: string; target: string; codeHash: string; packetHash?: string; tests: number; scenarios: number; findings: number }[];
   g4: { artifact: string; layers: [string, string][] }[];
   files: string[];
   /** What becomes of each file of the person's edit (S1-06): its bytes kept, used as the model's starting point, or reverted. */
@@ -117,13 +116,13 @@ export function fateOf(change: ChangeRecord, choice: ResultChoice): { fate: Fate
   return { fate: "discarded" };
 }
 
-/** The freeze of a draft in the staging copy, as `freeze` writes it, with the ID its approval will have. Never in the project. */
-function stageFreeze(root: string, irId: string, packetHash: string, now: Date): void {
+/** The freeze of a draft in the staging copy, as `freeze` writes it, with the ID its green light will have. Never in the project. */
+function stageFreeze(root: string, irId: string, greenLight: string, now: Date): void {
   const ws = Workspace.load(root);
   const file = ws.file(irId)!;
   const paths = new Paths(root);
   const oracles = computeOracles(ws, file);
-  const text = applyAndRecord(root, file.path, { kind: "set", by: "freeze", set: [{ path: ["status"], value: "frozen" }, { path: ["frozen"], value: { hash: irHash(file.data), approval: `G2-${irId}-${packetHash.slice(7, 19)}`, at: now.toISOString() } }, ...(file.kind === "feature" ? locksOf(file) : [])] }, { at: now });
+  const text = applyAndRecord(root, file.path, { kind: "set", by: "freeze", set: [{ path: ["status"], value: "frozen" }, { path: ["frozen"], value: { hash: irHash(file.data), approval: greenLight, at: now.toISOString() } }, ...(file.kind === "feature" ? locksOf(file) : [])] }, { at: now });
   writeText(join(root, file.path), text);
   writeText(paths.frozen(irId, file.version), text);
   const tests = paths.tests(irId, file.version);
@@ -144,30 +143,31 @@ interface Applying {
   /** The change whose Result this is: its own hold does not refuse its freezes (S1-09). */
   change: string;
   key?: string | undefined;
+  /** The green light being applied: what the freezes and G3's verdicts name. */
+  greenLight: string;
   expected: ResultObject;
-  approvals: string[];
+  verdicts: string[];
 }
 
-/** One G2 and its freeze: staged (the packet and the policy's verdict, then a freeze with no approval), or applied (approved and frozen). */
+/** One G2 and its freeze: staged (the packet and the policy's verdict, then a freeze in the copy), or applied (green-lit and frozen). */
 async function freezeStep(ctx: GateContext, irId: string, out: ResultObject, made: string[], steps: Steps, applying?: Applying): Promise<void> {
   steps.next(`G2 and the freeze of ${irId}`, "g2");
   const version = Workspace.load(ctx.root).file(irId)!.version;
   if (!applying) {
     const result = await steps.guard(runGate(ctx, "G2", irId));
-    if (result.status !== "needs-human" || !result.packet) throw new Error(`G2 on ${irId} is ${result.status} (${firstProblem(result)}): the Result cannot be given before it waits only for a person`);
+    if (result.status !== "needs-human" || !result.packet) throw new Error(`G2 on ${irId} is ${result.status} (${firstProblem(result)}): the green light is not asked before G2 waits only for it`);
     const ws = Workspace.load(ctx.root);
     const file = ws.file(irId)!;
     const verdict = policyVerdict(policyInputs(ws, file, result), { approval: null, at: ctx.now().toISOString() });
     out.g2.push({ artifact: irId, title: String(file.data["title"] ?? irId), version, artifactHash: result.artifactHash, packetHash: hashOf(result.packet) });
     out.policy.push({ ir: irId, version, verdict: verdict.verdict, failing: verdict.conditions.filter((c) => c.holds !== "holds").map((c) => `${c.id} ${c.title}${c.holds === "unmeasured" ? " (not measured)" : ""}`) });
     if (result.packet["kind"] === "behavior") out.audit.push(auditOf(renderPacket(result.packet as unknown as BehaviorPacket)));
-    stageFreeze(ctx.root, irId, hashOf(result.packet), ctx.now());
+    stageFreeze(ctx.root, irId, nextGreenLight(ctx.root, out.change), ctx.now());
   } else {
     const expected = applying.expected.g2.find((g) => g.artifact === irId);
-    if (!expected) throw new ResultVoid(`G2 of ${irId} is not in the Result that was signed`);
-    const { result, approval } = await approve(ctx, "G2", irId, expected.packetHash, applying.key);
-    if (!approval || result.artifactHash !== expected.artifactHash) throw new ResultVoid(`G2 of ${irId} is not what the Result named`);
-    applying.approvals.push(approval.id);
+    if (!expected) throw new ResultVoid(`G2 of ${irId} is not in the packet the green light was given on`);
+    const { result, packetHash } = await packetOf(ctx, "G2", irId);
+    if (result.status !== "pass" || result.approval !== applying.greenLight || result.artifactHash !== expected.artifactHash || packetHash !== expected.packetHash) throw new ResultVoid(`G2 of ${irId} is not what the green light's packet named (${result.status}, ${result.artifactHash.slice(0, 19)})`);
     const frozen = await freezeIr(ctx, irId, applying.change);
     if (!frozen.frozen) throw new Error(`${irId} did not freeze: ${firstProblem(frozen.result)}`);
   }
@@ -285,30 +285,35 @@ async function carry(ctx: GateContext, change: ChangeRecord, fate: Fate, reason:
       const artifact = `${file.id}@${target}`;
       const units = [...implementer.plan.units.filter((u) => !u.ir), ...implementer.unitsOf(file.id)];
       const hash = codeHashOf(root, units, lock, file, target, implementer.plan.pack);
-          if (findApproval(root, "G3", artifact, hash)) continue;
+      if (findVerdict(root, artifact, hash)) continue;
       steps.next(`G3 of ${artifact}`, "g3");
       if (!applying) {
         const result = await steps.guard(runGate(ctx, "G3", artifact));
-        if (fate !== "platform-only" && (result.status !== "needs-human" || !result.packet)) throw new Error(`G3 on ${artifact} is ${result.status} (${firstProblem(result)}): the Result cannot be given before it waits only for a person`);
+        if (fate !== "platform-only" && (result.status !== "pass" || !result.packet)) throw new Error(`G3 on ${artifact} is ${result.status} (${firstProblem(result)}): the green light is not asked for code whose checks do not pass`);
         const traced = (result.packet?.["traced"] ?? {}) as Obj;
-        out.g3.push({ artifact, title: String(file.data["title"] ?? file.id), target, codeHash: fate === "platform-only" ? hash : result.artifactHash, tests: (traced["tests"] as number | undefined) ?? 0, scenarios: (traced["scenarios"] as number | undefined) ?? 0, findings: asArray(result.packet?.["findings"]).length });
+        const codeHash = fate === "platform-only" ? hash : result.artifactHash;
+        // A platform-only outcome is staged with a stand-in of the person's code, adopted only when applied: its packet differs,
+        // so the green light binds its code's hash alone, as it binds what a person keeps (S1-06).
+        out.g3.push({ artifact, title: String(file.data["title"] ?? file.id), target, codeHash, ...(result.packet && fate !== "platform-only" ? { packetHash: hashOf(result.packet) } : {}), tests: (traced["tests"] as number | undefined) ?? 0, scenarios: (traced["scenarios"] as number | undefined) ?? 0, findings: asArray(result.packet?.["findings"]).length });
+        // In the staging copy only: the verdict G3 will have, so that G4 reads the code as a flow's (the copy is thrown away).
+        if (result.status === "pass" && result.packet) recordVerdict(root, { artifact, codeHash, packetHash: hashOf(result.packet), greenLight: nextGreenLight(root, out.change), change: out.change, at: ctx.now().toISOString() });
       } else {
         const expected = applying.expected.g3.find((g) => g.artifact === artifact);
-        if (!expected) throw new ResultVoid(`G3 of ${artifact} is not in the Result that was signed: its code is ${hash.slice(0, 19)} and has no approval, which the staging did not find; the code is not what it showed`);
-        const { result, packet } = await packetOf(ctx, "G3", artifact);
-        if (!packet || result.artifactHash !== expected.codeHash) throw new ResultVoid(`G3 of ${artifact} is not what the Result named (${result.status}, code ${result.artifactHash.slice(0, 19)})`);
-        applying.approvals.push(recordApproval(root, "G3", artifact, result.artifactHash, packet, applying.key, ctx.now()).id);
+        if (!expected) throw new ResultVoid(`G3 of ${artifact} is not in the green light's packet: its code is ${hash.slice(0, 19)} and has no verdict, which the staging did not find; the code is not what it showed`);
+        const { result, packet, packetHash } = await packetOf(ctx, "G3", artifact);
+        if (result.status !== "pass" || !packet || result.artifactHash !== expected.codeHash || (expected.packetHash !== undefined && packetHash !== expected.packetHash)) throw new ResultVoid(`G3 of ${artifact} is not what the green light's packet named (${result.status}, code ${result.artifactHash.slice(0, 19)})`);
+        applying.verdicts.push(recordVerdict(root, { artifact, codeHash: result.artifactHash, packetHash: packetHash!, greenLight: applying.greenLight, change: applying.change, at: ctx.now().toISOString() }).id);
       }
     }
   }
 
-  // G4's first three layers, staged: the app integrates and both targets observe the same, waiting only for the approvals.
+  // G4, staged: the app integrates, both targets observe the same, and the code of each IR has its G3 verdict.
   if (!applying && fate !== "platform-only") {
     for (const composition of Workspace.load(root).files.filter((f) => f.kind === "composition" && f.data["status"] === "frozen")) {
       steps.next(`G4 of ${composition.id}`, "g4");
       const g4 = await steps.guard(runGate(ctx, "G4", composition.id));
       out.g4.push({ artifact: composition.id, layers: g4.layers.map((l) => [l.name, l.status] as [string, string]) });
-      if (g4.status === "fail") throw new Error(`G4 on ${composition.id} is fail (${firstProblem(g4)}): the Result is not asked for an app that does not integrate`);
+      if (g4.status === "fail") throw new Error(`G4 on ${composition.id} is fail (${firstProblem(g4)}): the green light is not asked for an app that does not integrate`);
     }
   }
   steps.end();
@@ -370,12 +375,12 @@ export function resultText(root: string, change: ChangeRecord, r: ResultObject):
   if (r.policy.length === 0) lines.push("Nothing is frozen, so the policy has nothing to say.");
   for (const p of r.policy) lines.push(`- In shadow it would ${p.verdict === "attest" ? "attest this freeze" : p.verdict === "refuse" ? "not attest this freeze" : "not be able to say"}${p.failing.length > 0 ? `; it does not hold: ${p.failing.join("; ")}` : ""}. It decides nothing yet: you do.`);
   lines.push("");
-  lines.push("## What you approve", "");
+  lines.push("## What the green light does", "");
   if (r.g2.length > 0) lines.push(`- The specification is frozen: ${r.g2.map((g) => `${g.title}, version ${g.version}`).join("; then ")}.`);
   for (const d of r.dependents) lines.push(`- What depends on it gets a new version that requires it: ${titleOf(ws, d.ir)}, from ${d.from} to ${d.to}.`);
   const targets = Object.keys(r.generated);
   if (targets.length > 0) lines.push(`- The code is written again on ${targets.length === both.length && both.length > 1 ? "both targets" : targets.join(" and ")}: ${targets.map((t) => `${t}, ${r.generated[t]!.model} file(s) written by a model and ${r.generated[t]!.programs} by programs`).join("; ")}.`);
-  for (const g of r.g3) lines.push(`- The code of ${g.title} on ${g.target} is approved, as its review shows it: ${g.tests} test(s) passed, ${g.scenarios} scenario(s) traced${g.findings > 0 ? `, ${g.findings} note(s) of the reviewer` : ""}.`);
+  for (const g of r.g3) lines.push(`- The code of ${g.title} on ${g.target} passes its checks: ${g.tests} test(s) passed, ${g.scenarios} scenario(s) traced${g.findings > 0 ? `, ${g.findings} note(s) of the reviewer` : ""}.`);
   if (r.fate === "absorbed") {
     const start = (r.fates ?? []).filter((f) => f.fate === "start").length;
     const reverted = (r.fates ?? []).filter((f) => f.fate === "reverted").length;
@@ -384,8 +389,8 @@ export function resultText(root: string, change: ChangeRecord, r: ResultObject):
   }
   if (r.fate === "platform-only") lines.push(`- Your edit is kept only on ${change.target}, as code a person owns, for the reason ${r.reason === "platform-quirk" ? "of a quirk of the platform" : "that it changes nothing a user sees"}. The specification does not change and no other platform is written again.`);
   if (r.fate === "discarded") lines.push(`- Your edit on ${change.target} is set aside: the engine's file comes back, and nothing else changes.`);
-  for (const g of r.g4) lines.push(`- The app integrates: ${g.layers.filter(([, s]) => s === "pass").map(([n]) => n).join(", ")} hold; ${g.layers.some(([, s]) => s === "needs-human") ? "it waits only for this approval" : "nothing waits"}.`);
-  lines.push("", "If you do not sign, nothing is frozen, written or approved, and the Change stays where it is.", "");
+  for (const g of r.g4) lines.push(`- The app integrates: ${g.layers.filter(([, s]) => s === "pass").map(([n]) => n).join(", ")} hold; ${g.layers.some(([, s]) => s === "needs-human") ? `${g.layers.filter(([, s]) => s === "needs-human").map(([n]) => n).join(", ")} still waits for a person` : "nothing waits"}.`);
+  lines.push("", "After the green light only programs run. If you do not give it, nothing is frozen or written, and the flow stays where it is.", "");
   lines.push(REFERENCES, "", "```json", JSON.stringify({ change: r.change, ir: change.ir, route: r.route, fate: r.fate, files: r.files, ...(r.fates ? { fates: r.fates } : {}), g2: r.g2.map((g) => ({ artifact: g.artifact, version: g.version, artifactHash: g.artifactHash, packetHash: g.packetHash })), dependents: r.dependents, g3: r.g3.map((g) => ({ artifact: g.artifact, code: g.codeHash })), token: r.token, g4: r.g4 }, null, 2), "```", "");
   return lines.join("\n");
 }
@@ -426,11 +431,11 @@ export async function resultPacket(session: ChangeSession, open: Opener, id: str
 }
 
 /**
- * The Result decision: the person signs the hash of the packet they were shown; the engine stages it again (with the caches
- * of the first staging, no model is called again) and refuses another hash; then it applies every step in the project,
- * recording each gate's approval with the same key.
+ * The green light (0183): the person gives it on the hash of the packet they were shown; the engine stages it again (with the
+ * caches of the first staging, no model is called again) and refuses another hash; then it records the green light and applies
+ * every step, programs only, in a copy that comes in whole.
  */
-export async function signResult(session: ChangeSession, open: Opener, id: string, hash: string, choice: ResultChoice & { key?: string }): Promise<ChangeRecord> {
+export async function giveGreenLight(session: ChangeSession, open: Opener, id: string, hash: string, choice: ResultChoice & { key?: string }): Promise<ChangeRecord> {
   const now = session.now?.() ?? clockNow();
   const change = guard(session.root, id, now);
   const refused = resultRefusal(change);
@@ -439,31 +444,33 @@ export async function signResult(session: ChangeSession, open: Opener, id: strin
   refuseUnseen(session.root, id, hash);
   const { fate, reason } = fateOf(change, choice);
   const shown = await staged(session, open, change, fate, reason);
-  if (resultHash(shown) !== hash) throw new Refused("packet/stale", `packet/stale: the Result of ${id} is ${resultHash(shown)}, not ${hash}: what you were shown is not what it is now; its packet is staged again with "flow next"`);
-  // The one signature of the decision, by any person (R7; P-C, 0178).
-  const signed = signAnswer(session.root, { change: id, result: hash, fate, ...(reason ? { reason } : {}) }, choice.key, now);
-  const record: ResultRecord = { hash, by: signed["by"], at: signed["at"], ...(signed["author"] ? { author: signed["author"] } : {}), signer: signed["signer"], signature: signed["signature"], fate, ...(reason ? { reason } : {}), approvals: [], frozen: [], applied: false };
+  if (resultHash(shown) !== hash) throw new Refused("packet/stale", `packet/stale: the green light's packet of ${id} is ${resultHash(shown)}, not ${hash}: what you were shown is not what it is now; its packet is staged again with "flow next"`);
   const from = change.status;
-  const signedRecord: ChangeRecord = { ...change, result: record, ...(shown.route !== "spec" ? { route: shown.route as NonNullable<ChangeRecord["route"]> } : {}) };
-  // The whole Result is applied in a copy of the project; only when every step passed do its files come into the project, in
-  // one journaled swap. A Result that fails anywhere leaves the project as it was (S1-02, P-A, P-B).
+  // The whole flow is applied in a copy of the project; only when every step passed do its files come into the project, in
+  // one journaled swap. A flow that fails anywhere leaves the project as it was, its green light included (S1-02, P-A, P-B).
   const copy = mkdtempSync(join(tmpdir(), "sherpa-apply-"));
   try {
     cpSync(session.root, copy, { recursive: true, filter: (path) => !COPY_SKIP.test(path) });
+    // The one approval of the flow, by any person (P-A, P-C): it names what it freezes, by the hashes shown (0183).
+    const brief = change.confirmed?.brief;
+    const decisions = decisionsMark(copy, change.ir);
+    const lit = recordGreenLight(copy, id, shown as unknown as Obj, { irs: shown.g2.map((g) => ({ ir: g.artifact, version: g.version, hash: g.artifactHash })), targets: Object.keys(shown.generated), ...(brief ? { brief: { id: brief.id, hash: brief.hash } } : {}), ...(decisions ? { decisions } : {}) }, choice.key, now);
+    const record: ResultRecord = { hash, by: lit.by, at: lit.at, ...(lit.author ? { author: lit.author } : {}), ...(lit.signer ? { signer: lit.signer, signature: lit.signature! } : {}), fate, ...(reason ? { reason } : {}), greenLight: lit.id, approvals: [lit.id], verdicts: [], frozen: [], applied: false };
+    const signedRecord: ChangeRecord = { ...change, result: record, ...(shown.route !== "spec" ? { route: shown.route as NonNullable<ChangeRecord["route"]> } : {}) };
     saveChange(copy, signedRecord);
     releaseFiles(copy, change);
     const aside = setAside(copy, change);
     const ctx = await open({ ...session, root: copy, runId: id });
     const exec = cancellable(ctx.exec, session.signal);
     // Nothing is the flow's own work in the project before the swap: the record comes in with the files it describes.
-    const applying: Applying = { change: id, key: choice.key, expected: shown, approvals: [], persist: () => undefined };
+    const applying: Applying = { change: id, key: choice.key, greenLight: lit.id, expected: shown, verdicts: [], persist: () => undefined };
     const steps = new Steps(session, id, "result", 6, copy);
     const made: string[] = [];
     try {
       await carry({ ...ctx, ...(exec ? { exec } : {}) }, { ...change, status: from }, fate, reason, steps, applying, made);
     } catch (error) {
       const latest = loadChange(session.root, id);
-      latest.outcome = `the Result was not applied, and nothing in the project changed: ${(error as Error).message}`;
+      latest.outcome = `the green light was not applied, and nothing in the project changed: ${(error as Error).message}`;
       saveChange(session.root, latest);
       throw error;
     } finally {
@@ -481,10 +488,10 @@ export async function signResult(session: ChangeSession, open: Opener, id: strin
       }
     }
     const latest = loadChange(copy, id);
-    latest.result = { ...record, approvals: applying.approvals, frozen: made, applied: true };
+    latest.result = { ...record, verdicts: applying.verdicts, frozen: made, applied: true };
     latest.made = [...new Set([...(latest.made ?? []), ...made])];
     latest.status = "result";
-    latest.outcome = `result: ${fate === "none" ? (shown.route === "token" ? "a token's value" : "the specification") : fate}; ${applying.approvals.length} approval(s) given by one decision`;
+    latest.outcome = `green light: ${fate === "none" ? (shown.route === "token" ? "a token's value" : "the specification") : fate}; one approval, ${applying.verdicts.length} verdict(s) of G3's programs`;
     latest.ladder = [...(latest.ladder ?? []), ...(shown.route === "platform-only" ? [{ rung: "platform-only", outcome: "taken" as const }] : shown.route === "backport" ? [{ rung: "backport", outcome: "taken" as const }] : [])];
     saveChange(copy, latest);
     aside.putBack(session.root);

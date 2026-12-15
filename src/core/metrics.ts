@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
-import { POLICY, approvalLookup, loadApprovals, type Approval } from "./gates/approvals.js";
+import { GREEN_LIGHT, POLICY, loadApprovals, type Approval } from "./gates/approvals.js";
+import { verdictLookup } from "./gates/verdicts.js";
 import { allQuestions } from "./questions.js";
 import { loadLogs } from "./spec/decisions.js";
 import { loadFindings } from "./gates/findings.js";
@@ -100,7 +101,8 @@ function gatesOf(events: readonly Obj[]): Obj {
 
 /**
  * How long people kept the pipeline waiting: from the first gate run that ended in needs-human with a packet to the approval
- * of that same packet (by its hash), per approval. Approvals with no such run in the logs are not counted.
+ * of that same packet (by its hash), per approval. A green light is of the run of G2 on any IR it names that waited on its packet
+ * (0183); a flow's own minutes are in its count. Approvals with no such run in the logs are not counted.
  */
 function leadTimeOf(events: readonly Obj[], approvals: readonly Approval[]): Obj {
   const waited = new Map<string, string>();
@@ -112,7 +114,8 @@ function leadTimeOf(events: readonly Obj[], approvals: readonly Approval[]): Obj
   const items = approvals
     .filter((a) => a.signature !== undefined && !POLICY.test(a.by))
     .flatMap((a) => {
-      const from = waited.get(`${a.gate}|${a.artifact}|${a.packetHash}`);
+      const keys = a.gate === GREEN_LIGHT ? (a.irs ?? []).map((x) => `G2|${x.ir}|${a.packetHash}`) : [`${a.gate}|${a.artifact}|${a.packetHash}`];
+      const from = keys.map((k) => waited.get(k)).filter((x): x is string => x !== undefined).sort()[0];
       return from ? [{ approval: a.id, ms: Math.max(0, Date.parse(a.at) - Date.parse(from)) }] : [];
     })
     .sort((x, y) => x.ms - y.ms);
@@ -150,9 +153,9 @@ export function metricsOf(root: string, run?: string, loaded?: Workspace): Obj {
   const paid = calls.filter((c) => !c["cached"]);
   const ws = loaded ?? Workspace.load(root);
   const approvals = loadApprovals(root);
-  const approved = approvalLookup(root);
+  const verdict = verdictLookup(root);
   const byIr = grouped(calls, (c) => c["ir"] as string | undefined);
-  // What people did: decisions are signed approvals; interactions are signed answers (a question closed or reopened, a
+  // What people did: decisions are signed approvals (a flow's green light, a release: 0183); interactions are signed answers (a question closed or reopened, a
   // finding decided, a decision added), from the decision logs.
   const signedApprovals = approvals.filter((a) => a.signature !== undefined && !POLICY.test(a.by));
   const answers = loadLogs(root).flatMap((log) => log.entries.filter((e) => e["signature"] !== undefined).map((e) => ({ log: log.log, entry: e })));
@@ -164,7 +167,7 @@ export function metricsOf(root: string, run?: string, loaded?: Workspace): Obj {
     const findings = ["G2"].flatMap((gate) => loadFindings(root, gate, file.id));
     const about = new Set([...findings.map((f) => f.id), ...questionsOf(file.id)]);
     return {
-      decisions: signedApprovals.filter((a) => a.artifact.split("@")[0] === file.id).length,
+      decisions: signedApprovals.filter((a) => a.artifact.split("@")[0] === file.id || (a.irs ?? []).some((x) => x.ir === file.id)).length,
       interactions: answers.filter((a) => about.has(String(a.entry["closes"] ?? a.entry["reopens"] ?? ""))).length,
       id: file.id,
       kind: file.kind,
@@ -183,12 +186,11 @@ export function metricsOf(root: string, run?: string, loaded?: Workspace): Obj {
       const states: Record<string, number> = {};
       for (const unit of plan.units) states[stateOf(ws, plan, lock, unit)] = (states[stateOf(ws, plan, lock, unit)] ?? 0) + 1;
       const written = plan.units.filter((u) => u.writer === "model").map((u) => lock.files[u.path]?.model ?? "not written");
-      // G3 as the gate counts it (S0-09): `g3Recorded` names, by IR, a record of this code that does not count.
+      // G3 as G4 counts it: the program verdict on the code on disk, made under a green light (0183, S2-05).
       const g3 = plan.files.map((file) => {
         const units = [...plan.units.filter((u) => !u.ir), ...plan.units.filter((u) => u.ir === file.id)];
-        return [file.id, approved("G3", `${file.id}@${target}`, codeHashOf(root, units, lock, file, target, plan.pack))] as const;
+        return [file.id, verdict(`${file.id}@${target}`, codeHashOf(root, units, lock, file, target, plan.pack))] as const;
       });
-      const g3Recorded = Object.fromEntries(g3.filter(([, a]) => a.recorded).map(([id, a]) => [id, a.recorded!]));
       return [
         target,
         {
@@ -198,8 +200,7 @@ export function metricsOf(root: string, run?: string, loaded?: Workspace): Obj {
           // Code people write and keep (0090): by rung and by reason, with the escalations open.
           hand: handCounts(root)[target] ?? { seed: 0, unit: 0, byReason: {}, escalations: 0, declared: 0, retired: 0 },
           writtenBy: Object.fromEntries([...new Set(written)].sort().map((m) => [m, written.filter((w) => w === m).length])),
-          g3: Object.fromEntries(g3.map(([id, a]) => [id, a.approval?.id ?? null])),
-          ...(Object.keys(g3Recorded).length > 0 ? { g3Recorded } : {}),
+          g3: Object.fromEntries(g3.map(([id, v]) => [id, v?.id ?? null])),
         },
       ];
     }),

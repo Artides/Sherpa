@@ -21,7 +21,7 @@ import { prompt } from "../prompts.js";
 import { Paths, writeYaml } from "../store.js";
 import { asArray, hashOf, sha256, type Obj } from "../util.js";
 import { rulesFor } from "../workspace.js";
-import { findApproval } from "./approvals.js";
+import { findVerdict } from "./verdicts.js";
 import { handProblems } from "../hand/record.js";
 import { advisory, blocking, escalated, mergeFindings, settle, summary, type Finding, type Flag } from "./findings.js";
 import { judged } from "./samples.js";
@@ -418,11 +418,11 @@ export async function runG3(ctx: GateContext, irId: string, target: string): Pro
     ...(app ? { app } : {}),
     risk: { level: risk["level"], review: high ? `run by the high-risk reviewer: ${reviewed.length} finding(s), none blocking` : "not required" },
   };
-  const approval = findApproval(ctx.root, "G3", artifact, codeHash, packet);
-  layers.push({ layer: 4, name: "human", status: approval ? "pass" : "needs-human", diagnostics: [], findings: [], ...(approval ? {} : { note: 'a person reviews the code with the traceability report and the findings, and approves with "sherpa approve G3"' }) });
-  const result = gateOf("G3", artifact, codeHash, layers, packet, approval?.id);
-  // The policy's verdict, beside the person's approval of this code: in shadow, it decides nothing (D-12, 0075).
-  if (approval) writeG3Verdict(ctx.root, g3Verdict(g3Inputs(ws, file, target, result), { approval: approval.id, at: ctx.now().toISOString() }));
+  // G3 is programs only (0183, S2-05): its packet is the evidence a flow's green light names; the flow records the verdict.
+  const verdict = findVerdict(ctx.root, artifact, codeHash);
+  const result = gateOf("G3", artifact, codeHash, layers, packet, verdict?.greenLight);
+  // The policy's verdict on this code: in shadow, it decides nothing (D-12, 0075).
+  if (verdict) writeG3Verdict(ctx.root, g3Verdict(g3Inputs(ws, file, target, result), { approval: verdict.greenLight, at: ctx.now().toISOString() }));
   return result;
 }
 

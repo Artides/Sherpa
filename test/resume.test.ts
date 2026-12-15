@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
 import { unifiedDiff } from "../src/core/backport/diff.js";
-import { flowAnswer, flowApprove, flowNext, flowStart, flowStatus } from "../src/core/flow/flow.js";
+import { flowAnswer, flowConfirm, flowGreenLight, flowNext, flowStart, flowStatus } from "../src/core/flow/flow.js";
 import { runScenarios } from "../src/core/interpreter/run.js";
 import type { ScriptedAnswer } from "../src/core/model/scripted.js";
 import type { Provider, ProviderCall } from "../src/core/model/types.js";
@@ -148,9 +148,13 @@ async function advance(s: S, id: string, faults?: Faults, person: Person = {}, s
   probeRoot = s.root;
   const st = flowStatus(s.root, id, NOW());
   if (st.phase === "done") return null;
-  if (st.waiting?.what === "approve") {
-    await flowApprove(session, id, st.waiting.packet!, { key: OWNER });
-    return `approve ${st.waiting.approve}`;
+  if (st.waiting?.what === "confirm") {
+    await flowConfirm(session, id, st.waiting.packet!, { key: OWNER });
+    return `confirm ${st.waiting.confirm}`;
+  }
+  if (st.waiting?.what === "green-light") {
+    await flowGreenLight(session, id, st.waiting.packet!, { key: OWNER });
+    return "green-light";
   }
   if (st.waiting?.what === "answer" && st.waiting.act === "flow.answer" && person.answers) {
     const answer = person.answers[said.n];

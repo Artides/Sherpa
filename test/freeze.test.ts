@@ -7,6 +7,7 @@ import { irHash } from "../src/core/ir/link.js";
 import { bumped, levelBetween } from "../src/core/ir/version.js";
 import { compareVersions, satisfies } from "../src/core/util.js";
 import { IR, briefed, edit, freeze, rulesOf } from "./support/stand-in.js";
+import { freezeAs } from "./support/signers.js";
 
 const ALL = ["notes.domain", "notes.note-store", "notes.feature", "notes.app"];
 const DOMAIN = IR("notes.domain");
@@ -19,7 +20,7 @@ describe("freeze", () => {
     await freeze(session, "notes.domain", "notes.note-store", "notes.feature");
     const file = parse(readFileSync(join(session.root, FEATURE), "utf8"));
     expect(file.status).toBe("frozen");
-    expect(file.frozen).toMatchObject({ hash: irHash(file), approval: expect.stringMatching(/^G2-notes\.feature-/), at: "2026-12-10T10:00:00.000Z" });
+    expect(file.frozen).toMatchObject({ hash: irHash(file), approval: expect.stringMatching(/^GL-test-/), at: "2026-12-10T10:00:00.000Z" });
     expect(readFileSync(join(session.root, ".sherpa/ir/frozen/notes.feature/0.1.0.yaml"), "utf8")).toBe(readFileSync(join(session.root, FEATURE), "utf8"));
     const vectors = JSON.parse(readFileSync(join(session.root, ".sherpa/tests/notes.feature/0.1.0/vectors.json"), "utf8"));
     expect(vectors).toMatchObject({ ir: "notes.feature", version: "0.1.0", irHash: file.frozen.hash });
@@ -37,7 +38,7 @@ describe("freeze", () => {
     const session = await briefed();
     await freeze(session, "notes.domain");
     const before = readFileSync(join(session.root, DOMAIN), "utf8");
-    const { frozen } = await api.irFreeze(session, "notes.domain");
+    const { frozen } = await freezeAs(session, "notes.domain");
     expect(frozen?.version).toBe("0.1.0");
     expect(readFileSync(join(session.root, DOMAIN), "utf8")).toBe(before);
   });

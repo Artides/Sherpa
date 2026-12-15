@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { writeText } from "../store.js";
-import { asArray, sha256, type Obj } from "../util.js";
+import { asArray, type Obj } from "../util.js";
 import { Workspace, type Pack } from "../workspace.js";
 import { canonicalPath } from "../hand/record.js";
 import { cachePath } from "./implement.js";

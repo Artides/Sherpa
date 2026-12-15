@@ -14,7 +14,7 @@ import { loadLog } from "../src/core/spec/decisions.js";
 import { Workspace } from "../src/core/workspace.js";
 import { RpcServer } from "../src/server/rpc.js";
 import { fakeTools, frozenSample } from "./support/code-side.js";
-import { drive } from "./support/flow.js";
+import { drive, expectOneApproval } from "./support/flow.js";
 import { OWNER, STRANGER, approveAs, rootHash } from "./support/signers.js";
 import { NOW, freeze } from "./support/stand-in.js";
 
@@ -104,6 +104,7 @@ describe("signing: none, the default (S1-17, 0179)", () => {
     const started = flowStart(s.root, { mode: "spec", ir: "notes.feature", intent: INTENT }, NOW());
     const { last } = await drive(s, started.id, { keyless: true });
     expect(last.change.status).toBe("done");
+    expectOneApproval(s.root, started.id);
 
     const change = loadChange(s.root, started.id);
     const behavior = change.rounds.map((r) => r.behavior).filter((b) => b !== undefined);

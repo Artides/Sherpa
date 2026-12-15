@@ -7,7 +7,7 @@ import { parse, stringify } from "yaml";
 import * as api from "../../src/core/api.js";
 import { loadChange, nextChangeId, readDiff } from "../../src/core/backport/change.js";
 import { unifiedDiff } from "../../src/core/backport/diff.js";
-import { flowApprove, flowNext, flowStart, flowStatus } from "../../src/core/flow/flow.js";
+import { flowConfirm, flowGreenLight, flowNext, flowStart, flowStatus } from "../../src/core/flow/flow.js";
 import { runScenarios } from "../../src/core/interpreter/run.js";
 import { irHash } from "../../src/core/ir/link.js";
 import type { Exec } from "../../src/core/generate/adapter.js";
@@ -16,7 +16,7 @@ import type { ProviderCall } from "../../src/core/model/types.js";
 import { Workspace } from "../../src/core/workspace.js";
 import { fakeTools, frozenSample, type FakeTools } from "../support/code-side.js";
 import { drive } from "../support/flow.js";
-import { OWNER, PEOPLE, approveAs, proposal } from "../support/signers.js";
+import { OWNER, PEOPLE, approveAs, freezeAs, proposal } from "../support/signers.js";
 import { NOW, freeze } from "../support/stand-in.js";
 
 /**
@@ -156,7 +156,7 @@ describe("C-1: no roles (P-C), and nothing half-applies (P-A, P-B)", () => {
     const change = api.changeStart(s.root, { mode: "code", target: "ios", diff: editToken(s.root) }, NOW());
     expect(change.status).toBe("token");
     const packet = await api.changeResultPacket(s, change.id);
-    const error = await api.changeResult(s, change.id, packet.hash, { key: expert }).then(() => undefined, (e: Error) => e);
+    const error = await api.changeGreenLight(s, change.id, packet.hash, { key: expert }).then(() => undefined, (e: Error) => e);
     const after = loadChange(s.root, change.id);
     console.log("[C-1 (C-1a)] any person: error:", error?.message, "; applied:", after.result?.applied, "; android Kotlin changed:", readFileSync(kotlin, "utf8") !== kotlinBefore);
 
@@ -167,7 +167,7 @@ describe("C-1: no roles (P-C), and nothing half-applies (P-A, P-B)", () => {
     const staged = await api.changeResultPacket(t, second.id);
     const before = tree(t.root, ["generated", ".sherpa/approvals", ".sherpa/ir"]);
     arm();
-    const failed = await api.changeResult(session, second.id, staged.hash, { key: OWNER }).then(() => undefined, (e: Error) => e);
+    const failed = await api.changeGreenLight(session, second.id, staged.hash, { key: OWNER }).then(() => undefined, (e: Error) => e);
     const now = tree(t.root, ["generated", ".sherpa/approvals", ".sherpa/ir"]);
     const changed = Object.keys({ ...before, ...now }).filter((p) => before[p] !== now[p]);
     console.log("[C-1 (C-1a)] second target failing: error:", failed?.message, "; files changed:", JSON.stringify(changed));
@@ -204,7 +204,7 @@ describe("C-1: no roles (P-C), and nothing half-applies (P-A, P-B)", () => {
     const s = copy();
     const expert = iosExpert(s.root);
     const one = await toResult(s, expert);
-    const error = await api.changeResult(s, one.change.id, one.packet.hash, { key: expert }).then(() => undefined, (e: Error) => e);
+    const error = await api.changeGreenLight(s, one.change.id, one.packet.hash, { key: expert }).then(() => undefined, (e: Error) => e);
     const after = loadChange(s.root, one.change.id);
     console.log("[C-1 (C-1b)] any person: error:", error?.message, "; result:", JSON.stringify(after.result && { by: after.result.by, applied: after.result.applied }), "; status:", after.status);
 
@@ -215,7 +215,7 @@ describe("C-1: no roles (P-C), and nothing half-applies (P-A, P-B)", () => {
     const { session, arm } = failingSecondTarget(t);
     const before = tree(t.root, ["generated", ".sherpa/approvals", ".sherpa/ir"]);
     arm();
-    const failed = await api.changeResult(session, two.change.id, two.packet.hash, { key: OWNER }).then(() => undefined, (e: Error) => e);
+    const failed = await api.changeGreenLight(session, two.change.id, two.packet.hash, { key: OWNER }).then(() => undefined, (e: Error) => e);
     const now = tree(t.root, ["generated", ".sherpa/approvals", ".sherpa/ir"]);
     const changed = Object.keys({ ...before, ...now }).filter((p) => before[p] !== now[p]);
     console.log("[C-1 (C-1b)] failure after the first freeze: error:", failed?.message, "; files changed:", JSON.stringify(changed), "; status:", loadChange(t.root, two.change.id).status);
@@ -254,7 +254,7 @@ describe("F2: a person's hand edit in an in-place flow B is not protected", () =
     expect((await api.changeCheck(s, change.id, s.tools.exec)).status).toBe("neutral");
     const packet = await api.changeResultPacket(s, change.id, { fate: "discarded" });
     console.log("[C-2 (C-2b)] files the packet names:", JSON.stringify(packet.result.files));
-    await api.changeResult(s, change.id, packet.hash, { fate: "discarded", key: OWNER });
+    await api.changeGreenLight(s, change.id, packet.hash, { fate: "discarded", key: OWNER });
     const other = readFileSync(join(s.root, GEN, OTHER_MODEL), "utf8");
     console.log("[C-2 (C-2b)] other edit survived:", other.includes("someone else's work in progress"));
     expect(other, "a file the Result packet did not name was reverted").toContain("someone else's work in progress");
@@ -273,7 +273,7 @@ describe("F4: an exception `freeze` on code with no draft", () => {
     expect(loadChange(s.root, change.id).status).toBe("neutral");
     const packet = await api.changeResultPacket(s, change.id);
     console.log("[C-6 (C-4)] packet fate:", packet.result.fate, "; text says absorbed:", /is absorbed/.test(packet.text), "; g2:", packet.result.g2.length);
-    await api.changeResult(s, change.id, packet.hash, { key: OWNER });
+    await api.changeGreenLight(s, change.id, packet.hash, { key: OWNER });
     const now = readFileSync(join(s.root, GEN, DOMAIN_MODEL), "utf8");
     console.log("[C-6 (C-4)] edit still on disk:", now.includes("a person's fix in the domain"), "; outcome:", loadChange(s.root, change.id).outcome);
     expect(now.includes("a person's fix in the domain") || packet.result.fate !== "absorbed", "the packet said the edit is absorbed, and it was reverted").toBe(true);
@@ -286,14 +286,13 @@ describe("F7: the flow facade deadlocks when the staged Result packet goes stale
     const s = copy();
     script = {};
     const change = flowStart(s.root, { mode: "code", target: "ios", diff: editToken(s.root) }, NOW());
-    expect((await flowNext(s, change.id)).ran).toBe("result-packet");
+    expect((await flowNext(s, change.id)).ran).toBe("green-light-packet");
     const asked = flowStatus(s.root, change.id, NOW());
-    expect(asked.waiting).toMatchObject({ what: "approve", approve: "result" });
-    // One G3 approval of the other target goes away (voided by someone else's rebase, removed by hand, ...): the packet is stale.
-    const dir = join(s.root, ".sherpa/approvals");
-    const gone = readdirSync(dir).find((n) => n.startsWith("G3-notes.domain@android-"))!;
-    rmSync(join(dir, gone));
-    const error = await flowApprove(s, change.id, asked.waiting!.packet!, { key: OWNER }).then(() => undefined, (e: Error) => e);
+    expect(asked.waiting).toMatchObject({ what: "green-light" });
+    // The code of the other target changes under the packet (a person's module edited, a pull, ...): the packet is stale.
+    const store = join(s.root, "native/android/notestore/src/main/kotlin/notestore/JsonFileNoteStore.kt");
+    writeFileSync(store, `${readFileSync(store, "utf8")}\n// edited while the green light waited\n`);
+    const error = await flowGreenLight(s, change.id, asked.waiting!.packet!, { key: OWNER }).then(() => undefined, (e: Error) => e);
     console.log("[C-5 (C-7)] approve error:", error?.message);
     const after = flowStatus(s.root, change.id, NOW());
     const next = await flowNext(s, change.id);
@@ -301,11 +300,11 @@ describe("F7: the flow facade deadlocks when the staged Result packet goes stale
     expect(error).toBeDefined();
     expect(after.waiting?.packet === asked.waiting!.packet && next.ran === null, "the flow waits for a packet that can never be signed, and runs nothing to stage a new one").toBe(false);
     expect((error as Error & { rule?: string }).rule).toBe("packet/stale");
-    expect(after).toMatchObject({ waiting: null, next: "result-packet" });
-    expect(next.ran).toBe("result-packet");
+    expect(after).toMatchObject({ waiting: null, next: "green-light-packet" });
+    expect(next.ran).toBe("green-light-packet");
     const restaged = flowStatus(s.root, change.id, NOW()).waiting!.packet!;
     expect(restaged).not.toBe(asked.waiting!.packet);
-    await flowApprove(s, change.id, restaged, { key: OWNER });
+    await flowGreenLight(s, change.id, restaged, { key: OWNER });
     expect(loadChange(s.root, change.id).result).toMatchObject({ hash: restaged, applied: true });
   }, LONG);
 });
@@ -425,7 +424,7 @@ describe("A read that writes, during a long write", () => {
     };
     probeOn(s);
     const started = flowStart(s.root, { mode: "spec", ir: "notes.feature", intent: INTENT, key: OWNER }, NOW());
-    const asked = (await drive(s, started.id, { until: (st) => st.waiting?.approve === "result" })).last;
+    const asked = (await drive(s, started.id, { until: (st) => st.waiting?.what === "green-light" })).last;
     expect(loadChange(s.root, started.id).rounds[0]!.behavior).toBeDefined();
     // The IDE polls flow.status while flow.approve runs (the server answers reads at once, between the awaits of the write).
     // signResult stages again first (two "generate" parts, in a throwaway copy), then applies: the poll is at the third, once
@@ -433,7 +432,7 @@ describe("A read that writes, during a long write", () => {
     let polled: string | undefined;
     let generates = 0;
     const session = { ...s, onProgress: (p: any) => { if (p.step === "generate" && ++generates === 3) polled = flowStatus(s.root, started.id, NOW()).change.status; } };
-    await flowApprove(session, started.id, asked.waiting!.packet!, { key: OWNER });
+    await flowGreenLight(session, started.id, asked.waiting!.packet!, { key: OWNER });
     const after = loadChange(s.root, started.id);
     console.log("[C-4 (C-9)] status seen by the poll:", polled, "| after:", after.status, "| behavior kept:", after.rounds[0]!.behavior !== undefined, "| voided:", JSON.stringify(after.voided?.map((v) => v.what)), "| before:", after.before);
     expect(polled, "a poll during the Result sees the flow behind its own freezes").not.toBe("behind");
@@ -451,7 +450,7 @@ describe("One IR, one open flow", () => {
     };
     probeOn(s);
     const x = flowStart(s.root, { mode: "spec", ir: "notes.feature", intent: INTENT, key: OWNER }, NOW());
-    await drive(s, x.id, { until: (st) => st.waiting?.approve === "result" });
+    await drive(s, x.id, { until: (st) => st.waiting?.what === "green-light" });
     expect(loadChange(s.root, x.id).status).toBe("ready");
     const second = (() => {
       try {
@@ -462,6 +461,6 @@ describe("One IR, one open flow", () => {
     })();
     console.log("[C-7 (C-10)] second flow on the same draft:", second instanceof Error ? `refused: ${second.message}` : `${second.id} ${second.entry} ${second.status}`);
     expect(second, "a second flow opened on the draft of a flow waiting for its Result").toBeInstanceOf(Error);
-    await expect(api.irFreeze(s, "notes.feature"), "a direct freeze of a held draft").rejects.toThrow(/held by the change/);
+    await expect(freezeAs(s, "notes.feature"), "a direct freeze of a held draft").rejects.toThrow(/held by the change/);
   }, LONG);
 });

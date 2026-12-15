@@ -41,11 +41,14 @@ async function serve(root: string, args: string[], lines: string[], env: Record<
   return { code, answers, stderr };
 }
 
-/** Asks the served engine for G1's packet of the brief, then approves it with `key`: the approval's answer. */
+/**
+ * Asks the served engine for G1's packet of the brief, then gives a release approval on the brief with `key`: the answer. A
+ * question that parks the brief answers first (exit 3); past it, the act goes on to G5, which the sample does not reach.
+ */
 async function approveG1(root: string, now: string, key: string): Promise<any> {
   const packet = await serve(root, ["--now", now], [call(0, "rpc.hello", { protocol: "1.1" }), call(1, "gate.packet", { gate: "G1", artifact: "notes" })]);
   const hash = packet.answers.get(1)?.result?.packetHash as string | undefined;
-  const approved = await serve(root, ["--now", now], [call(0, "rpc.hello", { protocol: "1.1" }), call(2, "gate.approve", { gate: "G1", artifact: "notes", packet: hash ?? "sha256:none", key })]);
+  const approved = await serve(root, ["--now", now], [call(0, "rpc.hello", { protocol: "1.1" }), call(2, "gate.approve", { gate: "G5", artifact: "notes", packet: hash ?? "sha256:none", key })]);
   return approved.answers.get(2);
 }
 
@@ -75,10 +78,10 @@ describe("the clock (S0-15)", () => {
     expect(late.error).toBeDefined();
     expect(late.error.data.exit).toBe(3);
     expect(late.error.message).toMatch(/notes is parked: Q-1/);
-    // Before the parking date the same call is not held back by the question (the sample's G1 is already approved).
+    // Before the parking date the same call is not held back by the question: it goes on to the gate.
     const early = await approveG1(root, "2026-12-15T10:00:00Z", key);
-    expect(early.error).toBeUndefined();
-    expect(early.result).toBeDefined();
+    expect(early.error?.data?.exit).not.toBe(3);
+    expect(early.error?.message ?? "").not.toMatch(/parked/);
   }, 180000);
 
   it("sherpa serve refuses --now without a recording, and on the engine's own sample", async () => {
@@ -99,7 +102,8 @@ describe("the clock (S0-15)", () => {
     expect(api.inboxList(root, late).questions.find((q) => q.id === "Q-1")).toBeUndefined();
     expect(api.inboxList(root, late).questions.filter((q) => q.status === "parked")).toEqual([]);
     const approved = await approveG1(root, "2027-01-15T10:00:00Z", key);
-    expect(approved.error).toBeUndefined();
+    expect(approved.error?.data?.exit).not.toBe(3);
+    expect(approved.error?.message ?? "").not.toMatch(/parked/);
     expect(() => prepareCopy(join(REPO, "examples", "copy-inside"))).toThrow(/inside the engine's repository/);
     expect(Q1_ANSWER).toBe("No, archived notes are not shown anywhere.");
   }, 180000);

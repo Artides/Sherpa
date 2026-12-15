@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { loadApprovers } from "./approvers.js";
-import { loadApprovals } from "./gates/approvals.js";
+import { briefConfirmed } from "./gates/confirmations.js";
 import { loadSettings, settingsDir } from "./signing.js";
 import { closedQuestions, loadBrief } from "./spec/brief.js";
 import { signAnswer } from "./answers.js";
@@ -116,10 +116,8 @@ export function allQuestions(root: string, now: Date, loaded?: Workspace): Quest
     if (!brief) continue;
     const closed = closedQuestions(root, brief.id);
     const opened = reopened(root, new Set([brief.id]));
-    const approvedAt = loadApprovals(root)
-      .filter((a) => a.gate === "G1" && a.artifact === brief.id)
-      .map((a) => a.at)
-      .sort()[0];
+    // A question of the brief is born when a person confirmed the brief with it (0183).
+    const approvedAt = briefConfirmed(root, brief.id, brief.hash)?.at;
     for (const q of asArray<Obj>(brief.data["openQuestions"])) {
       const born = opened.get(q["id"]) ?? approvedAt;
       const answer = closed.get(q["id"]);

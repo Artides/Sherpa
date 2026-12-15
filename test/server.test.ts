@@ -30,7 +30,7 @@ describe("the JSON-RPC server", () => {
       .map((line) => line.trim().split(/\s{2,}/)[0]!);
     // How a command line is named as a method: its words, with the forms the CLI folds into one command spelled out.
     const methodsOf = (command: string): string[] => {
-      // A step of two words is a method in camel case: result-packet is change.resultPacket.
+      // A step of two words is a method in camel case: green-light-packet is flow.greenLightPacket.
       const words = command
         .split(" ")
         .filter((w) => /^[a-z0-9|-]+$/i.test(w) && !w.startsWith("-") && !/^G\d/.test(w))
@@ -49,24 +49,14 @@ describe("the JSON-RPC server", () => {
       // The two flows (0171): create, spec and code start one; a step of several names is each of them.
       if (words[0] === "flow" && ["create", "spec", "code"].includes(words[1]!)) return ["flow.start"];
       if (words[0] === "flow" && words[1]!.includes("|")) return words[1]!.split("|").map((step) => `flow.${step}`);
-      // The deprecated `change <step>` is every alias at once: they are checked against their flow method below.
-      if (words[0] === "change" && words.length === 1) return [];
       return [`${words[0]}.${words[1]}`];
     };
     expect(commands.length).toBeGreaterThan(25);
     const needed = new Set(commands.flatMap(methodsOf));
     expect([...needed].filter((m) => !(m in METHODS))).toEqual([]);
-    // And nothing is served that the CLI cannot do, but the deprecated aliases of 1.0 (0171).
-    expect(Object.keys(METHODS).filter((m) => !needed.has(m) && METHODS[m]!.cli !== null && !METHODS[m]!.deprecated)).toEqual([]);
-    // Every alias is a flow method, with the same run; only change.start keeps the run of 1.0, whose intent is a given line.
-    const aliases = Object.entries(METHODS).filter(([, m]) => m.deprecated && m.deprecated !== "tools.ensure");
-    expect(aliases.map(([n]) => n).every((n) => n.startsWith("change."))).toBe(true);
-    expect(Object.keys(METHODS).filter((m) => m.startsWith("change.") && !METHODS[m]!.deprecated)).toEqual([]);
-    for (const [name, m] of aliases) {
-      expect(m.deprecated, name).toBe(`flow.${name.slice("change.".length)}`);
-      expect(METHODS[m.deprecated!], name).toBeDefined();
-      if (name !== "change.start") expect(m.run, name).toBe(METHODS[m.deprecated!]!.run);
-    }
+    // And nothing is served that the CLI cannot do; there are no aliases (OD-30: no compatibility kept).
+    expect(Object.keys(METHODS).filter((m) => !needed.has(m) && METHODS[m]!.cli !== null)).toEqual([]);
+    expect(Object.keys(METHODS).filter((m) => m.startsWith("change."))).toEqual([]);
     // Only the methods of the protocol itself have no command: a command has no connection to greet, cancel or describe.
     expect(Object.keys(METHODS).filter((m) => METHODS[m]!.cli === null).sort()).toEqual(["rpc.cancel", "rpc.describe", "rpc.hello", "rpc.methods"]);
   });
@@ -145,11 +135,12 @@ describe("the JSON-RPC server", () => {
 
     events.length = 0;
     const shown = await ask("gate.packet", { gate: "G2", artifact: "notes.domain" });
+    expect(shown.result.packetHash).toMatch(/^sha256:/);
     events.length = 0;
-    const approved = await ask("gate.approve", { gate: "G2", artifact: "notes.domain", packet: shown.result.packetHash, key: OWNER });
-    expect(approved.result.approval).toMatch(/^G2-notes.domain-/);
-    expect(events.find((e) => e.type === "approval")).toMatchObject({ gate: "G2", artifact: "notes.domain", approval: approved.result.approval, by: "sample-developer" });
-    expect(events.filter((e) => e.type === "stage").at(-1)).toMatchObject({ phase: "finished", status: "pass", exit: 0 });
+    // A signed act is told as it happens: the brief's question closed by a person.
+    const closed = await ask("question.close", { brief: "notes", question: "Q-1", key: OWNER });
+    expect(closed.result.decision).toMatch(/^D-/);
+    expect(events.filter((e) => e.type === "stage").at(-1)).toMatchObject({ phase: "finished", exit: 0 });
 
     // A call that only reads starts no stage.
     events.length = 0;
@@ -169,10 +160,11 @@ describe("the JSON-RPC server", () => {
     expect(found).toEqual([{ type: "finding", gate: "G2", artifact: "notes.domain", id: "g2.rule:TR-1:Note", severity: "blocking", status: "open" }]);
     events.length = 0;
     const answered = await ask("finding.answer", { gate: "G2", artifact: "notes.domain", id: "g2.rule:TR-1:Note", action: "accept" });
+    expect(answered.error, JSON.stringify(answered.error)).toBeUndefined();
     expect(answered.result.status).toBe("accepted");
     expect(events.filter((e) => e.type !== "workspace").map((e) => [e.type, e.phase ?? e.status])).toEqual([["stage", "started"], ["stage", "finished"], ["finding", "accepted"]]);
     events.length = 0;
-    expect(await ask("ir.freeze", { id: "nothing" })).toMatchObject({ error: { code: -32000 } });
+    expect(await ask("ir.bump", { id: "nothing", level: "minor" })).toMatchObject({ error: { code: -32000 } });
     expect(events.filter((e) => e.type !== "workspace").map((e) => [e.type, e.phase])).toEqual([["stage", "started"], ["stage", "failed"]]);
   });
 

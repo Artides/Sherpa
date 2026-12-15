@@ -1,0 +1,35 @@
+# Approval record. Bound to the hashes it names; a change to the artifact or to what was shown voids it.
+id: GL-sample-2
+gate: GL
+artifact: sample
+artifactHash: sha256:043e1fec4dc82eb57d6d5c1caddd0f6ecfbb8d5b22f73320fcdce039edbd6246
+packetHash: sha256:f6fe2d3c6bc2be4a6fe28988cdbe31735973496a782406df3df570bc5cdcb0d6
+by: sample developer
+at: 2026-12-11T10:48:17.284Z
+packet:
+  kind: history
+  note: The sample's versions were frozen before 0183, by a person's approvals at G1, G2 and G3. S2-01 rewrote them as the one green light the flow that froze them would have asked for; the IR and its code did not change.
+  irs:
+    - ir: notes.feature
+      version: 0.2.0
+      hash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+    - ir: notes.app
+      version: 0.2.0
+      hash: sha256:8fd0d191f344c472b570f1aae0c4ba8619867732bcb3df21eb7990080258d1f2
+  approvals:
+    - G2-notes.feature-c5f71440ea8d
+    - G2-notes.app-ef92cebe0b96
+decisions:
+  log: notes
+  count: 12
+  hash: sha256:12b3a47e808c4835fe85bf3b2d90c2270146c939e9bf2e72e1912e6469097499
+irs:
+  - ir: notes.feature
+    version: 0.2.0
+    hash: sha256:6644de440bcbaf5711fc6bba9a9792e586cc2a682cad7d65c1fa549ed6c4342a
+  - ir: notes.app
+    version: 0.2.0
+    hash: sha256:8fd0d191f344c472b570f1aae0c4ba8619867732bcb3df21eb7990080258d1f2
+targets:
+  - ios
+  - android

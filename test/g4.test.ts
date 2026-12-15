@@ -62,11 +62,11 @@ describe("G2 on a composition", () => {
 });
 
 describe("G4, the gate of an app", () => {
-  it("passes drift, integrated build and parity on both targets, and waits for the approvals of G3", async () => {
+  it("passes drift, integrated build and parity on both targets, and fails its pipeline while no flow recorded G3's verdicts (0183)", async () => {
     const session = await app();
     const gate = await api.gateRun(session, "G4", "notes.app");
-    expect(layers(gate)).toEqual([["drift", "pass"], ["integrated", "pass"], ["parity", "pass"], ["pipeline", "needs-human"]]);
-    expect(gate.status).toBe("needs-human");
+    expect(layers(gate)).toEqual([["drift", "pass"], ["integrated", "pass"], ["parity", "pass"], ["pipeline", "fail"]]);
+    expect(gate.status).toBe("fail");
     const packet = gate.packet as any;
     expect(packet.complete).toBe(false);
     expect(packet.targets.ios).toMatchObject({ drift: 0, build: "pass" });
@@ -79,18 +79,18 @@ describe("G4, the gate of an app", () => {
     expect(report.differences).toEqual([]);
   });
 
-  it("is complete once a person approved the code of every IR on every target at G3", async () => {
+  it("is complete once the code of every IR on every target has a G3 verdict", async () => {
     const session = await app();
     for (const target of ["ios", "android"]) {
       for (const ir of ["notes.domain", "notes.note-store", "notes.feature", "notes.app"]) {
-        const { approval } = await approveAs(session, "G3", `${ir}@${target}`);
-        expect(approval, `${ir}@${target}`).toBeDefined();
+        const { result } = await approveAs(session, "G3", `${ir}@${target}`);
+        expect(result.status, `${ir}@${target}`).toBe("pass");
       }
     }
     const gate = await api.gateRun(session, "G4", "notes.app");
     expect(gate.status).toBe("pass");
     expect((gate.packet as any).complete).toBe(true);
-    // An approval is of the code that was reviewed: after a regeneration with other bytes it no longer counts.
+    // A verdict is of the code G3 checked: after a regeneration with other bytes it no longer counts.
     const lock = join(session.root, "generated/ios/sherpa.lock.json");
     const path = join(session.root, "generated/ios/Sources/NotesFeature/CreateNote.swift");
     writeFileSync(path, `${readFileSync(path, "utf8")}\n// other bytes`);
@@ -101,7 +101,7 @@ describe("G4, the gate of an app", () => {
     data.files["Sources/NotesFeature/CreateNote.swift"].content = `sha256:${createHash("sha256").update(body).digest("hex")}`;
     writeFileSync(lock, JSON.stringify(data, null, 2));
     const again = await api.gateRun(session, "G4", "notes.app");
-    expect(again.status).toBe("needs-human");
+    expect(again.status).toBe("fail");
     expect((again.packet as any).targets.ios.g3.open).toEqual(["notes.feature@ios"]);
   });
 
@@ -322,7 +322,7 @@ describe("what the engine says about a project", () => {
     expect(drift.ok).toBe(true);
   });
 
-  it("status says, target by target, what is written, what drifted and what a person approved, and the last G4 of a composition", async () => {
+  it("status says, target by target, what is written, what drifted and which code has a G3 verdict, and the last G4 of a composition", async () => {
     const session = await app();
     let status = api.status(session.root) as any;
     expect(Object.keys(status.targets).sort()).toEqual(["android", "ios"]);
@@ -335,7 +335,7 @@ describe("what the engine says about a project", () => {
     expect(status.targets.ios.g3["notes.domain"]).toMatch(/^G3-notes.domain@ios-/);
     expect(status.targets.android.g3["notes.domain"]).toBeNull();
     expect(status.targets.android.drift).toBe(1);
-    expect(status.g4["notes.app"]).toMatchObject({ status: "needs-human" });
+    expect(status.g4["notes.app"]).toMatchObject({ status: "fail" });
   });
 
   it("metrics add up the run log: cost by role, model and gate, first-pass and test rates of generation, and what each gate decided", async () => {
@@ -350,7 +350,7 @@ describe("what the engine says about a project", () => {
     expect(sum(m.byModel)).toBeCloseTo(m.total.costUsd, 5);
     expect(m.generation.ios).toMatchObject({ firstPassRate: 1, testPassRate: 1 });
     expect(m.generation.android).toMatchObject({ firstPassRate: 1, testPassRate: 1 });
-    expect(m.gates.G4).toEqual({ "needs-human": 1 });
+    expect(m.gates.G4).toEqual({ fail: 1 });
     expect(m.gates.G2.pass).toBeGreaterThan(3);
     expect(m.irs.map((i: any) => i.ir ?? i.id).sort()).toEqual(["notes.app", "notes.domain", "notes.feature", "notes.note-store"]);
     expect(m.targets.ios.writtenBy).toEqual({ "claude-haiku-5-5": 10 });

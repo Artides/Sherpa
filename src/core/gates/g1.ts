@@ -3,7 +3,7 @@ import { DATA_RULE, containsQuote, quoted } from "../model/quote.js";
 import { prompt } from "../prompts.js";
 import { asArray, type Obj } from "../util.js";
 import { loadBrief, openQuestions, overdueQuestions, statements, transcriptText, type Brief } from "../spec/brief.js";
-import { findApproval } from "./approvals.js";
+import { briefConfirmed } from "./confirmations.js";
 import { advisory, blocking, escalated, mergeFindings, settle, summary, type Flag } from "./findings.js";
 import { judged } from "./samples.js";
 import { gateOf, type GateContext, type GateResult, type LayerResult } from "./gate.js";
@@ -191,8 +191,8 @@ async function verify(ctx: GateContext, brief: Brief): Promise<Flag[]> {
 }
 
 /**
- * G1, the gate of the brief. Deterministic checks, then the verifier, then the developer's approval,
- * which is bound to the hash of the brief and of what the developer was shown.
+ * G1, the gate of the brief: programs (deterministic checks, then the verifier), then the person's confirmation of the brief as
+ * it is now (0183). The confirmation is a recorded answer a flow keeps, not an approval: a flow asks for one green light.
  */
 export async function runG1(ctx: GateContext, briefId: string, findingRounds = 2): Promise<GateResult> {
   const brief = loadBrief(ctx.root, briefId);
@@ -220,7 +220,7 @@ export async function runG1(ctx: GateContext, briefId: string, findingRounds = 2
     openQuestions: openQuestions(ctx.root, brief).map((q) => ({ id: q["id"], question: q["question"], owner: q["owner"], closesAt: q["closesAt"], default: q["default"] })),
     findings: advisory(findings).map(summary),
   };
-  const approval = findApproval(ctx.root, "G1", briefId, brief.hash, packet);
-  layers.push({ layer: 3, name: "human", status: approval ? "pass" : "needs-human", diagnostics: [], findings: [], ...(approval ? {} : { note: "the developer approves the brief with \"sherpa approve G1\"" }) });
-  return gateOf("G1", briefId, brief.hash, layers, packet, approval?.id);
+  const confirmed = briefConfirmed(ctx.root, briefId, brief.hash);
+  layers.push({ layer: 3, name: "confirmation", status: confirmed ? "pass" : "needs-human", diagnostics: [], findings: [], ...(confirmed ? {} : { note: "the person confirms the brief in its flow (\"sherpa flow confirm\")" }) });
+  return gateOf("G1", briefId, brief.hash, layers, packet);
 }
