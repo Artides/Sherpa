@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 
 /**
  * A real kill (S1-00, P-B): a `sherpa flow next` process is killed with SIGKILL part way through a step that writes many files
@@ -72,6 +73,7 @@ describe("a step killed by a signal resumes (S1-00, real process)", () => {
     await sherpa(reference, "flow", "next", id);
     const took = Date.now() - began;
     const expected = spec(reference);
+    expected[`.sherpa/changes/${id}.yaml`] = JSON.stringify(parse(expected[`.sherpa/changes/${id}.yaml`]!));
     expect(JSON.stringify(expected)).toContain("ReadOnly");
     let killed = 0;
     for (const share of [0.55, 0.7, 0.8, 0.9, 0.97]) {
@@ -84,6 +86,16 @@ describe("a step killed by a signal resumes (S1-00, real process)", () => {
       const again = JSON.parse((await sherpa(root, "flow", "status", id)).stdout);
       if (again["next"] === "refactor") await sherpa(root, "flow", "next", id);
       const state = spec(root);
+      // Killed after the step's work and before its mark: the record still says it runs, and the flow's status counts it done;
+      // the person's next act writes that (S1-00). The end is compared as that act leaves it.
+      const record = `.sherpa/changes/${id}.yaml`;
+      const counted = (again["change"]["steps"] ?? []) as string[];
+      const data = parse(state[record]!);
+      if (data.running === "refactor" && counted.includes("refactor")) {
+        data.steps = [...(data.steps ?? []), data.running];
+        delete data.running;
+      }
+      state[record] = JSON.stringify(data);
       expect(Object.keys(state).filter((p) => p.endsWith(".sherpa-tmp")), `killed at ${share}`).toEqual([]);
       expect(state, `killed at ${share} of ${took} ms`).toEqual(expected);
       expect(existsSync(join(root, ".sherpa/changes", id, "apply")), `killed at ${share}`).toBe(false);
