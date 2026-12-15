@@ -45,7 +45,7 @@ describe("flow A, the first time: a creation from an interview", () => {
     expect(phases).toEqual(["interview", "g1", "ir", "g2", "green-light", "g4", "done"]);
     expect(phases.every((p, i) => i === 0 || PHASES.indexOf(p as never) > PHASES.indexOf(phases[i - 1] as never))).toBe(true);
     // The person confirms the brief (an answer) and gives one green light (S2-01, 0183).
-    expect(acts.filter((a) => a !== "answer")).toEqual(["confirm brief", "green-light"]);
+    expect(acts.filter((a) => a !== "answer")).toEqual(["confirm brief", "evaluator", "green-light"]);
     expect(last.change.status).toBe("done");
     const change = loadChange(root, started.id);
     expect(change.irs).toEqual(["notes.domain", "notes.note-store", "notes.feature", "notes.app"]);

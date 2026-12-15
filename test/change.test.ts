@@ -448,9 +448,9 @@ describe("the two flows on an app at G4 (0170)", () => {
     expect(flowStatus(s.root, started.id, NOW())).toMatchObject({ flow: "A", phase: "ir", next: "scenarios" });
     const { phases, acts, last } = await drive(s, started.id);
     expect(phases).toEqual(["ir", "g2", "green-light", "g4", "done"]);
-    expect(acts).toEqual(["confirm scenarios", "green-light"]);
-    // One decision, the green light; the scenarios confirmed are an answer (0183).
-    expect(last.count).toMatchObject({ decisions: 1, interactions: 1 });
+    expect(acts).toEqual(["confirm scenarios", "evaluator", "green-light"]);
+    // One decision, the green light; the scenarios confirmed are an answer (0183), and so is each thing the evaluator asked (0188).
+    expect(last.count).toMatchObject({ decisions: 1, interactions: 1 + last.change.questions.filter((q) => q.by === "evaluator").length });
   });
 
   it("flow A on drafts (no person edits the IR since S1-18; here a test makes the draft): Verify, one Result and G4", async () => {
@@ -468,7 +468,7 @@ describe("the two flows on an app at G4 (0170)", () => {
     expect(flowStatus(s.root, started.id, NOW())).toMatchObject({ phase: "g2", next: "verify", waiting: null });
     const { phases, acts, last } = await drive(s, started.id);
     expect(phases).toEqual(["g2", "green-light", "g4", "done"]);
-    expect(acts).toEqual(["green-light"]);
+    expect(acts).toEqual(["evaluator", "green-light"]);
     expect(last.count.decisions).toBe(1);
     expectOneApproval(s.root, started.id);
     expect(Workspace.load(s.root).file("notes.feature")!.version).toBe("0.2.0");
@@ -510,7 +510,7 @@ describe("the two flows on an app at G4 (0170)", () => {
     const { phases, acts } = await drive(s, id);
     expect(phases).toEqual(["g2", "green-light", "g4", "done"]);
     // The person's answer is an act, and no decision: the green light is the flow's one approval.
-    expect(acts).toEqual(["answer", "green-light"]);
+    expect(acts).toEqual(["answer", "evaluator", "green-light"]);
     expectOneApproval(s.root, id);
     expect(findingDecisions(s.root).map((d) => [d["finding"], d["decision"], d["proposed"]])).toEqual([[`g2.untraced:${element}`, "keep", "change"]]);
   });
@@ -527,7 +527,7 @@ describe("the two flows on an app at G4 (0170)", () => {
     expect(last.phase).toBe("done");
     const steps = last.change.steps!;
     expect(steps.slice(steps.lastIndexOf("revise"), steps.lastIndexOf("revise") + 3)).toEqual(["revise", "verify", "green-light-packet"]);
-    expect(acts).toEqual(["green-light"]);
+    expect(acts).toEqual(["evaluator", "green-light"]);
     expectOneApproval(s.root, id);
     expect(findingDecisions(s.root).map((d) => [d["decision"], d["proposed"]])).toEqual([["change", "change"]]);
   });
@@ -605,7 +605,7 @@ describe("the two flows on an app at G4 (0170)", () => {
     expect((await flowNext(s, id)).ran).toBe("verify");
     const { last, acts } = await drive(s, id);
     expect(last.phase).toBe("done");
-    expect(acts).toEqual(["green-light"]);
+    expect(acts).toEqual(["evaluator", "green-light"]);
     expectOneApproval(s.root, id);
   });
 
@@ -650,6 +650,44 @@ describe("the two flows on an app at G4 (0170)", () => {
     const hand = parse(readFileSync(join(s.root, ".sherpa/units/ios.yaml"), "utf8"));
     expect(hand.files?.[UNIT]).toBeUndefined();
     expect(hand.retired.at(-1)).toMatchObject({ path: UNIT, status: "retired" });
+  });
+
+  it("the green light is not proposed while the evaluator could not confirm something; each is a question, and the packet says what the person answered (S2-06)", async () => {
+    const { s, id } = await plainDraft((x) => x.next === "green-light-packet");
+    expect((await flowNext(s, id)).ran).toBe("green-light-packet");
+    const asked = flowStatus(s.root, id, NOW());
+    // The sample's judges are not measured over their floor since the verifier's prompt changed (G0 accepts it again at S3-01).
+    expect(asked).toMatchObject({ phase: "green-light", next: null, waiting: { what: "answer", act: "flow.answer", why: expect.stringMatching(/^the green light is not proposed yet: the evaluator could not confirm/) } });
+    const questions = asked.waiting!.questions!;
+    expect(questions.length).toBeGreaterThan(0);
+    expect(questions.every((q) => q.by === "evaluator" && /^The evaluator could not confirm that .* Is it intended\?$/.test(q.question) && q.default.startsWith("yes:"))).toBe(true);
+    // No packet waits: there is nothing to give a green light on.
+    await expect(flowGreenLight(s, id, "sha256:0", { key: OWNER })).rejects.toThrow(/does not wait for its green light/);
+    expect(() => flowAnswer(s.root, id, "maybe", questions[0]!.id, NOW())).toThrow(/"yes".*or "no"/);
+    for (const q of questions) flowAnswer(s.root, id, `yes: the test means it (${q.id})`, q.id, NOW());
+    // Staged again, it proposes the green light, and its packet lists what the person answered.
+    expect(flowStatus(s.root, id, NOW()).next).toBe("green-light-packet");
+    expect((await flowNext(s, id)).ran).toBe("green-light-packet");
+    const lit = flowStatus(s.root, id, NOW());
+    expect(lit.waiting).toMatchObject({ what: "green-light" });
+    const packet = await api.changeResultPacket(s, id);
+    expect(packet.result.clarified.filter((c) => c.question.startsWith("The evaluator could not confirm")).map((c) => c.answer)).toEqual(questions.map((q) => `yes: the test means it (${q.id})`));
+    const { last, acts } = await drive(s, id);
+    expect(last.phase).toBe("done");
+    expect(acts).toEqual(["green-light"]);
+    expectOneApproval(s.root, id);
+  });
+
+  it("answered no, what the evaluator could not confirm sends the draft to the reviser, then Verify (S2-06)", async () => {
+    const { s, id } = await plainDraft((x) => x.next === "green-light-packet");
+    await flowNext(s, id);
+    const [first, ...rest] = flowStatus(s.root, id, NOW()).waiting!.questions!;
+    flowAnswer(s.root, id, "no: a scenario must notice an empty title", first!.id, NOW());
+    for (const q of rest) flowAnswer(s.root, id, "yes", q.id, NOW());
+    expect(flowStatus(s.root, id, NOW())).toMatchObject({ phase: "g2", next: "revise" });
+    expect((await flowNext(s, id)).ran).toBe("revise");
+    const revise = s.provider.calls.filter((c) => c.label.startsWith("ir.revise:")).at(-1)!;
+    expect(JSON.stringify(revise.messages) + JSON.stringify(revise.system)).toContain("a scenario must notice an empty title");
   });
 
   it("a change a person asked for that the reviser does not make blocks Verify; past the reviser's attempts the flow waits for a person (S2-02)", async () => {

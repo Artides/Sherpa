@@ -23,6 +23,7 @@ import { editChangedWhy, heldChanged, rehold } from "../backport/hold.js";
 import { refuseUnseen, storePacket, textOfObject } from "../change/packets.js";
 import { loadFindings, upheldWaiting, waitingOnPerson, type Finding } from "../gates/findings.js";
 import { fixOf } from "../change/failure.js";
+import { askEvaluator, greenLightReady } from "../change/ready.js";
 
 /**
  * The two flows (0170, 0171): a thin layer over the Change record, which stays the session record of both. Flow A goes from
@@ -209,6 +210,16 @@ function statusOf(root: string, id: string, now: Date): FlowStatus {
     // What failed in the staging or after the green light (S2-05): the person says what changes, then the flow goes on from there.
     const failed = c.questions.filter((q) => q.by === "failure");
     const unanswered = failed.filter((q) => q.answer === undefined);
+    const unconfirmed = c.questions.filter((q) => q.by === "evaluator" && q.answer === undefined);
+    if (unconfirmed.length > 0)
+      return at("green-light", "answer", null, {
+        who: "person",
+        what: "answer",
+        act: "flow.answer",
+        subject: c.id,
+        why: `the green light is not proposed yet: the evaluator could not confirm ${unconfirmed.length === 1 ? "one thing" : `${unconfirmed.length} things`}; say whether each is intended`,
+        questions: unconfirmed.map((q) => ({ id: q.id, by: q.by, question: q.question, options: q.options, default: q.default, ...(q.about ? { about: q.about } : {}) })),
+      });
     if (unanswered.length > 0) return at("green-light", "answer", null, { who: "person", what: "answer", act: "flow.answer", subject: c.id, questions: unanswered.map((q) => ({ id: q.id, by: q.by, question: q.question, options: q.options, default: q.default, ...(q.about ? { about: q.about } : {}) })) });
     const fix = fixOf(failed.at(-1)?.answer ?? "");
     if ((fix === "hand" || fix === "pack") && !c.asked)
@@ -546,6 +557,14 @@ export async function flowNext(session: api.Session, id: string, choice: { fate?
         // A neutral backport's fate is the person's: set aside (the engine's choice), or kept on this platform only.
         const out = await api.changeResultPacket(s, id, choice);
         result = out;
+        // Sherpa proposes the green light only when it is ready (S2-06): what the evaluator could not confirm is asked first,
+        // and the packet is staged again once a person answered, so that it says what they answered.
+        const readiness = greenLightReady(s.root, loadChange(s.root, id), Workspace.load(s.root), out.result, now);
+        if (readiness.ask.length > 0) {
+          askEvaluator(s.root, id, readiness.ask);
+          mark();
+          break;
+        }
         // The fate the packet was staged with, the engine's choice included: another fate is another packet (S1-07).
         const fate = choice.fate ?? (out.result.fate !== "none" ? out.result.fate : undefined);
         mark({ asked: { what: "green-light", packet: out.hash, at: now.toISOString(), ...(fate ? { fate } : {}), ...(out.result.reason ? { reason: out.result.reason } : choice.reason ? { reason: choice.reason } : {}) } });

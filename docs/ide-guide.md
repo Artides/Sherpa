@@ -83,6 +83,9 @@ loop:
                                       nothing changed in the project; flow.answer {id, question: q.id, answer: "<spec|hand|pack>: why"}
                                       on code people own (q.hand = {target, path}): "<keep|accept|adapt>: why"
                                       (spec, keep → the reviser, then Verify; hand, pack, accept, adapt → waiting "unblock" until flow.next)
+    waiting.act == "flow.answer", q.by == "evaluator" → what the evaluator could not confirm (S2-06, 0188); waiting.why says the green light
+                                      is not proposed yet: flow.answer {id, question: q.id, answer: "yes: why" | "no: what changes"}
+                                      (all yes → the packet is staged again and waits for the green light; a no → the reviser, then Verify)
     phase == "done"      → stop
 ```
 

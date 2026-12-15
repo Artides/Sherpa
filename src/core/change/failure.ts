@@ -124,26 +124,34 @@ export function failureQuestion(root: string, id: string, stage: "staging" | "ap
  * `flow.next` once the code or the pack changed. Refused when it names no fix, or spec on a flow with no draft.
  */
 export function answerFailure(root: string, change: ChangeRecord, q: ChangeQuestion, answer: string, now: Date): void {
+  if (answer.trim() === "default") answer = q.default;
   const fix = fixOf(answer);
   if (!fix || (q.hand && !handChoiceOf(answer)) || (!q.hand && handChoiceOf(answer))) throw new Error(q.hand ? `${q.id} is answered "keep", "accept" or "adapt", then why (${q.options!.join("; ")})` : `${q.id} is answered by what should change: "spec", "hand" or "pack", then why (${FAILURE_OPTIONS.join("; ")})`);
   if (q.hand && !q.options!.some((o) => o.startsWith(`${handChoiceOf(answer)}:`))) throw new Error(`refused: ${handChoiceOf(answer)} is not an option for ${q.hand.path}: ${q.options!.join("; ")}`);
   if (fix !== "spec") return;
-  const ws = Workspace.load(root);
-  const draft = ws.file(change.ir);
-  if (!draft || draft.data["status"] === "frozen") throw new Error(`refused: ${change.id} has no draft of ${change.ir} to revise; answer "hand" or "pack"`);
-  addPersonFinding(root, "G2", change.ir, {
-    id: `g2.after:${change.id}:${q.id}`,
-    check: "g2.after",
+  upholdChange(root, change, change.ir, `g2.after:${change.id}:${q.id}`, "g2.after", q.question, answer, "a program failed after the green light (S2-05)", now);
+}
+
+/**
+ * A change a person asked for on a draft of the flow, as a finding a person upheld (S2-02): the reviser makes it, Verify checks
+ * it. Refused when the flow has no draft of that IR. The flow goes back to its drafts.
+ */
+export function upholdChange(root: string, change: ChangeRecord, ir: string, id: string, check: string, message: string, answer: string, why: string, now: Date): void {
+  const draft = Workspace.load(root).file(ir);
+  if (!draft || draft.data["status"] === "frozen") throw new Error(`refused: ${change.id} has no draft of ${ir} to revise`);
+  addPersonFinding(root, "G2", ir, {
+    id,
+    check,
     layer: "verifier",
     severity: "advisory",
-    element: change.ir,
-    message: q.question,
-    evidence: { kind: "check", detail: q.question, verified: true },
-    ask: { about: change.ir, proposed: "change" },
+    element: ir,
+    message,
+    evidence: { kind: "check", detail: message, verified: true },
+    ask: { about: ir, proposed: "change" },
     status: "upheld",
     artifactHash: "",
     rounds: [
-      { by: "reviewer", action: "flag", evidence: "a program failed after the green light (S2-05)", date: now.toISOString() },
+      { by: "reviewer", action: "flag", evidence: why, date: now.toISOString() },
       { by: "human", action: "uphold", evidence: answer, date: now.toISOString() },
     ],
   });

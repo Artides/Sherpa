@@ -2012,7 +2012,7 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 | RQ-23 | S1-17 | acts without keys; signing UI only for `signing: ssh`; drop approvers-file gate | `signing-optional` | live flow to `done` with no key |
 | RQ-24 | S2-01 | flow driver for iteration + one green light; remove brief/Behavior/Result approve drawers | `green-light` | headless flow tests for every entry; call-log: one approval |
 | RQ-25 | S2-02, S2-03 (TypeScript, ported in S7); S4-07 (Rust) | judge questions in the inbox, grouped by subject, with evidence and proposed answer | — | inbox grouping test |
-| RQ-26 | S2-04, S2-06, S4-11 | green-light drawer (clarified items with provenance, evaluator verdict, "why not yet") | — | drawer view-model test |
+| RQ-26 | S2-04, S2-06, S4-11 | green-light drawer (clarified items with provenance, evaluator verdict, "why not yet"). S2-06 (0188): before the packet, `waiting.why` says why the green light is not proposed yet, and `waiting.questions` are `by: "evaluator"` (`E-n`, answered `yes`/`no` with `flow.answer`, default `yes`); no packet waits until they are answered | — | drawer view-model test |
 | RQ-27 | S2-07 | cross-platform proposal card | — | question card test |
 | RQ-28 | S3-05, S4-08 (Rust) | verdict provenance (replayed / sampled k/n / flaky) | — | gate popover test |
 | RQ-29 | S4-01…S4-05 (Rust) | new question/diagnostic kinds (blind-scenario step diff; brief ⇄ behaviour card) | — | findings view tests |

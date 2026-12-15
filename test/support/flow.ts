@@ -7,7 +7,7 @@ import { NOW } from "./stand-in.js";
 import { OWNER } from "./signers.js";
 
 /** Drives a flow as an IDE would: the next machine step while nobody must act, else the person's act. Gives the phases seen. */
-export async function drive(session: api.Session, id: string, person: { answers?: string[]; key?: string; keyless?: boolean; intent?: string; until?: (s: FlowStatus) => boolean; judges?: Record<string, { action: "uphold" | "dismiss"; reason: string }> } = {}): Promise<{ phases: string[]; acts: string[]; last: FlowStatus }> {
+export async function drive(session: api.Session, id: string, person: { answers?: string[]; key?: string; keyless?: boolean; intent?: string; until?: (s: FlowStatus) => boolean; judges?: Record<string, { action: "uphold" | "dismiss"; reason: string }>; evaluator?: Record<string, string> } = {}): Promise<{ phases: string[]; acts: string[]; last: FlowStatus }> {
   const answers = [...(person.answers ?? [])];
   // `keyless`: a person of a project that does not sign acts with no key at all (0179).
   const keyed = person.keyless ? {} : { key: person.key ?? OWNER };
@@ -20,8 +20,11 @@ export async function drive(session: api.Session, id: string, person: { answers?
     seen.push(`${s.phase}/${s.step}/${s.change.status}`);
     if (s.phase === "done" || person.until?.(s)) return { phases, acts, last: s };
     if (s.waiting && s.waiting.what !== "unblock") {
-      acts.push(`${s.waiting.what}${s.waiting.confirm ? ` ${s.waiting.confirm}` : ""}`);
-      if (s.waiting.what === "answer" && s.waiting.act === "flow.answer") flowAnswer(session.root, id, answers.shift() ?? "default", undefined, NOW());
+      const evaluator = (s.waiting.questions ?? []).length > 0 && s.waiting.questions!.every((q) => q.by === "evaluator");
+      acts.push(evaluator ? "evaluator" : `${s.waiting.what}${s.waiting.confirm ? ` ${s.waiting.confirm}` : ""}`);
+      // What the evaluator could not confirm (S2-06): the person says it is intended, unless the test says otherwise.
+      if (evaluator) for (const q of s.waiting.questions!) flowAnswer(session.root, id, person.evaluator?.[q.id] ?? "yes: the test means it", q.id, NOW());
+      else if (s.waiting.what === "answer" && s.waiting.act === "flow.answer") flowAnswer(session.root, id, answers.shift() ?? "default", undefined, NOW());
       else if (s.waiting.what === "intent" && person.intent) api.changeIntent(session.root, id, person.intent, keyed, NOW());
       else if (s.waiting.what === "confirm") await flowConfirm(session, id, s.waiting.packet!, keyed);
       else if (s.waiting.what === "green-light") await flowGreenLight(session, id, s.waiting.packet!, keyed);

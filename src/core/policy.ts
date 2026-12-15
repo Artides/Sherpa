@@ -68,7 +68,7 @@ export interface PolicyInputs {
 
 const TITLES: Record<Condition["id"], string> = {
   P1: "the deterministic checks are clean and the draft is the end of its recorded chain",
-  P2: "every scenario was written by the scenario writer, shown in a signed packet, and is locked",
+  P2: "every scenario was written by the scenario writer, shown to a person, and is locked",
   P3: "the scenarios notice enough small changes, and every change to a changed element",
   P4: "coverage holds both ways, with no new assumption and no downgraded fact",
   P5: "no blocking finding of the verifier or the probe is open",
@@ -89,7 +89,7 @@ export function policyVerdict(inputs: PolicyInputs, meta: { approval: string | n
   else {
     const problems = inputs.scenarios.flatMap((s) => [
       ...(s.author !== "scenarioWriter" ? [`${s.id} was last written by ${s.author ?? "nobody the log knows"}, not the scenario writer`] : []),
-      ...(!s.shown ? [`${s.id} was not in a signed behavior packet`] : []),
+      ...(!s.shown ? [`${s.id} was never shown to a person`] : []),
       ...(!s.locked ? [`${s.id} is not locked`] : []),
     ]);
     if (inputs.scenarios.length === 0) problems.push("the feature has no scenarios");
@@ -163,13 +163,16 @@ function changedElements(file: IrFile, previous: IrFile | undefined): Set<string
 }
 
 /** Gathers what the verdict reads, for the version G2 just passed on. */
-export function policyInputs(ws: Workspace, file: IrFile, result: GateResult): PolicyInputs {
+export function policyInputs(ws: Workspace, file: IrFile, result: GateResult, confirmed: ReadonlySet<string> = new Set()): PolicyInputs {
   const root = ws.root;
   const previous = ws.previousFrozen(file.id, file.version);
   const limits = (ws.config?.["limits"] as Obj | undefined) ?? {};
   const findings = loadFindings(root, "G2", file.id).filter((f) => f.artifactHash === result.artifactHash || f.status === "open");
   const approval = result.approval ? loadApprovals(root).find((a) => a.id === result.approval) : undefined;
-  const shownIds = new Set(approval?.signature ? asArray<string>((approval.packet["references"] as Obj | undefined)?.["scenarios"]) : []);
+  // Shown: in the packet a person approved, confirmed in the flow's rounds (0183), or as it was in the previous frozen version,
+  // where it was shown when it was written.
+  const shownIds = new Set([...(approval?.signature ? asArray<string>((approval.packet["references"] as Obj | undefined)?.["scenarios"]) : []), ...confirmed]);
+  const before = new Map(asArray<Obj>(previous?.data["scenarios"]).map((s) => [String(s["id"]), scenarioHash(s)]));
 
   let scenarios: PolicyInputs["scenarios"] = null;
   if (file.kind === "feature") {
@@ -177,7 +180,7 @@ export function policyInputs(ws: Workspace, file: IrFile, result: GateResult): P
     scenarios = asArray<Obj>(file.data["scenarios"]).map((s) => ({
       id: String(s["id"]),
       author: authors.get(String(s["id"])) ?? null,
-      shown: shownIds.has(s["id"]),
+      shown: shownIds.has(s["id"]) || before.get(String(s["id"])) === scenarioHash(s),
       // The freeze sets the locks of this version in the same operation; a scenario locked before keeps the lock it had.
       locked: s["lock"] === undefined || s["lock"] === scenarioHash(s),
     }));

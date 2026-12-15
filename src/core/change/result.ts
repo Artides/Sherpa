@@ -166,7 +166,9 @@ async function freezeStep(ctx: GateContext, irId: string, out: ResultObject, mad
     if (result.status !== "needs-human" || !result.packet) throw new ProgramFailed(`G2 on ${irId} is ${result.status} (${firstProblem(result)}): the green light is not asked before G2 waits only for it`);
     const ws = Workspace.load(ctx.root);
     const file = ws.file(irId)!;
-    const verdict = policyVerdict(policyInputs(ws, file, result), { approval: null, at: ctx.now().toISOString() });
+    // The scenarios a person confirmed in this flow's rounds are what was shown (0183: confirmed, not signed).
+    const confirmed = new Set(loadChange(ctx.root, out.change).rounds.flatMap((r) => r.behavior?.scenarios ?? []));
+    const verdict = policyVerdict(policyInputs(ws, file, result, confirmed), { approval: null, at: ctx.now().toISOString() });
     out.g2.push({ artifact: irId, title: String(file.data["title"] ?? irId), version, artifactHash: result.artifactHash, packetHash: hashOf(result.packet) });
     out.policy.push({ ir: irId, version, verdict: verdict.verdict, failing: verdict.conditions.filter((c) => c.holds !== "holds").map((c) => `${c.id} ${c.title}${c.holds === "unmeasured" ? " (not measured)" : ""}`) });
     if (result.packet["kind"] === "behavior") out.audit.push(auditOf(renderPacket(result.packet as unknown as BehaviorPacket)));

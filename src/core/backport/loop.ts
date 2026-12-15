@@ -26,6 +26,7 @@ import { runHash, runsOf, sharedRun, withoutCitations } from "./text.js";
 import { refuseIfChanged, releaseFiles } from "./hold.js";
 import { refuseUnseen, storePacket } from "../change/packets.js";
 import { answerFailure } from "../change/failure.js";
+import { answerEvaluator } from "../change/ready.js";
 
 /**
  * The loop of plan 2.4, step by step: each function is one step a command takes, and the record says where the change is.
@@ -96,11 +97,14 @@ export function answerQuestion(root: string, id: string, questionId: string, ans
   const change = guard(root, id);
   const q = change.questions.find((x) => x.id === questionId);
   if (!q) throw new Error(`${id} has no question ${questionId}`);
-  if (q.by !== "reader" && q.by !== "failure") throw new Error(`${questionId} is a divergence: answer it with "change resolve"`);
+  if (q.by !== "reader" && q.by !== "failure" && q.by !== "evaluator") throw new Error(`${questionId} is a divergence: answer it with "change resolve"`);
   if (answer.trim() === "") throw new Error("an answer is not empty");
+  // On a question the engine proposes an answer to, "default" takes it.
+  if ((q.by === "failure" || q.by === "evaluator") && answer.trim() === "default") answer = q.default;
   settled(change);
-  // What failed after the green light: the answer says what changes (S2-05).
+  // What failed after the green light, or what the evaluator could not confirm: the answer says what changes (S2-05, S2-06).
   if (q.by === "failure") answerFailure(root, change, q, answer, now);
+  if (q.by === "evaluator") answerEvaluator(root, change, q, answer, now);
   q.answer = answer;
   q.answeredAt = now_(now);
   saveChange(root, change);
