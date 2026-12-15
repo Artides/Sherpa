@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import * as api from "../src/core/api.js";
+import { asked, blocking, findingDecisions, loadFindings, mergeFindings, settle, type Flag } from "../src/core/gates/findings.js";
+import { elementHashOf } from "../src/core/gates/g2.js";
+import { Workspace } from "../src/core/workspace.js";
+import { IR, NOW, briefed, edit } from "./support/stand-in.js";
+import { OWNER } from "./support/signers.js";
+
+/** S2-02: what a judge of G2 finds and does not block is a question for a person during iteration. */
+
+const flag = (over: Partial<Flag> = {}): Flag => ({ id: "g2.rule:TR-2:loadError", check: "g2.rule", layer: "verifier", element: "loadError", message: "loadError breaks TR-2", evidence: { kind: "quote", quote: "id: loadError" }, blocks: true, verified: false, ...over });
+
+describe("findings that do not block are asked of a person (S2-02)", () => {
+  it("flags of one ID are one finding: the blocking one wins, else the first, and what was merged is counted", () => {
+    const out = settle([flag({ verified: false, message: "first" }), flag({ verified: true, message: "blocks" }), flag({ verified: false, message: "third" })]);
+    expect(out.kept).toHaveLength(1);
+    expect(out.kept[0]).toMatchObject({ severity: "blocking", message: "blocks", merged: 2 });
+    expect(out.kept[0]!.advisoryWhy).toBeUndefined();
+    const advice = settle([flag({ blocks: false, verified: true, message: "first" }), flag({ blocks: false, message: "second" })]);
+    expect(advice.kept[0]).toMatchObject({ severity: "advisory", message: "first", merged: 1 });
+  });
+
+  it("at G2 a finding that does not block is escalated at once to a person, with the file it names and a proposed answer; at G3 it stays advice", async () => {
+    const session = await briefed();
+    const merged = mergeFindings(session.root, "G2", "notes.feature", "sha256:1", settle([flag(), flag({ id: "g2.untraced:a", check: "g2.untraced", element: "a", blocks: false, verified: true }), flag({ id: "g2.rule:TR-2:Note", element: "Note", about: "notes.domain", why: "element-not-own" })]), ["verifier"], 2, NOW());
+    expect(merged.map((f) => [f.id, f.severity, f.status, f.ask])).toEqual([
+      // A program did not find the quote: the engine proposes to keep the IR as it is.
+      ["g2.rule:TR-2:loadError", "advisory", "escalated", { about: "notes.feature", proposed: "keep" }],
+      // A program found it, the check never blocks: the engine proposes to change the IR.
+      ["g2.untraced:a", "advisory", "escalated", { about: "notes.feature", proposed: "change" }],
+      // An element of a required file: the question is about that file.
+      ["g2.rule:TR-2:Note", "advisory", "escalated", { about: "notes.domain", proposed: "keep" }],
+    ]);
+    expect(asked(merged).map((f) => f.id)).toEqual(merged.map((f) => f.id));
+    expect(merged[0]!.rounds.at(-1)!.evidence).toMatch(/S2-02/);
+    // The author does not answer it: only a person does.
+    expect(() => api.findingAnswer(session.root, "G2", "notes.feature", "g2.rule:TR-2:loadError", "reject", "no")).toThrow(/a question for a person/);
+    const g3 = mergeFindings(session.root, "G3", "notes.feature@ios", "sha256:1", settle([flag({ id: "g3.skill:x:y", check: "g3.skill" })]), ["verifier"], 2, NOW());
+    expect(g3.map((f) => [f.severity, f.status, f.ask])).toEqual([["advisory", "open", undefined]]);
+  });
+
+  it("the person keeps the IR with what answers it, or has it changed; each answer is kept for calibration, and holds while the element does not change", async () => {
+    const session = await briefed();
+    const v1 = Workspace.load(session.root).file("notes.feature")!.data;
+    const twice = () => settle([flag(), flag({ id: "g2.untraced:loadError", check: "g2.untraced", blocks: false, verified: true })]);
+    mergeFindings(session.root, "G2", "notes.feature", "sha256:1", twice(), ["verifier"], 2, NOW(), elementHashOf(v1));
+    const decide = (id: string, action: "uphold" | "dismiss", reason: string) => api.findingDecide(session.root, "G2", "notes.feature", id, action, reason, OWNER, NOW());
+    expect(() => decide("g2.rule:TR-2:loadError", "dismiss", "It is fine.")).toThrow(/answered by/);
+    decide("g2.rule:TR-2:loadError", "dismiss", "answered by the screen's states: an error state offers no retry by design");
+    decide("g2.untraced:loadError", "uphold", "Say where the error text comes from.");
+    expect(findingDecisions(session.root).map((d) => [d["finding"], d["decision"], d["proposed"], d["about"]])).toEqual([
+      ["g2.rule:TR-2:loadError", "keep", "keep", "notes.feature"],
+      ["g2.untraced:loadError", "change", "change", "notes.feature"],
+    ]);
+    // A finding a person had changed holds the gate until the reviser changes the IR (it reads it as an upheld finding).
+    const after = loadFindings(session.root, "G2", "notes.feature");
+    expect(blocking(after).map((f) => f.id)).toEqual(["g2.untraced:loadError"]);
+    expect(asked(after)).toEqual([]);
+    // Raised again on the same element, the answers hold; the file changed elsewhere does not ask again.
+    const again = mergeFindings(session.root, "G2", "notes.feature", "sha256:2", twice(), ["verifier"], 2, NOW(), elementHashOf(v1));
+    expect(again.map((f) => [f.id, f.status])).toEqual([["g2.rule:TR-2:loadError", "dismissed"], ["g2.untraced:loadError", "upheld"]]);
+  });
+
+  it("G2 asks every question of one review at once: a layer that only asks goes on to the next, and no packet is shown before the answers", async () => {
+    const session = await briefed((call) =>
+      call.label === "g2.rule:notes.domain:TR-1" ? { label: call.label, output: { subjects: [{ verdict: "breaks", element: "Note", quote: "words that are not there", reason: "r" }] } } : undefined,
+    );
+    edit(session.root, IR("notes.domain"), (d) => d);
+    const result = await api.gateRun(session, "G2", "notes.domain");
+    expect(result.layers.map((l) => [l.name, l.status])).toEqual([["deterministic", "pass"], ["verifier", "needs-human"], ["implementer-proxy probe", "pass"], ["risk-based review", "pass"], ["green light", "needs-human"]]);
+    expect(result.layers.at(-1)!.note).toMatch(/g2.rule:TR-1:Note/);
+    expect(result.packet).toBeUndefined();
+    // The probe ran in the same review.
+    expect(session.provider.calls.some((c) => c.label.startsWith("g2.probe:notes.domain"))).toBe(true);
+  });
+});

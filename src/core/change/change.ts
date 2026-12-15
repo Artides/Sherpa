@@ -7,6 +7,7 @@ import { runGate } from "../gates/freeze.js";
 import { approvalHolds, loadApprovals } from "../gates/approvals.js";
 import { briefEntry } from "../gates/confirmations.js";
 import type { GateResult } from "../gates/gate.js";
+import { loadFindings, upheldWaiting } from "../gates/findings.js";
 import { runScenarios } from "../interpreter/run.js";
 import { irHash } from "../ir/link.js";
 import { replay } from "../ir/operations.js";
@@ -248,6 +249,12 @@ export async function verifyChange(session: ChangeSession, open: Opener, id: str
     for (const d of g2.layers[0]?.diagnostics.filter((x) => x.severity === "error" && !(many && x.ruleId.startsWith("freeze/"))) ?? []) if (!blocking.some((b) => b.check === d.ruleId && b.message === d.message)) blocking.push({ check: d.ruleId, message: d.message });
     // `verified`: a program checked the finding's evidence (S0-11, J-19). A guess blocks the freeze, yet nothing checked it.
     advisory.push(...g2.layers.slice(1).flatMap((l) => l.findings.map((f) => ({ id: f.id, severity: f.severity, message: f.message, verified: f.evidence.verified === true }))));
+    // A change a person asked for on a judge's finding, that the draft does not say yet, blocks (S2-02): the reviser makes it.
+    // One named for a required file is not this draft's reviser's to make: it says so (a flow on that file makes it).
+    for (const f of loadFindings(session.root, "G2", draft!.id).filter((x) => x.ask && upheldWaiting(x))) {
+      const elsewhere = f.ask!.about !== draft!.id ? ` (it is about ${f.ask!.about}: a flow on that file makes it)` : "";
+      blocking.push({ check: "g2/asked-change", message: `a person asked for a change on ${f.element} (${f.id}) that the draft${many ? ` ${draft!.id}` : ""} does not make yet${elsewhere}: ${f.rounds.at(-1)?.evidence ?? f.message}` });
+    }
   }
   steps.end();
   const record: VerifyRecord = { at: now.toISOString(), hash: irHash(file.data), ok: blocking.length === 0, blocking, advisory, machineMs: Math.round(performance.now() - started) };

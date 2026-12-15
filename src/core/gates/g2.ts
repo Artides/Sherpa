@@ -23,7 +23,7 @@ import { GREEN_LIGHT, findGreenLight, loadApprovals } from "./approvals.js";
 import { briefConfirmed } from "./confirmations.js";
 import { judged } from "./samples.js";
 import { TRACE_SCHEMA } from "./g1.js";
-import { advisory, blocking, escalated, mergeFindings, settle, type Finding, type Flag } from "./findings.js";
+import { advisory, blocking, escalated, mergeFindings, settle, waitingOnPerson, type Finding, type Flag } from "./findings.js";
 import { gateOf, type GateContext, type GateResult, type LayerResult } from "./gate.js";
 import { riskReview } from "./risk.js";
 import { behaviorPacket, renderPacket } from "../packets/behavior.js";
@@ -541,7 +541,21 @@ export function diffOf(ws: Workspace, file: IrFile): Obj {
 }
 
 function statusOf(findings: readonly Finding[]): "pass" | "fail" | "needs-human" {
-  return blocking(findings).length > 0 ? "fail" : escalated(findings).length > 0 ? "needs-human" : "pass";
+  return blocking(findings).length > 0 ? "fail" : waitingOnPerson(findings).length > 0 ? "needs-human" : "pass";
+}
+
+/**
+ * Whether G2 stops at a layer: on a block, or on what a person must decide past the rounds. A layer that only asks a person
+ * about findings that do not block goes on, so that one review asks every question at once (S2-02).
+ */
+function stops(findings: readonly Finding[]): boolean {
+  return blocking(findings).length > 0 || escalated(findings).length > 0;
+}
+
+/** The file whose element a finding names: the reviewed file's own, or the first other file that has the element (S2-02). */
+function ownerOf(ws: Workspace, file: IrFile, element: string): string {
+  if (elementIds(file).has(element)) return file.id;
+  return ws.files.find((f) => f.id !== file.id && elementIds(f).has(element))?.id ?? file.id;
 }
 
 /**
@@ -582,17 +596,19 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
 
   const downgraded: Obj[] = [];
   const spent = reviewsSpent(ws, ctx.root, irId);
-  let findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(await verify(ctx, s, downgraded)), ["verifier"], rounds, ctx.now(), elementHashOf(file.data), spent);
+  // A finding on an element of a required file is asked about that file (S2-02).
+  const owned = (flags: Flag[]): Flag[] => flags.map((f) => (f.why === "element-not-own" ? { ...f, about: ownerOf(ws, file, f.element) } : f));
+  let findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(owned(await verify(ctx, s, downgraded))), ["verifier"], rounds, ctx.now(), elementHashOf(file.data), spent);
   const verifier = findings.filter((f) => f.layer === "verifier");
   layers.push({ layer: 2, name: "verifier", status: statusOf(verifier), diagnostics: [], findings: verifier });
-  if (statusOf(verifier) !== "pass") return gateOf("G2", irId, s.hash, layers);
+  if (stops(verifier)) return gateOf("G2", irId, s.hash, layers);
 
   const probed = await probe(ctx, s);
   findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(probed.flags), ["probe"], rounds, ctx.now(), elementHashOf(file.data), spent);
   const guesses = findings.filter((f) => f.layer === "probe");
   const probeStatus = hasErrors(probed.diagnostics) ? "fail" : statusOf(guesses);
   layers.push({ layer: 3, name: "implementer-proxy probe", status: probeStatus, diagnostics: probed.diagnostics, findings: guesses });
-  if (probeStatus !== "pass") return gateOf("G2", irId, s.hash, layers);
+  if (probeStatus === "fail" || stops(guesses)) return gateOf("G2", irId, s.hash, layers);
 
   // The risk-based review: the high-risk reviewer reads a file classified high risk, with what it requires.
   // A developer may raise a level. A lowered level is shown to the person who approves, and a file that was high
@@ -605,11 +621,17 @@ export async function runG2(ctx: GateContext, irId: string): Promise<GateResult>
   let reviewed: Finding[] = [];
   if (high) {
     const flags = await riskReview(ctx, { gate: "G2", ir: irId, artifact: irId, reasons: lowered ? [`high risk in version ${ws.previousFrozen(file.id, file.version)!.version}, lowered to ${risk["level"]} in this one`] : asArray<string>(risk["reasons"]), review: "review-risk-spec", sources: s.texts, known: elementIds(file) });
-    findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(flags), ["risk"], rounds, ctx.now(), elementHashOf(file.data), spent);
+    findings = mergeFindings(ctx.root, "G2", irId, s.hash, settle(owned(flags)), ["risk"], rounds, ctx.now(), elementHashOf(file.data), spent);
     reviewed = findings.filter((f) => f.layer === "risk");
   }
   layers.push({ layer: 4, name: "risk-based review", status: statusOf(reviewed), diagnostics: [], findings: reviewed, ...(high ? {} : { note: "not required: this file is not high risk" }) });
-  if (statusOf(reviewed) !== "pass") return gateOf("G2", irId, s.hash, layers);
+  if (stops(reviewed)) return gateOf("G2", irId, s.hash, layers);
+  // What a person is asked about and has not answered holds the file: no packet is shown before the questions close (S2-02).
+  const open = waitingOnPerson(findings);
+  if (open.length > 0) {
+    layers.push({ layer: 5, name: "green light", status: "needs-human", diagnostics: [], findings: [], note: `a person answers what the judges asked first: ${open.map((f) => f.id).join(", ")} (S2-02)` });
+    return gateOf("G2", irId, s.hash, layers);
+  }
 
   // What a person approves: the behavior packet, in words (R1), never the IR text. Its language is checked before it is shown.
   const behavior = behaviorPacket(ws, file, {

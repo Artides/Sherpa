@@ -261,7 +261,7 @@ describe("the plan's exit (0059 §14)", () => {
   const gateEvent = (at: string) => JSON.stringify({ at, run: "r", event: "gate", gate: "G2", artifact: "notes.feature", ir: "notes.feature", status: "fail", layers: [{ layer: 1 }, { layer: 2 }, { layer: 3 }] });
   const flag = (id: string, blocks: boolean) => ({ id, check: "probe", layer: "probe" as const, element: "loadError", message: "a guess", evidence: { kind: "quote" as const, quote: "id: loadError" }, blocks, verified: true });
 
-  it("after three reviews of a version, what still blocks goes to a person; an advisory note stays as it is", async () => {
+  it("after three reviews of a version, what still blocks goes to a person; an advisory note is asked of a person at once (S2-02)", async () => {
     const { reviewsSpent } = await import("../src/core/gates/g2.js");
     const { loadApprovals } = await import("../src/core/gates/approvals.js");
     // The sample as committed: its feature has green lights, and the version after the last one is the one under review (0183).
@@ -279,7 +279,9 @@ describe("the plan's exit (0059 §14)", () => {
     expect(spent).toMatch(/reviewed this version 3 time\(s\)/);
     mergeFindings(session.root, "G2", "notes.feature", "sha256:1", settle([flag("g2.guess:old", true)]), ["probe"], 2, NOW());
     const merged = mergeFindings(session.root, "G2", "notes.feature", "sha256:2", settle([flag("g2.guess:old", true), flag("g2.guess:new", true), flag("g2.guess:note", false)]), ["probe"], 2, NOW(), undefined, spent);
-    expect(Object.fromEntries(merged.map((f) => [f.id, f.status]))).toEqual({ "g2.guess:old": "escalated", "g2.guess:new": "escalated", "g2.guess:note": "open" });
+    expect(Object.fromEntries(merged.map((f) => [f.id, f.status]))).toEqual({ "g2.guess:old": "escalated", "g2.guess:new": "escalated", "g2.guess:note": "escalated" });
+    // Its evidence was found by a program: the engine proposes to change the IR.
+    expect(merged.find((f) => f.id === "g2.guess:note")!.ask).toEqual({ about: "notes.feature", proposed: "change" });
     expect(merged.find((f) => f.id === "g2.guess:new")!.rounds.at(-1)).toMatchObject({ by: "reviewer", evidence: spent });
   });
 

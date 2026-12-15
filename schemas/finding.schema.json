@@ -38,13 +38,20 @@
         "status": { "description": "open: waits for the author. accepted: the author will fix it. rejected: the author rejected it with evidence. escalated: a person must decide. upheld, dismissed: a person decided.", "enum": ["open", "accepted", "rejected", "escalated", "upheld", "dismissed"] },
         "artifactHash": { "description": "The hash of the artifact when the finding was last produced.", "type": "string" },
         "elementHash": { "description": "The hash of the element the finding is about, when it was last produced: a person's decision holds while it does not change.", "type": "string" },
-        "advisoryWhy": { "description": "Why an advisory finding did not block (S0-04, 0177), recorded and never used to decide. by-design: its check never blocks. evidence-not-found: a program did not find the quote where the flag says it is. element-not-own: the element is not one of the file's own. author-flag: the judge said it does not block. merged: a flag of the same ID that would have blocked was merged into this one. unmeasured: no G0 case measures the judge (0076).", "enum": ["by-design", "evidence-not-found", "element-not-own", "author-flag", "merged", "unmeasured"] },
+        "advisoryWhy": { "description": "Why an advisory finding did not block (S0-04, 0177), recorded and never used to decide. by-design: its check never blocks. evidence-not-found: a program did not find the quote where the flag says it is. element-not-own: the element is not one of the file's own. author-flag: the judge said it does not block. merged: a flag of the same ID that would have blocked was merged into this one (before S2-02, where the blocking flag wins). unmeasured: no G0 case measures the judge (0076).", "enum": ["by-design", "evidence-not-found", "element-not-own", "author-flag", "merged", "unmeasured"] },
         "merged": { "description": "How many later flags of the same ID the review merged into this one (S0-04).", "type": "integer", "minimum": 1 },
         "question": {
           "description": "A guess of the implementer-proxy probe: a question only a person closes, by answering it (uphold) or dismissing it with what answers it (0161). The counts are of the probe's calls on the file; they are recorded, never used to decide.",
           "type": "object",
           "required": ["calls", "raised", "blocking"],
           "properties": { "calls": { "type": "integer", "minimum": 0 }, "raised": { "type": "integer", "minimum": 0 }, "blocking": { "type": "integer", "minimum": 0 } },
+          "additionalProperties": false
+        },
+        "ask": {
+          "description": "A finding of G2 that does not block, asked of a person during iteration (S2-02): it holds the file until a person keeps the IR as it is, with what answers it (dismiss), or has it changed (uphold). about: the file whose element it names. proposed: what the engine proposes, change when a program found the evidence, else keep.",
+          "type": "object",
+          "required": ["about", "proposed"],
+          "properties": { "about": { "type": "string", "minLength": 1 }, "proposed": { "enum": ["keep", "change"] } },
           "additionalProperties": false
         },
         "rounds": {

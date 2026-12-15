@@ -545,7 +545,7 @@ Accepts or rejects a finding, with evidence.
 
 #### <a id="m-finding-decide"></a>`finding.decide`
 
-Upholds or dismisses a finding, with a reason, signed.
+Upholds or dismisses a finding, with a reason. A judge's question of G2 (S2-02) is kept as the IR says (dismiss, the reason starting "answered by") or has the IR changed (uphold, the reason saying what to change).
 
 - **Command:** `sherpa finding uphold|dismiss <gate> <artifact> <id> --reason <text> [--key <file>]`
 - **Kind:** writes, in the queue; signs

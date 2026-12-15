@@ -75,6 +75,10 @@ loop:
     waiting.act == "flow.confirm" → show the packet (the brief, or the scenarios), then flow.confirm {id, packet: waiting.packet, key?}
     waiting.act == "flow.greenLight" → show the packet, then flow.greenLight {id, packet: waiting.packet, key?}
     waiting.act == "question.close" → question.close {brief: waiting.subject, question: q.id, answer?, convention?, key?}  for each q of waiting.questions
+    waiting.act == "finding.decide" → for each q of waiting.questions, what a judge of G2 asks before the green light (S2-02):
+                                      keep the IR → finding.decide {gate: q.gate, artifact: q.artifact, id: q.id, action: "dismiss", reason: "answered by …", key?}
+                                      change it   → finding.decide {gate: q.gate, artifact: q.artifact, id: q.id, action: "uphold", reason: <what to change>, key?}
+                                      (q.default is the answer the engine proposes; a change sends the flow to the reviser, then Verify)
     phase == "done"      → stop
 ```
 
@@ -104,7 +108,7 @@ A neutral edit (the code changes nothing the specification sees) reaches `green-
 
 ### The acts that sign
 
-`flow.confirm`, `flow.greenLight`, `flow.intent`, `flow.decide`, `question.close` and `gate.approve` (G5 only: G1, G2 and G3 take no approval of their own, 0183) are a person's acts. In a project that does not sign (`signing: none`, the default) they record the git author of the server's machine and take no key. In one that signs (`signing: ssh`) they sign with the person's key **on the server's machine**: the IDE never sends a key; it names a key file by its path in `key`, or sends nothing and the server takes the key of the person's settings (none there is refused: exit 5, `signing/no-key`). There are no roles: any person may give any act (0178). A connection that is not over loopback cannot give an act (`-32004`, `capabilities.acts: "none"`). What a person confirms or gives a green light to is always a packet they were shown: `flow.confirm` and `flow.greenLight` take the hash `flow.status` gave in `waiting.packet`, and any other hash is refused.
+`flow.confirm`, `flow.greenLight`, `flow.intent`, `flow.decide`, `question.close`, `finding.decide` and `gate.approve` (G5 only: G1, G2 and G3 take no approval of their own, 0183) are a person's acts. In a project that does not sign (`signing: none`, the default) they record the git author of the server's machine and take no key. In one that signs (`signing: ssh`) they sign with the person's key **on the server's machine**: the IDE never sends a key; it names a key file by its path in `key`, or sends nothing and the server takes the key of the person's settings (none there is refused: exit 5, `signing/no-key`). There are no roles: any person may give any act (0178). A connection that is not over loopback cannot give an act (`-32004`, `capabilities.acts: "none"`). What a person confirms or gives a green light to is always a packet they were shown: `flow.confirm` and `flow.greenLight` take the hash `flow.status` gave in `waiting.packet`, and any other hash is refused.
 
 ## 4. Where a person acts: `waiting`
 
@@ -115,14 +119,18 @@ interface Waiting {
   who: "person" | "machine";      // any person of the project (no roles, 0178)
   what: "answer" | "intent" | "confirm" | "green-light" | "resolve" | "decide" | "resume" | "rebase" | "unblock";
   act: string;                    // the method that does it: flow.answer, flow.intent, flow.confirm, flow.greenLight,
-                                  // flow.resolve, flow.decide, flow.resume, flow.rebase, question.close; flow.show or flow.next for "unblock"
+                                  // flow.resolve, flow.decide, flow.resume, flow.rebase, question.close, finding.decide (a judge's
+                                  // question, S2-02); flow.show or flow.next for "unblock"
   subject?: string;               // the brief, the IR or the flow it is about
   confirm?: "brief" | "scenarios"; // for confirm: what the person confirms (an answer, 0183)
   packet?: string;                // for confirm and green-light: the hash of the packet shown
   questions?: FlowQuestion[];
   why?: string;                   // in words, when nothing else says it
 }
-interface FlowQuestion { id: string; by: string; question: string; options?: string[]; default?: string; about?: string[] }
+interface FlowQuestion { id: string; by: string; question: string; options?: string[]; default?: string; about?: string[];
+                         gate?: string; artifact?: string;    // a judge's question (by "g2.finding", "g2.guess" or "g2.escalated"):
+                                                              // where finding.decide finds it; about[0] is the file it names (S2-02)
+                         judged?: { judge: string; check: string; element: string; evidence: object; advisoryWhy?: string } }
 ```
 
 `questions` is the one place every question a person answers arrives: the interviewer's (`by: "interviewer"`, `T-n`), the diff reader's (`reader`, `Q1`, `Q2`, …, no hyphen), a divergence's (`divergence`, numbered the same way), the brief's open questions at G1 (`brief`), the reviser's questions about a draft (`reviser`), and **G2's probe guesses** (`g2.guess`): whatever the probe says an implementer would have to guess goes to a person (decisions 0160, 0161), and `questions` holds the open ones (`by` names the judge). The other judges' findings follow the ordinary rule (the author answers; a person decides after two rounds). The brief's open questions are the ones numbered `Q-n`. Show options as buttons with the default marked; a free answer is always allowed.

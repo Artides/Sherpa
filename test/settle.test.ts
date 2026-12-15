@@ -6,10 +6,11 @@ const flag = (over: Partial<Flag>): Flag => ({ id: "f", check: "g2.rule", layer:
 
 /** The audit's settle-demo cases (docs/followup/audit/judges-gates.md J-1), each with the reason it did not block (S0-04). */
 describe("settle says why a finding did not block (S0-04, J-1)", () => {
-  it("dedupe: the first flag of an ID is kept; a blocking one merged into an advisory one is said", () => {
+  it("dedupe: flags of one ID are one finding, and a blocking flag wins over an advisory one before it (S2-02)", () => {
     const { kept } = settle([flag({ id: "r", verified: false }), flag({ id: "r", verified: true })]);
     expect(kept).toHaveLength(1);
-    expect(kept[0]).toMatchObject({ severity: "advisory", advisoryWhy: "merged", merged: 1 });
+    expect(kept[0]).toMatchObject({ severity: "blocking", merged: 1 });
+    expect(kept[0]!.advisoryWhy).toBeUndefined();
   });
 
   it("a flag merged into a blocking one is counted, and the kept one blocks", () => {

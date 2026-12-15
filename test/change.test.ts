@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
 import { loadApprovals } from "../src/core/gates/approvals.js";
+import { findingDecisions } from "../src/core/gates/findings.js";
 import { loadChange } from "../src/core/backport/change.js";
 import { unifiedDiff } from "../src/core/backport/diff.js";
 import { ChangeBehind, ChangeCancelled } from "../src/core/change/change.js";
@@ -468,6 +469,72 @@ describe("the two flows on an app at G4 (0170)", () => {
     expect(last.count.decisions).toBe(1);
     expectOneApproval(s.root, started.id);
     expect(Workspace.load(s.root).file("notes.feature")!.version).toBe("0.2.0");
+  });
+
+  const SAID = "The user lists, creates, edits and archives short text notes (decision D-001).";
+
+  /**
+   * A draft of notes.feature that a judge of G2 finds not to follow from its origin while its description does not name the
+   * decision (S2-02). The reviser names it when `fixes`; else it changes nothing.
+   */
+  async function judgedDraft(fixes: boolean) {
+    const s = copy();
+    const judged = { label: undefined as string | undefined };
+    const says = () => Workspace.load(s.root).file("notes.feature")!.data["description"] === SAID;
+    script = {
+      "g2.trace:notes.feature:": (call) => {
+        judged.label ??= call.label;
+        return call.label === judged.label && !says() ? { label: call.label, output: { supported: false, quote: "", reason: "The decision does not say it." } } : undefined;
+      },
+      "ir.revise": (call) => ({ label: call.label, output: { answers: [], operations: fixes ? [{ file: FEATURE, op: "replace", at: "description", yaml: SAID }] : [] } }),
+    };
+    probeOn(s);
+    api.irBump(s.root, "notes.feature", "minor");
+    api.irEdit(s.root, "notes.feature", [{ file: FEATURE, op: "replace", at: PATCH.at, yaml: PATCH.yaml }], NOW());
+    const started = flowStart(s.root, { mode: "spec", ir: "notes.feature" }, NOW());
+    const asked = await drive(s, started.id, { until: (x) => x.waiting?.act === "finding.decide" });
+    return { s, id: started.id, judged, asked };
+  }
+
+  it("a judge's finding that does not block is a question before the green light; kept as it is, the flow goes on to its one green light (S2-02)", async () => {
+    const { s, id, judged, asked } = await judgedDraft(false);
+    const element = judged.label!.split(":").slice(2).join(":");
+    expect(asked.last).toMatchObject({ phase: "g2", step: "answer", next: null, change: { status: "ready", verify: { ok: true } }, waiting: { who: "person", what: "answer", act: "finding.decide", subject: "notes.feature" } });
+    // A program checked what the trace rests on: the engine proposes to change the IR; the person keeps it, saying what answers it.
+    expect(asked.last.waiting!.questions).toEqual([
+      expect.objectContaining({ id: `g2.untraced:${element}`, by: "g2.finding", default: expect.stringMatching(/^change:/), about: ["notes.feature", element], gate: "G2", artifact: "notes.feature", judged: expect.objectContaining({ judge: "verifier", check: "g2.trace", element, evidence: expect.objectContaining({ verified: true }) }) }),
+    ]);
+    const { phases, acts } = await drive(s, id);
+    expect(phases).toEqual(["g2", "green-light", "g4", "done"]);
+    // The person's answer is an act, and no decision: the green light is the flow's one approval.
+    expect(acts).toEqual(["answer", "green-light"]);
+    expectOneApproval(s.root, id);
+    expect(findingDecisions(s.root).map((d) => [d["finding"], d["decision"], d["proposed"]])).toEqual([[`g2.untraced:${element}`, "keep", "change"]]);
+  });
+
+  it("a person who has a judge's finding changed sends the flow back to the reviser, then Verify, then the one green light (S2-02)", async () => {
+    const { s, id, asked } = await judgedDraft(true);
+    const q = asked.last.waiting!.questions![0]!;
+    api.findingDecide(s.root, "G2", "notes.feature", q.id, "uphold", "Say which decision the file follows from.", OWNER, NOW());
+    expect(flowStatus(s.root, id, NOW())).toMatchObject({ phase: "g2", next: "revise", waiting: null });
+    expect((await flowNext(s, id)).ran).toBe("revise");
+    expect(loadChange(s.root, id).status).toBe("revised");
+    expect(Workspace.load(s.root).file("notes.feature")!.data["description"]).toBe(SAID);
+    const { acts, last } = await drive(s, id);
+    expect(last.phase).toBe("done");
+    const steps = last.change.steps!;
+    expect(steps.slice(steps.lastIndexOf("revise"), steps.lastIndexOf("revise") + 3)).toEqual(["revise", "verify", "green-light-packet"]);
+    expect(acts).toEqual(["green-light"]);
+    expectOneApproval(s.root, id);
+    expect(findingDecisions(s.root).map((d) => [d["decision"], d["proposed"]])).toEqual([["change", "change"]]);
+  });
+
+  it("a change a person asked for that the reviser does not make blocks Verify; past the reviser's attempts the flow waits for a person (S2-02)", async () => {
+    const { s, id, asked } = await judgedDraft(false);
+    api.findingDecide(s.root, "G2", "notes.feature", asked.last.waiting!.questions![0]!.id, "uphold", "Say which decision the file follows from.", OWNER, NOW());
+    const { last } = await drive(s, id);
+    expect(last.change.verify).toMatchObject({ ok: false, blocking: [expect.objectContaining({ check: "g2/asked-change" })] });
+    expect(last.waiting).toMatchObject({ what: "unblock", why: expect.stringMatching(/a person asked for a change .* attempts/) });
   });
 
   it("flow B: a token's value, and a backport through its checks, by the same loop", async () => {

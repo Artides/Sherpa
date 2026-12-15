@@ -13,13 +13,17 @@ const breaks = (call: { label: string }) =>
   call.label === "g2.rule:notes.feature:TR-2" ? { label: call.label, output: { subjects: [{ verdict: "breaks", element: "loadError", quote: "id: loadError", reason: "seeded" }] } } : undefined;
 
 describe("a judge without a G0 case (0076)", () => {
-  it("produces no blocking finding: what it finds is advisory, and the gate is not stopped by it", async () => {
+  it("produces no blocking finding: what it finds is advisory, asked of a person (S2-02), and the gate is not stopped by it", async () => {
     const session = await briefed(breaks);
     await freeze(session, "notes.domain", "notes.note-store");
     const result = await api.gateRun(session, "G2", "notes.feature");
     const found = result.layers.flatMap((l) => l.findings).filter((f) => f.id === "g2.rule:TR-2:loadError");
     expect(found).toHaveLength(1);
     expect(found[0]!.severity).toBe("advisory");
-    expect(result.layers.find((l) => l.name === "verifier")!.status).toBe("pass");
+    expect(found[0]).toMatchObject({ status: "escalated", advisoryWhy: "unmeasured", ask: { about: "notes.feature" } });
+    // It waits for a person's answer, blocks nothing, and the later layers run in the same review.
+    expect(result.layers.find((l) => l.name === "verifier")!.status).toBe("needs-human");
+    expect(result.layers.map((l) => l.name)).toEqual(["deterministic", "verifier", "implementer-proxy probe", "risk-based review", "green light"]);
+    expect(result.status).toBe("needs-human");
   });
 });

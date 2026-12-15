@@ -5,7 +5,7 @@ import * as api from "../src/core/api.js";
 import { lintPacket } from "../src/core/packets/lint.js";
 import { Words } from "../src/core/packets/words.js";
 import { loadApprovals } from "../src/core/gates/approvals.js";
-import { settle } from "../src/core/gates/findings.js";
+import { loadFindings, settle } from "../src/core/gates/findings.js";
 import { mutantsOf, mutationReport } from "../src/core/interpreter/mutate.js";
 import { loadLog } from "../src/core/spec/decisions.js";
 import { Workspace } from "../src/core/workspace.js";
@@ -128,6 +128,16 @@ describe("G1, the gate of the brief", () => {
   });
 });
 
+/**
+ * The person keeps the IR as it is on every finding G2 asked about (S2-02), saying what answers it; returns what was asked, as
+ * `[id, proposed]`.
+ */
+function keepAsked(root: string, ir: string): [string, string][] {
+  const asked = loadFindings(root, "G2", ir).filter((f) => f.ask && f.status === "escalated");
+  for (const f of asked) api.findingDecide(root, "G2", ir, f.id, "dismiss", "answered by the test: the IR says what it means", OWNER, NOW());
+  return asked.map((f) => [f.id, f.ask!.proposed]);
+}
+
 describe("review findings", () => {
   it("a finding without evidence is discarded", () => {
     const flag = { check: "c", layer: "verifier" as const, element: "e", message: "m", blocks: true, verified: true };
@@ -244,16 +254,22 @@ describe("G2, the gate that freezes an IR file", () => {
     expect(call.messages[0]!.content).not.toContain("TR-1");
   });
 
-  it("a rule violation whose quote is not in the file, or whose element does not exist, does not block", async () => {
+  it("a rule violation whose quote is not in the file, or whose element does not exist, does not block: it is asked of a person (S2-02)", async () => {
     const session = await briefed((call) =>
       call.label === "g2.rule:notes.domain:TR-1"
         ? { label: call.label, output: { subjects: [{ verdict: "breaks", element: "Note", quote: "words that are not there", reason: "r" }, { verdict: "breaks", element: "Notebook", quote: "A short text the user keeps.", reason: "r" }, { verdict: "breaks", element: "Note", quote: "", reason: "r" }] } }
         : undefined,
     );
+    const asking = await api.gateRun(session, "G2", "notes.domain");
+    // Neither blocks: each is a question for a person before any packet is shown (S2-02).
+    expect(asking.status).toBe("needs-human");
+    expect(asking.packet).toBeUndefined();
+    expect(asking.layers[1]!.findings.map((f) => [f.id, f.severity, f.status])).toEqual([["g2.rule:TR-1:Note", "advisory", "escalated"], ["g2.rule:TR-1:Notebook", "advisory", "escalated"]]);
+    // No program could check either (a quote not in the file; an element the file does not have): the engine proposes to keep both.
+    expect(keepAsked(session.root, "notes.domain")).toEqual([["g2.rule:TR-1:Note", "keep"], ["g2.rule:TR-1:Notebook", "keep"]]);
     const result = await api.gateRun(session, "G2", "notes.domain");
     expect(result.status).toBe("needs-human");
     expect((result.packet!["references"] as any).findings).toEqual(["g2.rule:TR-1:Note", "g2.rule:TR-1:Notebook"]);
-    expect(result.layers[1]!.findings.map((f) => [f.id, f.severity])).toEqual([["g2.rule:TR-1:Note", "advisory"], ["g2.rule:TR-1:Notebook", "advisory"]]);
   });
 
   it("an assertion its excerpt does not support becomes an assumption a person approves", async () => {
@@ -263,6 +279,8 @@ describe("G2, the gate that freezes an IR file", () => {
       d.citations = [{ id: "cite1", url: "https://example.org/doc", version: "1", excerpt: "A title has at most 120 characters.", retrieved: "2026-12-10", snapshot: api.sourceHash(session.root, "page.txt") }];
       d.types[1].invariants[2].origin = { type: "documentation", ref: "cite1" };
     });
+    expect((await api.gateRun(session, "G2", "notes.domain")).packet).toBeUndefined();
+    expect(keepAsked(session.root, "notes.domain").map(([id]) => id)).toEqual(["g2.unsupported:types.Note.invariants.bodyLength"]);
     const result = await api.gateRun(session, "G2", "notes.domain");
     expect(result.status).toBe("needs-human");
     expect(result.packet!["assumptions"]).toEqual(["The body has at most 10,000 characters (stated as a fact from a document that does not say it: The excerpt gives no limit for the body)."]);
@@ -270,13 +288,15 @@ describe("G2, the gate that freezes an IR file", () => {
     expect(dataOf(call).map((d) => d.source)).toEqual([`${IR("notes.domain")}#types.Note.invariants.bodyLength`, "citation cite1"]);
   });
 
-  it("a requirement of the brief the IR is not shown to cover, and an element not shown to follow from its origin, go to the approver", async () => {
+  it("a requirement of the brief the IR is not shown to cover, and an element not shown to follow from its origin, are asked of a person (S2-02)", async () => {
     const session = await briefed((call) => {
       if (call.label === "g2.coverage:notes.feature:R-9") return { label: call.label, output: { covered: true, elements: ["retryEverything"], reason: "" } };
       if (call.label === "g2.trace:notes.feature:useCases.archiveNote") return { label: call.label, output: { supported: false, quote: "", reason: "The decision does not mention archiving." } };
       return undefined;
     });
     await freeze(session, "notes.domain", "notes.note-store");
+    expect((await api.gateRun(session, "G2", "notes.feature")).packet).toBeUndefined();
+    expect(keepAsked(session.root, "notes.feature").map(([id]) => id)).toEqual(["g2.uncovered:R-9", "g2.untraced:useCases.archiveNote"]);
     const result = await api.gateRun(session, "G2", "notes.feature");
     expect(result.status).toBe("needs-human");
     expect((result.packet!["references"] as any).findings).toEqual(["g2.uncovered:R-9", "g2.untraced:useCases.archiveNote"]);

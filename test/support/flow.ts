@@ -6,7 +6,7 @@ import { NOW } from "./stand-in.js";
 import { OWNER } from "./signers.js";
 
 /** Drives a flow as an IDE would: the next machine step while nobody must act, else the person's act. Gives the phases seen. */
-export async function drive(session: api.Session, id: string, person: { answers?: string[]; key?: string; keyless?: boolean; intent?: string; until?: (s: FlowStatus) => boolean } = {}): Promise<{ phases: string[]; acts: string[]; last: FlowStatus }> {
+export async function drive(session: api.Session, id: string, person: { answers?: string[]; key?: string; keyless?: boolean; intent?: string; until?: (s: FlowStatus) => boolean; judges?: Record<string, { action: "uphold" | "dismiss"; reason: string }> } = {}): Promise<{ phases: string[]; acts: string[]; last: FlowStatus }> {
   const answers = [...(person.answers ?? [])];
   // `keyless`: a person of a project that does not sign acts with no key at all (0179).
   const keyed = person.keyless ? {} : { key: person.key ?? OWNER };
@@ -24,6 +24,12 @@ export async function drive(session: api.Session, id: string, person: { answers?
       else if (s.waiting.what === "intent" && person.intent) api.changeIntent(session.root, id, person.intent, keyed, NOW());
       else if (s.waiting.what === "confirm") await flowConfirm(session, id, s.waiting.packet!, keyed);
       else if (s.waiting.what === "green-light") await flowGreenLight(session, id, s.waiting.packet!, keyed);
+      // A judge's question (S2-02): the person keeps the IR, with what answers it, unless the test says to change it.
+      else if (s.waiting.act === "finding.decide")
+        for (const q of s.waiting.questions ?? []) {
+          const said = person.judges?.[q.id] ?? { action: "dismiss" as const, reason: "answered by the test: the IR says what it means" };
+          api.findingDecide(session.root, q.gate!, q.artifact!, q.id, said.action, said.reason, person.keyless ? undefined : (person.key ?? OWNER), NOW());
+        }
       else return { phases, acts, last: s };
       continue;
     }

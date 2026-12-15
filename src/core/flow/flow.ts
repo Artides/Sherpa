@@ -21,6 +21,7 @@ import { clockNow } from "../clock.js";
 import { runCostUsd } from "../metrics.js";
 import { editChangedWhy, heldChanged, rehold } from "../backport/hold.js";
 import { refuseUnseen, storePacket, textOfObject } from "../change/packets.js";
+import { loadFindings, upheldWaiting, waitingOnPerson, type Finding } from "../gates/findings.js";
 
 /**
  * The two flows (0170, 0171): a thin layer over the Change record, which stays the session record of both. Flow A goes from
@@ -46,6 +47,50 @@ export interface FlowQuestion {
   default?: string;
   /** The elements or statements it is about, by ID. */
   about?: string[];
+  /** A judge's question (S2-02): where `finding.decide` finds it, the gate and the file it was raised on. */
+  gate?: string;
+  artifact?: string;
+  /** A judge's question (S2-02): which judge raised it, with which check, on which element, on what evidence, and why it did not block. */
+  judged?: { judge: string; check: string; element: string; evidence: Finding["evidence"]; advisoryWhy?: string };
+}
+
+/** The two answers to a judge's question (S2-02): keep the IR as it is, saying what answers the finding, or have it changed. */
+export const JUDGE_OPTIONS = ["keep: the IR is right as it is (dismiss, with what answers it: \"answered by …\")", "change: the IR must change (uphold, with what to change)"];
+
+/**
+ * What the judges of G2 ask a person about the flow's drafts and nobody answered (S2-02, 0160): the guesses of the probe, the
+ * findings that do not block, and the blocking ones past the rounds. They close with `finding.decide` before the green light.
+ */
+export function judgeQuestions(root: string, c: ChangeRecord, ws: Workspace): FlowQuestion[] {
+  return drafts(c, ws).flatMap((ir) =>
+    waitingOnPerson(loadFindings(root, "G2", ir)).map((f) => ({
+      id: f.id,
+      by: f.question ? "g2.guess" : f.ask ? "g2.finding" : "g2.escalated",
+      question: judgeText(f),
+      options: JUDGE_OPTIONS,
+      ...(f.ask ? { default: JUDGE_OPTIONS[f.ask.proposed === "change" ? 1 : 0]! } : {}),
+      about: [f.ask?.about ?? ir, f.element],
+      gate: "G2",
+      artifact: ir,
+      judged: { judge: f.layer, check: f.check, element: f.element, evidence: f.evidence, ...(f.advisoryWhy ? { advisoryWhy: f.advisoryWhy } : {}) },
+    })),
+  );
+}
+
+/** A finding said for the person: what the judge found, where, and the words it rests on. */
+function judgeText(f: Finding): string {
+  const quote = f.evidence.quote ?? f.evidence.detail;
+  return `${f.message}${quote ? ` (it rests on: “${quote}”${f.evidence.verified ? "" : ", which a program did not find where the judge says"})` : ""}`;
+}
+
+/** The flow's drafts: the IRs it changes that are not frozen. */
+function drafts(c: ChangeRecord, ws: Workspace): string[] {
+  return irsOf(c).filter((x) => ws.file(x) !== undefined && ws.file(x)!.data["status"] !== "frozen");
+}
+
+/** Whether a person had a finding on the flow's drafts changed and the reviser has not done it yet (S2-02). */
+function judgeChanges(root: string, c: ChangeRecord, ws: Workspace): boolean {
+  return drafts(c, ws).some((ir) => loadFindings(root, "G2", ir).some((f) => upheldWaiting(f)));
 }
 
 export interface Waiting {
@@ -158,6 +203,11 @@ function statusOf(root: string, id: string, now: Date): FlowStatus {
   if (c.status === "exception") return at(mode === "code" ? "backport" : "g2", "decide", null, { who: "person", what: "decide", act: "flow.decide", subject: id, ...(c.exception ? { why: c.exception.reasons.join("; ") } : {}) });
   if (c.status === "result") return at("g4", "ready", "ready");
   if (["ready", "token", "neutral"].includes(c.status)) {
+    // What the judges ask about the drafts closes before the green light (S2-02): a person keeps the IR, or has it changed.
+    const ws = Workspace.load(root);
+    const asking = judgeQuestions(root, c, ws);
+    if (asking.length > 0) return at("g2", "answer", null, { who: "person", what: "answer", act: "finding.decide", subject: asking[0]!.artifact!, questions: asking });
+    if (judgeChanges(root, c, ws)) return at("g2", "revise", "revise");
     if (c.asked?.what === "green-light") return at("green-light", "green-light", null, { who: "person", what: "green-light", act: "flow.greenLight", packet: c.asked.packet, subject: id });
     return at("green-light", "green-light-packet", "green-light-packet", c.cause ? { who: "person", what: "unblock", act: "flow.next", subject: id, why: c.cause } : null);
   }
@@ -433,6 +483,12 @@ export async function flowNext(session: api.Session, id: string, choice: { fate?
         break;
       }
       case "revise": {
+        // A revision a person asked for after Verify passed (S2-02): the flow goes back to its drafts before the reviser runs.
+        if (["ready", "token", "neutral"].includes(c.status)) {
+          const back = loadChange(session.root, id);
+          back.status = "revised";
+          saveChange(session.root, back);
+        }
         if (loopOf(c)) result = await api.changeRevise(s, id);
         else {
           const ws = Workspace.load(session.root);

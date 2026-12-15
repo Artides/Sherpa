@@ -110,6 +110,13 @@ Decisione del proprietario del 2026-12-13: *"Whatever an implementer would have 
 - la persona la chiude **firmando**: `uphold` (la ragione è la risposta, e l'IR va rivisto di conseguenza) oppure `dismiss` con una ragione che comincia con "answered by" (una regola della semantica, una riga del pack, una riga di un file);
 - entrambe le decisioni si conservano in `.sherpa/calibration/guesses.yaml`, che serve a tarare il probe.
 
+Lo stesso vale per ciò che i giudici di G2 trovano e **non blocca** (S2-02, 0184): un consiglio per costruzione (fact, coverage, trace), un'evidenza che un programma non ha trovato, un elemento di un file richiesto. Ognuno diventa una **domanda** per una persona durante l'iterazione, `escalated` subito, con il campo `ask {about, proposed}`: `about` è il file a cui appartiene l'elemento (un file richiesto, se l'elemento non è del file in revisione), `proposed` è la risposta che il motore propone (`change` se un programma ha trovato l'evidenza, altrimenti `keep`). Una revisione di G2 pone tutte le sue domande insieme: un livello che *chiede soltanto* non ferma i livelli dopo; nessun packet si mostra finché le domande sono aperte. Il flusso le presenta prima della luce verde (`waiting.act: finding.decide`, una domanda per finding, con giudice, check, elemento, evidenza e `advisoryWhy`). La persona risponde con `finding.decide`:
+
+- **tenere l'IR com'è**: `dismiss` con una ragione che comincia con "answered by";
+- **cambiarlo**: `uphold` con ciò che va cambiato. Il flusso torna al reviser e poi a Verify, che **blocca** (`g2/asked-change`) finché il giudice trova ancora la stessa cosa; oltre i tentativi del reviser il flusso aspetta una persona.
+
+Le risposte si conservano in `.sherpa/calibration/findings.yaml`, per la taratura dei giudici. Due finding con lo stesso ID sono uno solo: **vince quello bloccante**, altrimenti il primo, con il conteggio `merged`. G1 e G3 restano come prima: i loro consigli non diventano domande.
+
 Più in generale, il motore **non prende mai un default al posto di una persona**: una domanda aspetta finché qualcuno risponde o scade (§2.10, inbox). Solo su un file che una policy potrebbe attestare, una domanda scaduta prende il default come *assunzione*, mostrata nel packet.
 
 ### 1.5 Nulla si congela o si rilascia senza una persona
@@ -212,6 +219,7 @@ Mappa completa di ciò che il motore legge e scrive (da `src/core/store.ts` e mo
 | `ratified.yaml` | ratifica di approvazioni e baseline non firmati | `approvers simulate` (solo copie) |
 | `policy/<ir>-<v>.yaml`, `policy/g3/<ir>@<t>-<code12>.yaml` | verdetti della policy, in shadow | motore |
 | `calibration/guesses.yaml` | decisioni sui guess del probe | motore |
+| `calibration/findings.yaml` | risposte di una persona sui finding dei giudici di G2 che non bloccano (S2-02) | motore |
 | `mutants/<id>.yaml` | mutanti dichiarati equivalenti | motore |
 | `changes/CH-n.yaml`, `changes/CH-n/` | record di sessione dei flussi | motore |
 | `units/<target>.yaml`, `units/<target>/files/…`, `units/<target>/proposals/`, `units/ladder.jsonl` | codice scritto da persone, record firmati | motore (`hand.*`) |
