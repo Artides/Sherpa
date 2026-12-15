@@ -582,7 +582,7 @@ The findings of a gate on an artifact.
 
 #### <a id="m-flow-answer"></a>`flow.answer`
 
-Answers what the flow asks: the interviewer's question, a question of the diff reader, or what failed after the green light (spec, hand or pack; keep, accept or adapt on code people own, 0187).
+Answers what the flow asks: the interviewer's question, a question of the diff reader, what failed after the green light (spec, hand or pack; keep, accept or adapt on code people own, 0187), what the evaluator could not confirm (yes or no, 0188), or a cross-platform proposal (accept or refuse; keep or set aside, 0189).
 
 - **Command:** `sherpa flow answer <CH-n> <answer> [--question <Q>]`
 - **Kind:** writes, in the queue

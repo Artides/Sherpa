@@ -277,9 +277,12 @@ describe("S1-16: the running total is always shown; a cap stops only when the pr
   it("status, progress and flow.cost carry the total, staged runs included; with no cap, nothing stops", async () => {
     const s = copy();
     const id = neutral(s);
-    spend(s.root, id, 120);
-    expect(flowStatus(s.root, id, NOW()).spentUsd).toBe(120);
     expect((await flowNext({ ...s, exec: s.tools.exec }, id)).ran).toBe("check");
+    // The step before the packet (S2-07) makes the flow's one model call; the spend below is what the run log holds after it.
+    expect((await flowNext({ ...s, exec: s.tools.exec }, id)).ran).toBe("cross-platform");
+    const before = flowStatus(s.root, id, NOW()).spentUsd;
+    spend(s.root, id, 120);
+    expect(flowStatus(s.root, id, NOW()).spentUsd).toBeCloseTo(before + 120, 6);
     const progress: any[] = [];
     await flowNext({ ...s, exec: s.tools.exec, onProgress: (p: any) => progress.push(p) } as any, id);
     expect(progress.length).toBeGreaterThan(0);

@@ -298,7 +298,7 @@ export const METHODS: Record<string, Method> = {
     run: (p, s) => flow.flowNext(s, text(p, "id"), choiceOf(p)),
   },
   "flow.answer": {
-    doc: "Answers what the flow asks: the interviewer's question, a question of the diff reader, or what failed after the green light (spec, hand or pack; keep, accept or adapt on code people own, 0187)",
+    doc: "Answers what the flow asks: the interviewer's question, a question of the diff reader, what failed after the green light (spec, hand or pack; keep, accept or adapt on code people own, 0187), what the evaluator could not confirm (yes or no, 0188), or a cross-platform proposal (accept or refuse; keep or set aside, 0189)",
     cli: "flow answer <CH-n> <answer> [--question <Q>]",
     base: (p) => optional(p, "id"),
     artifact: (p) => optional(p, "id"),

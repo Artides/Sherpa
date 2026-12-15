@@ -172,6 +172,9 @@ export function standIn(root: string, override?: Override): ScriptedProvider {
         return { label, output: { files: writtenFiles(rest[1]!) } };
       case "scenario.propose":
         return { label, output: { scenarios: sampleScenarios().map(toFlat) } };
+      case "cross.platform":
+        // An edit the frozen specification holds (S2-07): the stand-in finds nothing a user notices, so the flow goes on as before.
+        return { label, output: { adds: false, behaviour: "", proposal: { words: "", mapping: [] }, gap: { what: "", extension: "" } } };
       case "diff.read": {
         // A careful diff reader (M8): one question on each line the diff adds that sets a value, citing it; with no diff, one on the intent.
         const diff = data.find((d) => d.source === "diff")?.text;

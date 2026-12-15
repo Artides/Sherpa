@@ -65,6 +65,7 @@ import { listChanges, loadChange, type ChangeRecord } from "./backport/change.js
 import { Refused } from "./refused.js";
 import { ChangeStopped, answerQuestion, behaviorOf, checkChange, countRevision, refuseRevisionPastLimit, decideException, openChange, proposeForChange, resolveGroup, setIntent, signBehavior } from "./backport/loop.js";
 import { readChange } from "./backport/reader.js";
+import { proposeCrossPlatform } from "./backport/crossplatform.js";
 import { checkExpectations, transcribe } from "./backport/table.js";
 import { appendLine } from "./store.js";
 import { allFindings, lastGates, readProjectFile, stampsOf, versionOfFile } from "./ide.js";
@@ -1076,6 +1077,13 @@ export async function changeRevise(session: Session, id: string) {
 }
 
 /** C1, C2, C3 and the differential on the code, and the divergences as questions (2.4 steps 5–6, 4.3). */
+/** Before a neutral edit is kept on one platform, how the specification would say it on every platform (S2-07). */
+export async function changeCrossPlatform(session: Session, id: string) {
+  changeBudget(session.root, id);
+  const ctx = await contextOf({ ...session, runId: id });
+  return proposeCrossPlatform(ctx.runner!, session.root, id, ctx.now());
+}
+
 export async function changeCheck(session: Session, id: string, exec?: Exec): Promise<ChangeRecord> {
   const change = await checkChange(session.root, id, exec ?? session.exec, session.now ?? (() => clockNow()));
   const run = change.rounds.at(-1)?.check;

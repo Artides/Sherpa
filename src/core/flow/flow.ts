@@ -205,6 +205,12 @@ function statusOf(root: string, id: string, now: Date): FlowStatus {
   if (c.status === "exception") return at(mode === "code" ? "backport" : "g2", "decide", null, { who: "person", what: "decide", act: "flow.decide", subject: id, ...(c.exception ? { why: c.exception.reasons.join("; ") } : {}) });
   if (c.status === "result") return at("g4", "ready", "ready");
   if (["ready", "token", "neutral"].includes(c.status)) {
+    // An edit the frozen specification holds: before it is kept on one platform or set aside, sherpa proposes how every
+    // platform would do it (S2-07), and the person answers.
+    if (c.status === "neutral" && c.files.length > 0 && !c.crossplatform) return at("backport", "cross-platform", "cross-platform");
+    const proposed = c.questions.filter((q) => q.by === "crossplatform" && q.answer === undefined);
+    if (proposed.length > 0)
+      return at("backport", "answer", null, { who: "person", what: "answer", act: "flow.answer", subject: c.id, questions: proposed.map((q) => ({ id: q.id, by: q.by, question: q.question, options: q.options, default: q.default, ...(q.about ? { about: q.about } : {}) })) });
     // What the judges ask about the drafts closes before the green light (S2-02): a person keeps the IR, or has it changed.
     const ws = Workspace.load(root);
     // What failed in the staging or after the green light (S2-05): the person says what changes, then the flow goes on from there.
@@ -273,6 +279,9 @@ function codeStatus(root: string, c: ChangeRecord, at: At): FlowStatus {
       if (Workspace.load(root).file(c.ir)?.data["status"] === "frozen") return at("backport", "check", "check");
       return at("backport", "revise", "revise");
     case "revised":
+      // A change a person asked for (a cross-platform proposal accepted, S2-07; what failed after the green light, S2-05): the
+      // reviser writes it into the draft before the checks on the code read it.
+      if (judgeChanges(root, c, Workspace.load(root)) && last(c) !== "revise") return at("backport", "revise", "revise");
       return at("backport", "check", "check");
     case "diverged":
     case "disagree": {
@@ -547,6 +556,10 @@ export async function flowNext(session: api.Session, id: string, choice: { fate?
         break;
       case "read":
         result = await api.changeRead(s, id);
+        mark();
+        break;
+      case "cross-platform":
+        result = await api.changeCrossPlatform(s, id);
         mark();
         break;
       case "check":

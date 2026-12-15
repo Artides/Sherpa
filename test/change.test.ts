@@ -908,6 +908,70 @@ describe("three behaviours suspected by reading the code (sherpa.md, Appendix A)
   });
 });
 
+describe("before an edit is kept on one platform, sherpa proposes how every platform would do it (S2-07)", () => {
+  const HAPTIC = "a light tactile feedback when a note is saved";
+  /** A neutral code flow on iOS, at its cross-platform step, with what the model says about the edit. */
+  async function crossing(said: { adds: boolean; behaviour: string; proposal: { words: string; mapping: { target: string; how: string }[] }; gap: { what: string; extension: string } }) {
+    const s = copy();
+    script = { "cross.platform:": (call) => ({ label: call.label, output: said }) };
+    const change = flowStart(s.root, { mode: "code", target: "ios", diff: editByHand(s.root, "// haptic on save") }, NOW());
+    api.changeIntent(s.root, change.id, "A small feeling of confirmation on save.", { neutral: true, key: OWNER }, NOW());
+    expect((await flowNext(s, change.id)).ran).toBe("check");
+    expect(loadChange(s.root, change.id).status).toBe("neutral");
+    expect(flowStatus(s.root, change.id, NOW())).toMatchObject({ phase: "backport", next: "cross-platform" });
+    expect((await flowNext(s, change.id)).ran).toBe("cross-platform");
+    return { s, id: change.id };
+  }
+  const PROPOSED = {
+    adds: true,
+    behaviour: HAPTIC,
+    proposal: { words: "When a note is saved, the user feels a light confirmation.", mapping: [{ target: "ios", how: "UIImpactFeedbackGenerator, light" }, { target: "android", how: "HapticFeedbackConstants.CONFIRM" }] },
+    gap: { what: "", extension: "" },
+  };
+
+  it("an edit that adds something a user notices gets the proposal as a question; refused, it is kept on this platform only", async () => {
+    const { s, id } = await crossing(PROPOSED);
+    const asked = flowStatus(s.root, id, NOW());
+    expect(asked).toMatchObject({ phase: "backport", waiting: { what: "answer", act: "flow.answer", questions: [{ id: "XP-1", by: "crossplatform", default: expect.stringMatching(/^accept:/) }] } });
+    const q = asked.waiting!.questions![0]!;
+    expect(q.question).toContain(HAPTIC);
+    expect(q.question).toContain("On ios: UIImpactFeedbackGenerator, light.");
+    expect(q.question).toContain("On android: HapticFeedbackConstants.CONFIRM.");
+    expect(() => flowAnswer(s.root, id, "maybe", "XP-1", NOW())).toThrow(/"accept" or "refuse"/);
+    flowAnswer(s.root, id, "refuse: only iOS users expect it", "XP-1", NOW());
+    expect(Workspace.load(s.root).file("notes.feature")!.data["status"]).toBe("frozen");
+    expect((await flowNext(s, id)).ran).toBe("green-light-packet");
+    expect(loadChange(s.root, id).asked).toMatchObject({ what: "green-light", fate: "platform-only", reason: "platform-quirk" });
+  });
+
+  it("accepted, the flow goes on as a backport of the proposal: a draft, and the reviser reads what to say", async () => {
+    const { s, id } = await crossing(PROPOSED);
+    flowAnswer(s.root, id, "accept: every platform should do it", "XP-1", NOW());
+    const ws = Workspace.load(s.root);
+    expect(ws.file("notes.feature")!.data["status"]).toBe("draft");
+    expect(loadChange(s.root, id)).toMatchObject({ status: "revised", route: "backport" });
+    expect(flowStatus(s.root, id, NOW()).next).toBe("revise");
+    script["ir.revise"] = (call) => ({ label: call.label, output: { answers: [], operations: [] } });
+    expect((await flowNext(s, id)).ran).toBe("revise");
+    const revise = s.provider.calls.filter((c) => c.label.startsWith("ir.revise:")).at(-1)!;
+    expect(JSON.stringify(revise.messages) + JSON.stringify(revise.system)).toContain("When a note is saved, the user feels a light confirmation.");
+  });
+
+  it("when the vocabulary cannot say it, the extension is recorded as a follow-up, not applied, and the edit stays on this platform", async () => {
+    const { s, id } = await crossing({ adds: true, behaviour: HAPTIC, proposal: { words: "", mapping: [] }, gap: { what: "a kind of feedback the user feels", extension: "a feedback element in the feature schema, mapped by each pack" } });
+    const before = readFileSync(join(s.root, FEATURE), "utf8");
+    const q = flowStatus(s.root, id, NOW()).waiting!.questions![0]!;
+    expect(q.question).toContain("the specification has no way to say it: a kind of feedback the user feels");
+    expect(q.options.map((o) => o.split(":")[0])).toEqual(["keep", "set aside"]);
+    flowAnswer(s.root, id, "keep: until the pack can say it", q.id, NOW());
+    expect(parse(readFileSync(join(s.root, ".sherpa/followups", `${id}.yaml`), "utf8"))).toMatchObject({ change: id, missing: "a kind of feedback the user feels", extension: "a feedback element in the feature schema, mapped by each pack" });
+    expect(readFileSync(join(s.root, FEATURE), "utf8")).toBe(before);
+    expect(existsSync(join(s.root, "packs"))).toBe(existsSync(join(base.root, "packs")));
+    expect((await flowNext(s, id)).ran).toBe("green-light-packet");
+    expect(loadChange(s.root, id).asked).toMatchObject({ fate: "platform-only", reason: "platform-quirk" });
+  });
+});
+
 describe("a person who changes the fate before signing gets a new packet (S1-07)", () => {
   it("flow.next with another fate stages the Result again, and the new packet is the one signed", async () => {
     const s = copy();
@@ -915,6 +979,8 @@ describe("a person who changes the fate before signing gets a new packet (S1-07)
     const change = api.changeStart(s.root, { mode: "code", target: "ios", diff: editByHand(s.root, "// tidier") }, NOW());
     api.changeIntent(s.root, change.id, "A tidier editor; nothing a user sees changes.", { neutral: true, key: OWNER }, NOW());
     expect((await api.changeCheck(s, change.id, s.tools.exec)).status).toBe("neutral");
+    // A tidier editor adds nothing a user notices: the cross-platform step asks nothing (S2-07).
+    expect((await flowNext(s, change.id)).ran).toBe("cross-platform");
     expect((await flowNext(s, change.id)).ran).toBe("green-light-packet");
     const first = flowStatus(s.root, change.id, NOW()).waiting!;
     expect(first).toMatchObject({ what: "green-light" });

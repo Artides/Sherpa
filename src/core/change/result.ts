@@ -31,6 +31,7 @@ import { swapIn } from "../swap.js";
 import { guard } from "./base.js";
 import { Steps, cancellable, type ChangeSession, type Opener } from "./session.js";
 import { HandEscalated, ProgramFailed, acceptedHand, failureQuestion } from "./failure.js";
+import { crossFate } from "../backport/crossplatform.js";
 import { ChangeStopped } from "../backport/loop.js";
 import { clockNow } from "../clock.js";
 import { refuseIfChanged, releaseFiles, setAside } from "../backport/hold.js";
@@ -114,7 +115,12 @@ export function fateOf(change: ChangeRecord, choice: ResultChoice): { fate: Fate
     if (choice.fate === "discarded") throw new Error(`refused: ${change.id} is backported; its edit is absorbed by the specification`);
     return { fate: "absorbed" };
   }
-  // A neutral Change: the code changes nothing the specification sees. Kept only on this platform, or set aside.
+  // A neutral Change: the code changes nothing the specification sees. Kept only on this platform, or set aside; what the person
+  // answered to the cross-platform proposal is the default (S2-07).
+  if (!choice.fate) {
+    const crossed = crossFate(change);
+    if (crossed) return crossed;
+  }
   if (choice.fate === "platform-only") {
     const reason = choice.reason ?? "neutral";
     if (!["neutral", "platform-quirk"].includes(reason)) throw new Error(`refused: a platform-only outcome has the reason neutral or platform-quirk, not ${reason}`);

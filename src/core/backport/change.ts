@@ -45,7 +45,7 @@ export interface ReaderQuestion {
 export interface ChangeQuestion {
   id: string;
   /** failure: a program failed after the green light, or while its packet was staged (S2-05). */
-  by: "reader" | "divergence" | "exception" | "failure" | "evaluator";
+  by: "reader" | "divergence" | "exception" | "failure" | "evaluator" | "crossplatform";
   /** On a failure question about code people own (S2-05, T2): which file. */
   hand?: { target: string; path: string };
   /** evaluator: a condition of the policy it could not confirm on a staged packet (S2-06). */
@@ -165,6 +165,8 @@ export interface ChangeRecord {
   ladder?: { rung: string; outcome: "taken" | "refused" | "unavailable"; why?: string }[];
   token?: { file: string; edits: { token: string; before: Obj; after: Obj }[]; before: string; after: string };
   verify?: VerifyRecord;
+  /** What the cross-platform proposal said on a neutral edit (S2-07). */
+  crossplatform?: import("./crossplatform.js").CrossPlatform;
   result?: ResultRecord;
   /** When each packet was shown and each question asked, by key: what human minutes are counted from. */
   shown?: Record<string, string>;

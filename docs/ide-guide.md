@@ -86,6 +86,9 @@ loop:
     waiting.act == "flow.answer", q.by == "evaluator" → what the evaluator could not confirm (S2-06, 0188); waiting.why says the green light
                                       is not proposed yet: flow.answer {id, question: q.id, answer: "yes: why" | "no: what changes"}
                                       (all yes → the packet is staged again and waits for the green light; a no → the reviser, then Verify)
+    waiting.act == "flow.answer", q.by == "crossplatform" → an edit kept on one platform adds something a user notices (S2-07, 0189):
+                                      flow.answer {id, question: q.id, answer: "accept: why" | "refuse: why"}  (a proposal)
+                                      or "keep: why" | "set aside: why"  (a vocabulary gap: the extension is recorded as a follow-up)
     phase == "done"      → stop
 ```
 

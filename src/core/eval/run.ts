@@ -104,7 +104,7 @@ export const ROLE_PROMPTS: Record<string, string[]> = {
   implementer: ["implementer", "implementer-repair", "ir-semantics"],
   escalationImplementer: ["implementer", "implementer-repair", "ir-semantics"],
   highRiskReviewer: ["review-risk-code", "review-risk-spec", "ir-semantics"],
-  diffReader: ["diff-reader", "ir-semantics"],
+  diffReader: ["diff-reader", "cross-platform", "ir-semantics"],
 };
 
 /** The roles each kind of G0 case measures. */
