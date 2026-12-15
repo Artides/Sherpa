@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { answerProblem } from "../answers.js";
@@ -13,12 +14,14 @@ import { closureOf } from "../generate/view.js";
 import { Paths, writeText } from "../store.js";
 import { asArray, type Obj } from "../util.js";
 import { Workspace } from "../workspace.js";
-import { SETTLED, irsOf, listChanges, loadChange, reviserQuestionsSince, saveChange, writeDiff, type ChangeRecord, type VerifyRecord } from "../backport/change.js";
+import { RELEASES_IR, filesOfDiff, holderOf, irsOf, listChanges, loadChange, reviserQuestionsSince, saveChange, writeDiff, type ChangeRecord, type VerifyRecord } from "../backport/change.js";
 import { openChange } from "../backport/loop.js";
 import { baseOf, git, guard, isGitRoot } from "./base.js";
 import { Steps, type ChangeSession, type Opener } from "./session.js";
 import { tokenEdit } from "./token.js";
 import { clockNow } from "../clock.js";
+import { holdFiles } from "../backport/hold.js";
+import { Refused } from "../refused.js";
 
 export { ChangeBehind } from "./base.js";
 export { ChangeCancelled, type ChangeSession, type Progress } from "./session.js";
@@ -59,9 +62,12 @@ export function startChange(root: string, input: StartInput, now: Date): ChangeR
   if (input.worktree !== undefined) {
     const path = isAbsolute(input.worktree) ? input.worktree : resolve(root, input.worktree);
     if (existsSync(path)) throw new Error(`${path} exists; a worktree is made in a new folder`);
+    refuseUncommitted(root, mode, input);
     mkdirSync(dirname(path), { recursive: true });
     git(root, "worktree", "add", "-q", "-b", `change/${id}`, path, "HEAD");
     work = path;
+    // The base is what the worktree holds, not the main tree's uncommitted work (S1-10, C-8).
+    base.frozen = baseOf(work, now, false).frozen;
     // The edit comes with the Change: applied in the worktree, under the target's generated folder.
     if (input.diff && mode === "code") {
       const pack = Workspace.load(work).packs.get(input.target ?? "");
@@ -91,7 +97,7 @@ export function startChange(root: string, input: StartInput, now: Date): ChangeR
       const order = freezeOrder(ws, ids);
       change = { ...common, ir: order.find((x) => ws.file(x)!.kind === "composition") ?? order.at(-1)!, from: "", mode: "create", entry: "ir-edit", irs: order, status: "revised" };
     }
-    if (listChanges(work).some((c) => c.mode === "create" && !SETTLED.includes(c.status))) throw new Error("a creation is open already: one app is created at a time");
+    if (listChanges(work).some((c) => c.mode === "create" && !RELEASES_IR.includes(c.status))) throw new Error("a creation is open already: one app is created at a time");
     writeDiff(work, id, "");
   } else if (mode === "spec") {
     const ws = Workspace.load(work);
@@ -100,7 +106,7 @@ export function startChange(root: string, input: StartInput, now: Date): ChangeR
       if (!input.brief) throw new Error("a Spec Change names the feature it changes (ir), the drafts it freezes (irs), or the brief an incremental interview adds to (brief)");
       if (!existsSync(new Paths(work).brief(input.brief))) throw new Error(`there is no brief ${input.brief}: a new app is a creation ("flow create")`);
       if (!input.request) throw new Error("an incremental interview starts from what the developer asks for (request)");
-      if (listChanges(work).some((c) => c.brief === input.brief && !SETTLED.includes(c.status))) throw new Error(`the brief ${input.brief} has a change open already`);
+      if (listChanges(work).some((c) => c.brief === input.brief && !RELEASES_IR.includes(c.status))) throw new Error(`the brief ${input.brief} has a change open already`);
       change = { ...common, ir: input.brief, from: "", mode: "spec", entry: "interview-delta", brief: input.brief };
     } else {
       const ids = input.irs ?? [input.ir!];
@@ -108,7 +114,8 @@ export function startChange(root: string, input: StartInput, now: Date): ChangeR
       for (const irId of ids) {
         const file = ws.file(irId);
         if (!file) throw new Error(`there is no IR ${irId}`);
-        if (listChanges(work).some((c) => irsOf(c).includes(irId) && !SETTLED.includes(c.status))) throw new Error(`${irId} has a change open already`);
+        const holder = holderOf(work, irId);
+        if (holder) throw new Error(`${irId} has a change open already (${holder.id}, ${holder.status})`);
       }
       if (drafts.length === 0) {
         // A typed intent on one frozen feature: the loop of intent, scenarios, Behavior and revise (M13).
@@ -146,8 +153,36 @@ export function startChange(root: string, input: StartInput, now: Date): ChangeR
   if (wantsGit) change.branch = `change/${id}`;
   if (work !== root) change.worktree = work;
   change.shown = { opened: now.toISOString() };
+  if (change.mode === "code" && work === root) {
+    const held = holdFiles(root, change, now);
+    if (Object.keys(held).length > 0) change.held = held;
+  }
   saveChange(work, change);
+  // The main tree keeps a stub of a flow that lives in a worktree, so its IDs and the guards on what a flow holds see it (S1-10).
+  if (work !== root) saveChange(root, { ...change, status: "elsewhere" });
   return loadChange(work, id);
+}
+
+/**
+ * A worktree is made from HEAD: uncommitted work under `.sherpa/` or the target's folder would not be in it, and the flow's base
+ * would not be the project's (S1-10, C-8). The files of the person's own edit are not counted: the diff brings them.
+ */
+function refuseUncommitted(root: string, mode: string, input: StartInput): void {
+  const target = mode === "code" ? input.target : undefined;
+  const dir = target ? ((Workspace.load(root).packs.get(target)?.manifest["root"] as string | undefined) ?? `generated/${target}`) : undefined;
+  const own = new Set(target && input.diff ? filesOfDiff(input.diff, dir!).map((f) => `${dir}/${f}`) : []);
+  // -z: entries end with NUL, untrimmed and unquoted ("XY path"; a rename adds its old path as the next entry).
+  const raw = execFileSync("git", ["status", "--porcelain", "-z", "--untracked-files=all", "--", ".sherpa", ...(dir ? [dir] : [])], { cwd: root, encoding: "utf8" });
+  const entries = raw.split("\0");
+  const lines: string[] = [];
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i]!;
+    if (e.length < 4) continue;
+    lines.push(e.slice(3));
+    if (e[0] === "R" || e[0] === "C") i++;
+  }
+  const paths = lines.filter((p) => !own.has(p) && !/(^|\/)\.sherpa\/(runs|cache)\//.test(p) && !p.endsWith(".sherpa/.lock"));
+  if (paths.length > 0) throw new Refused("worktree/uncommitted", `a worktree is made from the last commit, and ${paths.length === 1 ? "this file is" : "these files are"} not committed: ${paths.slice(0, 5).join(", ")}${paths.length > 5 ? ", …" : ""}. Commit ${paths.length === 1 ? "it" : "them"} first, or start the flow in place`);
 }
 
 /** The IR files given, in the order they freeze: a file after every file of the list it requires. */
@@ -239,12 +274,12 @@ export function countChange(root: string, id: string): ChangeCount {
   for (const round of change.rounds) {
     const b = round.behavior;
     if (!b) continue;
-    const holds = b.signature !== undefined && answerProblem({ change: id, round: round.n, packet: b.hash, scenarios: b.scenarios, by: b.by, at: b.at, signer: b.signer, signature: b.signature }, approvers) === undefined;
+    const holds = answerProblem({ change: id, round: round.n, packet: b.hash, scenarios: b.scenarios, by: b.by, at: b.at, ...(b.signer ? { signer: b.signer } : {}), ...(b.signature ? { signature: b.signature } : {}) }, approvers) === undefined;
     items.push({ kind: "decision", what: `behavior of round ${round.n}`, holds, minutes: minutesBetween(change.intent?.at ?? opened, b.at) });
   }
   if (change.result) {
     const r = change.result;
-    const holds = answerProblem({ change: id, result: r.hash, fate: r.fate, ...(r.reason ? { reason: r.reason } : {}), by: r.by, at: r.at, signer: r.signer, signature: r.signature }, approvers) === undefined;
+    const holds = answerProblem({ change: id, result: r.hash, fate: r.fate, ...(r.reason ? { reason: r.reason } : {}), by: r.by, at: r.at, ...(r.signer ? { signer: r.signer } : {}), ...(r.signature ? { signature: r.signature } : {}) }, approvers) === undefined;
     items.push({ kind: "decision", what: "result", holds, minutes: minutesBetween(change.shown?.["result"], r.at) });
   }
   // A flow's brief, approved at G1 by a person: the first decision of a creation or of a new feature (0170).

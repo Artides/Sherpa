@@ -13,8 +13,8 @@ import type { Workspace } from "./workspace.js";
 /**
  * The release record of an app (M16, 0142): who the app belongs to on each target and which release it is, in one chain of
  * versions under `.sherpa/release/<composition>/`, `0001.yaml` and on, built like the approvers file. Each version names the
- * hash of the text of the one before it and is signed, in the namespace sherpa-release, by an owner of the current approvers
- * file (0046): a version counts only while its signer is an owner there. Each version holds the whole state.
+ * hash of the text of the one before it and is signed, in the namespace sherpa-release, by a person of the current approvers
+ * file (0046; no roles since 0178): a version counts only while its signer is listed there. Each version holds the whole state.
  *
  * Not IR: an identifier and a version change with no change of behaviour, so they reopen no G2–G4. The release units carry the
  * head's values into the project's bytes, outside the G3 hash; G5 binds its approval to the head.
@@ -97,7 +97,7 @@ export function loadRecord(root: string, app: string): ReleaseRecord {
     if (approvers.problems.length > 0) problems.push({ rule: "release/signer", file, message: `the approvers file is not trusted, so no record version counts: ${approvers.problems[0]}` });
     else {
       const signer = approvers.people.find((p) => p.id === v.signedBy);
-      if (!signer || !signer.roles.includes("owner")) problems.push({ rule: "release/signer", file, message: `${file} is signed by ${v.signedBy}, who is not an owner in the current approvers file` });
+      if (!signer) problems.push({ rule: "release/signer", file, message: `${file} is signed by ${v.signedBy}, who is not in the current approvers file` });
       else if (!verify(signedPart(v), v.signature, NAMESPACES.release, signer.key)) problems.push({ rule: "release/signer", file, message: `${file}: the signature of ${v.signedBy} does not hold, so the version was edited after it was signed` });
     }
     const monotonic = monotonicProblem(before?.v.release, v.release);
@@ -145,7 +145,7 @@ export function recordValueProblems(ws: Workspace, v: Pick<ReleaseVersion, "targ
 }
 
 /**
- * Writes the next version of an app's record, signed with the key given, which must be an owner's in the trusted approvers
+ * Writes the next version of an app's record, signed with the key given, which must be a person's in the trusted approvers
  * file. `change` gives the new whole state from the head's. Refuses values the packs refuse.
  */
 export function signRecord(ws: Workspace, app: string, change: (head: Pick<ReleaseVersion, "release" | "targets">) => Pick<ReleaseVersion, "release" | "targets">, key: string): { path: string; version: number; head: ReleaseVersion } {
@@ -155,7 +155,7 @@ export function signRecord(ws: Workspace, app: string, change: (head: Pick<Relea
   const approvers = loadApprovers(root);
   if (approvers.problems.length > 0) throw new Error(`nobody can sign the release record while the approvers file is not trusted: ${approvers.problems.join("; ")}`);
   const person = personOfKey(approvers, key);
-  if (!person || !person.roles.includes("owner")) throw new Error(`only an owner signs a version of the release record (0140 q3), and ${person ? `${person.id} is not one` : "your key is not in the approvers file"}`);
+  if (!person) throw new Error("only a person of the approvers file signs a version of the release record, and your key is not in it");
   const head = record.head;
   const next = change({ ...(head?.release ? { release: head.release } : {}), targets: JSON.parse(JSON.stringify(head?.targets ?? {})) as Record<string, Obj> });
   const problems = recordValueProblems(ws, next, "the new version");

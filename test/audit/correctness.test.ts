@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { parse, stringify } from "yaml";
 import * as api from "../../src/core/api.js";
-import { loadChange, readDiff } from "../../src/core/backport/change.js";
+import { loadChange, nextChangeId, readDiff } from "../../src/core/backport/change.js";
 import { unifiedDiff } from "../../src/core/backport/diff.js";
 import { flowApprove, flowNext, flowStart, flowStatus } from "../../src/core/flow/flow.js";
 import { runScenarios } from "../../src/core/interpreter/run.js";
@@ -127,7 +127,8 @@ function tree(root: string, folders: string[]): Record<string, string> {
 function failingSecondTarget(s: S & { tools: FakeTools }): { session: S & { tools: FakeTools }; arm: () => void } {
   let armed = false;
   const exec: Exec = async (program, args, options) =>
-    armed && options.cwd.startsWith(join(s.root, "generated", "android")) ? { code: 1, output: "the second target fails (injected by the test)", timedOut: false } : s.exec!(program, args, options);
+    // Since S1-02 the Result applies in a copy of the project: the second target fails wherever it is built once armed.
+    armed && options.cwd.includes(join("generated", "android")) ? { code: 1, output: "the second target fails (injected by the test)", timedOut: false } : s.exec!(program, args, options);
   return { session: { ...s, exec } as S & { tools: FakeTools }, arm: () => (armed = true) };
 }
 
@@ -145,8 +146,8 @@ beforeAll(async () => {
 
 describe("C-1: no roles (P-C), and nothing half-applies (P-A, P-B)", () => {
   // Rewritten for P-C (Appendix C step 3): the audit's premise, a role the signer lacks, no longer exists.
-  // fixed by S1-01, S1-02; flip to it() in that commit
-  it.fails("C-1 (audit test C-1a): a token flow by any person applies fully on both targets; with the second target failing, it changes nothing", async () => {
+  // Fixed by S1-01 (no roles, 0178) and S1-02 (the Result applies in a copy, then one journaled swap).
+  it("C-1 (audit test C-1a): a token flow by any person applies fully on both targets; with the second target failing, it changes nothing", async () => {
     // Any person: here one who today holds only the iOS platform-expert role.
     const s = copy();
     script = {};
@@ -179,8 +180,8 @@ describe("C-1: no roles (P-C), and nothing half-applies (P-A, P-B)", () => {
     expect(changed, "a Result that failed on its second target changed the project").toEqual([]);
   }, LONG);
 
-  // fixed by S1-01, S1-02; flip to it() in that commit
-  it.fails("C-1 (audit test C-1b): a backport flow by any person reaches done; with a failure after the first freeze, nothing is applied", async () => {
+  // Fixed by S1-01 (no roles, 0178) and S1-02 (the Result applies in a copy, then one journaled swap).
+  it("C-1 (audit test C-1b): a backport flow by any person reaches done; with a failure after the first freeze, nothing is applied", async () => {
     const answers = () => {
       script = {
         "scenario.propose:": (call) => ({ label: call.label, output: { scenarios: [CLEARS] } }),
@@ -228,22 +229,23 @@ describe("C-1: no roles (P-C), and nothing half-applies (P-A, P-B)", () => {
 });
 
 describe("F2: a person's hand edit in an in-place flow B is not protected", () => {
-  // fixed by S1-05; flip to it() in that commit.
-  it.fails("C-2 (audit test C-2a): `generate` (or another flow's Result) overwrites the edit of an open code flow from the cache", async () => {
+  // Fixed by S1-05: an in-place code flow holds its files until its Result or close.
+  it("C-2 (audit test C-2a): `generate` (or another flow's Result) overwrites the edit of an open code flow from the cache", async () => {
     const s = copy();
     script = {};
     const diff = editByHand(s.root, "// the person's own line");
     const change = flowStart(s.root, { mode: "code", target: "ios", diff }, NOW());
     expect(change.status).toBe("open");
-    expect(api.driftCheck(s.root).entries?.some?.((e: any) => e.path.endsWith(MODEL) && e.state === "edited") ?? true).toBe(true);
+    // Since S1-05 the flow holds its file: drift says `in-change` (it said `edited` when the audit was written).
+    expect(api.driftCheck(s.root).entries?.some?.((e: any) => e.path.endsWith(MODEL) && (e.state === "edited" || e.state === "in-change")) ?? true).toBe(true);
     await api.generateRun(s, "ios");
     const now = readFileSync(join(s.root, GEN, MODEL), "utf8");
     console.log("[C-2 (C-2a)] edit still on disk:", now.includes("// the person's own line"), "; diff.patch still has it:", readDiff(s.root, change.id).includes("the person's own line"), "; flow status:", flowStatus(s.root, change.id, NOW()).step);
     expect(now, "the open flow's edit was overwritten while the flow still names it").toContain("// the person's own line");
   }, LONG);
 
-  // fixed by S1-05; flip to it() in that commit.
-  it.fails("C-2 (audit test C-2b): a neutral flow's `discarded` Result reverts every undeclared edit of its target, not only its own files", async () => {
+  // Fixed by S1-05: an in-place code flow holds its files until its Result or close.
+  it("C-2 (audit test C-2b): a neutral flow's `discarded` Result reverts every undeclared edit of its target, not only its own files", async () => {
     const s = copy();
     script = {};
     const change = api.changeStart(s.root, { mode: "code", target: "ios", diff: editByHand(s.root, "// tidier") }, NOW());
@@ -261,15 +263,15 @@ describe("F2: a person's hand edit in an in-place flow B is not protected", () =
 });
 
 describe("F4: an exception `freeze` on code with no draft", () => {
-  // fixed by S1-06; flip to it() in that commit.
-  it.fails("C-6 (audit test C-4): the edit of a domain file goes to an exception; `freeze` makes it ready, the packet says `absorbed`, and the edit is silently reverted", async () => {
+  // Fixed by S1-06: with no draft, `freeze` makes the flow neutral (it said `ready`), and the packet says what becomes of each file.
+  it("C-6 (audit test C-4): the edit of a domain file goes to an exception; `freeze` makes it ready, the packet says `absorbed`, and the edit is silently reverted", async () => {
     const s = copy();
     script = {};
     const diff = editFile(s.root, DOMAIN_MODEL, (b) => `${b}\n// a person's fix in the domain\n`);
     const change = api.changeStart(s.root, { mode: "code", target: "ios", diff }, NOW());
     expect(change.status).toBe("exception");
     api.changeDecide(s.root, change.id, "freeze", OWNER, NOW());
-    expect(loadChange(s.root, change.id).status).toBe("ready");
+    expect(loadChange(s.root, change.id).status).toBe("neutral");
     const packet = await api.changeResultPacket(s, change.id);
     console.log("[C-6 (C-4)] packet fate:", packet.result.fate, "; text says absorbed:", /is absorbed/.test(packet.text), "; g2:", packet.result.g2.length);
     await api.changeResult(s, change.id, packet.hash, { key: OWNER });
@@ -280,8 +282,8 @@ describe("F4: an exception `freeze` on code with no draft", () => {
 });
 
 describe("F7: the flow facade deadlocks when the staged Result packet goes stale", () => {
-  // fixed by S1-07; flip to it() in that commit.
-  it.fails("C-5 (audit test C-7): anything that changes the Result between packet and signature leaves `flow.status` waiting for a hash nobody can sign, and `flow.next` runs nothing", async () => {
+  // Fixed by S1-07: a stale packet is dropped with the rule packet/stale, and flow.next stages a new one.
+  it("C-5 (audit test C-7): anything that changes the Result between packet and signature drops the packet, and `flow.next` stages a new one that can be signed", async () => {
     const s = copy();
     script = {};
     const change = flowStart(s.root, { mode: "code", target: "ios", diff: editToken(s.root) }, NOW());
@@ -299,12 +301,19 @@ describe("F7: the flow facade deadlocks when the staged Result packet goes stale
     console.log("[C-5 (C-7)] after: waiting", JSON.stringify(after.waiting), "next ran:", next.ran);
     expect(error).toBeDefined();
     expect(after.waiting?.packet === asked.waiting!.packet && next.ran === null, "the flow waits for a packet that can never be signed, and runs nothing to stage a new one").toBe(false);
+    expect((error as Error & { rule?: string }).rule).toBe("packet/stale");
+    expect(after).toMatchObject({ waiting: null, next: "result-packet" });
+    expect(next.ran).toBe("result-packet");
+    const restaged = flowStatus(s.root, change.id, NOW()).waiting!.packet!;
+    expect(restaged).not.toBe(asked.waiting!.packet);
+    await flowApprove(s, change.id, restaged, { key: OWNER });
+    expect(loadChange(s.root, change.id).result).toMatchObject({ hash: restaged, applied: true });
   }, LONG);
 });
 
 describe("Rebase after an applied Result", () => {
-  // fixed by S1-08; flip to it() in that commit.
-  it.fails("C-3 (audit test C-8): a spec flow whose base moves after its Result was applied can be rebased and finished", async () => {
+  // Fixed by S1-08: the G2 approvals of what the flow froze stay, and the rebase asks for the Result again.
+  it("C-3 (audit test C-8): a spec flow whose base moves after its Result was applied can be rebased and finished", async () => {
     const s = copy();
     script = {
       "scenario.propose:": (call) => ({ label: call.label, output: { scenarios: [CLEARS] } }),
@@ -321,10 +330,12 @@ describe("Rebase after an applied Result", () => {
     other.frozen.hash = irHash(other);
     writeFileSync(join(frozenDir, "0.1.1.yaml"), stringify(other));
     const behind = flowStatus(s.root, started.id, NOW());
-    expect(behind.change.status).toBe("behind");
-    const g2 = (behind.change.voided ?? []).flatMap((v) => v.approvals ?? []).filter((a) => a.startsWith("G2-"));
+    expect(behind.behind, "a read says the flow is behind (S1-03: it records nothing)").toBeDefined();
+    const rebased = api.changeRebase(s.root, started.id, NOW());
+    const g2 = (rebased.voided ?? []).flatMap((v) => v.approvals ?? []).filter((a) => a.startsWith("G2-"));
     console.log("[C-3 (C-8)] voided G2 approvals of versions that stay frozen:", g2);
-    api.changeRebase(s.root, started.id, NOW());
+    expect(g2).toEqual([]);
+    expect(rebased.status).toBe("ready");
     const seen: string[] = [];
     let last = flowStatus(s.root, started.id, NOW());
     let error: Error | undefined;
@@ -340,12 +351,14 @@ describe("Rebase after an applied Result", () => {
     const frozenApproval = String((Workspace.load(s.root).file("notes.feature")!.data["frozen"] as any)?.approval);
     console.log("[C-3 (C-8)] notes.feature's frozen.approval:", frozenApproval, "exists in approvals/:", existsSync(join(s.root, ".sherpa/approvals", `${frozenApproval}.yaml`)));
     expect(last.change.status, "the flow can be finished after a rebase").toBe("done");
+    expect(existsSync(join(s.root, ".sherpa/approvals", `${frozenApproval}.yaml`)), "the frozen version's approval has its record").toBe(true);
+    expect(api.status(s.root)["unapproved"]).toBeUndefined();
   }, LONG);
 });
 
 describe("F3 (known, skipped in test/change.test.ts)", () => {
-  // fixed by S1-11; flip to it() in that commit. Flip test/change.test.ts:572 (the upstream skip) too.
-  it.fails("C-9 (audit test C-3): a spec flow from an intent whose scenario writer keeps no scenario waits for a person instead of failing at every step", async () => {
+  // Fixed by S1-11 (and the upstream skip in test/change.test.ts with it).
+  it("C-9 (audit test C-3): a spec flow from an intent whose scenario writer keeps no scenario waits for a person instead of failing at every step", async () => {
     const s = copy();
     script = { "scenario.propose:": (call) => ({ label: call.label, output: { scenarios: [] } }) };
     probeOn(s);
@@ -356,12 +369,19 @@ describe("F3 (known, skipped in test/change.test.ts)", () => {
     const next2 = await flowNext(s, started.id).then((r) => r.ran, (e: Error) => `threw: ${e.message}`);
     console.log("[C-9 (C-3)] status:", st.phase, st.step, JSON.stringify(st.waiting), "| next:", next, "| next again:", next2);
     expect(st.waiting, "a person is asked for something").not.toBeNull();
+    // Fixed by S1-11: the person says the intent again, nothing fails meanwhile, and the answer opens a new round.
+    expect(st.waiting).toMatchObject({ who: "person", what: "intent", act: "flow.intent", questions: [{ by: "stall" }] });
+    expect([next, next2]).toEqual([null, null]);
+    api.changeIntent(s.root, started.id, "After a failed save, typing in the title hides the failure notice.", { key: OWNER }, NOW());
+    expect(flowStatus(s.root, started.id, NOW())).toMatchObject({ step: "scenarios", next: "scenarios" });
+    expect(loadChange(s.root, started.id).rounds).toHaveLength(2);
   }, LONG);
 });
 
 describe("F5: a worktree flow starts from HEAD, but its base from the working tree", () => {
-  // fixed by S1-10; flip to it() in that commit.
-  it.fails("C-8 (audit test C-5): uncommitted frozen work makes a worktree flow behind at once, and the worktree's CH-n is reused in the main tree", async () => {
+  // Fixed by S1-10: a worktree is refused while frozen work is not committed (the plan's first acceptable outcome), and a
+  // worktree flow leaves a stub in the main tree, so its ID is not given again.
+  it("C-8 (audit test C-5): uncommitted frozen work makes a worktree flow behind at once, and the worktree's CH-n is reused in the main tree", async () => {
     const s = copy();
     script = {};
     git(s.root, "init", "-q", "-b", "main");
@@ -378,20 +398,27 @@ describe("F5: a worktree flow starts from HEAD, but its base from the working tr
     writeFileSync(join(s.root, GEN, TOKENS), readFileSync(join(s.root, GEN, TOKENS), "utf8").replace("duration: 0.3)", "duration: 0.25)"));
     const diff = `${git(s.root, "diff", "--relative=generated/ios", "--", `${GEN}/${TOKENS}`)}\n`;
     git(s.root, "checkout", "--", `${GEN}/${TOKENS}`);
+    // The uncommitted freeze would not be in the worktree: the start is refused, and says why.
+    expect(() => flowStart(s.root, { mode: "code", target: "ios", diff, worktree: wt }, NOW())).toThrow(/not committed: \.sherpa\/ir\/frozen\/notes\.domain\/0\.1\.1\.yaml/);
+    // Committed, the flow starts with the worktree's base, and the main tree keeps its stub.
+    git(s.root, "add", "-A");
+    git(s.root, "commit", "-qm", "the freeze");
     const change = flowStart(s.root, { mode: "code", target: "ios", diff, worktree: wt }, NOW());
     const st = flowStatus(wt, change.id, NOW());
     console.log("[C-8 (C-5)] worktree flow:", change.id, st.change.status, st.behind);
     // The main tree does not see the worktree's flow: the same ID, on the same IR, is given again.
-    const again = flowStart(s.root, { mode: "spec", ir: "notes.feature" }, NOW());
-    console.log("[C-8 (C-5)] main-tree flow:", again.id, "on", again.ir, "while", change.id, "on", st.change.ir, "is open in the worktree");
+    // Since S1-10 the stub holds the flow's IR in the main tree too, so a second flow on it is refused: the question is the ID
+    // the main tree gives next (the sample has one feature, the only IR a spec flow starts on).
+    const again = { id: nextChangeId(s.root) };
+    console.log("[C-8 (C-5)] the main tree's next ID:", again.id, "while", change.id, "on", st.change.ir, "is open in the worktree");
     expect(st.change.status, "a flow just started is not behind").not.toBe("behind");
     expect(again.id, "two open flows share an ID").not.toBe(change.id);
   }, LONG);
 });
 
 describe("A read that writes, during a long write", () => {
-  // fixed by S1-03; flip to it() in that commit.
-  it.fails("C-4 (audit test C-9): `flow.status` (reads: true, answered at once beside the queue) during a signed Result makes the flow behind and deletes its Behavior", async () => {
+  // Fixed by S1-03: a read writes nothing, and the Result writes what it froze as it freezes it.
+  it("C-4 (audit test C-9): `flow.status` (reads: true, answered at once beside the queue) during a signed Result neither makes the flow behind nor deletes its Behavior", async () => {
     const s = copy();
     script = {
       "scenario.propose:": (call) => ({ label: call.label, output: { scenarios: [CLEARS] } }),
@@ -416,8 +443,8 @@ describe("A read that writes, during a long write", () => {
 });
 
 describe("One IR, one open flow", () => {
-  // fixed by S1-09; flip to it() in that commit.
-  it.fails("C-7 (audit test C-10): a flow waiting for its Result (ready) does not hold its IR: a second flow opens on the same draft", async () => {
+  // Fixed by S1-09: a flow holds its IR until it is done or closed.
+  it("C-7 (audit test C-10): a flow waiting for its Result (ready) holds its IR: a second flow, or a direct freeze, on the same draft is refused", async () => {
     const s = copy();
     script = {
       "scenario.propose:": (call) => ({ label: call.label, output: { scenarios: [CLEARS] } }),
@@ -436,5 +463,6 @@ describe("One IR, one open flow", () => {
     })();
     console.log("[C-7 (C-10)] second flow on the same draft:", second instanceof Error ? `refused: ${second.message}` : `${second.id} ${second.entry} ${second.status}`);
     expect(second, "a second flow opened on the draft of a flow waiting for its Result").toBeInstanceOf(Error);
+    await expect(api.irFreeze(s, "notes.feature"), "a direct freeze of a held draft").rejects.toThrow(/held by the change/);
   }, LONG);
 });

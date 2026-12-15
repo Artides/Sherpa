@@ -189,7 +189,7 @@ export async function runG4(ctx: GateContext, irId: string): Promise<GateResult>
     status[target]!["g3"] = mine;
     open.push(...mine.open);
   }
-  // Over the cap of units of code people keep, an owner decides (0090).
+  // Over the cap of units of code people keep, a person decides (0090).
   const capped = targets.flatMap((target) => handProblems(ws.root, target, ws.config).filter((p) => p.waits).map((p) => diagnostic(file.path, p.rule, p.message, "warning")));
   const pending = open.length > 0 || capped.length > 0;
   const notes = [...(open.length > 0 ? [`the code of ${open.join(", ")} has no approval at G3 for what is on disk; a person gives it with "sherpa approve G3"`] : []), ...capped.map((d) => d.message)];

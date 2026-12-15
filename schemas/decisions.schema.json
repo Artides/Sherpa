@@ -94,6 +94,18 @@
             "type": "string",
             "minLength": 1
           },
+          "author": {
+            "description": "The git author, `name <email>`, of an act the project did not sign (0179).",
+            "type": "string",
+            "minLength": 1
+          },
+          "keySource": {
+            "description": "Where the key of a signed act came from: the one the person passed, or the one of their settings (0179).",
+            "enum": [
+              "given",
+              "settings"
+            ]
+          },
           "side": {
             "description": "spec: intent the authors of the IR read. code: a choice made in the code of one platform; the IR's authors read it only with touches.",
             "enum": [

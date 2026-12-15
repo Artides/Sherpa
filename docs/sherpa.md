@@ -115,7 +115,7 @@ Più in generale, il motore **non prende mai un default al posto di una persona*
 
 - Il freeze di un IR richiede G2 `pass` **più** un'approvazione firmata (`src/core/gates/freeze.ts:104-138`).
 - G3 richiede un'approvazione per IR e per target; G4 è completo solo con tutte le approvazioni G3 valide per il codice attuale.
-- G5 (rilascio) richiede l'approvazione di un owner sul packet del rilascio.
+- G5 (rilascio) richiede l'approvazione di una persona sul packet del rilascio.
 - La **policy** P1–P8 calcola un verdetto a ogni freeze, ma **in shadow**: non decide nulla (§5.8).
 - Nei flussi, una sola firma per **Result** congela, rigenera entrambi i target e approva i G3 (§6): la firma è comunque di una persona.
 
@@ -426,29 +426,21 @@ Il codice scritto da persone e conservato (scala di §6.5) ha record firmati in 
 
 ### 2.8 Approvazioni, firme, approvatori
 
-- **Record di approvazione** (`.sherpa/approvals/<gate>-<artifact>-<12 hex del packet>.yaml`): `{id, gate, artifact, artifactHash, packetHash, by, at, packet, decisions? (solo G2: log, count, hash), signer (fingerprint), signature}`. È firmato il JSON canonico di `{gate, artifact, artifactHash, packetHash, by, at}`: il packet è legato dal suo hash. Qualsiasi cambio dell'artefatto (hash dell'IR, hash del codice a G3, hash del rilascio a G5) o del packet annulla l'approvazione.
-- **File degli approvatori** (`.sherpa/approvers/0001.yaml`, `0002.yaml`, …): `{version, previous (sha256 del file precedente | null), people: [{id, name, key, roles}], signedBy, signature}`. La versione 1 è firmata da un owner che elenca lei stessa; la versione N da un owner della N-1. Ruoli: `owner`, `port-owner:<ir del port>`, `platform-expert:<target>`.
-- **Radice di fiducia.** Lo sha256 della versione 1 deve stare in `trustedRoots` nelle impostazioni della persona (`~/.config/sherpa/settings.yaml`, o `SHERPA_TRUSTED_ROOTS`), mai nel repository (`sherpa approvers trust`). Qualsiasi problema nella catena significa che nessuno può approvare.
-- **Namespace di firma**: approval, approvers, ratification, baseline, answer, release (`src/core/signing.ts:16`).
-- **Chiave**: `--key <file>` (chiave privata, o pubblica di una chiave tenuta da `ssh-agent`), altrimenti `key` delle impostazioni, altrimenti `~/.ssh/id_ed25519`.
-- **Ratifica** (`sherpa approvals ratify`): un owner accetta una volta le approvazioni e il baseline G0 fatti prima di M6a (non firmati), per hash del loro testo, in `.sherpa/ratified.yaml`. Un record non firmato conta solo se ratificato e invariato.
-- **Simulazione** (`sherpa approvers simulate`): su una copia senza file degli approvatori, crea un firmatario usa-e-getta `simulated-owner` con ogni ruolo, firma, si fida e ratifica. Solo per lavoro prima che esistano approvatori veri; mai su un progetto reale.
+Non ci sono ruoli (0178, P-C): ogni persona del progetto può dare ogni atto, e la review di git giudica chi ha fatto cosa. Un progetto dice in `.sherpa/config.yaml` se firma gli atti delle persone (0179): `signing: none` (il default) o `signing: ssh`.
 
-Chi approva cosa (`src/core/approvers.ts:138-154`):
-
-| Gate / atto | Ruoli |
-|---|---|
-| G1, G4 (nessuna approvazione propria), G5, baseline G0 | `owner` |
-| G2 di un IR non port | `owner` |
-| G2 di un port | **solo** `port-owner:<port>` (un owner che non è port-owner non basta) |
-| G3 `<ir>@<target>` | `owner`, `platform-expert:<target>`, e per un port `port-owner:<port>` |
-| Behavior e Result di un flusso | `owner` o `platform-expert:<target editato>` (solo `owner` senza target) |
-| `flow.decide` (exception packet) | `owner` |
-| uphold/dismiss di un finding | i ruoli di risposta (`answerRoles`): un owner può decidere un finding di G2 anche su un port |
+- **Record di approvazione** (`.sherpa/approvals/<gate>-<artifact>-<12 hex del packet>.yaml`): `{id, gate, artifact, artifactHash, packetHash, by, at, packet, decisions? (solo G2: log, count, hash)}`, più `author` con `signing: none` o `signer`, `signature` e `keySource` con `signing: ssh`. Il packet è legato dal suo hash: qualsiasi cambio dell'artefatto (hash dell'IR, hash del codice a G3, hash del rilascio a G5) o del packet annulla l'approvazione.
+- **`signing: none`.** Un atto (approvazione, risposta, decisione, firma Behavior o Result, decisione su un exception packet, atti sul codice a mano, baseline G0) è un record: chi l'ha dato secondo git (`git var GIT_AUTHOR_IDENT`: `by` è il nome, `author` è `nome <email>`), quando, e l'hash del packet mostrato. Non servono chiavi né file degli approvatori; una chiave data non è usata. Senza identità git l'atto è rifiutato (`act/no-author`).
+- **`signing: ssh`.** Ogni atto è firmato con la chiave SSH della persona, verificata sul file degli approvatori fidato. La chiave è `--key <file>` (chiave privata, o pubblica di una chiave tenuta da `ssh-agent`) o `key` delle impostazioni, **mai** `~/.ssh/id_ed25519` preso da sé: senza chiave l'atto è rifiutato con exit 5 (`signing/no-key`), e il messaggio nomina l'impostazione. `keySource` dice da dove veniva la chiave (`given` o `settings`). È firmato il JSON canonico di `{gate, artifact, artifactHash, packetHash, by, at}`.
+- **File degli approvatori** (`.sherpa/approvers/0001.yaml`, `0002.yaml`, …; serve solo con `ssh`): `{version, previous (sha256 del file precedente | null), people: [{id, name, key}], signedBy, signature}`. La versione 1 è firmata da una persona che elenca lei stessa; la versione N da una persona della N-1. I `roles` di un file scritto prima di 0178 sono letti e ignorati.
+- **Radice di fiducia.** Lo sha256 della versione 1 deve stare in `trustedRoots` nelle impostazioni della persona (`~/.config/sherpa/settings.yaml`, o `SHERPA_TRUSTED_ROOTS`), mai nel repository (`sherpa approvers trust`). Con `ssh`, qualsiasi problema nella catena significa che nessuno può approvare.
+- **Namespace di firma**: approval, approvers, ratification, baseline, answer, release (`src/core/signing.ts:16`). La catena degli approvatori, la ratifica e il release record restano catene firmate in entrambi i modi.
+- **Ratifica** (`sherpa approvals ratify`): una persona accetta una volta le approvazioni e il baseline G0 fatti prima di M6a (non firmati), per hash del loro testo, in `.sherpa/ratified.yaml`. Con `ssh` un record non firmato conta solo se ratificato e invariato; con `none` ogni record conta.
+- **Simulazione** (`sherpa approvers simulate`): su una copia senza file degli approvatori, mette `signing: ssh` e crea un firmatario usa-e-getta `simulated-owner`, firma, si fida e ratifica. Solo per lavoro su copie; mai su un progetto reale.
+- **Una connessione non locale** al server non può dare atti (`-32004`): con `none` registrerebbe l'autore git della macchina del server. `rpc.hello` dice il modo del progetto in `capabilities.signing` e se la connessione può agire in `capabilities.acts`.
 
 ### 2.9 Release record, run log, report, eval, calibrazione, change
 
-- **Release record** (`.sherpa/release/<composition>/NNNN.yaml`): catena firmata da un owner; ogni versione contiene lo stato intero (§8.3).
+- **Release record** (`.sherpa/release/<composition>/NNNN.yaml`): catena firmata da una persona del file degli approvatori; ogni versione contiene lo stato intero (§8.3).
 - **Run log** (`.sherpa/runs/<run>.jsonl`): una riga per evento (chiamata a modello con token, costo, `cached`, `answeredBy`; retry; stop; gate con `durationMs`; generazione; passi di un flusso). `--run <id>` raggruppa i comandi di una stessa esecuzione (i flussi usano `CH-n`) e ne somma la spesa.
 - **Report** (`.sherpa/reports/`): `eval.yaml`; `generate-<target>.yaml` (stato di ogni unit, riparazioni); `trace-<ir>-<target>.yaml` (tracciabilità elementi → test, scritto a G3); `parity-<composition>.yaml` (G4); `impact-<ir>-<v>.yaml` (`ir bump`); `cold-proof-<target>.yaml`; `e1.yaml` ed `e1.md`.
 - **Eval** (`.sherpa/evals/`): `baseline.yaml` firmato, `cases/` del progetto, `canary/<stamp>.yaml`.
@@ -457,10 +449,10 @@ Chi approva cosa (`src/core/approvers.ts:138-154`):
 
 ### 2.10 Domande, decisioni, convenzioni, inbox
 
-- **Decision log** (`decisions/<log>.yaml`): append-only; una voce non si modifica, si supera (`supersedes`). Ha un lato (`side: spec|code`) e, per il lato code, gli elementi che tocca (`touches`): gli autori dell'IR leggono una voce `code` solo se nomina gli elementi che tocca. `sherpa decision add` aggiunge una voce firmata da un owner.
-- **Domande aperte**: quelle del brief (`Q-n`, nascono all'approvazione G1) e quelle del reviser su un IR (`.sherpa/questions/<ir>.yaml`). Scadenza: `limits.questionDays` giorni lavorativi (default 3), poi la domanda è delegata a ogni owner; dopo `limits.changeWaitDays` (default 10) senza risposta il soggetto è **parked** fino a `inbox reopen` (firmato). Una domanda del reviser scaduta, su un file che una policy potrebbe attestare, prende il default come **assunzione**; su un file major, high-risk o L4 continua ad aspettare. Una domanda del brief non prende mai il default per il tempo.
+- **Decision log** (`decisions/<log>.yaml`): append-only; una voce non si modifica, si supera (`supersedes`). Ha un lato (`side: spec|code`) e, per il lato code, gli elementi che tocca (`touches`): gli autori dell'IR leggono una voce `code` solo se nomina gli elementi che tocca. `sherpa decision add` aggiunge una voce di una persona (firmata con `signing: ssh`).
+- **Domande aperte**: quelle del brief (`Q-n`, nascono all'approvazione G1) e quelle del reviser su un IR (`.sherpa/questions/<ir>.yaml`). Scadenza: `limits.questionDays` giorni lavorativi (default 3), poi la domanda è delegata a ogni persona del file degli approvatori; dopo `limits.changeWaitDays` (default 10) senza risposta il soggetto è **parked** fino a `inbox reopen` (firmato). Una domanda del reviser scaduta, su un file che una policy potrebbe attestare, prende il default come **assunzione**; su un file major, high-risk o L4 continua ad aspettare. Una domanda del brief non prende mai il default per il tempo.
 - Finché un IR ha una domanda aperta del reviser, `ir revise`, `ir freeze` e `gate approve` escono con 3.
-- `sherpa question close <brief|IR> <id> [--answer <text>] [--convention <text>] [--key]` (RPC `question.close {brief, question, answer?, convention?, key?}`: `brief` è il brief o l'IR, `question` l'ID della domanda) chiude una domanda con una risposta firmata (o il suo default). Con `--convention <text>` (solo domande del brief) il testo dato diventa una voce `C-nnn` di `.sherpa/conventions.yaml`, che writer, reviser e scenario writer leggono (non l'implementer né il probe). L'hash delle convenzioni è registrato nel log delle operazioni.
+- `sherpa question close <brief|IR> <id> [--answer <text>] [--convention <text>] [--key]` (RPC `question.close {brief, question, answer?, convention?, key?}`: `brief` è il brief o l'IR, `question` l'ID della domanda) chiude una domanda con una risposta della persona (firmata con `signing: ssh`), o il suo default. Con `--convention <text>` (solo domande del brief) il testo dato diventa una voce `C-nnn` di `.sherpa/conventions.yaml`, che writer, reviser e scenario writer leggono (non l'implementer né il probe). L'hash delle convenzioni è registrato nel log delle operazioni.
 - `sherpa inbox list` mostra ciò che aspetta ogni persona; `sherpa inbox notify` esegue `notify.command` delle impostazioni della persona (mai da un file del repo) una volta per domanda nata, scaduta o parcheggiata, con le variabili `SHERPA_EVENT`, `SHERPA_SUBJECT`, `SHERPA_QUESTION`, `SHERPA_TEXT`.
 
 ---
@@ -790,7 +782,7 @@ Il baseline registra un **fingerprint**, per gruppi:
 
 `sherpa eval --blocked` (RPC `eval.blocked`) elenca i ruoli che un'esecuzione reale non può chiamare ora, con le ragioni; exit 1 se ce n'è uno.
 
-- **Baseline che non conta** (non firmato e non ratificato, approvatori non fidati, firmatario non owner, firma invalida): **ogni ruolo** è bloccato. È lo stato del sample oggi: `eval --blocked` sul sample dice "the baseline does not count: the baseline is not signed, and no owner ratified it" per tutti e dieci i ruoli.
+- **Baseline che non conta** (con `signing: ssh`: non firmato e non ratificato, approvatori non fidati, firmatario fuori dal file, firma invalida): **ogni ruolo** è bloccato. Era lo stato del sample: `eval --blocked` sul sample diceva "the baseline does not count: the baseline is not signed, and no owner ratified it" per tutti e dieci i ruoli; da 0179 il sample non firma (`signing: none`) e il suo baseline conta.
 - **Gruppo cambiato**: il gruppo `role:<role>` del ruolo; oppure un gruppo condiviso: `schemas`, `profiles` e `rules` legano tutti i ruoli; `packs` lega `implementer`, `escalationImplementer`, `verifier`, `implementerProxy`.
 - **Modello diverso** da quello misurato: errore prima dell'esecuzione (exit 1).
 - **Nessun baseline**: nulla è bloccato.
@@ -823,7 +815,7 @@ Non è un gate su un artefatto: protegge il **processo**. Un cambio di regole, p
 |---|---|---|
 | 1 `deterministic` | diagnostica del brief; poi `brief/delivery` (un target due volte, non nella config, senza turno dello sviluppatore, o assente mentre altri ci sono), `delivery/unsupported` (il pack non ha `deliver.<form>`), `question/overdue` | sì |
 | 2 `verifier` | `g1.contradiction:a~b` (due affermazioni in contraddizione; non blocca se una domanda aperta le nomina entrambe in `about`); `g1.untraced:<statement>` (un'affermazione che i turni citati non sostengono: consiglio); `g1.untraced:delivery.<target>` (una scelta di consegna inventata: blocca) | contraddizioni e consegna |
-| 3 `human` | packet `{brief, title, hash, statements, delivery?, openQuestions, findings}`; senza approvazione `needs-human` | firma di un **owner** |
+| 3 `human` | packet `{brief, title, hash, statements, delivery?, openQuestions, findings}`; senza approvazione `needs-human` | atto di una **persona** |
 
 ### 5.4 G2: un file IR
 
@@ -955,11 +947,11 @@ flowchart LR
 |---|---|---|
 | `interview` | l'interviewer chiede, lo sviluppatore risponde (o scrive l'intento, per un intento su una feature congelata) | persona |
 | `brief` | il brief si scrive dalla trascrizione; un brief rifiutato dai controlli aspetta qui | macchina, poi persona |
-| `g1` | packet di G1 sul brief; l'owner firma | owner |
+| `g1` | packet di G1 sul brief; una persona approva | persona |
 | `diff` | B: il diff reader legge la modifica e chiede | macchina, poi persona |
 | `backport` | B: intento, scenari, Behavior, reviser, controlli sul codice, divergenze | entrambi |
 | `ir` | A: l'IR writer, lo scenario writer, Behavior, il reviser | entrambi |
-| `g2` | Verify sui draft (blocca il deterministico, i giudici consigliano), domande sui draft, il Result packet | macchina, poi owner |
+| `g2` | Verify sui draft (blocca il deterministico, i giudici consigliano), domande sui draft, il Result packet | macchina, poi persona |
 | `freeze`, `generate`, `g3` | dentro la Result: draft congelati in ordine, entrambi i target riscritti, G3 approvato | nessuno: l'ha fatto la firma |
 | `g4` | G4 su ogni app che contiene gli IR del flusso | macchina |
 | `done` | il flusso è finito | — |
@@ -994,7 +986,7 @@ loop:
 
 ```ts
 interface Waiting {
-  who: "person" | "owner";
+  who: "person" | "machine";
   what: "answer" | "intent" | "approve" | "resolve" | "decide" | "rebase" | "unblock";
   act: string;              // flow.answer | flow.intent | flow.approve | flow.resolve | flow.decide | flow.rebase
                             // | question.close | flow.show / flow.next (per "unblock")
@@ -1059,6 +1051,7 @@ Avvio: `flow.start {mode: "code", target, diff | diffFile, intent?, blind?, ir?,
 - I percorsi del diff sono **relativi alla radice del target** (`root` del manifest del pack, di default `generated/<target>`), con o senza i prefissi `a/` e `b/`: `+++ b/Sources/NotesFeature/NoteEditModel.swift`. Un percorso che comincia con la radice del target è accettato e ridotto (`filesOfDiff`), ma solo senza worktree.
 - **Senza worktree il motore non applica il diff.** Lo salva in `.sherpa/changes/CH-n/diff.patch` e lo usa per sapere quali file e quale IR la modifica tocca, e per il diff reader; i controlli (`check`) leggono **i byte che sono su disco** in `generated/<target>/`. La modifica deve quindi essere già scritta nei file quando il flusso parte, e restarci fino alla Result. È ciò che fa `test/ide-client.test.ts`: scrive il file, poi chiama `flow.start` con il diff.
 - **Con `worktree`** il motore crea il worktree da `HEAD` (non dalle modifiche non committate) e vi applica il diff con `git apply --directory=<radice del target>` (`start.patch`). La base della modifica è quindi il codice committato.
+- **I file della persona sono tenuti** (S1-05): un flusso senza worktree dichiara `in-change` le unit model che tocca (nel record del codice a mano, `note: "held by CH-n"`), e registra in `held` l'hash di ogni file all'avvio. Fino alla sua Result o alla sua chiusura, `generate` e la Result di un altro flusso li lasciano stare; una Result rimette i byte del motore solo nei file del proprio flusso (il lavoro in corso di altri è messo da parte nella copia della Result e rimesso prima dello scambio, quindi resta com'è). Se un file tenuto cambia dopo l'avvio, i passi che leggono il codice (check, Result packet, Result) aspettano: `flow.status` dà `step: "edit-changed"` e `waiting {what: "unblock", why: "your edit changed since the flow started …"}`; la persona riparte, oppure conferma con `flow.next {confirm: true}` (CLI `--confirm`) che i file come sono ora sono la modifica. I metodi avanzati rifiutano con exit 5 (`edit/changed`).
 - In nessuno dei due casi il motore serve i "byte del motore" di un file modificato: il lock ne ha l'hash (`content`), non il testo. Dopo una `generate` non committata `HEAD` non coincide con ciò che il motore ha scritto.
 
 Il motore prova i gradini della **scala** in ordine (piano §5.1) e registra l'esito di ciascuno in `change.ladder`:
@@ -1073,7 +1066,7 @@ Il motore prova i gradini della **scala** in ordine (piano §5.1) e registra l'e
 
 I gradini 3 e 4 non sono passi del flusso: sono atti `hand.*` (§6.9).
 
-**Rotta token** (0112, `src/core/change/token.ts`). Ogni file toccato deve essere un'unit `…/lowering-motion-tokens`; il motore riporta i valori cambiati (durate, ritardi, curve) nel file dei token e prova che ripianificando con il nuovo file il template rende byte per byte ciò che c'è su disco. Se sì: stato `token`, nessun Behavior, il flusso va diretto al Result packet, la Result scrive il file dei token e rigenera entrambi i target. Altrimenti il gradino è rifiutato con la ragione e si va al backport.
+**Rotta token** (0112, `src/core/change/token.ts`). Ogni file toccato deve essere un'unit `…/lowering-motion-tokens`; il motore riporta i valori cambiati (durate, ritardi, curve) nel file dei token e prova, in una copia (il file dei token del progetto non è mai scritto per la prova, S1-13), che ripianificando con il nuovo file il template rende byte per byte ciò che c'è su disco. Se sì: stato `token`, nessun Behavior, il flusso va diretto al Result packet; la Result applica i valori cambiati dalla persona (`token.edits`, ciascuno `before → after`) al file dei token **com'è in quel momento**, così un altro token cambiato nel frattempo resta, e rigenera entrambi i target. Se un valore che il flusso cambia è cambiato di nuovo nel frattempo, il Result packet è rifiutato (`token/changed`). Altrimenti il gradino è rifiutato con la ragione e si va al backport.
 
 **Backport** (M8, decisioni 0060–0064), passo per passo:
 
@@ -1081,7 +1074,7 @@ I gradini 3 e 4 non sono passi del flusso: sono atti `hand.*` (§6.9).
 2. **`answer`** (persona): `flow.answer {id, question: "Q1", answer}` per ogni domanda tenuta. Le risposte restano nel record.
 3. **`intent`** (persona): `flow.intent {id, text, neutral?, key?}`. L'intento è scritto con parole della persona; è rifiutato con `intent/copied` se riprende 8 parole consecutive dal lettore (salvo citazioni della domanda). È una decisione firmata nel log dell'IR (owner o `platform-expert:<target>`). `neutral: true` dice che la persona non intende cambiare comportamento. Apre un nuovo **giro**.
 4. **`scenarios`** (macchina): lo scenario writer, che vede solo intento e vocabolario, propone scenari in una copia; **C1** tiene solo quelli che falliscono (o non possono girare) sull'ultima versione congelata, gli altri sono scartati come non discriminanti. Se almeno uno resta, apre una versione minor del draft.
-5. **`approve behavior`** (owner o platform-expert): firma il Behavior packet (intento + scenari nuovi in parole); i nuovi scenari ricevono il `lock`.
+5. **`approve behavior`** (una persona qualunque): approva il Behavior packet (intento + scenari nuovi in parole); i nuovi scenari ricevono il `lock`.
 6. **`revise`** (macchina): il reviser scrive la patch del draft.
 7. **`check`** (macchina, in una copia): l'IR in bozza è messo in scena come congelato con gli oracoli calcolati dal motore; template e dati si riscrivono, le unit di modello tengono **i byte della persona**; build e test. **C2**: gli scenari nuovi sul codice della persona devono tenere; **C3**: gli scenari esistenti devono tenere; **cammini**: i 30 cammini dell'IR in bozza sul codice della persona. Prima ancora, il draft deve passare i suoi scenari.
 8. **Divergenze** (persona): il primo passo divergente di ogni scenario, raggruppato per causa (stesso schermo/stato, stessa azione, primo campo diverso): **una domanda per gruppo**, in una frase ("In questa situazione il codice fa X; secondo l'intento approvato dovrebbe fare Y. Quale vale?"), con tre risposte via `flow.resolve`:
@@ -1091,7 +1084,7 @@ I gradini 3 e 4 non sono passi del flusso: sono atti `hand.*` (§6.9).
    Il default è `intent`. Esito di `check`: build fallita → `disagree`; nessun gruppo → `ready` (se c'è un draft) o `neutral`; C2 fallito → `disagree`; altrimenti `diverged`.
 9. **Result** (§6.6), poi **G4**.
 
-**Uscita verso un exception packet.** Al 4º giro (`limits.changeRounds`, 3), oltre 8 domande in tutto (`limits.changeQuestions`: lettore, divergenze e domande del reviser sull'IR), alla 5ª proposta di scenari o alla 5ª revisione, oppure subito se il codice cambiato non è di una feature (il ciclo fa il backport solo in una feature) o appartiene a più feature (`src/core/backport/loop.ts:82-84`), il flusso emette un exception packet in parole (perché, che cosa resta aperto, le opzioni) e aspetta `flow.decide {choice}` da un **owner**: `freeze` (stato `ready`; i gruppi aperti diventano `intent`, cioè bug del codice), `close` o `park` (entrambi chiudono il flusso, con un esito diverso nel testo).
+**Uscita verso un exception packet.** Al 4º giro (`limits.changeRounds`, 3), oltre 8 domande in tutto (`limits.changeQuestions`: lettore, divergenze e domande del reviser sull'IR), alla 5ª proposta di scenari o alla 5ª revisione, oppure subito se il codice cambiato non è di una feature (il ciclo fa il backport solo in una feature) o appartiene a più feature (`src/core/backport/loop.ts:82-84`), il flusso emette un exception packet in parole (perché, che cosa resta aperto, le opzioni) e aspetta `flow.decide {choice}` da una **persona**: `freeze` (S1-06: senza draft lo stato è `neutral`, e la Result tiene la modifica su questa piattaforma o la mette da parte, come per ogni modifica neutra; su un draft di un flusso di specifica lo stato è `revised` e Verify gira di nuovo; su un draft di un flusso di codice `ready`, e i gruppi aperti diventano `intent`, cioè bug del codice), `close` (riporta i draft del flusso alla loro ultima versione congelata, con un'operazione registrata, e chiude il flusso) o `park` (stato `parked`: il flusso tiene i suoi draft e i suoi file, un altro flusso sullo stesso IR è rifiutato e lo nomina; `flow.resume`, o `flow.next`, lo riporta alla decisione, S1-14).
 
 **Modifiche neutre e destino del codice a mano** (`fate`):
 
@@ -1139,19 +1132,21 @@ flow.next                                                            → ready (
 6. G3 di ogni IR il cui code hash non ha un'approvazione;
 7. G4 di ogni composition congelata (non con `platform-only`); un G4 che fallisce ferma la preparazione.
 
-Tornano dalla copia solo le cache (unit, chiamate) e il run log, marcato `staged: true`. Per Spec e create, la Result è rifiutata finché Verify non è passato.
+Tornano dalla copia solo le cache (unit, chiamate) e il run log, marcato `staged: true`. Ogni packet che un flusso prepara (G1, Behavior, Result) è tenuto con il flusso, per hash: `.sherpa/changes/CH-n/packets/<hash>.md` (il testo esatto mostrato) e `.json` (l'oggetto), committati; `flow.packetText {id, hash}` lo rilegge anche dopo un riavvio. Un atto su un hash che il flusso non ha mai preparato è rifiutato (`packet/unseen`, S1-12). Il packet dice, per ogni file della modifica della persona, che cosa ne sarà (`fates`, S1-06): `kept` (resta, codice di persone su questa piattaforma), `start` (il modello lo riscrive partendo da ciò che la persona ha scritto: la sua unit è cambiata con la specifica), `reverted` (torna il file del motore: la specifica non cambia ciò che fa, e la modifica non resta). Per Spec e create, la Result è rifiutata finché Verify non è passato.
 
-**La firma** (`flow.approve` con `approve: result`, o il passo avanzato `flow.result`): ripete la preparazione dalle cache, rifiuta un hash diverso da quello mostrato, firma `{change, result: hash, fate, reason}` (owner o `platform-expert:<target>`; solo owner se non c'è target), poi applica nel progetto con la stessa chiave: approvazioni G2 e freeze per IR, approvazione G3 per ogni code hash nominato nel packet (se un code hash non coincide, la Result è nulla). Su un'app di test con 4 IR e 2 target, una firma produce 4 approvazioni G2 e 8 G3. In caso di successo `result.applied = true`, `made` registra ciò che il flusso ha congelato, e lo stato diventa `result`; il passo `ready` esegue poi G4 su ogni composition congelata che contiene gli IR del flusso e chiude il flusso a `done`.
+**L'atto** (`flow.approve` con `approve: result`, o il passo avanzato `flow.result`): ripete la preparazione dalle cache, rifiuta un hash diverso da quello mostrato (exit 5, `packet/stale`: `flow.next` prepara di nuovo il packet), registra `{change, result: hash, fate, reason}` come atto di una persona qualunque (§2.8), poi **applica tutto in una nuova copia del progetto** (0180): approvazioni G2 e freeze per IR, dipendenti, token, destino del codice a mano, generazione, approvazione G3 per ogni code hash nominato nel packet (se un code hash non coincide, la Result è nulla). Su un'app di test con 4 IR e 2 target, un atto produce 4 approvazioni G2 e 8 G3. Solo se ogni passo riesce i file cambiati entrano nel progetto **in un unico passo registrato**: copiati in `.sherpa/changes/CH-n/apply/`, poi un journal che li nomina, poi rinominati uno per uno (prima il record del flusso). Prima dello scambio il codice a mano del flusso è copiato in `.sherpa/changes/CH-n/before-apply/`. Se qualcosa fallisce, il progetto resta identico byte per byte e `outcome` dice perché; la Result si può chiedere di nuovo. Un processo che muore dopo il journal lascia uno scambio che il prossimo scrittore completa; prima del journal, il progetto è com'era. In caso di successo `result.applied = true`, `made` registra ciò che il flusso ha congelato, e lo stato diventa `result`; il passo `ready` esegue poi G4 su ogni composition congelata che contiene gli IR del flusso e chiude il flusso a `done`.
+
+**Uno scrittore alla volta** (S1-04): un comando che scrive, e ogni scrittura di `sherpa serve`, tiene `.sherpa/.lock`; un altro scrittore si ferma con exit 4 e i dati di chi lo tiene, le letture non aspettano. Ogni file è scritto in un file temporaneo e poi rinominato: o è intero o è quello di prima.
 
 ### 6.7 Indietro, rebase, annullamento, costi, i tre numeri
 
-**`behind`.** Un flusso è indietro quando un IR congelato che non ha congelato lui stesso si è mosso (versione nuova, hash cambiato, versione sparita rispetto a `base.frozen`, escluso `made`), o quando il branch base è avanzato (se il flusso usa un branch). Il controllo gira a ogni passo e a ogni `flow.status`. Effetti: le firme Behavior non contano più, la Result è annullata (i suoi file di approvazione vanno in `.sherpa/changes/CH-n/voided/`), un packet preparato (`asked`) è nullo; `flow.status` dà `step: "rebase"`, `waiting.act: "flow.rebase"` e `behind` con la ragione. `flow.rebase {id}` prende la nuova base e riporta il flusso alla prima decisione persa (Behavior da rifirmare, o il Result packet). I freeze già fatti non si annullano; una nuova Result salta gli IR già congelati. Un flusso di creazione ha come base ciò che è congelato quando parte (nulla, per una nuova app); i suoi freeze sono lavoro suo, non uno spostamento della base.
+**`behind`.** Un flusso è indietro quando un IR congelato che non ha congelato lui stesso si è mosso (versione nuova, hash cambiato, versione sparita rispetto a `base.frozen`, escluso `made`), o quando il branch base è avanzato (se il flusso usa un branch). Il controllo gira a ogni passo; `flow.status` lo dice ma non scrive nulla (S1-03): è il passo successivo (`flow.next`, `flow.rebase`) a registrarlo. Un flusso finito (`done`, `closed`) non è mai indietro. Effetti: le firme Behavior non contano più, la Result è annullata (i suoi file di approvazione vanno in `.sherpa/changes/CH-n/voided/`), un packet preparato (`asked`) è nullo; `flow.status` dà `step: "rebase"`, `waiting.act: "flow.rebase"` e `behind` con la ragione. `flow.rebase {id}` prende la nuova base e riporta il flusso alla prima decisione persa (Behavior da rifirmare, o il Result packet); dopo una Result applicata va a `ready`, e le approvazioni G2 delle versioni congelate dal flusso restano (S1-08). Una nuova Result salta gli IR già congelati. Un flusso tiene il suo IR finché la sua Result non è applicata o il flusso non è chiuso: un secondo flusso, o un freeze diretto, sullo stesso IR è rifiutato (S1-09). Un flusso di creazione ha come base ciò che è congelato quando parte (nulla, per una nuova app); i suoi freeze sono lavoro suo, non uno spostamento della base.
 
-**Branch e worktree.** `branch: true` fa `git checkout -b change/CH-n`. `worktree: <dir>` fa `git worktree add -b change/CH-n <dir> HEAD`, applica il diff lì (in `start.patch`) e il flusso **vive nel worktree**: i passi successivi vanno a un secondo server avviato su quella cartella (§9.10). Il motore non fa mai merge e non rimuove worktree.
+**Branch e worktree.** `branch: true` fa `git checkout -b change/CH-n`. `worktree: <dir>` fa `git worktree add -b change/CH-n <dir> HEAD`, applica il diff lì (in `start.patch`) e il flusso **vive nel worktree**: i passi successivi vanno a un secondo server avviato su quella cartella (§9.10). Il worktree nasce dall'ultimo commit: se sotto `.sherpa/` o nella cartella del target ci sono file non committati (esclusi quelli della modifica stessa) l'avvio è rifiutato e li nomina (`worktree/uncommitted`); la base del flusso è calcolata nel worktree. L'albero principale tiene uno **stub** del record (`status: "elsewhere"`, `worktree`) che tiene l'IR e l'ID del flusso; `flow.status` sullo stub dice dove vive il flusso (S1-10). Il motore non fa mai merge e non rimuove worktree.
 
 **Annullamento.** `rpc.cancel` su un passo lungo lo ferma: Verify, Result packet, Result e ready si fermano tra le loro parti (eccezione `ChangeCancelled`, exit 4) e il flusso resta all'ultimo passo completato; gli altri passi (lettura, scenari, revise, check, intervista, G1, writer) si fermano alla prossima chiamata a modello o al prossimo tool. `flow.next` riesegue il passo; le chiamate già risposte sono in cache.
 
-**Costi.** `budgets.change` (`soft`, `hard`, `softHighRisk`, `hardHighRisk`; nessun default: senza la chiave non c'è tetto) è controllato prima dei passi read, scenari e revise del ciclo B e prima di Verify, Result packet e Result. Raggiunto un tetto, il passo si ferma con exit 3 e un evento `waiting` (la persona decide se continuare). I budget `run`/`ir`/`gate` di ogni chiamata restano validi (pausa, exit 4).
+**Costi.** Il totale speso da un flusso è sempre visibile: `flow.status` e ogni evento `progress` portano `spentUsd`, ai prezzi della config, comprese le preparazioni in copia (S1-16). `budgets.change` (`soft`, `hard`, `softHighRisk`, `hardHighRisk`; nessun default: senza la chiave non c'è tetto, OD-11) è controllato prima di ogni passo di `flow.next`, con la coppia high-risk per un IR high-risk. Raggiunto un tetto, il passo si ferma con exit 3 e un evento `waiting` (la persona decide se continuare). I budget `run`/`ir`/`gate` di ogni chiamata restano validi (pausa, exit 4).
 
 **I tre numeri** (`flow.cost {id}` → `{change, costUsd, machineMinutes, people}`; `flow.count {id}` → `{decisions, interactions, humanMinutes, items}`):
 
@@ -1204,7 +1199,7 @@ Quando una modifica a mano non torna nell'IR (gradini 3–4 della scala), resta 
 - `sherpa hand adopt <file> --target <t> --rung seed|unit [--reason] [--owner] [--key]`: solo unit scritte da modelli, mai template, dati o test. I byte devono passare i controlli; un **seed** richiede anche che una generazione a freddo dell'IR passi, e resta finché passa i controlli dell'IR (poi lascia il posto all'IR: `stale`); una **unit** resta con una ragione (`pack-gap`, `model-capability`, `platform-quirk`, `neutral`; `ir-gap` è rifiutata: è un caso da backport) e un owner, e viene ricontrollata da programma quando i suoi input cambiano. Lock `origin: person`, copia canonica in `.sherpa/units/<target>/files/`.
 - `hand declare <file> --target <t> [--note]`: una modifica in corso (`in-change`); passa l'hook git, G3 e G4 la rifiutano finché non è adottata o ritirata.
 - **Rinnovo ed escalation**: se il contratto cambia e il codice passa ancora, il programma emette il nuovo record; se fallisce, il motore scrive una proposta ed escala all'owner (exit 3): `hand decide <file> keep|accept|adapt --target <t>` (keep rifiutato se il codice fallisce il nuovo contratto; dopo due keep la terza è rifiutata).
-- `hand cap <ir> --target <t>`: un owner accetta più di `limits.personUnits` (2) unit di persone per IR e target; senza, G4 aspetta (`hand/cap`).
+- `hand cap <ir> --target <t>`: una persona accetta più di `limits.personUnits` (2) unit di persone per IR e target; senza, G4 aspetta (`hand/cap`).
 - `hand list`, `hand notify`.
 
 Stati di drift per il codice di persone: `person` (corrente), `needs-revalidation` (chiave cambiata), `in-change`, `stale`, `edited` (senza record valido).
@@ -1370,7 +1365,7 @@ Comandi:
 
 ### 8.3 Il release record
 
-`.sherpa/release/<composition>/NNNN.yaml`, una catena firmata da owner (namespace `sherpa-release`):
+`.sherpa/release/<composition>/NNNN.yaml`, una catena firmata da una persona del file degli approvatori (namespace `sherpa-release`):
 
 Forma (schematica, non un file del sample, che non ha record):
 
@@ -1556,7 +1551,7 @@ Un flusso B avviato con `worktree: <dir>` vive in un git worktree. I passi succe
 | `approvals.ratify` | ratifica le approvazioni e il baseline pre-M6a | — | `{records, baseline}` | S | sì |
 | `approvers.list` | chi può approvare e se il file degli approvatori regge | — | `{ok, people, versions, problems}` | L |  |
 | `approvers.sign` | firma una nuova versione del file degli approvatori | `people` | `{path, version, root?}` | S | sì |
-| `approvers.simulate` | firmatario simulato `simulated-owner` (solo copie) | — | `{key, roles, ratified}` | S | sì |
+| `approvers.simulate` | firmatario simulato `simulated-owner` (solo copie; mette `signing: ssh`) | — | `{key, person, ratified}` | S | sì |
 | `approvers.trust` | aggiunge la versione 1 alle radici fidate della persona | — | `{root, settings}` | S |  |
 | `decision.add` | aggiunge una voce firmata al decision log | `log`, `decision`, `supersedes?`, `rejected?`, `side?`, `touches?`, `change?` | `{id}` | S | sì |
 | `delivery.show` | forma di consegna per target e da dove viene | `app?` | `{app, targets: {<t>: {form, source, offered, brief?, config?}}}` | L |  |
@@ -1920,7 +1915,7 @@ Non ci sono tetti di spesa attivi sulle esecuzioni di misura per istruzione del 
 | **absorbed** | destino del codice a mano in un backport pronto: i byte della persona diventano il punto di partenza della rigenerazione |
 | **adapter** | (pack) comando che esegue format, lint, build, test, package…; (provider) l'implementazione di un provider di modelli |
 | **advisory** | finding che non blocca e va nel packet |
-| **approvatori (file degli)** | `.sherpa/approvers/NNNN.yaml`, la catena firmata di chi ha quali ruoli |
+| **approvatori (file degli)** | `.sherpa/approvers/NNNN.yaml`, la catena firmata delle persone che possono firmare (solo con `signing: ssh`) |
 | **asset** | file L2 nominato dall'IR con hash: token, catalogo testi, icone, animazioni |
 | **baseline** | il risultato G0 accettato e firmato, con il fingerprint |
 | **behind** | un flusso la cui base (IR congelati o branch) si è mossa |
@@ -1941,7 +1936,7 @@ Non ci sono tetti di spesa attivi sulle esecuzioni di misura per istruzione del 
 | **domain** | il file IR dei concetti di business |
 | **drift** | il codice generato non è quello del lock |
 | **escalated** | finding passato a una persona dopo i giri o per regola |
-| **exception packet** | packet che un flusso B emette quando esce dal ciclo; deciso da un owner |
+| **exception packet** | packet che un flusso B emette quando esce dal ciclo; deciso da una persona |
 | **feature** | il file IR di una feature verticale |
 | **fingerprint** | gli hash di prompt, schemi, profili, casi, regole, pack, modelli registrati nel baseline |
 | **finding** | ciò che un layer di gate trova, con evidenza e stato |
@@ -1956,12 +1951,12 @@ Non ci sono tetti di spesa attivi sulle esecuzioni di misura per istruzione del 
 | **lock** | `sherpa.lock.json`, la mappa file → unit, chiave e hash |
 | **mutation score** | frazione delle mutazioni di una feature che gli scenari notano |
 | **oracolo** | `vectors.json` e `walks.json`, calcolati dall'interprete e memorizzati |
-| **owner** | ruolo di approvazione principale |
+| **owner** | ruolo di approvazione principale fino a 0178; oggi non ci sono ruoli di persone |
 | **pack** | la cartella che contiene tutto ciò che riguarda una piattaforma |
 | **packet** | ciò che una persona approva, generato da programma, identificato da un hash |
 | **packet/language** | il lint che tiene un packet in parole |
 | **park** | un soggetto senza risposta oltre `changeWaitDays`, o la decisione di chiudere un flusso |
-| **platform-expert** | ruolo che approva G3 su un target e Behavior/Result di un flusso sul target editato |
+| **platform-expert** | ruolo tolto da 0178: ogni persona può approvare ogni atto |
 | **platform-only** | destino di una modifica neutra che resta su una sola piattaforma come unit di persone |
 | **policy** | il verdetto P1–P8 (G2) e Q1–Q8 (G3), in shadow |
 | **port** | il file IR di una capacità di piattaforma, implementata da un modulo scritto da persone |

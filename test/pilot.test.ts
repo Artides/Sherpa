@@ -123,23 +123,23 @@ describe("the pilot's port: its exception packet is signed by its port owner (M1
     api.irLink(session.root);
   });
 
-  it("shows a packet in words (packet/language) that says why a person signs and who", async () => {
+  it("shows a packet in words (packet/language) that says why a person signs", async () => {
     const { packet, result } = await api.gatePacket(session, "G2", "steps.step-sensor");
     expect(result.layers.at(-1)!.name).toBe("human");
     expect((packet as any).exception.reasons.join(" ")).toMatch(/high risk.*port to code people write \(rung L4\)/s);
-    expect((packet as any).exception.signer).toMatch(/port owner/);
+    // No port owner signs it alone any more (0080 superseded by 0178): any person of the project.
+    expect((packet as any).exception.signer).toBe("a person of the project");
     // The human layer shows a packet only when packet/language passes it.
     expect((packet as any).unrendered).toEqual([]);
   });
 
-  it("refuses the approval of an owner who is not its port owner, and the port does not freeze", async () => {
-    await expect(approveAs(session, "G2", "steps.step-sensor", OWNER)).rejects.toThrow(/none of the roles that may approve G2 on steps.step-sensor: port-owner:steps.step-sensor/);
+  it("before any approval the port does not freeze", async () => {
     const { result, frozen } = await api.irFreeze(session, "steps.step-sensor");
     expect(frozen).toBeUndefined();
     expect(result.status).not.toBe("pass");
   });
 
-  it("freezes on the port owner's approval, and the policy refuses to attest it (P6)", async () => {
+  it("freezes on the approval of any person, here who writes its modules, and the policy refuses to attest it (P6)", async () => {
     await approveAs(session, "G2", "steps.step-sensor", PORT_OWNER);
     const { result, frozen } = await api.irFreeze(session, "steps.step-sensor");
     expect(result.status).toBe("pass");

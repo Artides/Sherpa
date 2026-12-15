@@ -59,7 +59,7 @@ A token edit of flow B goes from `diff` straight to `g2`. A direct IR edit start
 ### Connect
 
 1. Start `sherpa serve --root <project>` (standard input and output) or `sherpa serve --port <n> --token-file <f>` (WebSocket on 127.0.0.1). The package is private and not published: `sherpa` is `dist/cli/main.js` of the engine's repository after `npm run build` (`node <repo>/dist/cli/main.js serve …`), or the sources through `npx tsx <repo>/src/cli/main.ts serve …`. A bare `sherpa` on the `PATH` exists only after `npm link` or a global install from the repository.
-2. `rpc.hello {protocol: "1.1", client: {name, version}}`. The answer gives the methods, the events, the capabilities (`signing: "local"` or `"none"`) and the root.
+2. `rpc.hello {protocol: "1.1", client: {name, version}}`. The answer gives the methods, the events, the capabilities (`signing`: whether the project signs its acts, `"none"` or `"ssh"`; `acts`: whether this connection may give them, `"local"` or `"none"`) and the root.
 3. `workspace.state` for the tree; then keep it current from the events (§5).
 
 ### Flow A, a new app
@@ -102,7 +102,7 @@ A neutral edit (the code changes nothing the specification sees) reaches `g2` wi
 
 ### The acts that sign
 
-`flow.approve`, `flow.intent`, `flow.decide`, `question.close` and `gate.approve` sign with the person's key **on the server's machine**. The IDE never sends a key: it names a key file by its path in `key`, or sends nothing and the server takes the key of the person's settings. A connection that is not over loopback cannot sign (`-32004`, `capabilities.signing: "none"`). What a person signs is always a packet they were shown: `flow.approve` takes the hash `flow.status` gave in `waiting.packet`, and any other hash is refused.
+`flow.approve`, `flow.intent`, `flow.decide`, `question.close` and `gate.approve` are a person's acts. In a project that does not sign (`signing: none`, the default) they record the git author of the server's machine and take no key. In one that signs (`signing: ssh`) they sign with the person's key **on the server's machine**: the IDE never sends a key; it names a key file by its path in `key`, or sends nothing and the server takes the key of the person's settings (none there is refused: exit 5, `signing/no-key`). There are no roles: any person may give any act (0178). A connection that is not over loopback cannot give an act (`-32004`, `capabilities.acts: "none"`). What a person signs is always a packet they were shown: `flow.approve` takes the hash `flow.status` gave in `waiting.packet`, and any other hash is refused.
 
 ## 4. Where a person acts: `waiting`
 

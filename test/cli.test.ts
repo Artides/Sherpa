@@ -159,8 +159,8 @@ describe("the command line", () => {
     expect(Object.keys(status.targets).sort()).toEqual(["android", "ios"]);
     expect(status.targets.ios.states).toEqual({ current: status.targets.ios.units.total });
     expect(status.targets.android.states).toEqual({ current: status.targets.android.units.total });
-    // The sample's records are unsigned and nobody ratified them (it has no approvers file): recorded, not counted (S0-09).
-    expect(status.irs.every((i: any) => i.status === "frozen" && i.g2 === null && /^G2-/.test(i.recorded))).toBe(true);
+    // The sample does not sign its acts (0179): its approval records count, bound to what they name (S0-09 said `recorded`).
+    expect(status.irs.every((i: any) => i.status === "frozen" && /^G2-/.test(i.g2) && i.recorded === undefined)).toBe(true);
 
     const file = join(root, "generated/ios/Sources/NotesFeature/Errors.swift");
     const written = readFileSync(file, "utf8");

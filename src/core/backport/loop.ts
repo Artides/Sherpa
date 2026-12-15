@@ -1,9 +1,9 @@
+import { Refused } from "../refused.js";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { answerRoles, signAnswer } from "../answers.js";
-import type { Role } from "../approvers.js";
-import { bumpIr } from "../gates/freeze.js";
+import { signAnswer } from "../answers.js";
+import { bumpIr, revertDraft } from "../gates/freeze.js";
 import type { Exec } from "../generate/adapter.js";
 import { runScenarios } from "../interpreter/run.js";
 import { applyAndRecord, apply, record } from "../ir/operations.js";
@@ -17,12 +17,14 @@ import { conventionsHash } from "../spec/conventions.js";
 import { writeText } from "../store.js";
 import { asArray, hashOf, type Obj } from "../util.js";
 import { Workspace, type IrFile } from "../workspace.js";
-import { SETTLED, changeLimits, filesOfDiff, irsOfFiles, listChanges, loadChange, nextChangeId, questionsAsked, saveChange, writeDiff, type ChangeQuestion, type ChangeRecord, type Round } from "./change.js";
+import { changeLimits, holderOf, irsOf, recordText, saveChangeFrom, filesOfDiff, irsOfFiles, listChanges, loadChange, nextChangeId, questionsAsked, saveChange, writeDiff, type ChangeQuestion, type ChangeRecord, type Round } from "./change.js";
 import { runOnCode } from "./code.js";
 import { ANSWERS, DEFAULT_ANSWER, divergencesOf, groupDivergences, type GroupAnswer } from "./divergence.js";
 import { readerTexts } from "./reader.js";
 import { guard } from "../change/base.js";
 import { runHash, runsOf, sharedRun, withoutCitations } from "./text.js";
+import { refuseIfChanged, releaseFiles } from "./hold.js";
+import { refuseUnseen, storePacket } from "../change/packets.js";
 
 /**
  * The loop of plan 2.4, step by step: each function is one step a command takes, and the record says where the change is.
@@ -35,8 +37,6 @@ export class ChangeStopped extends Error {}
 
 const now_ = (d: Date) => d.toISOString();
 
-/** The roles that may give a person's answer in a change on a target: an owner, or the platform expert of the target (R7). */
-export const changeRoles = (target: string): Role[] => ["owner", `platform-expert:${target}`];
 
 export interface OpenInput {
   target: string;
@@ -63,7 +63,8 @@ export function openChange(root: string, input: OpenInput, now: Date): ChangeRec
   if (!ir) throw new Error(`no file of the diff is a unit of the target ${input.target}: ${files.join(", ")}`);
   const file = ws.file(ir)!;
   if (file.data["status"] !== "frozen") throw new Error(`${ir} ${file.version} is a draft: a change starts from a frozen version`);
-  if (listChanges(root).some((c) => c.ir === ir && !SETTLED.includes(c.status))) throw new Error(`${ir} has a change open already`);
+  const holder = holderOf(root, ir);
+  if (holder) throw new Error(`${ir} has a change open already (${holder.id}, ${holder.status})`);
   const change: ChangeRecord = {
     id: input.id ?? nextChangeId(root),
     target: input.target,
@@ -122,9 +123,11 @@ export function authorsIntent(change: ChangeRecord, text: string): string {
  * The person's intent in their own words, or its extension in a later round. Refused when it copies the reader; accepted, it
  * is a signed decision of the IR's log (the origin of the scenarios) and a new round starts.
  */
-export function setIntent(root: string, id: string, text: string, options: { neutral?: boolean; key: string }, now: Date): ChangeRecord {
+export function setIntent(root: string, id: string, text: string, options: { neutral?: boolean; key?: string }, now: Date): ChangeRecord {
   const change = guard(root, id);
-  if (!["open", "intent"].includes(change.status)) throw new Error(`${id} is ${change.status}: the intent is written when the change opens, or when a divergence asks for more`);
+  // A round whose scenario writer told nothing apart leaves the IR frozen at behavior: the person says the intent again (S1-11).
+  const stalled = change.status === "behavior" && Workspace.load(root).file(change.ir)?.data["status"] === "frozen";
+  if (!["open", "intent"].includes(change.status) && !stalled) throw new Error(`${id} is ${change.status}: the intent is written when the change opens, or when a divergence asks for more`);
   if (text.trim() === "") throw new Error("an intent is not empty");
   const run = copiedRun(change, text);
   if (run) throw new IntentCopied(`intent/copied: the intent repeats the diff reader's words ("${run}"); say it in your own words, or quote the question you answer`);
@@ -137,7 +140,7 @@ export function setIntent(root: string, id: string, text: string, options: { neu
   const file = ws.file(change.ir)!;
   const authors = authorsIntent(change, text);
   const entry = { decision: change.rounds.length === 0 ? `The intent of the change ${id}: ${authors}` : `The intent of the change ${id}, extended: ${authors}`, source: "spec", side: "spec", change: id };
-  const decision = appendDecision(root, String(file.data["log"]), signAnswer(root, entry, options.key, [...new Set([...answerRoles(), ...changeRoles(change.target)])], now), now);
+  const decision = appendDecision(root, String(file.data["log"]), signAnswer(root, entry, options.key, now), now);
   change.intent = { text: change.intent ? `${change.intent.text}\n${text}` : text, decision, neutral: options.neutral === true, at: now_(now) };
   change.rounds.push({ n: change.rounds.length + 1, intent: authors, proposals: 0, added: [], dropped: [], refused: [], revisions: 0, groups: [] });
   change.status = options.neutral ? "behavior" : "intent";
@@ -173,6 +176,7 @@ export function discriminates(ws: Workspace, frozen: IrFile, scenario: Obj): boo
  */
 export async function proposeForChange(runner: ModelRunner, root: string, id: string, now: Date): Promise<{ added: string[]; dropped: string[]; refused: string[]; status: string }> {
   const change = guard(root, id);
+  const seen = recordText(root, id);
   if (change.status !== "intent") throw new Error(`${id} is ${change.status}: scenarios are proposed after the intent`);
   const ws = Workspace.load(root);
   const limits = changeLimits(ws);
@@ -214,13 +218,19 @@ export async function proposeForChange(runner: ModelRunner, root: string, id: st
   }
   // Nothing new discriminates: the code may change nothing a user sees; the check decides (behavior-neutral) or asks.
   change.status = round.added.length > 0 ? "scenarios" : "behavior";
-  saveChange(root, change);
+  saveChangeFrom(root, seen, change);
+  // The Behavior packet the new scenarios make is kept, by its hash, with the flow (S1-12).
+  if (kept.length > 0) {
+    const packet = behaviorOf(root, id);
+    storePacket(root, id, packet.hash, packet.text, { scenarios: packet.scenarios });
+  }
   return { added: kept.map((s) => s["id"] as string), dropped, refused: result.refused, status: change.status };
 }
 
 /** The packet a person signs for Behavior (R8): the intent in their words and the new scenarios told in words. */
+/** Reads only (S1-03): a base that moved is recorded by the write that signs, not by showing the packet. */
 export function behaviorOf(root: string, id: string): { text: string; hash: string; scenarios: string[]; problems: string[] } {
-  const change = guard(root, id);
+  const change = loadChange(root, id);
   const round = change.rounds.at(-1);
   if (!round || round.added.length === 0) throw new Error(`${id} has no new scenario to sign`);
   const ws = Workspace.load(root);
@@ -240,19 +250,20 @@ export function behaviorOf(root: string, id: string): { text: string; hash: stri
  * Step 4: the person signs the Behavior packet they were shown, by its hash. The signature locks the new scenarios in the
  * draft: a revise that changes one fails G2 layer 1 with `scenario/locked`.
  */
-export function signBehavior(root: string, id: string, hash: string, key: string, now: Date): Round {
+export function signBehavior(root: string, id: string, hash: string, key: string | undefined, now: Date): Round {
   const change = guard(root, id);
   if (change.status !== "scenarios") throw new Error(`${id} is ${change.status}: Behavior is signed once its scenarios are proposed`);
+  refuseUnseen(root, id, hash);
   const shown = behaviorOf(root, id);
-  if (shown.hash !== hash) throw new Error(`the Behavior packet of ${id} is ${shown.hash}, not ${hash}: what you were shown is not what it is now`);
-  const signed = signAnswer(root, { change: id, round: change.rounds.length, packet: hash, scenarios: shown.scenarios }, key, changeRoles(change.target), now);
+  if (shown.hash !== hash) throw new Refused("packet/stale", `packet/stale: the Behavior packet of ${id} is ${shown.hash}, not ${hash}: what you were shown is not what it is now`);
+  const signed = signAnswer(root, { change: id, round: change.rounds.length, packet: hash, scenarios: shown.scenarios }, key, now);
   const ws = Workspace.load(root);
   const file = ws.file(change.ir)!;
   const all = asArray<Obj>(file.data["scenarios"]);
   const set = all.flatMap((s, i) => (shown.scenarios.includes(s["id"]) ? [{ path: ["scenarios", i, "lock"], value: scenarioHash(s) }] : []));
   writeText(join(root, file.path), applyAndRecord(root, file.path, { kind: "set", by: "scenario", set }, { at: now }));
   const round = change.rounds.at(-1)!;
-  round.behavior = { hash, by: signed["by"], at: signed["at"], signer: signed["signer"], signature: signed["signature"], scenarios: shown.scenarios };
+  round.behavior = { hash, by: signed["by"], at: signed["at"], ...(signed["author"] ? { author: signed["author"] as string } : {}), signer: signed["signer"], signature: signed["signature"], scenarios: shown.scenarios };
   change.status = "behavior";
   saveChange(root, change);
   return round;
@@ -280,7 +291,9 @@ export function countRevision(root: string, id: string): void {
  */
 export async function checkChange(root: string, id: string, exec: Exec | undefined, now: () => Date): Promise<ChangeRecord> {
   const change = guard(root, id);
+  const seen = recordText(root, id);
   if (!["behavior", "revised", "diverged", "disagree"].includes(change.status)) throw new Error(`${id} is ${change.status}: the code is checked after Behavior is signed or the draft revised`);
+  refuseIfChanged(root, change);
   const ws = Workspace.load(root);
   const file = irOf(ws, change);
   const round = change.rounds.at(-1)!;
@@ -319,7 +332,7 @@ export async function checkChange(root: string, id: string, exec: Exec | undefin
   if (change.status === "ready") change.outcome = "ready: the draft goes to G2 and freeze";
   const limits = changeLimits(ws);
   const asked = questionsAsked(root, change);
-  saveChange(root, change);
+  saveChangeFrom(root, seen, change);
   if (asked > limits.questions) {
     saveChange(root, exceptional(ws, loadChange(root, id), [`${asked} questions were asked in this change, more than the ${limits.questions} the loop takes (2.4).`]));
     return loadChange(root, id);
@@ -381,13 +394,30 @@ export function exceptional(ws: Workspace, change: ChangeRecord, reasons: string
 }
 
 /** An owner decides an exception packet, signed: freeze the draft as it is, close with no patch, or park. */
-export function decideException(root: string, id: string, choice: "freeze" | "close" | "park", key: string, now: Date): ChangeRecord {
+export function decideException(root: string, id: string, choice: "freeze" | "close" | "park", key: string | undefined, now: Date): ChangeRecord {
   const change = guard(root, id);
   if (change.status !== "exception" || !change.exception) throw new Error(`${id} has no exception packet waiting`);
-  const signed = signAnswer(root, { change: id, packet: change.exception.hash, choice }, key, ["owner"], now);
+  const signed = signAnswer(root, { change: id, packet: change.exception.hash, choice }, key, now);
   change.exception.decided = { choice, by: signed["by"], at: signed["at"] };
-  change.status = choice === "freeze" ? "ready" : "closed";
-  change.outcome = choice === "freeze" ? "ready by an owner's decision on the exception packet" : choice === "close" ? "closed with no patch by an owner's decision" : "parked by an owner's decision";
+  // Freeze tells the truth (S1-06, C-6): with no draft there is nothing to freeze, and the edit is a neutral one (kept on this
+  // platform or set aside, as the person chooses at the Result); a draft of a spec flow goes through Verify again.
+  const draft = Workspace.load(root).file(change.ir)?.data["status"] !== "frozen" && Workspace.load(root).file(change.ir) !== undefined;
+  const spec = change.mode === "spec" || change.mode === "create";
+  change.status = choice === "close" ? "closed" : choice === "park" ? "parked" : !draft ? "neutral" : spec ? "revised" : "ready";
+  if (choice === "freeze" && draft && spec) delete change.verify;
+  // Close takes the flow's drafts back to their last frozen version and lets go of its files (S1-14, OD-15). Park keeps both:
+  // the flow holds them until it is resumed (flow.resume) or closed.
+  const reverted = choice === "close" ? irsOf(change).map((ir) => revertDraft(root, ir, now)) : [];
+  if (choice === "close") releaseFiles(root, change);
+  if (choice === "park") change.before = "exception";
+  const back = reverted.filter((r) => r.to).map((r) => `${r.ir} is back to ${r.to}`);
+  const kept = reverted.flatMap((r) => (r.kept ? [r.kept] : []));
+  change.outcome =
+    choice === "close" ? `closed with no patch by a person's decision${back.length > 0 ? `; ${back.join("; ")}` : ""}${kept.length > 0 ? `; ${kept.join("; ")}` : ""}`
+    : choice === "park" ? "parked by a person's decision: the flow keeps its drafts and files until it is resumed (flow resume) or closed"
+    : change.status === "neutral" ? "neutral by a person's decision on the exception packet: there is no draft; the Result keeps the edit on this platform or sets it aside"
+    : change.status === "revised" ? "the draft goes through Verify again by a person's decision on the exception packet"
+    : "ready by a person's decision on the exception packet";
   for (const g of change.rounds.at(-1)?.groups ?? []) if (g.status === "open" && choice === "freeze") g.status = "intent";
   saveChange(root, change);
   return change;

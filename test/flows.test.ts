@@ -1,6 +1,7 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import * as api from "../src/core/api.js";
 import { loadChange } from "../src/core/backport/change.js";
 import { PHASES, flowAnswer, flowApprove, flowNext, flowStart, flowStatus } from "../src/core/flow/flow.js";
@@ -71,9 +72,21 @@ describe("flow A, the first time: a creation from an interview", () => {
     }
     await flowNext(session, started.id); // G1's packet
     const g1 = flowStatus(root, started.id, NOW());
-    expect(g1).toMatchObject({ phase: "g1", waiting: { who: "owner", what: "approve", approve: "brief", packet: expect.stringMatching(/^sha256:/) } });
+    expect(g1).toMatchObject({ phase: "g1", waiting: { who: "person", what: "approve", approve: "brief", packet: expect.stringMatching(/^sha256:/) } });
     await expect(flowApprove(session, started.id, "sha256:other", { key: OWNER })).rejects.toThrow(/not what waits/);
     await expect(flowApprove(session, started.id, g1.waiting!.packet!, { key: STRANGER })).rejects.toThrow();
     expect(flowStatus(root, started.id, NOW()).phase).toBe("g1");
+    // The brief changes between its packet and the signature (S1-07): the packet is stale, dropped, and staged again.
+    const open = ((parse(readFileSync(join(root, ".sherpa/briefs/notes.brief.yaml"), "utf8")) as { openQuestions?: { id: string }[] }).openQuestions ?? []).map((q) => q.id);
+    expect(open.length).toBeGreaterThan(0);
+    api.questionClose(root, "notes", open[0]!, { key: OWNER });
+    const stale = await flowApprove(session, started.id, g1.waiting!.packet!, { key: OWNER }).then(() => undefined, (e: Error & { rule?: string }) => e);
+    expect(stale?.rule).toBe("packet/stale");
+    expect(flowStatus(root, started.id, NOW())).toMatchObject({ phase: "g1", waiting: null, next: "g1" });
+    await flowNext(session, started.id);
+    const again = flowStatus(root, started.id, NOW()).waiting!.packet!;
+    expect(again).not.toBe(g1.waiting!.packet);
+    await flowApprove(session, started.id, again, { key: OWNER });
+    expect(loadChange(root, started.id).g1).toMatchObject({ approval: expect.stringMatching(/^G1-notes-/) });
   }, 300_000);
 });

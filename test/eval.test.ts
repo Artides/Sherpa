@@ -121,8 +121,7 @@ describe("G0, the eval suite", () => {
     rmSync(join(session.root, ".sherpa", "evals", "baseline.yaml"), { force: true });
     expect(api.evalCheck(session.root)).toMatchObject({ ok: false, changed: ["no baseline"], baseline: null, cases: expect.arrayContaining(["generate", "probe", "verifier"]) });
     await expect(run(session, { cases: ["probe"], accept: OWNER })).rejects.toThrow(/a part of the suite cannot be accepted/);
-    await expect(run(session, { accept: STRANGER })).rejects.toThrow(/only an owner accepts the baseline of G0/);
-    await expect(run(session, { accept: REVIEWER })).rejects.toThrow(/only an owner accepts the baseline of G0/);
+    await expect(run(session, { accept: STRANGER })).rejects.toThrow(/only a person of the approvers file accepts the baseline of G0/);
     const result = await run(session, { accept: OWNER });
     expect(result.accepted).toBe(".sherpa/evals/baseline.yaml");
     const baseline = parse(readFileSync(join(session.root, result.accepted), "utf8"));

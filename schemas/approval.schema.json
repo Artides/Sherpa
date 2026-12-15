@@ -81,6 +81,18 @@
     "signature": {
       "description": "The output of ssh-keygen -Y sign, namespace sherpa-approval, over the canonical JSON of gate, artifact, artifactHash, packetHash, by and at.",
       "type": "string"
+    },
+    "author": {
+      "description": "The git author, `name <email>`, of an act the project did not sign (0179).",
+      "type": "string",
+      "minLength": 1
+    },
+    "keySource": {
+      "description": "Where the key of a signed act came from: the one the person passed, or the one of their settings (0179).",
+      "enum": [
+        "given",
+        "settings"
+      ]
     }
   },
   "additionalProperties": false

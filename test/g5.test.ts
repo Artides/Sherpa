@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
-import { rolesFor } from "../src/core/approvers.js";
 import { frozenSample } from "./support/code-side.js";
 import { withIcon } from "./support/png.js";
 import { approveAs, OWNER } from "./support/signers.js";
@@ -31,10 +30,6 @@ async function released(session: Awaited<ReturnType<typeof complete>>, version =
 }
 
 describe("G5, the release of an app on one target", { timeout: 600_000 }, () => {
-  it("is the owner's gate, as every gate but G3 is (no code change: rolesFor already says so)", () => {
-    expect(rolesFor("G5", "notes.app@ios")).toEqual(["owner"]);
-  });
-
   it("on the sample, with no release record, waits for a person: release/unlinked, and nobody's team is guessed", async () => {
     const session = await complete({ icon: false });
     const gate = await api.gateRun(session, "G5", "notes.app@ios");

@@ -1,5 +1,5 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { stringify } from "yaml";
 import type { Diagnostic } from "./diagnostics.js";
 import { SourceDocument } from "./ir/document.js";
@@ -54,9 +54,27 @@ export function ensureDir(path: string): void {
   mkdirSync(path, { recursive: true });
 }
 
-export function writeText(path: string, text: string): void {
+/** A hook between a file's temporary write and its rename, for tests that make a write fail there (S1-04). */
+let beforeRename: ((path: string) => void) | undefined;
+export function setBeforeRename(hook?: (path: string) => void): void {
+  beforeRename = hook;
+}
+
+/**
+ * Writes a file whole or not at all (S1-04): the bytes go to a temporary file beside it, which is then renamed over it. A
+ * process that dies part way leaves the old file, never a truncated one.
+ */
+export function writeText(path: string, text: string | Uint8Array): void {
   ensureDir(dirname(path));
-  writeFileSync(path, text);
+  const temp = join(dirname(path), `.${basename(path)}.${process.pid}.sherpa-tmp`);
+  writeFileSync(temp, text);
+  try {
+    beforeRename?.(path);
+    renameSync(temp, path);
+  } catch (error) {
+    rmSync(temp, { force: true });
+    throw error;
+  }
 }
 
 export function writeYaml(path: string, data: unknown, comment?: string): void {

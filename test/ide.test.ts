@@ -38,7 +38,7 @@ describe("the handshake and versions (0120)", () => {
     expect(await a.ask(4, "rpc.hello", { protocol: "one" })).toMatchObject({ error: { code: -32602 } });
     expect(await a.ask(5, "status")).toMatchObject({ error: { code: -32002 } });
     const greeted = await a.ask(6, "rpc.hello", { protocol: "1.0.0", client: { name: "test-ide", version: "0.1" } });
-    expect(greeted.result).toMatchObject({ protocol: "1.1.0", engine: { name: "sherpa" }, capabilities: { cancel: true, progress: true, versions: true, signing: "local" } });
+    expect(greeted.result).toMatchObject({ protocol: "1.1.0", engine: { name: "sherpa" }, capabilities: { cancel: true, progress: true, versions: true, signing: "ssh", acts: "local" } });
     expect(greeted.result.reserved).toEqual({ methods: {}, events: {}, params: { change: "a later minor version" } });
     expect(greeted.result.methods).toEqual(expect.arrayContaining(["target.show", "release.cut", "tools.ensure", "app.facts"]));
     expect(greeted.result.events).toContain("release");
@@ -202,7 +202,7 @@ describe("signing over the server (0123)", () => {
 
   it("a connection that is not on this machine cannot sign", async () => {
     const { a } = await twoClients({ local: false });
-    expect((await a.ask(0, "rpc.hello", hello)).result.capabilities.signing).toBe("none");
+    expect((await a.ask(0, "rpc.hello", hello)).result.capabilities.acts).toBe("none");
     expect(await a.ask(1, "gate.approve", { gate: "G2", artifact: "notes.domain", packet: "sha256:0", key: OWNER })).toMatchObject({ error: { code: -32004, data: { exit: 5 } } });
     expect((await a.ask(2, "ir.check")).result.ok).toBe(true);
   });

@@ -230,7 +230,7 @@ describe("the transports", () => {
       const hello = until(1);
       socket.send(call(0, "rpc.hello", { protocol: "1.0", events: ["stage"] }));
       await hello;
-      expect(got[0].result).toMatchObject({ protocol: "1.1.0", capabilities: { signing: "local" } });
+      expect(got[0].result).toMatchObject({ protocol: "1.1.0", capabilities: { acts: "local" } });
       const three = until(4);
       socket.send(call(1, "ir.link"));
       await three;

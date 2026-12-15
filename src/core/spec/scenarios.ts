@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeText } from "../store.js";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { stringify } from "yaml";
 import { runScenarios, type ScenarioResult } from "../interpreter/run.js";
@@ -328,7 +329,7 @@ export async function proposeScenarios(runner: ModelRunner, root: string, irId: 
   const before = file.source.text;
   const after = apply(before, op)!;
   record(root, file.path, before, after, op, { role: "scenarioWriter", run: runner.runId, at: options.now, conventions: conventionsHash(root) });
-  writeFileSync(join(root, file.path), after);
+  writeText(join(root, file.path), after);
   result.added = fresh.map((s) => s["id"]);
   const again = Workspace.load(root);
   const draft = again.file(irId)!;

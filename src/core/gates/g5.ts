@@ -21,14 +21,14 @@ import { runG4 } from "./g4.js";
  * G5, the release of an app on one target (M16, 0147): everything that depends on a machine, a secret or the date, after a
  * reproducible G4. Its layers have generic names, so M17's library variant adds no renaming (study §3.9 item 6):
  *
- *   1 record    the chain holds, an owner signed it, every required identity field is set and valid, the release units on
+ *   1 record    the chain holds, a person of the approvers file signed it, every required identity field is set and valid, the release units on
  *               disk carry exactly the head's values, the build only grows, the icon is not a placeholder. Pure.
  *   2 g4        G4 is complete for the composition.
  *   3 floors    the form's dated rules (the stores', for an app): a floor whose date has passed fails, one due within 90 days warns.
  *   4 local     the pack's release checks on this machine (keychain, profiles, keystore); bound to the machine's fingerprints.
  *   5 package   a signed package into {work}/dist, with the artifact's hash.
  *   6 online    only with --online, or when the config makes it required.
- *   7 approval  needs-human until an owner approves the packet; the packet names the record's head, the fingerprints and the
+ *   7 approval  needs-human until a person approves the packet; the packet names the record's head, the fingerprints and the
  *               artifact, so an approval stops counting when any of them changes.
  */
 

@@ -8,11 +8,11 @@ import { hasErrors, type Diagnostic } from "./diagnostics.js";
 import { POLICY, approvalHolds, approvalLookup, findApproval, loadApprovals, ratify } from "./gates/approvals.js";
 import { answerFinding, decideFinding, loadFindings, type Finding } from "./gates/findings.js";
 import { allQuestions, checkWaiting, closeIrQuestion, inbox, notify, reopenQuestion } from "./questions.js";
-import { answerRoles, signAnswer } from "./answers.js";
+import { signAnswer } from "./answers.js";
 import { proposeScenarios } from "./spec/scenarios.js";
 import { loadVerdict, type Verdict } from "./policy.js";
 import { approve, bumpIr, freezeIr, packetOf, runGate, writeViews } from "./gates/freeze.js";
-import { loadSettings, saveSettings, settingsDir, signingKey } from "./signing.js";
+import { actKey, loadSettings, saveSettings, settingsDir, signingKey } from "./signing.js";
 import { apply as applyOperation, drafts, readLog, record as recordOperation, replay, type Operation, type Replayed } from "./ir/operations.js";
 import { runScenarios } from "./interpreter/run.js";
 import { mergeFindings, settle } from "./gates/findings.js";
@@ -160,6 +160,9 @@ export function irVectors(root: string, id: string): Obj {
   const ws = Workspace.load(root);
   return buildVectors(ws, ws.file(id) ?? fail(`there is no IR ${id}`)) as unknown as Obj;
 }
+
+/** A key in an act's options only when there is one: a project that does not sign passes none (0179). */
+const keyed = (key: string | undefined): { key?: string } => (key === undefined ? {} : { key });
 
 function fail(message: string): never {
   throw new Error(message);
@@ -318,7 +321,7 @@ export async function gateApprove(session: Session, gate: string, artifact: stri
   checkWaiting(session.root, artifact.split("@")[0]!, session.now?.() ?? clockNow());
   const ctx = await contextOf(session);
   const started = performance.now();
-  const out = await approve(ctx, gate, artifact, packetHash, signingKey(key));
+  const out = await approve(ctx, gate, artifact, packetHash, actKey(session.root, key));
   ctx.runner!.record(gateRecord(out.result, since(started)));
   if (out.approval) ctx.runner!.record({ event: "approval", gate, artifact, ir: artifact.split("@")[0], approval: out.approval.id, by: out.approval.by });
   return out;
@@ -380,10 +383,10 @@ export function findingAnswer(root: string, gate: string, artifact: string, id: 
 export function findingDecide(root: string, gate: string, artifact: string, id: string, action: "uphold" | "dismiss", reason: string, key?: string, now = clockNow()) {
   const file = gate === "G1" ? undefined : Workspace.load(root).file(artifact.split("@")[0]!);
   const log = gate === "G1" ? artifact : ((file?.data["log"] as string | undefined) ?? fail(`${artifact} names no decision log to record the decision in`));
-  return decideFinding(root, gate, artifact, id, action, signingKey(key), reason, log, now, file?.kind === "port" ? file.id : undefined);
+  return decideFinding(root, gate, artifact, id, action, actKey(root, key), reason, log, now);
 }
 
-/** A person adds a decision, signed: an owner's. A code entry names the elements it touches, or the IR's authors never read it. */
+/** A person adds a decision, signed. A code entry names the elements it touches, or the IR's authors never read it. */
 export function decisionAdd(root: string, log: string, decision: string, options: { supersedes?: string; rejected?: string[]; side?: "spec" | "code"; touches?: string[]; change?: string; key?: string } = {}, now = clockNow()): { id: string } {
   const entry = {
     decision,
@@ -394,7 +397,7 @@ export function decisionAdd(root: string, log: string, decision: string, options
     ...(options.touches?.length ? { touches: options.touches } : {}),
     ...(options.change ? { change: options.change } : {}),
   };
-  return { id: appendDecision(root, log, signAnswer(root, entry, signingKey(options.key), answerRoles(), now), now) };
+  return { id: appendDecision(root, log, signAnswer(root, entry, actKey(root, options.key), now), now) };
 }
 
 /**
@@ -404,10 +407,10 @@ export function decisionAdd(root: string, log: string, decision: string, options
 export function questionClose(root: string, subject: string, questionId: string, how: { answer?: string; convention?: string; key?: string }, now = clockNow()): { decision: string; convention?: string } {
   if (Workspace.load(root).file(subject)) {
     if (how.convention !== undefined) throw new Error("a convention comes from the answer to a question of a brief");
-    return closeIrQuestion(root, subject, questionId, { ...(how.answer !== undefined ? { answer: how.answer } : {}), key: signingKey(how.key) }, now);
+    return closeIrQuestion(root, subject, questionId, { ...(how.answer !== undefined ? { answer: how.answer } : {}), ...keyed(actKey(root, how.key)) }, now);
   }
   const briefId = subject;
-  return closeQuestion(root, briefId, questionId, { ...(how.answer !== undefined ? { answer: how.answer } : {}), ...(how.convention !== undefined ? { convention: how.convention } : {}), key: signingKey(how.key) }, now);
+  return closeQuestion(root, briefId, questionId, { ...(how.answer !== undefined ? { answer: how.answer } : {}), ...(how.convention !== undefined ? { convention: how.convention } : {}), ...keyed(actKey(root, how.key)) }, now);
 }
 
 /** What waits for each person: the open and parked questions, by person, with their due dates. */
@@ -420,9 +423,9 @@ export function inboxNotify(root: string, now = clockNow()) {
   return notify(root, now);
 }
 
-/** Lets a parked question wait again, signed by an owner. */
+/** Lets a parked question wait again, signed by the person who reopens it. */
 export function inboxReopen(root: string, subject: string, questionId: string, key?: string, now = clockNow()) {
-  return reopenQuestion(root, subject, questionId, signingKey(key), now);
+  return reopenQuestion(root, subject, questionId, actKey(root, key), now);
 }
 
 /** Stores a snapshot of a documentation page, so that a citation can be checked again without the web. */
@@ -484,8 +487,17 @@ export function status(root: string, loaded?: Workspace): Obj {
   const delivery = Object.fromEntries(ws.files.filter((f) => f.kind === "composition").map((f) => [f.id, Object.fromEntries(asArray<string>(f.data["app"]?.["targets"]).map((t) => [t, (({ form, source }) => ({ form, source }))(deliveryChoice(ws, f, t))]))]));
   const only = Object.keys(delivery).length === 1 ? (Object.values(delivery)[0] as Obj) : undefined;
   if (only && targets && typeof targets === "object" && !("problem" in targets)) for (const [t, d] of Object.entries(only)) targets[t] = { ...((targets[t] as Obj | undefined) ?? {}), delivery: d };
+  // A frozen version whose approval has no record in approvals/ (S1-08): listed for a person to look at, never repaired here.
+  const approvalsDir = paths.approvals();
+  const unapproved = [...ws.frozen.entries()].flatMap(([id, copies]) =>
+    copies.flatMap((c) => {
+      const approval = (c.data["frozen"] as { approval?: string } | undefined)?.approval;
+      return approval && !existsSync(join(approvalsDir, `${approval}.yaml`)) ? [{ ir: id, version: c.version, approval }] : [];
+    }),
+  );
   return {
     problems: ws.diagnostics.filter((d) => d.severity === "error").length,
+    ...(unapproved.length > 0 ? { unapproved } : {}),
     briefs,
     irs,
     targets,
@@ -668,7 +680,7 @@ export async function evalRun(session: Session, options: EvalOptions & { accept?
         if (text.split(e["find"] as string).length !== 2) throw new Error(`the seed edits ${path} at a text that does not occur once: ${String(e["find"]).slice(0, 80)}`);
         text = text.replace(e["find"] as string, e["replace"] as string);
       }
-      writeFileSync(join(root, path), text);
+      writeText(join(root, path), text);
       recordOperation(root, path, before, text, { kind: "write", text }, { role: "seed" });
       const flags = seed.findings.map((f) => ({ id: f["id"] as string, check: f["check"] as string, layer: "verifier" as const, element: f["element"] as string, message: f["message"] as string, evidence: { kind: "quote" as const, quote: f["quote"] as string }, blocks: true, verified: true }));
       mergeFindings(root, "G2", artifact, "sha256:seeded", settle(flags), ["verifier"], 2, now());
@@ -688,7 +700,7 @@ export async function evalRun(session: Session, options: EvalOptions & { accept?
         if (text.split(e["find"] as string).length !== 2) throw new Error(`the seed edits ${path} at a text that does not occur once: ${String(e["find"]).slice(0, 80)}`);
         text = text.replace(e["find"] as string, e["replace"] as string);
       }
-      writeFileSync(join(root, path), text);
+      writeText(join(root, path), text);
       recordOperation(root, path, before, text, { kind: "write", text }, { role: "seed" });
       const result = await proposeScenarios((await contextOf(inner(root))).runner!, root, artifact, { now: now() });
       const ws = Workspace.load(root);
@@ -715,7 +727,7 @@ export async function evalRun(session: Session, options: EvalOptions & { accept?
   const report = join(new Paths(session.root).dir, "reports", "eval.yaml");
   writeYaml(report, JSON.parse(JSON.stringify({ at: now().toISOString(), ...result })), "What the eval suite of G0 last measured. Written by the engine.");
   // `accept` is the key that signs: the one given, else the key of the person's settings.
-  const accepted = options.accept !== undefined ? acceptEval(session.root, result, signingKey(options.accept || undefined), now()) : undefined;
+  const accepted = options.accept !== undefined ? acceptEval(session.root, result, actKey(session.root, options.accept || undefined), now()) : undefined;
   return { ...result, report: relative(session.root, report), ...(accepted ? { accepted } : {}) };
 }
 
@@ -729,8 +741,8 @@ export function approversList(root: string): { ok: boolean; people: Person[]; ro
 }
 
 /**
- * Signs the next version of the approvers file from a proposal (a YAML list of people: id, name, key, roles), with the key of
- * an owner of the current version, or, for the first version, of an owner it lists.
+ * Signs the next version of the approvers file from a proposal (a YAML list of people: id, name, key), with the key of
+ * a person of the current version, or, for the first version, of a person it lists.
  */
 export function approversSign(root: string, proposal: string, key?: string): { path: string; version: number; root?: string } {
   const people = parse(readFileSync(isAbsolute(proposal) ? proposal : join(root, proposal), "utf8")) as Person[] | { people: Person[] };
@@ -738,13 +750,24 @@ export function approversSign(root: string, proposal: string, key?: string): { p
   return { ...result, path: relative(root, result.path) };
 }
 
+/** Makes a copy sign its acts (0179): `signing: ssh` in its config, added as a line so that the file keeps its comments. */
+export function signingOn(root: string): void {
+  const path = join(root, ".sherpa", "config.yaml");
+  const text = readFileSync(path, "utf8");
+  if (/^signing:/m.test(text)) {
+    if (!/^signing:\s*ssh\s*$/m.test(text)) throw new Error("this project says how it signs (signing: in .sherpa/config.yaml); a simulated signer does not change it");
+    return;
+  }
+  writeText(path, `${text.endsWith("\n") ? text : `${text}\n`}# The acts of people are signed with SSH keys (0179): set for a simulated signer.\nsigning: ssh\n`);
+}
+
 /**
- * A simulated signer, for work on copies until the real approvers exist (follow-up of M6b): a throwaway key in the settings
- * directory, one person "simulated-owner" with every role the project has, the approvers file signed and trusted with it, and
+ * A simulated signer, for work on copies that sign (`signing: ssh`, set here when the copy says nothing; 0179): a throwaway key in
+ * the settings directory, one person "simulated-owner", the approvers file signed and trusted with it, and
  * what came before M6a ratified. Refused where an approvers file already exists, so it never covers a real chain; every
  * record it signs says `by: simulated-owner`.
  */
-export function approversSimulate(root: string, now = clockNow()): { key: string; person: string; roles: string[]; ratified: number } {
+export function approversSimulate(root: string, now = clockNow()): { key: string; person: string; ratified: number } {
   if (existsSync(join(approversDir(root), "0001.yaml"))) throw new Error("this project already has an approvers file; a simulated signer is only for a project without one");
   const dir = join(settingsDir(), "simulated", sha256(root).slice(7, 23));
   mkdirSync(dir, { recursive: true });
@@ -753,16 +776,13 @@ export function approversSimulate(root: string, now = clockNow()): { key: string
     const made = spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-C", "sherpa-simulated-owner", "-f", key]);
     if (made.status !== 0) throw new Error(`ssh-keygen could not make the simulated key: ${made.stderr}`);
   }
-  const ws = Workspace.load(root);
-  const targets = asArray<string>(ws.config?.["targets"]);
-  const ports = ws.files.filter((f) => f.kind === "port").map((f) => f.id);
-  const roles = ["owner", ...targets.map((t) => `platform-expert:${t}`), ...ports.map((p) => `port-owner:${p}`)];
   const people = join(dir, "people.json");
-  writeFileSync(people, JSON.stringify([{ id: "simulated-owner", name: "Simulated owner (not a person)", key: readFileSync(`${key}.pub`, "utf8").trim(), roles }]));
+  writeText(people, JSON.stringify([{ id: "simulated-owner", name: "Simulated owner (not a person)", key: readFileSync(`${key}.pub`, "utf8").trim() }]));
+  signingOn(root);
   approversSign(root, people, key);
   approversTrust(root);
   const ratified = approvalsRatify(root, key, now).records;
-  return { key, person: "simulated-owner", roles, ratified };
+  return { key, person: "simulated-owner", ratified };
 }
 
 /** Trusts, in this person's settings and never in the repository, the first version of this project's approvers file. */
@@ -775,7 +795,7 @@ export function approversTrust(root: string): { root: string; settings: string }
   return { root: hash, settings: saveSettings({ trustedRoots: [...new Set([...own, hash])] }) };
 }
 
-/** Accepts once, signed by an owner, the approvals and the G0 baseline made before M6a, by the hash of their text. */
+/** Accepts once, signed by a person, the approvals and the G0 baseline made before M6a, by the hash of their text. */
 export function approvalsRatify(root: string, key?: string, now = clockNow()): { records: number; baseline: boolean } {
   const baseline = loadBaseline(root);
   const text = baseline && baseline["signature"] === undefined ? readFileSync(join(root, ".sherpa", "evals", "baseline.yaml"), "utf8") : undefined;
@@ -793,8 +813,8 @@ export function evalCheck(root: string): { ok: boolean; changed: string[]; basel
 /**
  * Code people write (M12, decision 0090). Adopts a person's bytes in a generated file as a seed (rung 3: stays while it passes the
  * IR's checks, gives way to the IR when it does not; a cold generation of its IR outside the tree must pass) or as a unit (rung 4:
- * kept with a reason and an owner, renewed by a program, escalated when it fails). Signed with the key of an owner or of the target's
- * platform expert. Refused for a template, data or test unit, for the reason `ir-gap`, and for bytes that fail the checks.
+ * kept with a reason and an owner, renewed by a program, escalated when it fails). Signed with the key of any person of the
+ * project (P-C, 0178). Refused for a template, data or test unit, for the reason `ir-gap`, and for bytes that fail the checks.
  */
 export async function handAdopt(session: Session, target: string, path: string, options: { rung: "seed" | "unit"; reason?: string; owner?: string; key?: string }) {
   const ctx = await contextOf(session);
@@ -802,7 +822,7 @@ export async function handAdopt(session: Session, target: string, path: string, 
     rung: options.rung,
     ...(options.reason !== undefined ? { reason: options.reason } : {}),
     ...(options.owner !== undefined ? { owner: options.owner } : {}),
-    key: signingKey(options.key),
+    ...keyed(actKey(session.root, options.key)),
     cold: async (ir) => (await generateCold(session, target, ir)).ok,
   });
   ctx.runner!.record({ event: "hand", action: "adopt", target, path: record.path, ir: record.ir, rung: record.rung, ...(record.reason ? { reason: record.reason } : {}), owner: record.owner });
@@ -817,14 +837,14 @@ export function handDeclare(root: string, target: string, path: string, note?: s
 /** The owner's decision on an escalated file: keep (refused when the code fails the new contract), accept (the proposal), adapt (what the person put in the tree). */
 export async function handDecide(session: Session, target: string, path: string, choice: "keep" | "accept" | "adapt", key?: string) {
   const ctx = await contextOf(session);
-  const out = await decideHand(ctx, target, path, choice, signingKey(key));
+  const out = await decideHand(ctx, target, path, choice, actKey(session.root, key));
   ctx.runner!.record({ event: "hand", action: "decide", target, path, choice });
   return out;
 }
 
 /** An owner accepts, signed, that an IR keeps more units of code people write than `limits.personUnits` on a target. */
 export function handCap(root: string, target: string, ir: string, key?: string, now = clockNow()) {
-  return capHand(root, target, ir, signingKey(key), now);
+  return capHand(root, target, ir, actKey(root, key), now);
 }
 
 /** Every record of code people write, and the counts by rung, reason and escalation per target. */
@@ -1015,12 +1035,8 @@ export function coldProofUnits(root: string, target: string, n = 3): ColdChoice[
 
 /** Stops a change at its caps (6.2): past the soft cap a person is asked, past the hard one nothing more is spent. */
 function changeBudget(root: string, id: string): void {
-  const caps = ((Workspace.load(root).config?.["budgets"] ?? {}) as Obj)["change"] as Obj | undefined;
-  if (!caps) return;
-  // From the change's own run log, as costOfChange adds it: not the project's metrics (S0-07).
-  const spent = runCostUsd(root, id);
-  if (spent >= (caps["hard"] as number)) throw new ChangeStopped(`${id} spent $${spent.toFixed(2)}, past its hard cap of $${caps["hard"]}: it needs a person and spends nothing more`);
-  if (spent >= (caps["soft"] as number)) throw new ChangeStopped(`${id} spent $${spent.toFixed(2)}, past its soft cap of $${caps["soft"]}: a person decides whether it goes on (raise budgets.change.soft in a copy to go on)`);
+  // One check for every step, with the high-risk pair for a high-risk IR (S1-16, Appendix A #7).
+  changeCaps(root, id);
 }
 
 /** Opens a change from a diff of the code of one target (a unified diff, its text or its file). */
@@ -1042,7 +1058,7 @@ export function changeAnswer(root: string, id: string, questionId: string, answe
 
 /** The person's intent, in their own words; refused when it copies the reader (2.4 step 2). */
 export function changeIntent(root: string, id: string, text: string, options: { neutral?: boolean; key?: string } = {}, now = clockNow()): ChangeRecord {
-  return setIntent(root, id, text, { ...(options.neutral ? { neutral: true } : {}), key: signingKey(options.key) }, now);
+  return setIntent(root, id, text, { ...(options.neutral ? { neutral: true } : {}), ...keyed(actKey(root, options.key)) }, now);
 }
 
 /** The scenario writer proposes from the intent; C1 keeps what discriminates (2.4 step 3, 4.3). */
@@ -1059,7 +1075,7 @@ export function changeBehaviorPacket(root: string, id: string) {
 
 /** A person signs the Behavior packet they were shown; the new scenarios are locked (2.4 step 4). */
 export function changeBehavior(root: string, id: string, packetHash: string, key?: string, now = clockNow()) {
-  return signBehavior(root, id, packetHash, signingKey(key), now);
+  return signBehavior(root, id, packetHash, actKey(root, key), now);
 }
 
 /** The reviser writes the draft that passes the signed scenarios (2.4 step 5). Counted: four in a change. */
@@ -1087,7 +1103,7 @@ export function changeResolve(root: string, id: string, questionId: string, answ
 
 /** An owner decides a change's exception packet, signed: freeze, close or park (2.4 step 7). */
 export function changeDecide(root: string, id: string, choice: "freeze" | "close" | "park", key?: string, now = clockNow()) {
-  return decideException(root, id, choice, signingKey(key), now);
+  return decideException(root, id, choice, actKey(root, key), now);
 }
 
 /** One change's record, or every change's. */
@@ -1263,8 +1279,8 @@ export function changeStart(root: string, input: StartInput & { diffFile?: strin
 }
 
 /** Where a Change stands: its record, whether its base moved (which makes it behind and voids its decisions), and its counts. */
-export function changeStatus(root: string, id: string, now = clockNow()): { change: ChangeRecord; behind?: string; count: ChangeCount } {
-  const seen = look(root, id, now);
+export function changeStatus(root: string, id: string, _now = clockNow()): { change: ChangeRecord; behind?: string; count: ChangeCount } {
+  const seen = look(root, id);
   return { ...seen, count: countChange(root, id) };
 }
 
@@ -1292,7 +1308,7 @@ export async function changeResultPacket(session: ChangeSession, id: string, cho
 export async function changeResult(session: ChangeSession, id: string, packetHash: string, options: ResultChoice & { key?: string } = {}): Promise<ChangeRecord> {
   changeCaps(session.root, id);
   const { key, ...choice } = options;
-  return signResult(session, changeContext, id, packetHash, { ...choice, key: signingKey(key) });
+  return signResult(session, changeContext, id, packetHash, { ...choice, ...keyed(actKey(session.root, key)) });
 }
 
 /** `ready`: G4 passes on the app, every decision holds and the base did not move; the Change is then done. Refused otherwise. */
@@ -1310,8 +1326,11 @@ export function changeCost(root: string, id: string) {
   return costOfChange(root, id);
 }
 
-/** The caps of a Change (6.2), the high-risk pair for a high-risk IR: past the soft one a person is asked, past the hard one nothing more is spent. */
-function changeCaps(root: string, id: string): void {
+/**
+ * The caps of a Change (6.2), the high-risk pair for a high-risk IR: past the soft one a person is asked, past the hard one
+ * nothing more is spent. There is no cap unless the project sets one (OD-11): the running total is shown instead (S1-16).
+ */
+export function changeCaps(root: string, id: string): void {
   const ws = Workspace.load(root);
   const change = loadChange(root, id);
   const caps = capsOf(ws.config ?? undefined, (ws.file(change.ir)?.data["risk"] as Obj | undefined)?.["level"] === "high");

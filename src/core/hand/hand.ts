@@ -1,22 +1,17 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { signAnswer } from "../answers.js";
-import { loadApprovers, personOfKey, type Role } from "../approvers.js";
+import { loadApprovers, personOfKey } from "../approvers.js";
 import type { GateContext } from "../gates/gate.js";
 import { Implementer, cachePath, type CheckResult } from "../generate/implement.js";
 import { planTarget, type Unit } from "../generate/plan.js";
 import { bodyOf, entryOf, fileOf, headerMark, read, readLock, recordPersonUnit, stateOf, writeLock } from "../generate/write.js";
-import { loadSettings, settingsDir } from "../signing.js";
+import { gitAuthor, loadSettings, settingsDir, signingMode } from "../signing.js";
 import { appendLine, writeText } from "../store.js";
 import { sha256, type Obj } from "../util.js";
 import { Workspace } from "../workspace.js";
 import { REASONS, canonicalPath, capOf, handDir, handTargets, loadHand, proposalPath, saveHand, signedOf, type CapDecision, type Choice, type HandRecord, type Reason, type Rung } from "./record.js";
-
-/** Who may sign for code people write on a target: an owner, or the target's platform expert. */
-function rolesOf(target: string): Role[] {
-  return ["owner", `platform-expert:${target}`];
-}
 
 function problemsText(check: CheckResult): string {
   return check.problems
@@ -42,9 +37,10 @@ function adoptable(unit: Unit): void {
 export interface AdoptOptions {
   rung: Rung;
   reason?: string;
-  /** Who wrote the code; the signer by default. A person of the approvers file. */
+  /** Who wrote the code; who adopts it by default. With `signing: ssh`, a person of the approvers file. */
   owner?: string;
-  key: string;
+  /** With `signing: ssh` only: the key that signs (0179). */
+  key?: string | undefined;
   /** Proves the IR suffices with a cold generation outside the tree (a seed's condition). Given by `handAdopt`; absent in a test that has none. */
   cold?: (ir: string) => Promise<boolean>;
   /** Set by `decide` when the owner adapts the code of an escalation. */
@@ -80,11 +76,14 @@ export async function adopt(ctx: GateContext, target: string, path: string, opti
     if (!(REASONS as readonly string[]).includes(options.reason)) throw new Error(`refused: ${options.reason} is not a reason; one of ${REASONS.filter((r) => r !== "ir-gap").join(", ")}`);
     reason = options.reason as Reason;
   }
+  // Who adopts: the git author when the project does not sign (0179); the person whose key signs when it does.
+  const signs = signingMode(ws.root) === "ssh";
   const approvers = loadApprovers(ws.root);
-  const signer = personOfKey(approvers, options.key);
+  if (signs && options.key === undefined) throw new Error("this project signs its acts (signing: ssh), and no key was given");
+  const signer = signs ? personOfKey(approvers, options.key!)?.id : gitAuthor(ws.root).name;
   if (!signer) throw new Error(`the key ${options.key} is not in the approvers file`);
-  const owner = options.owner ?? signer.id;
-  if (!approvers.people.some((p) => p.id === owner)) throw new Error(`refused: the owner ${owner} is not in the approvers file; the owner is told of every event of the code`);
+  const owner = options.owner ?? signer;
+  if (signs && !approvers.people.some((p) => p.id === owner)) throw new Error(`refused: the owner ${owner} is not in the approvers file; the owner is told of every event of the code`);
   const lock = readLock(ws, plan);
   implementer.lock = lock;
   const content = read(ws, plan, unit);
@@ -108,13 +107,13 @@ export async function adopt(ctx: GateContext, target: string, path: string, opti
   writeText(canonicalPath(ws.root, target, unit.path), bytes);
   const now = ctx.now();
   const signed = signedOf({ kind: "hand-unit", target, path: unit.path, unit: unit.id, ir: unit.ir!, rung: options.rung, ...(reason ? { reason } : {}), owner, content: sha256(bodyOf(bytes, headerMark(plan))) });
-  const signature = signAnswer(ws.root, signed, options.key, rolesOf(target), now);
+  const signature = signAnswer(ws.root, signed, options.key, now);
   const record = {
     ...(signature as unknown as HandRecord),
     key: unit.key,
     status: "current",
     keeps: 0,
-    events: [{ at: now.toISOString(), event: "adopted", rung: options.rung, ...(reason ? { reason } : {}), by: signer.id, evidence: { stage: "test", tests: check.tests.length, passed: check.tests.filter((t) => t.passed).length, ...(options.rung === "seed" && options.cold ? { cold: "passed" } : {}) } }],
+    events: [{ at: now.toISOString(), event: "adopted", rung: options.rung, ...(reason ? { reason } : {}), by: signer, evidence: { stage: "test", tests: check.tests.length, passed: check.tests.filter((t) => t.passed).length, ...(options.rung === "seed" && options.cold ? { cold: "passed" } : {}) } }],
   } as HandRecord;
   hand.files[unit.path] = record;
   delete hand.declared[unit.path];
@@ -142,7 +141,7 @@ export function declare(root: string, target: string, path: string, now: Date, n
  * a third keep is refused (extract into a hook or L4, or adopt as a seed); accept: the proposal becomes the engine's file;
  * adapt: what the person put in the tree now, checked, becomes the kept code under a new signed record.
  */
-export async function decide(ctx: GateContext, target: string, path: string, choice: Choice, key: string): Promise<{ choice: Choice; record?: HandRecord; check: { ok: boolean; stage?: string } }> {
+export async function decide(ctx: GateContext, target: string, path: string, choice: Choice, key: string | undefined): Promise<{ choice: Choice; record?: HandRecord; check: { ok: boolean; stage?: string } }> {
   const implementer = new Implementer(ctx, target, ctx.exec);
   const { ws, plan } = implementer;
   const unit = unitAt(implementer, path);
@@ -155,7 +154,7 @@ export async function decide(ctx: GateContext, target: string, path: string, cho
   const lock = readLock(ws, plan);
   implementer.lock = lock;
   const now = ctx.now();
-  const answer = signAnswer(ws.root, { kind: "hand-decision", target, path: unit.path, choice, escalation: escalation.at }, key, rolesOf(target), now);
+  const answer = signAnswer(ws.root, { kind: "hand-decision", target, path: unit.path, choice, escalation: escalation.at }, key, now);
   const stub = unit.content;
   const back = (): void => writeText(fileOf(ws, plan, unit), stub);
 
@@ -216,12 +215,12 @@ export async function decide(ctx: GateContext, target: string, path: string, cho
 }
 
 /** An owner accepts, signed, that an IR on a target keeps this many units of code people write, over the cap. */
-export function cap(root: string, target: string, ir: string, key: string, now: Date): CapDecision {
+export function cap(root: string, target: string, ir: string, key: string | undefined, now: Date): CapDecision {
   const ws = Workspace.load(root);
   const hand = loadHand(root, target);
   const count = Object.values(hand.files).filter((r) => r.ir === ir && r.rung === "unit").length;
   if (count <= capOf(ws.config)) throw new Error(`${ir} on ${target} keeps ${count} unit(s), within the cap of ${capOf(ws.config)}: nothing to decide`);
-  const decision = signAnswer(root, { kind: "hand-cap", target, ir, count }, key, ["owner"], now) as unknown as CapDecision;
+  const decision = signAnswer(root, { kind: "hand-cap", target, ir, count }, key, now) as unknown as CapDecision;
   hand.caps[ir] = decision;
   saveHand(root, target, hand);
   return decision;
@@ -336,6 +335,6 @@ export function handNotify(root: string): { command: string | null; events: Obj[
     else failed.push(e["key"] as string);
   }
   mkdirSync(join(settingsDir(), "notified"), { recursive: true });
-  writeFileSync(state, JSON.stringify([...told].sort(), null, 2));
+  writeText(state, JSON.stringify([...told].sort(), null, 2));
   return { command, events, failed };
 }

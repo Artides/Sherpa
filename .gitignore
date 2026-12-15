@@ -19,3 +19,9 @@ dist/
 
 # The judges harness: records of each run, kept on this machine (S0-03); a run the owner accepts goes to docs/m<N>/.
 .judges/
+
+# A write in progress (S1-04): the lock of one writer at a time, and a file being replaced whole.
+**/.sherpa/.lock
+*.sherpa-tmp
+# A Result being swapped into the project (S1-02): finished or removed by the next writer.
+**/.sherpa/changes/*/apply/

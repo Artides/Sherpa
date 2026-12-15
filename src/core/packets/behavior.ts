@@ -316,7 +316,7 @@ export function behaviorPacket(ws: Workspace, file: IrFile, inputs: PacketInputs
   const reasons: string[] = [];
   if (previous && Number(file.version.split(".")[0]) > Number(previous.version.split(".")[0])) reasons.push("This is a major version: what other files rely on may change.");
   if (inputs.highRisk) reasons.push(`The file is high risk${asArray<string>(risk?.["reasons"]).length > 0 ? `: ${asArray<string>(risk?.["reasons"]).map((r) => prose(words, r)).join("; ")}` : ""}.`);
-  if (file.kind === "port") reasons.push(`It is a port to code people write (rung L4): its owner, ${prose(words, file.data["owner"])}, signs.`);
+  if (file.kind === "port") reasons.push(`It is a port to code people write (rung L4): ${prose(words, file.data["owner"])} writes its modules.`);
   if (inputs.lowered) reasons.push(`Its risk was lowered from ${inputs.lowered.from} to ${inputs.lowered.to}.`);
   // What the app asks of the person and does with their data, new in this version or said in other words (M16, 0140 q10).
   const usesOf = (data: Obj | undefined): { capabilities: Map<string, string>; data: Set<string> } => ({
@@ -332,7 +332,7 @@ export function behaviorPacket(ws: Workspace, file: IrFile, inputs: PacketInputs
     else if (usesBefore.capabilities.get(capability) !== purpose) reasons.push(`It says in other words why it asks for ${said(capability)}.`);
   }
   for (const use of usesNow.data) if (!usesBefore.data.has(use)) reasons.push(`It handles ${said(use)}, new in this version.`);
-  const exception = reasons.length > 0 ? { reasons, signer: file.kind === "port" ? "the owner of the port, who writes its modules (its port owner in the approvers file)" : "an owner of the project" } : null;
+  const exception = reasons.length > 0 ? { reasons, signer: "a person of the project" } : null;
 
   const survivors = inputs.mutation?.survivors ?? [];
   const packet: BehaviorPacket = {

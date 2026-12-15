@@ -1,3 +1,4 @@
+import { runCostUsd } from "../metrics.js";
 import { spawn } from "node:child_process";
 import type { Exec } from "../generate/adapter.js";
 import type { GateContext } from "../gates/gate.js";
@@ -35,6 +36,8 @@ export interface Progress {
   of: number;
   what: string;
   at: string;
+  /** What the flow has spent so far, in dollars at the config's prices, its staged runs included (S1-16, OD-11). */
+  spentUsd: number;
 }
 
 export class ChangeCancelled extends Error {}
@@ -51,13 +54,16 @@ export class Steps {
     private readonly change: string,
     private readonly step: string,
     private of: number,
+    /** The copy a step works in, whose run log is not yet the project's: its spending counts too. */
+    private readonly copy?: string,
   ) {}
 
   /** Before a part: stops when the step is cancelled, then tells who listens. */
   next(what: string, part = this.step): void {
     if (this.session.signal?.aborted) throw new ChangeCancelled(`${this.change}: ${this.step} was cancelled before ${what}; the Change stays at its last step done`);
     if (this.done >= this.of) this.of = this.done + 1;
-    const progress: Progress = { event: "progress", change: this.change, step: part, done: this.done, of: this.of, what, at: (this.session.now?.() ?? clockNow()).toISOString() };
+    const spentUsd = Number((runCostUsd(this.session.root, this.change) + (this.copy ? runCostUsd(this.copy, this.change) : 0)).toFixed(6));
+    const progress: Progress = { event: "progress", change: this.change, step: part, done: this.done, of: this.of, what, at: (this.session.now?.() ?? clockNow()).toISOString(), spentUsd };
     this.done += 1;
     this.session.onProgress?.(progress);
     this.session.onEvent?.(progress as unknown as Obj);

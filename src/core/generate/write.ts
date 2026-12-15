@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ensureDir, writeText } from "../store.js";
 import { sha256, type Obj } from "../util.js";
@@ -193,7 +193,7 @@ export function materialize(ws: Workspace, plan: Plan): { lock: Lock; changed: s
       const on = readForHash(ws, plan, unit);
       if (!(on instanceof Buffer) || !on.equals(unit.bytes)) {
         ensureDir(dirname(fileOf(ws, plan, unit)));
-        writeFileSync(fileOf(ws, plan, unit), unit.bytes);
+        writeText(fileOf(ws, plan, unit), unit.bytes);
         changed.push(unit.path);
       }
       lock.files[unit.path] = entryOf(plan, unit, unit.bytes);

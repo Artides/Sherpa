@@ -1,9 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parse, stringify } from "yaml";
-import { Paths, readYaml, writeYaml } from "../store.js";
+import { Paths, readYaml, writeYaml, writeText } from "../store.js";
 import { asArray, type Obj } from "../util.js";
-import { answerRoles, signAnswer } from "../answers.js";
+import { signAnswer } from "../answers.js";
 import { appendDecision } from "../spec/decisions.js";
 import { loadCases } from "../eval/run.js";
 
@@ -235,15 +235,15 @@ export function answerFinding(root: string, gate: string, artifact: string, id: 
 }
 
 /** A person decides an escalated finding. The decision goes into the decision log. */
-export function decideFinding(root: string, gate: string, artifact: string, id: string, action: "uphold" | "dismiss", key: string, reason: string, log: string, now: Date, portOf?: string): Finding {
+export function decideFinding(root: string, gate: string, artifact: string, id: string, action: "uphold" | "dismiss", key: string | undefined, reason: string, log: string, now: Date): Finding {
   if (reason.trim() === "") throw new Error("a decision on a finding needs its reason");
   let decided: Obj | undefined;
   const done = change(root, gate, artifact, id, (f) => {
     if (f.status !== "escalated") throw new Error(`the finding ${id} is ${f.status}; a person decides only after the rounds between author and reviewer`);
     // A guess dismissed says what answers it: the dismissals are what the probe's calibration learns from (0160).
     if (f.question && action === "dismiss" && !/^answered by\b/i.test(reason.trim())) throw new Error(`a guess is dismissed only with what answers it: the reason starts with "answered by" (a rule of the IR's semantics, the pack, a line of a file)`);
-    // Signed by a person who may approve the gate the finding belongs to (0052).
-    const entry = signAnswer(root, { decision: `The finding ${id} on ${artifact} is ${action === "uphold" ? "upheld" : "dismissed"}: ${reason}`, source: "gate", closes: id }, key, answerRoles({ gate, artifact, ...(portOf ? { portOf } : {}) }), now);
+    // Signed by the person who decides; any person may (P-C, 0178).
+    const entry = signAnswer(root, { decision: `The finding ${id} on ${artifact} is ${action === "uphold" ? "upheld" : "dismissed"}: ${reason}`, source: "gate", closes: id }, key, now);
     const decision = appendDecision(root, log, entry, now);
     f.status = action === "uphold" ? "upheld" : "dismissed";
     f.rounds.push({ by: "human", action, evidence: reason, decision, date: now.toISOString() });
@@ -259,7 +259,7 @@ const CALIBRATION = (root: string) => join(root, ".sherpa", "calibration", "gues
 function keepGuessDecision(root: string, decided: Obj): void {
   const path = CALIBRATION(root);
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `# The decisions of people on the probe's guesses: answered (the IR must say it) or dismissed (what answers it). Written by the engine; the probe's calibration reads it (0161).\n${stringify([...guessDecisions(root), decided], { lineWidth: 0 })}`);
+  writeText(path, `# The decisions of people on the probe's guesses: answered (the IR must say it) or dismissed (what answers it). Written by the engine; the probe's calibration reads it (0161).\n${stringify([...guessDecisions(root), decided], { lineWidth: 0 })}`);
 }
 
 export interface GuessDecision {

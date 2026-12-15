@@ -1,4 +1,5 @@
-import { applyAndRecord } from "../ir/operations.js";
+import { Refused } from "../refused.js";
+import { applyAndRecord, record } from "../ir/operations.js";
 import { locksOf } from "../spec/scenarios.js";
 import { loadVerdict, policyInputs, policyVerdict, writeVerdict } from "../policy.js";
 import { readFileSync } from "node:fs";
@@ -55,10 +56,10 @@ export async function packetOf(ctx: GateContext, gate: string, artifact: string)
  * Records a person's approval at a gate, signed with their key. It is given only when the gate has reached its human layer,
  * and only of the packet the person was shown: the gate runs again, and a packet with another hash is refused.
  */
-export async function approve(ctx: GateContext, gate: string, artifact: string, packetHash: string, key: string): Promise<{ result: GateResult; approval?: Approval }> {
+export async function approve(ctx: GateContext, gate: string, artifact: string, packetHash: string, key: string | undefined): Promise<{ result: GateResult; approval?: Approval }> {
   const { result, packet, packetHash: now } = await packetOf(ctx, gate, artifact);
   if (!packet) return { result };
-  if (now !== packetHash) throw new Error(`the packet of ${gate} on ${artifact} is ${now}, not ${packetHash}: what you were shown is not what the gate shows now. Run "sherpa gate packet" again`);
+  if (now !== packetHash) throw new Refused("packet/stale", `packet/stale: the packet of ${gate} on ${artifact} is ${now}, not ${packetHash}: what you were shown is not what the gate shows now. Run "sherpa gate packet" again`);
   let decisions: Approval["decisions"];
   if (gate === "G2") {
     const file = Workspace.load(ctx.root).file(artifact);
@@ -101,9 +102,9 @@ export interface Frozen {
  * Freezes an IR file once G2 passes: records the version, the hash and the approval in the file, keeps an
  * immutable copy, and writes the acceptance scenarios and the test vectors, before any code exists.
  */
-export async function freezeIr(ctx: GateContext, irId: string): Promise<{ result: GateResult; frozen?: Frozen }> {
-  // The draft of a change is frozen only once its checks on the code passed (2.4, 4.3): nothing is forced (0063).
-  const blocked = freezeBlocked(ctx.root, irId);
+export async function freezeIr(ctx: GateContext, irId: string, by?: string): Promise<{ result: GateResult; frozen?: Frozen }> {
+  // The draft of a change is frozen only by that change's Result (2.4, 4.3, S1-09): nothing is forced (0063).
+  const blocked = freezeBlocked(ctx.root, irId, by);
   if (blocked) throw new Error(blocked);
   const result = await runG2(ctx, irId);
   if (result.status !== "pass" || !result.approval) return { result };
@@ -156,6 +157,23 @@ export function bumpIr(root: string, irId: string, level: Level): { version: str
   const report = join(new Paths(root).dir, "reports", `impact-${irId}-${version}.yaml`);
   writeYaml(report, impact, "Impact report of a new version. Written by the engine.");
   return { version, impact, report: ws.rel(report) };
+}
+
+/**
+ * Takes a draft back to its last frozen version (S1-14, OD-15): the frozen copy's bytes, written through a recorded operation,
+ * so the chain of the file stays whole. A draft with no frozen version before it stays as it is; the answer says so.
+ */
+export function revertDraft(root: string, irId: string, now: Date): { ir: string; to?: string; kept?: string } {
+  const ws = Workspace.load(root);
+  const file = ws.file(irId);
+  if (!file || file.data["status"] === "frozen") return { ir: irId };
+  const last = ws.previousFrozen(irId, file.version);
+  if (!last) return { ir: irId, kept: `${irId} ${file.version} has no frozen version before it: the draft stays` };
+  const before = readFileSync(join(root, file.path), "utf8");
+  const text = readFileSync(join(root, last.path), "utf8");
+  record(root, file.path, before, text, { kind: "write", text }, { role: "engine", at: now });
+  writeText(join(root, file.path), text);
+  return { ir: irId, to: last.version };
 }
 
 export { loadBrief };

@@ -29,7 +29,7 @@ The first call of every connection is `rpc.hello`. Anything before it gets `-320
 ← {"jsonrpc": "2.0", "id": 0, "result": {"protocol": "1.1.0", "engine": {"name": "sherpa", "version": "0.0.0"}, "root": "/work/notes",
      "methods": ["approvals.ratify", "…"], "events": ["stage", "progress", "finding", "approval", "waiting", "workspace", "inbox", "release", "log"],
      "reserved": {"methods": {}, "events": {}, "params": {"change": "a later minor version"}},
-     "capabilities": {"cancel": true, "progress": true, "versions": true, "signing": "local", "watchSeconds": 30}}}
+     "capabilities": {"cancel": true, "progress": true, "versions": true, "signing": "none", "acts": "local", "watchSeconds": 30}}}
 ```
 
 - The server takes a client whose **major** version equals its own and whose **minor** version is at most its own. Otherwise `-32003`, with `data.server`.
@@ -84,7 +84,7 @@ An approval, an answer or a decision is signed with the person's SSH key, `ssh-k
 
 - `key` is a **path** on the server's machine. It names a private key file, or the public key file of a key that `ssh-agent` holds. With no `key`, the server uses the key of the person's settings. A `key` that holds key material (a line break, `BEGIN`, `PRIVATE KEY`, a public key line) is refused with `-32602` before anything runs.
 - **The safe flow.** Hold the key in `ssh-agent` with confirmation (`ssh-add -c ~/.ssh/id_ed25519`) and give `key` as the public key's path (`~/.ssh/id_ed25519.pub`). The agent asks the person to confirm each signature, and no file the server opens holds a secret.
-- A connection from an address that is not loopback cannot sign: `-32004`. `capabilities.signing` in `rpc.hello` says `local` or `none`.
+- A connection from an address that is not loopback cannot give a person's act (an approval, an answer, a decision): `-32004`; `capabilities.acts` in `rpc.hello` says `local` or `none`. `capabilities.signing` says whether the project signs its acts (0179): `none`, the default, where an act records the git author of the server's machine and the hash of the packet shown and takes no key, or `ssh`, where it is signed with a key on the server's machine and an act with none is refused (exit 5, rule `signing/no-key`).
 - An approval is valid only with a signature by a person of the trusted approvers file who has the role it needs, over the packet hash the person was shown (`gate.packet`, then `gate.approve {packet}`). Anything else is refused with `-32000`.
 - Every message passes a last guard: one that would carry a private key's armour is not sent, and an error says so.
 
@@ -189,7 +189,7 @@ Names that arrive later are reserved, so that a client written today does not ta
 ## 12. Methods
 
 <!-- generated:methods -->
-125 methods, protocol 1.1.0.
+127 methods, protocol 1.1.0.
 
 | Method | Kind | Command |
 | --- | --- | --- |
@@ -208,6 +208,7 @@ Names that arrive later are reserved, so that a client written today does not ta
 | [`change.intent`](#m-change-intent) | deprecated: use `flow.intent`; writes, in the queue; signs | `sherpa change intent <CH-n> <text> [--neutral] [--key <file>]` |
 | [`change.open`](#m-change-open) | deprecated: use `flow.open`; writes, in the queue | `sherpa change open <target> <patch>\|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]` |
 | [`change.packet`](#m-change-packet) | deprecated: use `flow.packet`; reads, answered at once | `sherpa change packet <CH-n>` |
+| [`change.packetText`](#m-change-packetText) | deprecated: use `flow.packetText`; reads, answered at once | `sherpa change packet-text <CH-n> <hash>` |
 | [`change.read`](#m-change-read) | deprecated: use `flow.read`; writes, in the queue; long: cancellable, with progress | `sherpa change read <CH-n>` |
 | [`change.ready`](#m-change-ready) | deprecated: use `flow.ready`; writes, in the queue; long: cancellable, with progress | `sherpa change ready <CH-n>` |
 | [`change.rebase`](#m-change-rebase) | deprecated: use `flow.rebase`; writes, in the queue | `sherpa change rebase <CH-n>` |
@@ -246,6 +247,7 @@ Names that arrive later are reserved, so that a client written today does not ta
 | [`flow.next`](#m-flow-next) | writes, in the queue; long: cancellable, with progress | `sherpa flow next <CH-n>` |
 | [`flow.open`](#m-flow-open) | writes, in the queue | `sherpa flow open <target> <patch>\|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]` |
 | [`flow.packet`](#m-flow-packet) | reads, answered at once | `sherpa flow packet <CH-n>` |
+| [`flow.packetText`](#m-flow-packetText) | reads, answered at once | `sherpa flow packet-text <CH-n> <hash>` |
 | [`flow.read`](#m-flow-read) | writes, in the queue; long: cancellable, with progress | `sherpa flow read <CH-n>` |
 | [`flow.ready`](#m-flow-ready) | writes, in the queue; long: cancellable, with progress | `sherpa flow ready <CH-n>` |
 | [`flow.rebase`](#m-flow-rebase) | writes, in the queue | `sherpa flow rebase <CH-n>` |
@@ -339,7 +341,7 @@ The neutral facts of an app on a target, as the project templates and G4 read th
 
 #### <a id="m-approvals-ratify"></a>`approvals.ratify`
 
-Accepts once, as an owner, the approvals and the G0 baseline made before M6a.
+Accepts once the approvals and the G0 baseline made before M6a.
 
 - **Command:** `sherpa approvals ratify [--key <file>]`
 - **Kind:** writes, in the queue; signs
@@ -348,7 +350,7 @@ Accepts once, as an owner, the approvals and the G0 baseline made before M6a.
 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 
 ### approvers
 
@@ -365,7 +367,7 @@ No parameters.
 
 #### <a id="m-approvers-sign"></a>`approvers.sign`
 
-Signs the next version of the approvers file (an owner's key).
+Signs the next version of the approvers file (a listed person's key).
 
 - **Command:** `sherpa approvers sign <people.yaml> [--key <file>]`
 - **Kind:** writes, in the queue; signs
@@ -375,15 +377,15 @@ Signs the next version of the approvers file (an owner's key).
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `people` | string (path) | yes | The file of people |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 
 #### <a id="m-approvers-simulate"></a>`approvers.simulate`
 
-On a copy with no approvers file: a throwaway signer, simulated-owner, with every role.
+On a copy with no approvers file: a throwaway signer, simulated-owner.
 
 - **Command:** `sherpa approvers simulate`
 - **Kind:** writes, in the queue; signs
-- **Result:** `{key, roles, ratified}`
+- **Result:** `{key, person, ratified}`
 - **Exit:** 0
 
 No parameters.
@@ -430,7 +432,7 @@ Deprecated alias of flow.behavior, for one version (0171). Signs the Behavior pa
 | --- | --- | --- | --- |
 | `id` | string | yes | The change |
 | `packet` | string | yes | The hash of the packet shown |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 #### <a id="m-change-check"></a>`change.check`
@@ -475,7 +477,7 @@ Deprecated alias of flow.count, for one version (0171). The decisions and intera
 
 #### <a id="m-change-decide"></a>`change.decide`
 
-Deprecated alias of flow.decide, for one version (0171). An owner decides a change's exception packet, signed: `freeze` makes it ready; `close` and `park` both close it (status `closed`), and differ only in the outcome's words.
+Deprecated alias of flow.decide, for one version (0171). A person decides a change's exception packet, signed: `freeze` makes it ready; `close` and `park` both close it (status `closed`), and differ only in the outcome's words.
 
 - **Command:** `sherpa change decide <CH-n> freeze|close|park [--key <file>]`
 - **Kind:** deprecated: use `flow.decide`; writes, in the queue; signs
@@ -486,7 +488,7 @@ Deprecated alias of flow.decide, for one version (0171). An owner decides a chan
 | --- | --- | --- | --- |
 | `id` | string | yes | The change |
 | `choice` | `"freeze"` \| `"close"` \| `"park"` | yes | The decision |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 #### <a id="m-change-intent"></a>`change.intent`
@@ -503,7 +505,7 @@ Deprecated alias of flow.intent, for one version (0171). The person's intent, in
 | `id` | string | yes | The change |
 | `text` | string | yes | The intent |
 | `neutral` | boolean | no | The person means no change of behavior |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 #### <a id="m-change-open"></a>`change.open`
@@ -536,6 +538,20 @@ Deprecated alias of flow.packet, for one version (0171). The Behavior packet of 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` | string | yes | The change |
+
+#### <a id="m-change-packetText"></a>`change.packetText`
+
+Deprecated alias of flow.packetText, for one version (0171). A packet a flow staged (G1, Behavior, Result), as the person was shown it: its text and its object, kept by hash with the flow (S1-12); after a restart too.
+
+- **Command:** `sherpa change packet-text <CH-n> <hash>`
+- **Kind:** deprecated: use `flow.packetText`; reads, answered at once
+- **Result:** `{id, hash, text, object}`
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `id` | string | yes | The flow |
+| `hash` | string | yes | The packet's hash, as `waiting.packet` gave it |
 
 #### <a id="m-change-read"></a>`change.read`
 
@@ -610,7 +626,7 @@ Deprecated alias of flow.result, for one version (0171). The Result decision: on
 | `packet` | string | yes | The hash of the Result packet shown |
 | `fate` | `"absorbed"` \| `"discarded"` \| `"platform-only"` | no | What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash |
 | `reason` | string | no | A platform-only outcome's reason |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 #### <a id="m-change-resultPacket"></a>`change.resultPacket`
@@ -738,7 +754,7 @@ Appends a signed decision to a decision log.
 | `side` | `"spec"` \| `"code"` | no | Which side it decides |
 | `touches` | string[] | no | What it touches |
 | `change` | string | no | The change it belongs to |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 
 ### delivery
 
@@ -848,7 +864,7 @@ G0: runs the golden cases against the accepted baseline; with accept, signs a pa
 | `cases` | string[] | no | Only these cases |
 | `keep` | boolean | no | Keep the copies |
 | `accept` | boolean | no | Sign a passing result as the baseline |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 
 ### expect
 
@@ -933,7 +949,7 @@ Upholds or dismisses a finding, with a reason, signed.
 | `id` | string | yes | The finding |
 | `action` | `"uphold"` \| `"dismiss"` | yes | The decision |
 | `reason` | string | yes | Why |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 #### <a id="m-finding-list"></a>`finding.list`
@@ -984,7 +1000,7 @@ Signs what the flow waits for: the brief at G1, the Behavior packet, or the Resu
 | `packet` | string | yes | The hash of the packet shown, as `flow.status` gave it in `waiting.packet` |
 | `fate` | `"absorbed"` \| `"discarded"` \| `"platform-only"` | no | What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash |
 | `reason` | string | no | A platform-only outcome's reason |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 #### <a id="m-flow-behavior"></a>`flow.behavior`
@@ -1000,7 +1016,7 @@ Signs the Behavior packet the person was shown; its new scenarios are locked.
 | --- | --- | --- | --- |
 | `id` | string | yes | The change |
 | `packet` | string | yes | The hash of the packet shown |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 #### <a id="m-flow-check"></a>`flow.check`
@@ -1045,7 +1061,7 @@ The decisions and interactions of a Change, with human minutes (an upper estimat
 
 #### <a id="m-flow-decide"></a>`flow.decide`
 
-An owner decides a change's exception packet, signed: `freeze` makes it ready; `close` and `park` both close it (status `closed`), and differ only in the outcome's words.
+A person decides a change's exception packet, signed: `freeze` makes it ready; `close` and `park` both close it (status `closed`), and differ only in the outcome's words.
 
 - **Command:** `sherpa flow decide <CH-n> freeze|close|park [--key <file>]`
 - **Kind:** writes, in the queue; signs
@@ -1056,7 +1072,7 @@ An owner decides a change's exception packet, signed: `freeze` makes it ready; `
 | --- | --- | --- | --- |
 | `id` | string | yes | The change |
 | `choice` | `"freeze"` \| `"close"` \| `"park"` | yes | The decision |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 #### <a id="m-flow-intent"></a>`flow.intent`
@@ -1073,7 +1089,7 @@ The person's intent, in their own words, signed.
 | `id` | string | yes | The change |
 | `text` | string | yes | The intent |
 | `neutral` | boolean | no | The person means no change of behavior |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 #### <a id="m-flow-next"></a>`flow.next`
@@ -1090,6 +1106,7 @@ Runs the one next machine step of a flow (the interviewer, G1's packet, the IR w
 | `id` | string | yes | The flow |
 | `fate` | `"absorbed"` \| `"discarded"` \| `"platform-only"` | no | What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash |
 | `reason` | string | no | A platform-only outcome's reason: neutral or platform-quirk |
+| `confirm` | boolean | no | When the flow waits because your edit changed since it started: the files as they are now are the edit, and the step runs |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 #### <a id="m-flow-open"></a>`flow.open`
@@ -1122,6 +1139,20 @@ The Behavior packet of a change, in words, and its hash.
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` | string | yes | The change |
+
+#### <a id="m-flow-packetText"></a>`flow.packetText`
+
+A packet a flow staged (G1, Behavior, Result), as the person was shown it: its text and its object, kept by hash with the flow (S1-12); after a restart too.
+
+- **Command:** `sherpa flow packet-text <CH-n> <hash>`
+- **Kind:** reads, answered at once
+- **Result:** `{id, hash, text, object}`
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `id` | string | yes | The flow |
+| `hash` | string | yes | The packet's hash, as `waiting.packet` gave it |
 
 #### <a id="m-flow-read"></a>`flow.read`
 
@@ -1196,7 +1227,7 @@ The Result decision: one signature over the packet's hash, then the freeze, the 
 | `packet` | string | yes | The hash of the Result packet shown |
 | `fate` | `"absorbed"` \| `"discarded"` \| `"platform-only"` | no | What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash |
 | `reason` | string | no | A platform-only outcome's reason |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 #### <a id="m-flow-resultPacket"></a>`flow.resultPacket`
@@ -1279,7 +1310,7 @@ Starts a flow (0170): A from the specification (create: a new app from an interv
 | `branch` | boolean | no | Makes the branch change/<CH-n> and works on it |
 | `worktree` | string (path) | no | Makes a git worktree there on change/<CH-n>; the flow lives in it, so its later steps go to a server on that folder |
 | `id` | string | no | The flow's ID; the next CH-n when absent |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 
 #### <a id="m-flow-status"></a>`flow.status`
 
@@ -1325,7 +1356,7 @@ Approves the packet a person was shown, signed with their SSH key.
 | `artifact` | string | yes | The brief, the IR, or `<IR>@<target>` for G3; the composition for G4; `<composition>@<target>[:<env>]` for G5 |
 | `target` | string | no | The target, for G3: the artifact is then `<IR>@<target>` |
 | `packet` | string | yes | The hash of the packet shown, from gate.packet |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 #### <a id="m-gate-packet"></a>`gate.packet`
@@ -1435,11 +1466,11 @@ Keeps a person's bytes in a generated file, signed: a seed, or a unit with a rea
 | `rung` | `"seed"` \| `"unit"` | yes | The rung |
 | `reason` | string | no | Why, for a unit |
 | `owner` | string | no | Who owns it |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 
 #### <a id="m-hand-cap"></a>`hand.cap`
 
-An owner accepts, signed, more units of code people write than limits.personUnits.
+A person accepts, signed, more units of code people write than limits.personUnits.
 
 - **Command:** `sherpa hand cap <IR> --target <target> [--key <file>]`
 - **Kind:** writes, in the queue; signs
@@ -1450,11 +1481,11 @@ An owner accepts, signed, more units of code people write than limits.personUnit
 | --- | --- | --- | --- |
 | `target` | string | yes | The target |
 | `ir` | string | yes | The IR |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 
 #### <a id="m-hand-decide"></a>`hand.decide`
 
-The owner's decision on an escalated file, signed.
+A person's decision on an escalated file, signed.
 
 - **Command:** `sherpa hand decide <file> <keep|accept|adapt> --target <target> [--key <file>]`
 - **Kind:** writes, in the queue; long: cancellable, with progress; signs
@@ -1466,7 +1497,7 @@ The owner's decision on an escalated file, signed.
 | `target` | string | yes | The target |
 | `path` | string | yes | The generated file |
 | `choice` | `"keep"` \| `"accept"` \| `"adapt"` | yes | The decision |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 
 #### <a id="m-hand-declare"></a>`hand.declare`
 
@@ -1555,7 +1586,7 @@ Lets a parked question wait again, signed.
 | --- | --- | --- | --- |
 | `subject` | string | yes | The brief or IR |
 | `question` | string | yes | The question |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 
 ### interview
 
@@ -1887,14 +1918,14 @@ Closes an open question of a brief (Q-n) or one the reviser asked about an IR, s
 | `question` | string | yes | The question |
 | `answer` | string | no | The answer; absent: its default |
 | `convention` | string | no | The answer also becomes a convention of the team |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 | `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 ### release
 
 #### <a id="m-release-cut"></a>`release.cut`
 
-A new version of the app's release record, with a new version and the next build number on every target, signed by an owner.
+A new version of the app's release record, with a new version and the next build number on every target, signed.
 
 - **Command:** `sherpa release cut <app> <version> [--key <file>]`
 - **Kind:** writes, in the queue; signs
@@ -1905,7 +1936,7 @@ A new version of the app's release record, with a new version and the next build
 | --- | --- | --- | --- |
 | `app` | string | yes | The composition |
 | `version` | string | yes | x.y.z, not below the current release |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 
 #### <a id="m-release-propose"></a>`release.propose`
 
@@ -2024,7 +2055,7 @@ Where the project stands: briefs, IRs, targets, G4 and model cost.
 
 - **Command:** `sherpa status`
 - **Kind:** reads, answered at once
-- **Result:** `{problems, briefs, irs, targets, g4, models}`; `g1`, `g2` and each target's `g3` name only approvals the gates count, and `recorded` (`g3Recorded` by IR) names a record of the same content that does not count
+- **Result:** `{problems, unapproved?, briefs, irs, targets, g4, models}`; `unapproved` lists frozen versions whose approval has no record (S1-08); `g1`, `g2` and each target's `g3` name only approvals the gates count, and `recorded` (`g3Recorded` by IR) names a record of the same content that does not count
 - **Exit:** 0
 
 No parameters.
@@ -2062,7 +2093,7 @@ Sets settings of a target: identity fields as a new owner-signed version of the 
 | `set` | string[] | yes | `<field>[@<env>]=<value>`, one per setting; never a secret, which target.secret records by reference |
 | `app` | string | no | The composition; the only one when absent |
 | `perProject` | boolean | no | A machine value for this project only |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 
 #### <a id="m-target-secret"></a>`target.secret`
 
@@ -2110,7 +2141,7 @@ Removes settings of a target; identity fields as a new owner-signed version of t
 | `fields` | string[] | yes | `<field>[@<env>]`, one per setting |
 | `app` | string | no | The composition; the only one when absent |
 | `perProject` | boolean | no | A machine value of this project only |
-| `key` | string | no | The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself |
+| `key` | string | no | Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used |
 
 ### tools
 

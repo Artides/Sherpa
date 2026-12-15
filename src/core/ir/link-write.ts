@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { writeText } from "../store.js";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { isMap, isSeq, parseDocument } from "yaml";
 import { asArray, hashOf, sha256, type Obj } from "../util.js";
@@ -36,7 +37,7 @@ export function writeLinks(root: string): string[] {
       set.push({ path: ["assets", i, "hash"], value: hash });
     });
     if (set.length === 0) continue;
-    writeFileSync(join(root, file.path), applyAndRecord(root, file.path, { kind: "set", by: "link", set }));
+    writeText(join(root, file.path), applyAndRecord(root, file.path, { kind: "set", by: "link", set }));
     if (!changed.includes(file.path)) changed.push(file.path);
   }
   return changed;
@@ -65,7 +66,7 @@ function fillMissingHashes(root: string): string[] {
     });
     if (set.length === 0) continue;
     const file = join(".sherpa", "ir", name);
-    writeFileSync(join(dir, name), applyAndRecord(root, file, { kind: "set", by: "asset-hash", set }));
+    writeText(join(dir, name), applyAndRecord(root, file, { kind: "set", by: "asset-hash", set }));
     changed.push(join(".sherpa", "ir", name));
   }
   return changed;

@@ -1,5 +1,5 @@
-import { hasRole, loadApprovers, personOfKey, rolesFor, type Approvers, type Role } from "./approvers.js";
-import { NAMESPACES, canonical, fingerprintOf, sign, verify } from "./signing.js";
+import { loadApprovers, personOfKey, type Approvers } from "./approvers.js";
+import { NAMESPACES, canonical, fingerprintOf, gitAuthor, keySource, sign, signingMode, verify } from "./signing.js";
 import type { Obj } from "./util.js";
 
 /**
@@ -9,28 +9,35 @@ import type { Obj } from "./util.js";
  * signature and are read as before; whatever needs a signed answer (a convention, the count of decisions) refuses them.
  */
 export function answerPart(entry: Obj): string {
-  const { id: _id, date: _date, signer: _signer, signature: _signature, ...signed } = entry;
+  const { id: _id, date: _date, signer: _signer, signature: _signature, keySource: _keySource, author: _author, ...signed } = entry;
   return canonical(signed);
 }
 
-/** Who may give an answer: the roles that may approve the gate the answer belongs to; an owner for anything else. */
-export function answerRoles(on?: { gate: string; artifact: string; portOf?: string }): Role[] {
-  return on ? rolesFor(on.gate, on.artifact, on.portOf) : ["owner"];
-}
-
-/** Signs an entry for the person whose key this is, or refuses when the key is not listed with a role allowed. */
-export function signAnswer(root: string, entry: Obj, key: string, allowed: readonly Role[], now: Date): Obj {
+/**
+ * A person's act on an entry. When the project does not sign (the default, P-D, 0179), a record: who (the git author) and when.
+ * With `signing: ssh`, signed for the person whose key this is, refused when the key is not listed; any person listed may answer
+ * (P-C, 0178).
+ */
+export function signAnswer(root: string, entry: Obj, key: string | undefined, now: Date): Obj {
+  if (signingMode(root) === "none") {
+    const author = gitAuthor(root);
+    return { ...entry, by: author.name, at: now.toISOString(), author: `${author.name} <${author.email}>` };
+  }
+  if (key === undefined) throw new Error("this project signs its acts (signing: ssh), and no key was given");
   const approvers = loadApprovers(root);
   if (approvers.problems.length > 0) throw new Error(`nobody can answer while the approvers file is not trusted: ${approvers.problems.join("; ")}`);
   const person = personOfKey(approvers, key);
   if (!person) throw new Error(`the key ${key} is not in the approvers file`);
-  if (!hasRole(person, allowed)) throw new Error(`${person.name} has none of the roles that may give this answer: ${allowed.join(", ")}`);
   const signed = { ...entry, by: person.id, at: now.toISOString() };
-  return { ...signed, signer: fingerprintOf(person.key), signature: sign(answerPart(signed), NAMESPACES.answer, key) };
+  return { ...signed, signer: fingerprintOf(person.key), signature: sign(answerPart(signed), NAMESPACES.answer, key), keySource: keySource(key) };
 }
 
-/** Why a signed entry does not count, or nothing when it does. An entry with no signature is reported as unsigned. */
+/**
+ * Why an entry does not count, or nothing when it does. When the project does not sign, every entry counts: git review judges
+ * who wrote it. When it signs, an entry with no signature is reported as unsigned.
+ */
 export function answerProblem(entry: Obj, approvers: Approvers): string | undefined {
+  if (approvers.signing === "none") return undefined;
   if (entry["signature"] === undefined) return "it is not signed";
   if (approvers.problems.length > 0) return `the approvers file is not trusted: ${approvers.problems[0]}`;
   const person = approvers.people.find((p) => p.id === entry["by"]);

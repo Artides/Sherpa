@@ -2103,6 +2103,142 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 - Acceptance: a view-model test per reason: each `advisoryWhy` renders its sentence; `merged: n` shows "n more like it".
 - Behaviour name: none.
 
+### RQ-17: one flow per IR until its Result is applied (S1-09 part)
+- Engine change: S1-09.
+- What changed: a flow holds its IR from its start until its Result is applied or it closes (`RELEASES_IR`: `done`, `closed`), not only until `ready`. A second flow, a direct `ir.freeze` or a `flow.start` on a held IR is refused with "held by the change CH-n … frozen by that change's Result". The Result's own freezes pass.
+- Why the IDE must follow: the IDE's guard "one flow per IR" (it checks open flows before offering Start) duplicates the engine and can disagree with it; it should show the engine's refusal instead.
+- IDE crate / screen: `ide-core` flow driver (start), the flow launcher; the inbox's "start a flow here" action.
+- IDE follow-up it closes or touches: none.
+- Acceptance: a negative test on the IDE's launcher shows the engine's message; no IDE-side count of open flows remains.
+- Behaviour name: `"ir-hold"`.
+- S1-13 (token-merge): a token flow's Result applies the person's values (`token.edits`, each `before → after`) to the token file as it is then, so another token changed meanwhile stays; a value the flow changed that changed again is refused (exit 5, `data.rule: "token/changed"`, at the Result packet). Starting a token flow no longer writes the token file (the proof is made in a copy). The IDE's guard "no two token flows at once" is no longer needed; it shows the refusal. Behaviour name `"token-merge"`; acceptance: a live test with two token flows on different tokens, both applied.
+
+### RQ-11: reads write nothing; `behind` before the record's status
+- Engine change: S1-03.
+- What changed: `flow.status`, `change.status` and every method marked `reads` write nothing. A flow whose base moved is reported `behind` by the read (`waiting` is the rebase) and recorded as behind only by the next write (`flow.next`, `change.rebase`). A finished flow (`done`, `closed`) is never made behind. A Result records what it froze as it goes (`result.frozen`, `made`).
+- Why the IDE must follow: the IDE's rules "no `flow.status` or `workspace.state` while a long write runs" (IDE plan §0.5, C-4) and "read the record's status before `behind`" become wrong: a read may come at any time, and `behind` from a read is what the IDE shows.
+- IDE crate / screen: `ide-core` flow driver (status polling), the flow panel.
+- IDE follow-up it closes or touches: the IDE plan §0.5 C-4 note becomes history.
+- Acceptance: a call-log test where the IDE reads `flow.status` during a long `flow.next` and the record on disk is unchanged by the read.
+- Behaviour name: `"status-pure"`.
+
+### RQ-15: a stale packet is staged again through `flow.next`
+- Engine change: S1-07.
+- What changed: approving a packet that is no longer what the engine would apply is refused with exit 5 and `data.rule: "packet/stale"` (was exit 1 with a message). The flow drops the stale packet; `flow.next` stages a new one. Asking for another fate after the Result packet was staged (`flow.next {fate}`) stages the packet again for that fate.
+- Why the IDE must follow: the IDE recovers from a moved Result by calling advanced methods (C-5 workaround); with the rule it only calls `flow.next` and shows the new packet.
+- IDE crate / screen: `ide-core` flow driver (approve), the Result drawer.
+- IDE follow-up it closes or touches: the IDE plan §0.5 C-5 note becomes history.
+- Acceptance: a call-log test: a stale approve is followed by `flow.next` and nothing else.
+- Behaviour name: `"stale-packet-restage"`.
+
+### RQ-19: a stalled intent comes back as a question
+- Engine change: S1-11.
+- What changed: a spec flow whose intent produced no new scenario while its IR is still frozen waits `{who: "person", what: "intent", act: "flow.intent", questions: [{id: "intent-again", by: "stall"}], why}` instead of stalling with no next step; `flow.intent` starts the next round.
+- Why the IDE must follow: the IDE shows a stalled flow as "nothing to do"; it must show the question and the intent field.
+- IDE crate / screen: `ide-core` flow driver (waiting kinds), the flow panel's intent field.
+- IDE follow-up it closes or touches: none.
+- Acceptance: a live test of the stalled flow: the IDE shows the question and a second intent starts round 2.
+- Behaviour name: none.
+
+### RQ-16: a flow can be rebased after its Result was applied
+- Engine change: S1-08.
+- What changed: a rebase keeps the G2 approvals of the versions the flow froze itself and, after an applied Result, goes to `ready` (not back to `scenarios`). `status` gains `unapproved: [{ir, version, approval}]`, the frozen versions whose approval record is missing.
+- Why the IDE must follow: the IDE has no view of a frozen version without its approval record, and its rebase screen assumes the flow restarts.
+- IDE crate / screen: `ide-core` workspace model (status), the IR tree's frozen versions, the flow panel after rebase.
+- IDE follow-up it closes or touches: none.
+- Acceptance: a live rebase-to-done test; a fixture with `unapproved` renders its warning.
+- Behaviour name: `"rebase-after-result"`.
+
+### RQ-12: another process is writing
+- Engine change: S1-04 (0180).
+- What changed: a command that writes, and each write of `sherpa serve`, holds `.sherpa/.lock`. A write while another process holds it stops with exit 4, `data: {exit: 4, paused: true, holder: {pid, host, startedAt, command}}`; reads are answered. Files are written whole (temporary file, then rename).
+- Why the IDE must follow: the IDE detects a concurrent CLI by `by: "outside"` in `workspace` events during its own write; with the lock it gets an exit-4 refusal naming the holder, and can offer to retry.
+- IDE crate / screen: `ide-core` call handling (exit 4 with `holder`), the status line's "another process is writing … retry".
+- IDE follow-up it closes or touches: none.
+- Acceptance: a live test with a concurrent CLI holding the lock: the IDE shows the holder and its retry succeeds once the CLI is done.
+- Behaviour name: `"process-lock"`.
+
+### RQ-09: no roles
+- Engine change: S1-01 (0178).
+- What changed: people have no roles. `waiting.who` is `"person"` or `"machine"` (`"owner"` is gone); `approvers.list` and `approvers.simulate` lose `roles`; a port's exception packet says `signer: "a person of the project"`; no act is refused for a role.
+- Why the IDE must follow: the IDE pre-checks "whether the key's role suffices" and disables Sign (IDE plan §0.4 conflict noted in I4); that check and its UI disappear.
+- IDE crate / screen: `ide-core` signing model, the signing drawer, the approvers view.
+- IDE follow-up it closes or touches: the I4 note "Sign disabled when the role is insufficient".
+- Acceptance: call-log and view tests: no role is read or shown; any person signs.
+- Behaviour name: `"no-roles"`.
+
+### RQ-23: acts need no key unless the project signs
+- Engine change: S1-17 (0179).
+- What changed: `signing: none | ssh` in `.sherpa/config.yaml`, `none` by default. With `none` an act records the git author (`by`, `author`) and needs no key and no approvers file; a `key` param is not used. With `ssh` an act with no key is refused, exit 5, `data.rule: "signing/no-key"`. `capabilities.signing` is now the project's mode (`none` | `ssh`); `capabilities.acts` (`local` | `none`) says whether the connection may act. Signed records carry `keySource`.
+- Why the IDE must follow: the IDE disables every act when there is no approvers file and advises `approvers simulate`; it reads `capabilities.signing` as "this connection may sign".
+- IDE crate / screen: `sherpa-client` handshake (capabilities), `ide-core` signing model, the signing drawer (key picker only for `ssh`), the welcome screen's approvers advice.
+- IDE follow-up it closes or touches: the simulated-signer advice of I3–I6.
+- Acceptance: a live flow to `done` on a sample copy with no key and no approvers file; with `signing: ssh` and no key the IDE shows the setting to fix.
+- Behaviour name: `"signing-optional"`.
+
+### RQ-10: a Result is applied whole or not at all
+- Engine change: S1-02 (0180).
+- What changed: a signed Result runs in a copy and comes into the project in one journaled swap; a failure leaves every project file as it was and the change's `outcome` says why (no `result.applied: false` with freezes left behind). The person's code of the flow is kept under `.sherpa/changes/<id>/before-apply/`.
+- Why the IDE must follow: the IDE has a "partially applied" state and recovery for it; that state no longer exists.
+- IDE crate / screen: `ide-core` flow model (Result states), the Result drawer.
+- IDE follow-up it closes or touches: none.
+- Acceptance: a FakeEngine failure test: a failed Result shows the reason and the flow can ask for the Result again; no "partially applied" view remains.
+- Behaviour name: `"transactional-apply"`.
+
+### RQ-13: an in-place code flow holds its files
+- Engine change: S1-05.
+- What changed: a code flow started in place declares its model files `in-change` (`hand.list` shows them, `note: "held by CH-n"`) until its Result or its close; `generate` and another flow's Result leave them alone, and a Result restores only its own files (others' work in progress is set aside in the Result's copy and put back). When a held file changed since the start, `flow.status` gives `step: "edit-changed"`, `waiting {who: "person", what: "unblock", act: "flow.next", why: "your edit changed since the flow started (…)"}`; `flow.next {confirm: true}` takes the files as they are and runs the step; `flow.check`, the Result packet and the Result refuse with exit 5, `data.rule: "edit/changed"`. The change record carries `held: {path: hash}`.
+- Why the IDE must follow: the IDE's guards "block `generate` and other Results on a target with an open flow B" and "snapshot before any engine write" are now the engine's (keep the snapshot only as the diff base, IDE follow-up 5); the new wait must be shown with its two choices (start again, or confirm).
+- IDE crate / screen: `ide-core` flow driver (waiting kinds, `confirm`), the code view's held-file marker, the hand-code table (`in-change` rows).
+- IDE follow-up it closes or touches: IDE follow-up 5 (narrowed to the diff base).
+- Acceptance: a live test: edit a held file after start, the IDE shows the reason, Confirm runs the step; no client-side block of `generate` remains.
+- Behaviour name: `"flowb-hold"`.
+
+### RQ-14: per-file fates in the Result packet; a truthful exception freeze
+- Engine change: S1-06.
+- What changed: the Result object gains `fates: [{path, fate: "kept" | "start" | "reverted"}]` (additive; `files` stays a list of paths): what becomes of each file of the person's edit. The packet's text says it in words (paths only in its References). An exception `freeze` with no draft makes the flow `neutral` (the Result then keeps the edit on the platform or sets it aside, as for any neutral flow); on a spec flow's draft it makes it `revised` and Verify runs again; `ready` only for a code flow's draft.
+- Why the IDE must follow: the IDE warns "an exception freeze will revert the edit" by its own reasoning; it can show the packet's `fates` instead, per file.
+- IDE crate / screen: `ide-core` Result model, the Result drawer (per-file fates), the exception drawer.
+- IDE follow-up it closes or touches: none.
+- Acceptance: a packet-view test renders each fate; the IDE's own revert warning is gone.
+- Behaviour name: `"truthful-fates"`.
+
+### RQ-18: a worktree flow's stub in the main tree
+- Engine change: S1-10.
+- What changed: `flow.start {worktree}` is refused (exit 5, `data.rule: "worktree/uncommitted"`) while `.sherpa/` or the target's folder has uncommitted files other than the edit's own, naming them; the flow's base is computed in the worktree; the main tree keeps a stub record (`status: "elsewhere"`, `worktree: <path>`), listed in `workspace.state.changes`, that holds the flow's IR and its ID. `flow.status` on the stub gives `step: "elsewhere"`, `waiting {what: "unblock", why: "this flow lives in <path>; open a server there …"}`; a stub is never behind.
+- Why the IDE must follow: the IDE tracks worktree flows itself and opens their window; it should read the stub (status `elsewhere`, `worktree`) and show the refusal's reason when it offers the worktree mode (decision 0008 of the IDE offered it with uncommitted work elsewhere in the target).
+- IDE crate / screen: `ide-core` workspace model (the `elsewhere` status), the flow launcher (worktree mode), the window per worktree flow.
+- IDE follow-up it closes or touches: IDE decision 0008 (its offer condition becomes the engine's).
+- Acceptance: a live worktree test: the main window shows the stub and opens the worktree's window from it; a start with uncommitted frozen work shows the engine's reason.
+- Behaviour name: none.
+
+### RQ-20: the packets a person was shown, read back by hash
+- Engine change: S1-12 (OD-8).
+- What changed: every packet a flow stages (G1's, Behavior, the Result) is kept with the flow, `.sherpa/changes/<id>/packets/<hash>.md` (the exact text) and `.json` (the object), committed. New read `flow.packetText {id, hash}` → `{id, hash, text, object}` (CLI `flow packet-text <CH-n> <hash>`); `-32602`-free refusal `packet/unknown` (exit 5) for a hash it never staged. An act on a hash the flow never staged is refused, exit 5, `data.rule: "packet/unseen"`.
+- Why the IDE must follow: after a restart the IDE stages the packet again to show it (IDE plan rule 3.7 fallback), which costs a staging and may show a newer packet than the one waiting; it reads the kept one instead.
+- IDE crate / screen: `sherpa-client` method binding, `ide-core` packet cache, the approval drawers (G1, Behavior, Result), the flow history.
+- IDE follow-up it closes or touches: IDE plan follow-up 1b.
+- Acceptance: a restart test: the drawer shows the packet from `flow.packetText` and no staging call is made.
+- Behaviour name: `"packet-text"`.
+
+### RQ-21: close takes the drafts back; park is a state a person resumes
+- Engine change: S1-14 (OD-15).
+- What changed: `flow.decide {choice: "close"}` takes the flow's drafts back to their last frozen version (a recorded operation, the chain stays whole) and lets go of the IR and files; the outcome names each IR taken back. `park` gives a new status `parked` (with `before: "exception"`): the flow keeps holding its drafts and files, another flow on the IR is refused naming it (`… (CH-n, parked)`), and `flow.status` gives `step: "parked"`, `waiting {what: "resume", act: "flow.resume"}`. New write `flow.resume {id}` (CLI `flow resume <CH-n>`), or `flow.next`, takes it back to the decision it parked at.
+- Why the IDE must follow: the IDE shows a parked flow as closed and cannot resume it; it must show the parked state, a Resume action, and the refusal on the held IR.
+- IDE crate / screen: `ide-core` flow model (`parked`), the flow panel (Resume), the exception drawer (what close and park do), the IR view's held marker.
+- IDE follow-up it closes or touches: none.
+- Acceptance: a flow-panel test: park, Resume, the decision again; close shows the IRs taken back.
+- Behaviour name: none.
+
+### RQ-22: the running total of a flow
+- Engine change: S1-16 (OD-11).
+- What changed: `flow.status` and every `progress` event carry `spentUsd`, the flow's running total at the config's prices, staged runs included (a step working in a copy counts the copy's spending as it goes). No cap applies unless the project sets `budgets.change`; when it does, one check runs before every step of `flow.next`, with the high-risk pair for a high-risk IR, and stops with exit 3 as before.
+- Why the IDE must follow: the IDE shows cost only from `flow.cost` on demand; the total belongs on the flow panel, live during long steps.
+- IDE crate / screen: `ide-core` flow model and progress handling, the flow panel (running total), the status line during a long step.
+- IDE follow-up it closes or touches: none.
+- Acceptance: a view test: the panel shows `spentUsd` from status and updates it from progress events.
+- Behaviour name: none.
+
 ---
 
 ## Appendix A. Traceability matrix

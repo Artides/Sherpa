@@ -1,5 +1,8 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeText } from "../store.js";
+import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Refused } from "../refused.js";
 import { planTarget } from "../generate/plan.js";
 import { bodyOf, headerMark } from "../generate/write.js";
 import { asArray, type Obj } from "../util.js";
@@ -105,10 +108,13 @@ export function tokenEdit(root: string, target: string, diff: string): TokenAnsw
   }
   if (edits.length === 0) return { ok: false, why: "no value of a token changed in the edited lines" };
   const after = `${JSON.stringify(tree, null, 2)}\n`;
-  // The proof: the template rendered with the new token file gives the person's bytes, on every edited file.
-  writeFileSync(path, after);
+  // The proof: the template rendered with the new token file gives the person's bytes, on every edited file. It is made in a
+  // copy of the project's specification: the project's token file is never written to prove it (S1-13, C-12).
+  const proof = mkdtempSync(join(tmpdir(), "sherpa-token-"));
   try {
-    const again = planTarget(Workspace.load(root), target);
+    cpSync(root, proof, { recursive: true, filter: (from) => !PROOF_SKIP.test(from.slice(root.length)) });
+    writeText(join(proof, input["path"] as string), after);
+    const again = planTarget(Workspace.load(proof), target);
     const mark = headerMark(again);
     for (const unit of units) {
       const rendered = again.units.find((u) => u.path === unit!.path)!.content;
@@ -116,7 +122,29 @@ export function tokenEdit(root: string, target: string, diff: string): TokenAnsw
       if (bodyOf(rendered, mark) !== bodyOf(onDisk, mark)) return { ok: false, why: `rendered with the new token values, ${unit!.path} is not what the person wrote: the edit is more than a token's value` };
     }
   } finally {
-    writeFileSync(path, before);
+    rmSync(proof, { recursive: true, force: true });
   }
   return { ok: true, edit: { file: input["path"] as string, edits, before, after } };
+}
+
+/** What the proof does not need: code, builds, history. */
+const PROOF_SKIP = /^\/(\.git|generated|native|build|DerivedData)(\/|$)|^\/\.sherpa\/(runs|cache|changes)(\/|$)/;
+
+/**
+ * The token file a Result writes (S1-13, C-12): each token's values the person changed, applied to the file as it is now, so
+ * another token changed meanwhile stays. A value that is no longer what the flow started from is refused (`token/changed`).
+ */
+export function applyTokenEdits(root: string, edit: TokenEdit): void {
+  const path = join(root, edit.file);
+  const tree = JSON.parse(readFileSync(path, "utf8")) as Obj;
+  for (const e of edit.edits) {
+    const node = nodeAt(tree, e.token);
+    const value = node?.["$value"] as Obj | undefined;
+    if (!value) throw new Refused("token/changed", `the token ${e.token} is no longer in ${edit.file}: start the flow again`);
+    for (const [key, was] of Object.entries(e.before)) {
+      if (JSON.stringify(value[key]) !== JSON.stringify(was)) throw new Refused("token/changed", `the token ${e.token} changed in ${edit.file} since the flow started (its ${key} is not what it was): start the flow again`);
+    }
+    Object.assign(value, e.after);
+  }
+  writeText(path, `${JSON.stringify(tree, null, 2)}\n`);
 }

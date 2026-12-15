@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse, stringify } from "yaml";
 import * as api from "../src/core/api.js";
-import { answerProblem, answerRoles } from "../src/core/answers.js";
+import { answerProblem } from "../src/core/answers.js";
 import { loadApprovers } from "../src/core/approvers.js";
 import { mergeFindings, settle } from "../src/core/gates/findings.js";
 import { readLog } from "../src/core/ir/operations.js";
@@ -33,15 +33,11 @@ describe("signed answers", () => {
     expect(answerProblem(loadLog(root, "notes")!.entries[0]!, loadApprovers(root))).toBe("it is not signed");
   });
 
-  it("only a key of the approvers file, with a role that may give the answer, signs one", async () => {
+  it("only a key of the approvers file signs one; any person listed may (no roles: P-C, 0178)", async () => {
     const { root } = await briefed();
     expect(() => api.questionClose(root, "notes", "Q-1", { key: STRANGER }, NOW())).toThrow(/is not in the approvers file/);
-    // An open question of the brief is the owner's to close; the Android reviewer is no owner.
-    expect(() => api.questionClose(root, "notes", "Q-1", { key: REVIEWER }, NOW())).toThrow(/Android Reviewer has none of the roles that may give this answer: owner/);
-    expect(() => api.decisionAdd(root, "notes", "The list is sorted by title.", { key: REVIEWER }, NOW())).toThrow(/none of the roles/);
-    // A finding of G3 on Android is decided by who may approve that gate: the reviewer is its platform expert.
-    expect(answerRoles({ gate: "G3", artifact: "notes.feature@android" })).toEqual(["owner", "platform-expert:android"]);
-    expect(answerRoles({ gate: "G2", artifact: "notes.note-store", portOf: "notes.note-store" })).toEqual(["owner", "port-owner:notes.note-store"]);
+    expect(api.decisionAdd(root, "notes", "The list is sorted by title.", { key: REVIEWER }, NOW()).id).toEqual(expect.any(String));
+    expect(last(root)).toMatchObject({ by: "android-reviewer", decision: "The list is sorted by title." });
   });
 
   it("a person decides an escalated finding with their key, and the decision is signed", async () => {

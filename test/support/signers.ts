@@ -7,8 +7,8 @@ import type { Person } from "../../src/core/approvers.js";
 import { sha256 } from "../../src/core/util.js";
 
 /**
- * Two test people with keys made for this run, never a person's real key: the sample developer, who owns the project and is
- * the platform expert of both targets and the port owner of the sample's store, and a reviewer who is only the platform expert of Android.
+ * Two test people with keys made for this run, never a person's real key: the sample developer and a reviewer. Either may give
+ * any act (no roles: P-C, 0178); the keys matter only in a copy that signs (`signing: ssh`, 0179).
  * Their settings live in a folder of this run (`SHERPA_HOME`), so no test reads or writes the settings of whoever runs it.
  */
 const DIR = mkdtempSync(join(tmpdir(), "sherpa-keys-"));
@@ -23,12 +23,12 @@ function keyOf(name: string): string {
 export const OWNER = keyOf("sample-developer");
 export const REVIEWER = keyOf("android-reviewer");
 export const STRANGER = keyOf("stranger");
-/** Who writes the pilot's StepSensor modules: the port owner of steps.step-sensor, and nothing else (0080). */
+/** Who writes the pilot's StepSensor modules; a person like any other (no roles: P-C, 0178). */
 export const PORT_OWNER = keyOf("steps-port-owner");
 
 export const PEOPLE: Person[] = [
-  { id: "sample-developer", name: "Sample Developer", key: readFileSync(`${OWNER}.pub`, "utf8").trim(), roles: ["owner", "platform-expert:ios", "platform-expert:android", "port-owner:notes.note-store"] },
-  { id: "android-reviewer", name: "Android Reviewer", key: readFileSync(`${REVIEWER}.pub`, "utf8").trim(), roles: ["platform-expert:android"] },
+  { id: "sample-developer", name: "Sample Developer", key: readFileSync(`${OWNER}.pub`, "utf8").trim() },
+  { id: "android-reviewer", name: "Android Reviewer", key: readFileSync(`${REVIEWER}.pub`, "utf8").trim() },
 ];
 
 /** Writes the people as a proposal file, for `approvers sign`. */
@@ -38,8 +38,12 @@ export function proposal(people: Person[] = PEOPLE): string {
   return path;
 }
 
-/** Signs the first approvers file of a project with the owner's key and trusts its root, as the owner would on their machine. */
+/**
+ * Makes a project sign its acts (`signing: ssh`, 0179), signs its first approvers file with the developer's key and trusts its
+ * root, as the developer would on their machine.
+ */
 export function signedProject(root: string): void {
+  api.signingOn(root);
   api.approversSign(root, proposal(), OWNER);
   api.approversTrust(root);
 }

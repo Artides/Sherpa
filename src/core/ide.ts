@@ -67,7 +67,7 @@ export function readProjectFile(root: string, given: string): { path: string; ve
 }
 
 /** The folders of `.sherpa/` the server does not watch: per machine, or written at every model call. */
-const UNWATCHED = new Set(["cache", "runs"]);
+const UNWATCHED = new Set(["cache", "runs", ".lock"]);
 
 /** A cheap stamp of every file the server watches (`.sherpa/` but its caches and run logs), by path relative to the root. */
 export function stampsOf(root: string): Map<string, string> {
@@ -76,7 +76,7 @@ export function stampsOf(root: string): Map<string, string> {
   const visit = (abs: string, depth: number): void => {
     if (!existsSync(abs)) return;
     for (const name of readdirSync(abs)) {
-      if (depth === 0 && UNWATCHED.has(name)) continue;
+      if ((depth === 0 && UNWATCHED.has(name)) || name.endsWith(".sherpa-tmp")) continue;
       const child = join(abs, name);
       const stat = statSync(child, { throwIfNoEntry: false });
       if (!stat) continue;

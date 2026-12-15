@@ -1,12 +1,13 @@
+import { writeText } from "./store.js";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { loadApprovers } from "./approvers.js";
 import { loadApprovals } from "./gates/approvals.js";
 import { loadSettings, settingsDir } from "./signing.js";
 import { closedQuestions, loadBrief } from "./spec/brief.js";
-import { answerRoles, signAnswer } from "./answers.js";
+import { signAnswer } from "./answers.js";
 import { appendDecision, loadLogs } from "./spec/decisions.js";
 import { asArray, sha256, type Obj } from "./util.js";
 import { Workspace } from "./workspace.js";
@@ -214,21 +215,21 @@ export interface InboxEntry {
   text: string;
   due?: string;
   status: "open" | "parked";
-  /** Listed for this person because the question is due and every owner may answer it. */
+  /** Listed for this person because the question is due and every person may answer it. */
   delegated: boolean;
 }
 
-/** What waits for each person: a question for its owner, and once due for every owner of the approvers file too. */
+/** What waits for each person: a question for its owner, and once due for every person of the approvers file too. */
 export function inbox(root: string, now: Date, ws?: Workspace): InboxEntry[] {
   const approvers = loadApprovers(root);
-  const owners = approvers.people.filter((p) => p.roles.includes("owner")).map((p) => p.id);
+  const owners = approvers.people.map((p) => p.id);
   const out: InboxEntry[] = [];
   for (const q of allQuestions(root, now, ws)) {
     if (q.status !== "open" && q.status !== "parked") continue;
     const named = approvers.people.find((p) => p.id === q.owner || p.name === q.owner)?.id;
     const due = q.due !== undefined && now.toISOString() >= q.due;
     // With no trusted approvers file there is nobody to resolve: the question is listed under its owner as written.
-    const people = new Set<string>(named ? [named] : owners.length > 0 ? owners : [q.owner ?? "an owner"]);
+    const people = new Set<string>(named ? [named] : owners.length > 0 ? owners : [q.owner ?? "a person"]);
     const base = { question: q.id, subject: q.subject.id, text: q.question, ...(q.due ? { due: q.due } : {}), status: q.status };
     for (const person of people) out.push({ person, ...base, delegated: false });
     if (due) for (const person of owners) if (!people.has(person)) out.push({ person, ...base, delegated: true });
@@ -264,7 +265,7 @@ export function notify(root: string, now: Date): { command: string | null; event
     else failed.push(e["key"] as string);
   }
   mkdirSync(join(settingsDir(), "notified"), { recursive: true });
-  writeFileSync(state, JSON.stringify([...told].sort(), null, 2));
+  writeText(state, JSON.stringify([...told].sort(), null, 2));
   return { command, events, failed };
 }
 
@@ -285,22 +286,22 @@ function find(root: string, subject: string, id: string, now: Date): Question {
 }
 
 /** Answers a question the reviser asked about an IR: a signed entry of the IR's log that closes it, which the reviser reads next. */
-export function closeIrQuestion(root: string, irId: string, id: string, how: { answer?: string; key: string }, now: Date): { decision: string } {
+export function closeIrQuestion(root: string, irId: string, id: string, how: { answer?: string; key?: string }, now: Date): { decision: string } {
   const ws = Workspace.load(root);
   const q = find(root, irId, id, now);
   if (q.status === "closed") throw new Error(`${id} on ${irId} is already answered, by ${q.answer}`);
   if (how.answer === undefined && q.noDefault) throw new Error(`${id} is on a file a policy may never attest and cannot be closed with its default; give an answer`);
   const text = how.answer ?? q.default;
-  const entry = signAnswer(root, { decision: `${q.question} ${how.answer === undefined ? "The default is taken" : "Answer"}: ${text}`, source: "gate", closes: id }, how.key, answerRoles(), now);
+  const entry = signAnswer(root, { decision: `${q.question} ${how.answer === undefined ? "The default is taken" : "Answer"}: ${text}`, source: "gate", closes: id }, how.key, now);
   return { decision: appendDecision(root, logOf(ws, q), entry, now) };
 }
 
 /** Lets a parked question wait again, from today: a signed entry of its log (`reopens`). */
-export function reopenQuestion(root: string, subject: string, id: string, key: string, now: Date): { decision: string; due: string } {
+export function reopenQuestion(root: string, subject: string, id: string, key: string | undefined, now: Date): { decision: string; due: string } {
   const ws = Workspace.load(root);
   const q = find(root, subject, id, now);
   if (q.status !== "parked") throw new Error(`${id} on ${subject} is ${q.status}; only a parked question is reopened`);
-  const entry = signAnswer(root, { decision: `The question ${id} on ${subject} is reopened: it waits again for an answer.`, source: "gate", reopens: id }, key, answerRoles(), now);
+  const entry = signAnswer(root, { decision: `The question ${id} on ${subject} is reopened: it waits again for an answer.`, source: "gate", reopens: id }, key, now);
   const decision = appendDecision(root, logOf(ws, q), entry, now);
   return { decision, due: addWorkingDays(now, limitsOf(ws).questionDays).toISOString() };
 }

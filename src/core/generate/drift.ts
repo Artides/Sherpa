@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { writeText } from "../store.js";
 import { asArray, sha256, type Obj } from "../util.js";
@@ -122,7 +122,9 @@ export function driftOf(root: string, target?: string): DriftEntry[] {
  * Puts back the files the engine wrote, where it can do so without a model: what programs write, and what a model
  * wrote when the local cache still holds it. Files nobody generated are left for a person to remove.
  */
-export function restoreDrift(root: string, target?: string): { restored: string[]; left: DriftEntry[] } {
+/** `only`: the units' paths (in the target's folder) to restore, or a test on them; the others are left as they are (S1-05: a flow restores its own files). */
+export function restoreDrift(root: string, target?: string, only?: readonly string[] | ((path: string) => boolean)): { restored: string[]; left: DriftEntry[] } {
+  const wanted = (path: string): boolean => (only === undefined ? true : typeof only === "function" ? only(path) : only.includes(path));
   const ws = Workspace.load(root);
   const restored: string[] = [];
   const left: DriftEntry[] = [];
@@ -131,13 +133,14 @@ export function restoreDrift(root: string, target?: string): { restored: string[
     const lock = readLock(ws, plan);
     for (const entry of driftOfPlan(ws, plan, lock)) {
       const unit = plan.units.find((u) => u.id === entry.unit);
+      if (only !== undefined && (!unit || !wanted(unit.path))) continue;
       const content = unit && entry.restorable ? engineContent(ws.root, plan, unit, lock) : undefined;
       if (!unit || content === undefined) {
         left.push(entry);
         continue;
       }
       if (typeof content === "string") writeText(fileOf(ws, plan, unit), content);
-      else writeFileSync(fileOf(ws, plan, unit), content);
+      else writeText(fileOf(ws, plan, unit), content);
       if (contentHash(lock, plan, readForHash(ws, plan, unit) ?? "") === lock.files[unit.path]?.content) restored.push(entry.path);
       else left.push(entry);
     }

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -11,7 +11,7 @@ import type { ScriptedAnswer } from "../src/core/model/scripted.js";
 import type { ProviderCall } from "../src/core/model/types.js";
 import { runScenarios } from "../src/core/interpreter/run.js";
 import { Workspace } from "../src/core/workspace.js";
-import { RpcServer } from "../src/server/rpc.js";
+import { METHODS, RpcServer } from "../src/server/rpc.js";
 import { flowApprove, flowNext, flowStart, flowStatus } from "../src/core/flow/flow.js";
 import { drive } from "./support/flow.js";
 import { irHash } from "../src/core/ir/link.js";
@@ -190,12 +190,16 @@ describe("the negative tests of M13", () => {
     git(s.root, "commit", "-qm", "another change");
     git(s.root, "checkout", "-q", `change/${id}`);
     git(s.root, "stash", "pop", "-q");
+    // A read says it and records nothing (S1-03); the next step records it.
+    const seen = api.changeStatus(s.root, id, NOW());
+    expect(seen.behind).toMatch(/main moved/);
+    expect(seen.change.status).not.toBe("behind");
+    await expect(api.changeRevise(s, id)).rejects.toThrow(ChangeBehind);
     const status = api.changeStatus(s.root, id, NOW());
     expect(status.change.status).toBe("behind");
     expect(status.behind).toMatch(/main moved/);
     expect(status.change.voided!.map((v) => v.what)).toEqual(["behavior of round 1"]);
     expect(api.changeCount(s.root, id).decisions).toBe(0);
-    await expect(api.changeRevise(s, id)).rejects.toThrow(ChangeBehind);
     await expect(api.changeResultPacket(s, id)).rejects.toThrow(ChangeBehind);
     // A rebase takes it back to the decision it lost.
     const rebased = api.changeRebase(s.root, id, NOW());
@@ -217,12 +221,13 @@ describe("the negative tests of M13", () => {
     other["version"] = "0.1.1";
     other.frozen.hash = irHash(other);
     writeFileSync(join(frozenDir, "0.1.1.yaml"), stringify(other));
+    // The next step records it (a read does not, S1-03).
+    await expect(api.changeReady(s, change.id)).rejects.toThrow(ChangeBehind);
     const status = api.changeStatus(s.root, change.id, NOW());
     expect(status.change.status).toBe("behind");
     expect(status.behind).toMatch(/notes.domain@0.1.1/);
     expect(status.change.voided!.at(-1)).toMatchObject({ what: "result", approvals: done.result!.approvals });
     for (const a of done.result!.approvals) expect(existsSync(join(s.root, ".sherpa/approvals", `${a}.yaml`))).toBe(false);
-    await expect(api.changeReady(s, change.id)).rejects.toThrow(ChangeBehind);
   });
 
   it("a platform-only outcome without a signature that holds is refused, and nothing is kept", async () => {
@@ -259,6 +264,9 @@ describe("a code-driven Change, from a hand edit to G4 on both targets (M13)", (
     expect(packet.text).toMatch(/## What you approve/);
     expect(packet.text).toMatch(/The specification is frozen/);
     expect(packet.text).toMatch(/both targets/i);
+    // The person's file is the model's starting point (S1-06): its unit is one the specification changed.
+    expect(packet.result.fates).toEqual([{ path: MODEL, fate: "start" }]);
+    expect(packet.text).toMatch(/is absorbed: its file is written again from the specification, starting from what you wrote/);
     expect(packet.text.indexOf("## What the change does")).toBeLessThan(packet.text.indexOf("## The policy"));
     // Nothing of the project changed while the packet was made: it was staged in a copy.
     expect(Workspace.load(s.root).file("notes.feature")!.data["status"]).toBe("draft");
@@ -592,7 +600,7 @@ describe("three behaviours suspected by reading the code (sherpa.md, Appendix A)
   // no draft is opened and no question reaches a person. The fix is a choice the code does not make for itself (ask the person
   // for the intent again in a new round, re-propose up to the limit, or open an exception packet), and setIntent refuses a
   // flow at `behavior`, so it is not a local change. Left to the owner; un-skip once the choice is made.
-  it.skip("flow A from an intent whose scenario writer keeps no scenario waits for a person instead of failing at every step", async () => {
+  it("flow A from an intent whose scenario writer keeps no scenario waits for a person instead of failing at every step (S1-11)", async () => {
     const s = copy();
     script = { "scenario.propose:": (call) => ({ label: call.label, output: { scenarios: [] } }) };
     probeOn(s);
@@ -602,7 +610,23 @@ describe("three behaviours suspected by reading the code (sherpa.md, Appendix A)
     expect(flowStatus(s.root, started.id, NOW()).waiting).toMatchObject({ who: "person", act: expect.any(String) });
   });
 
-  it("a Result stopped after its freezes does not make the flow behind: the freezes are its own, and it can be asked for again", async () => {
+  it("a stalled intent past the rounds the loop takes opens an exception packet (S1-11)", async () => {
+    const s = copy();
+    script = { "scenario.propose:": (call) => ({ label: call.label, output: { scenarios: [] } }) };
+    probeOn(s);
+    const started = flowStart(s.root, { mode: "spec", ir: "notes.feature", intent: INTENT, key: OWNER }, NOW());
+    for (const n of [2, 3]) {
+      expect((await flowNext(s, started.id)).ran).toBe("scenarios");
+      expect(flowStatus(s.root, started.id, NOW()).waiting).toMatchObject({ what: "intent", questions: [{ by: "stall" }] });
+      api.changeIntent(s.root, started.id, `${INTENT} Said again, round ${n}.`, { key: OWNER }, NOW());
+    }
+    expect((await flowNext(s, started.id)).ran).toBe("scenarios");
+    expect(() => api.changeIntent(s.root, started.id, `${INTENT} Said a fourth time.`, { key: OWNER }, NOW())).toThrow(/rounds/);
+    expect(flowStatus(s.root, started.id, NOW())).toMatchObject({ step: "decide", waiting: { what: "decide", act: "flow.decide" } });
+  });
+
+  // Restated for S1-02 (0180): a Result is applied in a copy, so one stopped after its freezes leaves the project as it was.
+  it("a Result stopped after its freezes changes nothing in the project, does not make the flow behind, and can be asked for again", async () => {
     const s = copy();
     script = {
       "scenario.propose:": (call) => ({ label: call.label, output: { scenarios: [CLEARS] } }),
@@ -611,21 +635,21 @@ describe("three behaviours suspected by reading the code (sherpa.md, Appendix A)
     probeOn(s);
     const started = flowStart(s.root, { mode: "spec", ir: "notes.feature", intent: INTENT, key: OWNER }, NOW());
     const asked = (await drive(s, started.id, { until: (st) => st.waiting?.approve === "result" })).last;
-    // The signed Result is cancelled once it froze both drafts, before it writes the code again.
+    const before = files(s.root, [".sherpa/ir", ".sherpa/approvals", "generated"]);
+    // The signed Result is cancelled once it froze both drafts (in its copy), before it writes the code again.
     const controller = new AbortController();
     let g2 = 0;
     const session = { ...s, signal: controller.signal, onProgress: (p: any) => { if (p.step === "g2") g2 += 1; if (p.step === "generate" && g2 > 2) controller.abort(); } };
     await expect(flowApprove(session, started.id, asked.waiting!.packet!, { key: OWNER })).rejects.toThrow(ChangeCancelled);
     const ws = Workspace.load(s.root);
-    expect(["notes.feature", "notes.app"].map((x) => [ws.file(x)!.data["status"], ws.file(x)!.version])).toEqual([["frozen", "0.2.0"], ["frozen", "0.2.0"]]);
+    expect(["notes.feature", "notes.app"].map((x) => [ws.file(x)!.data["status"], ws.file(x)!.version])).toEqual([["draft", "0.2.0"], ["frozen", "0.1.0"]]); // the dependent bump of notes.app happens only in the Result
+    expect(files(s.root, [".sherpa/ir", ".sherpa/approvals", "generated"]), "the stopped Result changed the project").toEqual(before);
     const status = flowStatus(s.root, started.id, NOW());
     expect(status.behind).toBeUndefined();
     expect(status.change.status).not.toBe("behind");
-    expect(status.change.made).toEqual(expect.arrayContaining(["notes.feature@0.2.0", "notes.app@0.2.0"]));
-    // The G2 approvals the stopped Result gave stay where gates find them.
-    for (const a of status.change.result!.approvals) expect(existsSync(join(s.root, ".sherpa/approvals", `${a}.yaml`))).toBe(true);
-    // The packet it was signed on no longer says what is left: the flow stages it again, and the person signs what remains.
-    expect(status).toMatchObject({ next: "result-packet", waiting: null });
+    expect(status.change.made ?? []).toEqual([]);
+    expect(status.change.result?.applied).not.toBe(true);
+    expect(status.change.outcome).toMatch(/not applied, and nothing in the project changed/);
     const { last } = await drive(s, started.id);
     expect(last.change.status).toBe("done");
   });
@@ -642,5 +666,150 @@ describe("three behaviours suspected by reading the code (sherpa.md, Appendix A)
     expect(flowStatus(s.root, change.id, NOW())).toMatchObject({ phase: "backport", next: "check", waiting: null });
     expect((await flowNext(s, change.id)).ran).toBe("check");
     expect(loadChange(s.root, change.id).status).toBe("neutral");
+  });
+});
+
+describe("a person who changes the fate before signing gets a new packet (S1-07)", () => {
+  it("flow.next with another fate stages the Result again, and the new packet is the one signed", async () => {
+    const s = copy();
+    script = {};
+    const change = api.changeStart(s.root, { mode: "code", target: "ios", diff: editByHand(s.root, "// tidier") }, NOW());
+    api.changeIntent(s.root, change.id, "A tidier editor; nothing a user sees changes.", { neutral: true, key: OWNER }, NOW());
+    expect((await api.changeCheck(s, change.id, s.tools.exec)).status).toBe("neutral");
+    expect((await flowNext(s, change.id)).ran).toBe("result-packet");
+    const first = flowStatus(s.root, change.id, NOW()).waiting!;
+    expect(first).toMatchObject({ what: "approve", approve: "result" });
+    // The same fate again runs nothing; another fate stages another packet.
+    expect((await flowNext(s, change.id, { fate: (loadChange(s.root, change.id).asked?.fate ?? "discarded") as "absorbed" | "discarded" | "platform-only" })).ran).toBeNull();
+    const next = await flowNext(s, change.id, { fate: "platform-only", reason: "neutral" });
+    expect(next.ran).toBe("result-packet");
+    const second = flowStatus(s.root, change.id, NOW()).waiting!.packet!;
+    expect(second).not.toBe(first.packet);
+    expect(loadChange(s.root, change.id).asked).toMatchObject({ fate: "platform-only", packet: second });
+    await expect(flowApprove(s, change.id, first.packet!, { key: OWNER })).rejects.toThrow(/not what waits/);
+    await flowApprove(s, change.id, second, { key: OWNER });
+    expect(loadChange(s.root, change.id)).toMatchObject({ route: "platform-only", result: { fate: "platform-only", applied: true } });
+  });
+});
+
+describe("a frozen version without its approval's record (S1-08)", () => {
+  it("status lists it, and repairs nothing", async () => {
+    const s = copy();
+    const file = Workspace.load(s.root).file("notes.feature")!;
+    const approval = (file.data["frozen"] as { approval: string }).approval;
+    rmSync(join(s.root, ".sherpa/approvals", `${approval}.yaml`));
+    expect(api.status(s.root)["unapproved"]).toEqual([{ ir: "notes.feature", version: file.version, approval }]);
+    expect(existsSync(join(s.root, ".sherpa/approvals", `${approval}.yaml`))).toBe(false);
+  });
+});
+
+/** The text of every file under the given folders, by path. */
+const files = (root: string, folders: string[]): Record<string, string> => {
+  const out: Record<string, string> = {};
+  const walk = (rel: string) => {
+    const full = join(root, rel);
+    if (!existsSync(full)) return;
+    for (const entry of readdirSync(full, { withFileTypes: true })) {
+      const path = join(rel, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else out[path] = readFileSync(join(root, path), "utf8");
+    }
+  };
+  for (const f of folders) walk(f);
+  return out;
+};
+
+describe("reads write nothing (S1-03, C-4)", () => {
+  const ask = (rpc: RpcServer, id: number, method: string, params: Record<string, unknown>) => rpc.handle(JSON.stringify({ jsonrpc: "2.0", id, method, params })) as Promise<any>;
+  /** A frozen version of notes.domain the flow did not make: the base moved under it. */
+  const moveBase = (root: string) => {
+    const frozenDir = join(root, ".sherpa/ir/frozen/notes.domain");
+    const other = parse(readFileSync(join(frozenDir, "0.1.0.yaml"), "utf8")) as Record<string, unknown> & { frozen: { hash: string } };
+    other["version"] = "0.1.1";
+    other.frozen.hash = irHash(other);
+    writeFileSync(join(frozenDir, "0.1.1.yaml"), stringify(other));
+  };
+
+  it("flow.status on a flow whose base moved says behind, and leaves the record and the approvals as they were; the next write records it", async () => {
+    const s = copy();
+    script = {};
+    const change = api.changeStart(s.root, { mode: "code", target: "ios", diff: editToken(s.root) }, NOW());
+    const packet = await api.changeResultPacket(s, change.id);
+    const done = await api.changeResult(s, change.id, packet.hash, { key: OWNER });
+    moveBase(s.root);
+    const before = files(s.root, [".sherpa"]);
+    const status = flowStatus(s.root, change.id, NOW());
+    expect(status).toMatchObject({ step: "rebase", next: null, waiting: { what: "rebase", act: "flow.rebase" } });
+    expect(status.behind).toMatch(/notes.domain@0.1.1/);
+    expect(status.change.status).toBe("result");
+    expect(api.changeStatus(s.root, change.id, NOW()).change.status).toBe("result");
+    expect(files(s.root, [".sherpa"])).toEqual(before);
+    // The next write records the move, and voids the Result's approvals.
+    await expect(api.changeReady(s, change.id)).rejects.toThrow(ChangeBehind);
+    expect(loadChange(s.root, change.id)).toMatchObject({ status: "behind", before: "result" });
+    for (const a of done.result!.approvals) expect(existsSync(join(s.root, ".sherpa/approvals", `${a}.yaml`))).toBe(false);
+  });
+
+  it("a finished flow does not fall behind when it is read (N-15)", async () => {
+    const s = copy();
+    script = {};
+    const change = api.changeStart(s.root, { mode: "code", target: "ios", diff: editToken(s.root) }, NOW());
+    const packet = await api.changeResultPacket(s, change.id);
+    await api.changeResult(s, change.id, packet.hash, { key: OWNER });
+    await api.changeReady(s, change.id);
+    moveBase(s.root);
+    const before = files(s.root, [".sherpa"]);
+    expect(flowStatus(s.root, change.id, NOW())).toMatchObject({ step: "done", waiting: null });
+    expect(flowStatus(s.root, change.id, NOW()).behind).toBeUndefined();
+    expect(files(s.root, [".sherpa"])).toEqual(before);
+  });
+
+  it("no method the server answers as a read changes a file of the project", async () => {
+    const s = copy();
+    script = {};
+    // A flow waiting for its Result, and a base that moved under it: what a read used to record.
+    const started = flowStart(s.root, { mode: "code", target: "ios", diff: editToken(s.root) }, NOW());
+    await flowNext(s, started.id);
+    moveBase(s.root);
+    const rpc = new RpcServer(s.root, { provider: s.provider, exec: s.exec, now: NOW });
+    const params: Record<string, Record<string, unknown>> = {
+      "file.read": { path: FEATURE },
+      "policy.show": { ir: "notes.feature" },
+      "policy.showG3": { ir: "notes.feature", target: "ios" },
+      "expect.check": { ir: "notes.feature", scenarios: [] },
+      "ir.graph": { id: "notes.feature" },
+      "ir.vectors": { id: "notes.feature" },
+      "ir.views": { id: "notes.feature" },
+      "ir.read": { id: "notes.feature" },
+      "ir.refs": { id: "notes.feature", element: "NoteList" },
+      "ir.replay": { id: "notes.feature" },
+      "generate.plan": { target: "ios" },
+      "target.show": { target: "ios" },
+      "release.propose": { app: "notes.app" },
+      "delivery.show": { app: "notes.app" },
+      "library.surface": { app: "notes.app", target: "ios" },
+      "release.show": { app: "notes.app" },
+      "app.facts": { app: "notes.app", target: "ios" },
+      "drift.check": { target: "ios" },
+      "finding.list": { gate: "G2", artifact: "notes.feature" },
+    };
+    const reads = Object.entries(METHODS).filter(([name, m]) => m.reads && !name.startsWith("rpc."));
+    expect(reads.length).toBeGreaterThan(30);
+    const before = files(s.root, [".sherpa", "generated", "native"]);
+    const refused: string[] = [];
+    let n = 0;
+    const wrote: string[] = [];
+    let seen = before;
+    for (const [name] of reads) {
+      const p = params[name] ?? (/^(flow|change)\./.test(name) ? { id: started.id } : {});
+      const answer = await ask(rpc, ++n, name, p);
+      if (answer.error?.code === -32602) refused.push(`${name}: ${answer.error.message}`);
+      const now = files(s.root, [".sherpa", "generated", "native"]);
+      const changed = [...new Set([...Object.keys(seen), ...Object.keys(now)])].filter((f) => seen[f] !== now[f]);
+      if (changed.length > 0) wrote.push(`${name}: ${changed.join(", ")}`);
+      seen = now;
+    }
+    expect(refused, "every read was called with the parameters it takes").toEqual([]);
+    expect(wrote, "the reads that changed a file").toEqual([]);
   });
 });

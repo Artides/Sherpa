@@ -1,3 +1,6 @@
+import { Refused } from "../core/refused.js";
+import { signingMode } from "../core/signing.js";
+import { Locked, takeLock } from "../core/lock.js";
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import * as api from "../core/api.js";
@@ -6,6 +9,7 @@ import type { ChangeRecord } from "../core/backport/change.js";
 import { ChangeStopped } from "../core/backport/loop.js";
 import { ChangeBehind } from "../core/change/base.js";
 import { ChangeCancelled } from "../core/change/session.js";
+import { packetText } from "../core/change/packets.js";
 import type { Exec } from "../core/generate/adapter.js";
 import { artifactVersion, changedStamps, releaseDeadlines, stampsOf, versionOfFile } from "../core/ide.js";
 import { UnknownField } from "../core/targets.js";
@@ -99,8 +103,8 @@ const oneOfParam = (name: string, values: readonly string[], doc: string, requir
 const strings = (name: string, doc: string, required = false): Param => ({ name, type: "strings", ...(required ? { required } : {}), doc });
 const pathParam = (name: string, doc: string, required = true): Param => ({ name, type: "path", ...(required ? { required } : {}), doc });
 const FATE: Param = oneOfParam("fate", ["absorbed", "discarded", "platform-only"], "What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash", false);
-const choiceOf = (p: Obj) => ({ ...(optional(p, "fate") ? { fate: optional(p, "fate") as "absorbed" | "discarded" | "platform-only" } : {}), ...some(optional(p, "reason"), "reason") });
-const KEY: Param = { name: "key", type: "string", doc: "The path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings. Never the key itself" };
+const choiceOf = (p: Obj) => ({ ...(optional(p, "fate") ? { fate: optional(p, "fate") as "absorbed" | "discarded" | "platform-only" } : {}), ...some(optional(p, "reason"), "reason"), ...(p["confirm"] === true ? { confirm: true } : {}) });
+const KEY: Param = { name: "key", type: "string", doc: "Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used" };
 const TARGET_G3: Param = opt("target", "The target, for G3: the artifact is then `<IR>@<target>`");
 
 const text = (params: Obj, name: string): string => params[name] as string;
@@ -164,7 +168,7 @@ const PROTOCOL_METHODS: Record<string, Method> = {
 
 export const METHODS: Record<string, Method> = {
   ...PROTOCOL_METHODS,
-  status: { doc: "Where the project stands: briefs, IRs, targets, G4 and model cost", cli: "status", reads: true, result: "`{problems, briefs, irs, targets, g4, models}`; `g1`, `g2` and each target's `g3` name only approvals the gates count, and `recorded` (`g3Recorded` by IR) names a record of the same content that does not count", run: (_p, s) => api.status(s.root) },
+  status: { doc: "Where the project stands: briefs, IRs, targets, G4 and model cost", cli: "status", reads: true, result: "`{problems, unapproved?, briefs, irs, targets, g4, models}`; `unapproved` lists frozen versions whose approval has no record (S1-08); `g1`, `g2` and each target's `g3` name only approvals the gates count, and `recorded` (`g3Recorded` by IR) names a record of the same content that does not count", run: (_p, s) => api.status(s.root) },
   "workspace.state": {
     doc: "Everything an IDE's tree views show: briefs, IRs with the versions of their files, the last run of each gate, findings, approvals, changes, the inbox and code people write",
     cli: "workspace",
@@ -262,7 +266,7 @@ export const METHODS: Record<string, Method> = {
     long: true,
     base: (p) => optional(p, "id"),
     artifact: (p) => optional(p, "id"),
-    params: [str("id", "The flow"), FATE, opt("reason", "A platform-only outcome's reason: neutral or platform-quirk")],
+    params: [str("id", "The flow"), FATE, opt("reason", "A platform-only outcome's reason: neutral or platform-quirk"), bool("confirm", "When the flow waits because your edit changed since it started: the files as they are now are the edit, and the step runs")],
     result: "`{ran, result?, status}`: the step run (null when a person must act first), what it gave, and the flow's status after it",
     exit: { doc: "3 when a person must act after the step, else as the flow's record", of: (r: any) => (r?.status?.waiting && r.status.phase !== "done" ? 3 : changeExit(r?.status?.change as ChangeRecord)) },
     run: (p, s) => flow.flowNext(s, text(p, "id"), choiceOf(p)),
@@ -311,11 +315,13 @@ export const METHODS: Record<string, Method> = {
   "flow.intent": { doc: "The person's intent, in their own words, signed", cli: "flow intent <CH-n> <text> [--neutral] [--key <file>]", signs: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), str("text", "The intent"), bool("neutral", "The person means no change of behavior"), KEY], result: "The change's record", exit: exits.change, run: (p, s) => api.changeIntent(s.root, text(p, "id"), text(p, "text"), { ...(p["neutral"] === true ? { neutral: true } : {}), ...some(optional(p, "key"), "key") }) },
   "flow.scenarios": { doc: "The scenario writer proposes the change's scenarios; those that discriminate nothing are left out", cli: "flow scenarios <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change")], result: "`{added, dropped, refused, status}`", exit: exits.latestChange, run: (p, s) => api.changeScenarios(s, text(p, "id")) },
   "flow.packet": { doc: "The Behavior packet of a change, in words, and its hash", cli: "flow packet <CH-n>", reads: true, params: [str("id", "The change")], result: "`{text, hash, problems}`", exit: { doc: "1 when the packet is not in words, else 0", of: (r: any) => ((r?.problems?.length ?? 0) > 0 ? 1 : 0) }, run: (p, s) => api.changeBehaviorPacket(s.root, text(p, "id")) },
+  "flow.packetText": { doc: "A packet a flow staged (G1, Behavior, Result), as the person was shown it: its text and its object, kept by hash with the flow (S1-12); after a restart too", cli: "flow packet-text <CH-n> <hash>", reads: true, params: [str("id", "The flow"), str("hash", "The packet's hash, as `waiting.packet` gave it")], result: "`{id, hash, text, object}`", run: (p, s) => packetText(s.root, text(p, "id"), text(p, "hash")) },
   "flow.behavior": { doc: "Signs the Behavior packet the person was shown; its new scenarios are locked", cli: "flow behavior <CH-n> <hash> [--key <file>]", signs: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), str("packet", "The hash of the packet shown"), KEY], result: "The round, with its Behavior signature", run: (p, s) => api.changeBehavior(s.root, text(p, "id"), text(p, "packet"), optional(p, "key")) },
   "flow.revise": { doc: "The reviser revises the draft for the change", cli: "flow revise <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change")], result: "`{answers, questions, refused, applied, ok}`", exit: { doc: "1 when the revision failed, else as the change's record", of: (r: any, p: Obj, root: string) => (r?.ok ? exits.latestChange.of(r, p, root) : 1) }, run: (p, s) => api.changeRevise(s, text(p, "id")) },
   "flow.check": { doc: "The three checks on the code: C2, C3 and the walks", cli: "flow check <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change")], result: "The change's record", exit: exits.change, run: (p, s) => api.changeCheck(s, text(p, "id")) },
   "flow.resolve": { doc: "Answers a divergence: the code is right, the intent is, or the platform", cli: "flow resolve <CH-n> <Q> code|intent|platform", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), str("question", "The divergence's question"), oneOfParam("answer", ["code", "intent", "platform"], "Which is right")], result: "The change's record", exit: exits.change, run: (p, s) => api.changeResolve(s.root, text(p, "id"), text(p, "question"), text(p, "answer") as "code" | "intent" | "platform") },
-  "flow.decide": { doc: "An owner decides a change's exception packet, signed: `freeze` makes it ready; `close` and `park` both close it (status `closed`), and differ only in the outcome's words", cli: "flow decide <CH-n> freeze|close|park [--key <file>]", signs: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), oneOfParam("choice", ["freeze", "close", "park"], "The decision"), KEY], result: "The change's record", run: (p, s) => api.changeDecide(s.root, text(p, "id"), text(p, "choice") as "freeze" | "close" | "park", optional(p, "key")) },
+  "flow.resume": { doc: "Resumes a parked flow: it waits again for the decision it was parked at, with its drafts and files (`flow.next` does it too)", cli: "flow resume <CH-n>", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The flow")], result: "The flow's status", run: (p, s) => flow.flowResume(s.root, text(p, "id"), s.now?.()) },
+  "flow.decide": { doc: "A person decides a change's exception packet: `freeze` makes it neutral with no draft, sends a spec flow's draft through Verify again, and makes a code flow's draft ready; `close` takes the flow's drafts back to their last frozen version and closes it; `park` keeps its drafts and files, held, until `flow.resume` (status `parked`)", cli: "flow decide <CH-n> freeze|close|park [--key <file>]", signs: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The change"), oneOfParam("choice", ["freeze", "close", "park"], "The decision"), KEY], result: "The change's record", run: (p, s) => api.changeDecide(s.root, text(p, "id"), text(p, "choice") as "freeze" | "close" | "park", optional(p, "key")) },
   "flow.show": { doc: "A change's record, or every change's", cli: "flow show [<CH-n>]", reads: true, params: [opt("id", "The change; absent: every one")], result: "A list of change records", run: (p, s) => api.changeShow(s.root, optional(p, "id")) },
   "flow.verify": { doc: "Verify: the deterministic checks on the draft block, the judges' findings advise (0113); in Spec mode a pass makes the Change ready", cli: "flow verify <CH-n>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The Change")], result: "`{at, hash, ok, blocking, advisory, machineMs}`", exit: exits.ok, run: (p, s) => api.changeVerify(s, text(p, "id")) },
   "flow.resultPacket": { doc: "The Result packet: everything the Change does after its loop, staged in a copy and told in words, and its hash (0111)", cli: "flow result-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]", long: true, artifact: (p) => optional(p, "id"), params: [str("id", "The Change"), FATE, opt("reason", "A platform-only outcome's reason: neutral or platform-quirk")], result: "`{text, hash, result, problems}`", exit: { doc: "1 when the packet is not in words, else 0", of: (r: any) => ((r?.problems?.length ?? 0) > 0 ? 1 : 0) }, run: (p, s) => api.changeResultPacket(s, text(p, "id"), choiceOf(p)) },
@@ -403,10 +409,10 @@ export const METHODS: Record<string, Method> = {
   },
   "gate.packet": { doc: "What a person approves at a gate, and its hash", cli: "gate packet <G1|G2|G3|G5> <artifact> [--target <target>]", long: true, artifact: artifactOf, params: gateParams(true), result: "`{result, packet, packetHash, text?}`", exit: exits.gate, run: (p, s) => api.gatePacket(s, text(p, "gate"), artifactOf(p)) },
   "approvers.list": { doc: "Who may approve, and whether the approvers file holds and is trusted here", cli: "approvers list", reads: true, result: "`{ok, people, versions, problems}`", exit: exits.ok, run: (_p, s) => api.approversList(s.root) },
-  "approvers.simulate": { doc: "On a copy with no approvers file: a throwaway signer, simulated-owner, with every role", cli: "approvers simulate", signs: true, result: "`{key, roles, ratified}`", run: (_p, s) => api.approversSimulate(s.root) },
-  "approvers.sign": { doc: "Signs the next version of the approvers file (an owner's key)", cli: "approvers sign <people.yaml> [--key <file>]", signs: true, params: [pathParam("people", "The file of people"), KEY], result: "`{path, version, root?}`", run: (p, s) => api.approversSign(s.root, text(p, "people"), optional(p, "key")) },
+  "approvers.simulate": { doc: "On a copy with no approvers file: a throwaway signer, simulated-owner", cli: "approvers simulate", signs: true, result: "`{key, person, ratified}`", run: (_p, s) => api.approversSimulate(s.root) },
+  "approvers.sign": { doc: "Signs the next version of the approvers file (a listed person's key)", cli: "approvers sign <people.yaml> [--key <file>]", signs: true, params: [pathParam("people", "The file of people"), KEY], result: "`{path, version, root?}`", run: (p, s) => api.approversSign(s.root, text(p, "people"), optional(p, "key")) },
   "approvers.trust": { doc: "Trusts, in the person's settings, the first version of this project's approvers file", cli: "approvers trust", result: "`{root, settings}`", run: (_p, s) => api.approversTrust(s.root) },
-  "approvals.ratify": { doc: "Accepts once, as an owner, the approvals and the G0 baseline made before M6a", cli: "approvals ratify [--key <file>]", signs: true, params: [KEY], result: "`{records, baseline}`", run: (p, s) => api.approvalsRatify(s.root, optional(p, "key")) },
+  "approvals.ratify": { doc: "Accepts once the approvals and the G0 baseline made before M6a", cli: "approvals ratify [--key <file>]", signs: true, params: [KEY], result: "`{records, baseline}`", run: (p, s) => api.approvalsRatify(s.root, optional(p, "key")) },
   "finding.list": { doc: "The findings of a gate on an artifact", cli: "finding list <G1|G2|G3> <artifact>", reads: true, params: gateParams(true), result: "`{findings}`", run: (p, s) => api.findingList(s.root, text(p, "gate"), artifactOf(p)) },
   "finding.answer": { doc: "Accepts or rejects a finding, with evidence", cli: "finding accept|reject <gate> <artifact> <id> [--evidence <text>]", base: artifactOf, artifact: artifactOf, params: [...gateParams(true), str("id", "The finding"), oneOfParam("action", ["accept", "reject"], "The answer"), opt("evidence", "Why")], result: "The finding", run: (p, s) => api.findingAnswer(s.root, text(p, "gate"), artifactOf(p), text(p, "id"), text(p, "action") as "accept" | "reject", optional(p, "evidence")) },
   "finding.decide": { doc: "Upholds or dismisses a finding, with a reason, signed", cli: "finding uphold|dismiss <gate> <artifact> <id> --reason <text> [--key <file>]", signs: true, base: artifactOf, artifact: artifactOf, params: [...gateParams(true), str("id", "The finding"), oneOfParam("action", ["uphold", "dismiss"], "The decision"), str("reason", "Why"), KEY], result: "The finding", run: (p, s) => api.findingDecide(s.root, text(p, "gate"), artifactOf(p), text(p, "id"), text(p, "action") as "uphold" | "dismiss", text(p, "reason"), optional(p, "key")) },
@@ -447,8 +453,8 @@ export const METHODS: Record<string, Method> = {
     run: (p, s) => api.handAdopt(s, text(p, "target"), text(p, "path"), { rung: text(p, "rung") as "seed" | "unit", ...some(optional(p, "reason"), "reason"), ...some(optional(p, "owner"), "owner"), ...some(optional(p, "key"), "key") }),
   },
   "hand.declare": { doc: "Declares an edit by hand as work in progress", cli: "hand declare <file> --target <target> [--note <text>]", artifact: (p) => optional(p, "path"), params: [str("target", "The target"), str("path", "The generated file"), opt("note", "A note")], result: "`{path, state}`", run: (p, s) => api.handDeclare(s.root, text(p, "target"), text(p, "path"), optional(p, "note")) },
-  "hand.decide": { doc: "The owner's decision on an escalated file, signed", cli: "hand decide <file> <keep|accept|adapt> --target <target> [--key <file>]", long: true, signs: true, artifact: (p) => optional(p, "path"), params: [str("target", "The target"), str("path", "The generated file"), oneOfParam("choice", ["keep", "accept", "adapt"], "The decision"), KEY], result: "`{choice, check}`", exit: { doc: "0 when the check after the decision passes, else 1", of: (r: any) => (r?.check?.ok ? 0 : 1) }, run: (p, s) => api.handDecide(s, text(p, "target"), text(p, "path"), text(p, "choice") as "keep" | "accept" | "adapt", optional(p, "key")) },
-  "hand.cap": { doc: "An owner accepts, signed, more units of code people write than limits.personUnits", cli: "hand cap <IR> --target <target> [--key <file>]", signs: true, artifact: (p) => optional(p, "ir"), params: [str("target", "The target"), str("ir", "The IR"), KEY], result: "`{ir, target, count, by}`", run: (p, s) => api.handCap(s.root, text(p, "target"), text(p, "ir"), optional(p, "key")) },
+  "hand.decide": { doc: "A person's decision on an escalated file, signed", cli: "hand decide <file> <keep|accept|adapt> --target <target> [--key <file>]", long: true, signs: true, artifact: (p) => optional(p, "path"), params: [str("target", "The target"), str("path", "The generated file"), oneOfParam("choice", ["keep", "accept", "adapt"], "The decision"), KEY], result: "`{choice, check}`", exit: { doc: "0 when the check after the decision passes, else 1", of: (r: any) => (r?.check?.ok ? 0 : 1) }, run: (p, s) => api.handDecide(s, text(p, "target"), text(p, "path"), text(p, "choice") as "keep" | "accept" | "adapt", optional(p, "key")) },
+  "hand.cap": { doc: "A person accepts, signed, more units of code people write than limits.personUnits", cli: "hand cap <IR> --target <target> [--key <file>]", signs: true, artifact: (p) => optional(p, "ir"), params: [str("target", "The target"), str("ir", "The IR"), KEY], result: "`{ir, target, count, by}`", run: (p, s) => api.handCap(s.root, text(p, "target"), text(p, "ir"), optional(p, "key")) },
   "hand.list": { doc: "Every record of code people write, and the counts per target", cli: "hand list", reads: true, result: "`{records, counts}`", run: (_p, s) => api.handStatus(s.root) },
   "hand.notify": { doc: "Runs notify.command of the person's settings for what happened to code people write", cli: "hand notify", result: "`{command, events, failed}`", exit: exits.failed, run: (_p, s) => api.handNotifyRun(s.root) },
   "tools.ensure": { doc: "Fetches the tools the packs pin into the person's cache, each checked against its pinned hash; replaces tools.gradle", cli: "tools ensure [<target>] [--tool <name>]", long: true, params: [opt("target", "One target"), opt("tool", "One tool")], result: "`{tools: [{target, name, path, version, downloaded}]}`", run: (p, s) => api.toolsEnsure(s.root, optional(p, "target"), optional(p, "tool")) },
@@ -466,7 +472,7 @@ export const METHODS: Record<string, Method> = {
   "target.unlink": { doc: "Removes settings of a target; identity fields as a new owner-signed version of the release record", cli: "target unlink <target> <field>[@<env>] ... [--app <composition>] [--per-project] [--key <file>]", signs: true, artifact: (p) => optional(p, "target"), params: [str("target", "The target"), strings("fields", "`<field>[@<env>]`, one per setting", true), APP, bool("perProject", "A machine value of this project only"), KEY], result: "`{removed, record?}`", run: (p, s) => api.targetUnlink(s.root, text(p, "target"), p["fields"] as string[], { ...some(optional(p, "app"), "app"), ...some(optional(p, "key"), "key"), ...(p["perProject"] === true ? { perProject: true } : {}) }) },
   "target.secret": { doc: "Records where a secret is: a reference only (keychain:, env:, file:), never its value; typing the value in is the command line's --prompt", cli: "target secret <target> <field> (--ref <ref> | --prompt)", artifact: (p) => optional(p, "target"), params: [str("target", "The target"), str("field", "The secret setting"), str("ref", "Where the secret is: keychain:<item>, env:<VARIABLE> or file:<path>")], result: "`{field, reference, path}`", run: (p, s) => api.targetSecret(s.root, text(p, "target"), text(p, "field"), { ref: text(p, "ref") }) },
   "target.check": { doc: "What G5's record, store floors and local layers would say for a target; builds and signs nothing", cli: "target check [<target>] [--app <composition>] [--env <env>] [--online]", long: true, params: [opt("target", "One target"), APP, ENV, bool("online", "Ask the stores too")], result: "`{status, targets: [{target, status, diagnostics, missing}]}`", exit: exits.gate, run: (p, s) => api.targetCheck(s.root, optional(p, "target"), { ...some(optional(p, "app"), "app"), ...some(optional(p, "env") as "debug" | "release" | undefined, "env"), ...(p["online"] === true ? { online: true } : {}) }) },
-  "release.cut": { doc: "A new version of the app's release record, with a new version and the next build number on every target, signed by an owner", cli: "release cut <app> <version> [--key <file>]", signs: true, artifact: (p) => optional(p, "app"), params: [str("app", "The composition"), str("version", "x.y.z, not below the current release"), KEY], result: "`{app, version, build, record}`", run: (p, s) => api.releaseCut(s.root, text(p, "app"), text(p, "version"), optional(p, "key")) },
+  "release.cut": { doc: "A new version of the app's release record, with a new version and the next build number on every target, signed", cli: "release cut <app> <version> [--key <file>]", signs: true, artifact: (p) => optional(p, "app"), params: [str("app", "The composition"), str("version", "x.y.z, not below the current release"), KEY], result: "`{app, version, build, record}`", run: (p, s) => api.releaseCut(s.root, text(p, "app"), text(p, "version"), optional(p, "key")) },
   "release.propose": { doc: "What the next release of a library must at least be, and why; for an app, the owner's choice (M17)", cli: "release propose [<app>]", reads: true, params: [opt("app", "The composition; the only one when absent")], result: "the proposal: the least version and its reasons", run: (p, s) => api.releasePropose(s.root, optional(p, "app")) },
   "delivery.show": { doc: "How each target delivers the composition (app or library form) and where that comes from: the brief, the config or the default (M17)", cli: "delivery show [<app>]", reads: true, params: [opt("app", "The composition; the only one when absent")], result: "`{app, targets: {<t>: {form, source, offered, brief?, config?}}}`", run: (p, s) => api.deliveryShow(s.root, optional(p, "app")) },
   "library.surface": { doc: "The public surface of a library on a target, as its api.json holds it (M17)", cli: "library surface <app> --target <t>", reads: true, params: [str("app", "The composition"), str("target", "The target")], result: "the surface: the modules and their public declarations", run: (p, s) => api.librarySurfaceOf(s.root, text(p, "app"), text(p, "target")) },
@@ -855,7 +861,8 @@ export class RpcServer {
       methods: methodNames(),
       events: [...EVENT_TYPES],
       reserved: RESERVED,
-      capabilities: { cancel: true, progress: true, versions: true, signing: connection.local ? "local" : "none", watchSeconds: this.options.watchSeconds ?? 0 },
+      // signing: whether the project signs its acts (0179); acts: whether this connection may give them (a loopback one only).
+      capabilities: { cancel: true, progress: true, versions: true, signing: signingMode(this.root), acts: connection.local ? "local" : "none", watchSeconds: this.options.watchSeconds ?? 0 },
     };
   }
 
@@ -972,7 +979,10 @@ export class RpcServer {
       if (artifact && live !== params["base"]) throw new Conflict(artifact, String(params["base"]), live);
     }
     if (!method.reads) this.emit("stage", { ...stage, phase: "started" }, running);
+    // One writer at a time across processes (S1-04): a write holds the project's lock while it runs, not the server's lifetime.
+    let release: () => void = () => undefined;
     try {
+      if (!method.reads) release = takeLock(this.root, `serve: ${name}`);
       const result = (await method.run(params, session, { server: this, connection: running.connection })) as Obj | undefined;
       if (signal.aborted) throw new Cancelled("cancelled while it ran; what it finished stays");
       if (!method.reads) {
@@ -994,6 +1004,8 @@ export class RpcServer {
         this.looked(running.call);
       }
       throw cancelled ? new Cancelled((error as Error).message) : error;
+    } finally {
+      release();
     }
   }
 
@@ -1077,9 +1089,10 @@ function guarded(answer: Obj): Obj {
 function exitOf(error: unknown, cancelled = false): number {
   if (cancelled || error instanceof Cancelled || error instanceof ChangeCancelled) return 4;
   if (error instanceof InvalidParams || error instanceof UnknownField) return 2;
-  if (error instanceof Conflict || error instanceof RenameRefused) return 5;
+  if (error instanceof Conflict || error instanceof RenameRefused || error instanceof Refused) return 5;
   if (error instanceof RunStop) return error.pause ? 4 : 5;
   if (error instanceof Waiting || error instanceof ChangeStopped || error instanceof ChangeBehind) return 3;
+  if (error instanceof Locked) return 4;
   return 1;
 }
 
@@ -1089,6 +1102,6 @@ function errorOf(error: unknown, running: Running): Obj {
   if (error instanceof InvalidParams || error instanceof UnknownField) return { code: ERRORS.params, message: error.message, data: { exit } };
   if (error instanceof ProtocolMismatch) return { code: ERRORS.protocol, message: error.message, data: { exit: 2, server: PROTOCOL } };
   if (error instanceof Conflict) return { code: ERRORS.conflict, message: error.message, data: { exit, artifact: error.artifact, base: error.base, live: error.live } };
-  const data = error instanceof RunStop ? { stop: error.code, paused: error.pause } : error instanceof Waiting ? { waiting: error.status, subject: error.subject, questions: error.questions.map((q) => q.id) } : error instanceof ChangeStopped ? { waiting: "needs-human" } : error instanceof ChangeBehind ? { waiting: "behind" } : error instanceof RenameRefused ? { rule: error.rule } : {};
+  const data = error instanceof RunStop ? { stop: error.code, paused: error.pause } : error instanceof Waiting ? { waiting: error.status, subject: error.subject, questions: error.questions.map((q) => q.id) } : error instanceof ChangeStopped ? { waiting: "needs-human" } : error instanceof ChangeBehind ? { waiting: "behind" } : error instanceof RenameRefused || error instanceof Refused ? { rule: error.rule } : error instanceof Locked ? { paused: true, holder: error.holder } : {};
   return { code: ERRORS.engine, message: (error as Error).message, data: { exit, ...data } };
 }

@@ -46,8 +46,10 @@ export interface HandRecord {
   content: string;
   by: string;
   at: string;
-  signer: string;
-  signature: string;
+  /** The git author when the project does not sign (0179); `signer` and `signature` when it does. */
+  author?: string;
+  signer?: string;
+  signature?: string;
   /** Written by programs, not signed: the key the bytes were last checked under, where the record stands, how often a person kept it. */
   key: string;
   status: "current" | "stale" | "escalated";
@@ -63,8 +65,9 @@ export interface CapDecision {
   count: number;
   by: string;
   at: string;
-  signer: string;
-  signature: string;
+  author?: string;
+  signer?: string;
+  signature?: string;
 }
 
 export interface HandFile {
@@ -196,7 +199,7 @@ export function handProblems(root: string, target: string, config: Obj | undefin
     if (count <= cap) continue;
     const decided = hand.caps[ir];
     if (decided && decided.count >= count && !capProblem(root, decided)) continue;
-    out.push({ path: "", ir, rule: "hand/cap", message: `${ir} on ${target} has ${count} units of code people keep, over the cap of ${cap}: an owner decides with "sherpa hand cap ${ir} --target ${target}", or the code goes back to the IR, a hook or L4`, waits: true });
+    out.push({ path: "", ir, rule: "hand/cap", message: `${ir} on ${target} has ${count} units of code people keep, over the cap of ${cap}: a person decides with "sherpa hand cap ${ir} --target ${target}", or the code goes back to the IR, a hook or L4`, waits: true });
   }
   return out;
 }

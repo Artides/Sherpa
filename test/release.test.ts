@@ -26,9 +26,9 @@ describe("the release record", () => {
     expect(shown.history.map((v) => v["version"])).toEqual([1, 2, 3]);
   });
 
-  it("refuses a version signed by someone who is not an owner, and writes nothing", () => {
+  it("refuses a version signed by someone who is not in the approvers file, and writes nothing", () => {
     const root = sampleCopy({ real: true });
-    for (const key of [REVIEWER, STRANGER]) {
+    for (const key of [STRANGER]) {
       expect(() => api.targetLink(root, "ios", ["team=ABCDE12345"], { key })).toThrow(RunStop);
       expect(() => api.releaseCut(root, "notes.app", "1.0.0", key)).toThrow(RunStop);
     }
@@ -56,12 +56,12 @@ describe("the release record", () => {
     expect(loadRecord(root, "notes.app").problems.map((p) => p.rule)).toContain("release/chain");
   });
 
-  it("stops counting a version whose signer is no longer an owner", () => {
+  it("stops counting a version whose signer is no longer in the approvers file", () => {
     const root = sampleCopy({ real: true });
     api.targetLink(root, "ios", ["team=ABCDE12345"], { key: OWNER });
     expect(loadRecord(root, "notes.app").problems).toEqual([]);
-    // The owner hands ownership to the reviewer and keeps only the platform roles.
-    api.approversSign(root, proposal([{ ...PEOPLE[0]!, roles: ["platform-expert:ios"] }, { ...PEOPLE[1]!, roles: ["owner", "platform-expert:android"] }]), OWNER);
+    // The developer leaves the project: the next version of the approvers file lists only the reviewer.
+    api.approversSign(root, proposal([PEOPLE[1]!]), OWNER);
     expect(loadRecord(root, "notes.app").problems.map((p) => p.rule)).toEqual(["release/signer"]);
   });
 

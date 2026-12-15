@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Diagnostic } from "../diagnostics.js";
 import { Paths, readYaml, type Loaded } from "../store.js";
 import { asArray, hashOf, sha256, type Obj } from "../util.js";
-import { answerRoles, signAnswer } from "../answers.js";
+import { signAnswer } from "../answers.js";
 import { addConvention } from "./conventions.js";
 import { appendDecision, loadLogs } from "./decisions.js";
 
@@ -133,15 +133,15 @@ export function overdueQuestions(root: string, brief: Brief, gate: GateName): Di
 }
 
 /** Closes a question with an answer or with its default, as a decision. A high-risk question never takes its default. */
-export function closeQuestion(root: string, briefId: string, questionId: string, how: { answer?: string; key: string; convention?: string }, now: Date): { decision: string; convention?: string } {
+export function closeQuestion(root: string, briefId: string, questionId: string, how: { answer?: string; key?: string; convention?: string }, now: Date): { decision: string; convention?: string } {
   const brief = loadBrief(root, briefId);
   if (!brief) throw new Error(`there is no brief ${briefId}`);
   const question = openQuestions(root, brief).find((q) => q["id"] === questionId);
   if (!question) throw new Error(`${questionId} is not an open question of the brief ${briefId}`);
   if (how.answer === undefined && question["highRisk"]) throw new Error(`${questionId} is high risk and cannot be closed with its default; give an answer`);
   const text = how.answer ?? question["default"];
-  // The person's answer is signed with their key: an owner closes a question of the brief (0052).
-  const entry = signAnswer(root, { decision: `${question["question"]} ${how.answer === undefined ? "The default is taken" : "Answer"}: ${text}`, source: "gate", closes: questionId }, how.key, answerRoles(), now);
+  // The person's answer is signed with their key; any person may close a question of the brief (P-C, 0178).
+  const entry = signAnswer(root, { decision: `${question["question"]} ${how.answer === undefined ? "The default is taken" : "Answer"}: ${text}`, source: "gate", closes: questionId }, how.key, now);
   const decision = appendDecision(root, briefId, entry, now, briefId);
   // A convention is born only here, from a signed answer, and names it.
   const convention = how.convention !== undefined ? addConvention(root, how.convention, `${briefId}#${decision}`, now) : undefined;

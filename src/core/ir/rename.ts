@@ -1,4 +1,5 @@
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { writeText } from "../store.js";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkWorkspace } from "./checks.js";
@@ -180,7 +181,7 @@ function planRename(ws: Workspace, id: string, from: string, to: string): { sets
 function applyRename(root: string, sets: Map<string, { path: Path; value: string }[]>, at: Date): string[] {
   const written: string[] = [];
   for (const [path, set] of sets) {
-    writeFileSync(join(root, path), applyAndRecord(root, path, { kind: "set", by: "rename", set: set.map(({ path: p, value }) => ({ path: p, value })) }, { at }));
+    writeText(join(root, path), applyAndRecord(root, path, { kind: "set", by: "rename", set: set.map(({ path: p, value }) => ({ path: p, value })) }, { at }));
     written.push(path);
   }
   return written;

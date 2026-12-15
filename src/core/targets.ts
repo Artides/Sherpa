@@ -123,7 +123,7 @@ export function targetLink(root: string, target: string, sets: string[], options
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (/only an owner signs/.test(message)) refused(message);
+    if (/signs a version of the release record/.test(message)) refused(message);
     throw error;
   }
   for (const set of identity) written.push({ field: set.field, ...(set.env ? { env: set.env } : {}), scope: "identity", path: ws.rel(signed.path) });
@@ -166,7 +166,7 @@ export function targetUnlink(root: string, target: string, fields: string[], opt
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (/only an owner signs/.test(message)) refused(message);
+    if (/signs a version of the release record/.test(message)) refused(message);
     throw error;
   }
   for (const { field } of identity) removed.push({ field, scope: "identity", path: ws.rel(signed.path) });
@@ -248,7 +248,7 @@ export function releaseCut(root: string, app: string, version: string, key?: str
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (/only an owner signs/.test(message)) refused(message);
+    if (/signs a version of the release record/.test(message)) refused(message);
     if (/^release\/semver: /.test(message)) refused(message);
     throw error;
   }

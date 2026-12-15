@@ -47,7 +47,14 @@ export function inForce(log: DecisionLog): Obj[] {
  * side only where an entry says which elements it touches. A code entry with no `touches` is a platform's own choice.
  */
 export function authorsEntries(log: DecisionLog): Obj[] {
-  return log.entries.filter((e) => !codeSide(e) || asArray(e["touches"]).length > 0);
+  return log.entries.filter((e) => !codeSide(e) || asArray(e["touches"]).length > 0).map(withoutIdentity);
+}
+
+/** Who gave an act, as git names them (`author`: a name and an email), and where a key came from, never reach a prompt (0179). */
+function withoutIdentity(entry: Obj): Obj {
+  if (entry["author"] === undefined && entry["keySource"] === undefined) return entry;
+  const { author: _author, keySource: _keySource, ...rest } = entry;
+  return rest;
 }
 
 /** A code entry: said so, or the decision on a finding of G3, which is about code even when it was written before sides existed. */

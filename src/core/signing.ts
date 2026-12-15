@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse, stringify } from "yaml";
+import { Refused } from "./refused.js";
 
 /**
  * Signatures of people, with their SSH keys and nothing else: `ssh-keygen -Y sign` on their machine, `ssh-keygen -Y verify`
@@ -99,9 +100,53 @@ export function saveSettings(settings: UserSettings): string {
   return path;
 }
 
-/** The key that signs: the one given, else the one in the settings, else the usual SSH key. */
+/** Whether a project signs its acts (P-D, OD-10, 0179): `signing` in `.sherpa/config.yaml`, `none` unless it says `ssh`. */
+export type SigningMode = "none" | "ssh";
+
+export function signingMode(root: string): SigningMode {
+  const path = join(root, ".sherpa", "config.yaml");
+  const data = existsSync(path) ? ((parse(readFileSync(path, "utf8")) ?? {}) as Record<string, unknown>) : {};
+  return data["signing"] === "ssh" ? "ssh" : "none";
+}
+
+/**
+ * The key that signs: the one given, else the one in the person's settings. Never a key the person did not name: no
+ * `~/.ssh/id_ed25519` taken by default (OD-10). Refused (exit 5) when there is none.
+ */
 export function signingKey(given?: string): string {
-  const key = given ?? loadSettings().key ?? join(homedir(), ".ssh", "id_ed25519");
-  if (!existsSync(key)) throw new Error(`no key to sign with: ${key} does not exist; pass --key <file> or set key in ${join(settingsDir(), "settings.yaml")}`);
+  const key = given ?? loadSettings().key;
+  if (key === undefined) throw new Refused("signing/no-key", `this is signed with an SSH key, and none was named: pass --key <file>, or set key in ${join(settingsDir(), "settings.yaml")}`);
+  if (!existsSync(key)) throw new Refused("signing/no-key", `no key to sign with: ${key} does not exist; pass --key <file>, or set key in ${join(settingsDir(), "settings.yaml")}`);
   return key;
+}
+
+/**
+ * The key an act of a person is signed with (an approval, an answer, a decision): none when the project does not sign, and a
+ * key given then is not used; with `signing: ssh`, the key of `signingKey`, refused when there is none (S1-17).
+ */
+export function actKey(root: string, given?: string): string | undefined {
+  if (signingMode(root) !== "ssh") return undefined;
+  try {
+    return signingKey(given);
+  } catch (error) {
+    if (error instanceof Refused) throw new Refused("signing/no-key", `${error.message} (this project signs its acts: signing: ssh in .sherpa/config.yaml)`);
+    throw error;
+  }
+}
+
+/** Where the key of an act came from: the one the person passed, or the one of their settings. */
+export function keySource(key: string): "given" | "settings" {
+  return loadSettings().key === key ? "settings" : "given";
+}
+
+/**
+ * Who gives an act when the project does not sign: the git author of this machine, as git would write it in a commit
+ * (`git var GIT_AUTHOR_IDENT`: GIT_AUTHOR_NAME and GIT_AUTHOR_EMAIL, else user.name and user.email). Refused when git has none:
+ * nobody is guessed.
+ */
+export function gitAuthor(root: string): { name: string; email: string } {
+  const out = spawnSync("git", ["var", "GIT_AUTHOR_IDENT"], { cwd: existsSync(root) ? root : undefined, encoding: "utf8" });
+  const found = /^(.*) <([^>]*)> \d+ [+-]\d{4}$/.exec((out.stdout ?? "").trim());
+  if (out.status !== 0 || !found) throw new Refused("act/no-author", "an act records who gave it, and git does not say who you are: set git config user.name and user.email");
+  return { name: found[1]!, email: found[2]! };
 }

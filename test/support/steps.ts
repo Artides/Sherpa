@@ -21,8 +21,8 @@ export function pilotCopy(): string {
     cpSync(join(FIXTURE, name), join(root, ".sherpa", "ir", name));
     recordDraft(root, join(".sherpa", "ir", name), null, "irWriter");
   }
-  // The owner of the project, and the person who writes the StepSensor modules, who alone signs the port's G2 (0080).
-  api.approversSign(root, proposal([PEOPLE[0]!, { id: "steps-port-owner", name: "Steps Port Owner", key: readFileSync(`${PORT_OWNER}.pub`, "utf8").trim(), roles: ["port-owner:steps.step-sensor"] }]), OWNER);
+  // The developer, and the person who writes the StepSensor modules: either may sign anything (no roles: P-C, 0178).
+  api.approversSign(root, proposal([PEOPLE[0]!, { id: "steps-port-owner", name: "Steps Port Owner", key: readFileSync(`${PORT_OWNER}.pub`, "utf8").trim() }]), OWNER);
   api.approversTrust(root);
   return root;
 }

@@ -14,13 +14,22 @@ import { runHash, runsOf, sharedRun } from "./text.js";
  * the intent, the Behavior signature, the rounds with their checks and divergences, and the outcome. M13 makes it the Change.
  */
 
-export type ChangeStatus = "open" | "intent" | "scenarios" | "behavior" | "revised" | "diverged" | "disagree" | "ready" | "neutral" | "exception" | "closed" | "token" | "result" | "behind" | "done";
+export type ChangeStatus = "open" | "intent" | "scenarios" | "behavior" | "revised" | "diverged" | "disagree" | "ready" | "neutral" | "exception" | "closed" | "token" | "result" | "behind" | "done" | "elsewhere" | "parked";
 
-/** The statuses in which a change no longer holds its IR open: another may start, and freeze is not refused because of it. */
 /** The IR files a Change makes or changes: its list, or its one IR. */
 export const irsOf = (change: ChangeRecord): string[] => change.irs ?? [change.ir];
 
-export const SETTLED: readonly ChangeStatus[] = ["ready", "neutral", "closed", "done"];
+/**
+ * The statuses in which a change no longer holds its IR: another may start on it, and a freeze is not refused because of it
+ * (S1-09, C-7). A flow waiting for its Result (`ready`, `neutral`, `token`) or between its Result and G4 (`result`) still
+ * holds it.
+ */
+export const RELEASES_IR: readonly ChangeStatus[] = ["closed", "done"];
+
+/** The change that holds an IR open, if any, other than `except`. */
+export function holderOf(root: string, irId: string, except?: string): ChangeRecord | undefined {
+  return listChanges(root).find((c) => c.id !== except && irsOf(c).includes(irId) && !RELEASES_IR.includes(c.status));
+}
 
 export interface ReaderQuestion {
   question: string;
@@ -88,7 +97,7 @@ export interface Round {
   added: string[];
   dropped: string[];
   refused: string[];
-  behavior?: { hash: string; by: string; at: string; signer?: string; signature?: string; scenarios: string[] };
+  behavior?: { hash: string; by: string; at: string; author?: string; signer?: string; signature?: string; scenarios: string[] };
   revisions: number;
   check?: CheckRecord;
   groups: DivergenceGroup[];
@@ -138,6 +147,8 @@ export interface ChangeRecord {
   /** The branch the Change works on, and its worktree when it has one. */
   branch?: string;
   worktree?: string;
+  /** The person's files of an in-place code flow and the hash each had at its start (S1-05): held until its Result or close. */
+  held?: Record<string, string>;
   /** The rung of the ladder the Change took (5.1); `create` for flow A's first time (the Result of a new app). Flow A on
    *  an existing app (`spec`) records no route. */
   route?: "token" | "platform-only" | "backport" | "neutral" | "create";
@@ -180,8 +191,10 @@ export interface ResultRecord {
   hash: string;
   by: string;
   at: string;
-  signer: string;
-  signature: string;
+  /** The git author of a Result the project did not sign (0179); `signer` and `signature` when it signs. */
+  author?: string;
+  signer?: string;
+  signature?: string;
   /** What the person chose for the hand code: absorbed, kept as a seed, kept as a unit (platform-only), or set aside. */
   fate: string;
   reason?: string;
@@ -200,6 +213,20 @@ export function loadChange(root: string, id: string): ChangeRecord {
   const path = changePath(root, id);
   if (!existsSync(path)) throw new Error(`there is no change ${id}`);
   return parse(readFileSync(path, "utf8")) as ChangeRecord;
+}
+
+/** A long step's record changed under it (S1-03, C-16): it saves nothing, and is run again. */
+export class ChangeMoved extends Error {}
+
+/** The bytes of a change's record as they are now: what a long step keeps when it loads, to compare before it saves. */
+export function recordText(root: string, id: string): string {
+  return readFileSync(changePath(root, id), "utf8");
+}
+
+/** Saves the change a long step loaded as `seen`, refusing when its record changed while the step ran (S1-03, C-16). */
+export function saveChangeFrom(root: string, seen: string, change: ChangeRecord): void {
+  if (recordText(root, change.id) !== seen) throw new ChangeMoved(`change/moved: the record of ${change.id} changed while this step ran; nothing was saved, run the step again`);
+  saveChange(root, change);
 }
 
 export function saveChange(root: string, change: ChangeRecord): void {
@@ -290,8 +317,11 @@ export function refuseReaderContext(root: string, text: string, role: string): v
   if (run) throw new ReaderContextRefused(`backport/context: the context of ${role} would hold words of the diff reader ("${run}"): its output enters no other context`);
 }
 
-/** Why the IR may not be frozen yet: its change is open and not ready (2.4: the patch stays a draft until the checks pass). */
-export function freezeBlocked(root: string, irId: string): string | undefined {
-  const open = listChanges(root).find((c) => (c.irs ?? [c.ir]).includes(irId) && !SETTLED.includes(c.status) && c.status !== "result");
-  return open ? `${irId} is the draft of the change ${open.id}, which is ${open.status}: it is frozen only once the change is ready` : undefined;
+/**
+ * Why the IR may not be frozen here: a change holds it (2.4: the patch stays a draft until the checks pass; S1-09: then its own
+ * Result freezes it). `by` is the change whose Result freezes it, which its own hold does not refuse.
+ */
+export function freezeBlocked(root: string, irId: string, by?: string): string | undefined {
+  const open = holderOf(root, irId, by);
+  return open ? `${irId} is held by the change ${open.id}, which is ${open.status}: it is frozen by that change's Result, not directly` : undefined;
 }

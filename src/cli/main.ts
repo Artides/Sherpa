@@ -15,7 +15,9 @@ import type { GateResult } from "../core/gates/gate.js";
 import { RunStop } from "../core/model/types.js";
 import { RenameRefused } from "../core/ir/rename.js";
 import { UnknownField } from "../core/targets.js";
-import { RpcServer } from "../server/rpc.js";
+import { METHODS, RpcServer } from "../server/rpc.js";
+import { Locked, takeLock } from "../core/lock.js";
+import { packetText } from "../core/change/packets.js";
 import { serveStdio, serveWebSocket } from "../server/serve.js";
 import { clockNow, clockRefusal, setClock } from "../core/clock.js";
 import { setAllowEnv } from "../core/settings.js";
@@ -28,11 +30,11 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <
   gate run G5 <composition>@<target>[:<env>]                run the release gate of an app on a target: record, floors, local signing checks, package
   gate packet <G1|G2|G3|G5> <artifact> [--target <target>]  show what a person approves at a gate, and its hash
   gate approve <G1|G2|G3|G5> <artifact> [--target <target>] --packet <hash> [--key <file>]  approve that packet, signed with your SSH key
-  approvers list                                            who may approve, and whether the approvers file holds and is trusted here
-  approvers sign <people.yaml> [--key <file>]               sign the next version of the approvers file (an owner's key)
+  approvers list                                            who may sign, and whether the approvers file holds and is trusted here
+  approvers sign <people.yaml> [--key <file>]               sign the next version of the approvers file (a listed person's key)
   approvers trust                                           trust, in your settings, the first version of this project's approvers file
-  approvers simulate                                        on a copy with no approvers file: a throwaway signer, simulated-owner, with every role
-  approvals ratify [--key <file>]                           accept once, as an owner, the approvals and the G0 baseline made before M6a
+  approvers simulate                                        on a copy with no approvers file: a throwaway signer, simulated-owner
+  approvals ratify [--key <file>]                           accept once the approvals and the G0 baseline made before M6a
   question close <brief|IR> <id> [--answer <text>] [--convention <text>] [--key <file>]
                                                             close an open question of a brief (Q-n) or one the reviser asked
                                                             about an IR (by its finding), signed; its default without --answer;
@@ -47,20 +49,22 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <
   flow code <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>] [--branch] [--worktree <dir>]
                                                             flow B: your edit of a target's code, to the specification and back
   flow status <CH-n>                                        where a flow stands: its phase, who must act and on what, its next step
-  flow next <CH-n> [--fate discarded|platform-only] [--reason <text>]
+  flow next <CH-n> [--fate discarded|platform-only] [--reason <text>] [--confirm]
                                                             run the flow's one next machine step; a neutral edit's fate
   flow answer <CH-n> <answer> [--question <Q>]              answer what the flow asks: the interviewer, or the diff reader
   flow approve <CH-n> <hash> [--fate ...] [--reason ...] [--key <file>]
                                                             sign what the flow waits for: the brief, Behavior, or the Result
   flow intent <CH-n> <text> [--neutral] [--key <file>]      your intent, in your own words, signed
   flow resolve <CH-n> <Q> code|intent|platform              answer a divergence: the code is right, the intent is, or the platform
-  flow decide <CH-n> freeze|close|park [--key <file>]       an owner decides a flow's exception packet, signed
+  flow decide <CH-n> freeze|close|park [--key <file>]       a person decides a flow's exception packet
+  flow resume <CH-n>                                        resume a parked flow
   flow show [<CH-n>]                                        a flow's record, or every flow's
   flow rebase|count|cost <CH-n>                             take its new base; its decisions and interactions; its three numbers
   flow open <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]
                                                             advanced: open M8's record from a diff, without the token rung
   flow read|scenarios|revise|check|verify|ready|packet <CH-n>
                                                             advanced: one machine step by its name (flow next runs the right one)
+  flow packet-text <CH-n> <hash>                            a packet the flow staged, as the person was shown it (kept by hash)
   flow behavior <CH-n> <hash> [--key <file>]                advanced: sign the Behavior packet (flow approve does it)
   flow result-packet <CH-n> [--fate absorbed|discarded|platform-only] [--reason <text>]
                                                             advanced: the Result packet, staged in a copy and told in words
@@ -106,7 +110,7 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <
   hand declare <file> --target <target> [--note <text>]     declare an edit by hand as work in progress; G3 and G4 refuse it until it is adopted or taken back
   hand decide <file> <keep|accept|adapt> --target <target> [--key <file>]
                                                             the owner's decision on an escalated file, signed
-  hand cap <IR> --target <target> [--key <file>]            an owner accepts, signed, more units of code people write than limits.personUnits
+  hand cap <IR> --target <target> [--key <file>]            a person accepts, signed, more units of code people write than limits.personUnits
   hand list                                                 every record of code people write, and the counts per target
   hand notify                                               run notify.command of your settings for what happened to code people write
   tools ensure [<target>] [--tool <name>]                   fetch the tools the packs pin into your cache, each checked against its hash
@@ -118,7 +122,7 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <
                                                             remove settings; identity fields as a new version of the record
   target secret <target> <field> (--ref <ref> | --prompt)   where a secret is (keychain:, env:, file:); --prompt stores it in your OS store
   target check [<target>] [--app <composition>] [--env <env>] [--online]     what G5's record, floors and local layers would say; changes nothing
-  release cut <app> <version> [--key <file>]                a new version of the release record with the next build number, signed by an owner
+  release cut <app> <version> [--key <file>]                a new version of the release record with the next build number, signed
   release show [<app>]                                      the release record's head and history
   release propose [<app>]                                   what the next release must at least be, and why; cuts nothing (also: release cut <app>)
   delivery show [<app>]                                     how each target delivers the composition: app or library form, and from where
@@ -153,7 +157,7 @@ interface Args {
 }
 
 /** The flags that take no value. Every other flag takes the word after it. */
-const SWITCHES = new Set(["json", "allow-env", "plan", "force", "restore", "check", "keep", "accept", "cold", "proof", "canary", "blocked", "blind", "neutral", "per-project", "online", "prompt", "branch"]);
+const SWITCHES = new Set(["json", "allow-env", "plan", "force", "restore", "check", "keep", "accept", "cold", "proof", "canary", "blocked", "blind", "neutral", "per-project", "online", "prompt", "branch", "confirm"]);
 
 function parseArgs(argv: string[]): Args {
   const words: string[] = [];
@@ -212,7 +216,42 @@ function printChange(change: ChangeRecord): void {
   if (change.exception && !change.exception.decided) console.log(`${change.exception.packet}\nto decide it: sherpa flow decide ${change.id} freeze|close|park`);
 }
 
+/** Flags any command takes, which say nothing about whether it writes. */
+const GLOBAL_FLAGS = new Set(["root", "json", "now", "allow-env", "run"]);
+
+/**
+ * Whether a command line only reads (S1-04: it takes no lock): it is the command-line form of a method the server answers as
+ * a read, with every flag that form requires and no flag it does not name.
+ */
+function readsOnly(words: string[], flags: Map<string, string>): boolean {
+  return Object.values(METHODS).some((m) => {
+    if (!m.reads || !m.cli) return false;
+    const prefix: string[] = [];
+    for (const t of m.cli.split(" ")) {
+      if (/^[<[-]/.test(t)) break;
+      prefix.push(t);
+    }
+    if (prefix.length === 0 || prefix.some((w, i) => words[i] !== w)) return false;
+    const named = new Set([...m.cli.matchAll(/--([a-z][a-z-]*)/g)].map((x) => x[1]!));
+    const required = [...m.cli.replace(/\[[^\]]*\]/g, "").matchAll(/--([a-z][a-z-]*)/g)].map((x) => x[1]!);
+    return required.every((f) => flags.has(f)) && [...flags.keys()].every((f) => named.has(f) || GLOBAL_FLAGS.has(f));
+  });
+}
+
 async function main(argv: string[]): Promise<number> {
+  const { words, flags } = parseArgs(argv);
+  // One writer at a time across processes (S1-04): a command that writes holds the project's lock while it runs; `serve`
+  // takes it for each call it queues, so that a command can run between two of them.
+  const root = resolve(flags.get("root") ?? process.cwd());
+  const release = words.length === 0 || words[0] === "serve" || readsOnly(words, flags) ? () => undefined : takeLock(root, words.join(" "));
+  try {
+    return await commands(argv);
+  } finally {
+    release();
+  }
+}
+
+async function commands(argv: string[]): Promise<number> {
   const { words, flags } = parseArgs(argv);
   const json = flags.has("json");
   const root = resolve(flags.get("root") ?? process.cwd());
@@ -359,7 +398,7 @@ async function main(argv: string[]): Promise<number> {
     if (step === "next") {
       const fate = flags.get("fate");
       if (fate !== undefined && fate !== "absorbed" && fate !== "discarded" && fate !== "platform-only") return usage("the fate is absorbed, discarded or platform-only");
-      const result = await flow.flowNext(steps(), word(2, "the flow"), { ...(fate ? { fate } : {}), ...(flags.has("reason") ? { reason: flags.get("reason")! } : {}) });
+      const result = await flow.flowNext(steps(), word(2, "the flow"), { ...(fate ? { fate } : {}), ...(flags.has("reason") ? { reason: flags.get("reason")! } : {}), ...(flags.has("confirm") ? { confirm: true } : {}) });
       if (!json) console.log(result.ran ? `ran ${result.ran}` : "nothing ran: a person acts first");
       return shown(result.status);
     }
@@ -451,6 +490,11 @@ async function main(argv: string[]): Promise<number> {
           console.log(`${id}: ${result.status}`);
         });
         return changeExit(latest());
+      }
+      case "packet-text": {
+        const kept = packetText(root, id, word(3, "the packet's hash"));
+        out(kept, () => console.log(kept.text));
+        return 0;
       }
       case "packet": {
         const packet = api.changeBehaviorPacket(root, id);
@@ -546,6 +590,11 @@ async function main(argv: string[]): Promise<number> {
       case "cost": {
         const cost = api.changeCost(root, id);
         out(cost, () => console.log(`${id}: $${cost.costUsd.toFixed(4)}, ${cost.machineMinutes} machine minute(s); ${cost.people.decisions} decision(s), ${cost.people.interactions} interaction(s), at most ${cost.people.humanMinutes} human minute(s)`));
+        return 0;
+      }
+      case "resume": {
+        const status = flow.flowResume(root, id);
+        out(status, () => console.log(`${id}: resumed; it waits for ${status.waiting?.what ?? status.next ?? "nothing"}`));
         return 0;
       }
       case "decide": {
@@ -755,7 +804,7 @@ async function main(argv: string[]): Promise<number> {
   if (command === "approvers list") {
     const result = api.approversList(root);
     out(result, () => {
-      result.people.forEach((p) => console.log(`${p.id.padEnd(16)} ${p.name}  ${p.roles.join(", ")}`));
+      result.people.forEach((p) => console.log(`${p.id.padEnd(16)} ${p.name}`));
       console.log(result.ok ? `${result.versions} version(s); the chain holds and its root is trusted here` : `nobody can approve: ${result.problems.join("; ")}`);
     });
     return result.ok ? 0 : 1;
@@ -767,7 +816,7 @@ async function main(argv: string[]): Promise<number> {
   }
   if (command === "approvers simulate") {
     const result = api.approversSimulate(root);
-    out(result, () => console.log(`simulated-owner signs here with ${result.key} (${result.roles.join(", ")}); ${result.ratified} record(s) ratified. Not a person: never for a real project`));
+    out(result, () => console.log(`simulated-owner signs here with ${result.key}  ${result.ratified} record(s) ratified. Not a person: never for a real project`));
     return 0;
   }
   if (command === "approvers trust") {
@@ -1160,6 +1209,10 @@ main(process.argv.slice(2)).then(
       if (json) console.log(JSON.stringify({ status: "refused", rule: error.rule, message: error.message }, null, 2));
       else console.error(error.message);
       process.exitCode = 5;
+    } else if (error instanceof Locked) {
+      if (json) console.log(JSON.stringify({ status: "paused", reason: "locked", holder: error.holder, message: error.message }, null, 2));
+      else console.error(error.message);
+      process.exitCode = 4;
     } else if (error instanceof RunStop) {
       if (json) console.log(JSON.stringify({ status: error.pause ? "paused" : "refused", reason: error.code, message: error.message }, null, 2));
       else console.error(`${error.pause ? "paused" : "refused"} (${error.code}): ${error.message}`);

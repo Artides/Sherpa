@@ -26,6 +26,10 @@
       },
       "uniqueItems": true
     },
+    "signing": {
+      "description": "Whether the project signs the acts of people (0179): `none`, the default, records each approval and answer with the git author and the hash of the packet shown, and git review judges who did what; `ssh` signs each with the person's SSH key, named with --key or in their settings (never a key they did not name), against the approvers file.",
+      "enum": ["none", "ssh"]
+    },
     "provider": {
       "description": "The provider adapter every role uses unless the role names another. anthropic: the Claude API, with an API key or a login of the ant command. claude-code: the Claude Code command line with the login it has (a subscription), no API key. openai-compatible: any server that speaks the chat-completions protocol of OpenAI, local or hosted, at `providers.<name>.baseUrl`. recorded: recorded answers. Another adapter is a class that implements Provider, registered under its name.",
       "type": "string",

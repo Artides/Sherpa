@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { writeText } from "../store.js";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isMap, isSeq, parse, parseDocument, stringify } from "yaml";
 import { hasErrors, type Diagnostic } from "../diagnostics.js";
@@ -190,7 +191,7 @@ export async function reviseIr(runner: ModelRunner, root: string, irId: string, 
     return result;
   }
   for (const step of steps) record(root, file.path, step.before, step.after, step.op, { role: "irReviser", run: runner.runId, at: now, conventions: conventionsHash(root) });
-  if (steps.length > 0) writeFileSync(join(root, file.path), text);
+  if (steps.length > 0) writeText(join(root, file.path), text);
   result.applied = steps.length;
 
   // The answers. A rejection counts only when a program finds its quote where it says it is.
@@ -231,7 +232,7 @@ export async function reviseIr(runner: ModelRunner, root: string, irId: string, 
     mkdirSync(QUESTIONS(root), { recursive: true });
     const path = join(QUESTIONS(root), `${irId}.yaml`);
     const before = existsSync(path) ? ((parse(readFileSync(path, "utf8")) as unknown[]) ?? []) : [];
-    writeFileSync(path, `# Questions the reviser of ${irId} asks a person: the brief and the log do not decide them. Written by the engine.\n${stringify([...before, ...result.questions.map((q) => ({ ...q, at: now.toISOString() }))], { lineWidth: 0 })}`);
+    writeText(path, `# Questions the reviser of ${irId} asks a person: the brief and the log do not decide them. Written by the engine.\n${stringify([...before, ...result.questions.map((q) => ({ ...q, at: now.toISOString() }))], { lineWidth: 0 })}`);
   }
   const after = Workspace.load(root);
   result.diagnostics = checkWorkspace(after).filter((d) => d.file === file.path && d.severity === "error");
@@ -290,7 +291,7 @@ export async function repairDraft(runner: ModelRunner, root: string, irId: strin
   refused.push(...schemaAdded(file.source.text, text, file.path));
   if (refused.length > 0 || steps.length === 0) return { applied: 0, refused: refused.length > 0 ? refused : ["the reviser returned no operation"] };
   for (const step of steps) record(root, file.path, step.before, step.after, step.op, { role: "irReviser", run: runner.runId, at: now, conventions: conventionsHash(root) });
-  writeFileSync(join(root, file.path), text);
+  writeText(join(root, file.path), text);
   return { applied: steps.length, refused: [] };
 }
 
