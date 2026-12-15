@@ -2026,6 +2026,132 @@ answers:
   - label: g2.rule:notes.domain:X-4
     output:
       subjects: []
+  - label: g2.coverage:notes.domain:R-1
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:R-2
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:R-3
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:R-4
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:R-5
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:R-6
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:R-7
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:R-8
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:R-9
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:R-10
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:R-11
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:R-12
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:R-13
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:G-1
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:G-2
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:G-3
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:N-1
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
+  - label: g2.coverage:notes.domain:N-2
+    output:
+      covered: true
+      elements:
+        - notes.domain
+      place: notes.domain
+      reason: The file specifies it.
   - label: g2.trace:notes.domain:notes.domain
     output:
       supported: true
@@ -2095,6 +2221,132 @@ answers:
   - label: g2.rule:notes.note-store:X-4
     output:
       subjects: []
+  - label: g2.coverage:notes.note-store:R-1
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:R-2
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:R-3
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:R-4
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:R-5
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:R-6
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:R-7
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:R-8
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:R-9
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:R-10
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:R-11
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:R-12
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:R-13
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:G-1
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:G-2
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:G-3
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:N-1
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
+  - label: g2.coverage:notes.note-store:N-2
+    output:
+      covered: true
+      elements:
+        - notes.note-store
+      place: notes.note-store
+      reason: The file specifies it.
   - label: g2.trace:notes.note-store:notes.note-store
     output:
       supported: true
@@ -2162,108 +2414,126 @@ answers:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:R-2
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:R-3
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:R-4
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:R-5
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:R-6
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:R-7
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:R-8
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:R-9
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:R-10
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:R-11
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:R-12
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:R-13
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:G-1
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:G-2
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:G-3
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:N-1
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.coverage:notes.feature:N-2
     output:
       covered: true
       elements:
         - notes.feature
+      place: notes.feature
       reason: The file specifies it.
   - label: g2.trace:notes.feature:notes.feature
     output:

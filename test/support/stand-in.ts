@@ -157,7 +157,7 @@ export function standIn(root: string, override?: Override): ScriptedProvider {
       case "g3.risk":
         return { label, output: { findings: [] } };
       case "g2.coverage":
-        return { label, output: { covered: true, elements: [rest[0]!], reason: "The file specifies it." } };
+        return { label, output: { covered: true, elements: [rest[0]!], place: rest[0]!, reason: "The file specifies it." } };
       case "g2.probe": {
         const ws = Workspace.load(root);
         const file = ws.file(rest[0]!)!;

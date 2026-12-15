@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
 import { asked, blocking, findingDecisions, loadFindings, mergeFindings, settle, type Flag } from "../src/core/gates/findings.js";
 import { elementHashOf } from "../src/core/gates/g2.js";
+import { policyInputs, policyVerdict } from "../src/core/policy.js";
 import { Workspace } from "../src/core/workspace.js";
-import { IR, NOW, briefed, edit } from "./support/stand-in.js";
+import { IR, NOW, briefed, edit, freeze, type Override } from "./support/stand-in.js";
 import { OWNER } from "./support/signers.js";
 
 /** S2-02: what a judge of G2 finds and does not block is a question for a person during iteration. */
@@ -72,5 +73,54 @@ describe("findings that do not block are asked of a person (S2-02)", () => {
     expect(result.packet).toBeUndefined();
     // The probe ran in the same review.
     expect(session.provider.calls.some((c) => c.label.startsWith("g2.probe:notes.domain"))).toBe(true);
+  });
+});
+
+/** S2-03: coverage names the element where a requirement of the brief should live, and asks it of a person there. */
+describe("coverage named at the element (S2-03, J-2)", () => {
+  const gap = (place: string, reason = "The files do not say it.") => ({ covered: false, elements: [], place, reason });
+  const coverage = (file: string, answers: Record<string, ReturnType<typeof gap>>): Override => (call) => {
+    const [kind, ir, requirement] = call.label.split(":");
+    return kind === "g2.coverage" && ir === file && answers[requirement!] ? { label: call.label, output: answers[requirement!] } : undefined;
+  };
+  const asked = (root: string, ir: string) => loadFindings(root, "G2", ir).filter((f) => f.check === "g2.coverage").map((f) => [f.id, f.element, f.ask?.about, f.advisoryWhy ?? null]);
+
+  it("a feature's gap is a question at the element the judge names: its own, a required file's, or the feature when none is named", async () => {
+    const session = await briefed(coverage("notes.feature", { "R-9": gap("NoteList"), "R-5": gap("NoteLifecycle"), "R-11": gap(""), "R-12": gap("aPlaceThatIsNot") }));
+    await freeze(session, "notes.domain", "notes.note-store");
+    const result = await api.gateRun(session, "G2", "notes.feature");
+    expect(result.status).toBe("needs-human");
+    expect(asked(session.root, "notes.feature")).toEqual([
+      ["g2.uncovered:R-5:NoteLifecycle", "NoteLifecycle", "notes.domain", "element-not-own"],
+      ["g2.uncovered:R-9:NoteList", "NoteList", "notes.feature", "by-design"],
+      ["g2.uncovered:R-11:notes.feature", "notes.feature", "notes.feature", "by-design"],
+      ["g2.uncovered:R-12:notes.feature", "notes.feature", "notes.feature", "by-design"],
+    ]);
+    expect(loadFindings(session.root, "G2", "notes.feature").find((f) => f.id === "g2.uncovered:R-9:NoteList")!.evidence.detail).toContain("with a retry action");
+  });
+
+  it("a domain file is asked about every statement of its brief: a gap at one of its elements is its question; a statement that asks nothing of it is none", async () => {
+    const session = await briefed(coverage("notes.domain", { "R-5": gap("NoteLifecycle"), "R-9": gap("") }));
+    await api.gateRun(session, "G2", "notes.domain");
+    expect(session.provider.calls.filter((c) => c.label.startsWith("g2.coverage:notes.domain:")).length).toBe(18);
+    expect(asked(session.root, "notes.domain")).toEqual([["g2.uncovered:R-5:NoteLifecycle", "NoteLifecycle", "notes.domain", "by-design"]]);
+  });
+
+  it("P4 and the gate agree: an open coverage question fails P4 and holds G2 before its packet; the person's answer settles both; a question asked at once is no exhausted round (P8)", async () => {
+    const session = await briefed(coverage("notes.domain", { "R-5": gap("NoteLifecycle") }));
+    const verdict = async () => {
+      const result = await api.gateRun(session, "G2", "notes.domain");
+      const ws = Workspace.load(session.root);
+      const v = policyVerdict(policyInputs(ws, ws.file("notes.domain")!, result), { approval: null, at: NOW().toISOString() });
+      const of = (id: string) => v.conditions.find((c) => c.id === id)!;
+      // G2 always ends waiting for the green light (0183): what a question holds back is the packet.
+      return { gate: result.status, packet: result.packet !== undefined, p4: of("P4").holds, p4why: of("P4").evidence, p8: of("P8").holds };
+    };
+    const open = await verdict();
+    expect(open).toMatchObject({ gate: "needs-human", packet: false, p8: "holds" });
+    expect(open.p4).not.toBe("holds");
+    expect(JSON.stringify(open.p4why)).toContain("g2.uncovered:R-5:NoteLifecycle");
+    api.findingDecide(session.root, "G2", "notes.domain", "g2.uncovered:R-5:NoteLifecycle", "dismiss", "answered by NoteLifecycle's transitions: archived is final", OWNER, NOW());
+    expect(await verdict()).toMatchObject({ gate: "needs-human", packet: true, p4: "holds", p8: "holds" });
   });
 });

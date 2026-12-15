@@ -205,7 +205,8 @@ export function policyInputs(ws: Workspace, file: IrFile, result: GateResult): P
   const stops = runEvents(root)
     .filter((e) => e["ir"] === file.id && (e["event"] === "paused" || e["event"] === "refused") && ["budget", "iterations", "timeout"].includes(String(e["reason"])) && (!since || String(e["at"]) > since))
     .map((e) => `the run ${e["run"]} stopped on ${e["reason"]}: ${e["message"]}`);
-  const escalated = findings.filter((f) => f.status === "escalated").map((f) => `${f.id} was escalated to a person after the rounds the configuration allows`);
+  // Escalated after the rounds: a guess or a judge's question goes to a person at once (0161, S2-02), and is no exhausted round.
+  const escalated = findings.filter((f) => f.status === "escalated" && !f.question && !f.ask).map((f) => `${f.id} was escalated to a person after the rounds the configuration allows`);
 
   return {
     ir: file.id,

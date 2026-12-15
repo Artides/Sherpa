@@ -2267,8 +2267,8 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 - Acceptance: headless flow tests for every entry, each ending with one `flow.greenLight` call and no other approval in the call log.
 - Behaviour name: `"green-light"`.
 
-### RQ-25: judge questions in the inbox (S2-02 part)
-- Engine change: S2-02 (P-A, decision 0184). S2-03 adds coverage questions anchored at elements to the same wait.
+### RQ-25: judge questions in the inbox (S2-02, S2-03)
+- Engine change: S2-02 (P-A, decision 0184) and S2-03 (decision 0185): coverage gaps are the same questions, `g2.uncovered:<R-n>:<element>`, anchored at the element where the requirement should live, on feature, domain and port files.
 - What changed: what a judge of G2 finds and does not block is a question for a person before the green light. `flow.status` gives `waiting {what: "answer", act: "finding.decide", questions}`; each question has `gate`, `artifact` (where `finding.decide` finds it), `about: [file it names, element]`, `options` (keep / change), `default` (the engine's proposal) and `judged {judge, check, element, evidence, advisoryWhy?}`. Keep: `finding.decide {action: "dismiss", reason: "answered by …"}`; change: `finding.decide {action: "uphold", reason}`, after which the flow goes to the reviser and Verify. A G2 run with questions open shows no packet. Findings carry `ask {about, proposed}`.
 - Why the IDE must follow: the IDE shows G2's advice in the behavior packet and never offers `finding.decide` from a flow; a flow now waits on it.
 - IDE crate / screen: `ide-core` flow driver (the `finding.decide` wait), the inbox (questions grouped by `about[0]`, evidence and the proposed answer shown, keep needs an "answered by" reason), the IR view (questions in the margin at their element).

@@ -290,17 +290,17 @@ describe("G2, the gate that freezes an IR file", () => {
 
   it("a requirement of the brief the IR is not shown to cover, and an element not shown to follow from its origin, are asked of a person (S2-02)", async () => {
     const session = await briefed((call) => {
-      if (call.label === "g2.coverage:notes.feature:R-9") return { label: call.label, output: { covered: true, elements: ["retryEverything"], reason: "" } };
+      if (call.label === "g2.coverage:notes.feature:R-9") return { label: call.label, output: { covered: true, elements: ["retryEverything"], place: "NoteList", reason: "" } };
       if (call.label === "g2.trace:notes.feature:useCases.archiveNote") return { label: call.label, output: { supported: false, quote: "", reason: "The decision does not mention archiving." } };
       return undefined;
     });
     await freeze(session, "notes.domain", "notes.note-store");
     expect((await api.gateRun(session, "G2", "notes.feature")).packet).toBeUndefined();
-    expect(keepAsked(session.root, "notes.feature").map(([id]) => id)).toEqual(["g2.uncovered:R-9", "g2.untraced:useCases.archiveNote"]);
+    expect(keepAsked(session.root, "notes.feature").map(([id]) => id)).toEqual(["g2.uncovered:R-9:NoteList", "g2.untraced:useCases.archiveNote"]);
     const result = await api.gateRun(session, "G2", "notes.feature");
     expect(result.status).toBe("needs-human");
-    expect((result.packet!["references"] as any).findings).toEqual(["g2.uncovered:R-9", "g2.untraced:useCases.archiveNote"]);
-    const coverage = session.provider.calls.filter((c) => c.label.startsWith("g2.coverage:"));
+    expect((result.packet!["references"] as any).findings).toEqual(["g2.uncovered:R-9:NoteList", "g2.untraced:useCases.archiveNote"]);
+    const coverage = session.provider.calls.filter((c) => c.label.startsWith("g2.coverage:notes.feature:"));
     expect(coverage.length).toBe(18);
     expect(dataOf(coverage[0]!).map((d) => d.source)).toEqual([IR("notes.feature"), IR("notes.domain"), IR("note-store.port"), ".sherpa/strings/notes.csv", "brief notes#R-1"]);
   });

@@ -56,10 +56,13 @@ const FACT_SCHEMA = {
 
 const COVERAGE_SCHEMA = {
   type: "object",
-  required: ["covered", "elements", "reason"],
-  properties: { covered: { type: "boolean" }, elements: { type: "array", items: { type: "string" } }, reason: { type: "string" } },
+  required: ["covered", "elements", "place", "reason"],
+  properties: { covered: { type: "boolean" }, elements: { type: "array", items: { type: "string" } }, place: { type: "string" }, reason: { type: "string" } },
   additionalProperties: false,
 };
+
+/** The kinds coverage is asked of (S2-03, J-2): a feature, and the domain and port files for the brief statements they carry. */
+const COVERED_KINDS = new Set(["feature", "domain", "port"]);
 
 /** What the probe answers. The screens and states it may name are those of the file, so a prediction is an ID and nothing else. */
 const probeSchema = (screens: string[], states: string[]): Obj => ({
@@ -277,11 +280,13 @@ async function verify(ctx: GateContext, s: Subject, downgraded: Obj[]): Promise<
     flags.push(...raised.map((r) => r.flag));
   }
 
-  // Coverage from the brief to the IR: asked of a feature, with everything it requires.
-  if (file.kind === "feature" && s.brief) {
+  // Coverage from the brief to the IR: asked of a feature, a domain or a port file, with everything it requires (S2-03, J-2).
+  // The judge names the element where a statement is specified, or should be (its place): a gap is a question at that element.
+  if (COVERED_KINDS.has(file.kind) && s.brief) {
+    const own = elementIds(file);
     for (const requirement of statements(s.brief.data).filter((x) => x.section !== "outOfScope")) {
       const brief = s.brief;
-      const raised = await judged<{ covered: boolean; elements: string[]; reason: string }>(
+      const raised = await judged<{ covered: boolean; elements: string[]; place: string; reason: string }>(
         runner,
         {
           role: "verifier",
@@ -294,16 +299,23 @@ async function verify(ctx: GateContext, s: Subject, downgraded: Obj[]): Promise<
         (result) => {
           const { covered, elements, reason } = result.output;
           if (covered && elements.length > 0 && elements.every((e) => s.ids.has(e))) return [];
+          // The place, when it is an element of the files; else the file. A statement that asks nothing of a domain or port file
+          // (no place) is not its gap: the feature's coverage asks it.
+          const place = s.ids.has(result.output.place) ? result.output.place : undefined;
+          if (!place && file.kind !== "feature") return [];
+          const element = place ?? file.id;
+          const elsewhere = place !== undefined && !own.has(place);
           return [
             {
-              id: `g2.uncovered:${requirement.id}`,
+              id: `g2.uncovered:${requirement.id}:${element}`,
               check: "g2.coverage",
               layer: "verifier",
-              element: file.id,
-              message: `${requirement.id} of the brief is not shown to be covered: ${covered ? `the elements named (${elements.join(", ") || "none"}) are not all in the files` : reason}`,
-              evidence: { kind: "check", detail: `no existing elements were named that cover ${requirement.id}` },
+              element,
+              message: `${requirement.id} of the brief is not shown to be covered${place ? ` at ${place}` : ""}: ${covered ? `the elements named (${elements.join(", ") || "none"}) are not all in the files` : reason}`,
+              evidence: { kind: "check", detail: `no existing elements were named that cover ${requirement.id}: “${requirement.statement}”` },
               blocks: false,
               verified: true,
+              ...(elsewhere ? { why: "element-not-own" as const } : {}),
             },
           ];
         },

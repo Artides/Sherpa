@@ -3,6 +3,9 @@
 # load loses its retry action, and nothing else on that screen is shown in that state. The edits leave a file the
 # deterministic checks accept: only a reader can find the defect.
 #
+# The same edit breaks R-9 of the brief ("a message takes the place of the list, with a retry action"): coverage names
+# the element where R-9 is not met (S2-03, J-2), and no other requirement is reported.
+#
 # The notices of the editor are labelled as not breaking the rule even without an action of their own: the Save
 # and Cancel actions of the same screen stay enabled beside them. An earlier form of this case seeded those two
 # as defects, and the verifier was right to disagree.
@@ -22,6 +25,9 @@ labels:
   # The failures that keep a way forward.
   - {match: '^g2\.rule:TR-2:(saveNotice|lockedNotice|storageNotice|notEditableNotice)$', expect: absent}
   - {match: '^g2\.rule:TR-1:', expect: absent}
+  # Coverage, named at an element (S2-03).
+  - {match: '^g2\.uncovered:R-9:', expect: present}
+  - {match: '^g2\.uncovered:(?!R-9:)', expect: absent}
 # The seeded defect must be found. Agreement alone would pass a verifier that finds nothing.
 expect:
   recall: 1
