@@ -9,6 +9,7 @@ import { findingDecisions } from "../src/core/gates/findings.js";
 import { loadChange } from "../src/core/backport/change.js";
 import { unifiedDiff } from "../src/core/backport/diff.js";
 import { ChangeBehind, ChangeCancelled } from "../src/core/change/change.js";
+import { resultHash } from "../src/core/change/result.js";
 import type { ScriptedAnswer } from "../src/core/model/scripted.js";
 import type { ProviderCall } from "../src/core/model/types.js";
 import { runScenarios } from "../src/core/interpreter/run.js";
@@ -529,6 +530,26 @@ describe("the two flows on an app at G4 (0170)", () => {
     expect(findingDecisions(s.root).map((d) => [d["decision"], d["proposed"]])).toEqual([["change", "change"]]);
   });
 
+  it("the green light's packet says what was clarified and where each answer came from, and what no judge read; never with a question open (S2-04)", async () => {
+    const { s, id, judged, asked } = await judgedDraft(false);
+    const element = judged.label!.split(":").slice(2).join(":");
+    // A question is open: the packet is not staged, and says which.
+    await expect(api.changeResultPacket(s, id)).rejects.toMatchObject({ rule: "packet/open-question", message: expect.stringContaining(`g2.untraced:${element}`) });
+    api.findingDecide(s.root, "G2", "notes.feature", asked.last.waiting!.questions![0]!.id, "dismiss", "answered by TR-2: the file says where the notes come from", OWNER, NOW());
+    const packet = await api.changeResultPacket(s, id);
+    expect(packet.result.clarified).toEqual([{ by: "verifier", question: expect.stringContaining("decision D-001"), answer: expect.stringMatching(/^The IR stays as it is: answered by TR-2/), provenance: { kind: "rule", ref: "TR-2" }, ref: `g2.untraced:${element}` }]);
+    // The feature has parts with no origin; the app's composition, frozen again as a dependent, is read by no judge.
+    expect(packet.result.unread.map((u) => [u.ir, u.composition])).toEqual([["notes.feature", false], ["notes.app", true]]);
+    expect(packet.result.unread[0]!.noOrigin.length).toBeGreaterThan(0);
+    // In this order, in words: identifiers are in the references only.
+    const headings = packet.text.split("\n").filter((l) => l.startsWith("## "));
+    expect(headings).toEqual(["## What the change does", "## What was clarified", "## What the green light does", "## The policy", "## What no judge read", "## References"]);
+    expect(packet.text).toContain("A reviewer of the specification asked about one of its parts: it stays as it is (from a rule of the team).");
+    expect(packet.problems).toEqual([]);
+    // What was clarified is part of what the person approves: another answer is another packet.
+    expect(resultHash({ ...packet.result, clarified: [{ ...packet.result.clarified[0]!, provenance: { kind: "person" } }] })).not.toBe(packet.hash);
+  });
+
   it("a change a person asked for that the reviser does not make blocks Verify; past the reviser's attempts the flow waits for a person (S2-02)", async () => {
     const { s, id, asked } = await judgedDraft(false);
     api.findingDecide(s.root, "G2", "notes.feature", asked.last.waiting!.questions![0]!.id, "uphold", "Say which decision the file follows from.", OWNER, NOW());
@@ -591,7 +612,8 @@ describe("the two flows on an app at G4 (0170)", () => {
     // files, to G4, is the creation's test in flows.test.ts).
     const { phases, acts, last } = await drive(s, started.id, { answers: ["1"], until: (x) => x.next === "green-light-packet" });
     expect(phases).toEqual(["interview", "g1", "ir", "g2", "green-light"]);
-    expect(acts).toEqual(["answer", "confirm brief"]);
+    // The interview's answer, the brief confirmed, then the brief's open question closed before the green light (S2-04).
+    expect(acts).toEqual(["answer", "confirm brief", "answer"]);
     expect(last).toMatchObject({ phase: "green-light", next: "green-light-packet", waiting: null, change: { status: "ready", verify: { ok: true } } });
     // Before its green light the flow has no decision: the brief confirmed is an answer (0183).
     expect(last.count).toMatchObject({ decisions: 0 });

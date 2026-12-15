@@ -2276,6 +2276,15 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 - Acceptance: a headless flow test that answers keep and change, and sees the flow reach its one green light.
 - Behaviour name: `"judge-question"`.
 
+### RQ-26: the green-light drawer (S2-04 part)
+- Engine change: S2-04 (P-A, decision 0186). S2-06 adds the evaluator's verdict and "why not yet".
+- What changed: the green light's packet object has `clarified: [{by, question, answer, provenance: {kind, ref?}, ref}]` and `unread: [{ir, composition, noOrigin}]`; its text has, in order, "What the change does", "What was clarified", "What the green light does", "The policy", "What no judge read", "References". `flow.greenLightPacket` and `flow.greenLight` refuse with `packet/open-question` (exit 5) while the flow has an open question.
+- Why the IDE must follow: the IDE's Result drawer renders the old packet's sections and offers to sign it whatever is open.
+- IDE crate / screen: the green-light drawer (clarified items with their provenance, each linked to its question or element; what no judge read), the inbox (an open question blocks the drawer's button, and says which).
+- IDE follow-up it closes or touches: RQ-24 (the drawer), RQ-25 (the questions it waits on).
+- Acceptance: a drawer view-model test over a packet with every provenance kind, and the refusal shown with the open questions it names.
+- Behaviour name: `"green-light-drawer"`.
+
 ---
 
 ## Appendix A. Traceability matrix

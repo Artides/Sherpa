@@ -118,6 +118,8 @@ export async function flowSequence(client: IdeClient, options: FlowOptions): Pro
     else if (waiting.what === "intent" && options.intent) await step("flow.intent", { id, text: options.intent, key: options.key });
     else if (waiting.what === "confirm") await step("flow.confirm", { id, packet: waiting.packet, key: options.key });
     else if (waiting.what === "green-light") await step("flow.greenLight", { id, packet: waiting.packet, key: options.key });
+    // A question of the brief or the reviser: this client takes its default.
+    else if (waiting.act === "question.close") for (const q of waiting.questions ?? []) await step("question.close", { brief: waiting.subject, question: q.id, key: options.key });
     // A judge's question (S2-02): this client keeps the IR as it is; an IDE shows the two answers and the one proposed.
     else if (waiting.act === "finding.decide") for (const q of waiting.questions ?? []) await step("finding.decide", { gate: q.gate, artifact: q.artifact, id: q.id, action: "dismiss", reason: "answered by the client: the IR says what it means", key: options.key });
     else return { flow: id, phase: status.phase, status: status.change.status, phases, waiting, steps };

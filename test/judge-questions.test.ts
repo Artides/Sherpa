@@ -3,6 +3,7 @@ import * as api from "../src/core/api.js";
 import { asked, blocking, findingDecisions, loadFindings, mergeFindings, settle, type Flag } from "../src/core/gates/findings.js";
 import { elementHashOf } from "../src/core/gates/g2.js";
 import { policyInputs, policyVerdict } from "../src/core/policy.js";
+import { provenanceOf } from "../src/core/change/clarified.js";
 import { Workspace } from "../src/core/workspace.js";
 import { IR, NOW, briefed, edit, freeze, type Override } from "./support/stand-in.js";
 import { OWNER } from "./support/signers.js";
@@ -122,5 +123,16 @@ describe("coverage named at the element (S2-03, J-2)", () => {
     expect(JSON.stringify(open.p4why)).toContain("g2.uncovered:R-5:NoteLifecycle");
     api.findingDecide(session.root, "G2", "notes.domain", "g2.uncovered:R-5:NoteLifecycle", "dismiss", "answered by NoteLifecycle's transitions: archived is final", OWNER, NOW());
     expect(await verdict()).toMatchObject({ gate: "needs-human", packet: true, p4: "holds", p8: "holds" });
+  });
+});
+
+describe("where an answer came from (S2-04)", () => {
+  it("a person's \"answered by …\" names a team rule, the decision log, the brief, a convention or a pack; else it is the person's own word", () => {
+    expect(provenanceOf("answered by TR-2: every failure offers a way forward")).toEqual({ kind: "rule", ref: "TR-2" });
+    expect(provenanceOf("answered by D-003, archived is final")).toEqual({ kind: "decision", ref: "D-003" });
+    expect(provenanceOf("answered by R-9 of the brief")).toEqual({ kind: "brief", ref: "R-9" });
+    expect(provenanceOf("answered by C-001")).toEqual({ kind: "convention", ref: "C-001" });
+    expect(provenanceOf("answered by the iOS pack's list rule")).toEqual({ kind: "pack" });
+    expect(provenanceOf("answered by what the screen shows")).toEqual({ kind: "person" });
   });
 });

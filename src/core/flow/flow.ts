@@ -205,6 +205,12 @@ function statusOf(root: string, id: string, now: Date): FlowStatus {
   if (["ready", "token", "neutral"].includes(c.status)) {
     // What the judges ask about the drafts closes before the green light (S2-02): a person keeps the IR, or has it changed.
     const ws = Workspace.load(root);
+    // A question of the brief or of the reviser still open closes first: the green light never stages with one (S2-04). A question
+    // of the brief that closes at a later gate (G4) closes here too: after the green light only programs run.
+    const brief = briefQuestions(root, c, ws);
+    if (brief.length > 0) return at("g2", "answer", null, { who: "person", what: "answer", act: "question.close", subject: c.brief!, questions: brief });
+    const reviser = reviserQuestions(root, c, ws);
+    if (reviser.length > 0) return at("g2", "answer", null, { who: "person", what: "answer", act: "question.close", subject: c.ir, questions: reviser });
     const asking = judgeQuestions(root, c, ws);
     if (asking.length > 0) return at("g2", "answer", null, { who: "person", what: "answer", act: "finding.decide", subject: asking[0]!.artifact!, questions: asking });
     if (judgeChanges(root, c, ws)) return at("g2", "revise", "revise");
@@ -309,6 +315,14 @@ function specStatus(root: string, c: ChangeRecord, at: At): FlowStatus {
     return at("g2", "verify", "verify");
   }
   return at("ir", c.status, null, { who: "person", what: "unblock", act: "flow.show", subject: c.id, why: `${c.id} is ${c.status}` });
+}
+
+/** The open questions of the flow's brief (S2-04): they close before the green light, whatever gate they close at. */
+function briefQuestions(root: string, c: ChangeRecord, ws: Workspace): FlowQuestion[] {
+  if (!c.brief) return [];
+  return allQuestions(root, clockNow(), ws)
+    .filter((q) => q.subject.kind === "brief" && q.subject.id === c.brief && (q.status === "open" || q.status === "parked"))
+    .map((q) => ({ id: q.id, by: "brief", question: q.question, ...(q.options?.length ? { options: q.options } : {}), default: q.default, about: [q.subject.id] }));
 }
 
 /** The questions about the flow's drafts that wait for a person (the reviser's; G2's guesses, 0160): they close before Verify goes on. */

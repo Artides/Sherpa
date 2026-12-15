@@ -24,6 +24,8 @@ export async function drive(session: api.Session, id: string, person: { answers?
       else if (s.waiting.what === "intent" && person.intent) api.changeIntent(session.root, id, person.intent, keyed, NOW());
       else if (s.waiting.what === "confirm") await flowConfirm(session, id, s.waiting.packet!, keyed);
       else if (s.waiting.what === "green-light") await flowGreenLight(session, id, s.waiting.packet!, keyed);
+      // A question of the brief or the reviser (S2-04): the person takes its default.
+      else if (s.waiting.act === "question.close") for (const q of s.waiting.questions ?? []) api.questionClose(session.root, s.waiting.subject!, q.id, keyed, NOW());
       // A judge's question (S2-02): the person keeps the IR, with what answers it, unless the test says to change it.
       else if (s.waiting.act === "finding.decide")
         for (const q of s.waiting.questions ?? []) {

@@ -33,6 +33,7 @@ import { clockNow } from "../clock.js";
 import { refuseIfChanged, releaseFiles, setAside } from "../backport/hold.js";
 import { refuseUnseen, storePacket } from "./packets.js";
 import { applyTokenEdits } from "./token.js";
+import { clarifiedOf, refuseOpen, unreadOf, type Clarified, type Provenance, type Unread } from "./clarified.js";
 
 /**
  * The green light of a flow (0183, P-A): its one approval. What the flow does after its iteration (the drafts frozen with what
@@ -76,6 +77,10 @@ export interface ResultObject {
   audit: string[];
   /** Verify on the drafts (0113), shown in the packet that approves their G2: its blocking checks passed, the judges' notes advise. */
   verify?: { hash: string; ok: boolean; blocking: number; advisory: number };
+  /** What was clarified during iteration, each answer with where it came from (S2-04). */
+  clarified: Clarified[];
+  /** What no judge read in the files the green light freezes (S2-04, J-3, J-6). */
+  unread: Unread[];
 }
 
 const NOTHING_AFTER = new Set(["platform-only", "discarded"]);
@@ -225,7 +230,7 @@ async function carry(ctx: GateContext, change: ChangeRecord, fate: Fate, reason:
   const ws0 = Workspace.load(root);
   const targets = asArray<string>(ws0.config?.["targets"]);
   const route = change.mode === "spec" ? "spec" : change.mode === "create" ? "create" : change.status === "token" ? "token" : fate === "platform-only" ? "platform-only" : fate === "discarded" ? "neutral" : "backport";
-  const out: ResultObject = { change: change.id, mode: change.mode ?? "code", route, fate, ...(reason ? { reason } : {}), target: change.target, intent: change.intent?.text ?? change.given ?? null, token: change.token?.edits ?? [], g2: [], policy: [], dependents: [], generated: {}, g3: [], g4: [], files: change.files, audit: [], ...(change.verify ? { verify: { hash: change.verify.hash, ok: change.verify.ok, blocking: change.verify.blocking.length, advisory: change.verify.advisory.length } } : {}) };
+  const out: ResultObject = { change: change.id, mode: change.mode ?? "code", route, fate, ...(reason ? { reason } : {}), target: change.target, intent: change.intent?.text ?? change.given ?? null, token: change.token?.edits ?? [], g2: [], policy: [], dependents: [], generated: {}, g3: [], g4: [], files: change.files, audit: [], ...(change.verify ? { verify: { hash: change.verify.hash, ok: change.verify.ok, blocking: change.verify.blocking.length, advisory: change.verify.advisory.length } } : {}) , clarified: [], unread: [] };
 
   // The drafts, in the order they freeze, then what depends on the Change's IR out of its range.
   for (const irId of irsOf(change)) if (Workspace.load(root).file(irId)?.data["status"] !== "frozen") await freezeStep(ctx, irId, out, made, steps, applying);
@@ -324,6 +329,9 @@ const COPY_SKIP = /\/(\.git|\.sherpa\/runs|\.sherpa\/cache\/build|\.swiftpm|\.bu
 
 /** Stages the Result in a copy; the caches and the run log of the staging come back to the project, nothing else. */
 async function staged(session: ChangeSession, open: Opener, change: ChangeRecord, fate: Fate, reason: string | undefined): Promise<ResultObject> {
+  // What was clarified is read from the project's records before the copy runs: the copy's run changes none of them (S2-04).
+  const ws = Workspace.load(session.root);
+  const clarified = clarifiedOf(session.root, change, ws, session.now?.() ?? clockNow());
   const copy = mkdtempSync(join(tmpdir(), "sherpa-result-"));
   try {
     cpSync(session.root, copy, { recursive: true, filter: (from) => !COPY_SKIP.test(from) });
@@ -334,7 +342,8 @@ async function staged(session: ChangeSession, open: Opener, change: ChangeRecord
     const exec = cancellable(ctx.exec, session.signal);
     const steps = new Steps(session, change.id, "result-packet", 6, copy);
     try {
-      return (await carry({ ...ctx, ...(exec ? { exec } : {}) }, change, fate, reason, steps)).out;
+      const out = (await carry({ ...ctx, ...(exec ? { exec } : {}) }, change, fate, reason, steps)).out;
+      return { ...out, clarified, unread: unreadOf(ws, out.g2.map((g) => g.artifact)) };
     } finally {
       bringBack(session.root, copy, change.id, { staged: true });
     }
@@ -371,9 +380,9 @@ export function resultText(root: string, change: ChangeRecord, r: ResultObject):
   if (r.route === "neutral" || r.route === "platform-only") lines.push("- Nothing a user sees changes: the frozen specification, its scenarios and its walks hold on the edited code.");
   lines.push("");
   if (r.verify) lines.push(`- Verify ${r.verify.ok ? "passed" : "did not pass"} on the draft: the checks a program makes ${r.verify.blocking === 0 ? "found nothing that blocks" : `found ${r.verify.blocking} thing(s) that block`}${r.verify.advisory > 0 ? `, and the reviewers left ${r.verify.advisory} note(s) that advise` : ""}.`, "");
-  lines.push("## The policy", "");
-  if (r.policy.length === 0) lines.push("Nothing is frozen, so the policy has nothing to say.");
-  for (const p of r.policy) lines.push(`- In shadow it would ${p.verdict === "attest" ? "attest this freeze" : p.verdict === "refuse" ? "not attest this freeze" : "not be able to say"}${p.failing.length > 0 ? `; it does not hold: ${p.failing.join("; ")}` : ""}. It decides nothing yet: you do.`);
+  lines.push("## What was clarified", "");
+  if (r.clarified.length === 0) lines.push("Nothing was asked during the flow.");
+  for (const c of r.clarified) lines.push(`- ${clarifiedWords(c)}`);
   lines.push("");
   lines.push("## What the green light does", "");
   if (r.g2.length > 0) lines.push(`- The specification is frozen: ${r.g2.map((g) => `${g.title}, version ${g.version}`).join("; then ")}.`);
@@ -391,11 +400,54 @@ export function resultText(root: string, change: ChangeRecord, r: ResultObject):
   if (r.fate === "discarded") lines.push(`- Your edit on ${change.target} is set aside: the engine's file comes back, and nothing else changes.`);
   for (const g of r.g4) lines.push(`- The app integrates: ${g.layers.filter(([, s]) => s === "pass").map(([n]) => n).join(", ")} hold; ${g.layers.some(([, s]) => s === "needs-human") ? `${g.layers.filter(([, s]) => s === "needs-human").map(([n]) => n).join(", ")} still waits for a person` : "nothing waits"}.`);
   lines.push("", "After the green light only programs run. If you do not give it, nothing is frozen or written, and the flow stays where it is.", "");
-  lines.push(REFERENCES, "", "```json", JSON.stringify({ change: r.change, ir: change.ir, route: r.route, fate: r.fate, files: r.files, ...(r.fates ? { fates: r.fates } : {}), g2: r.g2.map((g) => ({ artifact: g.artifact, version: g.version, artifactHash: g.artifactHash, packetHash: g.packetHash })), dependents: r.dependents, g3: r.g3.map((g) => ({ artifact: g.artifact, code: g.codeHash })), token: r.token, g4: r.g4 }, null, 2), "```", "");
+  lines.push("## The policy", "");
+  if (r.policy.length === 0) lines.push("Nothing is frozen, so the policy has nothing to say.");
+  for (const p of r.policy) lines.push(`- In shadow it would ${p.verdict === "attest" ? "attest this freeze" : p.verdict === "refuse" ? "not attest this freeze" : "not be able to say"}${p.failing.length > 0 ? `; it does not hold: ${p.failing.join("; ")}` : ""}. It decides nothing yet: you do.`);
+  lines.push("");
+  lines.push("## What no judge read", "");
+  if (r.unread.length === 0) lines.push("A judge read every part of what is frozen.");
+  for (const u of r.unread) {
+    if (u.composition) lines.push(`- ${titleOf(ws, u.ir)} puts the app together. No judge reads that: the checks a program makes are its only review.`);
+    if (u.noOrigin.length > 0) lines.push(`- ${u.noOrigin.length === 1 ? "One part" : `${u.noOrigin.length} parts`} of ${titleOf(ws, u.ir)} ${u.noOrigin.length === 1 ? "names" : "name"} no origin, so no judge traced ${u.noOrigin.length === 1 ? "it" : "them"} to a decision.`);
+  }
+  lines.push("");
+  lines.push(REFERENCES, "", "```json", JSON.stringify({ change: r.change, ir: change.ir, route: r.route, fate: r.fate, files: r.files, ...(r.fates ? { fates: r.fates } : {}), g2: r.g2.map((g) => ({ artifact: g.artifact, version: g.version, artifactHash: g.artifactHash, packetHash: g.packetHash })), dependents: r.dependents, g3: r.g3.map((g) => ({ artifact: g.artifact, code: g.codeHash })), token: r.token, g4: r.g4, clarified: r.clarified.map((c) => ({ ref: c.ref, by: c.by, provenance: c.provenance })), unread: r.unread }, null, 2), "```", "");
   return lines.join("\n");
 }
 
 const titleOf = (ws: Workspace, id: string): string => String(ws.file(id)?.data["title"] ?? id);
+
+/** Where an answer came from, in words (S2-04). */
+function provenanceWords(p: Provenance): string {
+  switch (p.kind) {
+    case "person":
+      return "a person's answer";
+    case "brief":
+      return "a statement of the brief";
+    case "rule":
+      return "a rule of the team";
+    case "convention":
+      return "a convention of the team";
+    case "decision":
+      return "the decision log";
+    case "pack":
+      return "the platform's pack";
+    case "program":
+      return "a program's check";
+    case "default":
+      return "the default, taken as an assumption";
+  }
+}
+
+/**
+ * One clarified item in words. A judge's question names parts of the specification by ID, so the packet says only what became of
+ * it; the question itself is in the references (packet/language).
+ */
+function clarifiedWords(c: Clarified): string {
+  const from = `(from ${provenanceWords(c.provenance)})`;
+  if (c.by === "verifier" || c.by === "risk" || c.by === "probe") return `A reviewer of the specification asked about one of its parts: ${c.answer.startsWith("The IR stays") ? "it stays as it is" : "it was changed"} ${from}.`;
+  return `${c.question} ${c.answer.trim()} ${from}`;
+}
 
 function tokenWords(value: Obj): string {
   const parts: string[] = [];
@@ -416,6 +468,8 @@ export async function resultPacket(session: ChangeSession, open: Opener, id: str
   const refused = resultRefusal(change);
   if (refused) throw new Error(refused);
   refuseIfChanged(session.root, change);
+  // The green light is never proposed with an open question (S2-04).
+  refuseOpen(session.root, change, Workspace.load(session.root), now);
   const { fate, reason } = fateOf(change, choice);
   const result = await staged(session, open, change, fate, reason);
   const text = resultText(session.root, change, result);
@@ -442,6 +496,7 @@ export async function giveGreenLight(session: ChangeSession, open: Opener, id: s
   if (refused) throw new Error(refused);
   refuseIfChanged(session.root, change);
   refuseUnseen(session.root, id, hash);
+  refuseOpen(session.root, change, Workspace.load(session.root), now);
   const { fate, reason } = fateOf(change, choice);
   const shown = await staged(session, open, change, fate, reason);
   if (resultHash(shown) !== hash) throw new Refused("packet/stale", `packet/stale: the green light's packet of ${id} is ${resultHash(shown)}, not ${hash}: what you were shown is not what it is now; its packet is staged again with "flow next"`);

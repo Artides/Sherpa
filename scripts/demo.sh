@@ -38,7 +38,12 @@ N=0
 while :; do
   NEXT=$(field $ID 'j.next')
   WHAT=$(field $ID 'j.waiting&&j.waiting.what')
-  if [ "$WHAT" = "answer" ]; then
+  ACT=$(field $ID 'j.waiting&&j.waiting.act')
+  if [ "$ACT" = "question.close" ]; then
+    # A question of the brief still open closes before the green light (S2-04): the demo takes its default.
+    SUBJECT=$(field $ID 'j.waiting.subject')
+    for Q in $(field $ID "j.waiting.questions.map((q)=>q.id).join(' ')"); do sherpa question close "$SUBJECT" "$Q"; done
+  elif [ "$WHAT" = "answer" ]; then
     sherpa flow answer $ID "$(answer $N)"; N=$((N + 1))
   elif [ "$WHAT" = "confirm" ]; then
     sherpa flow confirm $ID "$(field $ID 'j.waiting.packet')"
