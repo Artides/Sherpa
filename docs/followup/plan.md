@@ -2258,6 +2258,15 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 - Acceptance: a view test: the rename dialog shows the preview's values and derived names, starts the flow with the ticked ones, and the flow panel shows the `refactor` step.
 - Behaviour name: none.
 
+### RQ-24: one green light per flow
+- Engine change: S2-01 (P-A, decision 0183).
+- What changed: a flow has one approval, the green light. `flow.approve` is gone (-32601), with no alias. During iteration the person confirms the brief at G1 and each round's scenarios with `flow.confirm {id, packet}`: a recorded answer bound to the packet hash, kept in the flow record (`confirmed.brief`, the round's `behavior`), not an approval. The new phase `green-light` comes after `g2`: `flow.next` runs the step `green-light-packet` (`flow.greenLightPacket {id, fate?, reason?}` replaces `flow.resultPacket`), then `waiting {what: "green-light", act: "flow.greenLight", packet}`. `flow.greenLight {id, packet, fate?, reason?}` writes one record `GL-<CH-n>-<n>` in `.sherpa/approvals/` (the IRs with version and hash, the targets, the confirmed brief, the decisions) and applies everything whole (S1-02): freezes, code of both targets, G3. G3 has no person layer: when its programs pass after a green light, the engine records a verdict in `.sherpa/verdicts/G3-<IR>@<target>-<code12>.yaml`. G1's last layer is `confirmation`, G2's is `green light`. `gate.approve` takes G5 only (`gate/flow-only`, exit 5, for G1–G3); `ir.freeze` is gone. `waiting.approve` is replaced by `waiting.confirm` (`"brief"|"scenarios"`); `flow.status`/`status` give each brief's `confirmed` and each IR's `greenLight`. A flow counts one decision (the green light); confirmations and intents are interactions. Removed with it (S7-R0-09): the `change.*` aliases, `sherpa change …`, `tools.gradle`, `approvals.ratify`, `e1.table`, `lock.migrate`.
+- Why the IDE must follow: the IDE's flow driver and packet drawers bind `flow.approve` with `approve: brief|behavior|result`, its tree shows G1/G2/G3 approvals and its gate panel offers `gate.approve` on G1–G3; all of it is refused now.
+- IDE crate / screen: `sherpa-client` bindings (regenerate), `ide-core` flow driver (confirm and green-light waits), the inbox and packet drawers (one green-light drawer; brief and scenarios as confirmations), the project tree (green light per flow and IR, G3 verdicts), the gate panel (approve on G5 only).
+- IDE follow-up it closes or touches: RQ-26 builds the drawer's content on it.
+- Acceptance: headless flow tests for every entry, each ending with one `flow.greenLight` call and no other approval in the call log.
+- Behaviour name: `"green-light"`.
+
 ---
 
 ## Appendix A. Traceability matrix
