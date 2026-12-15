@@ -1,5 +1,6 @@
 import { Refused } from "../refused.js";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import * as api from "../api.js";
 import { ChangeStopped, behaviorOf } from "../backport/loop.js";
 import { changeLimits, irsOf, loadChange, saveChange, settled, settleRunning, type ChangeRecord } from "../backport/change.js";
@@ -11,7 +12,8 @@ import { allQuestions } from "../questions.js";
 import { addTurn, choiceOf, loadTranscript } from "../spec/interview.js";
 import { startDelta } from "../spec/delta.js";
 import { Paths } from "../store.js";
-import { asArray, type Obj } from "../util.js";
+import { asArray, sha256, type Obj } from "../util.js";
+import { readLog } from "../ir/operations.js";
 import { Workspace } from "../workspace.js";
 import { clockNow } from "../clock.js";
 import { runCostUsd } from "../metrics.js";
@@ -325,6 +327,8 @@ export async function flowNext(session: api.Session, id: string, choice: { fate?
   // marked when the flow has moved on; one that stopped before its work ends runs again, and is marked once.
   const pending = loadChange(session.root, id);
   const taken = tookBriefApproval(session.root, pending);
+  // The same step still marked running: it stopped part way, and runs again.
+  const resumed = pending.running === step;
   if (pending.running !== step) {
     if (pending.running) pending.steps = [...(pending.steps ?? []), pending.running];
     pending.running = step;
@@ -416,7 +420,10 @@ export async function flowNext(session: api.Session, id: string, choice: { fate?
           const ws = Workspace.load(session.root);
           const out: unknown[] = [];
           // A new feature only: one with a frozen version keeps its locked scenarios.
-          for (const ir of irsOf(c).filter((x) => ws.file(x)?.kind === "feature" && ws.file(x)!.data["status"] !== "frozen" && !ws.frozen.has(x))) out.push(await api.scenarioPropose(s, ir));
+          for (const ir of irsOf(c).filter((x) => ws.file(x)?.kind === "feature" && ws.file(x)!.data["status"] !== "frozen" && !ws.frozen.has(x))) {
+            if (resumed && wroteScenarios(session.root, ws, ir, id)) continue;
+            out.push(await api.scenarioPropose(s, ir));
+          }
           result = out;
         }
         mark();
@@ -539,6 +546,19 @@ async function approveWhat(session: api.Session, id: string, what: "brief" | "be
     delete latest.asked;
     saveChange(session.root, latest);
   }
+}
+
+/**
+ * Whether this flow's scenario writer already wrote a feature's draft (S1-00). Stopped after that and before the step was marked
+ * done, the step runs again: a feature whose log ends with this flow's scenario writer, on the draft's own bytes, is done. Asked
+ * again, the writer would read a draft holding its own scenarios: another prompt, so the call would be paid twice. The draft's
+ * bytes are checked too: the operation is recorded before the draft is written, and a stop between them leaves it unwritten.
+ */
+function wroteScenarios(root: string, ws: Workspace, ir: string, run: string): boolean {
+  const file = ws.file(ir);
+  const path = file && join(root, file.path);
+  const last = file && readLog(root, file.path).at(-1);
+  return !!path && !!last && last.role === "scenarioWriter" && last.run === run && existsSync(path) && last.to === sha256(readFileSync(path, "utf8"));
 }
 
 /**
