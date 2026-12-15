@@ -141,7 +141,7 @@ export function declare(root: string, target: string, path: string, now: Date, n
  * a third keep is refused (extract into a hook or L4, or adopt as a seed); accept: the proposal becomes the engine's file;
  * adapt: what the person put in the tree now, checked, becomes the kept code under a new signed record.
  */
-export async function decide(ctx: GateContext, target: string, path: string, choice: Choice, key: string | undefined): Promise<{ choice: Choice; record?: HandRecord; check: { ok: boolean; stage?: string } }> {
+export async function decide(ctx: GateContext, target: string, path: string, choice: Choice, key: string | undefined, answered?: Obj): Promise<{ choice: Choice; record?: HandRecord; check: { ok: boolean; stage?: string } }> {
   const implementer = new Implementer(ctx, target, ctx.exec);
   const { ws, plan } = implementer;
   const unit = unitAt(implementer, path);
@@ -154,7 +154,8 @@ export async function decide(ctx: GateContext, target: string, path: string, cho
   const lock = readLock(ws, plan);
   implementer.lock = lock;
   const now = ctx.now();
-  const answer = signAnswer(ws.root, { kind: "hand-decision", target, path: unit.path, choice, escalation: escalation.at }, key, now);
+  // A flow's staging applies what its person already answered (S2-05): that answer is the record, not a second signature.
+  const answer = answered ?? signAnswer(ws.root, { kind: "hand-decision", target, path: unit.path, choice, escalation: escalation.at }, key, now);
   const stub = unit.content;
   const back = (): void => writeText(fileOf(ws, plan, unit), stub);
 

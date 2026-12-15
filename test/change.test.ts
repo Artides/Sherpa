@@ -1,21 +1,23 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
 import { loadApprovals } from "../src/core/gates/approvals.js";
+import { loadVerdicts } from "../src/core/gates/verdicts.js";
 import { findingDecisions } from "../src/core/gates/findings.js";
 import { loadChange } from "../src/core/backport/change.js";
 import { unifiedDiff } from "../src/core/backport/diff.js";
 import { ChangeBehind, ChangeCancelled } from "../src/core/change/change.js";
+import { ChangeStopped } from "../src/core/backport/loop.js";
 import { resultHash } from "../src/core/change/result.js";
 import type { ScriptedAnswer } from "../src/core/model/scripted.js";
 import type { ProviderCall } from "../src/core/model/types.js";
 import { runScenarios } from "../src/core/interpreter/run.js";
 import { Workspace } from "../src/core/workspace.js";
 import { METHODS, RpcServer } from "../src/server/rpc.js";
-import { flowConfirm, flowGreenLight, flowNext, flowStart, flowStatus } from "../src/core/flow/flow.js";
+import { flowAnswer, flowConfirm, flowGreenLight, flowNext, flowStart, flowStatus } from "../src/core/flow/flow.js";
 import { drive, expectOneApproval } from "./support/flow.js";
 import { irHash } from "../src/core/ir/link.js";
 import { parse, stringify } from "yaml";
@@ -548,6 +550,106 @@ describe("the two flows on an app at G4 (0170)", () => {
     expect(packet.problems).toEqual([]);
     // What was clarified is part of what the person approves: another answer is another packet.
     expect(resultHash({ ...packet.result, clarified: [{ ...packet.result.clarified[0]!, provenance: { kind: "person" } }] })).not.toBe(packet.hash);
+  });
+
+  /** A draft of notes.feature that Verify passes, driven to `until`; the reviser changes nothing. */
+  async function plainDraft(until: (x: Awaited<ReturnType<typeof flowStatus>>) => boolean, prepare?: (s: S & { tools: FakeTools }) => Promise<void>) {
+    const s = copy();
+    await prepare?.(s);
+    script = { "ir.revise": (call) => ({ label: call.label, output: { answers: [], operations: [] } }) };
+    probeOn(s);
+    api.irBump(s.root, "notes.feature", "minor");
+    api.irEdit(s.root, "notes.feature", [{ file: FEATURE, op: "replace", at: PATCH.at, yaml: PATCH.yaml }], NOW());
+    const started = flowStart(s.root, { mode: "spec", ir: "notes.feature" }, NOW());
+    const { last } = await drive(s, started.id, { until });
+    return { s, id: started.id, last };
+  }
+  // The app's unsigned release build (G4): a program no repair loop answers.
+  const BROKEN = { code: 65, output: "error: the release build failed: the archive step could not sign nothing" };
+
+  it("a program that fails after the green light changes nothing, and returns the flow to iteration with a question; answered hand, the flow goes on (S2-05)", async () => {
+    const { s, id, last } = await plainDraft((x) => x.waiting?.what === "green-light");
+    const before = readFileSync(join(s.root, FEATURE), "utf8");
+    const builds = s.tools.release;
+    s.tools.release = BROKEN;
+    await expect(flowGreenLight(s, id, last.waiting!.packet!, { key: OWNER })).rejects.toBeInstanceOf(ChangeStopped);
+    // Nothing in the project changed: the draft is a draft, and no green light is recorded.
+    expect(readFileSync(join(s.root, FEATURE), "utf8")).toBe(before);
+    expect(loadApprovals(s.root).filter((a) => a.artifact === id)).toEqual([]);
+    const asked = flowStatus(s.root, id, NOW());
+    expect(asked).toMatchObject({ phase: "green-light", next: null, waiting: { what: "answer", act: "flow.answer", questions: [{ id: "F-1", by: "failure", question: expect.stringMatching(/^After the green light, a program failed and nothing changed in the project: .*the unsigned release build fails.* What should change\?$/) }] } });
+    expect(() => flowAnswer(s.root, id, "the build", "F-1", NOW())).toThrow(/"spec", "hand" or "pack"/);
+    flowAnswer(s.root, id, "hand: the module people own is fixed", "F-1", NOW());
+    expect(flowStatus(s.root, id, NOW())).toMatchObject({ next: "green-light-packet", waiting: { what: "unblock", act: "flow.next", why: expect.stringContaining("code people own") } });
+    // The person fixed what failed; flow.next stages the packet again, and the one green light applies.
+    s.tools.release = builds;
+    expect((await flowNext(s, id)).ran).toBe("green-light-packet");
+    const { last: done } = await drive(s, id);
+    expect(done.phase).toBe("done");
+    expectOneApproval(s.root, id);
+    expect(loadVerdicts(s.root).filter((v) => v.change === id).length).toBeGreaterThan(0);
+  });
+
+  it("a program that fails while the green light's packet is staged asks too; answered spec, the reviser reads what failed, then Verify, then the green light (S2-05)", async () => {
+    const { s, id } = await plainDraft((x) => x.next === "green-light-packet");
+    const builds = s.tools.release;
+    s.tools.release = BROKEN;
+    await expect(flowNext(s, id)).rejects.toBeInstanceOf(ChangeStopped);
+    expect(flowStatus(s.root, id, NOW()).waiting).toMatchObject({ what: "answer", questions: [{ id: "F-1", by: "failure", question: expect.stringMatching(/^While the green light's packet was staged/) }] });
+    flowAnswer(s.root, id, "spec: the title's failure must be declared where the editor reads it", "F-1", NOW());
+    expect(flowStatus(s.root, id, NOW())).toMatchObject({ phase: "g2", next: "revise", waiting: null });
+    s.tools.release = builds;
+    expect((await flowNext(s, id)).ran).toBe("revise");
+    const revise = s.provider.calls.filter((c) => c.label.startsWith("ir.revise:")).at(-1)!;
+    expect(JSON.stringify(revise.messages) + JSON.stringify(revise.system)).toContain("the title's failure must be declared");
+    expect((await flowNext(s, id)).ran).toBe("verify");
+    const { last, acts } = await drive(s, id);
+    expect(last.phase).toBe("done");
+    expect(acts).toEqual(["green-light"]);
+    expectOneApproval(s.root, id);
+  });
+
+  it("code people own that the new code would rewrite is a question, not hand.decide: keep, accept or adapt; accepted, the next staging takes the model's code (S2-05, T2)", async () => {
+    const UNIT = "Sources/NotesFeature/CreateNote.swift";
+    const BY_HAND = "// tuned by hand";
+    const { s, id } = await plainDraft(
+      (x) => x.next === "green-light-packet",
+      async (s) => {
+        const full = join(s.root, GEN, UNIT);
+        const lines = readFileSync(full, "utf8").split("\n");
+        lines.splice(1, 0, BY_HAND);
+        writeFileSync(full, lines.join("\n"));
+        await api.handAdopt(s, "ios", UNIT, { rung: "unit", reason: "pack-gap", key: OWNER });
+        // A new implementer guide: the person's code is checked again under a new key, and its tests fail with their bytes.
+        const guide = join(s.root, ".sherpa/packs/ios/skills/implementer.md");
+        writeFileSync(guide, `${readFileSync(guide, "utf8")}\n- Prefer early returns.\n`);
+        const exec = s.exec;
+        const rootOf = (cwd: string): string => (existsSync(join(cwd, ".sherpa")) ? cwd : rootOf(dirname(cwd)));
+        s.exec = async (program, args, options) => {
+          const result = await exec(program, args, options);
+          const root = options?.cwd ? rootOf(options.cwd) : s.root;
+          if (s.tools.ran.at(-1) === "test" && args.some((a) => a.includes("NotesFeatureTests")) && readFileSync(join(root, GEN, UNIT), "utf8").includes(BY_HAND)) return { code: 1, output: "Test Case '-[NotesFeatureTests.NotesFeatureTests test_createNote]' failed: the title is not trimmed", timedOut: false };
+          return result;
+        };
+      },
+    );
+    await expect(flowNext(s, id)).rejects.toBeInstanceOf(ChangeStopped);
+    expect(readFileSync(join(s.root, GEN, UNIT), "utf8")).toContain(BY_HAND);
+    const asked = flowStatus(s.root, id, NOW());
+    expect(asked.waiting).toMatchObject({ what: "answer", act: "flow.answer", questions: [{ id: "F-1", by: "failure", question: expect.stringContaining(`the code people own at ${UNIT} (ios) no longer fits`), default: expect.stringMatching(/^adapt:/) }] });
+    expect(asked.waiting!.questions![0]!.options.map((o: string) => o.split(":")[0])).toEqual(["keep", "accept", "adapt"]);
+    expect(() => flowAnswer(s.root, id, "hand: fixed", "F-1", NOW())).toThrow(/"keep", "accept" or "adapt"/);
+    flowAnswer(s.root, id, "accept: the regenerated code does what mine did", "F-1", NOW());
+    expect(flowStatus(s.root, id, NOW())).toMatchObject({ next: "green-light-packet", waiting: { what: "unblock", act: "flow.next" } });
+    expect((await flowNext(s, id)).ran).toBe("green-light-packet");
+    const { last } = await drive(s, id);
+    expect(last.phase).toBe("done");
+    expectOneApproval(s.root, id);
+    // The model's code replaced the person's, which is retired, not escalated: no hand.decide was ever asked.
+    expect(readFileSync(join(s.root, GEN, UNIT), "utf8")).not.toContain(BY_HAND);
+    const hand = parse(readFileSync(join(s.root, ".sherpa/units/ios.yaml"), "utf8"));
+    expect(hand.files?.[UNIT]).toBeUndefined();
+    expect(hand.retired.at(-1)).toMatchObject({ path: UNIT, status: "retired" });
   });
 
   it("a change a person asked for that the reviser does not make blocks Verify; past the reviser's attempts the flow waits for a person (S2-02)", async () => {

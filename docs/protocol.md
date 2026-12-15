@@ -582,7 +582,7 @@ The findings of a gate on an artifact.
 
 #### <a id="m-flow-answer"></a>`flow.answer`
 
-Answers what the flow asks: the interviewer's question, or a question of the diff reader.
+Answers what the flow asks: the interviewer's question, a question of the diff reader, or what failed after the green light (spec, hand or pack; keep, accept or adapt on code people own, 0187).
 
 - **Command:** `sherpa flow answer <CH-n> <answer> [--question <Q>]`
 - **Kind:** writes, in the queue
@@ -1107,7 +1107,7 @@ A person accepts, signed, more units of code people write than limits.personUnit
 
 #### <a id="m-hand-decide"></a>`hand.decide`
 
-A person's decision on an escalated file, signed.
+A person's decision on an escalated file, signed; outside a flow only: a flow asks it as a question (0187).
 
 - **Command:** `sherpa hand decide <file> <keep|accept|adapt> --target <target> [--key <file>]`
 - **Kind:** writes, in the queue; long: cancellable, with progress; signs

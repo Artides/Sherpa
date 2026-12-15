@@ -248,6 +248,14 @@ export function advisory(findings: readonly Finding[]): Finding[] {
   return findings.filter((f) => f.severity === "advisory");
 }
 
+/**
+ * A finding a person made, not a judge (S2-05: what failed after the green light, which the person had changed): kept beside the
+ * review's, in place of one with its ID.
+ */
+export function addPersonFinding(root: string, gate: string, artifact: string, finding: Finding): void {
+  save(root, gate, artifact, [...loadFindings(root, gate, artifact).filter((f) => f.id !== finding.id), finding]);
+}
+
 function change(root: string, gate: string, artifact: string, id: string, apply: (finding: Finding) => void): Finding {
   const findings = loadFindings(root, gate, artifact);
   const finding = findings.find((f) => f.id === id);

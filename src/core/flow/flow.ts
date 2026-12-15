@@ -22,6 +22,7 @@ import { runCostUsd } from "../metrics.js";
 import { editChangedWhy, heldChanged, rehold } from "../backport/hold.js";
 import { refuseUnseen, storePacket, textOfObject } from "../change/packets.js";
 import { loadFindings, upheldWaiting, waitingOnPerson, type Finding } from "../gates/findings.js";
+import { fixOf } from "../change/failure.js";
 
 /**
  * The two flows (0170, 0171): a thin layer over the Change record, which stays the session record of both. Flow A goes from
@@ -205,6 +206,19 @@ function statusOf(root: string, id: string, now: Date): FlowStatus {
   if (["ready", "token", "neutral"].includes(c.status)) {
     // What the judges ask about the drafts closes before the green light (S2-02): a person keeps the IR, or has it changed.
     const ws = Workspace.load(root);
+    // What failed in the staging or after the green light (S2-05): the person says what changes, then the flow goes on from there.
+    const failed = c.questions.filter((q) => q.by === "failure");
+    const unanswered = failed.filter((q) => q.answer === undefined);
+    if (unanswered.length > 0) return at("green-light", "answer", null, { who: "person", what: "answer", act: "flow.answer", subject: c.id, questions: unanswered.map((q) => ({ id: q.id, by: q.by, question: q.question, options: q.options, default: q.default, ...(q.about ? { about: q.about } : {}) })) });
+    const fix = fixOf(failed.at(-1)?.answer ?? "");
+    if ((fix === "hand" || fix === "pack") && !c.asked)
+      return at("green-light", "unblock", "green-light-packet", {
+        who: "person",
+        what: "unblock",
+        act: "flow.next",
+        subject: c.id,
+        why: fix === "hand" ? "change the code people own, then flow.next stages the green light's packet again" : "the pack's owners change the pack, then flow.next stages the green light's packet again",
+      });
     // A question of the brief or of the reviser still open closes first: the green light never stages with one (S2-04). A question
     // of the brief that closes at a later gate (G4) closes here too: after the green light only programs run.
     const brief = briefQuestions(root, c, ws);
@@ -307,6 +321,9 @@ function specStatus(root: string, c: ChangeRecord, at: At): FlowStatus {
       const features = irsOf(c).filter((x) => ws.file(x)?.kind === "feature" && !ws.frozen.has(x));
       if (features.length > 0 && done(c, "scenarios") === 0) return at("ir", "scenarios", "scenarios");
     }
+    // A change a person asked for (a judge's finding upheld, or what failed after the green light, S2-02, S2-05): the reviser
+    // makes it before Verify, whose G2 would otherwise read the draft as it was.
+    if (judgeChanges(root, c, ws) && last(c) !== "revise" && done(c, "revise") < changeLimits(ws).revisions) return at("g2", "revise", "revise");
     const verified = c.verify && irsOf(c).some((x) => ws.file(x) && ws.file(x)!.data["status"] !== "frozen") && last(c) === "verify";
     if (verified && !c.verify!.ok) {
       if (done(c, "revise") >= changeLimits(ws).revisions) return at("g2", "unblock", null, { who: "person", what: "unblock", act: "flow.show", subject: c.id, why: `Verify blocks: ${c.verify!.blocking.map((b) => b.message).join("; ")}; the reviser had its ${changeLimits(ws).revisions} attempts` });

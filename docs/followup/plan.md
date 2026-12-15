@@ -1996,7 +1996,7 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 | RQ-07 | S0-16 | refresh snapshot (`policy.show` is a read) | — | binding test |
 | RQ-08 | S1-00 | Resume after engine crash/restart in every phase | `resumable` | kill-the-engine live test |
 | RQ-09 | S1-01 | remove roles everywhere (`waiting.who`, approvers view, pre-check) | `no-roles` | call-log and view tests |
-| RQ-10 | S1-02, S2-05 | no "partially applied"; failures after the green light as questions | `transactional-apply` | FakeEngine failure test |
+| RQ-10 | S1-02, S2-05 | no "partially applied"; failures after the green light as questions. Confirmed in S2-05 (0187): a question `by: "failure"`, `F-n`, at phase `green-light`, answered with `flow.answer`; options `spec`/`hand`/`pack`, or `keep`/`accept`/`adapt` with `hand: {target, path}` on code people own (no `hand.decide` in a flow); after `hand`/`pack`/`accept`/`adapt` the flow waits `unblock` on `flow.next`; after `spec`/`keep` it goes to `revise`; the IDE shows the question and its proposed default, never a G3 approval act | `transactional-apply` | FakeEngine failure test |
 | RQ-11 | S1-03 | no post-write status discipline needed; handle `behind` before record status | `status-pure` | call-log test |
 | RQ-12 | S1-04 | "another process is writing" (exit 4 with holder) | `process-lock` | live test with a concurrent CLI |
 | RQ-13 | S1-05 | show the new `unblock` reason; snapshot only for the diff base | `flowb-hold` | live test: edit after start → unblock |

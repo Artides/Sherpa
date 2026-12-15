@@ -298,7 +298,7 @@ export const METHODS: Record<string, Method> = {
     run: (p, s) => flow.flowNext(s, text(p, "id"), choiceOf(p)),
   },
   "flow.answer": {
-    doc: "Answers what the flow asks: the interviewer's question, or a question of the diff reader",
+    doc: "Answers what the flow asks: the interviewer's question, a question of the diff reader, or what failed after the green light (spec, hand or pack; keep, accept or adapt on code people own, 0187)",
     cli: "flow answer <CH-n> <answer> [--question <Q>]",
     base: (p) => optional(p, "id"),
     artifact: (p) => optional(p, "id"),
@@ -476,7 +476,7 @@ export const METHODS: Record<string, Method> = {
     run: (p, s) => api.handAdopt(s, text(p, "target"), text(p, "path"), { rung: text(p, "rung") as "seed" | "unit", ...some(optional(p, "reason"), "reason"), ...some(optional(p, "owner"), "owner"), ...some(optional(p, "key"), "key") }),
   },
   "hand.declare": { doc: "Declares an edit by hand as work in progress", cli: "hand declare <file> --target <target> [--note <text>]", artifact: (p) => optional(p, "path"), params: [str("target", "The target"), str("path", "The generated file"), opt("note", "A note")], result: "`{path, state}`", run: (p, s) => api.handDeclare(s.root, text(p, "target"), text(p, "path"), optional(p, "note")) },
-  "hand.decide": { doc: "A person's decision on an escalated file, signed", cli: "hand decide <file> <keep|accept|adapt> --target <target> [--key <file>]", long: true, signs: true, artifact: (p) => optional(p, "path"), params: [str("target", "The target"), str("path", "The generated file"), oneOfParam("choice", ["keep", "accept", "adapt"], "The decision"), KEY], result: "`{choice, check}`", exit: { doc: "0 when the check after the decision passes, else 1", of: (r: any) => (r?.check?.ok ? 0 : 1) }, run: (p, s) => api.handDecide(s, text(p, "target"), text(p, "path"), text(p, "choice") as "keep" | "accept" | "adapt", optional(p, "key")) },
+  "hand.decide": { doc: "A person's decision on an escalated file, signed; outside a flow only: a flow asks it as a question (0187)", cli: "hand decide <file> <keep|accept|adapt> --target <target> [--key <file>]", long: true, signs: true, artifact: (p) => optional(p, "path"), params: [str("target", "The target"), str("path", "The generated file"), oneOfParam("choice", ["keep", "accept", "adapt"], "The decision"), KEY], result: "`{choice, check}`", exit: { doc: "0 when the check after the decision passes, else 1", of: (r: any) => (r?.check?.ok ? 0 : 1) }, run: (p, s) => api.handDecide(s, text(p, "target"), text(p, "path"), text(p, "choice") as "keep" | "accept" | "adapt", optional(p, "key")) },
   "hand.cap": { doc: "A person accepts, signed, more units of code people write than limits.personUnits", cli: "hand cap <IR> --target <target> [--key <file>]", signs: true, artifact: (p) => optional(p, "ir"), params: [str("target", "The target"), str("ir", "The IR"), KEY], result: "`{ir, target, count, by}`", run: (p, s) => api.handCap(s.root, text(p, "target"), text(p, "ir"), optional(p, "key")) },
   "hand.list": { doc: "Every record of code people write, and the counts per target", cli: "hand list", reads: true, result: "`{records, counts}`", run: (_p, s) => api.handStatus(s.root) },
   "hand.notify": { doc: "Runs notify.command of the person's settings for what happened to code people write", cli: "hand notify", result: "`{command, events, failed}`", exit: exits.failed, run: (_p, s) => api.handNotifyRun(s.root) },

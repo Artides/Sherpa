@@ -11,7 +11,8 @@ import { restoreDrift } from "../generate/drift.js";
 import { Implementer, generate } from "../generate/implement.js";
 import { planTarget } from "../generate/plan.js";
 import { contentHash, readLock, writeLock } from "../generate/write.js";
-import { adopt } from "../hand/hand.js";
+import { adopt, decide } from "../hand/hand.js";
+import { loadHand } from "../hand/record.js";
 import { computeOracles } from "../interpreter/oracle.js";
 import { irHash } from "../ir/link.js";
 import { writeLinks } from "../ir/link-write.js";
@@ -29,6 +30,8 @@ import { changePath, irsOf, loadChange, saveChange, type ChangeRecord, type Resu
 import { swapIn } from "../swap.js";
 import { guard } from "./base.js";
 import { Steps, cancellable, type ChangeSession, type Opener } from "./session.js";
+import { HandEscalated, ProgramFailed, acceptedHand, failureQuestion } from "./failure.js";
+import { ChangeStopped } from "../backport/loop.js";
 import { clockNow } from "../clock.js";
 import { refuseIfChanged, releaseFiles, setAside } from "../backport/hold.js";
 import { refuseUnseen, storePacket } from "./packets.js";
@@ -160,7 +163,7 @@ async function freezeStep(ctx: GateContext, irId: string, out: ResultObject, mad
   const version = Workspace.load(ctx.root).file(irId)!.version;
   if (!applying) {
     const result = await steps.guard(runGate(ctx, "G2", irId));
-    if (result.status !== "needs-human" || !result.packet) throw new Error(`G2 on ${irId} is ${result.status} (${firstProblem(result)}): the green light is not asked before G2 waits only for it`);
+    if (result.status !== "needs-human" || !result.packet) throw new ProgramFailed(`G2 on ${irId} is ${result.status} (${firstProblem(result)}): the green light is not asked before G2 waits only for it`);
     const ws = Workspace.load(ctx.root);
     const file = ws.file(irId)!;
     const verdict = policyVerdict(policyInputs(ws, file, result), { approval: null, at: ctx.now().toISOString() });
@@ -174,7 +177,7 @@ async function freezeStep(ctx: GateContext, irId: string, out: ResultObject, mad
     const { result, packetHash } = await packetOf(ctx, "G2", irId);
     if (result.status !== "pass" || result.approval !== applying.greenLight || result.artifactHash !== expected.artifactHash || packetHash !== expected.packetHash) throw new ResultVoid(`G2 of ${irId} is not what the green light's packet named (${result.status}, ${result.artifactHash.slice(0, 19)})`);
     const frozen = await freezeIr(ctx, irId, applying.change);
-    if (!frozen.frozen) throw new Error(`${irId} did not freeze: ${firstProblem(frozen.result)}`);
+    if (!frozen.frozen) throw new ProgramFailed(`${irId} did not freeze: ${firstProblem(frozen.result)}`);
   }
   made.push(`${irId}@${version}`);
   // What the Result froze is the flow's own work as soon as it is frozen, on disk: a read during the Result, or a crash,
@@ -188,7 +191,7 @@ function auditOf(text: string): string {
   return (end >= 0 ? text.slice(0, end) : text).replace(/^(#+) /gm, "$1## ").trim();
 }
 
-export class ResultVoid extends Error {}
+export class ResultVoid extends ProgramFailed {}
 
 /** The person's code of a backport, absorbed: the unit it is in starts again from it (minimal diff); a unit the new IR leaves alone gets the engine's bytes back. */
 function absorb(root: string, target: string, files: readonly string[]): FileFate[] {
@@ -274,9 +277,25 @@ async function carry(ctx: GateContext, change: ChangeRecord, fate: Fate, reason:
     for (const target of targets) {
       steps.next(`the code of ${target}`, "generate");
       const started = performance.now();
-      const result = await steps.guard(generate(ctx, target, undefined, ctx.exec));
+      let result = await steps.guard(generate(ctx, target, undefined, ctx.exec));
+      // Code people own that the new code would rewrite (S2-05, T2): what a person accepted, the copy takes, and generation runs
+      // again; anything else is a question for its owner.
+      const escalations = result.irs.flatMap((o) => o.escalations ?? []);
+      if (escalations.length > 0) {
+        const accepted = acceptedHand(change);
+        const open = escalations.filter((e) => !accepted.has(`${target}:${e.path}`));
+        if (open.length > 0) {
+          const records = loadHand(root, target).files;
+          throw new HandEscalated(open.map((e) => ({ target, path: e.path, kind: e.kind, problems: records[e.path]?.escalation?.problems ?? [] })));
+        }
+        for (const e of escalations) {
+          const q = change.questions.find((x) => x.by === "failure" && x.hand?.target === target && x.hand.path === e.path && x.answer !== undefined)!;
+          await decide(ctx, target, e.path, "accept", undefined, { kind: "hand-decision", target, path: e.path, choice: "accept", change: change.id, question: q.id, answer: q.answer!, at: q.answeredAt ?? ctx.now().toISOString() });
+        }
+        result = await steps.guard(generate(ctx, target, undefined, ctx.exec));
+      }
       ctx.runner?.record({ event: "generate", target, change: change.id, staged: !applying, ok: result.ok, durationMs: Math.round(performance.now() - started) });
-      if (!result.ok) throw new Error(`the code of ${target} could not be written again: ${result.irs.filter((o) => o.status !== "done").map((o) => `${o.ir} ${o.status}`).join(", ")}`);
+      if (!result.ok) throw new ProgramFailed(`the code of ${target} could not be written again: ${result.irs.filter((o) => o.status !== "done").map((o) => `${o.ir} ${o.status}`).join(", ")}`);
       const units = result.irs.flatMap((o) => o.units);
       out.generated[target] = { model: units.filter((u) => u.how === "model" || u.how === "cache" || u.how === "repair").length, programs: planTarget(Workspace.load(root), target).units.filter((u) => u.writer !== "model").length };
     }
@@ -294,7 +313,7 @@ async function carry(ctx: GateContext, change: ChangeRecord, fate: Fate, reason:
       steps.next(`G3 of ${artifact}`, "g3");
       if (!applying) {
         const result = await steps.guard(runGate(ctx, "G3", artifact));
-        if (fate !== "platform-only" && (result.status !== "pass" || !result.packet)) throw new Error(`G3 on ${artifact} is ${result.status} (${firstProblem(result)}): the green light is not asked for code whose checks do not pass`);
+        if (fate !== "platform-only" && (result.status !== "pass" || !result.packet)) throw new ProgramFailed(`G3 on ${artifact} is ${result.status} (${firstProblem(result)}): the green light is not asked for code whose checks do not pass`);
         const traced = (result.packet?.["traced"] ?? {}) as Obj;
         const codeHash = fate === "platform-only" ? hash : result.artifactHash;
         // A platform-only outcome is staged with a stand-in of the person's code, adopted only when applied: its packet differs,
@@ -318,7 +337,7 @@ async function carry(ctx: GateContext, change: ChangeRecord, fate: Fate, reason:
       steps.next(`G4 of ${composition.id}`, "g4");
       const g4 = await steps.guard(runGate(ctx, "G4", composition.id));
       out.g4.push({ artifact: composition.id, layers: g4.layers.map((l) => [l.name, l.status] as [string, string]) });
-      if (g4.status === "fail") throw new Error(`G4 on ${composition.id} is fail (${firstProblem(g4)}): the green light is not asked for an app that does not integrate`);
+      if (g4.status === "fail") throw new ProgramFailed(`G4 on ${composition.id} is fail (${firstProblem(g4)}): the green light is not asked for an app that does not integrate`);
     }
   }
   steps.end();
@@ -458,6 +477,25 @@ function tokenWords(value: Obj): string {
   return parts.join(" and ");
 }
 
+/**
+ * A program that failed in the staging of the green light's packet, or after the green light, returns the flow to iteration with
+ * a question (S2-05): nothing in the project changed, and the person says what changes. A refusal, a cancellation, a base that
+ * moved or a stop on purpose is no program's failure, and goes on as it was.
+ */
+function failedAfter(root: string, id: string, stage: "staging" | "apply", error: unknown, now: Date): unknown {
+  if (!(error instanceof ProgramFailed)) {
+    // Not a program's failure: the flow stays where it was. An apply that stopped says so in the flow's record (S1-02).
+    if (stage === "apply") {
+      const latest = loadChange(root, id);
+      latest.outcome = `the green light was not applied, and nothing in the project changed: ${error instanceof Error ? error.message : String(error)}`;
+      saveChange(root, latest);
+    }
+    return error;
+  }
+  const q = failureQuestion(root, id, stage, error.message, now, error instanceof HandEscalated ? error.escalated : []);
+  return new ChangeStopped(`${id}: ${stage === "apply" ? "the green light was not applied" : "the green light's packet was not staged"}, and nothing in the project changed; ${q.id} asks a person what should change: ${error.message}`);
+}
+
 /** The hash a person signs: the object without what only says when. */
 export const resultHash = (r: ResultObject): string => hashOf(r);
 
@@ -471,7 +509,12 @@ export async function resultPacket(session: ChangeSession, open: Opener, id: str
   // The green light is never proposed with an open question (S2-04).
   refuseOpen(session.root, change, Workspace.load(session.root), now);
   const { fate, reason } = fateOf(change, choice);
-  const result = await staged(session, open, change, fate, reason);
+  let result: ResultObject;
+  try {
+    result = await staged(session, open, change, fate, reason);
+  } catch (error) {
+    throw failedAfter(session.root, id, "staging", error, now);
+  }
   const text = resultText(session.root, change, result);
   const ws = Workspace.load(session.root);
   const file = ws.file(change.ir);
@@ -498,7 +541,13 @@ export async function giveGreenLight(session: ChangeSession, open: Opener, id: s
   refuseUnseen(session.root, id, hash);
   refuseOpen(session.root, change, Workspace.load(session.root), now);
   const { fate, reason } = fateOf(change, choice);
-  const shown = await staged(session, open, change, fate, reason);
+  // Staged again under the green light: a program that fails here fails after the person gave it (S2-05).
+  let shown: ResultObject;
+  try {
+    shown = await staged(session, open, change, fate, reason);
+  } catch (error) {
+    throw failedAfter(session.root, id, "apply", error, now);
+  }
   if (resultHash(shown) !== hash) throw new Refused("packet/stale", `packet/stale: the green light's packet of ${id} is ${resultHash(shown)}, not ${hash}: what you were shown is not what it is now; its packet is staged again with "flow next"`);
   const from = change.status;
   // The whole flow is applied in a copy of the project; only when every step passed do its files come into the project, in
@@ -524,10 +573,7 @@ export async function giveGreenLight(session: ChangeSession, open: Opener, id: s
     try {
       await carry({ ...ctx, ...(exec ? { exec } : {}) }, { ...change, status: from }, fate, reason, steps, applying, made);
     } catch (error) {
-      const latest = loadChange(session.root, id);
-      latest.outcome = `the green light was not applied, and nothing in the project changed: ${(error as Error).message}`;
-      saveChange(session.root, latest);
-      throw error;
+      throw failedAfter(session.root, id, "apply", error, now);
     } finally {
       bringBack(session.root, copy, id, { applied: true });
     }

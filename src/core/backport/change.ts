@@ -44,7 +44,10 @@ export interface ReaderQuestion {
 
 export interface ChangeQuestion {
   id: string;
-  by: "reader" | "divergence" | "exception";
+  /** failure: a program failed after the green light, or while its packet was staged (S2-05). */
+  by: "reader" | "divergence" | "exception" | "failure";
+  /** On a failure question about code people own (S2-05, T2): which file. */
+  hand?: { target: string; path: string };
   question: string;
   options: string[];
   default: string;

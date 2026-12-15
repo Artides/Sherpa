@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import * as api from "../../src/core/api.js";
+import { loadVerdicts } from "../../src/core/gates/verdicts.js";
 import { loadApprovals } from "../../src/core/gates/approvals.js";
 import { flowAnswer, flowConfirm, flowGreenLight, flowNext, flowStatus, type FlowStatus } from "../../src/core/flow/flow.js";
 import { NOW } from "./stand-in.js";
@@ -46,4 +47,6 @@ export async function drive(session: api.Session, id: string, person: { answers?
 export function expectOneApproval(root: string, id: string): void {
   expect(loadApprovals(root).filter((a) => a.artifact === id).map((a) => a.id)).toEqual([`GL-${id}-1`]);
   expect(api.changeCount(root, id).decisions).toBe(1);
+  // Every program verdict the flow's code got names its one green light (S2-05).
+  expect(loadVerdicts(root).filter((v) => v.change === id).every((v) => v.greenLight === `GL-${id}-1`)).toBe(true);
 }

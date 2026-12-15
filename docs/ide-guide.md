@@ -79,6 +79,10 @@ loop:
                                       keep the IR → finding.decide {gate: q.gate, artifact: q.artifact, id: q.id, action: "dismiss", reason: "answered by …", key?}
                                       change it   → finding.decide {gate: q.gate, artifact: q.artifact, id: q.id, action: "uphold", reason: <what to change>, key?}
                                       (q.default is the answer the engine proposes; a change sends the flow to the reviser, then Verify)
+    waiting.act == "flow.answer", q.by == "failure" → what failed after the green light, or while its packet was staged (S2-05, 0187):
+                                      nothing changed in the project; flow.answer {id, question: q.id, answer: "<spec|hand|pack>: why"}
+                                      on code people own (q.hand = {target, path}): "<keep|accept|adapt>: why"
+                                      (spec, keep → the reviser, then Verify; hand, pack, accept, adapt → waiting "unblock" until flow.next)
     phase == "done"      → stop
 ```
 
