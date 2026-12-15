@@ -44,7 +44,10 @@ describe("questions in time", () => {
     waits(() => checkWaiting(session.root, "notes.feature", NOW()), "waiting");
     await expect(api.irRevise(session, "notes.feature")).rejects.toBeInstanceOf(Waiting);
     await expect(api.gateApprove(session, "G2", "notes.feature", "sha256:x", OWNER)).rejects.toThrow(/notes.feature waits for a person: g2.rule:TR-2:loadError/);
-    expect(api.inboxList(session.root, NOW()).entries.filter((e) => e.subject === "notes.feature")).toEqual([{ person: "sample-developer", question: id, subject: "notes.feature", text: "Does a failed load offer a retry?", due: DUE.toISOString(), status: "open", delegated: false }]);
+    expect(api.inboxList(session.root, NOW()).entries.filter((e) => e.subject === "notes.feature")).toEqual(
+      // No roles (0178): a question that names no person is every person's of the approvers file.
+      ["android-reviewer", "sample-developer"].map((person) => ({ person, question: id, subject: "notes.feature", text: "Does a failed load offer a retry?", due: DUE.toISOString(), status: "open", delegated: false })),
+    );
 
     // Due: the feature is a file a policy may attest, so the default is assumed and the feature no longer waits.
     expect(allQuestions(session.root, DUE).find((q) => q.id === id)!.status).toBe("assumed");
@@ -65,7 +68,7 @@ describe("questions in time", () => {
     waits(() => checkWaiting(session.root, "notes.note-store", DUE), "waiting");
     waits(() => checkWaiting(session.root, "notes.note-store", PARKED), "parked");
     await expect(api.irFreeze({ ...session, now: at(PARKED) }, "notes.note-store")).rejects.toThrow(/is parked: g2.rule:TR-1:NoteStore had no answer by 2026-12-24/);
-    expect(api.inboxList(session.root, PARKED).entries.map((e) => [e.person, e.status])).toEqual([["sample-developer", "parked"]]);
+    expect(api.inboxList(session.root, PARKED).entries.map((e) => [e.person, e.status])).toEqual([["android-reviewer", "parked"], ["sample-developer", "parked"]]);
     expect(() => api.questionClose(session.root, "notes.note-store", id, { key: OWNER }, PARKED)).toThrow(/cannot be closed with its default/);
 
     const reopened = api.inboxReopen(session.root, "notes.note-store", id, OWNER, PARKED);
@@ -84,8 +87,8 @@ describe("questions in time", () => {
     expect(q).toMatchObject({ id: "Q-1", subject: { id: "notes" }, born: NOW().toISOString(), due: DUE.toISOString(), status: "open", closesAt: "G4" });
     // Open and not due: nothing waits, the gate it closes at is the rule.
     expect(() => checkWaiting(session.root, "notes.domain", DUE)).not.toThrow();
-    // Due: every owner may answer it; the product owner is not in the approvers file, so the owners have it from the start.
-    expect(api.inboxList(session.root, DUE).entries.map((e) => [e.person, e.question, e.delegated])).toEqual([["sample-developer", "Q-1", false]]);
+    // Due: every person may answer it (0178); the product owner is not in the approvers file, so every person has it from the start.
+    expect(api.inboxList(session.root, DUE).entries.map((e) => [e.person, e.question, e.delegated])).toEqual([["android-reviewer", "Q-1", false], ["sample-developer", "Q-1", false]]);
     waits(() => checkWaiting(session.root, "notes.domain", PARKED), "parked");
     waits(() => checkWaiting(session.root, "notes", PARKED), "parked");
     api.questionClose(session.root, "notes", "Q-1", { key: OWNER }, PARKED);
@@ -117,7 +120,7 @@ describe("notification", () => {
         ["due", "notes", "Q-1"],
         // The reviser's question is due and assumed on the feature: nothing waits on it any more, so nothing is told.
       ]);
-      expect(lines[0].people).toEqual(["sample-developer"]);
+      expect(lines[0].people).toEqual(["android-reviewer", "sample-developer"]);
       expect(api.inboxNotify(session.root, DUE).events).toEqual([]);
       // Later, the brief parks: one new event.
       expect(api.inboxNotify(session.root, PARKED).events.map((e) => e["event"])).toEqual(["parked"]);

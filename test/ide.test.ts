@@ -2,10 +2,9 @@ import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Workspace } from "../src/core/workspace.js";
-import { replay } from "../src/core/ir/operations.js";
 import { RpcServer, describe as describeTable } from "../src/server/rpc.js";
 import { serveWebSocket } from "../src/server/serve.js";
-import { NOW, briefed, freeze } from "./support/stand-in.js";
+import { NOW, briefed } from "./support/stand-in.js";
 import { OWNER, STRANGER } from "./support/signers.js";
 
 const call = (id: number | string, method: string, params?: unknown) => JSON.stringify({ jsonrpc: "2.0", id, method, ...(params !== undefined ? { params } : {}) });
@@ -145,21 +144,23 @@ describe("two clients (0122)", () => {
     const seen = (await a.ask(1, "ir.read", { id: "notes.domain" })).result;
     expect(seen).toMatchObject({ id: "notes.domain", status: "draft", path: ".sherpa/ir/notes.domain.yaml", fileVersion: expect.stringMatching(/^sha256:/), shown: "yaml" });
     expect(seen.text).toContain("id: NoteLifecycle");
-    // B renames first, on the version it read.
-    const renamed = await b.ask(1, "ir.rename", { id: "notes.domain", element: "InvalidNote", to: "RefusedNote", base: seen.fileVersion });
-    expect(renamed.result).toMatchObject({ from: "InvalidNote", to: "RefusedNote" });
-    const live = (await b.ask(2, "ir.read", { id: "notes.domain" })).result.fileVersion;
+    // B writes first, on the version it read: a person approves the domain at G2 through it, then it freezes the domain.
+    const shown = (await b.ask(1, "gate.packet", { gate: "G2", artifact: "notes.domain" })).result;
+    expect((await b.ask(2, "gate.approve", { gate: "G2", artifact: "notes.domain", packet: shown.packetHash, key: OWNER })).result.approval).toBeTruthy();
+    const frozen = await b.ask(3, "ir.freeze", { id: "notes.domain", base: seen.fileVersion });
+    expect(frozen.result.frozen).toMatchObject({ ir: "notes.domain", version: "0.1.0" });
+    const live = (await b.ask(4, "ir.read", { id: "notes.domain" })).result.fileVersion;
     expect(live).not.toBe(seen.fileVersion);
     // A acts on what it read before: refused, with the live version, and nothing written.
-    const stale = await a.ask(2, "ir.rename", { id: "notes.domain", element: "NoteStatus", to: "NoteState", base: seen.fileVersion });
+    const stale = await a.ask(2, "ir.bump", { id: "notes.domain", level: "minor", base: seen.fileVersion });
     expect(stale.error).toMatchObject({ code: -32001, data: { exit: 5, artifact: "notes.domain", base: seen.fileVersion, live } });
-    expect((await a.ask(3, "ir.read", { id: "notes.domain" })).result.text).toContain("id: NoteStatus");
-    // A was told of B's write, with the files and their versions.
-    const told = a.events().find((e) => e.type === "workspace");
-    expect(told.changed).toContainEqual({ path: ".sherpa/ir/notes.domain.yaml", version: live });
+    expect((await a.ask(3, "ir.read", { id: "notes.domain" })).result).toMatchObject({ fileVersion: live, status: "frozen" });
+    // A was told of B's writes, with the files and their versions.
+    const told = a.events().filter((e) => e.type === "workspace").flatMap((e) => e.changed);
+    expect(told).toContainEqual({ path: ".sherpa/ir/notes.domain.yaml", version: live });
     // With the live version, A's write goes through.
-    expect((await a.ask(4, "ir.rename", { id: "notes.domain", element: "NoteStatus", to: "NoteState", base: live })).result.to).toBe("NoteState");
-  });
+    expect((await a.ask(4, "ir.bump", { id: "notes.domain", level: "minor", base: live })).result.version).toBe("0.2.0");
+  }, 300_000);
 
   it("a change made outside the server is told at the periodic check, by outside", async () => {
     const { rpc, a, root } = await twoClients();
@@ -244,38 +245,12 @@ describe("what an IDE reads, and the rename (0124)", () => {
     expect(refs.references.filter((r: any) => r.ir === "notes.feature" && r.kind === "dependent").map((r: any) => r.path[0])).toEqual(expect.arrayContaining(["requires", "useCases"]));
   });
 
-  it("renames an element and its references by recorded operations; a frozen file, a collision or a frozen dependent is refused", async () => {
-    const { a, root } = await twoClients();
+  it("ir.rename is no method: a person proposes a rename as a spec flow (S1-18, T9)", async () => {
+    const { a } = await twoClients();
     await a.ask(0, "rpc.hello", hello);
-    expect(await a.ask(1, "ir.rename", { id: "notes.domain", element: "NoteLifecycle", to: "Note" })).toMatchObject({ error: { code: -32000, data: { rule: "rename/collision", exit: 5 } } });
-    expect(await a.ask(2, "ir.rename", { id: "notes.domain", element: "title", to: "heading" })).toMatchObject({ error: { data: { rule: "rename/not-element" } } });
-    expect(await a.ask(3, "ir.rename", { id: "notes.domain", element: "NoteLifecycle", to: "note-life" })).toMatchObject({ error: { data: { rule: "rename/name" } } });
-    const done = (await a.ask(4, "ir.rename", { id: "notes.domain", element: "NoteLifecycle", to: "NoteLife" })).result;
-    expect(done.files.sort()).toEqual([".sherpa/ir/notes.domain.yaml", ".sherpa/ir/notes.feature.yaml"]);
-    expect(done.prose.map((p: any) => p.ir)).toContain("notes.domain");
-    const ws = Workspace.load(root);
-    expect(ws.file("notes.feature")!.source.text).toContain("domain.NoteLife,");
-    expect(ws.file("notes.feature")!.source.text).not.toMatch(/domain\.NoteLifecycle\b/);
-    // Every byte came from a recorded operation: the replay gives the same files, and the checks pass as before.
-    for (const file of [".sherpa/ir/notes.domain.yaml", ".sherpa/ir/notes.feature.yaml"]) expect(replay(root, file).ok).toBe(true);
-    expect((await a.ask(5, "ir.check")).result.ok).toBe(true);
-    expect((await a.ask(6, "ir.replay")).result.ok).toBe(true);
+    expect(await a.ask(1, "ir.rename", { id: "notes.domain", element: "NoteLifecycle", to: "NoteLife" })).toMatchObject({ error: { code: -32601 } });
+    expect(await a.ask(2, "ir.edit", { id: "notes.domain", operations: [] })).toMatchObject({ error: { code: -32601 } });
   });
-
-  it("refuses a rename in a frozen file, and one a frozen dependent uses", async () => {
-    const { a, session } = await twoClients();
-    await freeze(session, "notes.domain");
-    await a.ask(0, "rpc.hello", hello);
-    expect(await a.ask(1, "ir.rename", { id: "notes.domain", element: "InvalidNote", to: "RefusedNote" })).toMatchObject({ error: { data: { rule: "rename/frozen" } } });
-    await freeze(session, "notes.note-store", "notes.feature");
-    expect((await a.ask(2, "ir.bump", { id: "notes.domain", level: "minor" })).error).toBeUndefined();
-    expect(await a.ask(3, "ir.rename", { id: "notes.domain", element: "Note", to: "Memo" })).toMatchObject({ error: { data: { rule: "rename/frozen-dependent" } } });
-    // What no frozen file uses is still part of what the domain provides: renaming it in a minor version breaks the version rule,
-    // and the trial on a copy says so before anything is written.
-    const before = readFileSync(join(session.root, ".sherpa/ir/notes.domain.yaml"), "utf8");
-    expect(await a.ask(4, "ir.rename", { id: "notes.domain", element: "InvalidNote", to: "RefusedNote" })).toMatchObject({ error: { data: { rule: "rename/breaks" }, message: expect.stringMatching(/version\/minor; nothing was written/) } });
-    expect(readFileSync(join(session.root, ".sherpa/ir/notes.domain.yaml"), "utf8")).toBe(before);
-  }, 300_000);
 });
 
 describe("waits for a person and the inbox (0125)", () => {

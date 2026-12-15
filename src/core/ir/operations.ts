@@ -1,4 +1,5 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { appendText, jsonLines, writeText } from "../store.js";
 import { basename, join } from "node:path";
 import { parseDocument } from "yaml";
 import { sha256 } from "../util.js";
@@ -44,7 +45,7 @@ export const logPath = (root: string, file: string) => join(dirOf(root), `${base
 export function readLog(root: string, file: string): Line[] {
   const path = logPath(root, file);
   if (!existsSync(path)) return [];
-  return readFileSync(path, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Line);
+  return jsonLines<Line>(readFileSync(path, "utf8"));
 }
 
 /** Applies one operation to the bytes of a file. Pure: the replay and the engine apply the same function. */
@@ -71,7 +72,15 @@ export function record(root: string, file: string, before: string | null, after:
     ...(who.conventions ? { conventions: who.conventions } : {}),
     at: (who.at ?? clockNow()).toISOString(),
   };
-  appendFileSync(logPath(root, file), `${JSON.stringify(line)}\n`);
+  // An operation that changes no byte is not a step of the chain: an act given again after a stop records nothing twice (S1-00).
+  if (line.from !== null && line.from === line.to) return;
+  // A last line that starts from these bytes but does not end at them was recorded and never written: a process stopped
+  // between the two (S1-00). It is dropped, so the chain ends at the file as it is and the step that runs again records once.
+  const path = logPath(root, file);
+  const lines = readLog(root, file);
+  const last = lines.at(-1);
+  if (last && last.from === line.from && last.to !== line.from) writeText(path, lines.slice(0, -1).map((l) => `${JSON.stringify(l)}\n`).join(""));
+  appendText(path, `${JSON.stringify(line)}\n`);
 }
 
 /** Applies a program operation to a file on disk and records it. Gives the new bytes. */

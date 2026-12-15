@@ -221,7 +221,8 @@ describe("the negative tests of M8", () => {
     expect(change.status).toBe("disagree");
     expect(change.rounds[0]!.check!.c2).toEqual({ passed: [], failed: ["titleChangeClearsNotice"] });
     expect(change.questions.filter((q) => q.by === "divergence").map((q) => q.default)).toEqual(["The intent is right: the code has a bug, which the expert fixes"]);
-    await expect(api.irFreeze(s, "notes.feature")).rejects.toThrow(/draft of the change CH-1, which is disagree/);
+    // The change holds its draft (S1-09): only its own Result freezes it.
+    await expect(api.irFreeze(s, "notes.feature")).rejects.toThrow(/notes\.feature is held by the change CH-1, which is disagree/);
     expect(Workspace.load(s.root).file("notes.feature")!.data["status"]).toBe("draft");
   });
 
@@ -279,11 +280,12 @@ describe("the loop of 2.4, to the end", () => {
       const predictions = runScenarios(ws, ws.file("notes.feature")!).map((r) => ({ scenario: r.id, steps: r.records.filter((rec) => rec.action.kind !== "expect").map((rec, step) => ({ step, screen: rec.screen, state: rec.state })) }));
       return { label: call.label, output: { guesses: [], predictions } };
     };
-    await freeze(s, "notes.feature");
+    // The change holds its draft until its Result (S1-09): the Result freezes it, and applies the code.
+    await api.changeResult(s, id, (await api.changeResultPacket(s, id)).hash, { key: OWNER });
     expect(Workspace.load(s.root).file("notes.feature")!.data["status"]).toBe("frozen");
     // Every call of the change was made under its ID, so its cost is the run log of that ID.
     const table = api.e1Table(s.root);
-    expect(table.rows[0]).toMatchObject({ change: id, status: "ready", codeHolds: true, irFaithful: null, faithful: null, rounds: 1, proposals: 1, revisions: 1, decisions: 1, interactions: 1 });
+    expect(table.rows[0]).toMatchObject({ change: id, status: "result", codeHolds: true, irFaithful: null, faithful: null, rounds: 1, proposals: 1, revisions: 1, decisions: 1, interactions: 1 });
     expect(table.rows[0]!.calls).toBeGreaterThan(0);
     expect(readFileSync(join(s.root, ".sherpa/reports/e1.md"), "utf8")).toContain(`| ${id} | reader |`);
     // The integrator's measures complete the row: an expectation held aside, transcribed and run on the frozen IR, and the cold target.

@@ -21,6 +21,7 @@ import { packetText } from "../core/change/packets.js";
 import { serveStdio, serveWebSocket } from "../server/serve.js";
 import { clockNow, clockRefusal, setClock } from "../core/clock.js";
 import { setAllowEnv } from "../core/settings.js";
+import type { Refactor } from "../core/change/refactor.js";
 
 const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <ISO>] [--allow-env]
 
@@ -42,9 +43,14 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <
   scenario propose <IR> [--intent <text>]                   the scenario writer adds scenarios to a draft feature, from the intent
   flow create <brief> --request <text>                      flow A the first time: an interview for a new app, then G1, the IR,
                                                             G2, one Result (freeze, code on both targets, G3) and G4
-  flow create --irs <a,b>                                   flow A the first time from drafts made with ir edit
+  flow create --irs <a,b>                                   flow A the first time from drafts the engine wrote (ir write)
   flow spec <intent> --ir <IR> [--key <file>]               flow A on a frozen feature, from your intent (signed)
-  flow spec --ir <IR>                                       flow A from your direct edit of a draft (ir bump, then ir edit)
+  flow spec --ir <IR> --rename <element>=<new> [--derived <a>=<b>,...]
+                                                            flow A as a refactor: the engine renames a top-level element and
+                                                            its references, with no model call; then G2, one Result and G4
+  flow preview --ir <IR> --rename <element>=<new> [--derived <a>=<b>,...]
+                                                            what that refactor would change, and the derived names to tick;
+                                                            writes nothing
   flow spec <request> --brief <brief>                       flow A for a new feature: an incremental interview on the brief
   flow code <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>] [--branch] [--worktree <dir>]
                                                             flow B: your edit of a target's code, to the specification and back
@@ -92,11 +98,9 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <
   ir vectors <IR>                                           the test vectors the core computes
   ir read <IR> [--view yaml|markdown]                       an IR file's text, or its Markdown view, with the version of the file
   ir refs <IR> <element>                                    where an element is named: its declaration, its file, the files that require it, the prose
-  ir rename <IR> <element> <new>                            rename a top-level element of a draft and its references, by recorded operations
   ir views <IR>                                             the accessibility tree the view tests of a feature must read after each step
   ir freeze <IR>                                            run G2 and freeze
   ir bump <IR> <patch|minor|major>                          open a new version of a frozen IR
-  ir edit <IR> <operations.yaml>                            your direct edit of a draft: operations on its elements, recorded as yours
   vectors write <IR>                                         compute the frozen IR's vectors again with this engine's oracle, show what changes; reopens G3
   walks write <IR>                                           compute the frozen feature's random walks again with this engine's oracle, show what changes; reopens G3
   ir revise <IR>                                            the reviser answers the open findings of G2: operations on elements, a rejection with evidence, or a question
@@ -382,13 +386,36 @@ async function commands(argv: string[]): Promise<number> {
       out(s, () => printFlow(s));
       return s.behind || (s.waiting && s.phase !== "done") ? 3 : changeExit(s.change);
     };
+    // A refactor a person proposes (S1-18): `--rename <element>=<new>`, with `--derived <a>=<b>,...` ticked from the preview.
+    const refactor = (): Refactor | undefined => {
+      if (!flags.has("rename")) return undefined;
+      const pair = (text: string): { element: string; to: string } => {
+        const [element, to, ...rest] = text.split("=").map((x) => x.trim());
+        if (!element || !to || rest.length > 0) return usage(`${text} is not <element>=<new>`);
+        return { element, to };
+      };
+      const derived = flags.has("derived") ? flags.get("derived")!.split(",").filter((x) => x.trim()).map(pair) : [];
+      return { kind: "rename", ...pair(flags.get("rename")!), ...(derived.length > 0 ? { derived } : {}) };
+    };
+    if (step === "preview") {
+      const wanted = refactor();
+      if (!wanted || !flags.has("ir")) return usage("flow preview --ir <IR> --rename <element>=<new> [--derived <a>=<b>,...]");
+      const result = api.flowPreview(root, flags.get("ir")!, wanted, now);
+      out(result, () => {
+        for (const v of result.versions) console.log(`${v.ir} ${v.from} -> ${v.to}`);
+        for (const c of result.changed) console.log(`${c.file} ${c.path.join("/")}: ${c.before} -> ${c.after}`);
+        for (const p of result.prose) console.log(`prose names it, not changed: ${p.file}:${p.line} ${p.path.join("/")}`);
+        for (const d of result.derived) console.log(`derived, to tick with --derived: ${d.element}=${d.to}`);
+      });
+      return 0;
+    }
     if (step === "create" || step === "spec" || step === "code") {
       const list = (name: string) => (flags.has(name) ? flags.get(name)!.split(",").map((x) => x.trim()).filter(Boolean) : undefined);
       const input: Parameters<typeof flow.flowStart>[1] =
         step === "create"
           ? { mode: "create", ...(words[2] && !flags.has("irs") ? { brief: words[2] } : {}), ...(flags.has("request") ? { request: flags.get("request")! } : {}), ...(list("irs") ? { irs: list("irs")! } : {}) }
           : step === "spec"
-            ? { mode: "spec", ...(flags.has("ir") ? { ir: flags.get("ir")! } : {}), ...(list("irs") ? { irs: list("irs")! } : {}), ...(flags.has("brief") ? { brief: flags.get("brief")!, ...(words[2] ? { request: words[2] } : {}) } : words[2] ? { intent: words[2] } : {}), ...(flags.has("key") ? { key: flags.get("key")! } : {}) }
+            ? { mode: "spec", ...(flags.has("ir") ? { ir: flags.get("ir")! } : {}), ...(refactor() ? { refactor: refactor()! } : {}), ...(list("irs") ? { irs: list("irs")! } : {}), ...(flags.has("brief") ? { brief: flags.get("brief")!, ...(words[2] ? { request: words[2] } : {}) } : words[2] ? { intent: words[2] } : {}), ...(flags.has("key") ? { key: flags.get("key")! } : {}) }
             : { mode: "code", target: word(2, "the target"), ...(words[3] ? { diff: words[3] } : flags.has("diff-file") ? { diffFile: resolve(flags.get("diff-file")!) } : usage("flow code takes the diff: its text, or --diff-file <file>")), ...(flags.has("intent") ? { intent: flags.get("intent")! } : {}), ...(flags.has("blind") ? { blind: true } : {}), ...(flags.has("ir") ? { ir: flags.get("ir")! } : {}) };
       const change = flow.flowStart(root, { ...input, ...(flags.has("branch") ? { branch: true } : {}), ...(flags.has("worktree") ? { worktree: resolve(flags.get("worktree")!) } : {}) }, now);
       if (change.worktree) console.error(`the flow lives in ${change.worktree}: run its next steps there (--root ${change.worktree})`);
@@ -1122,15 +1149,6 @@ async function commands(argv: string[]): Promise<number> {
         });
         return 0;
       }
-      case "rename": {
-        const result = api.irRename(root, word(2, "the IR"), word(3, "the element"), word(4, "the new name"));
-        out(result, () => {
-          for (const c of result.changed) console.log(`${c.file} ${c.path.join("/")}: ${c.before} -> ${c.after}`);
-          for (const p of result.prose) console.log(`prose names it, not changed: ${p.file}:${p.line} ${p.path.join("/")}`);
-          console.log(`${result.from} is ${result.to} in ${result.files.join(", ")}`);
-        });
-        return 0;
-      }
       case "write": {
         const result = await api.irWrite(session, word(2, "the brief"));
         out(result, () => {
@@ -1146,16 +1164,6 @@ async function commands(argv: string[]): Promise<number> {
           if (frozen) console.log(`frozen: ${frozen.ir} ${frozen.version} ${frozen.hash}`);
         });
         return GATE_EXIT[result.status];
-      }
-      case "edit": {
-        const operations = parse(readFileSync(resolve(word(3, "the file of operations")), "utf8"));
-        const result = api.irEdit(root, word(2, "the IR"), Array.isArray(operations) ? operations : operations?.operations ?? []);
-        out(result, () => {
-          result.refused.forEach((r) => console.log(`refused: ${r}`));
-          result.diagnostics.forEach((d) => console.log(line(d)));
-          console.log(`${result.ir}: ${result.applied} operation(s) applied`);
-        });
-        return result.ok ? 0 : 1;
       }
       case "bump": {
         const level = word(3, "the level");

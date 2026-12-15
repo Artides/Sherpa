@@ -19,6 +19,7 @@ import { RunStop } from "../core/model/types.js";
 import { Waiting } from "../core/questions.js";
 import type { Obj } from "../core/util.js";
 import { clockNow } from "../core/clock.js";
+import type { Refactor } from "../core/change/refactor.js";
 
 /**
  * The engine over JSON-RPC 2.0 for an IDE (0033, M15: 0120–0126). `docs/protocol.md` is the reference; its method, event and
@@ -104,6 +105,19 @@ const strings = (name: string, doc: string, required = false): Param => ({ name,
 const pathParam = (name: string, doc: string, required = true): Param => ({ name, type: "path", ...(required ? { required } : {}), doc });
 const FATE: Param = oneOfParam("fate", ["absorbed", "discarded", "platform-only"], "What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash", false);
 const choiceOf = (p: Obj) => ({ ...(optional(p, "fate") ? { fate: optional(p, "fate") as "absorbed" | "discarded" | "platform-only" } : {}), ...some(optional(p, "reason"), "reason"), ...(p["confirm"] === true ? { confirm: true } : {}) });
+/** A refactor a person proposes (S1-18): the engine makes it as the flow's IR step, with no model call. */
+const REFACTOR: Param = { name: "refactor", type: "object", doc: "spec on one frozen IR: a refactor the engine makes with no model call (S1-18), `{kind: rename, element, to, derived?: [{element, to}]}`: `derived` names the derived names ticked from `flow.preview`" };
+
+/** The `refactor` parameter, checked. */
+function refactorOf(value: unknown): Refactor {
+  const r = value as Obj | null;
+  const pair = (x: unknown): x is { element: string; to: string } => typeof x === "object" && x !== null && typeof (x as Obj)["element"] === "string" && typeof (x as Obj)["to"] === "string";
+  if (!r || typeof r !== "object" || r["kind"] !== "rename" || !pair(r)) throw new InvalidParams("refactor is {kind: rename, element, to, derived?: [{element, to}]}");
+  const derived = (value as Obj)["derived"];
+  if (derived !== undefined && (!Array.isArray(derived) || !derived.every(pair))) throw new InvalidParams("refactor.derived is a list of {element, to}");
+  return { kind: "rename", element: r.element, to: r.to, ...(Array.isArray(derived) && derived.length > 0 ? { derived: derived as { element: string; to: string }[] } : {}) };
+}
+
 const KEY: Param = { name: "key", type: "string", doc: "Only when the project signs its acts (`signing: ssh`): the path, on the server's machine, of the private key file that signs, or of the public key of a key ssh-agent holds. Absent: the key of the person's settings; none there is refused. Never the key itself. When the project does not sign, the act records the git author and a key is not used" };
 const TARGET_G3: Param = opt("target", "The target, for G3: the artifact is then `<IR>@<target>`");
 
@@ -204,9 +218,17 @@ export const METHODS: Record<string, Method> = {
   "policy.showG3": { doc: "The policy's verdict on the code of an IR at G3, in shadow, per target", cli: "policy show <IR> --gate G3 [--target <target>]", reads: true, params: [str("ir", "The IR"), opt("target", "Only this target")], result: "A list of verdicts", run: (p, s) => api.policyShowG3(s.root, text(p, "ir"), optional(p, "target")) },
   "scenario.propose": { doc: "The scenario writer adds scenarios to a draft feature, from the intent", cli: "scenario propose <IR> [--intent <text>]", long: true, base: (p) => optional(p, "ir"), artifact: (p) => optional(p, "ir"), params: [str("ir", "The draft feature"), opt("intent", "What the scenarios are for")], result: "`{added, runs, refused}`", run: (p, s) => api.scenarioPropose(s, text(p, "ir"), optional(p, "intent")) },
   // ---- the two flows (0170, 0171): one contiguous block. `change.*` are the deprecated aliases of these, made below. ----
+  "flow.preview": {
+    doc: "What a refactor would do (S1-18), made in a copy: the versions it opens, every value it changes, the prose that names it, and the derived names to tick; writes nothing",
+    cli: "flow preview --ir <IR> --rename <element>=<new> [--derived <a>=<b>,...]",
+    reads: true,
+    params: [str("ir", "The frozen IR"), { ...REFACTOR, required: true }],
+    result: "`{ir, versions: [{ir, from, to}], changed: [{file, path, before, after}], prose, derived: [{element, to}]}`; refused with `data.rule`: rename/frozen-dependent, rename/collision, rename/ambiguous, rename/not-element, rename/name, rename/breaks, rename/not-derived, rename/draft",
+    run: (p, s) => api.flowPreview(s.root, text(p, "ir"), refactorOf(p["refactor"]), s.now?.() ?? clockNow()),
+  },
   "flow.start": {
-    doc: "Starts a flow (0170): A from the specification (create: a new app from an interview or drafts; spec: an intent on a frozen feature, a direct IR edit, or a new feature by an incremental interview), B from a diff of one target's code",
-    cli: "flow create <brief> --request <text> · flow create --irs <a,b> · flow spec <intent> --ir <IR> [--key <file>] · flow spec --ir <IR> · flow spec <request> --brief <brief> · flow code <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>] [--branch] [--worktree <dir>]",
+    doc: "Starts a flow (0170): A from the specification (create: a new app from an interview or drafts; spec: an intent on a frozen feature, a refactor the engine makes (S1-18), drafts the engine wrote, or a new feature by an incremental interview), B from a diff of one target's code",
+    cli: "flow create <brief> --request <text> · flow create --irs <a,b> · flow spec <intent> --ir <IR> [--key <file>] · flow spec --ir <IR> --rename <element>=<new> [--derived <a>=<b>,...] · flow spec <request> --brief <brief> · flow code <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>] [--branch] [--worktree <dir>]",
     signs: true,
     artifact: (p) => optional(p, "ir") ?? optional(p, "brief") ?? optional(p, "target"),
     params: [
@@ -217,7 +239,8 @@ export const METHODS: Record<string, Method> = {
       opt("target", "code: the target whose code was edited"),
       opt("diff", "code: the diff, as text"),
       pathParam("diffFile", "code: the diff, as a file", false),
-      opt("ir", "spec: the frozen feature an intent changes, or the draft a person edited; code: the IR it backports into, when the lock cannot say"),
+      opt("ir", "spec: the frozen feature an intent changes, the frozen IR a refactor changes, or a draft the engine wrote; code: the IR it backports into, when the lock cannot say"),
+      REFACTOR,
       opt("intent", "spec on a frozen feature: the intent, recorded and signed at once; code: the one line the Change comes with"),
       bool("blind", "The blind arm of E1"),
       bool("branch", "Makes the branch change/<CH-n> and works on it"),
@@ -242,6 +265,7 @@ export const METHODS: Record<string, Method> = {
         ...some(optional(p, "diff"), "diff"),
         ...some(optional(p, "diffFile"), "diffFile"),
         ...some(optional(p, "ir"), "ir"),
+        ...(p["refactor"] !== undefined ? { refactor: refactorOf(p["refactor"]) } : {}),
         ...some(optional(p, "intent"), "intent"),
         ...some(optional(p, "worktree"), "worktree"),
         ...some(optional(p, "id"), "id"),
@@ -377,19 +401,9 @@ export const METHODS: Record<string, Method> = {
     run: (p, s) => api.irRead(s.root, text(p, "id"), (optional(p, "view") ?? "yaml") as "yaml" | "markdown"),
   },
   "ir.refs": { doc: "Where an element of an IR is named: its declaration, its references, the files that require it, the prose", cli: "ir refs <IR> <element>", reads: true, params: [str("id", "The IR"), str("element", "The element's ID")], result: "`{ir, element, declaration, references}`; each reference has `file`, `path`, `line`, `kind` and `frozen`", run: (p, s) => api.irRefs(s.root, text(p, "id"), text(p, "element")) },
-  "ir.rename": {
-    doc: "Renames a top-level element of a draft and its references, in its file and in the drafts that require it, by recorded operations",
-    cli: "ir rename <IR> <element> <new>",
-    base: (p) => optional(p, "id"),
-    artifact: (p) => optional(p, "id"),
-    params: [str("id", "The draft"), str("element", "The element's ID"), str("to", "The new ID")],
-    result: "`{ir, from, to, files, changed, prose, linked}`; refused with `data.rule`: rename/frozen, rename/collision, rename/ambiguous, rename/frozen-dependent, rename/not-element, rename/name, rename/breaks",
-    run: (p, s) => api.irRename(s.root, text(p, "id"), text(p, "element"), text(p, "to"), s.now?.() ?? clockNow()),
-  },
   "ir.freeze": { doc: "Runs G2 and freezes", cli: "ir freeze <IR>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The IR")], result: "`{result, frozen}`: the gate's result, and what was frozen", exit: exits.gate, run: (p, s) => api.irFreeze(s, text(p, "id")) },
   "ir.revise": { doc: "The reviser answers the open findings of G2", cli: "ir revise <IR>", long: true, base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The draft")], result: "`{ok, answers, questions, refused, applied, diagnostics}`", exit: exits.ok, run: (p, s) => api.irRevise(s, text(p, "id")) },
   "ir.replay": { doc: "Applies the recorded operations of the drafts again, with no model, and compares the bytes", cli: "ir replay [<IR>]", reads: true, params: [opt("id", "One IR")], result: "`{ok, files}`", exit: exits.ok, run: (p, s) => api.irReplay(s.root, optional(p, "id")) },
-  "ir.edit": { doc: "A person's direct edit of a draft (0170): operations on its elements, applied all or none and recorded as the person's; a frozen IR gets a new version first", cli: "ir edit <IR> <operations.yaml>", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The draft"), { name: "operations", type: "objects", required: true, doc: "`[{op: replace|add|remove, at, yaml}]`, as the reviser writes them: `at` a path of IDs and keys, `yaml` the new value" }], result: "`{ir, applied, refused, diagnostics, ok}`", exit: exits.ok, run: (p, s) => api.irEdit(s.root, text(p, "id"), p["operations"] as never, s.now?.() ?? clockNow()) },
   "ir.bump": { doc: "Opens a new version of a frozen IR", cli: "ir bump <IR> <patch|minor|major>", base: (p) => optional(p, "id"), artifact: (p) => optional(p, "id"), params: [str("id", "The frozen IR"), oneOfParam("level", ["patch", "minor", "major"], "The level")], result: "`{version, impact, report}`", run: (p, s) => api.irBump(s.root, text(p, "id"), text(p, "level") as Level) },
   "gate.run": { doc: "Runs a gate", cli: "gate run <G1|G2|G3|G4|G5> <artifact> [--target <target>]", long: true, base: artifactOf, artifact: artifactOf, params: gateParams(), result: "The gate's result: `{gate, artifact, status, layers, packet?, approval?}`", exit: exits.gate, run: (p, s) => api.gateRun(s, text(p, "gate"), artifactOf(p)) },
   "gate.approve": {
@@ -550,7 +564,8 @@ const OWN_RUN: Record<string, Method> = {
 };
 for (const [name, m] of Object.entries(METHODS).filter(([n]) => n.startsWith("flow."))) {
   const step = name.slice("flow.".length);
-  if (step === "next" || step === "approve") continue;
+  // Methods added in Stream S get no alias: there is no compatibility to keep (OD-30).
+  if (step === "next" || step === "approve" || step === "packetText" || step === "resume" || step === "preview") continue;
   const own = OWN_RUN[step];
   METHODS[`change.${step}`] = { ...(own ?? m), doc: `Deprecated alias of ${name}, for one version (0171). ${(own ?? m).doc}`, cli: own?.cli ?? CHANGE_CLI[step] ?? m.cli!.replace(/^flow /, "change "), deprecated: name };
 }

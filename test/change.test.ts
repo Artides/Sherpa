@@ -441,18 +441,18 @@ describe("the two flows on an app at G4 (0170)", () => {
     expect(last.count.decisions).toBe(2);
   });
 
-  it("flow A from a direct IR edit: the person's operations on a new version, then Verify, one Result and G4", async () => {
+  it("flow A on drafts (no person edits the IR since S1-18; here a test makes the draft): Verify, one Result and G4", async () => {
     const s = copy();
     script = {};
     probeOn(s);
     api.irBump(s.root, "notes.feature", "minor");
-    // A frozen file is not edited; the draft is, with the engine's operations, recorded as the person's.
+    // A frozen file is not edited; the draft is, with the engine's operations (no method or command reaches them).
     const edited = api.irEdit(s.root, "notes.feature", [{ op: "replace", at: PATCH.at, yaml: PATCH.yaml }], NOW());
     expect(edited).toMatchObject({ applied: 1, refused: [] });
     expect(api.irEdit(s.root, "notes.feature", [{ op: "replace", at: "screens/Nowhere/viewState", yaml: "{}" }], NOW()).applied).toBe(0);
     expect(api.irReplay(s.root, "notes.feature").ok).toBe(true);
     const started = flowStart(s.root, { mode: "spec", ir: "notes.feature" }, NOW());
-    expect(started).toMatchObject({ mode: "spec", entry: "ir-edit", status: "revised", from: "0.1.0" });
+    expect(started).toMatchObject({ mode: "spec", entry: "drafts", status: "revised", from: "0.1.0" });
     expect(flowStatus(s.root, started.id, NOW())).toMatchObject({ phase: "g2", next: "verify", waiting: null });
     const { phases, acts, last } = await drive(s, started.id);
     expect(phases).toEqual(["g2", "g4", "done"]);
@@ -770,6 +770,8 @@ describe("reads write nothing (S1-03, C-4)", () => {
     // A flow waiting for its Result, and a base that moved under it: what a read used to record.
     const started = flowStart(s.root, { mode: "code", target: "ios", diff: editToken(s.root) }, NOW());
     await flowNext(s, started.id);
+    const staged = flowStatus(s.root, started.id, NOW()).waiting?.packet;
+    expect(staged).toMatch(/^sha256:/);
     moveBase(s.root);
     const rpc = new RpcServer(s.root, { provider: s.provider, exec: s.exec, now: NOW });
     const params: Record<string, Record<string, unknown>> = {
@@ -792,6 +794,8 @@ describe("reads write nothing (S1-03, C-4)", () => {
       "app.facts": { app: "notes.app", target: "ios" },
       "drift.check": { target: "ios" },
       "finding.list": { gate: "G2", artifact: "notes.feature" },
+      "flow.preview": { ir: "notes.feature", refactor: { kind: "rename", element: "NotEditable", to: "ReadOnly" } },
+      "flow.packetText": { id: started.id, hash: staged },
     };
     const reads = Object.entries(METHODS).filter(([name, m]) => m.reads && !name.startsWith("rpc."));
     expect(reads.length).toBeGreaterThan(30);

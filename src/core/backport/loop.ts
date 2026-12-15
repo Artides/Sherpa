@@ -11,13 +11,13 @@ import type { ModelRunner } from "../model/runner.js";
 import { lintPacket } from "../packets/lint.js";
 import { behaviorPacket } from "../packets/behavior.js";
 import { Words } from "../packets/words.js";
-import { appendDecision } from "../spec/decisions.js";
+import { appendDecision, loadLog } from "../spec/decisions.js";
 import { proposeScenarios, scenarioHash } from "../spec/scenarios.js";
 import { conventionsHash } from "../spec/conventions.js";
 import { writeText } from "../store.js";
 import { asArray, hashOf, type Obj } from "../util.js";
 import { Workspace, type IrFile } from "../workspace.js";
-import { changeLimits, holderOf, irsOf, recordText, saveChangeFrom, filesOfDiff, irsOfFiles, listChanges, loadChange, nextChangeId, questionsAsked, saveChange, writeDiff, type ChangeQuestion, type ChangeRecord, type Round } from "./change.js";
+import { changeLimits, holderOf, irsOf, recordText, saveChangeFrom, filesOfDiff, irsOfFiles, listChanges, loadChange, nextChangeId, questionsAsked, saveChange, settled, writeDiff, type ChangeQuestion, type ChangeRecord, type Round } from "./change.js";
 import { runOnCode } from "./code.js";
 import { ANSWERS, DEFAULT_ANSWER, divergencesOf, groupDivergences, type GroupAnswer } from "./divergence.js";
 import { readerTexts } from "./reader.js";
@@ -97,6 +97,7 @@ export function answerQuestion(root: string, id: string, questionId: string, ans
   if (!q) throw new Error(`${id} has no question ${questionId}`);
   if (q.by !== "reader") throw new Error(`${questionId} is a divergence: answer it with "change resolve"`);
   if (answer.trim() === "") throw new Error("an answer is not empty");
+  settled(change);
   q.answer = answer;
   q.answeredAt = now_(now);
   saveChange(root, change);
@@ -131,6 +132,7 @@ export function setIntent(root: string, id: string, text: string, options: { neu
   if (text.trim() === "") throw new Error("an intent is not empty");
   const run = copiedRun(change, text);
   if (run) throw new IntentCopied(`intent/copied: the intent repeats the diff reader's words ("${run}"); say it in your own words, or quote the question you answer`);
+  settled(change);
   const ws = Workspace.load(root);
   const limits = changeLimits(ws);
   if (change.rounds.length >= limits.rounds) {
@@ -140,7 +142,15 @@ export function setIntent(root: string, id: string, text: string, options: { neu
   const file = ws.file(change.ir)!;
   const authors = authorsIntent(change, text);
   const entry = { decision: change.rounds.length === 0 ? `The intent of the change ${id}: ${authors}` : `The intent of the change ${id}, extended: ${authors}`, source: "spec", side: "spec", change: id };
-  const decision = appendDecision(root, String(file.data["log"]), signAnswer(root, entry, options.key, now), now);
+  // The act writes the decision, then the record. Cut between the two (S1-00) and given again, it finds its decision as the last
+  // of the log, for this change, in these words, and named nowhere in the record yet: it uses it instead of writing a second one.
+  // A later round in the same words is not taken for it: the record names that round's decision already.
+  const log = String(file.data["log"]);
+  const left = loadLog(root, log)?.entries.at(-1);
+  const decision =
+    left && left["change"] === id && left["decision"] === entry.decision && left["id"] !== change.intent?.decision
+      ? String(left["id"])
+      : appendDecision(root, log, signAnswer(root, entry, options.key, now), now);
   change.intent = { text: change.intent ? `${change.intent.text}\n${text}` : text, decision, neutral: options.neutral === true, at: now_(now) };
   change.rounds.push({ n: change.rounds.length + 1, intent: authors, proposals: 0, added: [], dropped: [], refused: [], revisions: 0, groups: [] });
   change.status = options.neutral ? "behavior" : "intent";
@@ -269,8 +279,8 @@ export function signBehavior(root: string, id: string, hash: string, key: string
   return round;
 }
 
-/** Counts a revision of the draft (6.2: four in a change); refused past the limit, which opens an exception packet. */
-export function countRevision(root: string, id: string): void {
+/** Refuses a revision past the limit (6.2: four in a change), which opens an exception packet; counts nothing. */
+export function refuseRevisionPastLimit(root: string, id: string): void {
   const change = guard(root, id);
   if (!["behavior", "revised", "diverged", "disagree"].includes(change.status)) throw new Error(`${id} is ${change.status}: the draft is revised after Behavior is signed`);
   const ws = Workspace.load(root);
@@ -279,6 +289,14 @@ export function countRevision(root: string, id: string): void {
     saveChange(root, exceptional(ws, change, [`The reviser was called ${revisions} times, the most a change has (6.2).`]));
     throw new ChangeStopped(`${id}: an exception packet waits for a person`);
   }
+}
+
+/**
+ * Counts a revision of the draft once the reviser did its work (S1-00): a reviser stopped before it is not counted, and the
+ * flow does not go on to Verify on a draft nobody revised.
+ */
+export function countRevision(root: string, id: string): void {
+  const change = loadChange(root, id);
   change.rounds.at(-1)!.revisions += 1;
   change.status = "revised";
   saveChange(root, change);

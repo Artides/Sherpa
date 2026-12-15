@@ -263,20 +263,30 @@ export class ModelRunner {
         await this.sleep(wait);
       }
     }
+    // An answer the runner takes is kept before anything else (S1-00): a run stopped after this point answers the call from the
+    // cache when it runs again, and pays for it once. Only a stop in the instant between the answer and this write pays twice.
+    // An answer it refuses (another model, a refusal, a cut answer, output off its schema) is never kept.
+    if (!this.options.cold && this.takes(request, base, result)) writeText(cachePath, JSON.stringify(result));
     const costUsd = costOf(prices!, result.usage);
     this.count(costUsd, request.ir, request.gate);
     this.log({ ...base, event: "call", answeredBy: result.model ?? null, cached: false, usage: result.usage, costUsd, latencyMs: this.now().getTime() - started, toolCalls: toolNames(result.blocks), stop: result.stop });
-    const done = this.finish<T>(request, base, result, costUsd, false);
-    if (!this.options.cold) writeText(cachePath, JSON.stringify(result));
-    return done;
+    return this.finish<T>(request, base, result, costUsd, false);
+  }
+
+  /** Whether `finish` takes this answer: the same checks, without stopping. */
+  private takes(request: CallRequest, base: Obj, result: ProviderResult): boolean {
+    if (!byPinned(base, result) || result.stop === "refusal" || result.stop === "max_tokens") return false;
+    if (!request.output || result.stop !== "end") return true;
+    try {
+      return ajv.compile(request.output.schema)(JSON.parse(result.blocks.flatMap((b) => (b.type === "text" ? [b.text] : [])).join(""))) === true;
+    } catch {
+      return false;
+    }
   }
 
   private finish<T>(request: CallRequest, base: Obj, result: ProviderResult, costUsd: number, cached: boolean): CallResult<T> {
-    // The model that answered must be the pinned one: an alias that moved, or a provider that routes elsewhere, is refused.
-    // A dated ID of the pinned one (claude-x-y-20261001) is the same model. A provider that does not say is noted in the run log.
     const pinned = base["model"] as string;
-    const dated = (id: string) => id.startsWith(`${pinned}-`) && /^\d{8}$/.test(id.slice(pinned.length + 1));
-    if (result.model !== undefined && result.model !== pinned && !dated(result.model)) {
+    if (!byPinned(base, result)) {
       this.stop(base, "model-mismatch", `the call ${request.label} was answered by ${result.model}, and the role pins ${pinned}`, false, { answeredBy: result.model });
     }
     this.lastCall = { role: request.role, promptHash: base["promptHash"] as string, provider: base["provider"] as string };
@@ -330,4 +340,13 @@ export class ModelRunner {
 
 function toolNames(blocks: readonly Block[]): string[] {
   return blocks.flatMap((b) => (b.type === "tool_use" ? [b.name] : []));
+}
+
+/**
+ * Whether the pinned model answered: an alias that moved, or a provider that routes elsewhere, is refused. A dated ID of the
+ * pinned one (claude-x-y-20261001) is the same model. A provider that does not say is noted in the run log.
+ */
+function byPinned(base: Obj, result: ProviderResult): boolean {
+  const pinned = base["model"] as string;
+  return result.model === undefined || result.model === pinned || (result.model.startsWith(`${pinned}-`) && /^\d{8}$/.test(result.model.slice(pinned.length + 1)));
 }

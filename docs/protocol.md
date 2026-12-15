@@ -74,7 +74,7 @@ A call that ends because a person must act gets exit 3. It may end with a result
 | Where an element is named | `ir.refs {id, element}` |
 | Graphs | `ir.graph` (Mermaid) |
 
-An IR draft is valid only as the end of its recorded chain of operations (0047). An IDE never writes an IR file itself. It changes one through the engine's operations: `ir.edit` (a person's direct edit), `ir.rename`, `ir.revise`, `scenario.propose`, the steps of a flow.
+An IR draft is valid only as the end of its recorded chain of operations (0047). An IDE never writes an IR file itself. It changes one through the engine's operations: `ir.revise`, `scenario.propose`, the steps of a flow. A person never edits an IR directly (0181): a rename is a spec flow, previewed with `flow.preview {ir, refactor}` and started with `flow.start {mode: "spec", ir, refactor}`.
 
 [The IDE guide](ide-guide.md) is what to build an IDE from: the two flows, the call sequence, where a person acts, the events and the suggested screens.
 
@@ -144,12 +144,12 @@ A gate, its packet and a signed approval, with what the client is told:
 ← {"jsonrpc": "2.0", "id": 3, "result": {"result": {"status": "pass", "…": "…"}, "approval": "G2-notes.domain-…"}}
 ```
 
-Reading an IR, then renaming in it with the version read. Another client wrote in between, so the rename is refused:
+Reading an IR, then bumping it with the version read. Another client wrote in between, so the bump is refused:
 
 ```json
 → {"jsonrpc": "2.0", "id": 4, "method": "ir.read", "params": {"id": "notes.domain"}}
-← {"jsonrpc": "2.0", "id": 4, "result": {"id": "notes.domain", "status": "draft", "fileVersion": "sha256:1111…", "text": "…"}}
-→ {"jsonrpc": "2.0", "id": 5, "method": "ir.rename", "params": {"id": "notes.domain", "element": "NoteStatus", "to": "NoteState", "base": "sha256:1111…"}}
+← {"jsonrpc": "2.0", "id": 4, "result": {"id": "notes.domain", "status": "frozen", "fileVersion": "sha256:1111…", "text": "…"}}
+→ {"jsonrpc": "2.0", "id": 5, "method": "ir.bump", "params": {"id": "notes.domain", "level": "minor", "base": "sha256:1111…"}}
 ← {"jsonrpc": "2.0", "id": 5, "error": {"code": -32001, "message": "notes.domain changed since the version you name: …", "data": {"exit": 5, "artifact": "notes.domain", "base": "sha256:1111…", "live": "sha256:2222…"}}}
 ```
 
@@ -170,7 +170,7 @@ A change, from the hand edit to the frozen IR: `change.open` → `change.read` �
 
 **M16** is in the table: `target.show|link|unlink|secret|check` (pack settings, the release record's identity fields), `release.cut|show` (the app's version and build number), `tools.ensure` (the tools the packs pin; `tools.gradle` is a deprecated alias kept for one version), `app.facts`, and G5 through `gate.run|packet|approve` with the artifact `<composition>@<target>[:<env>]`. A secret never crosses the wire: `target.secret` takes only a reference (`keychain:`, `env:`, `file:`), and the command line's `--prompt` has no method. Identity fields and `release.cut` sign with an owner's key, as in §7. After a `target.*` or `release.*` call the server sends `release`. The periodic check sends it too, when a store floor of a pack is past or within 90 days, or when the signing material G5's last approval names expires within 30 days (`RELEASE_CHECK` in `rpc.ts`).
 
-**The flow** (0170, 0171; protocol 1.1.0). A person sees two linear flows, and the Change is the session record underneath both (`.sherpa/changes/CH-n.yaml`, IDs `CH-n`). **Flow A**, from the specification to the code: `flow.start {mode: "create", brief, request}` for a new app from an interview, or `{mode: "create", irs}` from drafts; `{mode: "spec", ir, intent}` for an intent on a frozen feature (signed at once), `{mode: "spec", ir}` from a person's direct edit of a draft (`ir.bump`, then `ir.edit`), or `{mode: "spec", brief, request}` for a new feature from an incremental interview (0172). **Flow B**, from the code to the specification and back: `{mode: "code", target, diff}`; the token rung is tried first, then M8's backport. Both share one spine of phases: `interview`, `brief`, `g1`, (`diff`, `backport`: B only), `ir`, `g2`, `freeze`, `generate`, `g3`, `g4`, `done`. `freeze`, `generate` and `g3` run inside the signed Result, so a flow at rest is at `g2` (waiting for the Result) and then at `g4`.
+**The flow** (0170, 0171; protocol 1.1.0). A person sees two linear flows, and the Change is the session record underneath both (`.sherpa/changes/CH-n.yaml`, IDs `CH-n`). **Flow A**, from the specification to the code: `flow.start {mode: "create", brief, request}` for a new app from an interview, or `{mode: "create", irs}` from drafts; `{mode: "spec", ir, intent}` for an intent on a frozen feature (signed at once), `{mode: "spec", ir, refactor}` for a refactor the engine makes (a rename, 0181), or `{mode: "spec", brief, request}` for a new feature from an incremental interview (0172). **Flow B**, from the code to the specification and back: `{mode: "code", target, diff}`; the token rung is tried first, then M8's backport. Both share one spine of phases: `interview`, `brief`, `g1`, (`diff`, `backport`: B only), `ir`, `g2`, `freeze`, `generate`, `g3`, `g4`, `done`. `freeze`, `generate` and `g3` run inside the signed Result, so a flow at rest is at `g2` (waiting for the Result) and then at `g4`.
 
 An IDE loops on `flow.status`: while `waiting` is null it calls `flow.next`, which runs the one next machine step and gives the status after it; when `waiting` is set, the person acts with the method it names (`act`): `flow.answer` (the interviewer's or the diff reader's question), `flow.intent`, `flow.approve` (the brief at G1, the Behavior packet, or the Result: one signature over the hash `waiting.packet` showed), `flow.resolve`, `flow.decide`, `flow.rebase`, or `question.close` for a question about a draft. `waiting.questions` is the shared seam of every question a person answers: the interviewer's, the diff reader's, a divergence, the reviser's, and the guesses of G2's probe (`g2.guess`; 0161: a probe's guess goes to a person at once; the other judges' findings follow the ordinary rule). The machine steps stay public as advanced methods (`flow.read`, `flow.scenarios`, `flow.revise`, `flow.check`, `flow.verify`, `flow.resultPacket`, `flow.result`, `flow.ready`, …). `flow.show`, `flow.count` and `flow.cost` read the record, its decisions and interactions, and its three numbers. A flow started with `worktree` lives in that worktree: its later steps go to a server started there (`sherpa serve --root <worktree>`).
 
@@ -189,7 +189,7 @@ Names that arrive later are reserved, so that a client written today does not ta
 ## 12. Methods
 
 <!-- generated:methods -->
-127 methods, protocol 1.1.0.
+126 methods, protocol 1.1.0.
 
 | Method | Kind | Command |
 | --- | --- | --- |
@@ -208,7 +208,6 @@ Names that arrive later are reserved, so that a client written today does not ta
 | [`change.intent`](#m-change-intent) | deprecated: use `flow.intent`; writes, in the queue; signs | `sherpa change intent <CH-n> <text> [--neutral] [--key <file>]` |
 | [`change.open`](#m-change-open) | deprecated: use `flow.open`; writes, in the queue | `sherpa change open <target> <patch>\|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]` |
 | [`change.packet`](#m-change-packet) | deprecated: use `flow.packet`; reads, answered at once | `sherpa change packet <CH-n>` |
-| [`change.packetText`](#m-change-packetText) | deprecated: use `flow.packetText`; reads, answered at once | `sherpa change packet-text <CH-n> <hash>` |
 | [`change.read`](#m-change-read) | deprecated: use `flow.read`; writes, in the queue; long: cancellable, with progress | `sherpa change read <CH-n>` |
 | [`change.ready`](#m-change-ready) | deprecated: use `flow.ready`; writes, in the queue; long: cancellable, with progress | `sherpa change ready <CH-n>` |
 | [`change.rebase`](#m-change-rebase) | deprecated: use `flow.rebase`; writes, in the queue | `sherpa change rebase <CH-n>` |
@@ -248,16 +247,18 @@ Names that arrive later are reserved, so that a client written today does not ta
 | [`flow.open`](#m-flow-open) | writes, in the queue | `sherpa flow open <target> <patch>\|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]` |
 | [`flow.packet`](#m-flow-packet) | reads, answered at once | `sherpa flow packet <CH-n>` |
 | [`flow.packetText`](#m-flow-packetText) | reads, answered at once | `sherpa flow packet-text <CH-n> <hash>` |
+| [`flow.preview`](#m-flow-preview) | reads, answered at once | `sherpa flow preview --ir <IR> --rename <element>=<new> [--derived <a>=<b>,...]` |
 | [`flow.read`](#m-flow-read) | writes, in the queue; long: cancellable, with progress | `sherpa flow read <CH-n>` |
 | [`flow.ready`](#m-flow-ready) | writes, in the queue; long: cancellable, with progress | `sherpa flow ready <CH-n>` |
 | [`flow.rebase`](#m-flow-rebase) | writes, in the queue | `sherpa flow rebase <CH-n>` |
 | [`flow.resolve`](#m-flow-resolve) | writes, in the queue | `sherpa flow resolve <CH-n> <Q> code\|intent\|platform` |
 | [`flow.result`](#m-flow-result) | writes, in the queue; long: cancellable, with progress; signs | `sherpa flow result <CH-n> <hash> [--fate absorbed\|discarded\|platform-only] [--reason <text>] [--key <file>]` |
 | [`flow.resultPacket`](#m-flow-resultPacket) | writes, in the queue; long: cancellable, with progress | `sherpa flow result-packet <CH-n> [--fate absorbed\|discarded\|platform-only] [--reason <text>]` |
+| [`flow.resume`](#m-flow-resume) | writes, in the queue | `sherpa flow resume <CH-n>` |
 | [`flow.revise`](#m-flow-revise) | writes, in the queue; long: cancellable, with progress | `sherpa flow revise <CH-n>` |
 | [`flow.scenarios`](#m-flow-scenarios) | writes, in the queue; long: cancellable, with progress | `sherpa flow scenarios <CH-n>` |
 | [`flow.show`](#m-flow-show) | reads, answered at once | `sherpa flow show [<CH-n>]` |
-| [`flow.start`](#m-flow-start) | writes, in the queue; signs | `sherpa flow create <brief> --request <text> · flow create --irs <a,b> · flow spec <intent> --ir <IR> [--key <file>] · flow spec --ir <IR> · flow spec <request> --brief <brief> · flow code <target> <patch>\|--diff-file <file> [--intent <text>] [--blind] [--ir <id>] [--branch] [--worktree <dir>]` |
+| [`flow.start`](#m-flow-start) | writes, in the queue; signs | `sherpa flow create <brief> --request <text> · flow create --irs <a,b> · flow spec <intent> --ir <IR> [--key <file>] · flow spec --ir <IR> --rename <element>=<new> [--derived <a>=<b>,...] · flow spec <request> --brief <brief> · flow code <target> <patch>\|--diff-file <file> [--intent <text>] [--blind] [--ir <id>] [--branch] [--worktree <dir>]` |
 | [`flow.status`](#m-flow-status) | reads, answered at once | `sherpa flow status <CH-n>` |
 | [`flow.verify`](#m-flow-verify) | writes, in the queue; long: cancellable, with progress | `sherpa flow verify <CH-n>` |
 | [`gate.approve`](#m-gate-approve) | writes, in the queue; long: cancellable, with progress; signs | `sherpa gate approve <G1\|G2\|G3\|G5> <artifact> [--target <target>] --packet <hash> [--key <file>]` |
@@ -280,13 +281,11 @@ Names that arrive later are reserved, so that a client written today does not ta
 | [`interview.run`](#m-interview-run) | writes, in the queue; long: cancellable, with progress | `sherpa interview <brief> [--request <text>] [--answer <text>] [--fixture <file>]` |
 | [`ir.bump`](#m-ir-bump) | writes, in the queue | `sherpa ir bump <IR> <patch\|minor\|major>` |
 | [`ir.check`](#m-ir-check) | reads, answered at once | `sherpa ir check` |
-| [`ir.edit`](#m-ir-edit) | writes, in the queue | `sherpa ir edit <IR> <operations.yaml>` |
 | [`ir.freeze`](#m-ir-freeze) | writes, in the queue; long: cancellable, with progress | `sherpa ir freeze <IR>` |
 | [`ir.graph`](#m-ir-graph) | reads, answered at once | `sherpa ir graph [<IR>]` |
 | [`ir.link`](#m-ir-link) | writes, in the queue | `sherpa ir link` |
 | [`ir.read`](#m-ir-read) | reads, answered at once | `sherpa ir read <IR> [--view yaml\|markdown]` |
 | [`ir.refs`](#m-ir-refs) | reads, answered at once | `sherpa ir refs <IR> <element>` |
-| [`ir.rename`](#m-ir-rename) | writes, in the queue | `sherpa ir rename <IR> <element> <new>` |
 | [`ir.replay`](#m-ir-replay) | reads, answered at once | `sherpa ir replay [<IR>]` |
 | [`ir.revise`](#m-ir-revise) | writes, in the queue; long: cancellable, with progress | `sherpa ir revise <IR>` |
 | [`ir.vectors`](#m-ir-vectors) | reads, answered at once | `sherpa ir vectors <IR>` |
@@ -477,7 +476,7 @@ Deprecated alias of flow.count, for one version (0171). The decisions and intera
 
 #### <a id="m-change-decide"></a>`change.decide`
 
-Deprecated alias of flow.decide, for one version (0171). A person decides a change's exception packet, signed: `freeze` makes it ready; `close` and `park` both close it (status `closed`), and differ only in the outcome's words.
+Deprecated alias of flow.decide, for one version (0171). A person decides a change's exception packet: `freeze` makes it neutral with no draft, sends a spec flow's draft through Verify again, and makes a code flow's draft ready; `close` takes the flow's drafts back to their last frozen version and closes it; `park` keeps its drafts and files, held, until `flow.resume` (status `parked`).
 
 - **Command:** `sherpa change decide <CH-n> freeze|close|park [--key <file>]`
 - **Kind:** deprecated: use `flow.decide`; writes, in the queue; signs
@@ -538,20 +537,6 @@ Deprecated alias of flow.packet, for one version (0171). The Behavior packet of 
 | Parameter | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `id` | string | yes | The change |
-
-#### <a id="m-change-packetText"></a>`change.packetText`
-
-Deprecated alias of flow.packetText, for one version (0171). A packet a flow staged (G1, Behavior, Result), as the person was shown it: its text and its object, kept by hash with the flow (S1-12); after a restart too.
-
-- **Command:** `sherpa change packet-text <CH-n> <hash>`
-- **Kind:** deprecated: use `flow.packetText`; reads, answered at once
-- **Result:** `{id, hash, text, object}`
-- **Exit:** 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The flow |
-| `hash` | string | yes | The packet's hash, as `waiting.packet` gave it |
 
 #### <a id="m-change-read"></a>`change.read`
 
@@ -1061,7 +1046,7 @@ The decisions and interactions of a Change, with human minutes (an upper estimat
 
 #### <a id="m-flow-decide"></a>`flow.decide`
 
-A person decides a change's exception packet, signed: `freeze` makes it ready; `close` and `park` both close it (status `closed`), and differ only in the outcome's words.
+A person decides a change's exception packet: `freeze` makes it neutral with no draft, sends a spec flow's draft through Verify again, and makes a code flow's draft ready; `close` takes the flow's drafts back to their last frozen version and closes it; `park` keeps its drafts and files, held, until `flow.resume` (status `parked`).
 
 - **Command:** `sherpa flow decide <CH-n> freeze|close|park [--key <file>]`
 - **Kind:** writes, in the queue; signs
@@ -1154,6 +1139,20 @@ A packet a flow staged (G1, Behavior, Result), as the person was shown it: its t
 | `id` | string | yes | The flow |
 | `hash` | string | yes | The packet's hash, as `waiting.packet` gave it |
 
+#### <a id="m-flow-preview"></a>`flow.preview`
+
+What a refactor would do (S1-18), made in a copy: the versions it opens, every value it changes, the prose that names it, and the derived names to tick; writes nothing.
+
+- **Command:** `sherpa flow preview --ir <IR> --rename <element>=<new> [--derived <a>=<b>,...]`
+- **Kind:** reads, answered at once
+- **Result:** `{ir, versions: [{ir, from, to}], changed: [{file, path, before, after}], prose, derived: [{element, to}]}`; refused with `data.rule`: rename/frozen-dependent, rename/collision, rename/ambiguous, rename/not-element, rename/name, rename/breaks, rename/not-derived, rename/draft
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `ir` | string | yes | The frozen IR |
+| `refactor` | object | yes | spec on one frozen IR: a refactor the engine makes with no model call (S1-18), `{kind: rename, element, to, derived?: [{element, to}]}`: `derived` names the derived names ticked from `flow.preview` |
+
 #### <a id="m-flow-read"></a>`flow.read`
 
 The diff reader reads the change and asks.
@@ -1245,6 +1244,20 @@ The Result packet: everything the Change does after its loop, staged in a copy a
 | `fate` | `"absorbed"` \| `"discarded"` \| `"platform-only"` | no | What becomes of the hand code; the engine's choice when absent. Chosen on the `flow.next` that stages the Result packet: once it is staged, `flow.next` runs nothing, and at `flow.approve` another fate than the staged one is another packet, refused by its hash |
 | `reason` | string | no | A platform-only outcome's reason: neutral or platform-quirk |
 
+#### <a id="m-flow-resume"></a>`flow.resume`
+
+Resumes a parked flow: it waits again for the decision it was parked at, with its drafts and files (`flow.next` does it too).
+
+- **Command:** `sherpa flow resume <CH-n>`
+- **Kind:** writes, in the queue
+- **Result:** The flow's status
+- **Exit:** 0
+
+| Parameter | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `id` | string | yes | The flow |
+| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
+
 #### <a id="m-flow-revise"></a>`flow.revise`
 
 The reviser revises the draft for the change.
@@ -1288,9 +1301,9 @@ A change's record, or every change's.
 
 #### <a id="m-flow-start"></a>`flow.start`
 
-Starts a flow (0170): A from the specification (create: a new app from an interview or drafts; spec: an intent on a frozen feature, a direct IR edit, or a new feature by an incremental interview), B from a diff of one target's code.
+Starts a flow (0170): A from the specification (create: a new app from an interview or drafts; spec: an intent on a frozen feature, a refactor the engine makes (S1-18), drafts the engine wrote, or a new feature by an incremental interview), B from a diff of one target's code.
 
-- **Command:** `sherpa flow create <brief> --request <text> · flow create --irs <a,b> · flow spec <intent> --ir <IR> [--key <file>] · flow spec --ir <IR> · flow spec <request> --brief <brief> · flow code <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>] [--branch] [--worktree <dir>]`
+- **Command:** `sherpa flow create <brief> --request <text> · flow create --irs <a,b> · flow spec <intent> --ir <IR> [--key <file>] · flow spec --ir <IR> --rename <element>=<new> [--derived <a>=<b>,...] · flow spec <request> --brief <brief> · flow code <target> <patch>|--diff-file <file> [--intent <text>] [--blind] [--ir <id>] [--branch] [--worktree <dir>]`
 - **Kind:** writes, in the queue; signs
 - **Result:** The flow's record (the Change underneath)
 - **Exit:** 3 when the change waits for a person (an exception packet, an open divergence, a base that moved), 1 when the code disagrees with nothing to ask, else 0
@@ -1304,7 +1317,8 @@ Starts a flow (0170): A from the specification (create: a new app from an interv
 | `target` | string | no | code: the target whose code was edited |
 | `diff` | string | no | code: the diff, as text |
 | `diffFile` | string (path) | no | code: the diff, as a file |
-| `ir` | string | no | spec: the frozen feature an intent changes, or the draft a person edited; code: the IR it backports into, when the lock cannot say |
+| `ir` | string | no | spec: the frozen feature an intent changes, the frozen IR a refactor changes, or a draft the engine wrote; code: the IR it backports into, when the lock cannot say |
+| `refactor` | object | no | spec on one frozen IR: a refactor the engine makes with no model call (S1-18), `{kind: rename, element, to, derived?: [{element, to}]}`: `derived` names the derived names ticked from `flow.preview` |
 | `intent` | string | no | spec on a frozen feature: the intent, recorded and signed at once; code: the one line the Change comes with |
 | `blind` | boolean | no | The blind arm of E1 |
 | `branch` | boolean | no | Makes the branch change/<CH-n> and works on it |
@@ -1635,21 +1649,6 @@ The deterministic checks of G2, on every file.
 
 No parameters.
 
-#### <a id="m-ir-edit"></a>`ir.edit`
-
-A person's direct edit of a draft (0170): operations on its elements, applied all or none and recorded as the person's; a frozen IR gets a new version first.
-
-- **Command:** `sherpa ir edit <IR> <operations.yaml>`
-- **Kind:** writes, in the queue
-- **Result:** `{ir, applied, refused, diagnostics, ok}`
-- **Exit:** 0 when `ok`, else 1
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The draft |
-| `operations` | object[] | yes | `[{op: replace\|add\|remove, at, yaml}]`, as the reviser writes them: `at` a path of IDs and keys, `yaml` the new value |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
-
 #### <a id="m-ir-freeze"></a>`ir.freeze`
 
 Runs G2 and freezes.
@@ -1715,22 +1714,6 @@ Where an element of an IR is named: its declaration, its references, the files t
 | --- | --- | --- | --- |
 | `id` | string | yes | The IR |
 | `element` | string | yes | The element's ID |
-
-#### <a id="m-ir-rename"></a>`ir.rename`
-
-Renames a top-level element of a draft and its references, in its file and in the drafts that require it, by recorded operations.
-
-- **Command:** `sherpa ir rename <IR> <element> <new>`
-- **Kind:** writes, in the queue
-- **Result:** `{ir, from, to, files, changed, prose, linked}`; refused with `data.rule`: rename/frozen, rename/collision, rename/ambiguous, rename/frozen-dependent, rename/not-element, rename/name, rename/breaks
-- **Exit:** 0
-
-| Parameter | Type | Required | Meaning |
-| --- | --- | --- | --- |
-| `id` | string | yes | The draft |
-| `element` | string | yes | The element's ID |
-| `to` | string | yes | The new ID |
-| `base` | string | no | The version of the artifact the client last read (`sha256:…`); the call is refused with -32001 when it is not the live one |
 
 #### <a id="m-ir-replay"></a>`ir.replay`
 

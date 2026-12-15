@@ -42,10 +42,14 @@ function hashes(root: string): Map<string, string> {
   return out;
 }
 
-/** The files of `copy` that differ from the project's, and the project's files the copy no longer has. */
-export function differences(project: string, copy: string, first: readonly string[] = []): Journal {
-  const before = hashes(project);
-  const after = hashes(copy);
+/**
+ * The files of `copy` that differ from the project's, and the project's files the copy no longer has. With `under`, only that
+ * folder is compared: a copy of it alone is then a whole copy.
+ */
+export function differences(project: string, copy: string, first: readonly string[] = [], under?: string): Journal {
+  const within = (map: Map<string, string>) => (under === undefined ? map : new Map([...map].filter(([path]) => path === under || path.startsWith(`${under}/`))));
+  const before = within(hashes(project));
+  const after = within(hashes(copy));
   const write = [...after].filter(([path, hash]) => before.get(path) !== hash).map(([path]) => path);
   // What must land first (the change record) goes first: a read between two renames sees the flow's own work as its own.
   const ordered = [...first.filter((p) => write.includes(p)), ...write.filter((p) => !first.includes(p)).sort()];
@@ -55,8 +59,8 @@ export function differences(project: string, copy: string, first: readonly strin
 const applyDir = (project: string, id: string): string => join(project, ".sherpa", "changes", id, "apply");
 
 /** Brings the differences of `copy` into the project, journaled; gives the paths changed. */
-export function swapIn(project: string, copy: string, id: string, first: readonly string[] = []): string[] {
-  const journal = differences(project, copy, first);
+export function swapIn(project: string, copy: string, id: string, first: readonly string[] = [], under?: string): string[] {
+  const journal = differences(project, copy, first, under);
   const dir = applyDir(project, id);
   rmSync(dir, { recursive: true, force: true });
   for (const path of journal.write) {

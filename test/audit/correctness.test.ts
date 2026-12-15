@@ -22,10 +22,9 @@ import { NOW, freeze } from "../support/stand-in.js";
 /**
  * The audit of the correctness of the flows (2026-12-14), adopted by S0-02 (decision 0175). Each test states a behaviour the
  * engine SHOULD have; each is a finding of docs/followup/audit/correctness.md, mapped to its work item in docs/followup/plan.md
- * (Appendix C). Titles carry the finding's ID, then the audit's own test ID. Every test is `it.fails` until its work item
- * fixes it: `it.fails` passes while the behaviour is still wrong and fails as soon as it is right, so the fixing commit must
- * flip it to `it`. The copy under docs/followup/audit/ stays unchanged as the historical artefact. Harness copied from
- * test/change.test.ts.
+ * (Appendix C). Titles carry the finding's ID, then the audit's own test ID. Each was `it.fails` from S0-02 until its work
+ * item fixed it; since S1 every one is `it` and states the behaviour the engine has. The copy under docs/followup/audit/ stays
+ * unchanged as the historical artefact. Harness copied from test/change.test.ts.
  */
 
 const LONG = 900_000;
@@ -230,7 +229,7 @@ describe("C-1: no roles (P-C), and nothing half-applies (P-A, P-B)", () => {
 
 describe("F2: a person's hand edit in an in-place flow B is not protected", () => {
   // Fixed by S1-05: an in-place code flow holds its files until its Result or close.
-  it("C-2 (audit test C-2a): `generate` (or another flow's Result) overwrites the edit of an open code flow from the cache", async () => {
+  it("C-2 (audit test C-2a): `generate` (or another flow's Result) leaves the held edit of an open code flow as the person wrote it (S1-05)", async () => {
     const s = copy();
     script = {};
     const diff = editByHand(s.root, "// the person's own line");
@@ -245,7 +244,7 @@ describe("F2: a person's hand edit in an in-place flow B is not protected", () =
   }, LONG);
 
   // Fixed by S1-05: an in-place code flow holds its files until its Result or close.
-  it("C-2 (audit test C-2b): a neutral flow's `discarded` Result reverts every undeclared edit of its target, not only its own files", async () => {
+  it("C-2 (audit test C-2b): a neutral flow's `discarded` Result reverts only its own files, not another undeclared edit of its target (S1-05)", async () => {
     const s = copy();
     script = {};
     const change = api.changeStart(s.root, { mode: "code", target: "ios", diff: editByHand(s.root, "// tidier") }, NOW());
@@ -264,7 +263,7 @@ describe("F2: a person's hand edit in an in-place flow B is not protected", () =
 
 describe("F4: an exception `freeze` on code with no draft", () => {
   // Fixed by S1-06: with no draft, `freeze` makes the flow neutral (it said `ready`), and the packet says what becomes of each file.
-  it("C-6 (audit test C-4): the edit of a domain file goes to an exception; `freeze` makes it ready, the packet says `absorbed`, and the edit is silently reverted", async () => {
+  it("C-6 (audit test C-4): the edit of a domain file goes to an exception; `freeze` with no draft makes it neutral, and the packet never says `absorbed` of an edit it reverts (S1-06)", async () => {
     const s = copy();
     script = {};
     const diff = editFile(s.root, DOMAIN_MODEL, (b) => `${b}\n// a person's fix in the domain\n`);
@@ -381,7 +380,7 @@ describe("F3 (known, skipped in test/change.test.ts)", () => {
 describe("F5: a worktree flow starts from HEAD, but its base from the working tree", () => {
   // Fixed by S1-10: a worktree is refused while frozen work is not committed (the plan's first acceptable outcome), and a
   // worktree flow leaves a stub in the main tree, so its ID is not given again.
-  it("C-8 (audit test C-5): uncommitted frozen work makes a worktree flow behind at once, and the worktree's CH-n is reused in the main tree", async () => {
+  it("C-8 (audit test C-5): a worktree flow is refused over uncommitted frozen work; once committed it starts not behind, and the main tree does not reuse its CH-n (S1-10)", async () => {
     const s = copy();
     script = {};
     git(s.root, "init", "-q", "-b", "main");

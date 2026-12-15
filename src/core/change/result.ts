@@ -1,5 +1,5 @@
 import { Refused } from "../refused.js";
-import { appendFileSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { signAnswer } from "../answers.js";
@@ -22,7 +22,7 @@ import { REFERENCES, renderPacket, type BehaviorPacket } from "../packets/behavi
 import { Words } from "../packets/words.js";
 import { policyInputs, policyVerdict } from "../policy.js";
 import { locksOf } from "../spec/scenarios.js";
-import { Paths, writeText, writeYaml } from "../store.js";
+import { Paths, appendText, writeText, writeYaml } from "../store.js";
 import { asArray, hashOf, satisfies, type Obj } from "../util.js";
 import { Workspace } from "../workspace.js";
 import { changePath, irsOf, loadChange, saveChange, type ChangeRecord, type ResultRecord } from "../backport/change.js";
@@ -348,9 +348,7 @@ function bringBack(root: string, copy: string, id: string, mark: Obj): void {
   if (existsSync(log)) {
     const lines = readFileSync(log, "utf8").split("\n").filter((l) => l.trim() !== "").map((l) => JSON.stringify({ ...(JSON.parse(l) as Obj), ...mark }));
     if (lines.length > 0) {
-      const path = new Paths(root).run(id);
-      if (!existsSync(path)) writeText(path, "");
-      appendFileSync(path, `${lines.join("\n")}\n`);
+      appendText(new Paths(root).run(id), `${lines.join("\n")}\n`);
     }
   }
 }

@@ -9,7 +9,7 @@ import { driftOfPlan, targetsOf } from "./generate/drift.js";
 import { planTarget } from "./generate/plan.js";
 import { readLock, stateOf } from "./generate/write.js";
 import { handCounts } from "./hand/hand.js";
-import { Paths, listFiles } from "./store.js";
+import { Paths, jsonLines, listFiles } from "./store.js";
 import type { Obj } from "./util.js";
 import { Workspace } from "./workspace.js";
 import { changeMetrics } from "./change/change.js";
@@ -65,10 +65,7 @@ export function runEvents(root: string, run?: string): Obj[] {
   return listFiles(join(new Paths(root).dir, "runs"), ".jsonl")
     .filter((path) => run === undefined || basename(path, ".jsonl") === run)
     .flatMap((path) =>
-      readFileSync(isAbsolute(path) ? path : join(root, path), "utf8")
-        .split("\n")
-        .filter((line) => line.trim() !== "")
-        .map((line) => JSON.parse(line) as Obj),
+      jsonLines(readFileSync(isAbsolute(path) ? path : join(root, path), "utf8")),
     );
 }
 

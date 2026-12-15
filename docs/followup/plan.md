@@ -2037,6 +2037,7 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 | RQ-48 | S7-R9 (OD-20 answered: the IDE depends one-way on the engine crates) | make `ide/crates/*` and `ide/xtask` members of the root workspace (one `Cargo.lock`, one `rust-toolchain.toml`, one `deny.toml`, `default-members` = engine crates so engine CI stays light); move `xtask` subcommands under one `xtask` or keep two named ones | — | `cargo build --workspace` and both CIs green; `cargo deny check` once |
 | RQ-49 | S0-12 | self-check: the IDE's own diff writer near the end of a file | — | `git apply --check` test of an edit within three lines of the end |
 | RQ-50 | S0-10 | none in v1 (the IDE starts `serve` without `--allow-env`); show `override` if a screen ever shows `target.show` | — | none |
+| RQ-51 | S1-18 (T9, 0181) | delete the edit and direct-rename client code; rename dialog from `flow.preview`, then `flow.start {refactor}` | — | rename dialog view test |
 
 ### Queue entries confirmed or added as items land (§2.2 format)
 
@@ -2237,6 +2238,24 @@ Append entries here (format in §2.2) at the end of each Stream S work item whos
 - IDE crate / screen: `ide-core` flow model and progress handling, the flow panel (running total), the status line during a long step.
 - IDE follow-up it closes or touches: none.
 - Acceptance: a view test: the panel shows `spentUsd` from status and updates it from progress events.
+- Behaviour name: none.
+
+### RQ-08: a stopped step resumes
+- Engine change: S1-00 (P-B).
+- What changed: every long step of a flow, stopped at a model call or at a write (a crash, a kill, a cancel), goes on with `flow.next` (or the person's act again) to the end a run nobody stopped would reach: the same files, no model call paid twice (answered calls come from the cache), no temporary file left. Logs are appended in whole lines: a torn last line left by a crash is not a record, is ignored by readers and cut by the next append. The harness `test/resume.test.ts` proves it per step (decision 0182); capability `"resumable"`.
+- Why the IDE must follow: after an engine crash or restart the IDE treats the interrupted step as failed and offers nothing; it should offer Resume on the flow (one `flow.next`) and never assume a step failed for good.
+- IDE crate / screen: `ide-core` engine supervision (restart), the flow panel (Resume after a crash), the status line.
+- IDE follow-up it closes or touches: none.
+- Acceptance: a kill-the-engine live test: the engine is killed in a long step, restarted, and Resume reaches the same end.
+- Behaviour name: `"resumable"`.
+
+### RQ-51: no direct IR edit; a rename is a spec flow
+- Engine change: S1-18 (T9, decision 0181).
+- What changed: `ir.edit` and `ir.rename` are gone from the protocol and the CLI (-32601 now). A rename is `flow.preview {ir, refactor}` (a read: versions it opens, values it changes, prose, derived names to tick), then `flow.start {mode: spec, ir, refactor: {kind: rename, element, to, derived?}}`; the flow's first step is `refactor` (phase `ir`, the engine's, no model call), then G2 and the one green light. Flow A's entry `ir-edit` is now `drafts` (drafts the engine wrote). New refusals `rename/not-derived`, `rename/draft`; `rename/frozen` and `rename/frozen-dependent` no longer reach a client.
+- Why the IDE must follow: the IDE keeps unused view-model and client code for the element edit and the direct rename (hidden since §0.4 point 9); its rename preview is built from `ir.refs`, and "Propose this rename…" opens a spec flow from a typed intent instead of the refactor.
+- IDE crate / screen: `sherpa-client` bindings (regenerate), `ide-core` IR edit and rename models (delete), the rename dialog (preview from `flow.preview`, derived names to tick, then `flow.start {refactor}`), the flow panel (step `refactor`).
+- IDE follow-up it closes or touches: IDE plan §11 candidate 2 (no dry run, no derived names) is closed.
+- Acceptance: a view test: the rename dialog shows the preview's values and derived names, starts the flow with the ticked ones, and the flow panel shows the `refactor` step.
 - Behaviour name: none.
 
 ---

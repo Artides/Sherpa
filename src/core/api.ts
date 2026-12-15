@@ -62,7 +62,7 @@ import { coldUnits, type ColdChoice } from "./generate/cold.js";
 import { canaryCases, writeCanary, type Canary } from "./eval/canary.js";
 import { loadG3Verdicts, type G3Verdict } from "./policy.js";
 import { listChanges, loadChange, type ChangeRecord } from "./backport/change.js";
-import { ChangeStopped, answerQuestion, behaviorOf, checkChange, countRevision, decideException, openChange, proposeForChange, resolveGroup, setIntent, signBehavior } from "./backport/loop.js";
+import { ChangeStopped, answerQuestion, behaviorOf, checkChange, countRevision, refuseRevisionPastLimit, decideException, openChange, proposeForChange, resolveGroup, setIntent, signBehavior } from "./backport/loop.js";
 import { readChange } from "./backport/reader.js";
 import { checkExpectations, transcribe, writeE1Table } from "./backport/table.js";
 import { appendLine } from "./store.js";
@@ -75,6 +75,7 @@ import { resultPacket, signResult, type ResultChoice, type ResultObject } from "
 import { capsOf, type Progress } from "./change/session.js";
 import type { VerifyRecord } from "./backport/change.js";
 import { clockNow } from "./clock.js";
+import { applyRefactor, previewRefactor, type Refactor } from "./change/refactor.js";
 
 /**
  * The use cases of the engine, one function each. The command line calls them and prints what they
@@ -235,8 +236,8 @@ export function irReplay(root: string, id?: string): { ok: boolean; files: Repla
 }
 
 /**
- * A person's direct edit of a draft (0170, flow A's entry `ir-edit`): the reviser's operations, typed by a person or sent by
- * an IDE, applied all or none and recorded as the person's. A frozen file is refused: it gets a new version first (`ir bump`).
+ * The reviser's operations on a draft, applied all or none and recorded as an edit. No person reaches it since S1-18 (T9: a
+ * person never edits the IR; it is neither a method nor a command): kept for tests that make drafts. A frozen file is refused.
  */
 export function irEdit(root: string, id: string, patches: Patch[], now = clockNow()): { ir: string; applied: number; refused: string[]; diagnostics: Diagnostic[]; ok: boolean } {
   const ws = Workspace.load(root);
@@ -1084,8 +1085,10 @@ export async function changeRevise(session: Session, id: string) {
   // No draft, nothing to revise (a neutral intent, or no scenario kept): refused before a revision is counted.
   const ir = loadChange(session.root, id).ir;
   if (Workspace.load(session.root).file(ir)?.data["status"] === "frozen") throw new Error(`${id} has no draft of ${ir} to revise: ${ir} is frozen`);
+  refuseRevisionPastLimit(session.root, id);
+  const revised = await irRevise({ ...session, runId: id }, ir);
   countRevision(session.root, id);
-  return irRevise({ ...session, runId: id }, loadChange(session.root, id).ir);
+  return revised;
 }
 
 /** C1, C2, C3 and the differential on the code, and the divergences as questions (2.4 steps 5–6, 4.3). */
@@ -1203,6 +1206,17 @@ export function irRefs(root: string, id: string, element: string) {
 }
 
 /** Renames a top-level element of a draft and its references, by recorded operations; the views are written again. */
+/** The flow's IR step of a refactor (S1-18): made with no model call, in a copy, and brought in by one journaled swap. */
+export function changeRefactor(session: ChangeSession, id: string) {
+  return applyRefactor(session.root, id, session.now?.() ?? clockNow());
+}
+
+/** What a refactor would do, made in a copy (S1-18): the versions it opens, every value it changes, the derived names to tick. */
+export function flowPreview(root: string, ir: string, refactor: Refactor, now = clockNow()) {
+  return previewRefactor(root, ir, refactor, now);
+}
+
+/** A rename made by the engine, for its own steps and for tests (S1-18: no person reaches it; a person proposes a refactor). */
 export function irRename(root: string, id: string, element: string, to: string, now = clockNow()) {
   const result = renameElement(root, id, element, to, now);
   writeViews(root);

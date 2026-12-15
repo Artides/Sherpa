@@ -10,7 +10,7 @@ A person sees two linear flows. Nothing else is a process they start.
   - an **interview** for a new app (`mode: "create"`, a brief and what the developer asks for);
   - an **incremental interview** for a new feature of an existing app (`mode: "spec"`, the app's brief and the request, 0172);
   - a **typed intent** on a frozen feature (`mode: "spec"`, the feature and the intent);
-  - a **direct edit of the IR** (`mode: "spec"` on a draft made with `ir.bump` and `ir.edit`; `mode: "create"` with `irs` for the first drafts of an app).
+  - a **refactor** (`mode: "spec"`, `ir`, `refactor: {kind: "rename", element, to, derived?}`): the engine makes it with no model call; `flow.preview` shows it first, with the derived names to tick. A person never edits the IR (S1-18); `mode: "create"` with `irs` takes the first drafts the IR writer made.
 
   Then G1 when the brief changed, G2 (Verify, and every guess of G2's probe goes to a person), one signed **Result** that freezes the IR, writes the native code of iOS and Android and approves G3, and G4.
 - **Flow B, code to specification to code.** A person edited one target's code (`mode: "code"`, the target and the diff). The engine tries the token rung (the edit is a design token's value), else backports the edit into the IR (M8: the diff reader asks, the person says the intent, the scenario writer proposes, the person signs Behavior, the reviser revises, the checks run on the code). Then the same G2, Result and G4: both targets are written again from the updated IR.
@@ -52,7 +52,7 @@ flowchart LR
 | `g4` | G4 on every app that holds the flow's IR | machine |
 | `done` | The flow is over | — |
 
-A token edit of flow B goes from `diff` straight to `g2`. A direct IR edit starts at `g2`.
+A token edit of flow B goes from `diff` straight to `g2`. A refactor runs its `refactor` step (phase `ir`), then goes to `g2`.
 
 ## 3. The call sequence
 
@@ -81,7 +81,7 @@ The phases seen: `interview`, `g1`, `ir`, `g2`, `g4`, `done`. Two signatures: th
 ### Flow A, an existing app
 
 - A typed intent: `flow.start {mode: "spec", ir: "notes.feature", intent: "<the person's words>", key?}`. The intent is recorded and signed at once; the loop goes `ir` (scenarios, then **approve behavior**), `g2`, `g4`, `done`.
-- A direct edit: `ir.bump {id, level}`, then `ir.edit {id, operations}` as the person edits (each call is an operation the engine records as theirs), then `flow.start {mode: "spec", ir}`. The loop goes `g2`, `g4`, `done`: one signature, the Result.
+- A refactor: `flow.preview {ir, refactor}` shows what it changes and the derived names; the person ticks some and proposes it, `flow.start {mode: "spec", ir, refactor}`. The engine's `refactor` step renames in a copy and brings the drafts in at once; the loop then goes `g2`, `g4`, `done`: one green light, the Result. A locked scenario the rename touches stays locked: it differs from what the person approved only by the rename.
 - A new feature: `flow.start {mode: "spec", brief: "notes", request: "<the new request>"}`. The loop goes `interview` (an incremental interview: only what the brief does not settle), `g1` (the brief with the new statements), `ir` (the writer proposes the new files beside the frozen ones), `g2`, `g4`, `done`. The interview is a transcript of its own, `<brief>.<n>` (in `flow.status`'s `change.transcript`), whose turns go on numbering from the brief's last; at `g1` the IDE shows the brief with the added and changed entries marked (each names its transcript in `interview`). After `ir`, `change.irs` lists the new files and the new versions of frozen ones the writer edited, in the order the Result freezes them.
 
 ### Flow B
@@ -160,7 +160,7 @@ There is no `flow` event: after any `stage` that finished, a `waiting` or a `wor
 
 ## 8. What the IDE never does
 
-- It writes no file of the project itself: not an IR, not a brief, not a record, not generated code. Every change goes through an engine operation: `ir.edit`, `ir.rename`, `ir.bump`, the flow's methods. An IR draft is valid only as the end of its recorded chain (0047); a file written beside the engine is `ir/hand-edited`.
+- It writes no file of the project itself: not an IR, not a brief, not a record, not generated code. Every change goes through the engine: the flow's methods (a person's IR change is a spec flow, S1-18), and `ir.bump`. An IR draft is valid only as the end of its recorded chain (0047); a file written beside the engine is `ir/hand-edited`.
 - It never holds or sends key material, and never signs over a connection that is not local.
 - It never orders the machine steps itself: `flow.next` runs the one the engine says. The advanced `flow.<step>` methods are for scripts, except `flow.packet` and `flow.resultPacket`, which an IDE uses only to show a packet (§4).
 - It never takes a default for a person: a question waits until a person answers or a due date passes (`inbox`).
@@ -170,7 +170,7 @@ There is no `flow` event: after any `stage` that finished, a `waiting` or a `wor
 - **Project tree** (`workspace.state`, kept by `workspace`, `finding`, `approval`): briefs; IRs with version and status (draft, frozen) and their gates; flows (`CH-n`, mode, phase); code people write; targets.
 - **Flow panel**: the phase bar of §2 with the current phase lit and B's two phases shown only for B; the step, `waiting` in words with its act as the one primary button, the next machine step as "Run" (`flow.next`), cancel during a long call, the three numbers.
 - **Questions and approvals inbox**: every `waiting.questions` across flows and the `inbox` entries, grouped by who answers; packets to sign with their text and a Sign button that sends `waiting.packet`.
-- **IR view**: `ir.read {id, view: "markdown"}` to read, YAML to edit through `ir.edit`; `ir.refs`, `ir.graph`, `ir.views`; findings in the margin.
+- **IR view**: read-only, `ir.read {id, view: "markdown"}` or the YAML; `ir.refs`, `ir.graph`, `ir.views`; findings in the margin; a rename or a change is proposed as a spec flow (`flow.preview`, `flow.start`).
 - **Code and diff view**: `file.read` of generated code; the person's edit as a diff, which starts flow B with `flow.start {mode: "code"}`; drift from `drift.check`.
 - **Targets and release**: `target.show`, `release.show`, G5 (`gate.run` on `<composition>@<target>`), and the `release` events. G5 is outside the flows.
 

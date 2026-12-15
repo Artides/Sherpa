@@ -7,6 +7,7 @@ import { writeText, writeYaml } from "../store.js";
 import { asArray, type Obj } from "../util.js";
 import { Workspace } from "../workspace.js";
 import { runHash, runsOf, sharedRun } from "./text.js";
+import type { Refactor } from "../change/refactor.js";
 
 /**
  * A change backported from code into the IR (plan 2.4): its record, `.sherpa/changes/<CH-n>.yaml`, written by the engine only.
@@ -130,7 +131,9 @@ export interface ChangeRecord {
    * How the flow was entered (0170): an interview (a new app), an incremental interview on an existing app, a direct edit of
    * the IR (a draft the person made with the engine's operations), a typed intent on a frozen feature, or a diff of the code.
    */
-  entry?: "interview" | "interview-delta" | "ir-edit" | "intent" | "diff";
+  entry?: "interview" | "interview-delta" | "drafts" | "intent" | "refactor" | "diff";
+  /** A refactor proposed by a person (S1-18): the engine makes it with no model call as the flow's IR step. */
+  refactor?: Refactor;
   /** The IR files the flow makes or changes, in the order they freeze; absent: `ir` alone. */
   irs?: string[];
   /** The brief the flow's interview writes or adds to. */
@@ -143,6 +146,8 @@ export interface ChangeRecord {
   asked?: { what: "brief" | "behavior" | "result"; packet: string; at: string; fate?: string; reason?: string };
   /** The machine steps of the flow done, in order (`flow.next`): what the next step is read from. */
   steps?: string[];
+  /** The machine step `flow.next` started and has not marked done (S1-00): what a stop in the middle of a step leaves. */
+  running?: string;
   base?: ChangeBase;
   /** The branch the Change works on, and its worktree when it has one. */
   branch?: string;
@@ -229,7 +234,31 @@ export function saveChangeFrom(root: string, seen: string, change: ChangeRecord)
   saveChange(root, change);
 }
 
+/**
+ * A person acts only on a flow that waits for them, so the step that asked them did its work: a step still marked running (it
+ * stopped after its work, before its mark) is counted now, before the act is recorded. Without this, a step that runs again
+ * after the act (another interview round) would be taken for the same run of it, and the finished run would never count (S1-00).
+ */
+export function settleRunning(root: string, id: string): void {
+  const change = loadChange(root, id);
+  if (settled(change)) saveChange(root, change);
+}
+
+/** The same, on a record the act is about to save: the step is counted in the act's own write. Gives whether it changed. */
+export function settled(change: ChangeRecord): boolean {
+  if (!change.running) return false;
+  change.steps = [...(change.steps ?? []), change.running];
+  delete change.running;
+  return true;
+}
+
 export function saveChange(root: string, change: ChangeRecord): void {
+  // A flow saved as finished by its last step's own work counts that step done in the same write (S1-00): there is no later
+  // step to fold it in, and a stop just after this write must leave the end a run nobody stopped leaves.
+  if (change.running && ["done", "closed", "elsewhere"].includes(change.status)) {
+    change = { ...change, steps: [...(change.steps ?? []), change.running] };
+    delete change.running;
+  }
   writeYaml(changePath(root, change.id), JSON.parse(JSON.stringify(change)), "A change backported from code into the IR (plan 2.4). Written by the engine; never edited by hand.");
 }
 

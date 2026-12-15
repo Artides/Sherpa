@@ -149,7 +149,8 @@ function codeHolds(change: ChangeRecord): boolean | null {
   if (!check) return null;
   if (change.status === "neutral") return true;
   const open = change.rounds.flatMap((r) => r.groups).some((g) => g.status === "open" || g.status === "intent");
-  return change.status === "ready" && !check.stage && check.c2.failed.length === 0 && !open;
+  // Ready, or past it: a change's draft is frozen by its Result only (S1-09), so a change that held goes on to `result` and `done`.
+  return ["ready", "result", "done"].includes(change.status) && !check.stage && check.c2.failed.length === 0 && !open;
 }
 
 /** The cause of a failure, by the step that stopped (4.2). */

@@ -39,8 +39,22 @@ function recordG3(root: string): string {
 type Status = { briefs: { id: string; g1: string | null; recorded?: string }[]; irs: { id: string; g2: string | null; recorded?: string }[]; targets: Record<string, { g3: Record<string, string | null>; g3Recorded?: Record<string, string> }> };
 
 describe("status counts the approvals the gates count (S0-09, S-12)", () => {
-  it("an unsigned record is recorded, not approved; after approvers simulate it is approved", () => {
+  it("in a project that does not sign (0179), the sample's unsigned records count as they are", () => {
     const root = plainCopy();
+    const g3 = recordG3(root);
+    const status = api.status(root) as unknown as Status;
+    const feature = status.irs.find((i) => i.id === "notes.feature")!;
+    expect(feature.g2).toMatch(/^G2-notes\.feature-/);
+    expect(feature.recorded).toBeUndefined();
+    expect(status.briefs.find((b) => b.id === "notes")!.g1).toMatch(/^G1-notes-/);
+    expect(status.targets["ios"]!.g3["notes.feature"]).toBe(g3);
+    const listed = (api.workspaceState(root) as { approvals: { id: string; signed: boolean; counts: boolean }[] }).approvals;
+    expect(listed.find((a) => a.id === feature.g2)).toMatchObject({ signed: false, counts: true });
+  });
+
+  it("in a project that signs, an unsigned record is recorded, not approved; after approvers simulate it is approved", () => {
+    const root = plainCopy();
+    api.signingOn(root);
     const g3 = recordG3(root);
     const before = api.status(root) as unknown as Status;
     const feature = before.irs.find((i) => i.id === "notes.feature")!;

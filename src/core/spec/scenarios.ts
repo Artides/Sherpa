@@ -14,6 +14,7 @@ import { loadBrief } from "./brief.js";
 import { conventionsHash, conventionsText } from "./conventions.js";
 import { authorsText, loadLogs } from "./decisions.js";
 import { listChanges, refuseReaderContext } from "../backport/change.js";
+import { renamedValue } from "../ir/rename.js";
 
 /**
  * The scenario writer (R4, 0055). It writes scenarios from the intent and the vocabulary of the IR, never from how the IR does
@@ -340,7 +341,23 @@ export async function proposeScenarios(runner: ModelRunner, root: string, irId: 
 }
 
 /**
- * The scenarios a person approved in a behavior packet are locked: at freeze each gets `lock`, the hash of what it says.
+ * The renames an open refactor flow makes in this file, as they are written in it (S1-18): `Note` in the renamed IR,
+ * `domain.Note` in a file of the flow that requires it. What a locked scenario may differ by.
+ */
+function refactorNames(ws: Workspace, file: IrFile): [string, string][] {
+  for (const c of listChanges(ws.root)) {
+    if (c.entry !== "refactor" || !c.refactor || ["done", "closed", "elsewhere"].includes(c.status)) continue;
+    const pairs: [string, string][] = [[c.refactor.element, c.refactor.to], ...(c.refactor.derived ?? []).map((d): [string, string] => [d.element, d.to])];
+    if (file.id === c.ir) return pairs;
+    const alias = asArray<Obj>(file.data["requires"]).find((r) => r["ir"] === c.ir)?.["as"];
+    if (typeof alias === "string" && (c.irs ?? []).includes(file.id)) return pairs.map(([a, b]): [string, string] => [`${alias}.${a}`, `${alias}.${b}`]);
+  }
+  return [];
+}
+
+/**
+ * The scenarios a person approved in a behavior packet are locked: at freeze each gets `lock`, the hash of what it says. A
+ * refactor's renames do not change what a scenario says (S1-18): one that is its approved text with them applied is kept.
  * A later patch that changes or removes one fails G2 layer 1 with `scenario/locked`.
  */
 export function lockedProblems(ws: Workspace, file: IrFile): { index: number; message: string }[] {
@@ -353,9 +370,11 @@ export function lockedProblems(ws: Workspace, file: IrFile): { index: number; me
     for (const id of change.rounds.flatMap((r) => r.behavior?.scenarios ?? [])) if (!now.has(id) && file.version !== change.from) out.push({ index: -1, message: `the scenario ${id}, signed in the Behavior packet of ${change.id}, was removed` });
   }
   if (!previous) return out;
+  const renames = refactorNames(ws, file);
   for (const old of asArray<Obj>(previous.data["scenarios"])) {
     if (!old["lock"]) continue;
     const mine = now.get(old["id"]);
+    if (mine && renames.length > 0 && mine.s["lock"] === old["lock"] && scenarioHash(mine.s) === scenarioHash(renamedValue(old, renames) as Obj)) continue;
     if (!mine) out.push({ index: -1, message: `the locked scenario ${old["id"]} of ${previous.version} was removed` });
     else if (scenarioHash(mine.s) !== old["lock"] || mine.s["lock"] !== old["lock"]) out.push({ index: mine.i, message: `the locked scenario ${old["id"]} was changed; a person approved it as it was in ${previous.version}` });
   }

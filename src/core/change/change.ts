@@ -22,6 +22,7 @@ import { tokenEdit } from "./token.js";
 import { clockNow } from "../clock.js";
 import { holdFiles } from "../backport/hold.js";
 import { Refused } from "../refused.js";
+import { previewRefactor, type Refactor } from "./refactor.js";
 
 export { ChangeBehind } from "./base.js";
 export { ChangeCancelled, type ChangeSession, type Progress } from "./session.js";
@@ -38,7 +39,7 @@ export interface StartInput {
   brief?: string;
   /** Create mode, or Spec mode on a new feature: what the developer asks for, the interview's first turn. */
   request?: string;
-  /** Create mode from drafts made with the engine's operations, or Spec mode on several drafts: the IR files, by ID. */
+  /** Create mode from drafts the engine wrote, or Spec mode on several drafts: the IR files, by ID. */
   irs?: string[];
   target?: string;
   diff?: string;
@@ -50,6 +51,8 @@ export interface StartInput {
   /** Makes a git worktree there on the branch `change/<CH-n>`, and opens the Change in it: every later step takes that root. */
   worktree?: string;
   id?: string;
+  /** Spec mode on one frozen IR: a refactor the engine makes with no model call (S1-18). */
+  refactor?: Refactor;
 }
 
 export function startChange(root: string, input: StartInput, now: Date): ChangeRecord {
@@ -80,7 +83,7 @@ export function startChange(root: string, input: StartInput, now: Date): ChangeR
   let change: ChangeRecord;
   const common = { id, target: input.target ?? "", opened: now.toISOString(), arm: "reader" as const, ...(input.given !== undefined ? { given: input.given } : {}), files: [], status: "open" as const, reads: [], questions: [], rounds: [] };
   if (mode === "create") {
-    // Flow A the first time (0170): an interview for a new app, or the drafts a person made; nothing is frozen of them yet.
+    // Flow A the first time (0170): an interview for a new app, or the drafts the engine wrote; nothing is frozen of them yet.
     const ws = Workspace.load(work);
     if (input.brief !== undefined) {
       if (ws.frozen.size > 0) throw new Error(`the project has a frozen IR already: a new feature of the app is a Spec flow ("flow spec"), not a creation`);
@@ -95,13 +98,22 @@ export function startChange(root: string, input: StartInput, now: Date): ChangeR
         if (file.data["status"] === "frozen" || ws.frozen.has(irId)) throw new Error(`${irId} has a frozen version: a later edit is a Spec flow, not a creation`);
       }
       const order = freezeOrder(ws, ids);
-      change = { ...common, ir: order.find((x) => ws.file(x)!.kind === "composition") ?? order.at(-1)!, from: "", mode: "create", entry: "ir-edit", irs: order, status: "revised" };
+      change = { ...common, ir: order.find((x) => ws.file(x)!.kind === "composition") ?? order.at(-1)!, from: "", mode: "create", entry: "drafts", irs: order, status: "revised" };
     }
     if (listChanges(work).some((c) => c.mode === "create" && !RELEASES_IR.includes(c.status))) throw new Error("a creation is open already: one app is created at a time");
     writeDiff(work, id, "");
   } else if (mode === "spec") {
     const ws = Workspace.load(work);
-    if (!input.ir && !input.irs) {
+    if (input.refactor) {
+      // A refactor a person proposes (S1-18, T9): tried at once in a copy, so a refusal comes before any flow is open.
+      if (!input.ir || input.irs) throw new Error("a refactor changes one IR (ir)");
+      const file = ws.file(input.ir);
+      if (!file) throw new Error(`there is no IR ${input.ir}`);
+      const holder = holderOf(work, input.ir);
+      if (holder) throw new Error(`${input.ir} has a change open already (${holder.id}, ${holder.status})`);
+      previewRefactor(work, input.ir, input.refactor, now);
+      change = { ...common, ir: input.ir, from: file.version, mode: "spec", entry: "refactor", refactor: input.refactor };
+    } else if (!input.ir && !input.irs) {
       // A new feature of an existing app, from an incremental interview on its brief (0172).
       if (!input.brief) throw new Error("a Spec Change names the feature it changes (ir), the drafts it freezes (irs), or the brief an incremental interview adds to (brief)");
       if (!existsSync(new Paths(work).brief(input.brief))) throw new Error(`there is no brief ${input.brief}: a new app is a creation ("flow create")`);
@@ -124,13 +136,13 @@ export function startChange(root: string, input: StartInput, now: Date): ChangeR
         if (file.kind !== "feature") throw new Error(`a Spec Change from an intent changes a feature; ${ids[0]} is a ${file.kind}`);
         change = { ...common, ir: ids[0]!, from: file.version, mode: "spec", entry: "intent" };
       } else {
-        // A direct edit of the IR (0170): drafts a person made with the engine's operations, each a new version of a frozen one or a new file.
+        // Drafts the engine wrote (S1-18: a person no longer edits the IR), each a new version of a frozen one or a new file.
         if (drafts.length !== ids.length) throw new Error(`a Spec Change on drafts names only drafts; ${ids.filter((x) => !drafts.includes(x)).join(", ")} is frozen`);
         if (!drafts.some((x) => ws.frozen.has(x))) throw new Error(`none of ${drafts.join(", ")} has a frozen version: that is a creation ("flow create"), not a change`);
         const order = freezeOrder(ws, drafts);
         const main = order.find((x) => ws.frozen.has(x))!;
         const previous = ws.previousFrozen(main, ws.file(main)!.version);
-        change = { ...common, ir: main, from: previous?.version ?? "", mode: "spec", entry: "ir-edit", ...(order.length > 1 ? { irs: order } : {}), status: "revised" };
+        change = { ...common, ir: main, from: previous?.version ?? "", mode: "spec", entry: "drafts", ...(order.length > 1 ? { irs: order } : {}), status: "revised" };
       }
     }
     writeDiff(work, id, "");
@@ -240,8 +252,8 @@ export async function verifyChange(session: ChangeSession, open: Opener, id: str
   const record: VerifyRecord = { at: now.toISOString(), hash: irHash(file.data), ok: blocking.length === 0, blocking, advisory, machineMs: Math.round(performance.now() - started) };
   const latest = loadChange(session.root, id);
   latest.verify = record;
-  // Ready on a pass: after a signed Behavior (an intent), or on drafts a person or the writer made (an IR edit, a creation).
-  if (record.ok && (latest.mode === "spec" || latest.mode === "create") && ["behavior", "revised"].includes(latest.status) && (latest.rounds.at(-1)?.behavior || latest.entry === "ir-edit" || latest.mode === "create" || latest.entry === "interview-delta")) {
+  // Ready on a pass: after a signed Behavior (an intent), or on drafts the engine made (the writer's, a creation, a refactor).
+  if (record.ok && (latest.mode === "spec" || latest.mode === "create") && ["behavior", "revised"].includes(latest.status) && (latest.rounds.at(-1)?.behavior || latest.entry === "drafts" || latest.entry === "refactor" || latest.mode === "create" || latest.entry === "interview-delta")) {
     latest.status = "ready";
     latest.outcome = "ready: Verify passed on the draft; the Result freezes it and writes the code again";
   }

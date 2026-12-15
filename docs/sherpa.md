@@ -956,7 +956,7 @@ flowchart LR
 | `g4` | G4 su ogni app che contiene gli IR del flusso | macchina |
 | `done` | il flusso è finito | — |
 
-Un token edit di B va da `diff` direttamente a `g2`. Un edit diretto dell'IR comincia a `g2`.
+Un token edit di B va da `diff` direttamente a `g2`. Un refactor fa il passo `refactor` (fase `ir`), poi va a `g2`.
 
 ### 6.2 Il ciclo di guida: `flow.status` e `flow.next`
 
@@ -1026,10 +1026,10 @@ Quattro ingressi:
 | **Nuova app** da intervista | `flow.start {mode: "create", brief, request}` (CLI `sherpa flow create <brief> --request <text>`) | `interview` (domande `T-n`) → `g1` (firma del brief) → `ir` (IR writer, un kind alla volta; scenario writer sulle feature nuove; domande del reviser) → `g2` (Verify, revise→verify se fallisce, fino a 4 revisioni; Result packet) → `g4` → `done` | 2: il brief e la Result |
 | **Nuova app** da draft | `flow.start {mode: "create", irs: [a, b]}` (`flow create --irs a,b`) | parte da Verify | 1: la Result |
 | **Intento** su una feature congelata | `flow.start {mode: "spec", ir, intent, key?}` (`flow spec <intent> --ir <IR>`) | intento firmato subito → `ir` (scenari → **approve behavior** → revise) → `g2` (Verify, Result) → `g4` → `done` | 3: intento, Behavior, Result |
-| **Edit diretto dell'IR** | `ir.bump {id, level}`, poi `ir.edit {id, operations}` quante volte serve, poi `flow.start {mode: "spec", ir}` (`flow spec --ir <IR>`) | parte da `g2` (Verify; nessun Behavior: l'IR l'ha scritto la persona, e il Result packet porta il behavior packet di G2 del draft) → `g4` → `done` | 1: la Result |
+| **Refactor** (S1-18) | `flow.preview {ir, refactor}` per vedere cosa cambia e i nomi derivati da spuntare, poi `flow.start {mode: "spec", ir, refactor: {kind: "rename", element, to, derived?}}` (`flow spec --ir <IR> --rename <element>=<new> [--derived <a>=<b>,...]`) | `ir` (passo `refactor`: il motore rinomina, senza chiamate a modello) → `g2` (Verify) → `g4` → `done` | 1: la Result |
 | **Nuova feature** con intervista incrementale | `flow.start {mode: "spec", brief, request}` (`flow spec <request> --brief <brief>`) | `interview` (solo ciò che il brief non stabilisce) → `g1` (il brief con le voci aggiunte e cambiate marcate) → `ir` (il writer propone i file nuovi accanto a quelli congelati) → `g2` → `g4` → `done` | 2: il brief e la Result |
 
-**L'edit diretto** (`ir.edit`): operazioni `{file, op: replace|add|remove, at, yaml}` su elementi identificati da un percorso di ID, applicate tutte o nessuna e registrate come della persona (`by: edit`), così il draft resta la fine della sua catena. Un file congelato è rifiutato: prima `ir.bump`. Risultato `{ir, applied, refused, diagnostics, ok}`.
+**Nessun edit diretto dell'IR** (S1-18, T9, decisione 0181): una persona non modifica mai l'IR. `ir.edit` e `ir.rename` non sono più metodi né comandi; un cambiamento dell'IR è sempre il risultato di un flusso. **Il refactor** è un flusso spec: il motore applica la rinomina di un elemento di primo livello e dei suoi riferimenti, con i nomi derivati spuntati (`NoteEdit` in `NoteEditModel` o `noteEditTapped`, non in `NoteEditing`), in una copia di `.sherpa`, e la porta nel progetto con uno scambio registrato (riprendibile). Apre una nuova versione dell'IR e di ogni file congelato che nomina l'elemento: maggiore se tocca ciò che il file fornisce (`provides`), altrimenti minore. Rifiuta tutto o niente, prima di aprire il flusso: `rename/collision`, `rename/ambiguous`, `rename/not-element`, `rename/name`, `rename/breaks`, `rename/not-derived`, `rename/draft`. Uno scenario bloccato toccato dalla rinomina resta bloccato: differisce da ciò che la persona ha approvato solo per la rinomina, e il Result packet lo mostra.
 
 **L'intervista incrementale** (0172), in dettaglio:
 
@@ -1136,7 +1136,7 @@ Tornano dalla copia solo le cache (unit, chiamate) e il run log, marcato `staged
 
 **L'atto** (`flow.approve` con `approve: result`, o il passo avanzato `flow.result`): ripete la preparazione dalle cache, rifiuta un hash diverso da quello mostrato (exit 5, `packet/stale`: `flow.next` prepara di nuovo il packet), registra `{change, result: hash, fate, reason}` come atto di una persona qualunque (§2.8), poi **applica tutto in una nuova copia del progetto** (0180): approvazioni G2 e freeze per IR, dipendenti, token, destino del codice a mano, generazione, approvazione G3 per ogni code hash nominato nel packet (se un code hash non coincide, la Result è nulla). Su un'app di test con 4 IR e 2 target, un atto produce 4 approvazioni G2 e 8 G3. Solo se ogni passo riesce i file cambiati entrano nel progetto **in un unico passo registrato**: copiati in `.sherpa/changes/CH-n/apply/`, poi un journal che li nomina, poi rinominati uno per uno (prima il record del flusso). Prima dello scambio il codice a mano del flusso è copiato in `.sherpa/changes/CH-n/before-apply/`. Se qualcosa fallisce, il progetto resta identico byte per byte e `outcome` dice perché; la Result si può chiedere di nuovo. Un processo che muore dopo il journal lascia uno scambio che il prossimo scrittore completa; prima del journal, il progetto è com'era. In caso di successo `result.applied = true`, `made` registra ciò che il flusso ha congelato, e lo stato diventa `result`; il passo `ready` esegue poi G4 su ogni composition congelata che contiene gli IR del flusso e chiude il flusso a `done`.
 
-**Uno scrittore alla volta** (S1-04): un comando che scrive, e ogni scrittura di `sherpa serve`, tiene `.sherpa/.lock`; un altro scrittore si ferma con exit 4 e i dati di chi lo tiene, le letture non aspettano. Ogni file è scritto in un file temporaneo e poi rinominato: o è intero o è quello di prima.
+**Uno scrittore alla volta** (S1-04): un comando che scrive, e ogni scrittura di `sherpa serve`, tiene `.sherpa/.lock`; un altro scrittore si ferma con exit 4 e i dati di chi lo tiene, le letture non aspettano. Ogni file è scritto in un file temporaneo e poi rinominato: o è intero o è quello di prima. I log (run log, log delle operazioni) sono aggiunti a righe intere: un'ultima riga senza fine, come la lascia un processo morto a metà, non è un record; chi legge la ignora e l'aggiunta successiva la taglia. Ogni passo lungo, fermato a una chiamata a modello o a una scrittura, riprende con `flow.next` (o l'atto di nuovo) e arriva alla stessa fine di un'esecuzione mai fermata: stessi file, nessuna chiamata pagata due volte (S1-00, `test/resume.test.ts`).
 
 ### 6.7 Indietro, rebase, annullamento, costi, i tre numeri
 
@@ -1162,7 +1162,7 @@ Tornano dalla copia solo le cache (unit, chiamate) e il run log, marcato `staged
 |---|---|
 | `id` | `CH-n`, il successivo al più alto esistente |
 | `mode` | `create`, `spec`, `code` |
-| `entry` | `interview`, `interview-delta`, `ir-edit`, `intent`, `diff` |
+| `entry` | `interview`, `interview-delta`, `drafts`, `intent`, `refactor`, `diff` |
 | `target` | il target editato (`""` in spec e create) |
 | `ir`, `irs` | l'IR principale; i file che il flusso crea o cambia, in ordine di freeze |
 | `from` | l'ultima versione congelata (`""` per una creazione) |
@@ -1579,16 +1579,19 @@ Un flusso B avviato con `worktree: <dir>` vive in un git worktree. I passi succe
 | `flow.next` | esegue il prossimo passo macchina | `id`, `fate?`, `reason?` | `{ran, result?, status}` | S lunga |  |
 | `flow.open` | (avanzato) apre un flusso B | `target`, `diff?`, `diffFile?`, `intent?`, `blind?`, `ir?` | il record | S |  |
 | `flow.packet` | il Behavior packet da mostrare | `id` | `{text, hash, problems}` | L |  |
+| `flow.packetText` | il testo esatto di un packet mostrato e conservato (S1-12) | `id`, `hash` | `{hash, text, ...}` | L |  |
+| `flow.preview` | cosa farebbe un refactor, fatto in una copia; non scrive niente (S1-18) | `ir`, `refactor` | `{ir, versions, changed, prose, derived}` | L |  |
 | `flow.read` | (avanzato) il diff reader | `id` | `{kept, refused}` | S lunga |  |
 | `flow.ready` | (avanzato) G4 e chiusura | `id` | `{change, g4, count}` | S lunga |  |
 | `flow.rebase` | riprende la nuova base | `id` | il record | S |  |
 | `flow.resolve` | risponde a una divergenza | `id`, `question`, `answer` | il record | S |  |
+| `flow.resume` | riprende un flusso parcheggiato (S1-14) | `id` | lo stato del flusso | S |  |
 | `flow.result` | (avanzato) firma la Result | `id`, `packet`, `fate?`, `reason?` | il record | S lunga | sì |
 | `flow.resultPacket` | prepara il Result packet in una copia | `id`, `fate?`, `reason?` | `{text, hash, result, problems}` | S lunga |  |
 | `flow.revise` | (avanzato) il reviser | `id` | `{answers, questions, refused, applied, ok}` | S lunga |  |
 | `flow.scenarios` | (avanzato) lo scenario writer con C1 | `id` | `{added, dropped, refused, status}` | S lunga |  |
 | `flow.show` | legge uno o tutti i record | `id?` | lista di record | L |  |
-| `flow.start` | avvia un flusso (create, spec, code) | `mode?`, `brief?`, `request?`, `irs?`, `target?`, `diff?`, `diffFile?`, `ir?`, `intent?`, `blind?`, `branch?`, `worktree?`, `id?` | il record | S | sì |
+| `flow.start` | avvia un flusso (create, spec, code) | `mode?`, `brief?`, `request?`, `irs?`, `target?`, `diff?`, `diffFile?`, `ir?`, `refactor?`, `intent?`, `blind?`, `branch?`, `worktree?`, `id?` | il record | S | sì |
 | `flow.status` | fase, passo, chi aspetta e su che cosa | `id` | `{id, mode, flow, entry, phase, step, waiting, next, change, behind?, count}` | L |  |
 | `flow.verify` | (avanzato) Verify sui draft | `id` | `{at, hash, ok, blocking, advisory, machineMs}` | S lunga |  |
 | `gate.approve` | riesegue il gate e registra l'approvazione | `gate`, `artifact`, `target?`, `packet` | `{result, approval}` | S lunga | sì |
@@ -1611,13 +1614,11 @@ Un flusso B avviato con `worktree: <dir>` vive in un git worktree. I passi succe
 | `interview.run` | un turno d'intervista o il brief | `brief`, `fixture?`, `request?`, `answers?` | `{question}` o `{brief, diagnostics}` | S lunga |  |
 | `ir.bump` | apre la versione successiva di un IR congelato | `id`, `level` | `{version, impact, report}` | S |  |
 | `ir.check` | controlli deterministici di tutti i file | — | `{ok, files, diagnostics}` | L |  |
-| `ir.edit` | edit diretto di un draft, registrato | `id`, `operations` | `{ir, applied, refused, diagnostics, ok}` | S |  |
 | `ir.freeze` | G2 + freeze | `id` | `{result, frozen}` | S lunga |  |
 | `ir.graph` | grafo Mermaid | `id?` | `{ok, graphs, problems}` | L |  |
 | `ir.link` | ricopia gli snapshot dei `requires` | — | `{changed}` | S |  |
 | `ir.read` | un IR in YAML o in vista Markdown | `id`, `view?` | `{id, kind, version, status, path, fileVersion, view, shown, text, frozenVersions}` | L |  |
 | `ir.refs` | dove un elemento è nominato | `id`, `element` | `{ir, element, declaration, references}` | L |  |
-| `ir.rename` | rinomina un elemento in un draft e nei riferimenti | `id`, `element`, `to` | `{ir, from, to, files, changed, prose, linked}` | S |  |
 | `ir.replay` | riapplica le operazioni e confronta i byte | `id?` | `{ok, files}` | L |  |
 | `ir.revise` | il reviser sui finding di G2 | `id` | `{ok, answers, questions, refused, applied, diagnostics}` | S lunga |  |
 | `ir.vectors` | i vettori calcolati | `id` | i vettori | L |  |
@@ -1655,7 +1656,7 @@ Un flusso B avviato con `worktree: <dir>` vive in un git worktree. I passi succe
 Note sui gruppi:
 
 - **rpc**: protocollo. **status / workspace.state / file.read / metrics**: lettura del progetto.
-- **ir**: lettura e scrittura dell'IR; solo `ir.edit`, `ir.rename`, `ir.bump`, `ir.revise`, `ir.write`, `ir.link`, `ir.freeze` cambiano file IR, sempre con operazioni registrate. `ir.rename` rifiuta con `data.rule` tra `rename/frozen`, `rename/collision`, `rename/ambiguous`, `rename/frozen-dependent`, `rename/not-element`, `rename/name`, `rename/breaks`.
+- **ir**: lettura e scrittura dell'IR; solo `ir.bump`, `ir.revise`, `ir.write`, `ir.link`, `ir.freeze` e i passi dei flussi cambiano file IR, sempre con operazioni registrate. Una persona propone una rinomina con `flow.preview` e `flow.start {refactor}` (S1-18); i rifiuti hanno `data.rule` tra `rename/collision`, `rename/ambiguous`, `rename/not-element`, `rename/name`, `rename/breaks`, `rename/not-derived`, `rename/draft`.
 - **gate / finding / approvals / approvers / decision / question / inbox / policy**: gate, revisione e persone.
 - **flow**: i flussi (§6); `flow.status`, `flow.next` e gli atti di persona bastano a un client; i passi marcati "(avanzato)" restano per script ed E1.
 - **generate / drift / lock / replay / hand / hook / vectors / walks**: codice.
@@ -1700,16 +1701,19 @@ Ogni metodo (tranne `rpc.*`) ha un comando; le opzioni globali sono `--root <dir
 | `flow.next` | `sherpa flow next <CH-n>` |
 | `flow.open` | `sherpa flow open <target> <patch>\|--diff-file <file> [--intent <text>] [--blind] [--ir <id>]` |
 | `flow.packet` | `sherpa flow packet <CH-n>` |
+| `flow.packetText` | `sherpa flow packet-text <CH-n> <hash>` |
+| `flow.preview` | `sherpa flow preview --ir <IR> --rename <element>=<new> [--derived <a>=<b>,...]` |
 | `flow.read` | `sherpa flow read <CH-n>` |
 | `flow.ready` | `sherpa flow ready <CH-n>` |
 | `flow.rebase` | `sherpa flow rebase <CH-n>` |
 | `flow.resolve` | `sherpa flow resolve <CH-n> <Q> code\|intent\|platform` |
+| `flow.resume` | `sherpa flow resume <CH-n>` |
 | `flow.result` | `sherpa flow result <CH-n> <hash> [--fate absorbed\|discarded\|platform-only] [--reason <text>] [--key <file>]` |
 | `flow.resultPacket` | `sherpa flow result-packet <CH-n> [--fate absorbed\|discarded\|platform-only] [--reason <text>]` |
 | `flow.revise` | `sherpa flow revise <CH-n>` |
 | `flow.scenarios` | `sherpa flow scenarios <CH-n>` |
 | `flow.show` | `sherpa flow show [<CH-n>]` |
-| `flow.start` | `sherpa flow create <brief> --request <text>`<br>`sherpa flow create --irs <a,b>`<br>`sherpa flow spec <intent> --ir <IR> [--key <file>]`<br>`sherpa flow spec --ir <IR>`<br>`sherpa flow spec <request> --brief <brief>`<br>`sherpa flow code <target> <patch>\|--diff-file <file> [--intent <text>] [--blind] [--ir <id>] [--branch] [--worktree <dir>]` |
+| `flow.start` | `sherpa flow create <brief> --request <text>`<br>`sherpa flow create --irs <a,b>`<br>`sherpa flow spec <intent> --ir <IR> [--key <file>]`<br>`sherpa flow spec --ir <IR> --rename <element>=<new> [--derived <a>=<b>,...]`<br>`sherpa flow spec <request> --brief <brief>`<br>`sherpa flow code <target> <patch>\|--diff-file <file> [--intent <text>] [--blind] [--ir <id>] [--branch] [--worktree <dir>]` |
 | `flow.status` | `sherpa flow status <CH-n>` |
 | `flow.verify` | `sherpa flow verify <CH-n>` |
 | `gate.approve` | `sherpa gate approve <G1\|G2\|G3> <artifact> [--target <target>] --packet <hash> [--key <file>]` |
@@ -1732,13 +1736,11 @@ Ogni metodo (tranne `rpc.*`) ha un comando; le opzioni globali sono `--root <dir
 | `interview.run` | `sherpa interview <brief> [--request <text>] [--answer <text>] [--fixture <file>]` |
 | `ir.bump` | `sherpa ir bump <IR> <patch\|minor\|major>` |
 | `ir.check` | `sherpa ir check` |
-| `ir.edit` | `sherpa ir edit <IR> <operations.yaml>` |
 | `ir.freeze` | `sherpa ir freeze <IR>` |
 | `ir.graph` | `sherpa ir graph [<IR>]` |
 | `ir.link` | `sherpa ir link` |
 | `ir.read` | `sherpa ir read <IR> [--view yaml\|markdown]` |
 | `ir.refs` | `sherpa ir refs <IR> <element>` |
-| `ir.rename` | `sherpa ir rename <IR> <element> <new>` |
 | `ir.replay` | `sherpa ir replay [<IR>]` |
 | `ir.revise` | `sherpa ir revise <IR>` |
 | `ir.vectors` | `sherpa ir vectors <IR>` |

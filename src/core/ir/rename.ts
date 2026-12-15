@@ -77,6 +77,26 @@ function declarationOf(file: IrFile, element: string): Path | undefined {
   return undefined;
 }
 
+/**
+ * A value as renames would leave it: each name replaced as a whole word in the values a rename changes, never in prose or in
+ * what a rename skips. `names` are pairs as written in the value: `Note` in its own file, `domain.Note` in one that requires it.
+ */
+export function renamedValue(value: unknown, names: readonly [string, string][], prose = false): unknown {
+  if (typeof value === "string") return prose ? value : names.reduce((text, [from, to]) => text.replace(word(from), to), value);
+  if (Array.isArray(value)) return value.map((v) => renamedValue(v, names, prose));
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value as Obj).map(([k, item]) => [k, SKIP.has(k) ? item : renamedValue(item, names, prose || PROSE.has(k))]));
+  }
+  return value;
+}
+
+/** The IDs of a file's top-level elements: what a rename can rename. */
+export function topLevelIds(file: IrFile): string[] {
+  const ids = COLLECTIONS.flatMap((collection) => asArray<Obj>(getIn(file.data, collection)).map((e) => e?.["id"]).filter((id): id is string => typeof id === "string"));
+  const machine = (file.data["stateMachine"] as Obj | undefined)?.["id"];
+  return typeof machine === "string" ? [...ids, machine] : ids;
+}
+
 /** The drafts and frozen files that require this IR, with the alias they name it by. */
 function dependentsOf(ws: Workspace, id: string): { file: IrFile; alias: string; index: number }[] {
   return ws.files.flatMap((f) =>

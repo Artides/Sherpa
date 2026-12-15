@@ -1,8 +1,8 @@
 import { Refused } from "../refused.js";
 import { existsSync } from "node:fs";
 import * as api from "../api.js";
-import { behaviorOf } from "../backport/loop.js";
-import { changeLimits, irsOf, loadChange, saveChange, type ChangeRecord } from "../backport/change.js";
+import { ChangeStopped, behaviorOf } from "../backport/loop.js";
+import { changeLimits, irsOf, loadChange, saveChange, settled, settleRunning, type ChangeRecord } from "../backport/change.js";
 import { freezeOrder, type StartInput } from "../change/change.js";
 import type { ChangeCount } from "../change/change.js";
 import { findApproval } from "../gates/approvals.js";
@@ -150,7 +150,7 @@ function statusOf(root: string, id: string, now: Date): FlowStatus {
   if (c.status === "behind" || seen.behind) return at(phaseBefore(c), "rebase", null, { who: "person", what: "rebase", act: "flow.rebase", subject: id, why: seen.behind ?? "the base moved" });
   if (c.status === "done" || c.status === "closed") return at("done", "done", null);
   if (c.status === "exception") return at(mode === "code" ? "backport" : "g2", "decide", null, { who: "person", what: "decide", act: "flow.decide", subject: id, ...(c.exception ? { why: c.exception.reasons.join("; ") } : {}) });
-  if (c.status === "result") return c.result?.applied === false ? at("g3", "result-packet", "result-packet") : at("g4", "ready", "ready");
+  if (c.status === "result") return at("g4", "ready", "ready");
   if (["ready", "token", "neutral"].includes(c.status)) {
     if (c.asked?.what === "result") return at("g2", "approve", null, { who: "person", what: "approve", act: "flow.approve", approve: "result", packet: c.asked.packet, subject: id });
     return at("g2", "result-packet", "result-packet", c.cause ? { who: "person", what: "unblock", act: "flow.next", subject: id, why: c.cause } : null);
@@ -222,6 +222,9 @@ function specStatus(root: string, c: ChangeRecord, at: At): FlowStatus {
       const interview = interviewStatus(root, c, at);
       if (interview) return interview;
     }
+  } else if (c.entry === "refactor") {
+    // The engine makes the refactor, with no model call (S1-18); the drafts then go through Verify like any other.
+    if (c.status === "open") return at("ir", "refactor", "refactor");
   } else if (c.entry === "intent" || (c.entry === undefined && c.mode === "spec")) {
     if (c.status === "open") return at("interview", "intent", null, { who: "person", what: "intent", act: "flow.intent", subject: c.ir });
     if (c.status === "intent") return at("ir", "scenarios", "scenarios");
@@ -318,10 +321,21 @@ export async function flowNext(session: api.Session, id: string, choice: { fate?
   // A cap the project set is checked before every step, whatever it is (S1-16); with none, nothing stops for money.
   api.changeCaps(session.root, id);
   const s: api.Session = { ...session, runId: id };
+  // The step is recorded as running before it starts (S1-00): a step that did its work and stopped before it was marked done is
+  // marked when the flow has moved on; one that stopped before its work ends runs again, and is marked once.
+  const pending = loadChange(session.root, id);
+  const taken = tookBriefApproval(session.root, pending);
+  if (pending.running !== step) {
+    if (pending.running) pending.steps = [...(pending.steps ?? []), pending.running];
+    pending.running = step;
+    saveChange(session.root, pending);
+  } else if (taken) saveChange(session.root, pending);
   const c = loadChange(session.root, id);
   const mark = (patch: Partial<ChangeRecord> = {}, cause?: string) => {
     const latest = loadChange(session.root, id);
-    const next: ChangeRecord = { ...latest, ...patch, steps: [...(latest.steps ?? []), step] };
+    // Counted once: a step whose work saved the flow finished was counted in that write.
+    const next: ChangeRecord = { ...latest, ...patch, steps: latest.running === step ? [...(latest.steps ?? []), step] : (latest.steps ?? []) };
+    delete next.running;
     delete next.asked;
     if (patch.asked) next.asked = patch.asked;
     if (cause) next.cause = cause;
@@ -329,108 +343,130 @@ export async function flowNext(session: api.Session, id: string, choice: { fate?
     saveChange(session.root, next);
   };
   let result: unknown;
-  switch (step) {
-    case "interview": {
-      if (c.entry === "interview-delta") {
-        const out = await api.interviewDeltaRun(s, c.brief!, transcriptOf(c));
-        result = out;
-        mark({}, out.refused ? `the brief writer's additions were refused: ${out.refused.join("; ")}` : undefined);
-      } else {
-        result = await api.interviewRun(s, transcriptOf(c), {});
-        mark();
+  try {
+    result = await runStep();
+  } catch (error) {
+    // A step that ends on purpose (an exception packet, a cap) was not done: it is not marked, as before S1-00.
+    if (error instanceof ChangeStopped) {
+      const latest = loadChange(session.root, id);
+      if (latest.running === step) {
+        delete latest.running;
+        saveChange(session.root, latest);
       }
-      break;
     }
-    case "g1": {
-      const out = await api.gatePacket(s, "G1", c.brief!);
-      result = out;
-      if (out.packetHash) {
-        storePacket(session.root, id, out.packetHash, out.text ?? textOfObject(out.packet), out.packet);
-        mark({ asked: { what: "brief", packet: out.packetHash, at: now.toISOString() }, shown: { ...(c.shown ?? {}), g1: now.toISOString() } });
-      } else mark({}, `G1 on ${c.brief} is ${out.result.status}: ${out.result.layers.filter((l) => l.status !== "pass").flatMap((l) => l.diagnostics.filter((d) => d.severity === "error").map((d) => d.message)).join("; ") || "it has no packet for a person"}`);
-      break;
-    }
-    case "write": {
-      if (c.entry === "interview-delta") {
-        const out = await api.irWriteDelta(s, c.brief!, transcriptOf(c));
+    throw error;
+  }
+  return { ran: step, result, status: flowStatus(session.root, id, session.now?.() ?? clockNow()) };
+
+  async function runStep(): Promise<unknown> {
+    let result: unknown;
+    switch (step) {
+      case "interview": {
+        if (c.entry === "interview-delta") {
+          const out = await api.interviewDeltaRun(s, c.brief!, transcriptOf(c));
+          result = out;
+          mark({}, out.refused ? `the brief writer's additions were refused: ${out.refused.join("; ")}` : undefined);
+        } else {
+          result = await api.interviewRun(s, transcriptOf(c), {});
+          mark();
+        }
+        break;
+      }
+      case "g1": {
+        const out = await api.gatePacket(s, "G1", c.brief!);
+        result = out;
+        if (out.packetHash) {
+          storePacket(session.root, id, out.packetHash, out.text ?? textOfObject(out.packet), out.packet);
+          mark({ asked: { what: "brief", packet: out.packetHash, at: now.toISOString() }, shown: { ...(c.shown ?? {}), g1: now.toISOString() } });
+        } else mark({}, `G1 on ${c.brief} is ${out.result.status}: ${out.result.layers.filter((l) => l.status !== "pass").flatMap((l) => l.diagnostics.filter((d) => d.severity === "error").map((d) => d.message)).join("; ") || "it has no packet for a person"}`);
+        break;
+      }
+      case "write": {
+        if (c.entry === "interview-delta") {
+          const out = await api.irWriteDelta(s, c.brief!, transcriptOf(c));
+          result = out;
+          if (!out.ok) {
+            mark({}, `the IR writer could not propose files the checks accept: ${out.diagnostics.map((d) => `${d.ruleId} ${d.message}`).join("; ")}`);
+            break;
+          }
+          const ws = Workspace.load(session.root);
+          const ids = [...out.files, ...out.edited].map((p) => ws.files.find((f) => f.path === p)?.id).filter((x): x is string => x !== undefined);
+          const order = freezeOrder(ws, [...new Set(ids)]);
+          // The flow's IR: a feature that had a frozen version, else a new feature, else the first file.
+          const main = order.find((x) => ws.file(x)!.kind === "feature" && ws.frozen.has(x)) ?? order.find((x) => ws.file(x)!.kind === "feature") ?? order[0]!;
+          const previous = ws.frozen.has(main) ? ws.previousFrozen(main, ws.file(main)!.version) : undefined;
+          mark({ irs: order, ir: main, from: previous?.version ?? "", status: "revised" });
+          break;
+        }
+        const out = await api.irWrite(s, c.brief!);
         result = out;
         if (!out.ok) {
-          mark({}, `the IR writer could not propose files the checks accept: ${out.diagnostics.map((d) => `${d.ruleId} ${d.message}`).join("; ")}`);
+          mark({}, `the IR writer could not write files the checks accept: ${out.diagnostics.map((d) => `${d.ruleId} ${d.message}`).join("; ")}`);
           break;
         }
         const ws = Workspace.load(session.root);
-        const ids = [...out.files, ...out.edited].map((p) => ws.files.find((f) => f.path === p)?.id).filter((x): x is string => x !== undefined);
-        const order = freezeOrder(ws, [...new Set(ids)]);
-        // The flow's IR: a feature that had a frozen version, else a new feature, else the first file.
-        const main = order.find((x) => ws.file(x)!.kind === "feature" && ws.frozen.has(x)) ?? order.find((x) => ws.file(x)!.kind === "feature") ?? order[0]!;
-        const previous = ws.frozen.has(main) ? ws.previousFrozen(main, ws.file(main)!.version) : undefined;
-        mark({ irs: order, ir: main, from: previous?.version ?? "", status: "revised" });
+        const ids = out.files.map((p) => ws.files.find((f) => f.path === p)?.id).filter((x): x is string => x !== undefined);
+        const order = freezeOrder(ws, ids);
+        mark({ irs: order, ir: order.find((x) => ws.file(x)!.kind === "composition") ?? order.at(-1)!, status: "revised" });
         break;
       }
-      const out = await api.irWrite(s, c.brief!);
-      result = out;
-      if (!out.ok) {
-        mark({}, `the IR writer could not write files the checks accept: ${out.diagnostics.map((d) => `${d.ruleId} ${d.message}`).join("; ")}`);
+      case "scenarios": {
+        if (loopOf(c)) result = await api.changeScenarios(s, id);
+        else {
+          const ws = Workspace.load(session.root);
+          const out: unknown[] = [];
+          // A new feature only: one with a frozen version keeps its locked scenarios.
+          for (const ir of irsOf(c).filter((x) => ws.file(x)?.kind === "feature" && ws.file(x)!.data["status"] !== "frozen" && !ws.frozen.has(x))) out.push(await api.scenarioPropose(s, ir));
+          result = out;
+        }
+        mark();
         break;
       }
-      const ws = Workspace.load(session.root);
-      const ids = out.files.map((p) => ws.files.find((f) => f.path === p)?.id).filter((x): x is string => x !== undefined);
-      const order = freezeOrder(ws, ids);
-      mark({ irs: order, ir: order.find((x) => ws.file(x)!.kind === "composition") ?? order.at(-1)!, status: "revised" });
-      break;
-    }
-    case "scenarios": {
-      if (loopOf(c)) result = await api.changeScenarios(s, id);
-      else {
-        const ws = Workspace.load(session.root);
-        const out: unknown[] = [];
-        // A new feature only: one with a frozen version keeps its locked scenarios.
-        for (const ir of irsOf(c).filter((x) => ws.file(x)?.kind === "feature" && ws.file(x)!.data["status"] !== "frozen" && !ws.frozen.has(x))) out.push(await api.scenarioPropose(s, ir));
-        result = out;
+      case "revise": {
+        if (loopOf(c)) result = await api.changeRevise(s, id);
+        else {
+          const ws = Workspace.load(session.root);
+          const out: unknown[] = [];
+          for (const ir of irsOf(c).filter((x) => ws.file(x) && ws.file(x)!.data["status"] !== "frozen")) out.push(await api.irRevise(s, ir));
+          result = out;
+        }
+        mark();
+        break;
       }
-      mark();
-      break;
-    }
-    case "revise": {
-      if (loopOf(c)) result = await api.changeRevise(s, id);
-      else {
-        const ws = Workspace.load(session.root);
-        const out: unknown[] = [];
-        for (const ir of irsOf(c).filter((x) => ws.file(x) && ws.file(x)!.data["status"] !== "frozen")) out.push(await api.irRevise(s, ir));
+      case "verify":
+        result = await api.changeVerify(s, id);
+        mark();
+        break;
+      case "read":
+        result = await api.changeRead(s, id);
+        mark();
+        break;
+      case "check":
+        result = await api.changeCheck(s, id);
+        mark();
+        break;
+      case "result-packet": {
+        // A neutral backport's fate is the person's: set aside (the engine's choice), or kept on this platform only.
+        const out = await api.changeResultPacket(s, id, choice);
         result = out;
+        // The fate the packet was staged with, the engine's choice included: another fate is another packet (S1-07).
+        const fate = choice.fate ?? (out.result.fate !== "none" ? out.result.fate : undefined);
+        mark({ asked: { what: "result", packet: out.hash, at: now.toISOString(), ...(fate ? { fate } : {}), ...(out.result.reason ? { reason: out.result.reason } : choice.reason ? { reason: choice.reason } : {}) } });
+        break;
       }
-      mark();
-      break;
+      case "refactor":
+        result = api.changeRefactor(s, id);
+        mark();
+        break;
+      case "ready":
+        result = await api.changeReady(s, id);
+        mark();
+        break;
+      default:
+        throw new Error(`${id}: no machine step ${step}`);
     }
-    case "verify":
-      result = await api.changeVerify(s, id);
-      mark();
-      break;
-    case "read":
-      result = await api.changeRead(s, id);
-      mark();
-      break;
-    case "check":
-      result = await api.changeCheck(s, id);
-      mark();
-      break;
-    case "result-packet": {
-      // A neutral backport's fate is the person's: set aside (the engine's choice), or kept on this platform only.
-      const out = await api.changeResultPacket(s, id, choice);
-      result = out;
-      // The fate the packet was staged with, the engine's choice included: another fate is another packet (S1-07).
-      const fate = choice.fate ?? (out.result.fate !== "none" ? out.result.fate : undefined);
-      mark({ asked: { what: "result", packet: out.hash, at: now.toISOString(), ...(fate ? { fate } : {}), ...(out.result.reason ? { reason: out.result.reason } : choice.reason ? { reason: choice.reason } : {}) } });
-      break;
-    }
-    case "ready":
-      result = await api.changeReady(s, id);
-      mark();
-      break;
-    default:
-      throw new Error(`${id}: no machine step ${step}`);
+    return result;
   }
-  return { ran: step, result, status: flowStatus(session.root, id, session.now?.() ?? clockNow()) };
 }
 
 /** The person answers what the flow asks: the interviewer's question, or a question of the diff reader. */
@@ -442,6 +478,7 @@ export function flowAnswer(root: string, id: string, answer: string, question?: 
     const transcript = loadTranscript(root, transcriptOf(c))!;
     const turn = transcript.turns.at(-1)!;
     if (question !== undefined && question !== `T-${turn["n"]}`) throw new Error(`the open question of ${id} is T-${turn["n"]}, not ${question}`);
+    settleRunning(root, id);
     const chose = turn["kind"] === "readback" ? undefined : choiceOf(answer, turn);
     addTurn(root, transcriptOf(c), "developer", answer, chose ? { chose } : {});
   } else {
@@ -463,6 +500,7 @@ export async function flowApprove(session: api.Session, id: string, packet: stri
   const w = status.waiting;
   if (w?.what !== "approve" || !w.approve) throw new Error(`${id} waits for no signature: it is at ${status.phase}, ${status.step}`);
   if (w.packet !== packet) throw new Error(`the packet of ${id} is ${w.packet}, not ${packet}: what you were shown is not what waits; read the flow's status again`);
+  settleRunning(session.root, id);
   const c = status.change;
   try {
     await approveWhat(session, id, w.approve, packet, c, options, now);
@@ -495,21 +533,26 @@ async function approveWhat(session: api.Session, id: string, what: "brief" | "be
     // The fate the packet was staged with, unless the person names one (another fate is another packet, refused by its hash).
     const fate = options.fate ?? (c.asked?.fate as typeof options.fate);
     const reason = options.reason ?? c.asked?.reason;
-    try {
-      await api.changeResult({ ...session, runId: id }, id, packet, { ...(options.key ? { key: options.key } : {}), ...(fate ? { fate } : {}), ...(reason ? { reason } : {}) });
-    } catch (error) {
-      // Signed, then stopped part way: what it applied stays, and the packet no longer says what is left. It is staged again.
-      const stopped = loadChange(session.root, id);
-      if (stopped.result?.hash === packet && stopped.result.applied === false && stopped.asked) {
-        delete stopped.asked;
-        saveChange(session.root, stopped);
-      }
-      throw error;
-    }
+    // A Result that fails changes nothing (S1-02): the packet still waits, and the same act can be given again.
+    await api.changeResult({ ...session, runId: id }, id, packet, { ...(options.key ? { key: options.key } : {}), ...(fate ? { fate } : {}), ...(reason ? { reason } : {}) });
     const latest = loadChange(session.root, id);
     delete latest.asked;
     saveChange(session.root, latest);
   }
+}
+
+/**
+ * The approval of the brief writes the approval, then the flow's record. Cut between the two (S1-00), the brief is approved and
+ * the flow goes on, with a record that does not name the approval: the next step takes it in, as the act would have.
+ */
+function tookBriefApproval(root: string, c: ChangeRecord): boolean {
+  if (c.asked?.what !== "brief" || !c.brief) return false;
+  const brief = loadBrief(root, c.brief);
+  const approval = brief && findApproval(root, "G1", c.brief, brief.hash);
+  if (!approval || c.g1?.approval === approval.id) return false;
+  delete c.asked;
+  c.g1 = { approval: approval.id, hash: approval.artifactHash, at: approval.at };
+  return true;
 }
 
 /** Whether a flow's interview transcript exists: for the IDE's tree. */
@@ -520,6 +563,7 @@ export function hasTranscript(root: string, c: ChangeRecord): boolean {
 /** Resumes a parked flow (S1-14, OD-15): it goes back to the decision it parked at, with its drafts and files as they are. */
 export function flowResume(root: string, id: string, now = clockNow()): FlowStatus {
   const c = loadChange(root, id);
+  settled(c);
   if (c.status !== "parked") throw new Error(`${id} is ${c.status}, not parked: there is nothing to resume`);
   c.status = c.before ?? "exception";
   delete c.before;

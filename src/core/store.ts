@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, truncateSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { stringify } from "yaml";
 import type { Diagnostic } from "./diagnostics.js";
@@ -54,7 +54,7 @@ export function ensureDir(path: string): void {
   mkdirSync(path, { recursive: true });
 }
 
-/** A hook between a file's temporary write and its rename, for tests that make a write fail there (S1-04). */
+/** A hook before a file is renamed into place or appended to, for tests that make a write fail there (S1-04, S1-00). */
 let beforeRename: ((path: string) => void) | undefined;
 export function setBeforeRename(hook?: (path: string) => void): void {
   beforeRename = hook;
@@ -82,16 +82,33 @@ export function writeYaml(path: string, data: unknown, comment?: string): void {
 }
 
 export function appendLine(path: string, record: unknown): void {
+  appendText(path, JSON.stringify(record) + "\n");
+}
+
+/**
+ * Appends whole lines to a log (S1-00, S-3). A process that died part way through an append left a last line with no end: it
+ * was never a whole record, so it is cut before the next append, and readers ignore it (`jsonLines`).
+ */
+export function appendText(path: string, text: string): void {
   ensureDir(dirname(path));
-  appendFileSync(path, JSON.stringify(record) + "\n");
+  if (existsSync(path)) {
+    const bytes = readFileSync(path);
+    if (bytes.length > 0 && bytes[bytes.length - 1] !== 0x0a) truncateSync(path, bytes.lastIndexOf(0x0a) + 1);
+  }
+  beforeRename?.(path);
+  appendFileSync(path, text);
+}
+
+/** The records of a JSON Lines text; a torn last line (no end, as a crash leaves it) is not a record and is left out. */
+export function jsonLines<T = Obj>(text: string): T[] {
+  const lines = text.split("\n");
+  if (!text.endsWith("\n")) lines.pop();
+  return lines.filter((line) => line.trim() !== "").map((line) => JSON.parse(line) as T);
 }
 
 export function readLines(path: string): Obj[] {
   if (!existsSync(path)) return [];
-  return readFileSync(path, "utf8")
-    .split("\n")
-    .filter((line) => line.trim() !== "")
-    .map((line) => JSON.parse(line) as Obj);
+  return jsonLines(readFileSync(path, "utf8"));
 }
 
 export interface Loaded {
