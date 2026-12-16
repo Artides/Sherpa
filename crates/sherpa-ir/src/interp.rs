@@ -121,8 +121,15 @@ impl DrawCall<'_> {
 /// Gives the answer to append to the scenario's script, or nothing.
 pub type Draw = Box<dyn FnMut(&DrawCall) -> Result<Option<Json>, String>>;
 
+/// The text of a catalog key with its arguments filled in.
+pub type TextOf = Rc<dyn Fn(&Json, &Obj) -> Json>;
+
 pub struct Interpreter {
     draw: Option<Draw>,
+    /// Only for the view tests: with a text function, the tree of the screen on top is kept at every record.
+    view_text: Option<TextOf>,
+    /// `(step, screen, tree)` for every record of the last run, when `view_text` is set.
+    pub trees: Vec<(Json, Json, Vec<Json>)>,
     ws: Rc<Workspace>,
     file: Rc<IrFile>,
     cel: Cel,
@@ -137,6 +144,8 @@ impl Interpreter {
     pub fn new(ws: &Rc<Workspace>, file: &Rc<IrFile>) -> Interpreter {
         Interpreter {
             draw: None,
+            view_text: None,
+            trees: Vec::new(),
             ws: ws.clone(),
             file: file.clone(),
             cel: Cel::new(ws.resolver(file)),
@@ -152,6 +161,13 @@ impl Interpreter {
     pub fn with_draw(ws: &Rc<Workspace>, file: &Rc<IrFile>, draw: Draw) -> Interpreter {
         let mut it = Interpreter::new(ws, file);
         it.draw = Some(draw);
+        it
+    }
+
+    /// An interpreter that keeps the accessibility tree of the screen on top at every record (`observe`, views.ts).
+    pub fn with_views(ws: &Rc<Workspace>, file: &Rc<IrFile>, text: TextOf) -> Interpreter {
+        let mut it = Interpreter::new(ws, file);
+        it.view_text = Some(text);
         it
     }
 
@@ -960,6 +976,105 @@ impl Interpreter {
         Ok(())
     }
 
+    /// `accessibilityTree`: every visible node in reading order, one entry per item under a list.
+    fn accessibility_tree(&self, n: usize, t: &TextOf) -> R<Vec<Json>> {
+        let screen = &self.instances[n].screen;
+        let scope = screen_scope(screen, true);
+        let values = self.values(n)?;
+        let mut out = Vec::new();
+        self.tree_visit(get(at(screen, "view"), "nodes"), &scope, &values, &Scope::default(), &Obj::new(), None, t, &mut out)?;
+        Ok(out)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn tree_visit(
+        &self,
+        nodes: Option<&Json>,
+        scope: &Scope,
+        values: &Obj,
+        item_scope: &Scope,
+        context: &Obj,
+        item: Option<&str>,
+        t: &TextOf,
+        out: &mut Vec<Json>,
+    ) -> R<()> {
+        for node in arr(nodes) {
+            let s = scope.merged(item_scope);
+            let v = spread(values, context);
+            let id = text(at(node, "id"));
+            if let Some(w) = at(node, "visibleWhen")
+                && self.eval(Some(w), &s, &v, &format!("visibleWhen of {id}"))? != Json::Bool(true)
+            {
+                continue;
+            }
+            let kind = at(node, "kind");
+            let kind_is = |k: &str| is(kind, k);
+            let mut entry = Obj::new();
+            if let Some(x) = at(node, "id") {
+                entry.insert("id".into(), x.clone());
+            }
+            if let Some(i) = item {
+                entry.insert("item".into(), Json::String(i.to_string()));
+            }
+            if let Some(x) = kind {
+                entry.insert("kind".into(), x.clone());
+            }
+            if truthy(at(node, "role")) {
+                entry.insert("role".into(), at(node, "role").cloned().unwrap_or(Json::Null));
+            }
+            let a11y = at(node, "accessibility");
+            if truthy(get(a11y, "label")) {
+                let args = self.eval_map(get(a11y, "labelArgs"), &s, &v, &format!("label of {id}"))?;
+                entry.insert("label".into(), t(get(a11y, "label").unwrap_or(&Json::Null), &args));
+            } else if truthy(at(node, "text")) && !kind_is("list") && !kind_is("group") {
+                let args = self.eval_map(at(node, "args"), &s, &v, &format!("text of {id}"))?;
+                entry.insert("label".into(), t(at(node, "text").unwrap_or(&Json::Null), &args));
+            } else if kind_is("text") && at(node, "value").is_some() {
+                let value = self.eval(at(node, "value"), &s, &v, &format!("value of {id}"))?;
+                let label = match value {
+                    Json::String(x) => x,
+                    other => sherpa_js::stringify(&other),
+                };
+                entry.insert("label".into(), Json::String(label));
+            }
+            if kind_is("action") || kind_is("input") {
+                let enabled = match at(node, "enabledWhen") {
+                    None => true,
+                    Some(w) => self.eval(Some(w), &s, &v, &format!("enabledWhen of {id}"))? == Json::Bool(true),
+                };
+                entry.insert("enabled".into(), Json::Bool(enabled));
+            }
+            out.push(Json::Object(entry));
+            if !truthy(at(node, "children")) {
+                continue;
+            }
+            if kind_is("list") {
+                let items = at(node, "items");
+                let as_name = text(get(items, "as"));
+                let list = self.eval(get(items, "in"), &s, &v, &format!("items of {id}"))?;
+                for each in arr(Some(&list)) {
+                    let mut inner = context.clone();
+                    inner.insert(as_name.clone(), each.clone());
+                    let mut ks = s.clone();
+                    ks.set(&as_name, "dyn");
+                    let mut kv = v.clone();
+                    kv.insert(as_name.clone(), each.clone());
+                    let key = self.eval(get(items, "key"), &ks, &kv, &format!("key of {id}"))?;
+                    let key = match key {
+                        Json::String(x) => x,
+                        other => sherpa_js::stringify(&other),
+                    };
+                    let mut is2 = item_scope.clone();
+                    is2.set(&as_name, "dyn");
+                    self.tree_visit(at(node, "children"), scope, values, &is2, &inner, Some(&key), t, out)?;
+                }
+            } else {
+                self.tree_visit(at(node, "children"), scope, values, item_scope, context, item, t, out)?;
+            }
+        }
+        Ok(())
+    }
+
     fn record(&mut self, step: usize, action: Json) -> R<Json> {
         let Some(&top) = self.stack.last() else {
             return fail("no screen is open".into());
@@ -980,6 +1095,10 @@ impl Interpreter {
         let derived = Json::Object(self.derived(top)?);
         let visible = self.visible_nodes(top)?;
         let calls = std::mem::take(&mut self.calls);
+        if let Some(t) = self.view_text.clone() {
+            let tree = self.accessibility_tree(top, &t)?;
+            self.trees.push((json!(step), screen.clone(), tree));
+        }
         Ok(json!({
             "step": step,
             "action": action,
@@ -1001,6 +1120,7 @@ impl Interpreter {
         self.instances.clear();
         self.calls.clear();
         self.dispatches = 0;
+        self.trees.clear();
         self.answers = arr(at(scenario, "ports")).iter().cloned().collect();
         let outcome = self.steps(scenario, &mut records, &mut at_step);
         let id = at(scenario, "id").cloned().unwrap_or(Json::Null);

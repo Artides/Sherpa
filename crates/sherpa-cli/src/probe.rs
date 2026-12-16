@@ -69,6 +69,25 @@ fn verb(name: &str, r: &Value) -> Option<Result<Value, String>> {
         "walks" => ir_of(r).and_then(|(ws, file)| sherpa_ir::walks::build_walks(&ws, &file)),
         // Not a verb of the oracle: the R3 spike compares it with the stored vectors.json (0203).
         "vectors" => ir_of(r).and_then(|(ws, file)| sherpa_ir::version::build_vectors(&ws, &file)),
+        "mutants" => ir_of(r).map(|(_, file)| {
+            Value::Array(
+                sherpa_ir::mutate::mutants_of(&file)
+                    .iter()
+                    .map(|m| serde_json::json!({"id": m.id, "path": m.path, "change": m.change}))
+                    .collect(),
+            )
+        }),
+        // Not a verb of the oracle: compared with its module read directly (xtask mutation, 0205).
+        "mutation" => ir_of(r).and_then(|(ws, file)| sherpa_ir::mutate::mutation_report(&ws, &file)),
+        "views" => ir_of(r).and_then(|(ws, file)| sherpa_ir::views::view_vectors(&ws, &file)),
+        "oracle.problems" => ir_of(r).and_then(|(ws, file)| sherpa_ir::oracle::oracle_problems(&ws, &file).map(Value::Array)),
+        "oracle.compute" => ir_of(r).and_then(|(ws, file)| {
+            let mut o = serde_json::Map::new();
+            for (k, t) in sherpa_ir::oracle::compute_oracles(&ws, &file)? {
+                o.insert(k.to_string(), Value::String(t));
+            }
+            Ok(Value::Object(o))
+        }),
         "interpreter.run" => ir_of(r)
             .and_then(|(ws, file)| sherpa_ir::interp::run_scenarios(&ws, &file).map(Value::Array)),
         "tokens.estimate" => {

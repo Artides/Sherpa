@@ -160,8 +160,8 @@ fn probe_suite(
     if verb == "settings.resolve" {
         return settings_suite(repo, tag, n, seed);
     }
-    if verb == "ir.check" {
-        return ir_suite(repo, tag, n, seed);
+    if verb == "ir.check" || verb == "interp" {
+        return ir_suite(repo, tag, n, seed, verb == "interp");
     }
     // The second oracle of CEL (0201): the oracle's answers to the evaluation suite, compared with `cel` 0.16.
     if verb == "cel.second" {
@@ -488,8 +488,33 @@ fn yaml_round_trip(
 /// every field of every pack of every project in it, and the answers are compared.
 /// C2 (S7-R2): `n` mutated copies of the sample, each asked `ir.check`, `link` and `interpreter.run`, in batches of 100
 /// worlds so that the disk holds one batch at a time.
-fn ir_suite(repo: &std::path::Path, tag: &str, n: usize, seed: u64) -> Result<ExitCode> {
-    let oracle = build_oracle(repo, tag)?;
+/// The oracle's functions its probe does not expose, read from its compiled modules (`diff/oracle-direct.mjs`, 0205).
+struct Direct {
+    node: std::path::PathBuf,
+    script: std::path::PathBuf,
+}
+
+impl Engine for Direct {
+    fn name(&self) -> &str {
+        "oracle"
+    }
+    fn command(&self) -> (std::path::PathBuf, Vec<String>) {
+        (self.node.clone(), vec![self.script.display().to_string()])
+    }
+    fn own_paths(&self) -> Vec<(String, &'static str)> {
+        vec![]
+    }
+}
+
+/// The mutated worlds of C2 (0203). `ir.check`: the check, the linker and the scenarios. `interp` (R3): the stored
+/// oracles, the mutation reports, the mutants and the view trees of every IR of each world.
+fn ir_suite(repo: &std::path::Path, tag: &str, n: usize, seed: u64, interp: bool) -> Result<ExitCode> {
+    let built = build_oracle(repo, tag)?;
+    let direct = Direct {
+        node: built.node.clone(),
+        script: repo.join("diff/oracle-direct.mjs"),
+    };
+    let oracle: &dyn Engine = if interp { &direct } else { &built };
     let mut build = Command::new(env!("CARGO"));
     build
         .current_dir(repo)
@@ -503,7 +528,7 @@ fn ir_suite(repo: &std::path::Path, tag: &str, n: usize, seed: u64) -> Result<Ex
     let bases = sherpa_diff::ircheck::bases(repo);
     let pools = sherpa_diff::ircheck::pools(&bases);
     let mut rng = sherpa_diff::generate::Rng::new(seed);
-    let base = repo.join(format!("target/probe/ir-{seed}"));
+    let base = repo.join(format!("target/probe/{}-{seed}", if interp { "interp" } else { "ir" }));
     let (mut total, mut different, mut gaps, mut worlds_ok) = (0usize, 0usize, 0usize, 0usize);
     let mut rules: std::collections::BTreeMap<String, usize> = Default::default();
     let (mut oracle_time, mut candidate_time) =
@@ -517,7 +542,11 @@ fn ir_suite(repo: &std::path::Path, tag: &str, n: usize, seed: u64) -> Result<Ex
             let dir = base.join(format!("w{}", w + b));
             let ids = sherpa_diff::ircheck::world(&mut rng, repo, &dir, &bases, &pools)?;
             let first = requests.len();
-            requests.extend(sherpa_diff::ircheck::requests(&dir, &ids, first));
+            if interp {
+                requests.extend(sherpa_diff::ircheck::interp_requests(&dir, &ids, first));
+            } else {
+                requests.extend(sherpa_diff::ircheck::requests(&dir, &ids, first));
+            }
         }
         let input: String = requests.iter().map(|r| format!("{r}\n")).collect();
         let run = |engine: &dyn Engine| -> Result<Vec<String>> {
@@ -542,7 +571,7 @@ fn ir_suite(repo: &std::path::Path, tag: &str, n: usize, seed: u64) -> Result<Ex
                 .collect())
         };
         let started = std::time::Instant::now();
-        let left = run(&oracle)?;
+        let left = run(oracle)?;
         oracle_time += started.elapsed();
         let started = std::time::Instant::now();
         let right = run(&candidate)?;
@@ -571,7 +600,7 @@ fn ir_suite(repo: &std::path::Path, tag: &str, n: usize, seed: u64) -> Result<Ex
             if l != r {
                 different += 1;
                 if different <= 5 {
-                    let keep = base.with_file_name(format!("ir-{seed}-diff{different}"));
+                    let keep = base.with_file_name(format!("{}-{seed}-diff{different}", if interp { "interp" } else { "ir" }));
                     let _ = std::fs::remove_dir_all(&keep);
                     let world = request["root"].as_str().unwrap_or_default();
                     let _ = std::process::Command::new("cp")
@@ -590,7 +619,8 @@ fn ir_suite(repo: &std::path::Path, tag: &str, n: usize, seed: u64) -> Result<Ex
     let _ = std::fs::remove_dir_all(&base);
     println!("rules the oracle reported: {rules:?}");
     println!(
-        "ir.check: {n} worlds ({worlds_ok} pass ir check), {total} requests (seed {seed}), {} the same, {different} different, {gaps} known gaps; oracle {:.1} s, candidate {:.1} s",
+        "{}: {n} worlds ({worlds_ok} pass ir check), {total} requests (seed {seed}), {} the same, {different} different, {gaps} known gaps; oracle {:.1} s, candidate {:.1} s",
+        if interp { "interp" } else { "ir.check" },
         total - different - gaps,
         oracle_time.as_secs_f64(),
         candidate_time.as_secs_f64()

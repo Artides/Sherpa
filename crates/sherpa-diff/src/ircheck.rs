@@ -513,6 +513,22 @@ pub fn world(
 }
 
 /// The requests of a world, numbered from `first`.
+/// R3's requests on a world: the oracles every IR would store, and for a feature its mutants, mutation report and views.
+pub fn interp_requests(dir: &Path, ids: &[String], first: usize) -> Vec<Value> {
+    let root = dir.to_string_lossy().to_string();
+    let mut out = Vec::new();
+    for id in ids {
+        let mut verbs = vec!["oracle.compute", "oracle.problems"];
+        if id.ends_with(".feature") || id == "notes.feature" {
+            verbs.extend(["interpreter.run", "mutants", "mutation", "views"]);
+        }
+        for verb in verbs {
+            out.push(json!({"id": first + out.len(), "verb": verb, "root": root, "ir": id}));
+        }
+    }
+    out
+}
+
 pub fn requests(dir: &Path, ids: &[String], first: usize) -> Vec<Value> {
     let root = dir.to_string_lossy().to_string();
     let mut out = vec![json!({"id": first, "verb": "ir.check", "root": root})];

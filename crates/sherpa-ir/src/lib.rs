@@ -8,12 +8,15 @@ pub mod interp;
 pub mod js;
 pub mod link;
 pub mod link_write;
+pub mod mutate;
 pub mod operations;
+pub mod oracle;
 pub mod provenance;
 pub mod refs;
 pub mod samples;
 pub mod scopes;
 pub mod version;
+pub mod views;
 pub mod walks;
 pub mod workspace;
 
