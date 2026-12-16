@@ -156,12 +156,16 @@ fn probe_suite(
     if verb == "settings.resolve" {
         return settings_suite(repo, tag, n, seed);
     }
-    let requests = if verb == "yaml.parse" {
+    let requests = if args.iter().any(|a| a == "--corpus") {
+        sherpa_diff::generate::corpus_value_requests(repo, verb)
+    } else if verb == "yaml.parse" {
         sherpa_diff::generate::yaml_requests(&sherpa_diff::generate::yaml_corpus(repo), n, seed)
     } else {
         sherpa_diff::generate::requests(verb, n, seed)
             .with_context(|| format!("no generator for {verb}"))?
     };
+    // The count asked, or, for the corpus, the count of its requests.
+    let n = requests.len();
     let oracle = build_oracle(repo, tag)?;
     let mut build = Command::new(env!("CARGO"));
     build

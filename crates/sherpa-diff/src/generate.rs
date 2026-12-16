@@ -190,6 +190,53 @@ pub fn yaml_corpus(repo: &std::path::Path) -> Vec<String> {
     out.into_iter().map(|(_, t)| t).collect()
 }
 
+/// Every value the repository keeps (S7-R1 acceptance): its YAML files as read and its JSON files, each asked as
+/// `json.canonical` and `hash`, and its text as `hash`.
+pub fn corpus_value_requests(repo: &std::path::Path, verb: &str) -> Vec<Value> {
+    let skip = ["node_modules", "target", "ide", ".git"];
+    let mut files: Vec<std::path::PathBuf> = walkdir::WalkDir::new(repo)
+        .into_iter()
+        .filter_entry(|e| {
+            !(e.depth() == 1 && skip.contains(&e.file_name().to_string_lossy().as_ref()))
+        })
+        .filter_map(Result::ok)
+        .filter(|e| {
+            e.file_type().is_file()
+                && e.path()
+                    .extension()
+                    .is_some_and(|x| x == "yaml" || x == "yml" || x == "json")
+        })
+        .map(|e| e.into_path())
+        .collect();
+    files.sort();
+    let mut out = Vec::new();
+    for path in files {
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        let value = if path.extension().is_some_and(|x| x == "json") {
+            serde_json::from_str::<Value>(&text).ok()
+        } else {
+            sherpa_yaml::document::SourceDocument::parse(&text)
+                .ok()
+                .filter(|d| d.syntax.is_empty())
+                .map(|d| d.value)
+        };
+        let id = out.len();
+        match (verb, value) {
+            ("json.canonical", Some(v)) => out.push(json!({"id": id, "verb": verb, "value": v})),
+            ("hash", v) => {
+                if let Some(v) = v {
+                    out.push(json!({"id": id, "verb": verb, "value": v}));
+                }
+                out.push(json!({"id": out.len(), "verb": verb, "text": text}));
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
 /// A corpus file with a few edits: characters YAML gives a meaning to, inserted, deleted or replacing others.
 pub fn mutate(rng: &mut Rng, text: &str) -> String {
     const PIECES: &[&str] = &[

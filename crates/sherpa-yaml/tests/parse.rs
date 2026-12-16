@@ -61,3 +61,19 @@ fn a_second_document_is_reported() {
         "yaml/multiple-documents"
     );
 }
+
+/// Moved from `test/validate.test.ts` (S7-R1): the YAML parts of "a finding". The schema parts move with `sherpa-schema` (R2).
+#[test]
+fn yaml_that_does_not_parse_and_a_key_written_twice_are_reported() {
+    let bad = sherpa_yaml::document::SourceDocument::parse("kind: domain\n  id: [").unwrap();
+    let found = bad.diagnostics();
+    assert!(!found.is_empty());
+    assert!(
+        found
+            .iter()
+            .all(|f| f["ruleId"].as_str().unwrap().starts_with("yaml/"))
+    );
+    let twice =
+        sherpa_yaml::document::SourceDocument::parse("kind: domain\nkind: feature\n").unwrap();
+    assert_eq!(twice.diagnostics()[0]["ruleId"], "yaml/duplicate-key");
+}
