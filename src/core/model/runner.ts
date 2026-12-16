@@ -1,7 +1,7 @@
-import { existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { Paths, appendLine, readLines, writeText } from "../store.js";
-import { hashOf, type Obj } from "../util.js";
+import { canonicalJson, hashOf, type Obj } from "../util.js";
 import { blockedRoles } from "../eval/run.js";
 import { isConfigured } from "./providers.js";
 import { findLeaks } from "./redact.js";
@@ -220,6 +220,7 @@ export class ModelRunner {
     // A run a person cancelled stops before its next call, as a pause: what was answered is in the cache, and the same call resumes.
     if (this.options.signal?.aborted) this.stop(base, "cancelled", `the run was cancelled before the call ${request.label}`, true);
 
+    callLog(request.role, call);
     const key = hashOf({ model, label: request.label, promptHash }).slice(7);
     const cachePath = this.paths.callCache(key);
     if (!this.options.cold && existsSync(cachePath)) {
@@ -349,4 +350,16 @@ function toolNames(blocks: readonly Block[]): string[] {
 function byPinned(base: Obj, result: ProviderResult): boolean {
   const pinned = base["model"] as string;
   return result.model === undefined || result.model === pinned || (result.model.startsWith(`${pinned}-`) && /^\d{8}$/.test(result.model.slice(pinned.length + 1)));
+}
+
+/**
+ * The call capture (S7-R0-01): with `SHERPA_CALL_LOG=<file>`, every call the runner is about to make, cached or not, with
+ * or without a recording, is one canonical-JSON line: what the prompt is, not only its hash. It lets the Rust engine prove
+ * it builds every prompt the same, and it stays as a debugging facility.
+ */
+function callLog(role: string, call: ProviderCall): void {
+  const file = process.env["SHERPA_CALL_LOG"];
+  if (!file) return;
+  const line = { label: call.label, role, model: call.model, ...(call.effort ? { effort: call.effort } : {}), maxTokens: call.maxTokens, system: call.system, messages: call.messages, ...(call.tools ? { tools: call.tools } : {}), ...(call.output ? { output: call.output } : {}) };
+  appendFileSync(file, `${canonicalJson(line)}\n`);
 }

@@ -11,7 +11,7 @@ import type { Flag } from "../src/core/gates/findings.js";
 import { ScriptedProvider, type ScriptedAnswer } from "../src/core/model/scripted.js";
 import { RunStop } from "../src/core/model/types.js";
 import { readLines } from "../src/core/store.js";
-import { sha256 } from "../src/core/util.js";
+import { canonicalJson, sha256 } from "../src/core/util.js";
 import { Workspace } from "../src/core/workspace.js";
 import { EXAMPLE, sampleCopy, edit } from "./support/stand-in.js";
 
@@ -50,6 +50,30 @@ describe("the model runner", () => {
     expect(entry!["promptHash"]).toMatch(/^sha256:/);
     expect(entry!["costUsd"]).toBeCloseTo((1000 * 0.1 + 200 * 0.5 + 5000 * 0.01) / 1e6, 10);
     expect(result.costUsd).toBe(entry!["costUsd"]);
+  });
+
+  it("writes every call it builds to SHERPA_CALL_LOG, cached or not, and nothing when the variable is off (S7-R0-01)", async () => {
+    const t = setup([{ label: "t.one", output: { ok: true } }, { label: "t.two", output: { ok: false } }]);
+    await t.runner.call(t.request());
+    const file = join(t.root, "calls.jsonl");
+    process.env["SHERPA_CALL_LOG"] = file;
+    try {
+      await t.runner.call(t.request("hello", "t.one"));
+      await t.runner.call(t.request("again", "t.two"));
+    } finally {
+      delete process.env["SHERPA_CALL_LOG"];
+    }
+    await t.runner.call(t.request("after", "t.one")).catch(() => undefined);
+    const lines = readFileSync(file, "utf8").trim().split("\n");
+    expect(lines).toHaveLength(2);
+    const [one, two] = lines.map((l) => JSON.parse(l));
+    const model = t.cfg.roles.verifier.model;
+    expect(one).toEqual({ label: "t.one", role: "verifier", model, ...(t.cfg.roles.verifier.effort ? { effort: t.cfg.roles.verifier.effort } : {}), maxTokens: one.maxTokens, system: [{ text: "check", cache: true }], messages: [{ role: "user", content: "hello" }], output: { schema: SCHEMA } });
+    expect(two.label).toBe("t.two");
+    expect(two.messages).toEqual([{ role: "user", content: "again" }]);
+    expect(typeof one.maxTokens).toBe("number");
+    // One canonical-JSON line per call.
+    expect(lines).toEqual([canonicalJson(one), canonicalJson(two)]);
   });
 
   it("prices a long prompt with the second price list", () => {
