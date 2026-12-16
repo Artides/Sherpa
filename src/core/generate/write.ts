@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ensureDir, writeText } from "../store.js";
-import { sha256, type Obj } from "../util.js";
+import { sha256, type Obj, compareText } from "../util.js";
 import type { Workspace } from "../workspace.js";
 import { loadHand, recordProblem, type Rung } from "../hand/record.js";
 import { NOT_GENERATED, type Plan, type Unit } from "./plan.js";
@@ -93,7 +93,7 @@ export function readLock(ws: Workspace, plan: Plan): Lock {
 
 export function writeLock(ws: Workspace, plan: Plan, lock: Lock): void {
   writable(ws, plan, lock);
-  const files = Object.fromEntries(Object.entries(lock.files).sort(([a], [b]) => a.localeCompare(b)));
+  const files = Object.fromEntries(Object.entries(lock.files).sort(([a], [b]) => compareText(a, b)));
   writeText(lockPath(ws, plan), `${JSON.stringify({ format: LOCK_FORMAT, target: plan.target, pack: `${plan.target}@${plan.pack.manifest["version"]}`, files }, null, 2)}\n`);
 }
 

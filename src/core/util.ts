@@ -20,11 +20,19 @@ function sortKeys(value: unknown): unknown {
 }
 
 /**
- * Orders two strings by their code units, as `canonicalJson` orders keys: the same on every machine and locale, unlike
- * `localeCompare` (S0-10). For the ASCII IDs of the IR it is byte order.
+ * Orders two strings by code point, which is UTF-8 byte order: the same on every machine and locale, unlike
+ * `localeCompare` (S0-10), and the order the Rust engine uses for every sort a result shows (S7-R0-07). It differs from
+ * JavaScript's default `sort()` (UTF-16 code units) only between a character above U+FFFF and one in U+E000–U+FFFF.
+ * `canonicalJson` keeps UTF-16 key order, so hashes do not change (OD-31).
  */
 export function compareText(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
+  const x = [...a];
+  const y = [...b];
+  for (let i = 0; i < Math.min(x.length, y.length); i++) {
+    const d = x[i]!.codePointAt(0)! - y[i]!.codePointAt(0)!;
+    if (d !== 0) return d < 0 ? -1 : 1;
+  }
+  return x.length === y.length ? 0 : x.length < y.length ? -1 : 1;
 }
 
 export function sha256(text: string | Uint8Array): string {

@@ -1,3 +1,4 @@
+import { compareText } from "./util.js";
 import { existsSync, readFileSync } from "node:fs";
 import { driftOf, targetsOf, type DriftEntry } from "./generate/drift.js";
 import { planTarget, type Plan } from "./generate/plan.js";
@@ -29,7 +30,7 @@ export interface ReplayCheck {
 
 /** The lock file's text as `writeLock` writes it. */
 function lockText(plan: Plan, files: Record<string, LockEntry>): string {
-  const sorted = Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b)));
+  const sorted = Object.fromEntries(Object.entries(files).sort(([a], [b]) => compareText(a, b)));
   return `${JSON.stringify({ format: LOCK_FORMAT, target: plan.target, pack: `${plan.target}@${plan.pack.manifest["version"]}`, files: sorted }, null, 2)}\n`;
 }
 

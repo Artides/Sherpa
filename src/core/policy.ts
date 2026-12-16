@@ -10,7 +10,7 @@ import { apply, handEdited, readLog } from "./ir/operations.js";
 import { runEvents } from "./metrics.js";
 import { scenarioHash } from "./spec/scenarios.js";
 import { writeYaml } from "./store.js";
-import { asArray, type Obj } from "./util.js";
+import { asArray, type Obj, compareText } from "./util.js";
 import type { IrFile, Workspace } from "./workspace.js";
 
 /**
@@ -403,5 +403,5 @@ export function loadG3Verdicts(root: string, ir: string, target?: string): G3Ver
     .filter((name) => name.startsWith(`${ir}@`) && name.endsWith(".yaml"))
     .map((name) => parseDocument(readFileSync(join(dir, name), "utf8")).toJS() as G3Verdict)
     .filter((v) => v.ir === ir && (!target || v.target === target))
-    .sort((a, b) => a.at.localeCompare(b.at));
+    .sort((a, b) => compareText(a.at, b.at));
 }

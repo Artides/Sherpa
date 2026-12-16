@@ -4,7 +4,7 @@ import { parse } from "yaml";
 import type { Diagnostic } from "./diagnostics.js";
 import { parseCatalog } from "./assets/csv.js";
 import { closureOf, namesOf, pascal } from "./generate/view.js";
-import { asArray, sha256, type Obj } from "./util.js";
+import { asArray, sha256, type Obj, compareText } from "./util.js";
 import type { IrFile, Pack, Workspace } from "./workspace.js";
 
 /**
@@ -285,7 +285,7 @@ export function appFacts(ws: Workspace, composition: IrFile, target: string): Ap
     }
     for (const [id, codes] of Object.entries(portReasons(file, target))) reasons[id] = [...new Set([...(reasons[id] ?? []), ...codes])].sort();
   }
-  const sorted = <T extends { capability?: string; kind?: string }>(m: Map<string, T>): T[] => [...m.values()].sort((a, b) => String(a.capability ?? a.kind).localeCompare(String(b.capability ?? b.kind)));
+  const sorted = <T extends { capability?: string; kind?: string }>(m: Map<string, T>): T[] => [...m.values()].sort((a, b) => compareText(String(a.capability ?? a.kind), String(b.capability ?? b.kind)));
   const declares: Record<string, string[]> = {};
   for (const c of [...capabilities.values(), ...[...data.values()].map((d) => ({ declares: (kinds[d.kind]?.["declares"] ?? {}) as Record<string, string[]> }))]) {
     for (const [kind, values] of Object.entries(c.declares)) declares[kind] = [...new Set([...(declares[kind] ?? []), ...values])].sort();

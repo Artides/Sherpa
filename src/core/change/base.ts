@@ -1,3 +1,4 @@
+import { compareText } from "../util.js";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, realpathSync, renameSync } from "node:fs";
 import { join } from "node:path";
@@ -21,7 +22,7 @@ export function frozenNow(root: string): Record<string, string> {
   const ws = Workspace.load(root);
   const out: Record<string, string> = {};
   for (const [id, copies] of ws.frozen) for (const copy of copies) out[`${id}@${copy.version}`] = irHash(copy.data);
-  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
+  return Object.fromEntries(Object.entries(out).sort(([a], [b]) => compareText(a, b)));
 }
 
 const run = (root: string, args: string[]): string => execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();

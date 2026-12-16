@@ -14,7 +14,7 @@ import { replay } from "../ir/operations.js";
 import { runEvents } from "../metrics.js";
 import { closureOf } from "../generate/view.js";
 import { Paths, writeText } from "../store.js";
-import { asArray, type Obj } from "../util.js";
+import { asArray, type Obj, compareText } from "../util.js";
 import { Workspace } from "../workspace.js";
 import { RELEASES_IR, filesOfDiff, holderOf, irsOf, listChanges, loadChange, reviserQuestionsSince, saveChange, writeDiff, type ChangeRecord, type VerifyRecord } from "../backport/change.js";
 import { openChange } from "../backport/loop.js";
@@ -202,7 +202,7 @@ function refuseUncommitted(root: string, mode: string, input: StartInput): void 
 /** The IR files given, in the order they freeze: a file after every file of the list it requires. */
 export function freezeOrder(ws: Workspace, ids: readonly string[]): string[] {
   const rank: Record<string, number> = { domain: 0, port: 1, feature: 2, composition: 3 };
-  const left = [...ids].sort((a, b) => (rank[ws.file(a)?.kind ?? ""] ?? 9) - (rank[ws.file(b)?.kind ?? ""] ?? 9) || a.localeCompare(b));
+  const left = [...ids].sort((a, b) => (rank[ws.file(a)?.kind ?? ""] ?? 9) - (rank[ws.file(b)?.kind ?? ""] ?? 9) || compareText(a, b));
   const out: string[] = [];
   while (left.length > 0) {
     const at = left.findIndex((x) => asArray<Obj>(ws.file(x)?.data["requires"]).every((r) => !left.includes(r["ir"]) || r["ir"] === x));

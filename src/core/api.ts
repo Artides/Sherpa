@@ -52,7 +52,7 @@ import { librarySurface } from "./library.js";
 import { defaultApp } from "./settings.js";
 import { writeIr } from "./spec/writer.js";
 import { Paths, listFiles, readLines, writeText, writeYaml } from "./store.js";
-import { asArray, hashOf, sha256, type Obj } from "./util.js";
+import { asArray, hashOf, sha256, type Obj, compareText } from "./util.js";
 import { Workspace } from "./workspace.js";
 import { adopt as adoptHand, cap as capHand, climb, declare as declareHand, decide as decideHand, handCounts, handList as listHand, handNotify, recordLadder, type Ladder, type LadderRung, type RungAnswer } from "./hand/hand.js";
 import { viewVectors, type ViewVectors } from "./interpreter/views.js";
@@ -1144,7 +1144,7 @@ export function workspaceState(root: string, now = clockNow()) {
   const holds = approvalHolds(root);
   const approvals = loadApprovals(root).map((a) => ({ id: a.id, gate: a.gate, artifact: a.artifact, artifactHash: a.artifactHash, packetHash: a.packetHash, by: a.by, at: a.at, signed: a.signature !== undefined, counts: holds(a) }));
   const changes = listChanges(root).map((c) => ({ id: c.id, target: c.target, ir: c.ir, status: c.status, ...(c.outcome ? { outcome: c.outcome } : {}), rounds: c.rounds.length, openQuestions: c.questions.filter((q) => !q.answer).map((q) => q.id), fileVersion: versionOfFile(root, relative(root, join(changesDir(root), `${c.id}.yaml`))) }));
-  const stamps = [...stampsOf(root)].sort(([a], [b]) => a.localeCompare(b));
+  const stamps = [...stampsOf(root)].sort(([a], [b]) => compareText(a, b));
   return {
     root,
     version: hashOf(stamps),

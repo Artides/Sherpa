@@ -1,3 +1,4 @@
+import { compareText } from "../util.js";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { readLines } from "../store.js";
@@ -31,12 +32,12 @@ export function coldUnits(root: string, target: string, n = 3): ColdChoice[] {
   const choice = (u: Unit, why: string): ColdChoice => ({ unit: u.id, path: u.path, kind: u.kind, why });
   const repaired = eligible
     .filter((u) => repairs.has(u.id))
-    .sort((a, b) => repairs.get(b.id)! - repairs.get(a.id)! || a.id.localeCompare(b.id))
+    .sort((a, b) => repairs.get(b.id)! - repairs.get(a.id)! || compareText(a.id, b.id))
     .map((u) => choice(u, `a repair wrote it ${repairs.get(u.id)} time(s) in the runs on record`));
   const longest = eligible
     .filter((u) => !repairs.has(u.id))
     .map((u) => ({ u, size: sliceText(u).length }))
-    .sort((a, b) => b.size - a.size || a.u.id.localeCompare(b.u.id))
+    .sort((a, b) => b.size - a.size || compareText(a.u.id, b.u.id))
     .map(({ u, size }) => choice(u, `its slice of the IR is ${size} characters long`));
   return [...repaired, ...longest].slice(0, n);
 }

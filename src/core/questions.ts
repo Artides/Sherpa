@@ -9,7 +9,7 @@ import { loadSettings, settingsDir } from "./signing.js";
 import { closedQuestions, loadBrief } from "./spec/brief.js";
 import { signAnswer } from "./answers.js";
 import { appendDecision, loadLogs } from "./spec/decisions.js";
-import { asArray, sha256, type Obj } from "./util.js";
+import { asArray, sha256, type Obj, compareText } from "./util.js";
 import { Workspace } from "./workspace.js";
 
 /**
@@ -232,7 +232,7 @@ export function inbox(root: string, now: Date, ws?: Workspace): InboxEntry[] {
     for (const person of people) out.push({ person, ...base, delegated: false });
     if (due) for (const person of owners) if (!people.has(person)) out.push({ person, ...base, delegated: true });
   }
-  return out.sort((a, b) => a.person.localeCompare(b.person) || (a.due ?? "~").localeCompare(b.due ?? "~"));
+  return out.sort((a, b) => compareText(a.person, b.person) || compareText((a.due ?? "~"), b.due ?? "~"));
 }
 
 /**

@@ -4,7 +4,7 @@ import { parse, stringify } from "yaml";
 import { loadApprovers, personOfKey, type Approvers } from "../approvers.js";
 import { NAMESPACES, canonical, fingerprintOf, gitAuthor, keySource, sign, signingMode, verify } from "../signing.js";
 import { Paths, listFiles, readYaml, writeText, writeYaml } from "../store.js";
-import { hashOf, sha256, type Obj } from "../util.js";
+import { hashOf, sha256, type Obj, compareText } from "../util.js";
 
 export interface Approval {
   id: string;
@@ -156,7 +156,7 @@ export function findGreenLight(root: string, ir: string, hash: string): Approval
 export function greenLightsOf(root: string, change: string): Approval[] {
   return loadApprovals(root)
     .filter((a) => a.gate === GREEN_LIGHT && a.artifact === change)
-    .sort((a, b) => a.at.localeCompare(b.at));
+    .sort((a, b) => compareText(a.at, b.at));
 }
 
 /** A policy names itself `policy@<version>`; only the engine's freeze writes its record, never a person's approval. */

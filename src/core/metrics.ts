@@ -1,3 +1,4 @@
+import { compareText } from "./util.js";
 import { readFileSync } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
 import { GREEN_LIGHT, POLICY, loadApprovals, type Approval } from "./gates/approvals.js";
@@ -53,7 +54,7 @@ function grouped(calls: readonly Obj[], key: (call: Obj) => string | undefined):
     if (!out.has(name)) out.set(name, zero());
     add(out.get(name)!, call);
   }
-  return Object.fromEntries([...out.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, round(v)]));
+  return Object.fromEntries([...out.entries()].sort(([a], [b]) => compareText(a, b)).map(([k, v]) => [k, round(v)]));
 }
 
 /** The events of the run logs of a project, or of one run. */

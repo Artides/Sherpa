@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { writeYaml } from "../store.js";
-import { asArray, type Obj } from "../util.js";
+import { asArray, type Obj, compareText } from "../util.js";
 import { CASE_ROLES, loadBaseline, loadCases } from "./run.js";
 
 /**
@@ -70,6 +70,6 @@ export function canaryOf(root: string): Canary | undefined {
     .filter((name) => name.endsWith(".yaml"))
     .map((name) => parse(readFileSync(join(dir, name), "utf8")) as Canary)
     .filter((c) => !since || c.at >= since)
-    .sort((a, b) => a.at.localeCompare(b.at));
+    .sort((a, b) => compareText(a.at, b.at));
   return all.at(-1);
 }

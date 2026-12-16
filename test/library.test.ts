@@ -139,7 +139,7 @@ describe("generating a library (M17)", { timeout: 600_000 }, () => {
     const ios = JSON.parse(read(session.root, "generated/ios/Library/api.json"));
     const { signature: _s, ...composition } = api.librarySurfaceOf(session.root, "notes.app", "ios").elements[0]! as any;
     expect(ios.elements[0]).toEqual(composition);
-    expect(ios.elements.map((e: any) => e.key)).toEqual(["notes.app", "notes.domain#InvalidNote", "notes.domain#Note", "notes.domain#NoteLifecycle", "notes.domain#NoteStatus", "notes.note-store#list", "notes.note-store#save", "notes.note-store#Unavailable"]);
+    expect(ios.elements.map((e: any) => e.key)).toEqual(["notes.app", "notes.domain#InvalidNote", "notes.domain#Note", "notes.domain#NoteLifecycle", "notes.domain#NoteStatus", "notes.note-store#Unavailable", "notes.note-store#list", "notes.note-store#save"]);
     expect(ios.declarations.map((d: any) => d.name)).toEqual(expect.arrayContaining(["SherpaEnvironment", "makeNotesApp", "NotesAppOverrides", "NotesAppRoot", "NotesAppRootView", "NoteStore", "NoteStoreError", "NoteStoreContract", "FakeNoteStore", "makeNoteStore", "Note", "NoteLifecycle"]));
     expect(ios.elements.some((e: any) => e.ir === "notes.feature")).toBe(false);
     // The same elements on both targets: the surface is the IR's, and only its declarations are each language's.

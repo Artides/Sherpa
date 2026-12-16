@@ -2,7 +2,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSyn
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { changesDir } from "./backport/change.js";
 import { Paths, listFiles, readLines } from "./store.js";
-import { sha256, type Obj } from "./util.js";
+import { sha256, type Obj, compareText } from "./util.js";
 import { Workspace } from "./workspace.js";
 import { floorsLayer } from "./gates/g5.js";
 import { loadApprovals } from "./gates/approvals.js";
@@ -107,7 +107,7 @@ export function lastGates(root: string): Obj[] {
   }
   return [...last.values()]
     .map((e) => ({ gate: e["gate"], artifact: e["artifact"], status: e["status"], at: e["at"], run: e["run"] }))
-    .sort((a, b) => `${a.gate} ${a.artifact}`.localeCompare(`${b.gate} ${b.artifact}`));
+    .sort((a, b) => compareText(`${a.gate} ${a.artifact}`, `${b.gate} ${b.artifact}`));
 }
 
 /** Every findings file of the project: gate, artifact and its findings. */

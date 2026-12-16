@@ -5,7 +5,7 @@ import { closureOf, moduleOf, namesOf } from "./generate/view.js";
 import { snapshotOf } from "./ir/link.js";
 import { bumped, levelBetween, type Level } from "./ir/version.js";
 import type { ReleaseVersion } from "./release.js";
-import { asArray, compareVersions, hashOf, type Obj } from "./util.js";
+import { asArray, compareVersions, hashOf, type Obj, compareText } from "./util.js";
 import type { IrFile, Pack, Workspace } from "./workspace.js";
 
 /**
@@ -66,7 +66,7 @@ export function surfaceElements(ws: Workspace, composition: IrFile): SurfaceElem
     const snapshot = snapshotOf(file, provided)["elements"] as Obj[];
     for (const e of snapshot) out.push({ key: `${file.id}#${e["id"]}`, ir: file.id, version: file.version, kind: e["kind"] as string, hash: hashOf(e["signature"]), signature: e["signature"] as Obj });
   }
-  return out.sort((a, b) => a.key.localeCompare(b.key));
+  return out.sort((a, b) => compareText(a.key, b.key));
 }
 
 type Entry = string | { name: string; when: "optional" | "invariants" };
@@ -106,7 +106,7 @@ export function surfaceDeclarations(ws: Workspace, pack: Pack, composition: IrFi
     for (const m of asArray<Obj>(file.data["stateMachines"])) add("stateMachine", file.id, { ...names, Type: typeName(m["id"]) }, () => false);
   }
   const seen = new Set<string>();
-  return out.filter((d) => (seen.has(d.name) ? false : (seen.add(d.name), true))).sort((a, b) => a.name.localeCompare(b.name));
+  return out.filter((d) => (seen.has(d.name) ? false : (seen.add(d.name), true))).sort((a, b) => compareText(a.name, b.name));
 }
 
 /** The whole surface of a library on one target: what `api.json` holds. */
@@ -251,7 +251,7 @@ const RANK: Record<Level, number> = { patch: 0, minor: 1, major: 2 };
 
 /** What a release of a library publishes now: the closure's versions and the surface's element hashes. */
 export function publishedState(ws: Workspace, composition: IrFile): { closure: Record<string, string>; elements: Record<string, string> } {
-  const closure = Object.fromEntries([composition, ...closureOf(ws, composition)].map((f) => [f.id, f.version]).sort(([a], [b]) => String(a).localeCompare(String(b))));
+  const closure = Object.fromEntries([composition, ...closureOf(ws, composition)].map((f) => [f.id, f.version]).sort(([a], [b]) => compareText(String(a), String(b))));
   const elements = Object.fromEntries(surfaceElements(ws, composition).map((e) => [e.key, e.hash]));
   return { closure, elements };
 }

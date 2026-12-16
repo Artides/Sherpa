@@ -19,7 +19,7 @@ import { checkObservation } from "../interpreter/samples.js";
 import { DATA_RULE, containsQuote, quoted } from "../model/quote.js";
 import { prompt } from "../prompts.js";
 import { Paths, writeYaml } from "../store.js";
-import { asArray, hashOf, sha256, type Obj } from "../util.js";
+import { asArray, hashOf, sha256, type Obj, compareText } from "../util.js";
 import { rulesFor } from "../workspace.js";
 import { findVerdict } from "./verdicts.js";
 import { handProblems } from "../hand/record.js";
@@ -129,7 +129,7 @@ function sourceFiles(dir: string, sources: RegExp, under = ""): { path: string; 
   if (!existsSync(dir)) return [];
   return readdirSync(dir, { withFileTypes: true })
     .filter((e) => !e.name.startsWith(".") && !["build", "DerivedData", "node_modules"].includes(e.name))
-    .sort((x, y) => x.name.localeCompare(y.name))
+    .sort((x, y) => compareText(x.name, y.name))
     .flatMap((e) => {
       const path = under ? `${under}/${e.name}` : e.name;
       if (e.isDirectory()) return sourceFiles(join(dir, e.name), sources, path);
