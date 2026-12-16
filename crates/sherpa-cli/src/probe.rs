@@ -78,9 +78,19 @@ fn verb(name: &str, r: &Value) -> Option<Result<Value, String>> {
             )
         }),
         // Not a verb of the oracle: compared with its module read directly (xtask mutation, 0205).
-        "mutation" => ir_of(r).and_then(|(ws, file)| sherpa_ir::mutate::mutation_report(&ws, &file)),
+        "mutation" => {
+            ir_of(r).and_then(|(ws, file)| sherpa_ir::mutate::mutation_report(&ws, &file))
+        }
         "views" => ir_of(r).and_then(|(ws, file)| sherpa_ir::views::view_vectors(&ws, &file)),
-        "oracle.problems" => ir_of(r).and_then(|(ws, file)| sherpa_ir::oracle::oracle_problems(&ws, &file).map(Value::Array)),
+        "walks.selftest" => ir_of(r).and_then(|(ws, file)| {
+            let walks = sherpa_ir::walks::build_walks(&ws, &file)?;
+            sherpa_ir::walks::walk_self_test(&ws, &file, &walks)
+        }),
+        "markdown" => ir_of(r)
+            .and_then(|(_ws, file)| sherpa_ir::markdown::to_markdown(&file).map(Value::String)),
+        "oracle.problems" => ir_of(r).and_then(|(ws, file)| {
+            sherpa_ir::oracle::oracle_problems(&ws, &file).map(Value::Array)
+        }),
         "oracle.compute" => ir_of(r).and_then(|(ws, file)| {
             let mut o = serde_json::Map::new();
             for (k, t) in sherpa_ir::oracle::compute_oracles(&ws, &file)? {

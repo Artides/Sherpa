@@ -518,7 +518,7 @@ pub fn interp_requests(dir: &Path, ids: &[String], first: usize) -> Vec<Value> {
     let root = dir.to_string_lossy().to_string();
     let mut out = Vec::new();
     for id in ids {
-        let mut verbs = vec!["oracle.compute", "oracle.problems"];
+        let mut verbs = vec!["oracle.compute", "oracle.problems", "markdown"];
         if id.ends_with(".feature") || id == "notes.feature" {
             verbs.extend(["interpreter.run", "mutants", "mutation", "views"]);
         }

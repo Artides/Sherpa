@@ -982,7 +982,16 @@ impl Interpreter {
         let scope = screen_scope(screen, true);
         let values = self.values(n)?;
         let mut out = Vec::new();
-        self.tree_visit(get(at(screen, "view"), "nodes"), &scope, &values, &Scope::default(), &Obj::new(), None, t, &mut out)?;
+        self.tree_visit(
+            get(at(screen, "view"), "nodes"),
+            &scope,
+            &values,
+            &Scope::default(),
+            &Obj::new(),
+            None,
+            t,
+            &mut out,
+        )?;
         Ok(out)
     }
 
@@ -1020,15 +1029,25 @@ impl Interpreter {
                 entry.insert("kind".into(), x.clone());
             }
             if truthy(at(node, "role")) {
-                entry.insert("role".into(), at(node, "role").cloned().unwrap_or(Json::Null));
+                entry.insert(
+                    "role".into(),
+                    at(node, "role").cloned().unwrap_or(Json::Null),
+                );
             }
             let a11y = at(node, "accessibility");
             if truthy(get(a11y, "label")) {
-                let args = self.eval_map(get(a11y, "labelArgs"), &s, &v, &format!("label of {id}"))?;
-                entry.insert("label".into(), t(get(a11y, "label").unwrap_or(&Json::Null), &args));
+                let args =
+                    self.eval_map(get(a11y, "labelArgs"), &s, &v, &format!("label of {id}"))?;
+                entry.insert(
+                    "label".into(),
+                    t(get(a11y, "label").unwrap_or(&Json::Null), &args),
+                );
             } else if truthy(at(node, "text")) && !kind_is("list") && !kind_is("group") {
                 let args = self.eval_map(at(node, "args"), &s, &v, &format!("text of {id}"))?;
-                entry.insert("label".into(), t(at(node, "text").unwrap_or(&Json::Null), &args));
+                entry.insert(
+                    "label".into(),
+                    t(at(node, "text").unwrap_or(&Json::Null), &args),
+                );
             } else if kind_is("text") && at(node, "value").is_some() {
                 let value = self.eval(at(node, "value"), &s, &v, &format!("value of {id}"))?;
                 let label = match value {
@@ -1040,7 +1059,10 @@ impl Interpreter {
             if kind_is("action") || kind_is("input") {
                 let enabled = match at(node, "enabledWhen") {
                     None => true,
-                    Some(w) => self.eval(Some(w), &s, &v, &format!("enabledWhen of {id}"))? == Json::Bool(true),
+                    Some(w) => {
+                        self.eval(Some(w), &s, &v, &format!("enabledWhen of {id}"))?
+                            == Json::Bool(true)
+                    }
                 };
                 entry.insert("enabled".into(), Json::Bool(enabled));
             }
@@ -1066,10 +1088,28 @@ impl Interpreter {
                     };
                     let mut is2 = item_scope.clone();
                     is2.set(&as_name, "dyn");
-                    self.tree_visit(at(node, "children"), scope, values, &is2, &inner, Some(&key), t, out)?;
+                    self.tree_visit(
+                        at(node, "children"),
+                        scope,
+                        values,
+                        &is2,
+                        &inner,
+                        Some(&key),
+                        t,
+                        out,
+                    )?;
                 }
             } else {
-                self.tree_visit(at(node, "children"), scope, values, item_scope, context, item, t, out)?;
+                self.tree_visit(
+                    at(node, "children"),
+                    scope,
+                    values,
+                    item_scope,
+                    context,
+                    item,
+                    t,
+                    out,
+                )?;
             }
         }
         Ok(())

@@ -10,12 +10,16 @@ const { runScenarios } = await load("interpreter/run.js");
 const { mutantsOf, mutationReport } = await load("interpreter/mutate.js");
 const { viewVectors } = await load("interpreter/views.js");
 const { computeOracles, oracleProblems } = await load("interpreter/oracle.js");
+const { toMarkdown } = await load("projections/markdown.js");
+const { buildWalks, walkSelfTest } = await load("interpreter/walks.js");
 
 const VERBS = {
   "interpreter.run": (ws, file) => runScenarios(ws, file),
   mutants: (_ws, file) => mutantsOf(file).map((m) => ({ id: m.id, path: m.path, change: m.change })),
   mutation: (ws, file) => mutationReport(ws, file),
   views: (ws, file) => viewVectors(ws, file),
+  markdown: (_ws, file) => toMarkdown(file),
+  "walks.selftest": (ws, file) => walkSelfTest(ws, file, buildWalks(ws, file)),
   "oracle.problems": (ws, file) => oracleProblems(ws, file),
   "oracle.compute": (ws, file) => computeOracles(ws, file),
 };

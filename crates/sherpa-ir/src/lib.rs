@@ -8,6 +8,7 @@ pub mod interp;
 pub mod js;
 pub mod link;
 pub mod link_write;
+pub mod markdown;
 pub mod mutate;
 pub mod operations;
 pub mod oracle;

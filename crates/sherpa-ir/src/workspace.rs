@@ -29,7 +29,13 @@ impl IrFile {
     pub fn with_data(&self, data: Json) -> Result<IrFile, String> {
         let mut source = crate::js::Source::new(&self.source.file, &self.source.text)?;
         source.data = data;
-        Ok(IrFile { source, kind: self.kind.clone(), id: self.id.clone(), version: self.version.clone(), path: self.path.clone() })
+        Ok(IrFile {
+            source,
+            kind: self.kind.clone(),
+            id: self.id.clone(),
+            version: self.version.clone(),
+            path: self.path.clone(),
+        })
     }
 
     pub fn get(&self, key: &str) -> Option<&Json> {

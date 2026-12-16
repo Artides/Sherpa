@@ -8,11 +8,11 @@ use crate::workspace::{IrFile, Workspace};
 use serde_json::{Value as Json, json};
 
 /// A JavaScript value read from the IR: None is `undefined`.
-type V = Option<Json>;
-type R<T> = Result<T, String>;
+pub(crate) type V = Option<Json>;
+pub(crate) type R<T> = Result<T, String>;
 
 /// `v[key]`: undefined on anything but an object, a throw on `undefined` and `null`.
-fn get(v: &V, key: &str) -> R<V> {
+pub(crate) fn get(v: &V, key: &str) -> R<V> {
     match v {
         None => Err(format!(
             "Cannot read properties of undefined (reading '{key}')"
@@ -39,23 +39,23 @@ fn get(v: &V, key: &str) -> R<V> {
 }
 
 /// `asArray`.
-fn arr(v: &V) -> Vec<V> {
+pub(crate) fn arr(v: &V) -> Vec<V> {
     match v {
         Some(Json::Array(a)) => a.iter().cloned().map(Some).collect(),
         _ => Vec::new(),
     }
 }
 
-fn s(v: &V) -> String {
+pub(crate) fn s(v: &V) -> String {
     text(v.as_ref())
 }
 
-fn truthy(v: &V) -> bool {
+pub(crate) fn truthy(v: &V) -> bool {
     crate::js::truthy(v.as_ref())
 }
 
 /// `===` between two values read from the IR: two objects are never the same one.
-fn same(a: &V, b: &V) -> bool {
+pub(crate) fn same(a: &V, b: &V) -> bool {
     match (a, b) {
         (None, None) => true,
         (Some(Json::Object(_) | Json::Array(_)), _)
@@ -67,7 +67,7 @@ fn same(a: &V, b: &V) -> bool {
 }
 
 /// `Object.keys(v ?? {})`.
-fn keys(v: &V) -> Vec<String> {
+pub(crate) fn keys(v: &V) -> Vec<String> {
     match v {
         Some(Json::Object(o)) => sherpa_js::js_entries(o)
             .into_iter()
@@ -82,7 +82,7 @@ fn keys(v: &V) -> Vec<String> {
 }
 
 /// `Object.entries(v ?? {})`.
-fn entries(v: &V) -> Vec<(String, V)> {
+pub(crate) fn entries(v: &V) -> Vec<(String, V)> {
     match v {
         Some(Json::Object(o)) => sherpa_js::js_entries(o)
             .into_iter()

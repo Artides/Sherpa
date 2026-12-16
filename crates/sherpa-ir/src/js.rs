@@ -235,7 +235,10 @@ pub fn read_text(path: &std::path::Path) -> Result<String, String> {
         .map(|b| String::from_utf8_lossy(&b).into_owned())
         .map_err(|e| match e.kind() {
             // Node's own text for a missing file (0205).
-            std::io::ErrorKind::NotFound => format!("ENOENT: no such file or directory, open '{}'", path.display()),
+            std::io::ErrorKind::NotFound => format!(
+                "ENOENT: no such file or directory, open '{}'",
+                path.display()
+            ),
             _ => format!("ENOENT: {}: {e}", path.display()),
         })
 }

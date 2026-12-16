@@ -96,7 +96,11 @@ fn joined(path: &[Json], more: &[Json]) -> Vec<Json> {
 fn nodes_of<'a>(nodes: Option<&'a Json>, path: &[Json], out: &mut Vec<(&'a Json, Vec<Json>)>) {
     for (i, node) in arr(nodes).iter().enumerate() {
         out.push((node, joined(path, &[n(i)])));
-        nodes_of(get(Some(node), "children"), &joined(path, &[n(i), s("children")]), out);
+        nodes_of(
+            get(Some(node), "children"),
+            &joined(path, &[n(i), s("children")]),
+            out,
+        );
     }
 }
 
@@ -104,25 +108,50 @@ fn nodes_of<'a>(nodes: Option<&'a Json>, path: &[Json], out: &mut Vec<(&'a Json,
 pub fn mutants_of(file: &IrFile) -> Vec<Mutant> {
     let data = file.data();
     let mut out: Vec<Mutant> = Vec::new();
-    let mut add = |kind: &str, element: String, path: Vec<Json>, change: String, edit: Edit, observable: bool| {
-        out.push(Mutant { id: format!("{kind}:{element}"), path, change, edit, observable });
+    let mut add = |kind: &str,
+                   element: String,
+                   path: Vec<Json>,
+                   change: String,
+                   edit: Edit,
+                   observable: bool| {
+        out.push(Mutant {
+            id: format!("{kind}:{element}"),
+            path,
+            change,
+            edit,
+            observable,
+        });
     };
     for (si, screen) in arr(data.get("screens")).iter().enumerate() {
         let machine = get(Some(screen), "viewState");
         let vs = vec![s("screens"), n(si), s("viewState")];
-        let states: Vec<Option<&Json>> = arr(get(machine, "states")).iter().map(|x| get(Some(x), "id")).collect();
+        let states: Vec<Option<&Json>> = arr(get(machine, "states"))
+            .iter()
+            .map(|x| get(Some(x), "id"))
+            .collect();
         for (i, t) in arr(get(machine, "transitions")).iter().enumerate() {
             let name = format!("{}.{}", text(screen.get("id")), text(get(Some(t), "id")));
             let list = joined(&vs, &[s("transitions")]);
             let path = joined(&list, &[n(i)]);
-            add("removeTransition", name.clone(), path.clone(), format!("the transition {name} is removed"), Edit::Splice(list.clone(), i), true);
+            add(
+                "removeTransition",
+                name.clone(),
+                path.clone(),
+                format!("the transition {name} is removed"),
+                Edit::Splice(list.clone(), i),
+                true,
+            );
             if let Some(Json::String(guard)) = get(Some(t), "guard") {
                 add(
                     "negateGuard",
                     name.clone(),
                     joined(&path, &[s("guard")]),
                     format!("the guard of {name} is negated"),
-                    Edit::Set(path.clone(), "guard".into(), Json::String(format!("!({guard})"))),
+                    Edit::Set(
+                        path.clone(),
+                        "guard".into(),
+                        Json::String(format!("!({guard})")),
+                    ),
                     true,
                 );
                 add(
@@ -142,7 +171,11 @@ pub fn mutants_of(file: &IrFile) -> Vec<Mutant> {
                     "retarget",
                     name.clone(),
                     joined(&path, &[s("to")]),
-                    format!("{name} leads to {} and not to {}", text(Some(&other)), text(to)),
+                    format!(
+                        "{name} leads to {} and not to {}",
+                        text(Some(&other)),
+                        text(to)
+                    ),
                     Edit::Set(path.clone(), "to".into(), other),
                     true,
                 );
@@ -179,20 +212,32 @@ pub fn mutants_of(file: &IrFile) -> Vec<Mutant> {
             if !is(get(Some(derived), "type"), "bool") {
                 continue;
             }
-            let name = format!("{}.{}", text(screen.get("id")), text(get(Some(derived), "id")));
+            let name = format!(
+                "{}.{}",
+                text(screen.get("id")),
+                text(get(Some(derived), "id"))
+            );
             let path = joined(&vs, &[s("derived"), n(i)]);
             add(
                 "negateDerived",
                 name.clone(),
                 joined(&path, &[s("expr")]),
                 format!("the derived value {name} is negated"),
-                Edit::Set(path, "expr".into(), Json::String(format!("!({})", text(get(Some(derived), "expr"))))),
+                Edit::Set(
+                    path,
+                    "expr".into(),
+                    Json::String(format!("!({})", text(get(Some(derived), "expr")))),
+                ),
                 true,
             );
         }
         // What a person sees and can use on the screen (0074).
         let mut nodes = Vec::new();
-        nodes_of(get(get(Some(screen), "view"), "nodes"), &[s("screens"), n(si), s("view"), s("nodes")], &mut nodes);
+        nodes_of(
+            get(get(Some(screen), "view"), "nodes"),
+            &[s("screens"), n(si), s("view"), s("nodes")],
+            &mut nodes,
+        );
         for (node, path) in nodes {
             let name = format!("{}.{}", text(screen.get("id")), text(get(Some(node), "id")));
             if let Some(Json::String(visible)) = get(Some(node), "visibleWhen") {
@@ -201,7 +246,11 @@ pub fn mutants_of(file: &IrFile) -> Vec<Mutant> {
                     name.clone(),
                     joined(&path, &[s("visibleWhen")]),
                     format!("{name} shows when it is hidden now, and the other way round"),
-                    Edit::Set(path.clone(), "visibleWhen".into(), Json::String(format!("!({visible})"))),
+                    Edit::Set(
+                        path.clone(),
+                        "visibleWhen".into(),
+                        Json::String(format!("!({visible})")),
+                    ),
                     true,
                 );
                 add(
@@ -219,7 +268,11 @@ pub fn mutants_of(file: &IrFile) -> Vec<Mutant> {
                     name.clone(),
                     joined(&path, &[s("enabledWhen")]),
                     format!("{name} can be used when it cannot now, and the other way round"),
-                    Edit::Set(path.clone(), "enabledWhen".into(), Json::String(format!("!({enabled})"))),
+                    Edit::Set(
+                        path.clone(),
+                        "enabledWhen".into(),
+                        Json::String(format!("!({enabled})")),
+                    ),
                     false,
                 );
             }
@@ -229,7 +282,11 @@ pub fn mutants_of(file: &IrFile) -> Vec<Mutant> {
         let errors = arr(get(Some(use_case), "errors"));
         let another = |error: Option<&Json>| errors.iter().find(|e| differs(Some(e), error));
         for (i, step) in arr(get(Some(use_case), "steps")).iter().enumerate() {
-            let name = format!("{}.{}", text(get(Some(use_case), "id")), text(get(Some(step), "id")));
+            let name = format!(
+                "{}.{}",
+                text(get(Some(use_case), "id")),
+                text(get(Some(step), "id"))
+            );
             let steps = vec![s("useCases"), n(u), s("steps")];
             let path = joined(&steps, &[n(i)]);
             if truthy(get(Some(step), "check")) {
@@ -276,7 +333,11 @@ pub fn mutants_of(file: &IrFile) -> Vec<Mutant> {
                             text(Some(o)),
                             text(Some(given))
                         ),
-                        Edit::Set(joined(&path, &[s("call"), s("errors")]), port_error.clone(), o.clone()),
+                        Edit::Set(
+                            joined(&path, &[s("call"), s("errors")]),
+                            port_error.clone(),
+                            o.clone(),
+                        ),
                         true,
                     );
                 }
@@ -286,31 +347,50 @@ pub fn mutants_of(file: &IrFile) -> Vec<Mutant> {
     out
 }
 
-fn observed(results: &[Json]) -> String {
+pub(crate) fn observed(results: &[Json]) -> String {
     let list: Vec<Json> = results
         .iter()
-        .map(|r| json!([at(r, "id").cloned().unwrap_or(Json::Null), at(r, "ok").cloned().unwrap_or(Json::Null), at(r, "records").cloned().unwrap_or(Json::Null)]))
+        .map(|r| {
+            json!([
+                at(r, "id").cloned().unwrap_or(Json::Null),
+                at(r, "ok").cloned().unwrap_or(Json::Null),
+                at(r, "records").cloned().unwrap_or(Json::Null)
+            ])
+        })
         .collect();
     sherpa_js::stringify(&Json::Array(list))
 }
 
-fn failed(results: &[Json]) -> bool {
+pub(crate) fn failed(results: &[Json]) -> bool {
     results.iter().any(|r| !truthy(at(r, "ok")))
 }
 
 /// `declaredEquivalent`: `.sherpa/mutants/<ir>.yaml`, for this version only.
-pub fn declared_equivalent(root: &std::path::Path, file: &IrFile) -> R<HashMap<String, (String, String)>> {
-    let path = root.join(".sherpa").join("mutants").join(format!("{}.yaml", file.id));
+pub fn declared_equivalent(
+    root: &std::path::Path,
+    file: &IrFile,
+) -> R<HashMap<String, (String, String)>> {
+    let path = root
+        .join(".sherpa")
+        .join("mutants")
+        .join(format!("{}.yaml", file.id));
     let mut out = HashMap::new();
     if !path.exists() {
         return Ok(out);
     }
     let source = Source::new(&path.to_string_lossy(), &read_text(&path)?)?;
     if let Some(e) = source.doc.syntax.first() {
-        return Err(format!("{}: {}", path.display(), sherpa_yaml::document::yaml_problem(e.code).1));
+        return Err(format!(
+            "{}: {}",
+            path.display(),
+            sherpa_yaml::document::yaml_problem(e.code).1
+        ));
     }
     let data = source.doc.value;
-    if differs(get(Some(&data), "version"), Some(&Json::String(file.version.clone()))) {
+    if differs(
+        get(Some(&data), "version"),
+        Some(&Json::String(file.version.clone())),
+    ) {
         return Ok(out);
     }
     let or_empty = |v: Option<&Json>| match v {
@@ -318,13 +398,23 @@ pub fn declared_equivalent(root: &std::path::Path, file: &IrFile) -> R<HashMap<S
         other => text(other),
     };
     for e in arr(get(Some(&data), "equivalent")) {
-        out.insert(text(get(Some(e), "mutant")), (or_empty(get(Some(e), "reason")), or_empty(get(Some(e), "by"))));
+        out.insert(
+            text(get(Some(e), "mutant")),
+            (
+                or_empty(get(Some(e), "reason")),
+                or_empty(get(Some(e), "by")),
+            ),
+        );
     }
     Ok(out)
 }
 
 /// `counterexampleOf`: the first walk whose records differ between the IR and the IR with the mutant.
-pub fn counterexample_of(ws: &Rc<Workspace>, file: &Rc<IrFile>, mutant_id: &str) -> R<Option<String>> {
+pub fn counterexample_of(
+    ws: &Rc<Workspace>,
+    file: &Rc<IrFile>,
+    mutant_id: &str,
+) -> R<Option<String>> {
     let Some(mutant) = mutants_of(file).into_iter().find(|m| m.id == mutant_id) else {
         return Ok(None);
     };
@@ -366,7 +456,11 @@ pub fn counterexample_of(ws: &Rc<Workspace>, file: &Rc<IrFile>, mutant_id: &str)
 /// `mutationReport`: the scenarios of one IR file against its mutants, on the reference interpreter alone.
 pub fn mutation_report(ws: &Rc<Workspace>, file: &Rc<IrFile>) -> R<Json> {
     let all = mutants_of(file);
-    let unobservable: Vec<Json> = all.iter().filter(|m| !m.observable).map(|m| json!({"id": m.id, "change": m.change})).collect();
+    let unobservable: Vec<Json> = all
+        .iter()
+        .filter(|m| !m.observable)
+        .map(|m| json!({"id": m.id, "change": m.change}))
+        .collect();
     let mutants: Vec<&Mutant> = all.iter().filter(|m| m.observable).collect();
     let total = mutants.len();
     let (mut caught, mut invalid) = (0usize, 0usize);
@@ -378,7 +472,10 @@ pub fn mutation_report(ws: &Rc<Workspace>, file: &Rc<IrFile>) -> R<Json> {
         for mutant in &mutants {
             let mut data = file.data().clone();
             mutant.apply(&mut data);
-            let results = match file.with_data(data).and_then(|f| run_scenarios(ws, &Rc::new(f))) {
+            let results = match file
+                .with_data(data)
+                .and_then(|f| run_scenarios(ws, &Rc::new(f)))
+            {
                 Ok(r) => r,
                 Err(_) => {
                     invalid += 1;
@@ -396,11 +493,12 @@ pub fn mutation_report(ws: &Rc<Workspace>, file: &Rc<IrFile>) -> R<Json> {
                 None => None,
             };
             match (declaration, &counterexample) {
-                (Some((reason, by)), None) => {
-                    equivalent.push(json!({"id": mutant.id, "change": mutant.change, "reason": reason, "by": by}))
-                }
+                (Some((reason, by)), None) => equivalent.push(
+                    json!({"id": mutant.id, "change": mutant.change, "reason": reason, "by": by}),
+                ),
                 _ => {
-                    let mut o = json!({"id": mutant.id, "path": mutant.path, "change": mutant.change});
+                    let mut o =
+                        json!({"id": mutant.id, "path": mutant.path, "change": mutant.change});
                     if let Some(c) = counterexample {
                         o["counterexample"] = Json::String(c);
                     }
@@ -410,7 +508,11 @@ pub fn mutation_report(ws: &Rc<Workspace>, file: &Rc<IrFile>) -> R<Json> {
         }
     }
     let counted = total as f64 - invalid as f64 - equivalent.len() as f64;
-    let score = if total == 0 || counted == 0.0 { 1.0 } else { caught as f64 / counted };
+    let score = if total == 0 || counted == 0.0 {
+        1.0
+    } else {
+        caught as f64 / counted
+    };
     Ok(json!({
         "total": total,
         "caught": caught,

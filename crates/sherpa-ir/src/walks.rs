@@ -443,3 +443,63 @@ pub fn build_walks(ws: &Rc<Workspace>, file: &Rc<IrFile>) -> R<Json> {
         "seed": seed, "tried": tried, "dropped": dropped, "walks": walks}),
     )
 }
+
+/// Runs each scenario of a list in a fresh interpreter, as `runAll` does.
+fn run_all(ws: &Rc<Workspace>, file: &Rc<IrFile>, list: &[Json]) -> R<Vec<Json>> {
+    list.iter()
+        .map(|sc| Interpreter::new(ws, file).run(sc))
+        .collect()
+}
+
+/// `walkSelfTest`: the walks against the mutants of their IR, how many of the changes the scenarios are measured on a walk
+/// notices. A mutant whose IR no longer runs is not counted.
+pub fn walk_self_test(ws: &Rc<Workspace>, file: &Rc<IrFile>, walks: &Json) -> R<Json> {
+    use crate::mutate::{failed, mutants_of, observed};
+    let scenarios: Vec<Json> = arr(at(file.data(), "scenarios")).to_vec();
+    let walk_list: Vec<Json> = arr(at(walks, "walks"))
+        .iter()
+        .map(|w| {
+            let mut o = serde_json::Map::new();
+            for k in ["id", "start", "steps", "ports"] {
+                if let Some(v) = at(w, k) {
+                    o.insert(k.into(), v.clone());
+                }
+            }
+            Json::Object(o)
+        })
+        .collect();
+    let base_scenarios = observed(&run_all(ws, file, &scenarios)?);
+    let base_walks = observed(&run_all(ws, file, &walk_list)?);
+    let (mut counted, mut by_walks, mut by_scenarios) = (0usize, 0usize, 0usize);
+    let mut only = Vec::new();
+    for mutant in mutants_of(file).iter().filter(|m| m.observable) {
+        let mut data = file.data().clone();
+        mutant.apply(&mut data);
+        let Ok(changed) = file.with_data(data) else {
+            continue;
+        };
+        let changed = Rc::new(changed);
+        let (Ok(sr), Ok(wr)) = (
+            run_all(ws, &changed, &scenarios),
+            run_all(ws, &changed, &walk_list),
+        ) else {
+            continue;
+        };
+        counted += 1;
+        let k_s = failed(&sr) || observed(&sr) != base_scenarios;
+        let k_w = failed(&wr) || observed(&wr) != base_walks;
+        by_scenarios += k_s as usize;
+        by_walks += k_w as usize;
+        if k_s && !k_w {
+            only.push(Json::String(mutant.change.clone()));
+        }
+    }
+    let score = if counted == 0 {
+        1.0
+    } else {
+        by_walks as f64 / counted as f64
+    };
+    Ok(
+        json!({"counted": counted, "byWalks": by_walks, "byScenarios": by_scenarios, "onlyScenarios": only, "score": sherpa_js::json_number(score)}),
+    )
+}
