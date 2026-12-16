@@ -180,8 +180,35 @@ fn is_port(c: &Checker<'_>, ir: &str) -> bool {
 }
 
 /// FS-IR-59: every port a composed feature requires is wired once; a required port has a module per target.
+/// The languages of the string catalogues of the composed features, read from their header rows.
+fn catalogue_languages(c: &Checker<'_>, composed: &Composed<'_>) -> BTreeSet<String> {
+    let Some(root) = c.context.root.as_ref() else {
+        return BTreeSet::new();
+    };
+    let mut out = BTreeSet::new();
+    for file in composed.values() {
+        let IrFile::Feature(f) = file else { continue };
+        let Some(strings) = &f.body.strings else {
+            continue;
+        };
+        let asset = f
+            .header
+            .assets
+            .iter()
+            .find(|a| a.meta.id == strings.catalog);
+        let Some(text) = asset.and_then(|a| std::fs::read_to_string(root.join(&a.path)).ok())
+        else {
+            continue;
+        };
+        let head = text.lines().next().unwrap_or_default();
+        out.extend(head.split(',').skip(1).map(|l| l.trim().to_owned()));
+    }
+    out
+}
+
 fn wiring(c: &mut Checker<'_>, body: &CompositionBody, composed: &Composed<'_>) {
     c.unique("/wiring", body.wiring.iter().map(|w| &w.meta));
+    let languages = catalogue_languages(c, composed);
     let mut wired: BTreeMap<(String, String), usize> = BTreeMap::new();
     for (i, w) in body.wiring.iter().enumerate() {
         if c.failed(&w.port) {
@@ -198,6 +225,20 @@ fn wiring(c: &mut Checker<'_>, body: &CompositionBody, composed: &Composed<'_>) 
         };
         c.used.insert((w.port.clone(), String::new()));
         let port_id = port.header.id.clone();
+        // FS-IR-60: every purpose has a text in every language of the app's catalogues.
+        for (k, cap) in port.body.capabilities.iter().enumerate() {
+            for lang in languages.iter().filter(|l| !cap.purpose.contains_key(*l)) {
+                c.error(
+                    "ir/app/purpose",
+                    &at,
+                    &[
+                        ("port", &port_id),
+                        ("capability", &k.to_string()),
+                        ("language", lang),
+                    ],
+                );
+            }
+        }
         let mut seen = BTreeSet::new();
         for (j, consumer) in w.consumers.iter().enumerate() {
             if c.failed(consumer) {

@@ -14,6 +14,7 @@ pub mod project;
 pub mod refs;
 pub mod report;
 pub mod schema;
+pub mod trace;
 pub mod version;
 
 pub use model::{Doc, IrFile, Kind};

@@ -566,3 +566,63 @@ fn fs_ir_69_collision_is_refused() {
     find(&found, "ir/rename/collision");
     assert_eq!(p.files(), before);
 }
+
+fn cached(p: &Project) -> sherpa_ir::check::Cached {
+    sherpa_ir::check::check_cached(
+        &p.snapshot(),
+        &p.context(),
+        &p.root().join(sherpa_ir::check::CACHE_DIR),
+    )
+}
+
+// spec: FS-IR-83
+#[test]
+fn fs_ir_83_check_writes_nothing() {
+    let p = Project::new();
+    let outside = |p: &Project| -> Vec<(PathBuf, Vec<u8>)> {
+        p.files()
+            .into_iter()
+            .filter(|(f, _)| !f.starts_with(p.root().join(sherpa_ir::check::CACHE_DIR)))
+            .collect()
+    };
+    let before = outside(&p);
+    let first = cached(&p);
+    assert_eq!(first.diagnostics, check(&p.snapshot(), &p.context()));
+    assert_eq!(outside(&p), before);
+}
+
+// spec: FS-IR-83
+#[test]
+fn fs_ir_83_cache_follows_providers() {
+    let p = Project::new();
+    assert_eq!(cached(&p).checked.len(), 8);
+    let again = cached(&p);
+    assert!(again.checked.is_empty(), "{:?}", again.checked);
+    assert_eq!(again.diagnostics, check(&p.snapshot(), &p.context()));
+    p.revise("lend.domain", |d| {
+        d["description"] = json!("Loans and friends, and their rules.");
+    });
+    let after = cached(&p);
+    let snapshot = p.snapshot();
+    let dependents: BTreeSet<String> = snapshot
+        .working
+        .iter()
+        .filter(|(_, e)| e.ir.header().requires.iter().any(|r| r.ir == "lend.domain"))
+        .map(|(id, _)| id.clone())
+        .collect();
+    assert!(after.checked.contains("lend.domain"));
+    assert!(
+        dependents.is_subset(&after.checked),
+        "{:?} {:?}",
+        dependents,
+        after.checked
+    );
+    for unrelated in ["lend.clock", "lend.contacts"] {
+        assert!(
+            !after.checked.contains(unrelated),
+            "{unrelated}: {:?}",
+            after.checked
+        );
+    }
+    assert_eq!(after.diagnostics, check(&snapshot, &p.context()));
+}

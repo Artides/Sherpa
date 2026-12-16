@@ -1393,3 +1393,115 @@ fn fs_expr_33_check_order_does_not_matter() {
     assert!(!forward.is_empty());
     assert_eq!(forward, exprs(seeded().reversed().check()));
 }
+
+// spec: FS-IR-60
+#[test]
+fn fs_ir_60_purpose_in_every_language() {
+    let found = Lend::new()
+        .edit(
+            "lend.contacts",
+            "      it: Per aggiungere un amico dai tuoi contatti. Viene tenuto solo il nome.\n",
+            "",
+        )
+        .check();
+    let d = found
+        .iter()
+        .find(|d| d.rule.as_str() == "ir/app/purpose")
+        .unwrap_or_else(|| panic!("{}", summary(&found)));
+    assert_eq!(d.file.as_deref(), Some(".sherpa/ir/lend.app.yaml"));
+    assert_eq!(d.params.get("language").map(String::as_str), Some("it"));
+}
+
+// spec: FS-IR-77
+#[test]
+fn fs_ir_77_port_needs_its_ladder_entry() {
+    let found = Lend::new().block("lend.loan-store", "ladder", "").check();
+    let d = found
+        .iter()
+        .find(|d| d.rule.as_str() == "ir/ladder/justification")
+        .unwrap_or_else(|| panic!("{}", summary(&found)));
+    assert_eq!(d.file.as_deref(), Some(".sherpa/ir/lend.loan-store.yaml"));
+}
+
+// spec: FS-IR-77
+#[test]
+fn fs_ir_77_every_lower_rung_has_a_reason() {
+    let found = Lend::new()
+        .edit(
+            "lend.loans",
+            "    rejected:\n      - rung: L0\n        reason: The core IR says that a screen opens, not how the change looks.\n",
+            "    rejected: []\n",
+        )
+        .check();
+    expect(&found, "ir/ladder/justification", "/ladder/0/rejected");
+}
+
+// spec: FS-IR-78
+#[test]
+fn fs_ir_78_undeclared_profile() {
+    let found = Lend::new().block("lend.loans", "profiles", "").check();
+    let d = found
+        .iter()
+        .find(|d| d.rule.as_str() == "ir/ladder/unknown-profile")
+        .unwrap_or_else(|| panic!("{}", summary(&found)));
+    assert!(
+        d.pointer
+            .as_deref()
+            .unwrap_or_default()
+            .ends_with("/annotations/profiles/motion"),
+        "{d:?}"
+    );
+}
+
+fn lend_matrix(brief: &[&str]) -> sherpa_ir::trace::Matrix {
+    let brief: BTreeSet<String> = brief.iter().map(|s| (*s).to_owned()).collect();
+    sherpa_ir::trace::matrix(&Snapshot::from_texts(Lend::new().0), &brief)
+}
+
+// spec: FS-IR-85
+#[test]
+fn fs_ir_85_entry_reaches_nested_elements() {
+    let m = lend_matrix(&["R-2"]);
+    let paths: BTreeSet<&str> = m.entries["R-2"]
+        .iter()
+        .filter(|e| e.ir == "lend.loans")
+        .map(|e| e.path.as_str())
+        .collect();
+    let snapshot = Snapshot::from_texts(Lend::new().0);
+    let cases = snapshot.working["lend.loans"].data["useCases"]
+        .as_array()
+        .unwrap();
+    let index = cases.iter().position(|u| u["id"] == "lendThing").unwrap();
+    let lend = format!("/useCases/{index}");
+    assert!(paths.contains(lend.as_str()), "{paths:?}");
+    let steps = cases[index]["steps"].as_array().unwrap();
+    assert!(steps.iter().all(|s| {
+        s.as_object()
+            .unwrap()
+            .values()
+            .all(|v| v.get("origin").is_none())
+    }));
+    for i in 0..steps.len() {
+        let step = format!("{lend}/steps/{i}/");
+        assert!(
+            paths.iter().any(|p| p.starts_with(&step)),
+            "step {i}: {paths:?}"
+        );
+    }
+}
+
+// spec: FS-IR-85
+#[test]
+fn fs_ir_85_uncited_entry_is_listed() {
+    // No element of Lend cites R-99.
+    let m = lend_matrix(&["R-1", "R-99"]);
+    assert_eq!(m.uncited_entries, ["R-99"]);
+}
+
+// spec: FS-IR-85
+#[test]
+fn fs_ir_85_matrix_is_stable() {
+    let a = sherpa_base::to_canonical_bytes(&lend_matrix(&["R-1", "R-2", "R-9"])).unwrap();
+    let b = sherpa_base::to_canonical_bytes(&lend_matrix(&["R-1", "R-2", "R-9"])).unwrap();
+    assert_eq!(a, b);
+}

@@ -1,6 +1,7 @@
 //! The deterministic checks of a project snapshot (`docs/rewrite/spec/02-ir.md`). A check is a read:
 //! it calls no model and writes nothing (FS-IR-83).
 
+mod cache;
 mod composition;
 mod domain;
 mod exprs;
@@ -14,6 +15,8 @@ use std::path::PathBuf;
 
 use sherpa_base::Diagnostic;
 use sherpa_expr::{TypeExpr, TypePlace};
+
+pub use cache::{CACHE_DIR, Cached, check_cached};
 
 use crate::link::{Links, link};
 use crate::model::IrFile;
@@ -50,7 +53,12 @@ pub fn check(snapshot: &Snapshot, context: &Context) -> Vec<Diagnostic> {
         checker.run();
         out.extend(checker.finish());
     }
-    // FS-IR-06: by file (its IR ID), then span start, then rule.
+    sort(&mut out);
+    out
+}
+
+/// FS-IR-06: by file (its IR ID), then span start, then rule; duplicates removed.
+fn sort(out: &mut Vec<Diagnostic>) {
     out.sort_by(|a, b| {
         let key = |d: &Diagnostic| {
             (
@@ -63,7 +71,6 @@ pub fn check(snapshot: &Snapshot, context: &Context) -> Vec<Diagnostic> {
         key(a).cmp(&key(b))
     });
     out.dedup();
-    out
 }
 
 /// The pins the engine writes when it links (FS-IR-66): per working draft, per alias, the pin its
