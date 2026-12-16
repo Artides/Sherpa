@@ -8,6 +8,7 @@ publish.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+base64.workspace = true
 serde_json.workspace = true
 sherpa-js = { path = "../sherpa-js" }
 sherpa-cel = { path = "../sherpa-cel" }

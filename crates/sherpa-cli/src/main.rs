@@ -354,6 +354,9 @@ fn commands(words: &[String], flags: &HashMap<String, String>, root: &str) -> En
     if let Some(end) = ir::command(words, flags, root) {
         return end;
     }
+    if let Some(end) = ir::others(words, flags, root) {
+        return end;
+    }
     let command = words.iter().take(2).cloned().collect::<Vec<_>>().join(" ");
     let known = words
         .first()

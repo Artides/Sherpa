@@ -303,3 +303,41 @@ pub fn all_findings(root: &Path) -> Vec<Json> {
         })
         .collect()
 }
+
+/// `irRead` (api.ts): an IR as an IDE shows it, its YAML or its Markdown view, with its versions.
+pub fn ir_read(root: &Path, id: &str, markdown: bool) -> R<Json> {
+    let ws = sherpa_ir::load(root)?;
+    let file = ws.file(id).ok_or_else(|| format!("there is no IR {id}"))?;
+    let name = Path::new(&file.path)
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let view_path = relative(root, &Paths::new(root).view(&name));
+    let shown = read_project_file(root, if markdown { &view_path } else { &file.path })?;
+    let frozen: Vec<Json> = ws
+        .frozen
+        .iter()
+        .find(|(k, _)| *k == file.id)
+        .map(|(_, copies)| copies.iter().map(|c| json!(c.version)).collect())
+        .unwrap_or_default();
+    let mut out = Map::new();
+    out.insert("id".into(), json!(file.id));
+    out.insert("kind".into(), json!(file.kind));
+    out.insert("version".into(), json!(file.version));
+    if let Some(status) = file.data().get("status") {
+        out.insert("status".into(), status.clone());
+    }
+    out.insert("path".into(), json!(file.path));
+    out.insert(
+        "fileVersion".into(),
+        version_of_file(root, &file.path).map_or(Json::Null, Json::String),
+    );
+    out.insert("view".into(), json!(view_path));
+    out.insert(
+        "shown".into(),
+        json!(if markdown { "markdown" } else { "yaml" }),
+    );
+    out.insert("text".into(), shown["text"].clone());
+    out.insert("frozenVersions".into(), Json::Array(frozen));
+    Ok(Json::Object(out))
+}

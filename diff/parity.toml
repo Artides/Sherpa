@@ -2015,31 +2015,31 @@ pending = true
 
 [[test]]
 ts = "projections.test.ts > projections > counts the elements on each rung of the ladder"
-pending = true
+rust = "crates/sherpa-ir/tests/projections.rs::counts_the_ladder"
 
 [[test]]
 ts = "projections.test.ts > projections > draws the lifecycle of a note as a statechart"
-pending = true
+rust = "crates/sherpa-ir/tests/projections.rs::draws_the_note_lifecycle"
 
 [[test]]
 ts = "projections.test.ts > projections > every IR of every kind renders to Mermaid with no orphan node and no unlabelled edge"
-pending = true
+rust = "crates/sherpa-ir/tests/projections.rs::every_ir_renders_to_mermaid"
 
 [[test]]
 ts = "projections.test.ts > projections > loses nothing but prose: every value of every file is in its view, so the probe's second reading reads the same file (0059 §17)"
-pending = true
+rust = "crates/sherpa-ir/tests/projections.rs::loses_nothing_but_prose"
 
 [[test]]
 ts = "projections.test.ts > projections > refuses a graph with an orphan node, an unlabelled edge or an edge to nowhere"
-pending = true
+rust = "crates/sherpa-ir/tests/projections.rs::refuses_a_bad_graph"
 
 [[test]]
 ts = "projections.test.ts > projections > shows the ladder as badges: the profile on the routes, L4 on the port"
-pending = true
+rust = "crates/sherpa-ir/tests/projections.rs::shows_the_ladder_as_badges"
 
 [[test]]
 ts = "projections.test.ts > projections > writes a Markdown view of every file, and the views in the repository are up to date"
-pending = true
+rust = "crates/sherpa-ir/tests/projections.rs::writes_the_views_and_they_are_up_to_date"
 
 [[test]]
 ts = "protocol.test.ts > docs/protocol.md > every method's parameters are documented, and every example in the document is a method that exists"
@@ -2598,7 +2598,7 @@ pending = true
 
 [[test]]
 ts = "walks.test.ts > the random walks > are thirty distinct walks of at most twelve events, the same on every run, from a seed of the IR's content"
-pending = true
+rust = "crates/sherpa-ir/tests/walks.rs::thirty_distinct_walks"
 
 [[test]]
 ts = "walks.test.ts > the random walks > are written at freeze beside the vectors, which carry the oracle version"
@@ -2610,11 +2610,11 @@ pending = true
 
 [[test]]
 ts = "walks.test.ts > the random walks > notice at least 80% of the mutants of the sample's feature (the self-test)"
-pending = true
+rust = "crates/sherpa-ir/tests/walks.rs::notice_the_mutants"
 
 [[test]]
 ts = "walks.test.ts > the random walks > the stored oracles of the sample are what this engine computes (the golden test: a change of the outputs needs a new oracle version)"
-pending = true
+rust = "crates/sherpa-ir/tests/walks.rs::the_stored_oracles_are_what_this_engine_computes"
 
 [[test]]
 ts = "walks.test.ts > the random walks > ws"
