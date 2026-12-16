@@ -131,17 +131,29 @@ pub fn schema_of<T: JsonSchema>() -> Value {
 /// The field reference of the four kinds, in Markdown, generated from their schemas (FS-IR-08).
 #[must_use]
 pub fn reference() -> String {
+    let sections: Vec<(String, Value)> =
+        [Kind::Domain, Kind::Port, Kind::Feature, Kind::Composition]
+            .into_iter()
+            .map(|kind| (format!("{} file", kind.name()), schema(kind)))
+            .collect();
+    reference_of(
+        "# IR 1.0 field reference\n\nGenerated from the engine's typed model by `SHERPA_BLESS=1 cargo test -p sherpa-ir --test schemas`. Do not edit.\n",
+        &sections,
+    )
+}
+
+/// A Markdown reference of `sections` (a title and a generated schema each): one table per section,
+/// then every definition they use, after the text `intro`.
+#[must_use]
+pub fn reference_of(intro: &str, sections: &[(String, Value)]) -> String {
     use std::collections::BTreeMap;
     use std::fmt::Write as _;
 
-    let mut out = String::from(
-        "# IR 1.0 field reference\n\nGenerated from the engine's typed model by `SHERPA_BLESS=1 cargo test -p sherpa-ir --test schemas`. Do not edit.\n",
-    );
+    let mut out = String::from(intro);
     let mut defs: BTreeMap<String, Value> = BTreeMap::new();
-    for kind in [Kind::Domain, Kind::Port, Kind::Feature, Kind::Composition] {
-        let schema = schema(kind);
-        let _ = write!(out, "\n## {} file\n\n", kind.name());
-        table(&mut out, &schema);
+    for (title, schema) in sections {
+        let _ = write!(out, "\n## {title}\n\n");
+        table(&mut out, schema);
         if let Some(Value::Object(d)) = schema.get("$defs") {
             for (name, def) in d {
                 defs.entry(name.clone()).or_insert_with(|| def.clone());

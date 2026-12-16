@@ -124,7 +124,7 @@ What a template sees is defined by typed data in the engine, not by the IR's YAM
 | `pack` | every unit | the pack's `target`, `version` and `platform` values |
 | `project` | every unit | the targets, whether view tests are on for this target, the IR files of the plan (ID, kind, version, requires) |
 | `file` | units made from an IR file or its elements | the file's data in IR 1.0 terms, with each requirement's alias resolved to the provider's ID, kind and version |
-| `element` | units made from an element | the element's data, and its path in the file |
+| `element` | units made from an element | the element's data, and its path in the file; a tagged element (a type is `entity`, `value` or `enum`) is given as its variant's data, with the variant's name in `element.variant` |
 | `item` | units made per language, icon role or composed feature | the language, the icon role with its asset, or the composed feature with its alias and ports |
 | `app` | composition units | the app facts on this target ([FS-IR-60](02-ir.md)): name, languages, ports and owned modules, capabilities and data uses as lowered (FS-PACK-39), icon and launch |
 | `library` | library units | the library surface ([13-targets-release.md](13-targets-release.md)) |
@@ -137,7 +137,7 @@ A member a unit's `from` does not provide is absent, so a template that reads it
 
 - **Source:** plan §3.9 ("a documented, typed projection of the IR"); old docs `docs/packs.md` (Templates, Compositions, The app, The library); old docs `docs/profiles.md` (Limits: only `motion` had template data; inputs reached templates not at all); new (generated reference).
 - **Acceptance:**
-  - `fs_pack_08_reference_is_current`: *Given* the engine's scope types, *when* `cargo xtask pack-scope --check` runs, *then* `docs/pack-scope.md` equals what the types generate.
+  - `fs_pack_08_reference_is_current`: *Given* the engine's scope types, *when* the scope reference is generated (`SHERPA_BLESS=1 cargo test -p sherpa-pack --test units` rewrites it; CI compares), *then* `docs/pack-scope.md` equals what the types generate.
   - `fs_pack_08_absent_member_fails`: *Given* a unit with `from: file` whose template reads `element.id`, *when* it is rendered, *then* it fails with `pack/template-undefined`.
   - `fs_pack_08_new_profile_reaches_templates`: *Given* a project profile `haptics` with an input file and a pack lowering one of its rules, *when* the lowering template reads the input under `profiles.haptics` and an element's `annotations.profiles.haptics`, *then* it renders with no change to the engine.
 
@@ -148,7 +148,7 @@ The scope holds no CEL text: a template writes what holds no expression, and a m
 - **Source:** decision 0019 (no translator from CEL; templates write what holds no expression); decision 0102 (a default is a constant a pack writes as a value); observed behaviour (ts-oracle-2 pack templates read `defaultJson`, the evaluated default as JSON); FS-PRIN-16.
 - **Acceptance:**
   - `fs_pack_09_no_expression_in_the_scope`: *Given* the reference app's IR, *when* the scope of every template unit is serialized, *then* no string in it is the text of an expression of the IR.
-  - `fs_pack_09_default_is_a_wire_value`: *Given* the optional port `lend.reminders` whose `schedule` has `default: {returns: "true"}`, *when* the scope of its default unit is built, *then* the operation's default is the boolean `true` with JSON spelling `true`.
+  - `fs_pack_09_default_is_a_wire_value`: *Given* the optional port `lend.reminders` whose operation has `default: {returns: "false"}`, *when* the scope of its unit is built, *then* the operation's default `returns` is the boolean `false` and `returnsJson` is the text `false`.
   - `fs_pack_09_machine_setting_is_not_in_scope`: *Given* a template that prints `settings.destination`, a machine setting, *when* it is rendered, *then* it fails with `pack/template-undefined`.
 
 #### FS-PACK-10 The scope has one order
@@ -191,6 +191,8 @@ A filter applied to a value of the wrong type is `pack/template-type` at the exp
 #### FS-PACK-12 Every type of the IR has a spelling
 
 The manifest's `types` spells every type form of IR 1.0 ([03-expressions.md](03-expressions.md)): each primitive (`string`, `int`, `double`, `bool`, `bytes`, `timestamp`, `duration`), `unit`, `list` and `optional` with `{0}` for the item, `map` with `{0}` and `{1}`, and `named` with `{Name}` (the type's ID in `pascal`) and `{Module}` (the declaring file's ID in `pascal`); `named` is `{Name}` when absent. A manifest that lacks one of these forms is `pack/type-missing`. The spelling of a type is a function of the type and the manifest only.
+
+A type the file names through a requirement (`alias.Name`) is spelled by its name: the filter resolves the alias through the scope's `file.requires` (FS-PACK-08) and refuses an alias the file does not require; a local name is the file's own.
 
 - **Source:** old docs `docs/packs.md` (`types` with `{0}` and `{1}`); observed behaviour (ts-oracle-2 `src/core/generate/view.ts` `nativeType`: a missing spelling was an error at generation, a named type was its name); new (`optional`, `named`, checked at load).
 - **Acceptance:**
@@ -243,12 +245,12 @@ A model unit must have `from` other than `project`; a unit with `test: true` or 
 
 #### FS-PACK-16 A unit's path is a template inside the target's root
 
-`path` is a template rendered with the unit's scope; the result is a path relative to `generated/<target>/`, the target's root ([01-records.md](01-records.md)), which the pack does not choose. A rendered path that is absolute, contains `..`, an empty segment or a backslash, or is `sherpa.lock.json`, is `pack/path`. Two planned units with one rendered path make the plan refuse the target with `gen/path-collision` naming both ([09-generation.md](09-generation.md)), and nothing is written for it.
+`path` is a template rendered with the unit's scope; the result is a path relative to `generated/<target>/`, the target's root ([01-records.md](01-records.md)), which the pack does not choose. A rendered path that is absolute, contains `..`, an empty segment or a backslash, or is `sherpa.lock.json`, is `gen/path-outside` ([09-generation.md](09-generation.md) FS-GEN-04), naming the unit. Two planned units with one rendered path make the plan refuse the target with `gen/path-collision` naming both ([09-generation.md](09-generation.md)), and nothing is written for it.
 
 - **Source:** old docs `docs/packs.md` (`path` with `{Module}`, `{Id}`, `{language}`); old docs `docs/sherpa.md` §7.1; new (root fixed, path as a template, collisions named).
 - **Acceptance:**
   - `fs_pack_16_path_uses_filters`: *Given* `path: "Sources/{{ file.id | pascal }}/{{ element.id | pascal }}.swift"` for the type `Loan` of `lend.domain`, *when* it is planned, *then* the unit's path is `Sources/LendDomain/Loan.swift`.
-  - `fs_pack_16_escaping_path_is_refused`: *Given* a path that renders to `../native/x.swift`, *when* the target is planned, *then* it reports `pack/path`.
+  - `fs_pack_16_escaping_path_is_refused`: *Given* a path that renders to `../native/x.swift`, *when* the target is planned, *then* it reports `gen/path-outside`.
   - `fs_pack_16_collision_is_refused`: *Given* two units whose paths both render to `Sources/LendDomain/Loan.swift`, *when* the target is planned, *then* it is refused with `gen/path-collision` naming both units and writes nothing.
 
 #### FS-PACK-17 Data units write the engine's data sets as they are

@@ -4,8 +4,10 @@
 pub mod check;
 pub mod load;
 pub mod model;
+pub mod scope;
 pub mod spell;
 pub mod template;
+pub mod units;
 
 pub use load::{Files, Loaded, Pack, load, pack_hash, read_folder};
 pub use model::Manifest;

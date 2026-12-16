@@ -136,8 +136,8 @@ fn forms(m: &Manifest) -> Vec<(&'static str, &Form)> {
         .collect()
 }
 
-/// The record a unit's condition reads (FS-PACK-15).
-fn unit_env() -> (ExprEnv, Scope) {
+/// The record a unit's condition reads (FS-PACK-15), and the scope that names it `unit`.
+pub(crate) fn unit_env() -> (ExprEnv, Scope) {
     let b = || Ty::Primitive(Primitive::Bool);
     let s = || Ty::Primitive(Primitive::String);
     let fields = vec![
