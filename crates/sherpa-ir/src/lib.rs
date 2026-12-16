@@ -10,6 +10,7 @@ pub mod load;
 pub mod model;
 pub mod names;
 pub mod ops;
+pub mod profile;
 pub mod project;
 pub mod refs;
 pub mod report;

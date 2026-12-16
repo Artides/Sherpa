@@ -1505,3 +1505,121 @@ fn fs_ir_85_matrix_is_stable() {
     let b = sherpa_base::to_canonical_bytes(&lend_matrix(&["R-1", "R-2", "R-9"])).unwrap();
     assert_eq!(a, b);
 }
+
+/// Lend with a parameterised hand-over: the loans' exit `openFriends` hands over `loanId`, the
+/// friends' entry `main` takes `id`, and the app's link passes `with: {id: <link>}`.
+fn handing_over(link: &str) -> Lend {
+    let param = |id: &str| {
+        format!(
+            "      - id: {id}\n        title: Loan ID\n        description: The loan in view.\n        type: string\n"
+        )
+    };
+    Lend::new()
+        .edit(
+            "lend.loans",
+            "      from: LoanList\n      params: []\n",
+            &format!("      from: LoanList\n      params:\n{}", param("loanId")),
+        )
+        .edit(
+            "lend.friends",
+            "      screen: FriendList\n      params: []\n",
+            &format!("      screen: FriendList\n      params:\n{}", param("id")),
+        )
+        .edit(
+            "lend.friends",
+            "    description: The saved friends in alphabetical order.\n    origin:\n      - brief: R-7\n    fields:\n",
+            &format!(
+                "    description: The saved friends in alphabetical order.\n    origin:\n      - brief: R-7\n    params:\n{}    fields:\n",
+                param("id")
+            ),
+        )
+        .edit(
+            "lend.app",
+            "    to: friends.main\n",
+            &format!("    to: friends.main\n    with:\n      id: {link}\n"),
+        )
+}
+
+// spec: FS-EXPR-31
+#[test]
+fn fs_expr_31_link_reads_exit_params() {
+    let found = handing_over("loanId").check();
+    let exprs: Vec<_> = found
+        .iter()
+        .filter(|d| d.rule.as_str().starts_with("ir/expr/"))
+        .collect();
+    assert!(exprs.is_empty(), "{}", summary(&found));
+    let unknown = handing_over("loanIdd").check();
+    assert_eq!(
+        kind(at_end(&unknown, "ir/expr/invalid", "/navigation/0/with/id")),
+        "expr/undeclared"
+    );
+}
+
+// spec: FS-IR-79
+#[test]
+fn fs_ir_79_token_must_exist() {
+    let found = Lend::new()
+        .edit(
+            "lend.loans",
+            "transition: motion.transition.listToDetail",
+            "transition: motion.transition.nope",
+        )
+        .check();
+    let d = found
+        .iter()
+        .find(|d| d.rule.as_str() == "ir/ladder/constraint")
+        .unwrap_or_else(|| panic!("{}", summary(&found)));
+    assert_eq!(
+        d.params.get("constraint").map(String::as_str),
+        Some("tokenExists")
+    );
+    assert!(
+        d.pointer
+            .as_deref()
+            .unwrap_or_default()
+            .ends_with("/annotations/profiles/motion")
+    );
+}
+
+// spec: FS-IR-79
+#[test]
+fn fs_ir_79_annotation_is_validated() {
+    let found = Lend::new()
+        .edit(
+            "lend.loans",
+            "transition: motion.transition.listToDetail",
+            "transition: listToDetail",
+        )
+        .check();
+    assert!(has(&found, "ir/ladder/annotation"), "{}", summary(&found));
+}
+
+// spec: FS-IR-78
+#[test]
+fn fs_ir_78_project_profile_wins() {
+    use sherpa_ir::profile::{Source, resolve};
+    let range = "^1.0.0".parse().unwrap();
+    let (engine, source) = resolve(None, "motion", range).unwrap();
+    assert_eq!(
+        (engine.version.to_string().as_str(), source),
+        ("1.0.0", Source::Engine)
+    );
+    let project = tempfile::tempdir().unwrap();
+    let dir = project.path().join(".sherpa/profiles/motion");
+    std::fs::create_dir_all(&dir).unwrap();
+    let text = include_str!("../profiles/motion.yaml").replace("version: 1.0.0", "version: 1.1.0");
+    std::fs::write(dir.join("profile.yaml"), text).unwrap();
+    let (found, source) = resolve(Some(project.path()), "motion", range).unwrap();
+    assert_eq!(
+        (found.version.to_string().as_str(), source),
+        ("1.1.0", Source::Project)
+    );
+    // Out of range, the project's is not taken.
+    let (other, source) =
+        resolve(Some(project.path()), "motion", "~1.0.0".parse().unwrap()).unwrap();
+    assert_eq!(
+        (other.version.to_string().as_str(), source),
+        ("1.0.0", Source::Engine)
+    );
+}

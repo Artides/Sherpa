@@ -47,7 +47,9 @@ struct Project {
 impl Project {
     fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
-        copy_dir(&fixtures().join("strings"), &dir.path().join("strings"));
+        for folder in ["strings", "tokens"] {
+            copy_dir(&fixtures().join(folder), &dir.path().join(folder));
+        }
         let ir = fixtures().join(".sherpa/ir");
         let mut names: Vec<_> = fs::read_dir(&ir)
             .unwrap()

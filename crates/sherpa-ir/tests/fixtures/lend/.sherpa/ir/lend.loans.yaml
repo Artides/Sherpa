@@ -47,6 +47,13 @@ assets:
     format: strings
     formatVersion: "1"
     hash: sha256:8b374260c990c76ba0426d96896bcc43d5358c926e967d5191d2c760e02521d0
+  - id: motionTokens
+    title: Motion tokens
+    description: The durations, easings and transitions of the app's moves.
+    path: tokens/motion.tokens.json
+    format: dtcg
+    formatVersion: "2025.10"
+    hash: sha256:82297a13cdaad81c568543482a01b11d6a679c490f33b93f07e85814c32d1a44
 ladder:
   - element: openLoan
     rung: L1

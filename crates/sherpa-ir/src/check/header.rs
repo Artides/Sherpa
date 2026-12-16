@@ -10,13 +10,11 @@ use sherpa_base::Hash;
 use super::Checker;
 use crate::hash::{interface_hash, interface_of};
 use crate::model::common::Origin;
-use crate::model::header::{AssetFormat, Pin, Rung, Status};
+use crate::model::header::{AssetFormat, Header, Pin, Rung, Status};
 use crate::model::{IrFile, Kind};
 use crate::names::find;
+use crate::profile::{self, Profile};
 use crate::report::join;
-
-/// The profiles the engine ships, and the element kinds each applies to (FS-IR-78).
-const ENGINE_PROFILES: [(&str, &[&str]); 1] = [("motion", &["routes", "transitions"])];
 
 /// Words that name a platform; none may appear in neutral prose or IDs (FS-IR-81). Packs add patterns.
 const PLATFORM_WORDS: [&str; 14] = [
@@ -189,25 +187,36 @@ fn ladder(c: &mut Checker<'_>, data: &Value) {
             &[("reason", "a port sits at L4")],
         );
     }
-    let declared: BTreeSet<&str> = header.profiles.iter().map(|p| p.id.as_str()).collect();
     let mut annotated = Vec::new();
     collect_annotations(data, "", &mut annotated);
-    for (pointer, element_id, profile) in annotated {
-        let at = join(&join(&join(&pointer, "annotations"), "profiles"), &profile);
-        let Some((_, applies)) = ENGINE_PROFILES.iter().find(|(id, _)| *id == profile) else {
-            c.error("ir/ladder/unknown-profile", &at, &[("profile", &profile)]);
-            continue;
-        };
-        if !declared.contains(profile.as_str()) {
+    for (pointer, element_id, profile_id) in annotated {
+        let at = join(
+            &join(&join(&pointer, "annotations"), "profiles"),
+            &profile_id,
+        );
+        let Some(declared) = header.profiles.iter().find(|p| p.id == profile_id) else {
             c.error(
                 "ir/ladder/unknown-profile",
                 &at,
-                &[("profile", &profile), ("reason", "not declared")],
+                &[("profile", &profile_id), ("reason", "not declared")],
             );
-        }
+            continue;
+        };
+        let Some((profile, _)) =
+            profile::resolve(c.context.root.as_deref(), &profile_id, declared.version)
+        else {
+            c.error(
+                "ir/ladder/unknown-profile",
+                &at,
+                &[("profile", &profile_id)],
+            );
+            continue;
+        };
         let container = pointer.rsplit('/').nth(1).unwrap_or_default();
-        if !applies.contains(&container) {
-            c.error("ir/ladder/applies-to", &at, &[("profile", &profile)]);
+        let kind = container.strip_suffix('s').unwrap_or(container);
+        if !profile.applies_to.iter().any(|k| k == kind) {
+            c.error("ir/ladder/applies-to", &at, &[("profile", &profile_id)]);
+            continue;
         }
         let justified = header
             .ladder
@@ -220,7 +229,129 @@ fn ladder(c: &mut Checker<'_>, data: &Value) {
                 &[("element", &element_id), ("rung", "L1")],
             );
         }
+        let annotation = data.pointer(&at).cloned().unwrap_or(Value::Null);
+        annotation_rules(c, &at, &header, &profile, &annotation);
     }
+}
+
+/// FS-IR-79: the annotation is valid against its profile's schema, its inputs are present and its
+/// constraints hold.
+fn annotation_rules(
+    c: &mut Checker<'_>,
+    at: &str,
+    header: &Header,
+    profile: &Profile,
+    annotation: &Value,
+) {
+    let valid =
+        jsonschema::validator_for(&profile.annotation).is_ok_and(|v| v.is_valid(annotation));
+    if !valid {
+        c.error("ir/ladder/annotation", at, &[("profile", &profile.id)]);
+        return;
+    }
+    let mut inputs = Vec::new();
+    for input in &profile.inputs {
+        let asset = header.assets.iter().find(|a| a.format == input.format);
+        let file = asset.and_then(|a| {
+            let root = c.context.root.as_ref()?;
+            let text = std::fs::read_to_string(root.join(&a.path)).ok()?;
+            serde_json::from_str::<Value>(&text).ok()
+        });
+        let Some(file) = file else {
+            c.error(
+                "ir/ladder/input",
+                at,
+                &[("profile", &profile.id), ("input", &input.id)],
+            );
+            return;
+        };
+        inputs.push((input.id.clone(), profile::dtcg_tokens(&file)));
+    }
+    for constraint in &profile.constraints {
+        if !holds(profile, constraint, annotation, &inputs) {
+            c.error(
+                "ir/ladder/constraint",
+                at,
+                &[("profile", &profile.id), ("constraint", &constraint.id)],
+            );
+        }
+    }
+}
+
+/// The annotation's fields as a record: each simple property of its schema, optional unless required.
+fn annotation_fields(schema: &Value) -> Vec<(String, sherpa_expr::Ty)> {
+    use sherpa_expr::Ty;
+    let required: BTreeSet<&str> = schema
+        .get("required")
+        .and_then(Value::as_array)
+        .map_or_else(BTreeSet::new, |r| {
+            r.iter().filter_map(Value::as_str).collect()
+        });
+    let Some(props) = schema.get("properties").and_then(Value::as_object) else {
+        return Vec::new();
+    };
+    props
+        .iter()
+        .filter_map(|(name, p)| {
+            let ty = match p.get("type").and_then(Value::as_str)? {
+                "string" => Ty::STRING,
+                "integer" => Ty::INT,
+                "number" => Ty::DOUBLE,
+                "boolean" => Ty::BOOL,
+                _ => return None,
+            };
+            let ty = if required.contains(name.as_str()) {
+                ty
+            } else {
+                Ty::optional(ty)
+            };
+            Some((name.clone(), ty))
+        })
+        .collect()
+}
+
+/// Whether a profile constraint holds: the annotation is a record of its schema's simple
+/// properties, each input a map from token type to token paths. A constraint that does not check
+/// or evaluate does not hold.
+fn holds(
+    profile: &Profile,
+    constraint: &profile::Constraint,
+    annotation: &Value,
+    inputs: &[(String, BTreeMap<String, Vec<String>>)],
+) -> bool {
+    use sherpa_expr::{Expected, ExprEnv, Key, Record, Schema, Scope, Ty, Val};
+    let fields = annotation_fields(&profile.annotation);
+    let mut schema = Schema::default();
+    schema
+        .records
+        .insert("Annotation".into(), Record { fields });
+    let tokens = Ty::Map(Box::new(Ty::STRING), Box::new(Ty::list(Ty::STRING)));
+    let scope = inputs.iter().fold(
+        Scope::new().with("annotation", Ty::Record("Annotation".into())),
+        |s, (id, _)| s.with(id, tokens.clone()),
+    );
+    let Ok(value) = sherpa_expr::from_wire(annotation, &Ty::Record("Annotation".into()), &schema)
+    else {
+        return false;
+    };
+    let mut vars = vec![("annotation".to_owned(), value)];
+    for (id, by_type) in inputs {
+        let map = by_type
+            .iter()
+            .map(|(t, paths)| {
+                (
+                    Key::String(t.clone()),
+                    Val::List(paths.iter().map(|p| Val::String(p.clone())).collect()),
+                )
+            })
+            .collect();
+        vars.push((id.clone(), Val::Map(map)));
+    }
+    let env = ExprEnv::new(schema);
+    env.check(&constraint.expr, &scope, &Expected::Is(Ty::BOOL))
+        .ok()
+        .and_then(|checked| env.eval(&checked, vars).ok())
+        == Some(Val::Bool(true))
 }
 
 fn collect_annotations(v: &Value, pointer: &str, out: &mut Vec<(String, String, String)>) {

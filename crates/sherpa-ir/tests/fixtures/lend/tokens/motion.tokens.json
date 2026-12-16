@@ -1,0 +1,23 @@
+{
+  "motion": {
+    "duration": {
+      "$type": "duration",
+      "short": { "$value": { "value": 200, "unit": "ms" } },
+      "medium": { "$value": { "value": 300, "unit": "ms" } }
+    },
+    "easing": {
+      "$type": "cubicBezier",
+      "standard": { "$value": [0.2, 0, 0, 1] }
+    },
+    "transition": {
+      "$type": "transition",
+      "listToDetail": {
+        "$value": {
+          "duration": "{motion.duration.medium}",
+          "delay": { "value": 0, "unit": "ms" },
+          "timingFunction": "{motion.easing.standard}"
+        }
+      }
+    }
+  }
+}

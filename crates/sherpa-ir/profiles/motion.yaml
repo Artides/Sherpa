@@ -1,0 +1,31 @@
+id: motion
+version: 1.0.0
+title: Motion
+description: Binds a change the core IR declares, a move between screens or between view states, to a motion token.
+appliesTo:
+  - route
+  - transition
+annotation:
+  type: object
+  required:
+    - transition
+  properties:
+    transition:
+      description: The dotted path of a token of type transition in the bound token file.
+      type: string
+      pattern: "^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)+$"
+  additionalProperties: false
+inputs:
+  - id: tokens
+    format: dtcg
+constraints:
+  - id: tokenExists
+    description: The token named exists in the token file and has the type transition.
+    expr: annotation.transition in tokens["transition"]
+lowering:
+  - id: motion.tokens
+    description: Turns every duration, cubic Bézier and transition token into a constant of the target.
+  - id: motion.route
+    description: Applies a transition token to a push or modal route.
+  - id: motion.transition
+    description: Applies a transition token to the change of view state a transition makes.
