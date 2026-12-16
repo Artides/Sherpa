@@ -3,32 +3,32 @@ import { join } from "node:path";
 import { ENGINE_ROOT } from "./ir/validate.js";
 
 /**
- * The engine's clock (S0-15, 0174). Real time, unless a test run shifted it with `--now <ISO>` or `SHERPA_NOW`: the clock then
- * starts at that instant and keeps running, so the order of what is written stays the order it was written in. In-process
- * callers that pass their own `now` (the tests' `session.now`) are not affected.
+ * The engine's clock (S0-15, 0174). Real time, unless a test run set it with `--now <ISO>` or `SHERPA_NOW`: the clock then
+ * stands at that instant for the whole process (0195), as the in-process tests' `session.now` always has, so that two runs of
+ * the same commands write the same records. In-process callers that pass their own `now` are not affected.
  */
-let offset = 0;
+let fixed: number | undefined;
 
 /** What the engine takes as "now". */
 export function clockNow(): Date {
-  return new Date(Date.now() + offset);
+  return new Date(fixed ?? Date.now());
 }
 
-/** Whether the clock was shifted in this process. */
+/** Whether the clock was set in this process. */
 export function clockShifted(): boolean {
-  return offset !== 0;
+  return fixed !== undefined;
 }
 
-/** Starts the clock at `iso`. Throws on a text that is not a date. */
+/** Sets the clock at `iso`, where it stands. Throws on a text that is not a date. */
 export function setClock(iso: string): void {
   const at = Date.parse(iso);
   if (!Number.isFinite(at)) throw new Error(`--now takes an ISO date or time, such as 2026-12-15 or 2026-12-15T10:00:00Z, not "${iso}"`);
-  offset = at - Date.now();
+  fixed = at;
 }
 
 /** Back to real time (for tests of this module). */
 export function resetClock(): void {
-  offset = 0;
+  fixed = undefined;
 }
 
 /**
