@@ -1,6 +1,6 @@
 [package]
 name = "xtask"
-description = "The engine's tasks: cargo xtask diff (the differential harness), oracle (build ts-oracle)."
+description = "The engine's tasks: cargo xtask diff (the differential harness), oracle (build ts-oracle), parity (the test ledger)."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,10 +12,12 @@ anyhow.workspace = true
 base64.workspace = true
 cel = "0.16"
 chrono = "0.4"
+regex.workspace = true
 serde_json.workspace = true
 sherpa-diff = { path = "../crates/sherpa-diff" }
 sherpa-settings = { path = "../crates/sherpa-settings" }
 sherpa-yaml = { path = "../crates/sherpa-yaml" }
+toml.workspace = true
 
 [lints]
 workspace = true

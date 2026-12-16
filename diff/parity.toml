@@ -1,0 +1,2712 @@
+# The parity ledger (plan, "Test porting and the parity metric"): one entry per TypeScript test.
+# cargo xtask parity --write fills rust and partial from the // ts: annotations; write diff and waived by hand.
+
+[[test]]
+ts = "acts.test.ts > signing: none, the default (S1-17, 0179) > a key given is not used, and nobody is refused for not being in an approvers file"
+pending = true
+
+[[test]]
+ts = "acts.test.ts > signing: none, the default (S1-17, 0179) > a spec flow runs to done with no key and no approvers file, and every act records the git author"
+pending = true
+
+[[test]]
+ts = "acts.test.ts > signing: none, the default (S1-17, 0179) > an act with no git author is refused: nobody is guessed"
+pending = true
+
+[[test]]
+ts = "acts.test.ts > signing: ssh (S1-17, 0179) > an act signed with a key records where the key came from: the one given, or the one of the person's settings"
+pending = true
+
+[[test]]
+ts = "acts.test.ts > signing: ssh (S1-17, 0179) > an act with no key is refused with exit 5 and names the setting; never ~/.ssh/id_ed25519"
+pending = true
+
+[[test]]
+ts = "answers.test.ts > conventions > a convention that names an unsigned decision, or one that answers no question, is reported"
+pending = true
+
+[[test]]
+ts = "answers.test.ts > conventions > are born only from a signed answer to a question, and each names the answer it comes from"
+pending = true
+
+[[test]]
+ts = "answers.test.ts > conventions > the reviser reads the conventions, and the operation log records which ones it wrote under"
+pending = true
+
+[[test]]
+ts = "answers.test.ts > signed answers > a person decides an escalated finding with their key, and the decision is signed"
+pending = true
+
+[[test]]
+ts = "answers.test.ts > signed answers > a person's answer is a log entry signed with their key, and a change to it after the signature shows"
+pending = true
+
+[[test]]
+ts = "answers.test.ts > signed answers > only a key of the approvers file signs one; any person listed may (no roles: P-C, 0178)"
+pending = true
+
+[[test]]
+ts = "answers.test.ts > the two sides of the decision log > the authors of the IR read the spec side, and a code entry only when it names what it touches"
+pending = true
+
+[[test]]
+ts = "backport.test.ts > G0's case of the diff reader (0061) > scores the reader by labels a program computes: it asked, it cited the undeclared hunk, it wrote no scenario"
+pending = true
+
+[[test]]
+ts = "backport.test.ts > the diff reader (M8, 2.4 step 1) > keeps only questions in words, with options and a default among them, and at most five"
+pending = true
+
+[[test]]
+ts = "backport.test.ts > the diff reader (M8, 2.4 step 1) > reads the diff in a context of its own and asks, in words, about the line that sets a value"
+pending = true
+
+[[test]]
+ts = "backport.test.ts > the loop of 2.4, to the end > a refactor that changes nothing a user sees closes as behavior-neutral, with no IR operation"
+pending = true
+
+[[test]]
+ts = "backport.test.ts > the loop of 2.4, to the end > backports a change: scenarios from the intent, Behavior signed, the draft revised, the code agrees, G2 freezes it"
+pending = true
+
+[[test]]
+ts = "backport.test.ts > the negative tests of M8 > a revise that changes a scenario signed in Behavior fails G2 layer 1 with scenario/locked"
+pending = true
+
+[[test]]
+ts = "backport.test.ts > the negative tests of M8 > a scenario that passes on the last frozen IR is not discriminating and is left out of the draft"
+pending = true
+
+[[test]]
+ts = "backport.test.ts > the negative tests of M8 > an intent that takes eight words in a row from the reader is refused; one that quotes the question it answers passes, and the authors read a marker"
+pending = true
+
+[[test]]
+ts = "backport.test.ts > the negative tests of M8 > an intent the code contradicts gives no patch: C2 fails, the divergence is a question, and the draft is not frozen"
+pending = true
+
+[[test]]
+ts = "backport.test.ts > the negative tests of M8 > past the questions a change takes, or its rounds, an exception packet in words waits for an owner"
+pending = true
+
+[[test]]
+ts = "backport.test.ts > the negative tests of M8 > the reader's output never reaches the scenario writer's context, nor the reviser's, whatever it is called"
+pending = true
+
+[[test]]
+ts = "backport.test.ts > the negative tests of M8 > twenty divergences with one cause are one question"
+pending = true
+
+[[test]]
+ts = "change.test.ts > Spec mode, Verify, cancellation > Verify blocks on what a program finds, and only lists what the judges say"
+pending = true
+
+[[test]]
+ts = "change.test.ts > Spec mode, Verify, cancellation > Verify says a guess is not verified: it blocks the freeze, but no program checked its evidence (S0-11, J-19)"
+pending = true
+
+[[test]]
+ts = "change.test.ts > Spec mode, Verify, cancellation > a Spec Change: intent, scenarios, Behavior, revise, Verify, Result, G4"
+pending = true
+
+[[test]]
+ts = "change.test.ts > Spec mode, Verify, cancellation > a cancelled step stops between its parts and leaves the Change at the last step done"
+pending = true
+
+[[test]]
+ts = "change.test.ts > a code-driven Change, from a hand edit to G4 on both targets (M13) > a platform-only Change reaches G4 without touching the IR, with the signed record of the code kept"
+pending = true
+
+[[test]]
+ts = "change.test.ts > a code-driven Change, from a hand edit to G4 on both targets (M13) > a token Change reaches G4 on both targets with one decision and no IR operation"
+pending = true
+
+[[test]]
+ts = "change.test.ts > a code-driven Change, from a hand edit to G4 on both targets (M13) > an edit that is not a token's value is no token, and goes to the loop"
+pending = true
+
+[[test]]
+ts = "change.test.ts > a code-driven Change, from a hand edit to G4 on both targets (M13) > backports the edit with one decision: its scenarios confirmed, then one green light that freezes, regenerates and runs G3 (0183)"
+pending = true
+
+[[test]]
+ts = "change.test.ts > a frozen version without its approval's record (S1-08) > status lists it, and repairs nothing"
+pending = true
+
+[[test]]
+ts = "change.test.ts > a person who changes the fate before signing gets a new packet (S1-07) > flow.next with another fate stages the Result again, and the new packet is the one signed"
+pending = true
+
+[[test]]
+ts = "change.test.ts > before an edit is kept on one platform, sherpa proposes how every platform would do it (S2-07) > accepted, the flow goes on as a backport of the proposal: a draft, and the reviser reads what to say"
+pending = true
+
+[[test]]
+ts = "change.test.ts > before an edit is kept on one platform, sherpa proposes how every platform would do it (S2-07) > an edit that adds something a user notices gets the proposal as a question; refused, it is kept on this platform only"
+pending = true
+
+[[test]]
+ts = "change.test.ts > before an edit is kept on one platform, sherpa proposes how every platform would do it (S2-07) > when the vocabulary cannot say it, the extension is recorded as a follow-up, not applied, and the edit stays on this platform"
+pending = true
+
+[[test]]
+ts = "change.test.ts > over the server (M15, 0121) > a Change's step tells its parts as progress, and rpc.cancel stops it between them: one mechanism for both"
+pending = true
+
+[[test]]
+ts = "change.test.ts > reads write nothing (S1-03, C-4) > a finished flow does not fall behind when it is read (N-15)"
+pending = true
+
+[[test]]
+ts = "change.test.ts > reads write nothing (S1-03, C-4) > flow.status on a flow whose base moved says behind, and leaves the record and the approvals as they were; the next write records it"
+pending = true
+
+[[test]]
+ts = "change.test.ts > reads write nothing (S1-03, C-4) > no method the server answers as a read changes a file of the project"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the negative tests of M13 > a backport before its checks is refused: no Result packet, no Result, no freeze"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the negative tests of M13 > a base that moved makes the Change behind: its decisions no longer count, and every step but rebase refuses"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the negative tests of M13 > a failed C2 blocks: the Change disagrees, and neither Result nor freeze goes on"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the negative tests of M13 > a platform-only outcome without a signature that holds is refused, and nothing is kept"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the negative tests of M13 > ready is refused while G4 fails, and the Change stays where it was"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the negative tests of M13 > the green light a flow gave is void once the base moves, and comes back only with a new one"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the two flows on an app at G4 (0170) > a change a person asked for that the reviser does not make blocks Verify; past the reviser's attempts the flow waits for a person (S2-02)"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the two flows on an app at G4 (0170) > a flow behind its base waits for a rebase, and its decisions are void"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the two flows on an app at G4 (0170) > a judge's finding that does not block is a question before the green light; kept as it is, the flow goes on to its one green light (S2-02)"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the two flows on an app at G4 (0170) > a person who has a judge's finding changed sends the flow back to the reviser, then Verify, then the one green light (S2-02)"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the two flows on an app at G4 (0170) > a program that fails after the green light changes nothing, and returns the flow to iteration with a question; answered hand, the flow goes on (S2-05)"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the two flows on an app at G4 (0170) > a program that fails while the green light's packet is staged asks too; answered spec, the reviser reads what failed, then Verify, then the green light (S2-05)"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the two flows on an app at G4 (0170) > answered no, what the evaluator could not confirm sends the draft to the reviser, then Verify (S2-06)"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the two flows on an app at G4 (0170) > code people own that the new code would rewrite is a question, not hand.decide: keep, accept or adapt; accepted, the next staging takes the model's code (S2-05, T2)"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the two flows on an app at G4 (0170) > flow A for a new feature: an incremental interview, the brief merged, G1 again, new files beside the frozen ones, to the Result (0172)"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the two flows on an app at G4 (0170) > flow A from a typed intent: Behavior, then one Result; the IDE loop is status and next"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the two flows on an app at G4 (0170) > flow A on drafts (no person edits the IR since S1-18; here a test makes the draft): Verify, one Result and G4"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the two flows on an app at G4 (0170) > flow B: a token's value, and a backport through its checks, by the same loop"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the two flows on an app at G4 (0170) > the green light is not proposed while the evaluator could not confirm something; each is a question, and the packet says what the person answered (S2-06)"
+pending = true
+
+[[test]]
+ts = "change.test.ts > the two flows on an app at G4 (0170) > the green light's packet says what was clarified and where each answer came from, and what no judge read; never with a question open (S2-04)"
+pending = true
+
+[[test]]
+ts = "change.test.ts > three behaviours suspected by reading the code (sherpa.md, Appendix A) > a Result stopped after its freezes changes nothing in the project, does not make the flow behind, and can be asked for again"
+pending = true
+
+[[test]]
+ts = "change.test.ts > three behaviours suspected by reading the code (sherpa.md, Appendix A) > a neutral flow B goes from its intent to the checks on the code: no revise of a frozen IR, no revision spent"
+pending = true
+
+[[test]]
+ts = "change.test.ts > three behaviours suspected by reading the code (sherpa.md, Appendix A) > a stalled intent past the rounds the loop takes opens an exception packet (S1-11)"
+pending = true
+
+[[test]]
+ts = "change.test.ts > three behaviours suspected by reading the code (sherpa.md, Appendix A) > flow A from an intent whose scenario writer keeps no scenario waits for a person instead of failing at every step (S1-11)"
+pending = true
+
+[[test]]
+ts = "checks.test.ts > team rules > a conflict of mandatory rules in the project stops every gate"
+pending = true
+partial = "crates/sherpa-ir/tests/checks.rs::a_conflict_of_mandatory_rules_in_the_project_is_reported"
+
+[[test]]
+ts = "checks.test.ts > team rules > a rule reaches only its side"
+rust = "crates/sherpa-ir/tests/checks.rs::a_rule_reaches_only_its_side"
+
+[[test]]
+ts = "checks.test.ts > team rules > two mandatory rules in conflict block"
+rust = "crates/sherpa-ir/tests/checks.rs::two_mandatory_rules_in_conflict_block"
+
+[[test]]
+ts = "checks.test.ts > team rules > two rules of the same weight in conflict block; a mandatory rule or a more specific one wins"
+rust = "crates/sherpa-ir/tests/checks.rs::two_rules_of_the_same_weight_in_conflict_block_a_mandatory_rule_or_a_more_specific_one_wins"
+
+[[test]]
+ts = "checks.test.ts > the app's facts at G2 (M16) > accepts a capability with its purpose in every language, and a mark the pack lowers"
+rust = "crates/sherpa-ir/tests/checks.rs::accepts_a_capability_with_its_purpose_in_every_language_and_a_mark_the_pack_lowers"
+
+[[test]]
+ts = "checks.test.ts > the app's facts at G2 (M16) > does not take the names of the app's targets for platform names"
+rust = "crates/sherpa-ir/tests/checks.rs::does_not_take_the_names_of_the_apps_targets_for_platform_names"
+
+[[test]]
+ts = "checks.test.ts > the app's facts at G2 (M16) > reads an icon's PNG header: square, large enough, the flat one opaque"
+rust = "crates/sherpa-ir/tests/checks.rs::reads_an_icons_png_header_square_large_enough_the_flat_one_opaque"
+
+[[test]]
+ts = "checks.test.ts > the app's facts at G2 (M16) > refuses ${name}: ${rule}"
+rust = "crates/sherpa-ir/tests/checks.rs::refuses_each_app_defect"
+
+[[test]]
+ts = "checks.test.ts > the deterministic layer of G2 > accepts the sample"
+rust = "crates/sherpa-ir/tests/checks.rs::accepts_the_sample"
+
+[[test]]
+ts = "checks.test.ts > the deterministic layer of G2 > fails the build when a bound asset changes, until the IR names the new hash"
+rust = "crates/sherpa-ir/tests/checks.rs::fails_the_build_when_a_bound_asset_changes_until_the_ir_names_the_new_hash"
+
+[[test]]
+ts = "checks.test.ts > the deterministic layer of G2 > refuses ${name}: ${rule}"
+rust = "crates/sherpa-ir/tests/checks.rs::refuses_each_defect"
+
+[[test]]
+ts = "checks.test.ts > the deterministic layer of G2 > refuses a dependency cycle"
+rust = "crates/sherpa-ir/tests/checks.rs::refuses_a_dependency_cycle"
+
+[[test]]
+ts = "checks.test.ts > the deterministic layer of G2 > refuses an excerpt that is not in its stored snapshot, and accepts one that is"
+rust = "crates/sherpa-ir/tests/checks.rs::refuses_an_excerpt_that_is_not_in_its_stored_snapshot_and_accepts_one_that_is"
+
+[[test]]
+ts = "checks.test.ts > the deterministic layer of G2 > refuses an origin that names a superseded decision"
+pending = true
+
+[[test]]
+ts = "checks.test.ts > the deterministic layer of G2 > reports findings in the shape of a language server, on the line of the defect"
+rust = "crates/sherpa-ir/tests/checks.rs::reports_findings_in_the_shape_of_a_language_server_on_the_line_of_the_defect"
+
+[[test]]
+ts = "checks.test.ts > the deterministic layer of G2 > without packs, refuses only the use of the motion profile"
+rust = "crates/sherpa-ir/tests/checks.rs::without_packs_refuses_only_the_use_of_the_motion_profile"
+
+[[test]]
+ts = "cli.test.ts > the command line > drift, metrics, eval --check and status answer in JSON on the sample as it is committed, and a hand edit is drift"
+pending = true
+
+[[test]]
+ts = "cli.test.ts > the command line > exits 2 on a command it does not know, 4 when a run pauses and 5 when a call is refused"
+pending = true
+
+[[test]]
+ts = "cli.test.ts > the command line > exits 3 on a file that waits for an answer, and lists what waits in the inbox"
+pending = true
+
+[[test]]
+ts = "cli.test.ts > the command line > links, draws and computes without a model"
+pending = true
+
+[[test]]
+ts = "cli.test.ts > the command line > opens a change from a diff of the committed sample's code and shows it, with no model"
+pending = true
+
+[[test]]
+ts = "cli.test.ts > the command line > prints findings one per line, or as JSON, and exits 1 when a check fails"
+pending = true
+
+[[test]]
+ts = "cli.test.ts > the command line > refuses to run a model role on a model that is not pinned"
+pending = true
+
+[[test]]
+ts = "cli.test.ts > the command line > takes the sample from the interview fixture to four IR drafts at their green light, with no model; nothing outside a flow approves (0183)"
+pending = true
+
+[[test]]
+ts = "cli.test.ts > the recording of the sample > is what the stand-in for the models answers along the whole flow"
+pending = true
+
+[[test]]
+ts = "clock.test.ts > the clock (S0-15) > a copy prepared by scripts/prepare-copy.ts has Q-1 answered, so nothing parks after 2026-12-24"
+pending = true
+
+[[test]]
+ts = "clock.test.ts > the clock (S0-15) > is refused without a recording, and on the engine's own sample even with one"
+pending = true
+
+[[test]]
+ts = "clock.test.ts > the clock (S0-15) > sherpa serve refuses --now without a recording, and on the engine's own sample"
+pending = true
+
+[[test]]
+ts = "clock.test.ts > the clock (S0-15) > sherpa serve with --now: G1 of the sample is parked by Q-1 after 2026-12-24, and not before"
+pending = true
+
+[[test]]
+ts = "clock.test.ts > the clock (S0-15) > stands at the instant given for the whole process (0195)"
+pending = true
+partial = "crates/sherpa-store/tests/clock.rs::dates_read_as_javascript_reads_them"
+
+[[test]]
+ts = "cold-proof.test.ts > the cold proof's harness (0073) > chooses units where behaviour lives, a unit a repair wrote first, and writes only those from nothing k times"
+pending = true
+
+[[test]]
+ts = "cold-proof.test.ts > the cold proof's harness (0073) > refuses a unit it cannot write from nothing"
+pending = true
+
+[[test]]
+ts = "core.test.ts > CEL in the core > checks that a value has the shape of its type"
+rust = "crates/sherpa-ir/tests/core.rs::checks_that_a_value_has_the_shape_of_its_type"
+
+[[test]]
+ts = "core.test.ts > CEL in the core > evaluates on JSON values and gives JSON back"
+rust = "crates/sherpa-ir/tests/core.rs::evaluates_on_json_values_and_gives_json_back"
+
+[[test]]
+ts = "core.test.ts > CEL in the core > says when an expression has another type than the one expected"
+rust = "crates/sherpa-ir/tests/core.rs::says_when_an_expression_has_another_type_than_the_one_expected"
+
+[[test]]
+ts = "core.test.ts > CEL in the core > type-checks an expression against the declared types"
+rust = "crates/sherpa-ir/tests/core.rs::type_checks_an_expression_against_the_declared_types"
+
+[[test]]
+ts = "core.test.ts > regular expressions (0059) > leave a .matches( inside a string literal alone, and name matches in an error"
+rust = "crates/sherpa-ir/tests/core.rs::leave_a_matches_inside_a_string_literal_alone_and_name_matches_in_an_error"
+
+[[test]]
+ts = 'core.test.ts > regular expressions (0059) > read \\s as Unicode White_Space, as ICU on iOS and \\p{IsWhite_Space} on Android do'
+rust = "crates/sherpa-ir/tests/core.rs::read_s_as_unicode_white_space"
+
+[[test]]
+ts = "core.test.ts > the linker > hashes the content of a file, whatever its freeze record says"
+rust = "crates/sherpa-ir/tests/core.rs::hashes_the_content_of_a_file_whatever_its_freeze_record_says"
+
+[[test]]
+ts = "core.test.ts > the linker > takes a snapshot of what a dependent relies on: the signature without the prose"
+rust = "crates/sherpa-ir/tests/core.rs::takes_a_snapshot_of_what_a_dependent_relies_on_the_signature_without_the_prose"
+
+[[test]]
+ts = "core.test.ts > the reference interpreter > fails a scenario that scripts a port answer nobody asks for, or lacks one that is asked for"
+rust = "crates/sherpa-ir/tests/core.rs::fails_a_scenario_that_scripts_a_port_answer_nobody_asks_for_or_lacks_one_that_is_asked_for"
+
+[[test]]
+ts = "core.test.ts > the reference interpreter > fails a scenario whose expectation does not hold, and says where"
+rust = "crates/sherpa-ir/tests/core.rs::fails_a_scenario_whose_expectation_does_not_hold_and_says_where"
+
+[[test]]
+ts = "core.test.ts > the reference interpreter > passes every scenario of the sample"
+rust = "crates/sherpa-ir/tests/core.rs::passes_every_scenario_of_the_sample"
+
+[[test]]
+ts = "core.test.ts > the reference interpreter > records the screen, the state, the view-state and the port calls after each step"
+rust = "crates/sherpa-ir/tests/core.rs::records_the_screen_the_state_the_view_state_and_the_port_calls_after_each_step"
+
+[[test]]
+ts = "core.test.ts > the reference interpreter > refuses a note that breaks an invariant of the domain, through the use case"
+rust = "crates/sherpa-ir/tests/core.rs::refuses_a_note_that_breaks_an_invariant_of_the_domain_through_the_use_case"
+
+[[test]]
+ts = "core.test.ts > the strings catalog > reads a CSV with quotes, commas and line breaks inside a cell"
+rust = "crates/sherpa-ir/tests/core.rs::reads_a_csv_with_quotes_commas_and_line_breaks_inside_a_cell"
+
+[[test]]
+ts = "core.test.ts > the strings catalog > reads a catalog by language and refuses one without a key column"
+rust = "crates/sherpa-ir/tests/core.rs::reads_a_catalog_by_language_and_refuses_one_without_a_key_column"
+
+[[test]]
+ts = "core.test.ts > timestamps, durations and bytes > a value that is not in the wire form is refused with the reason"
+rust = "crates/sherpa-ir/tests/core.rs::a_value_that_is_not_in_the_wire_form_is_refused_with_the_reason"
+
+[[test]]
+ts = "core.test.ts > timestamps, durations and bytes > go into an expression from their wire form and come out in it"
+rust = "crates/sherpa-ir/tests/core.rs::go_into_an_expression_from_their_wire_form_and_come_out_in_it"
+
+[[test]]
+ts = "correctness.test.ts > A read that writes, during a long write > C-4 (audit test C-9): `flow.status` (reads: true, answered at once beside the queue) during a signed Result neither makes the flow behind nor deletes its Behavior"
+pending = true
+
+[[test]]
+ts = "correctness.test.ts > C-1: no roles (P-C), and nothing half-applies (P-A, P-B) > C-1 (audit test C-1a): a token flow by any person applies fully on both targets; with the second target failing, it changes nothing"
+pending = true
+
+[[test]]
+ts = "correctness.test.ts > C-1: no roles (P-C), and nothing half-applies (P-A, P-B) > C-1 (audit test C-1b): a backport flow by any person reaches done; with a failure after the first freeze, nothing is applied"
+pending = true
+
+[[test]]
+ts = "correctness.test.ts > F2: a person's hand edit in an in-place flow B is not protected > C-2 (audit test C-2a): `generate` (or another flow's Result) leaves the held edit of an open code flow as the person wrote it (S1-05)"
+pending = true
+
+[[test]]
+ts = "correctness.test.ts > F2: a person's hand edit in an in-place flow B is not protected > C-2 (audit test C-2b): a neutral flow's `discarded` Result reverts only its own files, not another undeclared edit of its target (S1-05)"
+pending = true
+
+[[test]]
+ts = "correctness.test.ts > F3 (known, skipped in test/change.test.ts) > C-9 (audit test C-3): a spec flow from an intent whose scenario writer keeps no scenario waits for a person instead of failing at every step"
+pending = true
+
+[[test]]
+ts = "correctness.test.ts > F4: an exception `freeze` on code with no draft > C-6 (audit test C-4): the edit of a domain file goes to an exception; `freeze` with no draft makes it neutral, and the packet never says `absorbed` of an edit it reverts (S1-06)"
+pending = true
+
+[[test]]
+ts = "correctness.test.ts > F5: a worktree flow starts from HEAD, but its base from the working tree > C-8 (audit test C-5): a worktree flow is refused over uncommitted frozen work; once committed it starts not behind, and the main tree does not reuse its CH-n (S1-10)"
+pending = true
+
+[[test]]
+ts = "correctness.test.ts > F7: the flow facade deadlocks when the staged Result packet goes stale > C-5 (audit test C-7): anything that changes the Result between packet and signature drops the packet, and `flow.next` stages a new one that can be signed"
+pending = true
+
+[[test]]
+ts = "correctness.test.ts > One IR, one open flow > C-7 (audit test C-10): a flow waiting for its Result (ready) holds its IR: a second flow, or a direct freeze, on the same draft is refused"
+pending = true
+
+[[test]]
+ts = "correctness.test.ts > Rebase after an applied Result > C-3 (audit test C-8): a spec flow whose base moves after its Result was applied can be rebased and finished"
+pending = true
+
+[[test]]
+ts = "delta.test.ts > G0's three cases of the incremental interview, scored by program > fails an interviewer that asks again what the brief settles, and a writer that renumbers"
+pending = true
+
+[[test]]
+ts = "delta.test.ts > G0's three cases of the incremental interview, scored by program > measures the interviewer and the merge; the case files are the engine's"
+pending = true
+
+[[test]]
+ts = "delta.test.ts > the merge of a brief (brief-merge-stable) > adds what is new at the end of its section, with the next ID, and keeps every other statement byte for byte"
+pending = true
+
+[[test]]
+ts = "delta.test.ts > the merge of a brief (brief-merge-stable) > replaces a changed statement in place, and refuses an ID that does not continue, a turn of another interview, or nothing"
+pending = true
+
+[[test]]
+ts = "delta.test.ts > the transcript chain (interview-delta) > numbers the new transcript on from the last turn, and the brief's checks read every transcript of the chain"
+pending = true
+
+[[test]]
+ts = "determinism.test.ts > determinism inventory (S7-R0-13) > names every module-level mutable that a result can depend on, with its scope"
+pending = true
+
+[[test]]
+ts = "determinism.test.ts > determinism inventory (S7-R0-13) > reads the real clock only in the engine's clock"
+pending = true
+
+[[test]]
+ts = "diff.test.ts > unifiedDiff (S0-12) > a line added at the end, and the last line removed"
+pending = true
+
+[[test]]
+ts = "diff.test.ts > unifiedDiff (S0-12) > an edit far from the end gives the same diff as before (added lines first), and the same texts give no diff"
+pending = true
+
+[[test]]
+ts = "diff.test.ts > unifiedDiff (S0-12) > an edit within three lines of the end of a file gives a diff git applies"
+pending = true
+
+[[test]]
+ts = "diff.test.ts > unifiedDiff (S0-12) > files with no final newline, and a change of the final newline alone"
+pending = true
+
+[[test]]
+ts = "docs.test.ts > the documents made from the sources > the IR schema reference is what the script writes from the schema files"
+pending = true
+
+[[test]]
+ts = "docs.test.ts > the documents made from the sources > the README links the reference and names every command of the CLI"
+pending = true
+
+[[test]]
+ts = "docs.test.ts > the documents made from the sources > the reference has every definition of every IR schema, and every link in it lands"
+pending = true
+
+[[test]]
+ts = "element-hash.test.ts > elementHashOf keys by path (S0-11, J-21) > a name nothing has gives no hash"
+pending = true
+
+[[test]]
+ts = "element-hash.test.ts > elementHashOf keys by path (S0-11, J-21) > a step and a scenario sharing a local ID have distinct hashes"
+pending = true
+
+[[test]]
+ts = "element-hash.test.ts > elementHashOf keys by path (S0-11, J-21) > an edit of the step leaves the scenario's hash, and a decision on it, as they were"
+pending = true
+
+[[test]]
+ts = "engine.test.ts > the engine's own path (S7-R0-11) > is the Node program, its options and the script, in that order"
+pending = true
+
+[[test]]
+ts = "engine.test.ts > the engine's own path (S7-R0-11) > is what the hook runs when no sherpa is on PATH"
+pending = true
+
+[[test]]
+ts = "eval.test.ts > G0's cost against the baseline > is compared over the cases both runs have: a case added since is not a rise"
+pending = true
+
+[[test]]
+ts = "eval.test.ts > G0, the eval suite > a model the accepted baseline did not measure is not used for real until G0 ran with it"
+pending = true
+
+[[test]]
+ts = "eval.test.ts > G0, the eval suite > a person accepts a passing result as the baseline; a part of the suite cannot be accepted"
+pending = true
+
+[[test]]
+ts = "eval.test.ts > G0, the eval suite > a regression against the accepted baseline fails G0 and cannot be accepted"
+pending = true
+
+[[test]]
+ts = "eval.test.ts > G0, the eval suite > counts a finding the labels say is not there as a false alarm"
+pending = true
+
+[[test]]
+ts = "eval.test.ts > G0, the eval suite > fails a case that misses its own floor: a seeded defect the verifier does not find, a seeded ambiguity the probe misses"
+pending = true
+
+[[test]]
+ts = "eval.test.ts > G0, the eval suite > refuses a case it cannot run as written: an unknown case, an edit that does not find its text"
+pending = true
+
+[[test]]
+ts = "eval.test.ts > G0, the eval suite > runs each golden case on its own copy, scores it and adds up what it cost"
+pending = true
+
+[[test]]
+ts = "eval.test.ts > G0, the eval suite > says which of the things G0 watches changed since the baseline: a rule, a pack, a model"
+pending = true
+
+[[test]]
+ts = "eval.test.ts > the canary of G0 (0072) > runs the judges' cases again, accepts nothing, and makes P7 fail for a role whose case fell"
+pending = true
+
+[[test]]
+ts = "flow.test.ts > the spec side, end to end on the notes sample > goes from the interview fixture to four frozen IR files"
+pending = true
+
+[[test]]
+ts = "flows.test.ts > flow A, the first time: a creation from an interview > goes from what the developer asks for to G4 on both targets, with two decisions"
+pending = true
+
+[[test]]
+ts = "flows.test.ts > flow A, the first time: a creation from an interview > refuses a second creation, a creation on a frozen app, and a packet the person was not shown"
+pending = true
+
+[[test]]
+ts = "freeze.test.ts > freeze > a frozen version is immutable: a change to the file or to its copy is refused"
+pending = true
+
+[[test]]
+ts = "freeze.test.ts > freeze > is idempotent: freezing again changes nothing"
+pending = true
+
+[[test]]
+ts = "freeze.test.ts > freeze > records the version, the hash and the approval, keeps a copy, and writes scenarios, vectors and views"
+pending = true
+
+[[test]]
+ts = "freeze.test.ts > freeze > the writer and the linker never touch a frozen file"
+pending = true
+
+[[test]]
+ts = "freeze.test.ts > versions > a minor version may add"
+pending = true
+
+[[test]]
+ts = "freeze.test.ts > versions > a new version comes with an impact report; a major one sends dependents back to G2"
+pending = true
+
+[[test]]
+ts = "freeze.test.ts > versions > a patch or a minor version that changes what the file provides is refused"
+pending = true
+
+[[test]]
+ts = "freeze.test.ts > versions > a patch that changes behavior is refused: the vectors differ"
+pending = true
+
+[[test]]
+ts = "freeze.test.ts > versions > a patch that clarifies passes; the frozen version stays, and what depends on it still checks"
+pending = true
+
+[[test]]
+ts = "freeze.test.ts > versions > a version below one that is frozen is refused"
+pending = true
+
+[[test]]
+ts = "freeze.test.ts > versions > only a frozen version is followed by a new one"
+pending = true
+
+[[test]]
+ts = "freeze.test.ts > versions > orders and bumps semantic versions, and reads ranges"
+rust = "crates/sherpa-ir/tests/validate.rs::orders_and_bumps_semantic_versions_and_reads_ranges"
+
+[[test]]
+ts = "g0-groups.test.ts > D3: the lock's provenance > records effort, provider and the call that wrote each model unit, in no hash: a new effort leaves every unit current"
+pending = true
+
+[[test]]
+ts = "g0-groups.test.ts > D3: what influences the output is in G0's fingerprint, role by role > a baseline made before the role groups blocks every role on a change of prompts, models or cases"
+pending = true
+
+[[test]]
+ts = "g0-groups.test.ts > D3: what influences the output is in G0's fingerprint, role by role > a project profile is in the profiles group: changing one blocks every role (S0-19, OD-19)"
+pending = true
+
+[[test]]
+ts = "g0-groups.test.ts > D3: what influences the output is in G0's fingerprint, role by role > a role's sampling is in its group: samples changes the verifier's fingerprint, unset it changes nothing (S0-05)"
+pending = true
+
+[[test]]
+ts = "g0-groups.test.ts > D3: what influences the output is in G0's fingerprint, role by role > a shared group binds the roles that read it: a new pack guide blocks the implementers, the verifier and the probe, not the writer"
+pending = true
+
+[[test]]
+ts = "g0-groups.test.ts > D3: what influences the output is in G0's fingerprint, role by role > changing a role's effort makes changedSince name that role's group, and only that role is blocked"
+pending = true
+
+[[test]]
+ts = "g0-groups.test.ts > D3: what influences the output is in G0's fingerprint, role by role > changing the provider changes the group of every role that uses it"
+pending = true
+
+[[test]]
+ts = "g0-groups.test.ts > D3: what influences the output is in G0's fingerprint, role by role > gives every prompt of the engine to a role: no prompt escapes G0's groups"
+pending = true
+
+[[test]]
+ts = "g0-groups.test.ts > G0 by group: a real run does not call a role whose group changed > does not bind a provider a test or a recording gives"
+pending = true
+
+[[test]]
+ts = "g0-groups.test.ts > G0 by group: a real run does not call a role whose group changed > refuses the call of the blocked role before any model, and makes the call of another role"
+pending = true
+
+[[test]]
+ts = "g0-groups.test.ts > P7 reads the judge's own group > a changed group of a judge makes P7 fail and the policy refuse; the other judges stay measured"
+pending = true
+
+[[test]]
+ts = "g3.test.ts > G3 layer 1, deterministic > checks what the hand-written module of a port really does against the postconditions of the IR"
+pending = true
+
+[[test]]
+ts = "g3.test.ts > G3 layer 1, deterministic > fails when a test fails, and when the test of a scenario did not run"
+pending = true
+
+[[test]]
+ts = "g3.test.ts > G3 layer 1, deterministic > fails when the build fails, with the compiler's findings"
+pending = true
+
+[[test]]
+ts = "g3.test.ts > G3 layer 1, deterministic > passes the generated sample on programs alone, and writes a traceability report (0183)"
+pending = true
+
+[[test]]
+ts = "g3.test.ts > G3 layer 1, deterministic > refuses a generated file edited by hand, whoever wrote it, and a file whose lock entry is gone"
+pending = true
+
+[[test]]
+ts = "g3.test.ts > G3 layer 1, deterministic > refuses an IR that is not frozen, and one the pack generates nothing from"
+pending = true
+
+[[test]]
+ts = "g3.test.ts > G3 layer 1, deterministic > refuses code generated from another version of the IR than the frozen one"
+pending = true
+
+[[test]]
+ts = "g3.test.ts > G3 layer 1, deterministic > refuses code that is not generated yet: a stub is a placeholder"
+pending = true
+
+[[test]]
+ts = "g3.test.ts > G3 layer 2, verifier > a finding blocks when its quote is in the file; the author may reject it, and after two rounds a person decides"
+pending = true
+
+[[test]]
+ts = "g3.test.ts > G3 layer 2, verifier > a finding whose quote is not in the file does not block: it is advice in the packet"
+pending = true
+
+[[test]]
+ts = "g3.test.ts > G3 layer 2, verifier > asks one statement of the checklist about one file per call, with the file and its slice of the IR"
+pending = true
+
+[[test]]
+ts = "g3.test.ts > G3 layer 3 > layer 3: the high-risk reviewer reads the code of a high-risk IR with the module people wrote; a finding blocks only with words a program finds"
+pending = true
+
+[[test]]
+ts = "g3.test.ts > the same frozen IR on Android, with the Jetpack Compose pack > allows an import below a module the architecture names, and reads a failed Gradle build and a failed JUnit test"
+pending = true
+
+[[test]]
+ts = "g3.test.ts > the same frozen IR on Android, with the Jetpack Compose pack > generates a Gradle project from the IR files that gave the Swift package, without touching them"
+pending = true
+
+[[test]]
+ts = "g3.test.ts > the same frozen IR on Android, with the Jetpack Compose pack > passes G3 layer 1 on Android for the domain, the port with the module people own, and the feature"
+pending = true
+
+[[test]]
+ts = "g3.test.ts > the same frozen IR on Android, with the Jetpack Compose pack > refuses Kotlin that breaks what a program can check: a type of its own, an import outside the architecture, a throw, a missing public declaration"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > G2 on a composition > is not probed where the pack writes its code with programs alone: no implementer reads it"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > G4, the gate of an app > is complete once the code of every IR on every target has a G3 verdict"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > G4, the gate of an app > layer 1 fails on a hand edit in generated code, on a file nobody generated and on a file that is gone, before any tool runs"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > G4, the gate of an app > layer 1 fails on a stored oracle edited by hand, or computed by another oracle version, of the app or of an IR below it"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > G4, the gate of an app > layer 1 tells a changed input from drift: code generated from other inputs waits for sherpa generate"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > G4, the gate of an app > layer 2 fails when a scenario of a feature did not run through the composition root"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > G4, the gate of an app > layer 2 fails when one target does not build or a test fails, and says which target"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > G4, the gate of an app > layer 3 allows a difference only where a variance of the IR declares it, and says when a variance is not needed"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > G4, the gate of an app > layer 3 fails when one target observed nothing at a step the other observed"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > G4, the gate of an app > layer 3 fails when the targets observe a step differently, and names the step and the value on each"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > G4, the gate of an app > passes drift, integrated build and parity on both targets, and fails its pipeline while no flow recorded G3's verdicts (0183)"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > G4, the gate of an app > refuses an IR that is no frozen composition"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > drift outside the gate > a pre-commit hook refuses a commit while generated code is edited by hand, and lets it through once restored"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > drift outside the gate > says what drifted, puts back what programs wrote and what the cache still holds, and leaves the rest to a person"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > drift outside the gate > the build output of a tool is no drift"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > generating from a composition > writes a composition root and end-to-end tests that reach every feature through it, on both targets"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > what the engine says about a project > a file that was never generated waits for generate: it is not gone, and it blocks no commit"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > what the engine says about a project > metrics add up the run log: cost by role, model and gate, first-pass and test rates of generation, and what each gate decided"
+pending = true
+
+[[test]]
+ts = "g4.test.ts > what the engine says about a project > status says, target by target, what is written, what drifted and which code has a G3 verdict, and the last G4 of a composition"
+pending = true
+
+[[test]]
+ts = "g5.test.ts > G5, the release of an app on one target > a floor whose date has passed fails; one due within 90 days warns"
+pending = true
+
+[[test]]
+ts = "g5.test.ts > G5, the release of an app on one target > an approval stops counting when this machine's key or the record's head changes"
+pending = true
+
+[[test]]
+ts = "g5.test.ts > G5, the release of an app on one target > fails on this machine when the upload key is not the one the store knows (uploadCert)"
+pending = true
+
+[[test]]
+ts = "g5.test.ts > G5, the release of an app on one target > on the sample, with no release record, waits for a person: release/unlinked, and nobody's team is guessed"
+pending = true
+
+[[test]]
+ts = "g5.test.ts > G5, the release of an app on one target > passes the record, G4, the floors, this machine and the package, then waits for an owner's approval"
+pending = true
+
+[[test]]
+ts = "g5.test.ts > G5, the release of an app on one target > refuses a placeholder icon, release units that do not carry the record's version, and a missing identity field"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G1 and what the brief leaves out > tells the verifier that an out-of-scope statement is an exclusion, in the trace check and in the contradiction check"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G1, the gate of the brief > a brief is not confirmed before G1's programs reach its packet"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G1, the gate of the brief > a contradiction deferred by a question with owner, stage and default does not block"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G1, the gate of the brief > a contradiction whose quote is not in the statement does not block: it goes to the developer"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G1, the gate of the brief > a statement the verifier cannot trace to its turns is shown to the developer"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G1, the gate of the brief > layer 1 fails a brief whose template is incomplete"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G1, the gate of the brief > layer 1 fails a statement that names a turn the interview does not have, and a transcript that changed"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G1, the gate of the brief > layer 1 fails while a question that closes at G1 is open; a high-risk question never takes its default"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G1, the gate of the brief > layer 2 fails on a contradiction whose quotes are in the statements, and lists it"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G1, the gate of the brief > layer 3 waits for the person's confirmation in a flow; it is bound to the brief's hash and a change voids it (0183)"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G1, the gate of the brief > the verifier gets one statement and its turns per call, as quoted data"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > a file without scenarios has nothing to measure, and a change that cannot run is left out of the score"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > a green light is bound to the file's hash: a change voids it, and nothing freezes without it"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > a high-risk file the reviewer has nothing to say about goes on to the person, who is told the review ran"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > a lowered risk level is shown to the approver, and the file is still reviewed as high risk"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > a requirement of the brief the IR is not shown to cover, and an element not shown to follow from its origin, are asked of a person (S2-02)"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > a rule violation whose quote is not in the file, or whose element does not exist, does not block: it is asked of a person (S2-02)"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > a run that stopped resumes from what is on disk without paying again"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > an assertion its excerpt does not support becomes an assumption a person approves"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > layer 1 fails a state machine that is not total"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > layer 1 fails an IR whose provider is not frozen, and a question overdue at G2"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > layer 1 fails when an entry of the decision log an approval saw is edited"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > layer 1 fails when the brief has not passed G1, or changed after it did"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > layer 1 fails when the scenarios notice fewer changes than limits.mutationScore asks for, before any model is called"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > layer 1 measures the scenarios: it changes the IR a little at a time and tells the approver which changes no scenario notices"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > layer 2 fails on a rule violation with evidence; each rule gets its own call"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > layer 3 catches an ambiguity: two readings of the same file that predict a scenario differently"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > layer 3 fails when a target has no pack to read the file with"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > layer 3 fails when both readings agree and differ from the reference semantics"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > layer 3 gives the probe the texts of the files a file requires, and tells it which file is under review"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > layer 3 turns every guess into a question for a person, whatever its flag and its element; the freeze waits for them (0161)"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > layer 3: a question about a file this one requires also goes to a person, who is told it means a new version of that file"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > layer 4: the high-risk reviewer reads a high-risk file and no other; a finding blocks only with words a program finds in the file"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > G2, the gate that freezes an IR file > layer 5 waits for a flow's green light, and shows the behavior packet, in words, not the file"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > review findings > a finding without evidence is discarded"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > review findings > an accepted finding keeps the gate closed until the artifact no longer has it"
+pending = true
+
+[[test]]
+ts = "gates.test.ts > review findings > author and reviewer get two rounds, then a person decides and the decision is logged"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > a build that fails only in files no model of the IR writes goes to a person, with no attempt spent"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > a change of the IR regenerates only the units whose slice changed"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > a failing test counts as a failed check, and the implementer cannot change the test: it reports a defect and a person decides"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > a model-written file whose inputs changed stands as its stub until it is written again, so the rest of the tree still builds"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > a spec gap stops the IR instead of a guess, at the first writing or during repair"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > generates only from frozen IR files"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > gives the implementer one unit per call: its slice of the IR, the stub and the files programs wrote, never the tests"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > minimal-diff mode flags a change outside the region of the element that changed"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > needs the simulator, a machine setting, and says how to set it (0141)"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > refuses a file that breaks what a program can check, before any build: placeholder, forbidden import, undeclared public symbol, missing trace"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > refuses a machine value in the configuration: settings/out-of-scope (0141)"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > removes the files of units that no longer exist"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > repairs through the tools: the implementer reads the failure, rewrites its unit and asks for a check"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > takes what models wrote in another generated tree, by the hash of its inputs, and leaves out a file that is not what its lock says"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > the same inputs give the same bytes with no model call: from the files, and from the cache when the files are gone"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > the write tool takes only the unit files of the IR: tests, files of programs, native code and paths outside are refused"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > three failed checks by the implementer, two by the escalation implementer, then a person: nothing is recorded as generated"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa generate > writes with programs first: templates, data and a stub for every unit a model writes, each under its header and in the lock"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa pack install > copies the engine's pack into the project, and does not replace the project's own without --force"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > sherpa pack install > the pack of the sample is the engine's pack"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > the template language of a pack > fills paths, loops with separators and conditions, and leaves no empty line for a block tag"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > the template language of a pack > refuses a value the data does not have, so that a template never writes 'undefined'"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > timestamps, durations and bytes in generated code > a project that uses none has no runtime for them, and its implementer is not told about them"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > timestamps, durations and bytes in generated code > an IR that uses them brings the runtime to its module and to every module that needs it, with the vectors in the wire form"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > what the engine reads from Kotlin and Gradle, as the Android pack declares it > finds compiler errors, ktlint findings, failed assertions and a failed task"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > what the engine reads from Kotlin and Gradle, as the Android pack declares it > lists what a Kotlin file declares public, and which packages it imports"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > what the engine reads from Kotlin and Gradle, as the Android pack declares it > out"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > what the engine reads from Kotlin and Gradle, as the Android pack declares it > reads which JUnit tests ran and passed"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > what the engine reads from the build tools > finds compiler errors, linter findings and failed assertions, with the file under the generated root"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > what the engine reads from the build tools > lists the public declarations of a file and its marked regions"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > what the engine reads from the build tools > out"
+pending = true
+
+[[test]]
+ts = "generate.test.ts > what the engine reads from the build tools > reads which tests ran and passed, and the lines a contract test prints"
+pending = true
+
+[[test]]
+ts = "guesses.test.ts > every guess of the probe reaches a person (0160, 0161) > a dismissed guess comes back to a person when its element changes"
+pending = true
+
+[[test]]
+ts = "guesses.test.ts > every guess of the probe reaches a person (0160, 0161) > a person answers a guess (the answer waits for a revision) or dismisses it with the rule that answers it; both are kept for calibration"
+pending = true
+
+[[test]]
+ts = "guesses.test.ts > every guess of the probe reaches a person (0160, 0161) > a probe no G0 case measures still sends its guesses to a person: none is turned into advice"
+pending = true
+
+[[test]]
+ts = "guesses.test.ts > every guess of the probe reaches a person (0160, 0161) > the probe reads each pack's implementer skill next to its manifest"
+pending = true
+
+[[test]]
+ts = "guesses.test.ts > every guess of the probe reaches a person (0160, 0161) > whatever its blocking flag, however few calls raised it, on whichever file: an open question that holds the freeze"
+pending = true
+
+[[test]]
+ts = "hand.test.ts > code people write: renewal, regeneration and the ladder > a contract change that the person's code still passes renews its record by program: no model call, no escalation"
+pending = true
+
+[[test]]
+ts = "hand.test.ts > code people write: renewal, regeneration and the ladder > generating again at unchanged inputs makes no call and no diff, for a seed and for a unit"
+pending = true
+
+[[test]]
+ts = "hand.test.ts > code people write: renewal, regeneration and the ladder > tries the rungs in order and records each outcome: token, platform-only, backport"
+pending = true
+
+[[test]]
+ts = "hand.test.ts > code people write: renewal, regeneration and the ladder > tries the seed, and the unit when the IR does not suffice to write the code again cold; the ladder is recorded"
+pending = true
+
+[[test]]
+ts = "hand.test.ts > code people write: the negative tests of M12 > a region the model changed outside its changed element, on a seed, blocks and opens an escalation"
+pending = true
+
+[[test]]
+ts = "hand.test.ts > code people write: the negative tests of M12 > a seed that diverges from the IR on a walk is never adopted, and once adopted it is stale, never current, when it stops passing"
+pending = true
+
+[[test]]
+ts = "hand.test.ts > code people write: the negative tests of M12 > a template, a data file or a test is never approvable as code people write"
+pending = true
+
+[[test]]
+ts = "hand.test.ts > code people write: the negative tests of M12 > a unit changed after its approval fails the hook, G3 and G4; so does a record whose signature no longer holds"
+pending = true
+
+[[test]]
+ts = "hand.test.ts > code people write: the negative tests of M12 > a unit with the reason ir-gap is refused and goes back to the backport; a unit with no reason is refused"
+pending = true
+
+[[test]]
+ts = "hand.test.ts > code people write: the negative tests of M12 > an edit by hand nobody approved fails G4; declared as work in progress it passes the hook and still fails G3 and G4"
+pending = true
+
+[[test]]
+ts = "hand.test.ts > code people write: the negative tests of M12 > keep on code that fails the new contract is refused; the escalation leaves the stub in the tree and a proposal aside"
+pending = true
+
+[[test]]
+ts = "hand.test.ts > code people write: the negative tests of M12 > over the cap of units per feature, G4 waits for an owner's signed decision"
+pending = true
+
+[[test]]
+ts = "hand.test.ts > code people write: the negative tests of M12 > the context of ir.revise holding the path of a seed is refused before the call"
+pending = true
+
+[[test]]
+ts = "hold.test.ts > S1-05: an in-place code flow holds its files > a discarded Result of flow Y restores Y's file and does not touch flow X's held file"
+pending = true
+
+[[test]]
+ts = "hold.test.ts > S1-05: an in-place code flow holds its files > editing the held file after the start makes the step that reads the code wait, and confirm goes on"
+pending = true
+
+[[test]]
+ts = "hold.test.ts > S1-05: an in-place code flow holds its files > the flow's model file is declared in-change at its start, and `generate` leaves it alone"
+pending = true
+
+[[test]]
+ts = "hold.test.ts > S1-06: an exception freeze and a Result say what becomes of each file > freeze on a spec flow's draft goes through Verify again"
+pending = true
+
+[[test]]
+ts = "hold.test.ts > S1-06: an exception freeze and a Result say what becomes of each file > freeze with no draft makes the flow neutral; set aside, the packet says the file is reverted"
+pending = true
+
+[[test]]
+ts = "hold.test.ts > S1-06: an exception freeze and a Result say what becomes of each file > kept on this platform, the packet says the file is kept"
+pending = true
+
+[[test]]
+ts = "hold.test.ts > S1-10: a worktree flow leaves a stub in the main tree > the stub says where the flow lives, holds its IR, and its ID is not given again"
+pending = true
+
+[[test]]
+ts = "hold.test.ts > S1-12: the packets a person is shown are kept with the flow > a staged Result packet is kept by hash, read after a restart, and an unseen hash is refused"
+pending = true
+
+[[test]]
+ts = "hold.test.ts > S1-13: a token Result applies the person's values to the token file as it is then > a value the flow changed that changed again meanwhile is refused, and nothing is written"
+pending = true
+
+[[test]]
+ts = "hold.test.ts > S1-13: a token Result applies the person's values to the token file as it is then > starting a token flow does not write the token file; another token changed meanwhile survives the Result"
+pending = true
+
+[[test]]
+ts = "hold.test.ts > S1-14: close takes the drafts back; park is a state a person resumes > close takes the draft back to its last frozen version through a recorded operation, and lets go of the IR"
+pending = true
+
+[[test]]
+ts = "hold.test.ts > S1-14: close takes the drafts back; park is a state a person resumes > park keeps the draft held; another flow is refused and names it; flow.next resumes it at its decision"
+pending = true
+
+[[test]]
+ts = "hold.test.ts > S1-16: the running total is always shown; a cap stops only when the project sets one > a cap the project sets stops a step that was not checked before (the checks on the code)"
+pending = true
+
+[[test]]
+ts = "hold.test.ts > S1-16: the running total is always shown; a cap stops only when the project sets one > status, progress and flow.cost carry the total, staged runs included; with no cap, nothing stops"
+pending = true
+
+[[test]]
+ts = "hooks-g3.test.ts > neutral hooks at G3 (M14) > generates a default that does nothing, and passes with no body"
+pending = true
+
+[[test]]
+ts = "hooks-g3.test.ts > neutral hooks at G3 (M14) > passes a faithful body, runs the tests a second time with it, and binds the approval to the body"
+pending = true
+
+[[test]]
+ts = "hooks-g3.test.ts > neutral hooks at G3 (M14) > refuses a body that imports outside the allowlist: hook/import"
+pending = true
+
+[[test]]
+ts = "hooks-g3.test.ts > neutral hooks at G3 (M14) > refuses a body that reaches the state holder: hook/state"
+pending = true
+
+[[test]]
+ts = "hooks-g3.test.ts > neutral hooks at G3 (M14) > refuses a body with no declaration in the IR: hook/undeclared"
+pending = true
+
+[[test]]
+ts = "hooks-g3.test.ts > neutral hooks at G3 (M14) > refuses a neutral hook that changes what the state holder shows"
+pending = true
+
+[[test]]
+ts = "hooks-g3.test.ts > neutral hooks at G3 (M14) > refuses a neutral hook that hides a button: the view tests with the body differ from those with the default"
+pending = true
+
+[[test]]
+ts = "hooks-g3.test.ts > optional ports at G3 (M14) > a target with no module gets the generated default, whose answers hold the contract; the other target keeps its module"
+pending = true
+
+[[test]]
+ts = "hooks-g3.test.ts > view tests in the packs (M14) > are generated only for the targets the project asks for: with Android only, the iOS plan has none"
+pending = true
+
+[[test]]
+ts = "hooks-g3.test.ts > view tests in the packs (M14) > fail G3 when the view hides a button the IR shows: view/hidden"
+pending = true
+
+[[test]]
+ts = "hooks-g3.test.ts > view tests in the packs (M14) > fail G3 when the view test prints nothing for a step: view/unobserved"
+pending = true
+
+[[test]]
+ts = "hooks.test.ts > neutral hooks in the IR (M14) > a feature may declare hooks on a node or on a moment of a screen"
+rust = "crates/sherpa-ir/tests/hooks.rs::a_feature_may_declare_hooks_on_a_node_or_on_a_moment_of_a_screen"
+
+[[test]]
+ts = "hooks.test.ts > neutral hooks in the IR (M14) > refuses ${name}: ${rule}"
+rust = "crates/sherpa-ir/tests/hooks.rs::refuses_each_hook_defect"
+
+[[test]]
+ts = "hooks.test.ts > optional ports: hooks with a contract (M14) > a port that is not optional still needs a module on every target"
+rust = "crates/sherpa-ir/tests/hooks.rs::a_port_that_is_not_optional_still_needs_a_module_on_every_target"
+
+[[test]]
+ts = "hooks.test.ts > optional ports: hooks with a contract (M14) > an optional port needs no module on every target, and its defaults hold the contract"
+rust = "crates/sherpa-ir/tests/hooks.rs::an_optional_port_needs_no_module_on_every_target_and_its_defaults_hold_the_contract"
+
+[[test]]
+ts = "hooks.test.ts > optional ports: hooks with a contract (M14) > has its own risk class (D-15): high only for personal data, concurrency or security"
+rust = "crates/sherpa-ir/tests/hooks.rs::has_its_own_risk_class"
+
+[[test]]
+ts = "hooks.test.ts > optional ports: hooks with a contract (M14) > refuses ${name}: port/optional-default"
+rust = "crates/sherpa-ir/tests/hooks.rs::refuses_each_bad_default"
+
+[[test]]
+ts = "ide-client.test.ts > an IDE client with no CLI, through sherpa serve (M15's acceptance) > runs flow B from the hand edit to G4 by flow.status and flow.next, every signature over the server, and cancels a long call"
+pending = true
+
+[[test]]
+ts = "ide.test.ts > M16 over the server (0125, amended) > reads the packs' settings and the release record, and tells a deadline at the periodic check once"
+pending = true
+
+[[test]]
+ts = "ide.test.ts > authentication (0120) > over WebSocket: no token, no connection; with it, still hello first"
+pending = true
+
+[[test]]
+ts = "ide.test.ts > cancellation and progress (0121) > a cancelled run stops at its next model call and says so; a queued one never starts"
+pending = true
+
+[[test]]
+ts = "ide.test.ts > reads during a write > policy.show is a read: it answers while a write runs, not after it (S0-16)"
+pending = true
+
+[[test]]
+ts = "ide.test.ts > signing over the server (0123) > a connection that is not on this machine cannot sign"
+pending = true
+
+[[test]]
+ts = "ide.test.ts > signing over the server (0123) > an act over the server without a valid signature is refused, and an approval of a gate before G5 is refused for everyone (0183)"
+pending = true
+
+[[test]]
+ts = "ide.test.ts > signing over the server (0123) > an answer that would carry a private key is not sent"
+pending = true
+
+[[test]]
+ts = "ide.test.ts > signing over the server (0123) > no key material crosses the wire: a key given as its bytes is refused, and a signed act sends none back"
+pending = true
+
+[[test]]
+ts = "ide.test.ts > the handshake and versions (0120) > an unknown parameter is refused, and so is the reserved change; a secret's value never comes over the wire"
+pending = true
+
+[[test]]
+ts = "ide.test.ts > the handshake and versions (0120) > describes its methods as data: parameters, flags, exit codes"
+pending = true
+
+[[test]]
+ts = "ide.test.ts > the handshake and versions (0120) > refuses every call of a connection before rpc.hello, and a version it does not speak"
+pending = true
+
+[[test]]
+ts = "ide.test.ts > two clients (0122) > a change made outside the server is told at the periodic check, by outside"
+pending = true
+
+[[test]]
+ts = "ide.test.ts > two clients (0122) > a second client's write on a version it did not see is refused with the live version, and both are told what changed"
+pending = true
+
+[[test]]
+ts = "ide.test.ts > waits for a person and the inbox (0125) > tells, at the periodic check, an entry of the inbox that went away, and a call that ends waiting for a person"
+pending = true
+
+[[test]]
+ts = "ide.test.ts > what an IDE reads, and the rename (0124) > ir.rename is no method: a person proposes a rename as a spec flow (S1-18, T9)"
+pending = true
+
+[[test]]
+ts = "ide.test.ts > what an IDE reads, and the rename (0124) > reads the workspace, a file, an IR's view and where an element is named"
+pending = true
+
+[[test]]
+ts = "ios-view-host.test.ts > the iOS test host of the view tests (0109) > is generated only when iOS view tests are on: with them off the app project, the package and the plan are as they were"
+pending = true
+
+[[test]]
+ts = "ios-view-host.test.ts > the iOS test host of the view tests (0109) > runs at G3 of the feature in the app's test host, and the engine compares the trees"
+pending = true
+
+[[test]]
+ts = "ios-view-host.test.ts > the iOS test host of the view tests (0109) > view/host: no frozen app holds the feature, or the test host did not run"
+pending = true
+
+[[test]]
+ts = "ios-view-host.test.ts > the private API of the test host never reaches the app (0109) > G4 layer 5 fails with project/private-api when the release product or a source the app links names it"
+pending = true
+
+[[test]]
+ts = "ios-view-host.test.ts > the private API of the test host never reaches the app (0109) > is named only in the hosted view tests: no other unit, and the app target's sources are its own folder only"
+pending = true
+
+[[test]]
+ts = "ios-view-host.test.ts > the private API of the test host never reaches the app (0109) > the pack's declared command says which test-host-only names a product holds"
+pending = true
+
+[[test]]
+ts = "judge-questions.test.ts > coverage named at the element (S2-03, J-2) > P4 and the gate agree: an open coverage question fails P4 and holds G2 before its packet; the person's answer settles both; a question asked at once is no exhausted round (P8)"
+pending = true
+
+[[test]]
+ts = "judge-questions.test.ts > coverage named at the element (S2-03, J-2) > a domain file is asked about every statement of its brief: a gap at one of its elements is its question; a statement that asks nothing of it is none"
+pending = true
+
+[[test]]
+ts = "judge-questions.test.ts > coverage named at the element (S2-03, J-2) > a feature's gap is a question at the element the judge names: its own, a required file's, or the feature when none is named"
+pending = true
+
+[[test]]
+ts = "judge-questions.test.ts > findings that do not block are asked of a person (S2-02) > G2 asks every question of one review at once: a layer that only asks goes on to the next, and no packet is shown before the answers"
+pending = true
+
+[[test]]
+ts = "judge-questions.test.ts > findings that do not block are asked of a person (S2-02) > at G2 a finding that does not block is escalated at once to a person, with the file it names and a proposed answer; at G3 it stays advice"
+pending = true
+
+[[test]]
+ts = "judge-questions.test.ts > findings that do not block are asked of a person (S2-02) > flags of one ID are one finding: the blocking one wins, else the first, and what was merged is counted"
+pending = true
+
+[[test]]
+ts = "judge-questions.test.ts > findings that do not block are asked of a person (S2-02) > the person keeps the IR with what answers it, or has it changed; each answer is kept for calibration, and holds while the element does not change"
+pending = true
+
+[[test]]
+ts = '''judge-questions.test.ts > where an answer came from (S2-04) > a person's \"answered by …\" names a team rule, the decision log, the brief, a convention or a pack; else it is the person's own word'''
+pending = true
+
+[[test]]
+ts = "judges-harness.test.ts > the judges' harness keeps every flag (S0-03, J-0, J-7) > records each flag with what settle did and why it did not block, each call's answer and the cost by judge; a held-out case writes no file"
+pending = true
+
+[[test]]
+ts = "kill.test.ts > a step killed by a signal resumes (S1-00, real process) > a refactor's `flow next` killed at several points ends, run again, where a run nobody killed ends"
+pending = true
+
+[[test]]
+ts = "kinds.test.ts > the new kinds of G0 case (0077) > scores the escalation implementer: a seeded break the lock accepts, repaired by that role alone"
+pending = true
+
+[[test]]
+ts = "kinds.test.ts > the new kinds of G0 case (0077) > scores the verifier at G3, the high-risk reviewer and the IR writer by their labels, each on a copy"
+pending = true
+
+[[test]]
+ts = "kinds.test.ts > the new kinds of G0 case (0077) > the engine's suite has a case for each, and every role that judges or writes is measured by one"
+pending = true
+
+[[test]]
+ts = "library.test.ts > G3 on a library (M17) > a library that does not build fails G3, with what the build said"
+pending = true
+
+[[test]]
+ts = "library.test.ts > G3 on a library (M17) > builds the library and finds its public declarations to be the surface"
+pending = true
+
+[[test]]
+ts = "library.test.ts > G3 on a library (M17) > library/extra-public: a public declaration of a module the library ships that the surface does not name"
+pending = true
+
+[[test]]
+ts = "library.test.ts > G3 on a library (M17) > library/missing-public: the surface names a declaration that no module the library ships makes public"
+pending = true
+
+[[test]]
+ts = "library.test.ts > G4 layer 5, consumer (M17) > library/consumer-build: the consumer app does not build against the staged library"
+pending = true
+
+[[test]]
+ts = "library.test.ts > G4 layer 5, consumer (M17) > library/override: the consumer's own port breaks the contract the library ships"
+pending = true
+
+[[test]]
+ts = "library.test.ts > G4 layer 5, consumer (M17) > library/undeclared: the consumer app lacks what INTEGRATION.md tells it to declare; library/extra: the library brings one nobody explains"
+pending = true
+
+[[test]]
+ts = "library.test.ts > G4 layer 5, consumer (M17) > stages the library, builds a consumer app against it, reads what it declares and runs the contract on its own port"
+pending = true
+
+[[test]]
+ts = "library.test.ts > delivery in the brief (M17) > an invented delivery, which the verifier cannot trace to the turns cited, blocks G1"
+pending = true
+
+[[test]]
+ts = "library.test.ts > delivery in the brief (M17) > brief/delivery: a target with no entry, and an entry that cites no answer of the developer"
+pending = true
+
+[[test]]
+ts = "library.test.ts > delivery in the brief (M17) > delivery/unsupported: a form the target's pack does not offer"
+pending = true
+
+[[test]]
+ts = "library.test.ts > delivery in the brief (M17) > the ninth answer settles delivery: the brief says it, G1 passes, and its packet says it in one sentence"
+pending = true
+
+[[test]]
+ts = "library.test.ts > generating a library (M17) > INTEGRATION.md names every capability the app declares for the library, in both languages, and the xcconfig carries the key"
+pending = true
+
+[[test]]
+ts = "library.test.ts > generating a library (M17) > api.json is the surface derived from the frozen IR, the same as the API gives it, and no feature is in it"
+pending = true
+
+[[test]]
+ts = "library.test.ts > generating a library (M17) > writes the library and its consumer app, and no app project, on both targets"
+pending = true
+
+[[test]]
+ts = "library.test.ts > the one seam: config, brief, default (M17) > delivery/mismatch: the config says app where the brief says library; the check, generate and G4 refuse it"
+pending = true
+
+[[test]]
+ts = "library.test.ts > the one seam: config, brief, default (M17) > delivery/unsupported on the check: a composition delivered in a form its target's pack does not offer"
+pending = true
+
+[[test]]
+ts = "library.test.ts > the one seam: config, brief, default (M17) > the config agreeing with the brief is its source; with neither, a target delivers an app"
+pending = true
+
+[[test]]
+ts = "library.test.ts > the release of a library (M17) > G5 of a library: record, G4, floors, this machine and the package, then an owner's approval; the token only in the environment"
+pending = true
+
+[[test]]
+ts = "library.test.ts > the release of a library (M17) > a first cut is at least 0.1.0, records the surface and has no build number"
+pending = true
+
+[[test]]
+ts = "library.test.ts > the release of a library (M17) > release/semver: a surface element gone since the last release asks a major version, and a minor one is refused"
+pending = true
+
+[[test]]
+ts = "lock.test.ts > the lock: the hash of the body, what a file was validated under, and checking again before writing again > a cold generation writes every model unit again with the caches full, and changes nothing in the project but the run log"
+pending = true
+
+[[test]]
+ts = "lock.test.ts > the lock: the hash of the body, what a file was validated under, and checking again before writing again > a new guide of the pack checks the code again on its bytes: no model call, the file stays, and it is valid under the new key"
+pending = true
+
+[[test]]
+ts = "lock.test.ts > the lock: the hash of the body, what a file was validated under, and checking again before writing again > a new version of an IR that leaves the code alone changes the headers, not the hashes, so the code of G3 is the same code"
+pending = true
+
+[[test]]
+ts = "lock.test.ts > the lock: the hash of the body, what a file was validated under, and checking again before writing again > code that fails its checks under the new guide is stale: it is written again, and is not valid under the new key before that"
+pending = true
+
+[[test]]
+ts = "lock.test.ts > the lock: the hash of the body, what a file was validated under, and checking again before writing again > keeps the hash of the body: an edit of the header line alone is not drift, an edit of the body is"
+pending = true
+
+[[test]]
+ts = "lock.test.ts > the lock: the hash of the body, what a file was validated under, and checking again before writing again > reads a lock made before M6a, and refuses to write over it: there is no migration (OD-30)"
+pending = true
+
+[[test]]
+ts = "messages.test.ts > engine-owned messages (S7-R0-05) > CEL: the check and the evaluation say what is wrong in the engine's words"
+pending = true
+
+[[test]]
+ts = "messages.test.ts > engine-owned messages (S7-R0-05) > Node: a file that does not exist, a JSON text that does not parse, a program that does not start"
+pending = true
+
+[[test]]
+ts = "messages.test.ts > engine-owned messages (S7-R0-05) > YAML: the parser's codes are four engine rules with the engine's text"
+pending = true
+
+[[test]]
+ts = "messages.test.ts > engine-owned messages (S7-R0-05) > no message table holds a library's wording"
+pending = true
+
+[[test]]
+ts = "messages.test.ts > engine-owned messages (S7-R0-05) > schemas: every keyword the engine's schemas use has the engine's text"
+pending = true
+
+[[test]]
+ts = "model.test.ts > quoted data > finds a quote in a text whatever the white space, and never an empty one"
+pending = true
+partial = "crates/sherpa-model/tests/quote_redact.rs::the_oracle_cases_answer_the_same"
+
+[[test]]
+ts = "model.test.ts > quoted data > wraps external content with its source and hash, and the content cannot close its element"
+pending = true
+partial = "crates/sherpa-model/tests/quote_redact.rs::quoted_content_cannot_close_its_element"
+
+[[test]]
+ts = "model.test.ts > samples and aggregation per role, maxTokens by effort (S0-05) > N samples make N calls with labels #s1..#sN, and a run again answers them all from the cache"
+pending = true
+
+[[test]]
+ts = "model.test.ts > samples and aggregation per role, maxTokens by effort (S0-05) > a role with no maxTokens takes it from its effort; a role that sets it keeps it"
+pending = true
+
+[[test]]
+ts = "model.test.ts > samples and aggregation per role, maxTokens by effort (S0-05) > aggregates by flag ID: any, majority and k-of-n"
+pending = true
+
+[[test]]
+ts = "model.test.ts > samples and aggregation per role, maxTokens by effort (S0-05) > one sample is the call as before: its label, one call"
+pending = true
+
+[[test]]
+ts = "model.test.ts > the model runner > answers a repeated call from its cache: no provider call and no cost"
+pending = true
+
+[[test]]
+ts = "model.test.ts > the model runner > blocks a prompt that holds a secret and logs the call without the secret"
+pending = true
+
+[[test]]
+ts = "model.test.ts > the model runner > counts what a run has spent, also after a restart"
+pending = true
+
+[[test]]
+ts = "model.test.ts > the model runner > finds secrets and personal data, and leaves ordinary IR text alone"
+rust = "crates/sherpa-model/tests/quote_redact.rs::finds_secrets_and_personal_data_and_leaves_the_sample_alone"
+
+[[test]]
+ts = "model.test.ts > the model runner > logs every call with model, prompt hash, tokens, cost, latency and tool calls"
+pending = true
+
+[[test]]
+ts = "model.test.ts > the model runner > pauses the run when the provider stays unavailable, and never switches model"
+pending = true
+
+[[test]]
+ts = "model.test.ts > the model runner > prices a long prompt with the second price list"
+pending = true
+
+[[test]]
+ts = "model.test.ts > the model runner > refuses a call that runs past the time of its role, and does not try it again"
+pending = true
+
+[[test]]
+ts = "model.test.ts > the model runner > refuses a call the budget cannot cover, and the run pauses"
+pending = true
+
+[[test]]
+ts = "model.test.ts > the model runner > refuses a configuration whose role names an unpinned model at startup"
+pending = true
+
+[[test]]
+ts = "model.test.ts > the model runner > refuses a model that is not pinned, and never calls the provider"
+pending = true
+
+[[test]]
+ts = "model.test.ts > the model runner > refuses an answer from another model than the pinned one, accepts a dated ID of it, and logs who answered"
+pending = true
+
+[[test]]
+ts = "model.test.ts > the model runner > refuses an answer that does not follow its schema, a refusal and a cut answer"
+pending = true
+
+[[test]]
+ts = "model.test.ts > the model runner > retries an unavailable provider with a growing wait, then answers"
+pending = true
+
+[[test]]
+ts = "model.test.ts > the model runner > runs its own tool loop: a tool is an engine function and its refusal goes back as an error"
+pending = true
+
+[[test]]
+ts = "model.test.ts > the model runner > writes every call it builds to SHERPA_CALL_LOG, cached or not, and nothing when the variable is off (S7-R0-01)"
+pending = true
+
+[[test]]
+ts = "mutants.test.ts > equivalent mutants: declared with a reason, checked by program on the walks > keeps in the score a mutant declared equivalent for which a walk gives a counterexample"
+pending = true
+
+[[test]]
+ts = "mutants.test.ts > equivalent mutants: declared with a reason, checked by program on the walks > leaves out of the score a declared mutant no walk refutes, with its reason, and ignores a declaration of another version"
+pending = true
+
+[[test]]
+ts = "mutants.test.ts > mutants of the visible and enabled conditions and of the errors of use-case steps > changes every visibleWhen, and every error a step gives when the use case has another"
+pending = true
+
+[[test]]
+ts = "mutants.test.ts > mutants of the visible and enabled conditions and of the errors of use-case steps > lists the enabledWhen changes as unobservable and leaves them out of the score: no record shows a node enabled"
+pending = true
+
+[[test]]
+ts = "openai-compatible.test.ts > the adapter for servers that speak the chat-completions protocol > a busy or absent server is unavailable, so the engine waits and tries again; a refused request and a cut answer are said as they are"
+pending = true
+
+[[test]]
+ts = "openai-compatible.test.ts > the adapter for servers that speak the chat-completions protocol > asks a server that only promises JSON for an object and gives it the schema in words; a server that cannot is said to have no structured output"
+pending = true
+
+[[test]]
+ts = "openai-compatible.test.ts > the adapter for servers that speak the chat-completions protocol > carries a tool loop: the tools offered, the call the model makes, and the result that goes back"
+pending = true
+
+[[test]]
+ts = "openai-compatible.test.ts > the adapter for servers that speak the chat-completions protocol > needs a URL, and a key only when the settings name where it is"
+pending = true
+
+[[test]]
+ts = "openai-compatible.test.ts > the adapter for servers that speak the chat-completions protocol > sends the system prompt, the messages and the schema, and reads the answer and what it cost"
+pending = true
+
+[[test]]
+ts = "openai-compatible.test.ts > the adapter for servers that speak the chat-completions protocol > the configuration names a server by any name and says which adapter it speaks"
+pending = true
+
+[[test]]
+ts = "operations.test.ts > the operation log: every draft is the end of a chain of recorded operations > a draft edited outside the engine fails G2 with ir/hand-edited, and the replay says where"
+pending = true
+partial = "crates/sherpa-ir/tests/operations.rs::a_draft_edited_outside_the_engine_the_replay_says_where"
+
+[[test]]
+ts = "operations.test.ts > the operation log: every draft is the end of a chain of recorded operations > a draft with no log at all is hand-edited"
+pending = true
+partial = "crates/sherpa-ir/tests/operations.rs::a_draft_with_no_log_at_all_is_hand_edited"
+
+[[test]]
+ts = "operations.test.ts > the operation log: every draft is the end of a chain of recorded operations > a log edited to match a hand edit is caught by the replay: the operation does not give the bytes it claims"
+pending = true
+partial = "crates/sherpa-ir/tests/operations.rs::a_log_edited_to_match_a_hand_edit_is_caught_by_the_replay"
+
+[[test]]
+ts = "operations.test.ts > the operation log: every draft is the end of a chain of recorded operations > a new version's chain starts at its frozen copy: freeze and bump are recorded, and the replay goes through them"
+pending = true
+
+[[test]]
+ts = "operations.test.ts > the operation log: every draft is the end of a chain of recorded operations > records what the writer returned and what the links set, and the replay gives the same bytes with no model"
+pending = true
+partial = "crates/sherpa-ir/tests/operations.rs::the_links_are_a_program_operation_recorded_by_what_they_set"
+
+[[test]]
+ts = "oracle-hooks.test.ts > a cancellable run is a run like any other (0196) > is answered from SHERPA_TOOLS and logged, in a change session and on the server"
+pending = true
+
+[[test]]
+ts = "oracle-hooks.test.ts > tool recordings for a spawned engine (S7-R0-02, S7-R0-03) > refuses a tools file without a recording, and on the engine's own sample"
+pending = true
+
+[[test]]
+ts = "oracle-hooks.test.ts > tool recordings for a spawned engine (S7-R0-02, S7-R0-03) > replays G3 through the CLI from the answers an in-process run served, and logs every program it ran"
+pending = true
+
+[[test]]
+ts = "oracle-hooks.test.ts > tool recordings for a spawned engine (S7-R0-02, S7-R0-03) > replays G4 on the composition through the CLI the same way: drift, integrated build and parity on both targets"
+pending = true
+
+[[test]]
+ts = "order.test.ts > deterministic order (S7-R0-07) > differs from the default UTF-16 sort only above U+FFFF"
+pending = true
+
+[[test]]
+ts = "order.test.ts > deterministic order (S7-R0-07) > leaves no locale collation in the engine"
+pending = true
+
+[[test]]
+ts = "order.test.ts > deterministic order (S7-R0-07) > orders mixed case, punctuation and non-ASCII keys by code point"
+pending = true
+
+[[test]]
+ts = "packets.test.ts > approving a packet > a capability new in a version, or its purpose said in other words, is a reason a person signs (P6, M16)"
+pending = true
+
+[[test]]
+ts = "packets.test.ts > approving a packet > a frozen file keeps the green light its freeze recorded, though the packet now has another form"
+pending = true
+
+[[test]]
+ts = "packets.test.ts > approving a packet > an exception packet changed after the green light is no green light"
+pending = true
+
+[[test]]
+ts = "packets.test.ts > packet/language > fails G2's last layer when a packet would show an identifier, and shows no packet"
+pending = true
+
+[[test]]
+ts = "packets.test.ts > packet/language > reads quoted texts of the catalog as they are"
+pending = true
+
+[[test]]
+ts = "packets.test.ts > packet/language > refuses YAML, CEL, dotted paths and IR identifiers in the body, and nothing in the references"
+pending = true
+
+[[test]]
+ts = "packets.test.ts > the behavior packet > of every frozen version of the sample passes packet/language and says every condition in words"
+pending = true
+
+[[test]]
+ts = "packets.test.ts > the behavior packet > renders the structure the interpreter runs: an inverted condition shows, though the description stayed"
+pending = true
+
+[[test]]
+ts = "packets.test.ts > the behavior packet > says that a condition it cannot put in words is not said, keeps it in the references, and marks the packet"
+pending = true
+
+[[test]]
+ts = "packets.test.ts > the behavior packet > tells new and changed scenarios as given, when and then, with what the interpreter computed"
+pending = true
+
+[[test]]
+ts = "packets.test.ts > the packet of a composition (0059 §19) > says what each port serves and for how long, with the features by their titles"
+pending = true
+
+[[test]]
+ts = "pilot.test.ts > G0's case of the interviewer, notes-interview-vague (0081) > fails an interviewer that offers no options and turns an unknown into a requirement"
+pending = true
+
+[[test]]
+ts = "pilot.test.ts > G0's case of the interviewer, notes-interview-vague (0081) > scores by program the options, the read-backs, the unknowns kept open and the defaults kept"
+pending = true
+
+[[test]]
+ts = "pilot.test.ts > an interview with options and read-backs (0081) > reads nothing back when the config sets no read-back"
+pending = true
+
+[[test]]
+ts = "pilot.test.ts > an interview with options and read-backs (0081) > records an answer by number or 'default' with the option it picks, and an answer in words as it is"
+pending = true
+
+[[test]]
+ts = "pilot.test.ts > an interview with options and read-backs (0081) > refuses a read-back that cites a turn that is not the developer's, asks once more, and leaves out what still does"
+pending = true
+
+[[test]]
+ts = "pilot.test.ts > the negative tests of M6 and M7, on the pilot > a draft of the port edited outside the engine fails G2 with ir/hand-edited"
+pending = true
+
+[[test]]
+ts = "pilot.test.ts > the pilot's interview > replays its fixture with a read-back after every 4 answers, the options of a question and the developer's confirmations"
+pending = true
+
+[[test]]
+ts = "pilot.test.ts > the pilot's port: its exception packet is signed by its port owner (M10) > before any approval the port does not freeze"
+pending = true
+
+[[test]]
+ts = "pilot.test.ts > the pilot's port: its exception packet is signed by its port owner (M10) > freezes on the approval of any person, here who writes its modules, and the policy refuses to attest it (P6)"
+pending = true
+
+[[test]]
+ts = "pilot.test.ts > the pilot's port: its exception packet is signed by its port owner (M10) > shows a packet in words (packet/language) that says why a person signs"
+pending = true
+
+[[test]]
+ts = "policy-g3.test.ts > the G3 verdict beside the approval > is written when G3 records its verdict under a green light, decides nothing, and is read back by target"
+pending = true
+
+[[test]]
+ts = "policy-g3.test.ts > the policy's verdict at G3, one condition at a time > attests code every condition holds for, in shadow"
+pending = true
+
+[[test]]
+ts = "policy-g3.test.ts > the policy's verdict at G3, one condition at a time > neither attests nor refuses when the G3 verifier has no G0 case and no generation is on record, and says both"
+pending = true
+
+[[test]]
+ts = "policy-g3.test.ts > the policy's verdict at G3, one condition at a time > refuses when only ${title}"
+pending = true
+
+[[test]]
+ts = "policy.test.ts > the policy's verdict, one condition at a time > attests a version every condition holds for"
+pending = true
+
+[[test]]
+ts = "policy.test.ts > the policy's verdict, one condition at a time > neither attests nor refuses when a judge has no G0 case and the mutation score is missing, and says both"
+pending = true
+
+[[test]]
+ts = "policy.test.ts > the policy's verdict, one condition at a time > refuses when only ${title}"
+pending = true
+
+[[test]]
+ts = "policy.test.ts > the probe > reads the YAML once and the Markdown view once"
+pending = true
+
+[[test]]
+ts = "policy.test.ts > the verdict at freeze > is written beside the green light for each file, decides nothing, and policy show reads it"
+pending = true
+
+[[test]]
+ts = "probe.test.ts > the probe (S7-R0-06) > answers each verb"
+pending = true
+
+[[test]]
+ts = "probe.test.ts > the probe (S7-R0-06) > covers every verb of the plan, and refuses an unknown one in the engine's words"
+pending = true
+
+[[test]]
+ts = "probe.test.ts > the probe (S7-R0-06) > runs as a hidden command over stdin, and says how fast"
+pending = true
+
+[[test]]
+ts = "profile.test.ts > the motion profile > accepts the annotations of the sample feature and their tokens exist"
+rust = "crates/sherpa-ir/tests/profile.rs::accepts_the_annotations_of_the_sample_feature_and_their_tokens_exist"
+
+[[test]]
+ts = "profile.test.ts > the motion profile > has a manifest the profile schema accepts"
+rust = "crates/sherpa-ir/tests/profile.rs::has_a_manifest_the_profile_schema_accepts"
+
+[[test]]
+ts = "profile.test.ts > the motion profile > refuses an annotation that says what changes"
+rust = "crates/sherpa-ir/tests/profile.rs::refuses_an_annotation_that_says_what_changes"
+
+[[test]]
+ts = "profile.test.ts > the pack schema > compiles, and refuses a template unit without a template"
+rust = "crates/sherpa-ir/tests/profile.rs::compiles_and_refuses_a_template_unit_without_a_template"
+
+[[test]]
+ts = "profile.test.ts > the settings of a pack (M16, 0141) > accepts the packs of the engine, which name no secret in a command's arguments"
+rust = "crates/sherpa-ir/tests/profile.rs::accepts_the_packs_of_the_engine_which_name_no_secret_in_a_commands_arguments"
+
+[[test]]
+ts = "profile.test.ts > the settings of a pack (M16, 0141) > refuses a command that names a secret in its arguments (pack/secret-in-argv)"
+rust = "crates/sherpa-ir/tests/profile.rs::refuses_a_command_that_names_a_secret_in_its_arguments"
+
+[[test]]
+ts = "profile.test.ts > the settings of a pack (M16, 0141) > refuses a setting of a scope the engine does not know"
+rust = "crates/sherpa-ir/tests/profile.rs::refuses_a_setting_of_a_scope_the_engine_does_not_know"
+
+[[test]]
+ts = "project.test.ts > G3 on what code people own asks for > a declared capability lets the module use its APIs"
+pending = true
+
+[[test]]
+ts = "project.test.ts > G3 on what code people own asks for > capability/undeclared: the module uses the motion sensor and the port does not say so"
+pending = true
+
+[[test]]
+ts = "project.test.ts > G3 on what code people own asks for > port/provider: a module that exports no factory"
+pending = true
+
+[[test]]
+ts = "project.test.ts > G3 on what code people own asks for > privacy/reason: a required-reason API with no mark of the port giving its reason"
+pending = true
+
+[[test]]
+ts = "project.test.ts > G4 layer 5, project > an unsigned release build that fails fails the layer and names the target"
+pending = true
+
+[[test]]
+ts = "project.test.ts > G4 layer 5, project > passes on both targets when the product declares what the IR derives, and warns of the placeholder icon"
+pending = true
+
+[[test]]
+ts = "project.test.ts > G4 layer 5, project > project/undeclared: the product lacks a value the IR derives; project/extra: it declares one nobody explains"
+pending = true
+
+[[test]]
+ts = "project.test.ts > the generated app project (M16) > a release changes the release units and reopens no G3: they are outside its hash"
+pending = true
+
+[[test]]
+ts = "project.test.ts > the generated app project (M16) > the sample delivers an app on both targets, through the one seam M17 extends"
+pending = true
+
+[[test]]
+ts = "project.test.ts > the generated app project (M16) > what Xcode leaves in a project is no drift; an edited project file is"
+pending = true
+
+[[test]]
+ts = "projections.test.ts > projections > counts the elements on each rung of the ladder"
+pending = true
+
+[[test]]
+ts = "projections.test.ts > projections > draws the lifecycle of a note as a statechart"
+pending = true
+
+[[test]]
+ts = "projections.test.ts > projections > every IR of every kind renders to Mermaid with no orphan node and no unlabelled edge"
+pending = true
+
+[[test]]
+ts = "projections.test.ts > projections > loses nothing but prose: every value of every file is in its view, so the probe's second reading reads the same file (0059 §17)"
+pending = true
+
+[[test]]
+ts = "projections.test.ts > projections > refuses a graph with an orphan node, an unlabelled edge or an edge to nowhere"
+pending = true
+
+[[test]]
+ts = "projections.test.ts > projections > shows the ladder as badges: the profile on the routes, L4 on the port"
+pending = true
+
+[[test]]
+ts = "projections.test.ts > projections > writes a Markdown view of every file, and the views in the repository are up to date"
+pending = true
+
+[[test]]
+ts = "protocol.test.ts > docs/protocol.md > every method's parameters are documented, and every example in the document is a method that exists"
+pending = true
+
+[[test]]
+ts = "protocol.test.ts > docs/protocol.md > names every method, event and reserved name, and the README links it"
+pending = true
+
+[[test]]
+ts = "protocol.test.ts > docs/protocol.md > says what the method table says: run `npx tsx scripts/protocol.ts` after changing it"
+pending = true
+
+[[test]]
+ts = "providers.test.ts > the provider registry > takes an adapter under a name, gives it its settings, and lets one role use another provider than the rest"
+pending = true
+
+[[test]]
+ts = "providers.test.ts > the provider registry > the configuration accepts any provider name and settings, and a provider per role"
+pending = true
+
+[[test]]
+ts = "providers.test.ts > the provider that uses the login of the Claude Code command > gives the engine's tools to a model that has none: one tool call per answer, as structured output"
+pending = true
+
+[[test]]
+ts = "providers.test.ts > the provider that uses the login of the Claude Code command > runs the command headless with no tools, no settings and no session, and asks for the schema"
+pending = true
+
+[[test]]
+ts = "providers.test.ts > the provider that uses the login of the Claude Code command > tells a limit or an overload from a failure, and passes on a refusal"
+pending = true
+
+[[test]]
+ts = "providers.test.ts > what the core computes for a pack's tests > makes contract calls that satisfy the preconditions, and judges what an implementation did by the postconditions"
+pending = true
+
+[[test]]
+ts = "providers.test.ts > what the core computes for a pack's tests > tries each invariant on both sides of the numbers it mentions"
+pending = true
+
+[[test]]
+ts = "questions.test.ts > notification > runs the command of the user's settings once per event, and never one a repository names"
+pending = true
+
+[[test]]
+ts = "questions.test.ts > questions in time > a question of the brief is born at G1, keeps its gate, and parks the brief's files when nobody answers"
+pending = true
+
+[[test]]
+ts = "questions.test.ts > questions in time > an IR waits while the reviser's question is open; once due, its default is an assumption of the packet"
+pending = true
+
+[[test]]
+ts = "questions.test.ts > questions in time > counts working days"
+pending = true
+
+[[test]]
+ts = "questions.test.ts > questions in time > on a file a policy may never attest, a due question takes no default: it is delegated, then parks the file until reopened"
+pending = true
+
+[[test]]
+ts = "random.test.ts > seeded randomness (S7-R0-04) > is SplitMix64: the reference values of seed 1234567, and the first of seed 0"
+pending = true
+
+[[test]]
+ts = "random.test.ts > seeded randomness (S7-R0-04) > names temporary folders the same under one seed and differently under another"
+pending = true
+
+[[test]]
+ts = "random.test.ts > seeded randomness (S7-R0-04) > refuses a seed that is not a whole number"
+pending = true
+
+[[test]]
+ts = "ready.test.ts > greenLightReady (S2-06) > does not hold while a condition fails that no person answered: each becomes a question, once"
+pending = true
+
+[[test]]
+ts = "ready.test.ts > greenLightReady (S2-06) > does not hold with an open question of the flow, or when Verify did not pass"
+pending = true
+
+[[test]]
+ts = "ready.test.ts > greenLightReady (S2-06) > holds once a person said each is intended; a no asks again on the next packet"
+pending = true
+
+[[test]]
+ts = "ready.test.ts > greenLightReady (S2-06) > holds when nothing is open, Verify passed and the policy fails nothing; not measured is no reason to wait"
+pending = true
+
+[[test]]
+ts = "ready.test.ts > greenLightReady (S2-06) > reads the failing conditions as the staged packet says them"
+pending = true
+
+[[test]]
+ts = "refactor.test.ts > no direct IR edit by a person; a rename is a spec flow (S1-18, T9) > a refused refactor opens no flow; an accepted one is renamed by the engine with no model call, then goes to done like any spec flow"
+pending = true
+
+[[test]]
+ts = "refactor.test.ts > no direct IR edit by a person; a rename is a spec flow (S1-18, T9) > flow.preview tells every value a rename changes, the versions it opens and the derived names to tick; it writes nothing"
+pending = true
+
+[[test]]
+ts = "refactor.test.ts > no direct IR edit by a person; a rename is a spec flow (S1-18, T9) > ir.edit and ir.rename are no methods and no commands"
+pending = true
+
+[[test]]
+ts = "release.test.ts > the release record > a release below the current one is refused: release/monotonic"
+pending = true
+
+[[test]]
+ts = "release.test.ts > the release record > a secret is never a value: target link refuses it, and target secret takes only a reference"
+pending = true
+
+[[test]]
+ts = "release.test.ts > the release record > a version edited after it was signed, or out of order, breaks the chain: nothing in it counts"
+pending = true
+
+[[test]]
+ts = "release.test.ts > the release record > an identity value that breaks its pattern, an id shared by two environments, or a field that is not identity is refused"
+pending = true
+
+[[test]]
+ts = "release.test.ts > the release record > an owner links the identity and cuts releases: each is a new signed version, and the build only grows"
+pending = true
+
+[[test]]
+ts = "release.test.ts > the release record > refuses a version signed by someone who is not in the approvers file, and writes nothing"
+pending = true
+
+[[test]]
+ts = "release.test.ts > the release record > stops counting a version whose signer is no longer in the approvers file"
+pending = true
+
+[[test]]
+ts = "replay.test.ts > D1: replay on a clean clone > a project-scope value in the environment changes nothing unless the run allows it (S0-10, S-9)"
+pending = true
+
+[[test]]
+ts = "replay.test.ts > D1: replay on a clean clone > agrees with generate: after a generation the check is quiet, and generate again with a provider that refuses every call writes nothing"
+pending = true
+
+[[test]]
+ts = "replay.test.ts > D1: replay on a clean clone > finds nothing to write, remove or call on the sample, no drift, and every draft replays"
+pending = true
+
+[[test]]
+ts = "replay.test.ts > D1: replay on a clean clone > names a model unit whose stub changed as a call, and a lock written in another order as a write of the lock"
+pending = true
+
+[[test]]
+ts = "replay.test.ts > D1: replay on a clean clone > names a template file that differs by one byte as a write"
+pending = true
+
+[[test]]
+ts = "resume.test.ts > everything resumes (S1-00, P-B): a step stopped at a model call or a write goes on to the same end > a neutral code flow: the checks on the code, the Result packet, the Result (applied in a copy), G4"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > a finding a person upheld (0059 §16) > goes to the reviser with the person's reason, and only a patch answers it"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > a person's decision on a finding (0059) > holds while the element it is about does not change, though the file changes elsewhere"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > a second question on the same finding (0059 §12) > waits for its own answer, and is closed by it, not by the answer to the first"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > the golden case of the reviser > fails a reviser that patches what it should reject, or fixes nothing"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > the golden case of the reviser > passes a reviser that patches the real finding and rejects the false one with a quote"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > the packet of a port (0059 §15) > says each operation's promise in words, and lists only the questions no answer has closed"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > the packet's language (0059 §10) > a reviewer's note that quotes an expression is named in the body and kept whole in the references"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > the packet's language (0059 §10) > ir revise gives the reviser a text of the IR that puts the packet out of words, quoting the line"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > the plan's exit (0059 §14) > after three reviews of a version, what still blocks goes to a person; an advisory note is asked of a person at once (S2-02)"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > the plan's exit (0059 §14) > eight questions of the reviser on a version are the exit too"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > the reviser > addresses elements by keys and IDs, never by lines"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > the reviser > applies all the operations or none: one on another file, a frozen one, or a missing element refuses them all"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > the reviser > never revises a frozen file, and does nothing when no finding is open"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > the reviser > patches a finding with operations a program applies and records, and the draft passes its checks again"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > the reviser > rejects a finding only with a quote a program finds, and asks a person when only a person can say"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > the reviser in E0's lessons (0059) > refuses, all of them, operations that would break the schema, and writes nothing"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > the reviser in E0's lessons (0059) > repairs the errors of G2's first layer, which are not findings, with operations"
+pending = true
+
+[[test]]
+ts = "reviser.test.ts > the reviser told why its operations were refused > answers again once, and the second answer is applied"
+pending = true
+
+[[test]]
+ts = """risk-cases.test.ts > the reviewer's G0 cases pass layer 1 (S0-06) > ${c["id"]}: ir check finds nothing, and the expected label names an element of ${c["artifact"]}"""
+pending = true
+
+[[test]]
+ts = "risk-cases.test.ts > the reviewer's G0 cases pass layer 1 (S0-06) > there are the rewritten golden case and at least ten tuning cases"
+pending = true
+
+[[test]]
+ts = "scale.test.ts > a read loads the project once, whatever its size (S0-07, S-1) > status and workspace.state load it once on the sample and on 25 more features, and answer on the sample as before"
+pending = true
+
+[[test]]
+ts = "scenarios.test.ts > G0's case of the scenario writer > fails a writer that never tries a blank title"
+pending = true
+
+[[test]]
+ts = "scenarios.test.ts > G0's case of the scenario writer > passes a writer whose scenarios catch the defect seeded in the steps it cannot see"
+pending = true
+
+[[test]]
+ts = "scenarios.test.ts > a scenario that stops at a call it could not foresee (0059 §9) > goes back to the writer once with the calls made, and keeps a repair that only adds answers"
+pending = true
+
+[[test]]
+ts = "scenarios.test.ts > a scenario that stops at a call it could not foresee (0059 §9) > never sends back a failure of behavior, or a call to an operation the scenario never answers"
+pending = true
+
+[[test]]
+ts = "scenarios.test.ts > a scenario that stops at a call it could not foresee (0059 §9) > onlyInserts: every answer kept in order; added answers carry no expect"
+pending = true
+
+[[test]]
+ts = "scenarios.test.ts > a scenario that stops at a call it could not foresee (0059 §9) > refuses a repair that changes, moves or removes an answer, or adds one with expect"
+pending = true
+
+[[test]]
+ts = "scenarios.test.ts > locked scenarios > a freeze locks every scenario of a feature, and the next version may not change or remove one"
+pending = true
+
+[[test]]
+ts = "scenarios.test.ts > scenario propose > adds the scenarios as a recorded operation, runs each on the draft, and refuses an ID that exists"
+pending = true
+
+[[test]]
+ts = "scenarios.test.ts > the scenario writer's context > holds the vocabulary of the feature and nothing of how it is built"
+pending = true
+
+[[test]]
+ts = "scenarios.test.ts > the scenario writer's context > is refused before the call when it would hold a transition, a guard, a code path, a unit people own or a diff reader's output"
+pending = true
+
+[[test]]
+ts = "server.test.ts > the JSON-RPC server > answers a call with what the use case gives, and lists its methods and events"
+pending = true
+
+[[test]]
+ts = "server.test.ts > the JSON-RPC server > answers nothing to a notification, and answers a batch as a batch"
+pending = true
+
+[[test]]
+ts = "server.test.ts > the JSON-RPC server > has a method for every command of the CLI"
+pending = true
+
+[[test]]
+ts = "server.test.ts > the JSON-RPC server > refuses what is not JSON-RPC 2.0 with the error codes of the specification"
+pending = true
+
+[[test]]
+ts = "server.test.ts > the JSON-RPC server > runs the calls that change the project one at a time and in order, and answers a reading call meanwhile"
+pending = true
+
+[[test]]
+ts = "server.test.ts > the JSON-RPC server > tells a finding when a gate finds it and when a person answers it, and a failed call as a failed stage"
+pending = true
+
+[[test]]
+ts = "server.test.ts > the JSON-RPC server > tells every client the stages, the run log, the findings and the approvals as they happen"
+pending = true
+
+[[test]]
+ts = "server.test.ts > the transports > WebSocket: refuses a client without the token, and a page of another site even with it"
+pending = true
+
+[[test]]
+ts = "server.test.ts > the transports > WebSocket: serves a client that gives the token, and tells it the events"
+pending = true
+
+[[test]]
+ts = "server.test.ts > the transports > sherpa serve speaks the protocol on standard input and output"
+pending = true
+
+[[test]]
+ts = "server.test.ts > the transports > stdio: one message per line each way, events on the same stream, until the input ends"
+pending = true
+
+[[test]]
+ts = "settings.test.ts > pack settings > a machine value comes from the environment first, then this project's file, then this machine's file"
+pending = true
+
+[[test]]
+ts = "settings.test.ts > pack settings > a pack command that puts a secret in its arguments is refused: pack/secret-in-argv"
+pending = true
+partial = "crates/sherpa-ir/tests/profile.rs::refuses_a_command_that_names_a_secret_in_its_arguments"
+
+[[test]]
+ts = "settings.test.ts > pack settings > a secret reaches a command only in its environment, and never shows in what the command printed"
+pending = true
+
+[[test]]
+ts = "settings.test.ts > pack settings > an identity value comes from the release record; the environment overrides it only when asked to, and says so"
+pending = true
+
+[[test]]
+ts = "settings.test.ts > pack settings > reads a file reference only when nobody but its owner can read the file, and the keychain through security"
+pending = true
+
+[[test]]
+ts = "settings.test.ts > pack settings > refuses a machine value in the project's config, and an identity value in a machine's file: settings/out-of-scope"
+pending = true
+
+[[test]]
+ts = "settle.test.ts > settle says why a finding did not block (S0-04, J-1) > a flag merged into a blocking one is counted, and the kept one blocks"
+pending = true
+
+[[test]]
+ts = "settle.test.ts > settle says why a finding did not block (S0-04, J-1) > a rule whose quote is not in the file: evidence-not-found"
+pending = true
+
+[[test]]
+ts = "settle.test.ts > settle says why a finding did not block (S0-04, J-1) > an empty quote is discarded, and a guess blocks with no reason"
+pending = true
+
+[[test]]
+ts = "settle.test.ts > settle says why a finding did not block (S0-04, J-1) > an uncovered requirement (coverage never blocks): by-design"
+pending = true
+
+[[test]]
+ts = "settle.test.ts > settle says why a finding did not block (S0-04, J-1) > dedupe: flags of one ID are one finding, and a blocking flag wins over an advisory one before it (S2-02)"
+pending = true
+
+[[test]]
+ts = "settle.test.ts > settle says why a finding did not block (S0-04, J-1) > the reviewer on an element of a required file: element-not-own"
+pending = true
+
+[[test]]
+ts = "settle.test.ts > settle says why a finding did not block (S0-04, J-1) > the reviewer's own blocking: false: author-flag"
+pending = true
+
+[[test]]
+ts = "signing.test.ts > signed approvals > a green light is signed with a key of the approvers file, by any person; no gate before G5 takes an approval of its own (0183)"
+pending = true
+
+[[test]]
+ts = "signing.test.ts > signed approvals > a record edited after it was signed, or signed by someone who left the file, no longer counts"
+pending = true
+
+[[test]]
+ts = "signing.test.ts > the approvers file: a chain of versions, each signed by an owner of the one before > a file written with roles, before 0178, still loads; its roles give no right and take none away"
+pending = true
+
+[[test]]
+ts = "signing.test.ts > the approvers file: a chain of versions, each signed by an owner of the one before > in a project that signs, nobody approves without one, nor while its first version is not a root trusted outside the repository"
+pending = true
+
+[[test]]
+ts = "signing.test.ts > the approvers file: a chain of versions, each signed by an owner of the one before > the first version is signed by a person it lists; the next by a person of the one before, and an edit breaks the chain"
+pending = true
+
+[[test]]
+ts = "signing.test.ts > what was made before M6a > a simulated signer stands in for the approvers on a copy that has none, and never over a real chain"
+pending = true
+
+[[test]]
+ts = "signing.test.ts > what was made before M6a > an owner ratifies once the unsigned records and the baseline, by the hash of their text; a later edit voids it"
+pending = true
+
+[[test]]
+ts = "status-approvals.test.ts > status counts the green lights the gates count (S0-09, S-12, 0183) > in a project that does not sign (0179), the sample's unsigned green lights count as they are"
+pending = true
+
+[[test]]
+ts = "status-approvals.test.ts > status counts the green lights the gates count (S0-09, S-12, 0183) > in a project that signs, an unsigned green light is listed and does not count; after approvers simulate it counts"
+pending = true
+
+[[test]]
+ts = "swap.test.ts > the swap of a Result (S1-02) > a swap stopped after its journal is finished by the next writer, when it takes the lock"
+pending = true
+partial = "crates/sherpa-store/tests/store.rs::a_swap_brings_a_copy_in_and_one_left_part_way_is_finished"
+
+[[test]]
+ts = "swap.test.ts > the swap of a Result (S1-02) > a swap stopped before its journal leaves the project as it was, and what it copied is taken away"
+pending = true
+
+[[test]]
+ts = "swap.test.ts > the swap of a Result (S1-02) > brings in what changed, takes away what the copy no longer has, never the caches; the change record first"
+pending = true
+partial = "crates/sherpa-store/tests/store.rs::a_swap_brings_a_copy_in_and_one_left_part_way_is_finished"
+
+[[test]]
+ts = "tools.test.ts > the tools a pack pins and the engine downloads (0082, amended by 0141) > downloads a pinned version once, checks its hash, unpacks it into the cache, and takes it from there afterwards"
+pending = true
+
+[[test]]
+ts = "tools.test.ts > the tools a pack pins and the engine downloads (0082, amended by 0141) > is what the Android pack's commands run when this machine names no Gradle; a Gradle this machine names wins"
+pending = true
+
+[[test]]
+ts = "tools.test.ts > the tools a pack pins and the engine downloads (0082, amended by 0141) > refuses a download whose hash is not the pinned one, and unpacks nothing"
+pending = true
+
+[[test]]
+ts = "tools.test.ts > the tools a pack pins and the engine downloads (0082, amended by 0141) > the Android pack pins Gradle with the official hash of its distribution"
+pending = true
+
+[[test]]
+ts = "unmeasured.test.ts > a judge without a G0 case (0076) > produces no blocking finding: what it finds is advisory, asked of a person (S2-02), and the gate is not stopped by it"
+pending = true
+
+[[test]]
+ts = "validate.test.ts > a finding > carries the place of the fault"
+rust = "crates/sherpa-ir/tests/validate.rs::carries_the_place_of_the_fault"
+
+[[test]]
+ts = "validate.test.ts > a finding > reports YAML that does not parse"
+rust = "crates/sherpa-ir/tests/validate.rs::reports_yaml_that_does_not_parse"
+
+[[test]]
+ts = "validate.test.ts > a finding > reports a key written twice"
+rust = "crates/sherpa-ir/tests/validate.rs::reports_a_key_written_twice"
+
+[[test]]
+ts = "validate.test.ts > the sample IRs > ${kind} is valid"
+rust = "crates/sherpa-ir/tests/validate.rs::the_sample_irs_are_valid"
+
+[[test]]
+ts = "validate.test.ts > the schema refuses > a composition with no entry"
+rust = "crates/sherpa-ir/tests/validate.rs::the_schema_refuses"
+
+[[test]]
+ts = "validate.test.ts > the schema refuses > a description of more than one line"
+rust = "crates/sherpa-ir/tests/validate.rs::the_schema_refuses"
+
+[[test]]
+ts = "validate.test.ts > the schema refuses > a feature error without an outcome for the user"
+rust = "crates/sherpa-ir/tests/validate.rs::the_schema_refuses"
+
+[[test]]
+ts = "validate.test.ts > the schema refuses > a kind it does not know"
+rust = "crates/sherpa-ir/tests/validate.rs::a_kind_it_does_not_know"
+
+[[test]]
+ts = "validate.test.ts > the schema refuses > a ladder entry that does not say why the higher rungs failed"
+rust = "crates/sherpa-ir/tests/validate.rs::the_schema_refuses"
+
+[[test]]
+ts = "validate.test.ts > the schema refuses > a non-functional requirement without a measurable criterion"
+rust = "crates/sherpa-ir/tests/validate.rs::the_schema_refuses"
+
+[[test]]
+ts = "validate.test.ts > the schema refuses > a port without an approval request"
+rust = "crates/sherpa-ir/tests/validate.rs::the_schema_refuses"
+
+[[test]]
+ts = "validate.test.ts > the schema refuses > a port without an owner"
+rust = "crates/sherpa-ir/tests/validate.rs::the_schema_refuses"
+
+[[test]]
+ts = "validate.test.ts > the schema refuses > a property the schema does not know"
+rust = "crates/sherpa-ir/tests/validate.rs::the_schema_refuses"
+
+[[test]]
+ts = "validate.test.ts > the schema refuses > a step that does two things"
+rust = "crates/sherpa-ir/tests/validate.rs::the_schema_refuses"
+
+[[test]]
+ts = "validate.test.ts > the schema refuses > a top-level element without an origin"
+rust = "crates/sherpa-ir/tests/validate.rs::the_schema_refuses"
+
+[[test]]
+ts = "validate.test.ts > the schema refuses > an action that sends no event"
+rust = "crates/sherpa-ir/tests/validate.rs::the_schema_refuses"
+
+[[test]]
+ts = "validate.test.ts > the schema refuses > an element without a title"
+rust = "crates/sherpa-ir/tests/validate.rs::the_schema_refuses"
+
+[[test]]
+ts = "validate.test.ts > the schema refuses > an enum with fields"
+rust = "crates/sherpa-ir/tests/validate.rs::the_schema_refuses"
+
+[[test]]
+ts = "validate.test.ts > the schema refuses > an inference without premises"
+rust = "crates/sherpa-ir/tests/validate.rs::the_schema_refuses"
+
+[[test]]
+ts = "validate.test.ts > the schema refuses > an origin without a reference"
+rust = "crates/sherpa-ir/tests/validate.rs::the_schema_refuses"
+
+[[test]]
+ts = "views.test.ts > the accessibility tree the engine expects (M14) > does not change the vectors: the stored oracles keep their bytes"
+pending = true
+
+[[test]]
+ts = "views.test.ts > the accessibility tree the engine expects (M14) > is computed from the IR at every step of every scenario: visible nodes in reading order, labels from the catalog, enabled actions"
+pending = true
+
+[[test]]
+ts = "views.test.ts > the accessibility tree the engine expects (M14) > is what the API gives for a feature, and nothing for another kind"
+pending = true
+
+[[test]]
+ts = "views.test.ts > the view tests find the five seeded defects of the plan, one rule each > ${name}: ${rule}"
+pending = true
+
+[[test]]
+ts = "views.test.ts > the view tests find the five seeded defects of the plan, one rule each > a faithful view gives no problem; a node shown that should not be is view/extra; a step with no line is view/unobserved"
+pending = true
+
+[[test]]
+ts = "views.test.ts > the view tests find the five seeded defects of the plan, one rule each > compares by node and item, not by the platform's kind or traits"
+pending = true
+
+[[test]]
+ts = "walks.test.ts > G2 and the walks > refuses a written scenario named like a walk"
+pending = true
+
+[[test]]
+ts = "walks.test.ts > the random walks > are thirty distinct walks of at most twelve events, the same on every run, from a seed of the IR's content"
+pending = true
+
+[[test]]
+ts = "walks.test.ts > the random walks > are written at freeze beside the vectors, which carry the oracle version"
+pending = true
+
+[[test]]
+ts = "walks.test.ts > the random walks > enter the feature's scenario tests and vectors, and change the key of no model unit"
+pending = true
+
+[[test]]
+ts = "walks.test.ts > the random walks > notice at least 80% of the mutants of the sample's feature (the self-test)"
+pending = true
+
+[[test]]
+ts = "walks.test.ts > the random walks > the stored oracles of the sample are what this engine computes (the golden test: a change of the outputs needs a new oracle version)"
+pending = true
+
+[[test]]
+ts = "walks.test.ts > the random walks > ws"
+pending = true
+
+[[test]]
+ts = "walks.test.ts > the stored oracles at the entry of G3 > a change of the interpreter after the freeze changes neither walks.json nor the test files"
+pending = true
+
+[[test]]
+ts = "walks.test.ts > the stored oracles at the entry of G3 > a record edited by hand in vectors.json or in walks.json fails with oracle/edited"
+pending = true
+
+[[test]]
+ts = "walks.test.ts > the stored oracles at the entry of G3 > a walk with no test, or whose test did not run, fails with trace/walk"
+pending = true
+
+[[test]]
+ts = "walks.test.ts > the stored oracles at the entry of G3 > another oracle version fails with oracle/version and changes nothing; the rewrite command makes the gate green again"
+pending = true
+
+[[test]]
+ts = "walks.test.ts > the stored oracles at the entry of G3 > shows the walks as one line in the traceability report and the packet"
+pending = true
+
+[[test]]
+ts = "writer-lock.test.ts > files are written whole or not at all (S1-04) > a write that fails between its bytes and its rename leaves the old file and no temporary file"
+pending = true
+partial = "crates/sherpa-store/tests/store.rs::a_write_is_whole_and_leaves_no_temporary_file"
+
+[[test]]
+ts = "writer-lock.test.ts > one writer at a time across processes (S1-04) > a stale lock left on this machine by a process that is gone is taken over; the lock is re-entrant in one process"
+pending = true
+partial = "crates/sherpa-store/tests/store.rs::a_lock_whose_process_is_gone_is_taken_over_and_a_live_one_is_not"
+
+[[test]]
+ts = "writer-lock.test.ts > one writer at a time across processes (S1-04) > a write while another process holds the lock stops with exit 4 and names the holder; a read goes on; a lock whose process is gone is taken over"
+pending = true
+partial = "crates/sherpa-store/tests/store.rs::the_lock_is_one_writer_at_a_time"
+
+[[test]]
+ts = "writer.test.ts > the IR writer > asks the writer again, not the reviser, for a file its schema refuses, which no operation can reach (0107)"
+pending = true
+
+[[test]]
+ts = "writer.test.ts > the IR writer > asks the writer again, not the reviser, when two files share an ID"
+pending = true
+
+[[test]]
+ts = "writer.test.ts > the IR writer > never lets a model write a snapshot: the engine copies it from the provider"
+pending = true
+
+[[test]]
+ts = "writer.test.ts > the IR writer > refuses a file of another kind than the one asked"
+pending = true
+
+[[test]]
+ts = "writer.test.ts > the IR writer > repairs what the deterministic checks refuse with the reviser's operations, never by writing the file again"
+pending = true
+
+[[test]]
+ts = "writer.test.ts > the IR writer > stops after the attempts the configuration allows, and says what is still wrong"
+pending = true
+
+[[test]]
+ts = "writer.test.ts > the IR writer > works in a fresh context: the brief, the decision log, the spec-side rules and the schemas, never the interview"
+pending = true
+
+[[test]]
+ts = "writer.test.ts > the IR writer > writes only IR files under .sherpa/ir, whatever the model returns"
+pending = true
+
+[[test]]
+ts = "writer.test.ts > the IR writer > writes only from a brief that passed G1"
+pending = true
+
+[[test]]
+ts = "writer.test.ts > the IR writer > writes the catalog of texts beside the IR, and an asset it binds without a hash gets one from the engine"
+pending = true
+
+[[test]]
+ts = "writer.test.ts > the interview > needs what the developer asks for to begin, and refuses answers nobody asked for"
+pending = true
+
+[[test]]
+ts = "writer.test.ts > the interview > sends a brief the checks refuse back to its writer"
+pending = true
+
+[[test]]
+ts = "writer.test.ts > the interview > stops at a question with no answer and continues from the transcript on disk"
+pending = true
+
+[[test]]
+ts = "writer.test.ts > the interview > writes the brief with what it has once the question limit is reached"
+pending = true

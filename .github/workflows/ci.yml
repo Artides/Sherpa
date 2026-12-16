@@ -90,3 +90,5 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
       - run: cargo xtask diff --self --corpus c1,c2 --quiet
+      # The parity ledger is what the annotations give, and every rust entry names a test that runs (--strict at R8).
+      - run: cargo xtask parity

@@ -410,7 +410,7 @@ fn a_value_that_is_not_in_the_wire_form_is_refused_with_the_reason() {
     );
 }
 
-// ts: "core.test.ts > regular expressions (0059) > read \s as Unicode White_Space, as ICU on iOS and \p{IsWhite_Space} on Android do"
+// ts: "core.test.ts > regular expressions (0059) > read \\s as Unicode White_Space, as ICU on iOS and \\p{IsWhite_Space} on Android do"
 #[test]
 fn read_s_as_unicode_white_space() {
     let cel = Cel::default();

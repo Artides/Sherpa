@@ -118,6 +118,7 @@ fn refuses_a_setting_of_a_scope_the_engine_does_not_know() {
 }
 
 // ts: "profile.test.ts > the settings of a pack (M16, 0141) > refuses a command that names a secret in its arguments (pack/secret-in-argv)"
+// ts-partial: "settings.test.ts > pack settings > a pack command that puts a secret in its arguments is refused: pack/secret-in-argv"
 #[test]
 fn refuses_a_command_that_names_a_secret_in_its_arguments() {
     let mut manifest = yaml_at("packs/android/pack.yaml");

@@ -4,6 +4,7 @@
 //! - `diff [--self] [--corpus C1,C2] [--case <id>] [--release] [--quiet]`: runs the cases of `diff/cases`, on the oracle and the
 //!   Rust candidate, or with `--self` on the oracle twice (its self-check), and reports the differences.
 
+mod parity;
 mod second;
 
 use anyhow::{Context, Result, bail};
@@ -131,6 +132,7 @@ fn run() -> Result<ExitCode> {
             })
         }
         Some("probe") => probe_suite(&repo, &tag, &args, &value),
+        Some("parity") => parity::run(&repo, &args[1..]),
         _ => {
             eprintln!(
                 "cargo xtask oracle | probe <verb> [--n] [--seed] | diff [--self] [--corpus C1,…] [--case <id>] [--release] [--quiet] [--all]"

@@ -1315,10 +1315,12 @@ dependencies = [
  "base64 0.22.1",
  "cel",
  "chrono",
+ "regex",
  "serde_json",
  "sherpa-diff",
  "sherpa-settings",
  "sherpa-yaml",
+ "toml",
 ]
 
 [[package]]

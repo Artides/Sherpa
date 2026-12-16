@@ -6,6 +6,7 @@ use sherpa_store::store::{append_text, json_lines, list_files, write_text};
 use sherpa_store::swap::{finish_swaps, swap_in};
 use std::fs;
 
+// ts-partial: "writer-lock.test.ts > files are written whole or not at all (S1-04) > a write that fails between its bytes and its rename leaves the old file and no temporary file"
 #[test]
 fn a_write_is_whole_and_leaves_no_temporary_file() {
     let dir = tempfile::tempdir().unwrap();
@@ -42,6 +43,7 @@ fn files_are_listed_in_javascript_order() {
     assert_eq!(names, ["C.yaml", "a.yaml", "b.yaml"]);
 }
 
+// ts-partial: "writer-lock.test.ts > one writer at a time across processes (S1-04) > a write while another process holds the lock stops with exit 4 and names the holder; a read goes on; a lock whose process is gone is taken over"
 #[test]
 fn the_lock_is_one_writer_at_a_time() {
     let dir = tempfile::tempdir().unwrap();
@@ -65,6 +67,7 @@ fn the_lock_is_one_writer_at_a_time() {
     assert!(!lock_path(root).exists());
 }
 
+// ts-partial: "writer-lock.test.ts > one writer at a time across processes (S1-04) > a stale lock left on this machine by a process that is gone is taken over; the lock is re-entrant in one process"
 #[test]
 fn a_lock_whose_process_is_gone_is_taken_over_and_a_live_one_is_not() {
     let dir = tempfile::tempdir().unwrap();
@@ -88,6 +91,8 @@ fn a_lock_whose_process_is_gone_is_taken_over_and_a_live_one_is_not() {
     }
 }
 
+// ts-partial: "swap.test.ts > the swap of a Result (S1-02) > a swap stopped after its journal is finished by the next writer, when it takes the lock"
+// ts-partial: "swap.test.ts > the swap of a Result (S1-02) > brings in what changed, takes away what the copy no longer has, never the caches; the change record first"
 #[test]
 fn a_swap_brings_a_copy_in_and_one_left_part_way_is_finished() {
     let project = tempfile::tempdir().unwrap();

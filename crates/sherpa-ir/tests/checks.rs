@@ -603,7 +603,8 @@ fn a_rule_reaches_only_its_side() {
     );
 }
 
-// ts: "checks.test.ts > team rules > a conflict of mandatory rules in the project stops every gate" (the check half; the
+// ts-partial: "checks.test.ts > team rules > a conflict of mandatory rules in the project stops every gate"
+// (the check half; the
 // gates' refusal moves with the gates, R4)
 #[test]
 fn a_conflict_of_mandatory_rules_in_the_project_is_reported() {

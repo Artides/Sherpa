@@ -13,6 +13,7 @@ const LEGACY: &[&str] = &[
     "2026-12-15T10",
 ];
 
+// ts-partial: "clock.test.ts > the clock (S0-15) > stands at the instant given for the whole process (0195)"
 #[test]
 fn dates_read_as_javascript_reads_them() {
     let data: serde_json::Value =

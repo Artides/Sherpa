@@ -73,7 +73,21 @@ fn a_kind_it_does_not_know() {
     );
 }
 
-// ts: "validate.test.ts > the schema refuses > (each refusal that names a rule or a property)"
+// ts: "validate.test.ts > the schema refuses > an element without a title"
+// ts: "validate.test.ts > the schema refuses > a description of more than one line"
+// ts: "validate.test.ts > the schema refuses > a top-level element without an origin"
+// ts: "validate.test.ts > the schema refuses > an inference without premises"
+// ts: "validate.test.ts > the schema refuses > an origin without a reference"
+// ts: "validate.test.ts > the schema refuses > a property the schema does not know"
+// ts: "validate.test.ts > the schema refuses > an action that sends no event"
+// ts: "validate.test.ts > the schema refuses > a step that does two things"
+// ts: "validate.test.ts > the schema refuses > a feature error without an outcome for the user"
+// ts: "validate.test.ts > the schema refuses > a non-functional requirement without a measurable criterion"
+// ts: "validate.test.ts > the schema refuses > a port without an owner"
+// ts: "validate.test.ts > the schema refuses > a port without an approval request"
+// ts: "validate.test.ts > the schema refuses > a ladder entry that does not say why the higher rungs failed"
+// ts: "validate.test.ts > the schema refuses > a composition with no entry"
+// ts: "validate.test.ts > the schema refuses > an enum with fields"
 #[test]
 fn the_schema_refuses() {
     type Change = fn(&mut Value);

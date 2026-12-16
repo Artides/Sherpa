@@ -192,7 +192,8 @@ fn hand_edit(root: &Path, path: &str, change: impl FnOnce(&mut Value)) {
     std::fs::write(&full, sherpa_yaml::write::stringify(&data)).unwrap();
 }
 
-// ts: "operations.test.ts > … > records what the writer returned and what the links set, and the replay gives the same bytes with no model" (the links' half)
+// ts-partial: "operations.test.ts > the operation log: every draft is the end of a chain of recorded operations > records what the writer returned and what the links set, and the replay gives the same bytes with no model"
+// (the links' half; the writer's moves with R4)
 #[test]
 fn the_links_are_a_program_operation_recorded_by_what_they_set() {
     let copy = support::sample_copy(true, false);
@@ -218,7 +219,8 @@ fn the_links_are_a_program_operation_recorded_by_what_they_set() {
     assert_eq!(replayed["files"][0]["operations"], json!(3));
 }
 
-// ts: "operations.test.ts > … > a draft edited outside the engine fails G2 with ir/hand-edited, and the replay says where" (the replay's half)
+// ts-partial: "operations.test.ts > the operation log: every draft is the end of a chain of recorded operations > a draft edited outside the engine fails G2 with ir/hand-edited, and the replay says where"
+// (the replay's half; G2's moves with R4)
 #[test]
 fn a_draft_edited_outside_the_engine_the_replay_says_where() {
     let copy = support::sample_copy(true, false);
@@ -249,7 +251,7 @@ fn a_draft_edited_outside_the_engine_the_replay_says_where() {
     );
 }
 
-// ts: "operations.test.ts > … > a log edited to match a hand edit is caught by the replay: the operation does not give the bytes it claims"
+// ts-partial: "operations.test.ts > the operation log: every draft is the end of a chain of recorded operations > a log edited to match a hand edit is caught by the replay: the operation does not give the bytes it claims"
 #[test]
 fn a_log_edited_to_match_a_hand_edit_is_caught_by_the_replay() {
     let copy = support::sample_copy(true, false);
@@ -298,7 +300,8 @@ fn a_log_edited_to_match_a_hand_edit_is_caught_by_the_replay() {
     );
 }
 
-// ts: "operations.test.ts > … > a draft with no log at all is hand-edited"
+// ts-partial: "operations.test.ts > the operation log: every draft is the end of a chain of recorded operations > a draft with no log at all is hand-edited"
+// (G2's rule moves with R4; here, the same finding as hand_edited gives it)
 #[test]
 fn a_draft_with_no_log_at_all_is_hand_edited() {
     let copy = support::sample_copy(true, false);
