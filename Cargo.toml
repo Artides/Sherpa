@@ -2,7 +2,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "xtask"]
-exclude = ["ide", "spikes"]
+exclude = ["ide"]
 
 [workspace.package]
 version = "0.1.0"

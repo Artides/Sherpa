@@ -1,6 +1,6 @@
 # 0207: the libraries of the greenfield engine
 
-**Status:** proposed, 2026-12-16 (M0 spikes, `spikes/m0/`); accepted when the owner closes the M0 stop. Plan §3.6–§3.9.
+**Status:** accepted by the owner, 2026-12-16 (M0 spikes, in commit `5776e0a` under `spikes/m0/`; removed after M1). Plan §3.6–§3.9.
 
 ## Decision
 
