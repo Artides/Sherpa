@@ -1,6 +1,6 @@
 # CR-1: Two-phase interview, readiness, and clarification during the IR
 
-2026-12-16 · Status: **Draft for the owner** · Supersedes `docs/followup/proposals/brief-iteration.md` (BR-1…BR-3); §10 says what of it survives. · Inputs: the owner's requirements R1–R6 and answers; architect A (`analysis-llm-architecture.md`, LLM design and evaluation); architect B (`analysis-engine-architecture.md`, engine and workflow). Code references are to the TypeScript engine at `563db56` (the `ts-oracle` behaviour). The work is built in Rust, in the modules that port these files (plan §5.4).
+2026-12-16 · Status: **Owner's answers recorded 2026-12-16** (§12.1) · Supersedes `docs/followup/proposals/brief-iteration.md` (BR-1…BR-3); §10 says what of it survives. · Inputs: the owner's requirements R1–R6 and answers; architect A (`analysis-llm-architecture.md`, LLM design and evaluation); architect B (`analysis-engine-architecture.md`, engine and workflow). Code references are to the TypeScript engine at `563db56` (the `ts-oracle` behaviour). The work is built in Rust, in the modules that port these files (plan §5.4).
 
 ## 1. Decision summary
 
@@ -355,6 +355,16 @@ R4 asks sherpa to propose, which makes each proposal a recommendation by design.
 | OQ-3 | "No safety limit": may the model-only repair bounds, which end in a wait for a person, and the optional `budgets.change` with no default stay? | **Yes.** No limit touches questions, phases or clarifications. |
 | OQ-4 | Must high-risk proposals be named inside the single accept act? | **Yes**: it is a forced active choice. |
 | OQ-5 | The go-ahead for one real G0 run at the end of CR1-10, and its acceptance? | **Yes, once**, at that point. |
+
+### 12.1 The owner's answers (2026-12-16)
+
+| # | Answer | Effect on this CR |
+|---|---|---|
+| OQ-1 | **After Stream I**, as R6 says (option A). | CR-1 is a wave after Stream I, followed by a short Stream I-2 that aligns the IDE again (RQ-52…RQ-56, about 3–5 IDE session-days). |
+| OQ-2 | **Yes**: architectural ready is the brief confirmation. | As CR-1.3; amends 0183. |
+| OQ-3 | **Keep the model-only repair bounds; remove the optional `budgets.change` too.** | CR1-02 also deletes `budgets.change` (OD-11) from the config schema and the engine. The meter stays; no money or token limit remains. |
+| OQ-4 | **Yes**: high-risk proposals are named in the accept act. | As CR-1.5 and §7 rule 7. |
+| OQ-5 | **Yes, once**, at the end of CR1-10; the owner accepts its results. | As §8. |
 
 The analyses' other 13 questions are decided in this CR:
 - A1 is OQ-2, A4 is OQ-4, and B1 is OQ-1.
