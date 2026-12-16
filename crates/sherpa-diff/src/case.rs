@@ -17,6 +17,19 @@ pub struct Case {
     /// Variables for every step. `{repo}` is the engine repository; `{root}` the case's project; `{home}` its SHERPA_HOME.
     #[serde(default)]
     pub env: BTreeMap<String, String>,
+    /// A folder of the repository copied over the setup: the files a prepared origin has beside the sample's. Its `removed.txt`
+    /// lists the paths of the setup the origin does not have.
+    #[serde(default)]
+    pub overlay: Option<String>,
+    /// Files written before the first step: `to` is a path in the project, or an absolute path after `{tmp}` and the like.
+    #[serde(default)]
+    pub files: Vec<FileSpec>,
+    /// Files of the repository kept compressed (`.gz`), unpacked before the first step: `to` as in `files`.
+    #[serde(default)]
+    pub unpack: Vec<Unpack>,
+    /// Edits of the setup's files, as an eval case gives them: `find` must occur in the file, and is replaced once.
+    #[serde(default)]
+    pub edits: Vec<Edit>,
     pub steps: Vec<Step>,
     /// Why the case exists, for a person reading a diff.
     #[serde(default)]
@@ -29,9 +42,42 @@ fn sample() -> String {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct FileSpec {
+    pub to: String,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Unpack {
+    pub from: String,
+    pub to: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Edit {
+    pub file: String,
+    pub find: String,
+    pub replace: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Step {
-    /// The command's words. `--root <root>` is added unless `root: false`.
+    /// JSON-RPC calls over `sherpa serve` on stdio, one connection, in order, after `rpc.hello`: `{method, params}` each.
+    #[serde(default)]
+    pub rpc: Vec<serde_json::Value>,
+    /// The command's words. `--root <root>` is added unless `root: false`. `{name}` is a value an earlier step captured.
+    #[serde(default)]
     pub cli: Vec<String>,
+    /// Values taken from this step's JSON output, by JSON pointer, for later steps (`id: /id`). Each engine is fed only what it
+    /// wrote itself.
+    #[serde(default)]
+    pub capture: BTreeMap<String, String>,
+    /// Drives a flow to its end through the CLI, acting for the person as the crash-recovery harness does (S1-00).
+    #[serde(default)]
+    pub drive: Option<Drive>,
     #[serde(default = "yes")]
     pub root: bool,
     /// Text given on stdin.
@@ -40,6 +86,24 @@ pub struct Step {
     /// Variables for this step only.
     #[serde(default)]
     pub env: BTreeMap<String, String>,
+}
+
+/// What the person says when a driven flow asks: answers in order, and the intent.
+#[derive(Debug, Clone, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct Drive {
+    pub flow: String,
+    #[serde(default)]
+    pub answers: Vec<String>,
+    #[serde(default)]
+    pub intent: Option<String>,
+    /// How many engine calls the drive may make before it is a failure of the case.
+    #[serde(default = "steps_limit")]
+    pub limit: usize,
+}
+
+fn steps_limit() -> usize {
+    200
 }
 
 fn yes() -> bool {
@@ -52,7 +116,12 @@ pub fn load_cases(dir: &Path, corpora: &[String]) -> Result<Vec<Case>> {
     for entry in walkdir::WalkDir::new(dir).sort_by_file_name() {
         let entry = entry?;
         let path = entry.path();
-        if path.extension().and_then(|e| e.to_str()) != Some("yaml") {
+        // A case file is `case.yaml` or `<name>.cases.yaml`; the recordings beside a lifted case are not cases.
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or_default();
+        if name != "case.yaml" && !name.ends_with(".cases.yaml") {
             continue;
         }
         let text = std::fs::read_to_string(path)?;

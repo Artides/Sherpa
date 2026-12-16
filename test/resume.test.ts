@@ -1,6 +1,9 @@
-import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { gzipSync } from "node:zlib";
+import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
+import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import * as api from "../src/core/api.js";
 import { unifiedDiff } from "../src/core/backport/diff.js";
@@ -25,6 +28,23 @@ import { NOW, freeze, sampleCopy, standIn } from "./support/stand-in.js";
  */
 
 const LONG = 3_600_000;
+/**
+ * The lift (S7-H, corpus C4): with `SHERPA_LIFT=<the repository's diff/ folder>`, each flow runs once, with no stop, and leaves
+ * what the differential harness needs to run it again through the CLI on either engine: the answers its stand-ins served
+ * (R0-03), its origin as an overlay on the sample, and a case that starts the flow and drives it to its end.
+ */
+const LIFT = process.env["SHERPA_LIFT"];
+const SAMPLE = resolve(import.meta.dirname, "..", "examples", "notes");
+
+/** How a lifted flow is started through the CLI, beside how the test starts it in process. */
+interface Lift {
+  name: string;
+  overlay: string;
+  entry: string[];
+  files?: { to: string; text: string }[];
+  then?: string[][];
+  about: string;
+}
 /**
  * The whole harness takes an hour or more on the reference Mac, so `npm test` runs one flow, the quickest, as a check that the
  * harness and the stops still work; `SHERPA_RESUME=1` runs all six. The whole run is due before the TypeScript engine is tagged
@@ -192,6 +212,107 @@ async function advance(s: S, id: string, faults?: Faults, person: Person = {}, s
 }
 
 /** The files a flow leaves: the project's, without its run log, caches and lock, and with durations and write times left out. */
+/** A code flow on iOS as the CLI starts it: the edited file, and its diff given with --diff-file. */
+function codeLift(name: string, file: string, edit: (before: string) => string, about: string, then?: string[][]): Lift {
+  const before = readFileSync(join(base.root, GEN, file), "utf8");
+  const after = edit(before);
+  return {
+    name,
+    overlay: "frozen",
+    entry: ["flow", "code", "ios", "--diff-file", "{tmp}/edit.diff"],
+    files: [
+      { to: `${GEN}/${file}`, text: after },
+      { to: "{tmp}/edit.diff", text: unifiedDiff(file, before, after) },
+    ],
+    ...(then ? { then } : {}),
+    about,
+  };
+}
+
+/** Runs a flow once to its end and writes its lifted case (S7-H, C4). Gives the steps it took. */
+async function lifted(start: (s: S) => string, origin: Origin, person: Person, lift: Lift): Promise<string[]> {
+  const dir = join(LIFT!, "cases", "c4", lift.name);
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  overlay(origin.root, join(LIFT!, "projects", lift.overlay));
+  const reference = copyOf(origin.root, origin);
+  const taken: string[] = [];
+  process.env["SHERPA_RECORD_SERVED"] = dir;
+  try {
+    const id = start(reference);
+    const said = { n: 0 };
+    for (let i = 0; i < 200; i++) {
+      const step = await advance(reference, id, undefined, person, said);
+      setBeforeRename(undefined);
+      if (step === null) break;
+      taken.push(step);
+    }
+  } finally {
+    delete process.env["SHERPA_RECORD_SERVED"];
+  }
+  for (const name of ["recording.yaml", "tools.yaml"]) if (!existsSync(join(dir, name))) writeFileSync(join(dir, name), "answers: []\n");
+  // A program run in a temporary folder beside the project (the Result's copy, a build's scratch folder) is named by that
+  // folder's path, which the replaying engine chooses anew: such an answer matches by pattern, any folder of the same kind.
+  const tools = parseYaml(readFileSync(join(dir, "tools.yaml"), "utf8")) as { answers: Record<string, unknown>[] };
+  const scratch = /\/[^\s]*\/sherpa-([a-z]+)-[A-Za-z0-9]{6}/g;
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  for (const answer of tools.answers) {
+    const args = (answer["args"] as string[] | undefined) ?? [];
+    const joined = args.join(" ");
+    const cwd = String(answer["cwd"] ?? "");
+    if (!scratch.test(joined) && !cwd.startsWith("../")) continue;
+    scratch.lastIndex = 0;
+    let pattern = "";
+    let at = 0;
+    for (const m of joined.matchAll(scratch)) {
+      pattern += `${escape(joined.slice(at, m.index))}\\S*/sherpa-${m[1]}-[A-Za-z0-9]+`;
+      at = m.index! + m[0].length;
+    }
+    pattern += escape(joined.slice(at));
+    delete answer["args"];
+    delete answer["cwd"];
+    answer["argsMatch"] = `^${pattern}$`;
+  }
+  // The answers are mostly the stand-in builds' logs: kept compressed; the harness unpacks them into the sandbox.
+  writeFileSync(join(dir, "tools.yaml.gz"), gzipSync(stringifyYaml(tools, { lineWidth: 0 }), { level: 9 }));
+  rmSync(join(dir, "tools.yaml"));
+  const here = `{repo}/diff/cases/c4/${lift.name}`;
+  const kase = {
+    id: `c4/${lift.name}`,
+    about: `${lift.about} Lifted from test/resume.test.ts; it took: ${taken.join(", ")}.`,
+    setup: "sample",
+    overlay: `diff/projects/${lift.overlay}.tar.gz`,
+    env: { SHERPA_RECORDING: `${here}/recording.yaml`, SHERPA_TOOLS: "{logs}/tools.yaml", SHERPA_NOW: NOW().toISOString(), SHERPA_SEED: "1" },
+    unpack: [{ from: `diff/cases/c4/${lift.name}/tools.yaml.gz`, to: "{logs}/tools.yaml" }],
+    files: lift.files ?? [],
+    steps: [
+      { cli: [...lift.entry, "--json"], capture: { id: "/id" } },
+      ...(lift.then ?? []).map((cli) => ({ cli: [...cli, "--json"] })),
+      { drive: { flow: "{id}", answers: person.answers ?? [], ...(person.intent ? { intent: person.intent } : {}) } },
+    ],
+  };
+  writeFileSync(join(dir, "case.yaml"), `# Corpus C4 (S7-H): written by SHERPA_LIFT on test/resume.test.ts; do not edit by hand.\n${JSON.stringify(kase, null, 1)}\n`);
+  return taken;
+}
+
+/** The files a flow's origin has beside the sample's, and the sample's it has not: the case's overlay (written once per name). */
+function overlay(root: string, to: string): void {
+  if (existsSync(`${to}.tar.gz`)) return;
+  const mine = files(root);
+  const sample = files(SAMPLE);
+  for (const [path, text] of Object.entries(mine)) {
+    if (sample[path] === text) continue;
+    mkdirSync(dirname(join(to, path)), { recursive: true });
+    cpSync(join(root, path), join(to, path));
+  }
+  const removed = Object.keys(sample).filter((path) => !(path in mine)).sort();
+  mkdirSync(to, { recursive: true });
+  writeFileSync(join(to, "removed.txt"), removed.map((p) => `${p}\n`).join(""));
+  // Kept packed: the harness unpacks it over the sample.
+  execFileSync("tar", ["-czf", `${to}.tar.gz`, "-C", to, "."]);
+  rmSync(to, { recursive: true, force: true });
+}
+
 function files(root: string): Record<string, string> {
   const out: Record<string, string> = {};
   const skip = /^\.sherpa\/(runs|cache)(\/|$)|^\.sherpa\/\.lock$|^\.sherpa\/changes\/[^/]+\/apply(\/|$)|(^|\/)(build|DerivedData|\.build|\.gradle)(\/|$)/;
@@ -238,7 +359,8 @@ function pointsOf(writes: number, calls: number): { kind: "write" | "call"; n: n
  * Runs the flow `start` makes to its end once, then again stopped at each point of each step, and compares every end with the
  * first. Gives what was checked, for the test's report.
  */
-async function everyStepResumes(start: (s: S) => string, origin: Origin = frozen(), person: Person = {}): Promise<string[]> {
+async function everyStepResumes(start: (s: S) => string, origin: Origin = frozen(), person: Person = {}, lift?: Lift): Promise<string[]> {
+  if (LIFT) return lift ? lifted(start, origin, person, lift) : [];
   const reference = copyOf(origin.root, origin);
   const id = start(reference);
   const snapshots: { step: string; root: string; writes: number; calls: number; said: number }[] = [];
@@ -304,12 +426,12 @@ describe("everything resumes (S1-00, P-B): a step stopped at a model call or a w
       const change = flowStart(s.root, { mode: "code", target: "ios", diff: unifiedDiff(MODEL, before, `${before}\n// tidier\n`) }, NOW());
       api.changeIntent(s.root, change.id, "A tidier editor; nothing a user sees changes.", { neutral: true, key: OWNER }, NOW());
       return change.id;
-    });
+    }, frozen(), {}, codeLift("neutral", MODEL, (before) => `${before}\n// tidier\n`, "A neutral edit of the iOS code to done.", [["flow", "intent", "{id}", "A tidier editor; nothing a user sees changes.", "--neutral"]]));
     tell(`[S1-00] neutral code flow, ${checked.length} stops: ${checked.join("; ")}`);
     expect(checked.length).toBeGreaterThan(0);
   }, LONG);
 
-  it.runIf(FULL)("a token flow: the Result packet, the Result writing both targets again, G4", async () => {
+  it.runIf(FULL || !!LIFT)("a token flow: the Result packet, the Result writing both targets again, G4", async () => {
     script = {};
     const checked = await everyStepResumes((s) => {
       const path = join(s.root, GEN, TOKENS);
@@ -317,19 +439,24 @@ describe("everything resumes (S1-00, P-B): a step stopped at a model call or a w
       const after = before.replace("duration: 0.3)", "duration: 0.25)");
       writeFileSync(path, after);
       return flowStart(s.root, { mode: "code", target: "ios", diff: unifiedDiff(TOKENS, before, after) }, NOW()).id;
-    });
+    }, frozen(), {}, codeLift("token", TOKENS, (before) => before.replace("duration: 0.3)", "duration: 0.25)"), "A motion token changed in the iOS code, to done."));
     tell(`[S1-00] token flow, ${checked.length} stops: ${checked.join("; ")}`);
     expect(checked.length).toBeGreaterThan(0);
   }, LONG);
 
-  it.runIf(FULL)("a refactor flow: the engine's rename in a copy and its swap, Verify, the Result packet, the Result, G4", async () => {
+  it.runIf(FULL || !!LIFT)("a refactor flow: the engine's rename in a copy and its swap, Verify, the Result packet, the Result, G4", async () => {
     script = {};
-    const checked = await everyStepResumes((s) => flowStart(s.root, { mode: "spec", ir: "notes.feature", refactor: { kind: "rename", element: "NotEditable", to: "ReadOnly" } }, NOW()).id);
+    const checked = await everyStepResumes((s) => flowStart(s.root, { mode: "spec", ir: "notes.feature", refactor: { kind: "rename", element: "NotEditable", to: "ReadOnly" } }, NOW()).id, frozen(), {}, {
+      name: "refactor",
+      overlay: "frozen",
+      entry: ["flow", "spec", "--ir", "notes.feature", "--rename", "NotEditable=ReadOnly"],
+      about: "A rename as a spec flow, to done.",
+    });
     tell(`[S1-00] refactor flow, ${checked.length} stops: ${checked.join("; ")}`);
     expect(checked.length).toBeGreaterThan(0);
   }, LONG);
 
-  it.runIf(FULL)("a backport: the diff reader, the person's answers and intent, scenarios, Behavior, the reviser, the checks on the code, the Result", async () => {
+  it.runIf(FULL || !!LIFT)("a backport: the diff reader, the person's answers and intent, scenarios, Behavior, the reviser, the checks on the code, the Result", async () => {
     script = {
       "scenario.propose:": (call) => ({ label: call.label, output: { scenarios: [CLEARS] } }),
       "ir.revise.repair:": (call) => ({ label: call.label, output: { answers: [], operations: [PATCH] } }),
@@ -350,12 +477,13 @@ describe("everything resumes (S1-00, P-B): a step stopped at a model call or a w
       },
       frozen(),
       { answers: ["Yes, keep it", "Yes, keep it", "Yes, keep it"], intent: INTENT },
+      codeLift("backport", MODEL, (before) => before.replace('let _ = "editTitle"\n', 'let _ = "editTitle"\nfailure = ""\n'), "A backport of an iOS edit into the IR, to done."),
     );
     tell(`[S1-00] backport, ${checked.length} stops: ${checked.join("; ")}`);
     expect(checked.length).toBeGreaterThan(0);
   }, LONG);
 
-  it.runIf(FULL)("a creation from an interview: the interviewer, G1, the IR writer, Verify, the Result on both targets, G4", async () => {
+  it.runIf(FULL || !!LIFT)("a creation from an interview: the interviewer, G1, the IR writer, Verify, the Result on both targets, G4", async () => {
     script = {};
     const root = sampleCopy({ ir: false, real: true });
     const fixture = api.interviewFixture(join(root, "fixtures", "interview.yaml"));
@@ -366,12 +494,17 @@ describe("everything resumes (S1-00, P-B): a step stopped at a model call or a w
         return { root: at, provider: standIn(at, implementer), now: NOW, exec: tools.exec, tools } as unknown as S;
       },
     };
-    const checked = await everyStepResumes((s) => flowStart(s.root, { mode: "create", brief: "notes", request: fixture.request! }, NOW()).id, origin, { answers: fixture.answers! });
+    const checked = await everyStepResumes((s) => flowStart(s.root, { mode: "create", brief: "notes", request: fixture.request! }, NOW()).id, origin, { answers: fixture.answers! }, {
+      name: "creation",
+      overlay: "no-ir",
+      entry: ["flow", "create", "notes", "--request", fixture.request!],
+      about: "A new app from an interview, to done.",
+    });
     tell(`[S1-00] creation, ${checked.length} stops: ${checked.join("; ")}`);
     expect(checked.length).toBeGreaterThan(0);
   }, 3 * LONG); // 91 stops, each replaying the green light twice on both targets (S2-06): over an hour on the reference Mac
 
-  it.runIf(FULL)("a spec flow: the scenario writer, Behavior, the reviser, Verify, the Result packet, the Result, G4", async () => {
+  it.runIf(FULL || !!LIFT)("a spec flow: the scenario writer, Behavior, the reviser, Verify, the Result packet, the Result, G4", async () => {
     script = {
       "scenario.propose:": (call) => ({ label: call.label, output: { scenarios: [CLEARS] } }),
       "ir.revise.repair:": (call) => ({ label: call.label, output: { answers: [], operations: [PATCH] } }),
@@ -384,7 +517,7 @@ describe("everything resumes (S1-00, P-B): a step stopped at a model call or a w
     };
     const checked = await everyStepResumes((s) => {
       return flowStart(s.root, { mode: "spec", ir: "notes.feature", intent: INTENT, key: OWNER }, NOW()).id;
-    });
+    }, frozen(), {}, { name: "spec", overlay: "frozen", entry: ["flow", "spec", INTENT, "--ir", "notes.feature"], about: "A spec flow from an intent, to done." });
     tell(`[S1-00] spec flow, ${checked.length} stops: ${checked.join("; ")}`);
     expect(checked.length).toBeGreaterThan(0);
   }, LONG);

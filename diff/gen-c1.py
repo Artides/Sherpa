@@ -1,4 +1,4 @@
-# Writes diff/cases/c1/sample.yaml: corpus C1 of the differential harness (S7-H), every read on the sample, as text and as
+# Writes diff/cases/c1/sample.cases.yaml: corpus C1 of the differential harness (S7-H), every read on the sample, as text and as
 # JSON, and the usage errors. Run again when a read command is added: python3 diff/gen-c1.py
 import json
 
@@ -28,8 +28,27 @@ for name, words in reads:
 for name, words in [("help", ["--help"]), ("no-command", []), ("unknown-command", ["frobnicate"]), ("missing-argument", ["ir", "refs"]), ("unknown-ir", ["ir", "read", "notes.nothing"]),
                     ("bad-target", ["generate", "--target", "windows", "--plan"]), ("now-refused-without-recording", ["status", "--now", "2026-12-10"])]:
     cases.append({"id": f"c1/{name}", "about": "what a person reads when the command is not right", "steps": [{"cli": words}]})
-with open("diff/cases/c1/sample.yaml", "w") as f:
+with open("diff/cases/c1/sample.cases.yaml", "w") as f:
     f.write("# Corpus C1 (S7-H): every read on the sample. Written by diff/gen-c1.py; do not edit by hand.\n")
     for c in cases:
         f.write(f"- {json.dumps(c)}\n")
 print(len(cases), "cases")
+
+# The same reads over JSON-RPC (sherpa serve on stdio): each method alone, then all on one connection.
+rpc = [("status", {}), ("workspace.state", {}), ("ir.check", {}), ("ir.graph", {}), ("ir.replay", {}), ("drift.check", {}), ("replay.run", {}),
+       ("inbox.list", {}), ("approvers.list", {}), ("hand.list", {}), ("release.show", {}), ("release.propose", {}), ("delivery.show", {}), ("metrics", {}),
+       ("eval.check", {}), ("eval.blocked", {}), ("flow.show", {}), ("target.show", {}), ("rpc.methods", {}), ("rpc.describe", {}),
+       ("generate.plan", {"target": "ios"}), ("generate.plan", {"target": "android"}), ("app.facts", {"app": "notes.app", "target": "ios"}),
+       ("library.surface", {"app": "notes.app", "target": "android"}), ("ir.read", {"id": "notes.feature"}), ("ir.refs", {"id": "notes.domain", "element": "Note"}),
+       ("ir.vectors", {"id": "notes.feature"}), ("ir.views", {"id": "notes.feature"}), ("policy.show", {"ir": "notes.feature"}),
+       ("policy.showG3", {"ir": "notes.feature", "target": "ios"}), ("finding.list", {"gate": "G2", "artifact": "notes.feature"}),
+       ("file.read", {"path": ".sherpa/config.yaml"}), ("file.read", {"path": "../outside"}), ("flow.preview", {"ir": "notes.feature", "refactor": {"kind": "rename", "element": "NotEditable", "to": "ReadOnly"}}),
+       ("flow.status", {"id": "CH-404"}), ("no.such.method", {})]
+extra = []
+for i, (method, params) in enumerate(rpc):
+    extra.append({"id": f"c1/rpc-{i:02d}-{method}", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": method, "params": params}]}]})
+extra.append({"id": "c1/rpc-all-on-one-connection", "about": "every read over one connection, in order", "steps": [{"rpc": [{"method": m, "params": p} for m, p in rpc]}]})
+with open("diff/cases/c1/sample.cases.yaml", "a") as f:
+    for c in extra:
+        f.write(f"- {json.dumps(c)}\n")
+print(len(extra), "RPC cases")

@@ -78,6 +78,17 @@ fn run() -> Result<ExitCode> {
             let mut failed = 0usize;
             for c in &cases {
                 let outcome = run_case(&repo, &catalogue, &oracle, right, c)?;
+                // What each engine did, normalised, for a person reading a difference.
+                let kept = repo.join("target/diff").join(&outcome.case);
+                std::fs::create_dir_all(&kept)?;
+                std::fs::write(
+                    kept.join("left.json"),
+                    serde_json::to_string_pretty(&outcome.left)?,
+                )?;
+                std::fs::write(
+                    kept.join("right.json"),
+                    serde_json::to_string_pretty(&outcome.right)?,
+                )?;
                 if outcome.differences.is_empty() {
                     if !flag("--quiet") {
                         println!("same  {}", outcome.case);

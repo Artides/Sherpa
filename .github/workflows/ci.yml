@@ -7,7 +7,7 @@
 name: ci
 on:
   push:
-    branches: [develop, main, sherpa/followup]
+    branches: [develop, main, sherpa/followup, sherpa/rust]
   pull_request:
 permissions:
   contents: read
@@ -70,3 +70,23 @@ jobs:
         working-directory: ${{ runner.temp }}/clean
       - run: npx tsx scripts/replay.ts --root examples/notes
         working-directory: ${{ runner.temp }}/clean
+  # The Rust engine (S7, 0192): format, lints and its tests; then the differential harness's self-check, the oracle at
+  # ts-oracle against itself on corpora C1 and C2 (0193), which must give no difference. The candidate is compared slice by
+  # slice from R1 on. The tag must be on the remote for the oracle to build.
+  rust-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: rustup show active-toolchain
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - run: cargo xtask diff --self --corpus c1,c2 --quiet

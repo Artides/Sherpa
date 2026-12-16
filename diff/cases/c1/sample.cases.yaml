@@ -142,3 +142,40 @@
 - {"id": "c1/unknown-ir", "about": "what a person reads when the command is not right", "steps": [{"cli": ["ir", "read", "notes.nothing"]}]}
 - {"id": "c1/bad-target", "about": "what a person reads when the command is not right", "steps": [{"cli": ["generate", "--target", "windows", "--plan"]}]}
 - {"id": "c1/now-refused-without-recording", "about": "what a person reads when the command is not right", "steps": [{"cli": ["status", "--now", "2026-12-10"]}]}
+- {"id": "c1/rpc-00-status", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "status", "params": {}}]}]}
+- {"id": "c1/rpc-01-workspace.state", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "workspace.state", "params": {}}]}]}
+- {"id": "c1/rpc-02-ir.check", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "ir.check", "params": {}}]}]}
+- {"id": "c1/rpc-03-ir.graph", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "ir.graph", "params": {}}]}]}
+- {"id": "c1/rpc-04-ir.replay", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "ir.replay", "params": {}}]}]}
+- {"id": "c1/rpc-05-drift.check", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "drift.check", "params": {}}]}]}
+- {"id": "c1/rpc-06-replay.run", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "replay.run", "params": {}}]}]}
+- {"id": "c1/rpc-07-inbox.list", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "inbox.list", "params": {}}]}]}
+- {"id": "c1/rpc-08-approvers.list", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "approvers.list", "params": {}}]}]}
+- {"id": "c1/rpc-09-hand.list", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "hand.list", "params": {}}]}]}
+- {"id": "c1/rpc-10-release.show", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "release.show", "params": {}}]}]}
+- {"id": "c1/rpc-11-release.propose", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "release.propose", "params": {}}]}]}
+- {"id": "c1/rpc-12-delivery.show", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "delivery.show", "params": {}}]}]}
+- {"id": "c1/rpc-13-metrics", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "metrics", "params": {}}]}]}
+- {"id": "c1/rpc-14-eval.check", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "eval.check", "params": {}}]}]}
+- {"id": "c1/rpc-15-eval.blocked", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "eval.blocked", "params": {}}]}]}
+- {"id": "c1/rpc-16-flow.show", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "flow.show", "params": {}}]}]}
+- {"id": "c1/rpc-17-target.show", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "target.show", "params": {}}]}]}
+- {"id": "c1/rpc-18-rpc.methods", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "rpc.methods", "params": {}}]}]}
+- {"id": "c1/rpc-19-rpc.describe", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "rpc.describe", "params": {}}]}]}
+- {"id": "c1/rpc-20-generate.plan", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "generate.plan", "params": {"target": "ios"}}]}]}
+- {"id": "c1/rpc-21-generate.plan", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "generate.plan", "params": {"target": "android"}}]}]}
+- {"id": "c1/rpc-22-app.facts", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "app.facts", "params": {"app": "notes.app", "target": "ios"}}]}]}
+- {"id": "c1/rpc-23-library.surface", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "library.surface", "params": {"app": "notes.app", "target": "android"}}]}]}
+- {"id": "c1/rpc-24-ir.read", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "ir.read", "params": {"id": "notes.feature"}}]}]}
+- {"id": "c1/rpc-25-ir.refs", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "ir.refs", "params": {"id": "notes.domain", "element": "Note"}}]}]}
+- {"id": "c1/rpc-26-ir.vectors", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "ir.vectors", "params": {"id": "notes.feature"}}]}]}
+- {"id": "c1/rpc-27-ir.views", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "ir.views", "params": {"id": "notes.feature"}}]}]}
+- {"id": "c1/rpc-28-policy.show", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "policy.show", "params": {"ir": "notes.feature"}}]}]}
+- {"id": "c1/rpc-29-policy.showG3", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "policy.showG3", "params": {"ir": "notes.feature", "target": "ios"}}]}]}
+- {"id": "c1/rpc-30-finding.list", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "finding.list", "params": {"gate": "G2", "artifact": "notes.feature"}}]}]}
+- {"id": "c1/rpc-31-file.read", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "file.read", "params": {"path": ".sherpa/config.yaml"}}]}]}
+- {"id": "c1/rpc-32-file.read", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "file.read", "params": {"path": "../outside"}}]}]}
+- {"id": "c1/rpc-33-flow.preview", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "flow.preview", "params": {"ir": "notes.feature", "refactor": {"kind": "rename", "element": "NotEditable", "to": "ReadOnly"}}}]}]}
+- {"id": "c1/rpc-34-flow.status", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "flow.status", "params": {"id": "CH-404"}}]}]}
+- {"id": "c1/rpc-35-no.such.method", "about": "a read over JSON-RPC", "steps": [{"rpc": [{"method": "no.such.method", "params": {}}]}]}
+- {"id": "c1/rpc-all-on-one-connection", "about": "every read over one connection, in order", "steps": [{"rpc": [{"method": "status", "params": {}}, {"method": "workspace.state", "params": {}}, {"method": "ir.check", "params": {}}, {"method": "ir.graph", "params": {}}, {"method": "ir.replay", "params": {}}, {"method": "drift.check", "params": {}}, {"method": "replay.run", "params": {}}, {"method": "inbox.list", "params": {}}, {"method": "approvers.list", "params": {}}, {"method": "hand.list", "params": {}}, {"method": "release.show", "params": {}}, {"method": "release.propose", "params": {}}, {"method": "delivery.show", "params": {}}, {"method": "metrics", "params": {}}, {"method": "eval.check", "params": {}}, {"method": "eval.blocked", "params": {}}, {"method": "flow.show", "params": {}}, {"method": "target.show", "params": {}}, {"method": "rpc.methods", "params": {}}, {"method": "rpc.describe", "params": {}}, {"method": "generate.plan", "params": {"target": "ios"}}, {"method": "generate.plan", "params": {"target": "android"}}, {"method": "app.facts", "params": {"app": "notes.app", "target": "ios"}}, {"method": "library.surface", "params": {"app": "notes.app", "target": "android"}}, {"method": "ir.read", "params": {"id": "notes.feature"}}, {"method": "ir.refs", "params": {"id": "notes.domain", "element": "Note"}}, {"method": "ir.vectors", "params": {"id": "notes.feature"}}, {"method": "ir.views", "params": {"id": "notes.feature"}}, {"method": "policy.show", "params": {"ir": "notes.feature"}}, {"method": "policy.showG3", "params": {"ir": "notes.feature", "target": "ios"}}, {"method": "finding.list", "params": {"gate": "G2", "artifact": "notes.feature"}}, {"method": "file.read", "params": {"path": ".sherpa/config.yaml"}}, {"method": "file.read", "params": {"path": "../outside"}}, {"method": "flow.preview", "params": {"ir": "notes.feature", "refactor": {"kind": "rename", "element": "NotEditable", "to": "ReadOnly"}}}, {"method": "flow.status", "params": {"id": "CH-404"}}, {"method": "no.such.method", "params": {}}]}]}

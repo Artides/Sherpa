@@ -138,3 +138,53 @@ fn find_field<'a>(v: &'a mut Value, field: &str) -> Option<&'a mut Value> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn rules() -> Rules {
+        let catalogue = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../diff/normalise.toml"
+        ))
+        .unwrap();
+        Rules::load(
+            &catalogue,
+            vec![
+                ("/tmp/x".into(), "<ROOT>".into()),
+                ("/tmp/x/home".into(), "<HOME>".into()),
+            ],
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn paths_become_placeholders_longest_first_in_values_and_keys_but_never_in_hashes() {
+        let v = rules()
+            .apply(&json!({"/tmp/x/a": "at /tmp/x/home/s and /tmp/x/b", "h": "sha256:/tmp/x"}));
+        assert_eq!(
+            v,
+            json!({"<ROOT>/a": "at <HOME>/s and <ROOT>/b", "h": "sha256:/tmp/x"})
+        );
+    }
+
+    #[test]
+    fn listed_durations_and_the_version_are_neutral_and_nothing_else_is() {
+        let v = rules()
+            .apply(&json!({"latencyMs": 12, "costUsd": 0.5, "engineVersion": "0.1.0", "count": 3}));
+        assert_eq!(
+            v,
+            json!({"latencyMs": 0, "costUsd": 0.5, "engineVersion": "<VERSION>", "count": 3})
+        );
+    }
+
+    #[test]
+    fn a_host_error_after_the_engine_prefix_is_neutral() {
+        assert_eq!(
+            rules().text("xcodebuild could not start (ENOENT: spawn xcodebuild)"),
+            "xcodebuild could not start (<HOST-ERROR>)"
+        );
+    }
+}

@@ -4,6 +4,7 @@
 
 pub mod case;
 pub mod compare;
+pub mod drive;
 pub mod engine;
 pub mod normalise;
 pub mod observe;

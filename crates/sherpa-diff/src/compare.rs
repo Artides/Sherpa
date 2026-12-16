@@ -69,3 +69,35 @@ pub fn show(d: &Difference) -> String {
         cut(&d.right)
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn numbers_compare_by_value_and_everything_else_exactly() {
+        assert!(
+            differences(
+                &json!({"a": 1, "b": [1.0, "x"]}),
+                &json!({"b": [1, "x"], "a": 1.0})
+            )
+            .is_empty()
+        );
+        let d = differences(
+            &json!({"a": "x", "b": [1]}),
+            &json!({"a": "y", "b": [1, 2], "c": null}),
+        );
+        let at: Vec<&str> = d.iter().map(|d| d.at.as_str()).collect();
+        assert_eq!(at, ["/a", "/b/1", "/c"]);
+    }
+
+    #[test]
+    fn a_key_with_a_slash_is_escaped_in_the_path() {
+        let d = differences(
+            &json!({"files": {"a/b.yaml": 1}}),
+            &json!({"files": {"a/b.yaml": 2}}),
+        );
+        assert_eq!(d[0].at, "/files/a~1b.yaml");
+    }
+}

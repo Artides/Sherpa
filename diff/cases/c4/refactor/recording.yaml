@@ -1,0 +1,1639 @@
+answers:
+  - label: g2.rule:notes.feature:TR-1
+    output:
+      subjects: []
+  - label: g2.rule:notes.feature:TR-2
+    output:
+      subjects: []
+  - label: g2.rule:notes.feature:X-1
+    output:
+      subjects: []
+  - label: g2.rule:notes.feature:X-2
+    output:
+      subjects: []
+  - label: g2.rule:notes.feature:X-3
+    output:
+      subjects: []
+  - label: g2.rule:notes.feature:X-4
+    output:
+      subjects: []
+  - label: g2.coverage:notes.feature:R-1
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:R-2
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:R-3
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:R-4
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:R-5
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:R-6
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:R-7
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:R-8
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:R-9
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:R-10
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:R-11
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:R-12
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:R-13
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:G-1
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:G-2
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:G-3
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:N-1
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.coverage:notes.feature:N-2
+    output:
+      covered: true
+      elements:
+        - notes.feature
+      place: notes.feature
+      reason: The file specifies it.
+  - label: g2.trace:notes.feature:notes.feature
+    output:
+      supported: true
+      quote: The sample feature keeps short text notes on the device. A u
+      reason: The source says it.
+  - label: g2.trace:notes.feature:errors.ReadOnly
+    output:
+      supported: true
+      quote: A note that breaks a rule of D-002 is reported beside the ti
+      reason: The source says it.
+  - label: g2.trace:notes.feature:scenarios.listShowsSavedNotes
+    output:
+      supported: true
+      quote: A note is a draft until it is first stored, then saved, then
+      reason: The source says it.
+  - label: g2.trace:notes.feature:scenarios.emptyListSaysSo
+    output:
+      supported: true
+      quote: The sample feature keeps short text notes on the device. A u
+      reason: The source says it.
+  - label: g2.trace:notes.feature:scenarios.loadFailsThenRetry
+    output:
+      supported: true
+      quote: A note that breaks a rule of D-002 is reported beside the ti
+      reason: The source says it.
+  - label: g2.trace:notes.feature:scenarios.createANote
+    output:
+      supported: true
+      quote: The sample feature keeps short text notes on the device. A u
+      reason: The source says it.
+  - label: g2.trace:notes.feature:scenarios.blankTitleIsRejected
+    output:
+      supported: true
+      quote: A note has an ID, a title and a body. The title has at least
+      reason: The source says it.
+  - label: g2.trace:notes.feature:scenarios.invalidEditIsRejected
+    output:
+      supported: true
+      quote: A note has an ID, a title and a body. The title has at least
+      reason: The source says it.
+  - label: g2.trace:notes.feature:scenarios.editANote
+    output:
+      supported: true
+      quote: The sample feature keeps short text notes on the device. A u
+      reason: The source says it.
+  - label: g2.trace:notes.feature:scenarios.saveFailsThenSucceeds
+    output:
+      supported: true
+      quote: A note that breaks a rule of D-002 is reported beside the ti
+      reason: The source says it.
+  - label: g2.trace:notes.feature:scenarios.archiveANote
+    output:
+      supported: true
+      quote: A note is a draft until it is first stored, then saved, then
+      reason: The source says it.
+  - label: g2.trace:notes.feature:scenarios.archiveFails
+    output:
+      supported: true
+      quote: A note that breaks a rule of D-002 is reported beside the ti
+      reason: The source says it.
+  - label: g2.trace:notes.feature:scenarios.cancelKeepsTheNote
+    output:
+      supported: true
+      quote: The sample feature keeps short text notes on the device. A u
+      reason: The source says it.
+  - label: g2.trace:notes.feature:scenarios.archivedNoteCannotBeEdited
+    output:
+      supported: true
+      quote: A note is a draft until it is first stored, then saved, then
+      reason: The source says it.
+  - label: g2.probe:notes.feature:ios:1
+    output:
+      guesses: []
+      predictions:
+        - scenario: listShowsSavedNotes
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+        - scenario: emptyListSaysSo
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+        - scenario: loadFailsThenRetry
+          steps:
+            - step: 0
+              screen: NoteList
+              state: failed
+            - step: 1
+              screen: NoteList
+              state: loaded
+        - scenario: createANote
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
+              state: editing
+            - step: 4
+              screen: NoteList
+              state: loaded
+        - scenario: blankTitleIsRejected
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
+              state: editing
+            - step: 4
+              screen: NoteEdit
+              state: editing
+        - scenario: invalidEditIsRejected
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
+              state: editing
+        - scenario: editANote
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteList
+              state: loaded
+        - scenario: saveFailsThenSucceeds
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
+              state: editing
+            - step: 4
+              screen: NoteList
+              state: loaded
+        - scenario: archiveANote
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteList
+              state: loaded
+        - scenario: archiveFails
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteList
+              state: loaded
+            - step: 2
+              screen: NoteList
+              state: loaded
+        - scenario: cancelKeepsTheNote
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteList
+              state: loaded
+        - scenario: archivedNoteCannotBeEdited
+          steps:
+            - step: 0
+              screen: NoteEdit
+              state: editing
+            - step: 1
+              screen: NoteEdit
+              state: editing
+  - label: g2.probe:notes.feature:ios:2
+    output:
+      guesses: []
+      predictions:
+        - scenario: listShowsSavedNotes
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+        - scenario: emptyListSaysSo
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+        - scenario: loadFailsThenRetry
+          steps:
+            - step: 0
+              screen: NoteList
+              state: failed
+            - step: 1
+              screen: NoteList
+              state: loaded
+        - scenario: createANote
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
+              state: editing
+            - step: 4
+              screen: NoteList
+              state: loaded
+        - scenario: blankTitleIsRejected
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
+              state: editing
+            - step: 4
+              screen: NoteEdit
+              state: editing
+        - scenario: invalidEditIsRejected
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
+              state: editing
+        - scenario: editANote
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteList
+              state: loaded
+        - scenario: saveFailsThenSucceeds
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
+              state: editing
+            - step: 4
+              screen: NoteList
+              state: loaded
+        - scenario: archiveANote
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteList
+              state: loaded
+        - scenario: archiveFails
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteList
+              state: loaded
+            - step: 2
+              screen: NoteList
+              state: loaded
+        - scenario: cancelKeepsTheNote
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteList
+              state: loaded
+        - scenario: archivedNoteCannotBeEdited
+          steps:
+            - step: 0
+              screen: NoteEdit
+              state: editing
+            - step: 1
+              screen: NoteEdit
+              state: editing
+  - label: g2.probe:notes.feature:android:1
+    output:
+      guesses: []
+      predictions:
+        - scenario: listShowsSavedNotes
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+        - scenario: emptyListSaysSo
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+        - scenario: loadFailsThenRetry
+          steps:
+            - step: 0
+              screen: NoteList
+              state: failed
+            - step: 1
+              screen: NoteList
+              state: loaded
+        - scenario: createANote
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
+              state: editing
+            - step: 4
+              screen: NoteList
+              state: loaded
+        - scenario: blankTitleIsRejected
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
+              state: editing
+            - step: 4
+              screen: NoteEdit
+              state: editing
+        - scenario: invalidEditIsRejected
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
+              state: editing
+        - scenario: editANote
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteList
+              state: loaded
+        - scenario: saveFailsThenSucceeds
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
+              state: editing
+            - step: 4
+              screen: NoteList
+              state: loaded
+        - scenario: archiveANote
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteList
+              state: loaded
+        - scenario: archiveFails
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteList
+              state: loaded
+            - step: 2
+              screen: NoteList
+              state: loaded
+        - scenario: cancelKeepsTheNote
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteList
+              state: loaded
+        - scenario: archivedNoteCannotBeEdited
+          steps:
+            - step: 0
+              screen: NoteEdit
+              state: editing
+            - step: 1
+              screen: NoteEdit
+              state: editing
+  - label: g2.probe:notes.feature:android:2
+    output:
+      guesses: []
+      predictions:
+        - scenario: listShowsSavedNotes
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+        - scenario: emptyListSaysSo
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+        - scenario: loadFailsThenRetry
+          steps:
+            - step: 0
+              screen: NoteList
+              state: failed
+            - step: 1
+              screen: NoteList
+              state: loaded
+        - scenario: createANote
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
+              state: editing
+            - step: 4
+              screen: NoteList
+              state: loaded
+        - scenario: blankTitleIsRejected
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
+              state: editing
+            - step: 4
+              screen: NoteEdit
+              state: editing
+        - scenario: invalidEditIsRejected
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
+              state: editing
+        - scenario: editANote
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteList
+              state: loaded
+        - scenario: saveFailsThenSucceeds
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteEdit
+              state: editing
+            - step: 4
+              screen: NoteList
+              state: loaded
+        - scenario: archiveANote
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteList
+              state: loaded
+        - scenario: archiveFails
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteList
+              state: loaded
+            - step: 2
+              screen: NoteList
+              state: loaded
+        - scenario: cancelKeepsTheNote
+          steps:
+            - step: 0
+              screen: NoteList
+              state: loaded
+            - step: 1
+              screen: NoteEdit
+              state: editing
+            - step: 2
+              screen: NoteEdit
+              state: editing
+            - step: 3
+              screen: NoteList
+              state: loaded
+        - scenario: archivedNoteCannotBeEdited
+          steps:
+            - step: 0
+              screen: NoteEdit
+              state: editing
+            - step: 1
+              screen: NoteEdit
+              state: editing
+  - label: g2.rule:notes.app:TR-1
+    output:
+      subjects: []
+  - label: g2.rule:notes.app:TR-2
+    output:
+      subjects: []
+  - label: g2.rule:notes.app:X-1
+    output:
+      subjects: []
+  - label: g2.rule:notes.app:X-2
+    output:
+      subjects: []
+  - label: g2.rule:notes.app:X-3
+    output:
+      subjects: []
+  - label: g2.rule:notes.app:X-4
+    output:
+      subjects: []
+  - label: g2.trace:notes.app:notes.app
+    output:
+      supported: true
+      quote: The app has this one feature and starts at the list.
+      reason: The source says it.
+  - label: implement:notes.feature/useCase/listNotes:ios:aae1162594b7
+    output:
+      content: |
+        // Generated by sherpa. Do not edit: change the IR. ir notes.feature@0.2.0 unit useCase/listNotes input aae1162594b7 pack ios@0.3.0
+        import Foundation
+        import NotesDomain
+        import NotesNoteStore
+
+        /// Gives the saved notes, most recently stored first.
+        public struct ListNotes: Sendable {
+          private let store: any NoteStore
+
+          public init(store: any NoteStore) {
+            self.store = store
+          }
+
+          public func callAsFunction() async throws(NotesFeatureError) -> [Note] {
+            made()
+          }
+        }
+
+        // sherpa:readAll
+        let _ = "readAll"
+        // sherpa:keepSaved
+        let _ = "keepSaved"
+      gapElement: ""
+      gap: ""
+  - label: implement:notes.feature/useCase/createNote:ios:e1b2936db07f
+    output:
+      content: |
+        // Generated by sherpa. Do not edit: change the IR. ir notes.feature@0.2.0 unit useCase/createNote input e1b2936db07f pack ios@0.3.0
+        import Foundation
+        import NotesDomain
+        import NotesNoteStore
+
+        /// Stores a new note with the title and body given.
+        public struct CreateNote: Sendable {
+          private let store: any NoteStore
+
+          public init(store: any NoteStore) {
+            self.store = store
+          }
+
+          public func callAsFunction(title: String, body: String) async throws(NotesFeatureError) -> Note {
+            made()
+          }
+        }
+
+        // sherpa:draftIt
+        let _ = "draftIt"
+        // sherpa:validateDraft
+        let _ = "validateDraft"
+        // sherpa:markSaved
+        let _ = "markSaved"
+        // sherpa:storeIt
+        let _ = "storeIt"
+        // sherpa:giveStored
+        let _ = "giveStored"
+      gapElement: ""
+      gap: ""
+  - label: implement:notes.feature/useCase/editNote:ios:83abf175e956
+    output:
+      content: |
+        // Generated by sherpa. Do not edit: change the IR. ir notes.feature@0.2.0 unit useCase/editNote input 83abf175e956 pack ios@0.3.0
+        import Foundation
+        import NotesDomain
+        import NotesNoteStore
+
+        /// Stores a saved note with a new title and body.
+        public struct EditNote: Sendable {
+          private let store: any NoteStore
+
+          public init(store: any NoteStore) {
+            self.store = store
+          }
+
+          public func callAsFunction(note: Note, title: String, body: String) async throws(NotesFeatureError) -> Note {
+            made()
+          }
+        }
+
+        // sherpa:changeIt
+        let _ = "changeIt"
+        // sherpa:validateChanged
+        let _ = "validateChanged"
+        // sherpa:markSavedAgain
+        let _ = "markSavedAgain"
+        // sherpa:storeChanged
+        let _ = "storeChanged"
+        // sherpa:giveChanged
+        let _ = "giveChanged"
+      gapElement: ""
+      gap: ""
+  - label: implement:notes.feature/useCase/archiveNote:ios:c6e78c986268
+    output:
+      content: |
+        // Generated by sherpa. Do not edit: change the IR. ir notes.feature@0.2.0 unit useCase/archiveNote input c6e78c986268 pack ios@0.3.0
+        import Foundation
+        import NotesDomain
+        import NotesNoteStore
+
+        /// Puts a saved note away so that the list no longer shows it.
+        public struct ArchiveNote: Sendable {
+          private let store: any NoteStore
+
+          public init(store: any NoteStore) {
+            self.store = store
+          }
+
+          public func callAsFunction(note: Note) async throws(NotesFeatureError) -> Note {
+            made()
+          }
+        }
+
+        // sherpa:markArchived
+        let _ = "markArchived"
+        // sherpa:storeArchived
+        let _ = "storeArchived"
+        // sherpa:giveArchived
+        let _ = "giveArchived"
+      gapElement: ""
+      gap: ""
+  - label: implement:notes.feature/screenModel/NoteList:ios:8f0aaca03899
+    output:
+      content: |
+        // Generated by sherpa. Do not edit: change the IR. ir notes.feature@0.2.0 unit screenModel/NoteList input 8f0aaca03899 pack ios@0.3.0
+        import Foundation
+        import Observation
+        import NotesDomain
+        import NotesNoteStore
+
+        /// The state holder of the screen NoteList. The saved notes, with a way to add, open and archive one.
+        @MainActor
+        @Observable
+        public final class NoteListModel: NoteListModeling {
+          public private(set) var phase: NoteListPhase = .loading
+          public private(set) var notes: [Note]
+          public private(set) var failure: String
+          public var isEmpty: Bool { made() }
+          public var isBusy: Bool { made() }
+
+          public init(store: any NoteStore, navigate: @escaping @MainActor (NotesFeatureRoute) async -> Void) {
+            made()
+          }
+
+          public func isVisible(_ node: NoteListNode) -> Bool { made() }
+
+          public func isEnabled(_ node: NoteListNode) -> Bool { made() }
+
+          public func start() async { made() }
+
+          public func send(_ event: NoteListEvent) async { made() }
+        }
+
+        // sherpa:showNotes
+        let _ = "showNotes"
+        // sherpa:showLoadFailure
+        let _ = "showLoadFailure"
+        // sherpa:retryLoad
+        let _ = "retryLoad"
+        // sherpa:openNew
+        let _ = "openNew"
+        // sherpa:openExisting
+        let _ = "openExisting"
+        // sherpa:startArchive
+        let _ = "startArchive"
+        // sherpa:reloadAfterArchive
+        let _ = "reloadAfterArchive"
+        // sherpa:reportArchiveFailure
+        let _ = "reportArchiveFailure"
+        // sherpa:reloadAfterEdit
+        let _ = "reloadAfterEdit"
+        // sherpa:dismissNotice
+        let _ = "dismissNotice"
+      gapElement: ""
+      gap: ""
+  - label: implement:notes.feature/screenModel/NoteEdit:ios:3b93db5205ed
+    output:
+      content: |
+        // Generated by sherpa. Do not edit: change the IR. ir notes.feature@0.2.0 unit screenModel/NoteEdit input 3b93db5205ed pack ios@0.3.0
+        import Foundation
+        import Observation
+        import NotesDomain
+        import NotesNoteStore
+
+        /// The state holder of the screen NoteEdit. The title and body of one note, with a way to save or leave.
+        @MainActor
+        @Observable
+        public final class NoteEditModel: NoteEditModeling {
+          public private(set) var phase: NoteEditPhase = .editing
+          public private(set) var title: String
+          public private(set) var body: String
+          public private(set) var failure: String
+          public var isNew: Bool { made() }
+
+          public init(note: Note, store: any NoteStore, navigate: @escaping @MainActor (NotesFeatureRoute) async -> Void) {
+            made()
+          }
+
+          public func isVisible(_ node: NoteEditNode) -> Bool { made() }
+
+          public func isEnabled(_ node: NoteEditNode) -> Bool { made() }
+
+          public func start() async { made() }
+
+          public func send(_ event: NoteEditEvent) async { made() }
+        }
+
+        // sherpa:editTitle
+        let _ = "editTitle"
+        // sherpa:editBody
+        let _ = "editBody"
+        // sherpa:saveNew
+        let _ = "saveNew"
+        // sherpa:saveExisting
+        let _ = "saveExisting"
+        // sherpa:leaveAfterSave
+        let _ = "leaveAfterSave"
+        // sherpa:reportSaveFailure
+        let _ = "reportSaveFailure"
+        // sherpa:leaveWithoutSaving
+        let _ = "leaveWithoutSaving"
+      gapElement: ""
+      gap: ""
+  - label: implement:notes.feature/screenView/NoteList:ios:fa6e6865346c
+    output:
+      content: |
+        // Generated by sherpa. Do not edit: change the IR. ir notes.feature@0.2.0 unit screenView/NoteList input fa6e6865346c pack ios@0.3.0
+        import SwiftUI
+        import NotesDomain
+        import NotesNoteStore
+
+        /// The view of the screen NoteList. The saved notes, with a way to add, open and archive one.
+        public struct NoteListView: View {
+          private let model: NoteListModel
+
+          public init(model: NoteListModel) {
+            self.model = model
+          }
+
+          public var body: some View {
+            Text(verbatim: made())
+          }
+        }
+
+        // sherpa:busy
+        let _ = "busy"
+        // sherpa:loadError
+        let _ = "loadError"
+        // sherpa:retry
+        let _ = "retry"
+        // sherpa:storageNotice
+        let _ = "storageNotice"
+        // sherpa:dismissStorageNotice
+        let _ = "dismissStorageNotice"
+        // sherpa:notEditableNotice
+        let _ = "notEditableNotice"
+        // sherpa:dismissNotEditableNotice
+        let _ = "dismissNotEditableNotice"
+        // sherpa:emptyList
+        let _ = "emptyList"
+        // sherpa:noteRows
+        let _ = "noteRows"
+        // sherpa:openNote
+        let _ = "openNote"
+        // sherpa:archiveRow
+        let _ = "archiveRow"
+        // sherpa:addNote
+        let _ = "addNote"
+      gapElement: ""
+      gap: ""
+  - label: implement:notes.feature/screenView/NoteEdit:ios:6e06d66ab772
+    output:
+      content: |
+        // Generated by sherpa. Do not edit: change the IR. ir notes.feature@0.2.0 unit screenView/NoteEdit input 6e06d66ab772 pack ios@0.3.0
+        import SwiftUI
+        import NotesDomain
+        import NotesNoteStore
+
+        /// The view of the screen NoteEdit. The title and body of one note, with a way to save or leave.
+        public struct NoteEditView: View {
+          private let model: NoteEditModel
+
+          public init(model: NoteEditModel) {
+            self.model = model
+          }
+
+          public var body: some View {
+            Text(verbatim: made())
+          }
+        }
+
+        // sherpa:titleInput
+        let _ = "titleInput"
+        // sherpa:bodyInput
+        let _ = "bodyInput"
+        // sherpa:saving
+        let _ = "saving"
+        // sherpa:saveNotice
+        let _ = "saveNotice"
+        // sherpa:retrySave
+        let _ = "retrySave"
+        // sherpa:lockedNotice
+        let _ = "lockedNotice"
+        // sherpa:leaveLocked
+        let _ = "leaveLocked"
+        // sherpa:save
+        let _ = "save"
+        // sherpa:cancel
+        let _ = "cancel"
+      gapElement: ""
+      gap: ""
+  - label: implement:notes.feature/useCase/listNotes:android:7e40578e3b69
+    output:
+      content: |
+        // Generated by sherpa. Do not edit: change the IR. ir notes.feature@0.2.0 unit useCase/listNotes input 7e40578e3b69 pack android@0.3.0
+        package generated.notes.feature
+
+        import generated.notes.domain.*
+        import generated.notes.notestore.*
+
+        /** Gives the saved notes, most recently stored first. */
+        public class ListNotes(private val store: NoteStore) {
+            public suspend operator fun invoke(): NotesFeatureResult<List<Note>> = made()
+        }
+
+        // sherpa:readAll
+        let _ = "readAll"
+        // sherpa:keepSaved
+        let _ = "keepSaved"
+      gapElement: ""
+      gap: ""
+  - label: implement:notes.feature/useCase/createNote:android:7d579e752ac4
+    output:
+      content: |
+        // Generated by sherpa. Do not edit: change the IR. ir notes.feature@0.2.0 unit useCase/createNote input 7d579e752ac4 pack android@0.3.0
+        package generated.notes.feature
+
+        import generated.notes.domain.*
+        import generated.notes.notestore.*
+
+        /** Stores a new note with the title and body given. */
+        public class CreateNote(private val store: NoteStore) {
+            public suspend operator fun invoke(title: String, body: String): NotesFeatureResult<Note> = made()
+        }
+
+        // sherpa:draftIt
+        let _ = "draftIt"
+        // sherpa:validateDraft
+        let _ = "validateDraft"
+        // sherpa:markSaved
+        let _ = "markSaved"
+        // sherpa:storeIt
+        let _ = "storeIt"
+        // sherpa:giveStored
+        let _ = "giveStored"
+      gapElement: ""
+      gap: ""
+  - label: implement:notes.feature/useCase/editNote:android:852f28a70c1e
+    output:
+      content: |
+        // Generated by sherpa. Do not edit: change the IR. ir notes.feature@0.2.0 unit useCase/editNote input 852f28a70c1e pack android@0.3.0
+        package generated.notes.feature
+
+        import generated.notes.domain.*
+        import generated.notes.notestore.*
+
+        /** Stores a saved note with a new title and body. */
+        public class EditNote(private val store: NoteStore) {
+            public suspend operator fun invoke(note: Note, title: String, body: String): NotesFeatureResult<Note> = made()
+        }
+
+        // sherpa:changeIt
+        let _ = "changeIt"
+        // sherpa:validateChanged
+        let _ = "validateChanged"
+        // sherpa:markSavedAgain
+        let _ = "markSavedAgain"
+        // sherpa:storeChanged
+        let _ = "storeChanged"
+        // sherpa:giveChanged
+        let _ = "giveChanged"
+      gapElement: ""
+      gap: ""
+  - label: implement:notes.feature/useCase/archiveNote:android:19d1841e72d9
+    output:
+      content: |
+        // Generated by sherpa. Do not edit: change the IR. ir notes.feature@0.2.0 unit useCase/archiveNote input 19d1841e72d9 pack android@0.3.0
+        package generated.notes.feature
+
+        import generated.notes.domain.*
+        import generated.notes.notestore.*
+
+        /** Puts a saved note away so that the list no longer shows it. */
+        public class ArchiveNote(private val store: NoteStore) {
+            public suspend operator fun invoke(note: Note): NotesFeatureResult<Note> = made()
+        }
+
+        // sherpa:markArchived
+        let _ = "markArchived"
+        // sherpa:storeArchived
+        let _ = "storeArchived"
+        // sherpa:giveArchived
+        let _ = "giveArchived"
+      gapElement: ""
+      gap: ""
+  - label: implement:notes.feature/screenModel/NoteList:android:36f6897cd284
+    output:
+      content: |
+        // Generated by sherpa. Do not edit: change the IR. ir notes.feature@0.2.0 unit screenModel/NoteList input 36f6897cd284 pack android@0.3.0
+        package generated.notes.feature
+
+        import androidx.lifecycle.ViewModel
+        import generated.notes.domain.*
+        import generated.notes.notestore.*
+        import kotlinx.coroutines.flow.MutableStateFlow
+        import kotlinx.coroutines.flow.StateFlow
+        import kotlinx.coroutines.flow.asStateFlow
+
+        /** The state holder of the screen NoteList. The saved notes, with a way to add, open and archive one. */
+        public class NoteListViewModel(
+            private val store: NoteStore,
+            private val navigate: suspend (NotesFeatureRoute) -> Unit,
+        ) : ViewModel(),
+            NoteListModeling {
+            private val mutableState: MutableStateFlow<NoteListState> = MutableStateFlow(made())
+
+            override val state: StateFlow<NoteListState> = mutableState.asStateFlow()
+
+            override suspend fun start(): Unit = made()
+
+            override suspend fun send(event: NoteListEvent): Unit = made()
+        }
+
+        // sherpa:showNotes
+        let _ = "showNotes"
+        // sherpa:showLoadFailure
+        let _ = "showLoadFailure"
+        // sherpa:retryLoad
+        let _ = "retryLoad"
+        // sherpa:openNew
+        let _ = "openNew"
+        // sherpa:openExisting
+        let _ = "openExisting"
+        // sherpa:startArchive
+        let _ = "startArchive"
+        // sherpa:reloadAfterArchive
+        let _ = "reloadAfterArchive"
+        // sherpa:reportArchiveFailure
+        let _ = "reportArchiveFailure"
+        // sherpa:reloadAfterEdit
+        let _ = "reloadAfterEdit"
+        // sherpa:dismissNotice
+        let _ = "dismissNotice"
+      gapElement: ""
+      gap: ""
+  - label: implement:notes.feature/screenModel/NoteEdit:android:2bb69f117806
+    output:
+      content: |
+        // Generated by sherpa. Do not edit: change the IR. ir notes.feature@0.2.0 unit screenModel/NoteEdit input 2bb69f117806 pack android@0.3.0
+        package generated.notes.feature
+
+        import androidx.lifecycle.ViewModel
+        import generated.notes.domain.*
+        import generated.notes.notestore.*
+        import kotlinx.coroutines.flow.MutableStateFlow
+        import kotlinx.coroutines.flow.StateFlow
+        import kotlinx.coroutines.flow.asStateFlow
+
+        /** The state holder of the screen NoteEdit. The title and body of one note, with a way to save or leave. */
+        public class NoteEditViewModel(
+            note: Note,
+            private val store: NoteStore,
+            private val navigate: suspend (NotesFeatureRoute) -> Unit,
+        ) : ViewModel(),
+            NoteEditModeling {
+            private val mutableState: MutableStateFlow<NoteEditState> = MutableStateFlow(made())
+
+            override val state: StateFlow<NoteEditState> = mutableState.asStateFlow()
+
+            override suspend fun start(): Unit = made()
+
+            override suspend fun send(event: NoteEditEvent): Unit = made()
+        }
+
+        // sherpa:editTitle
+        let _ = "editTitle"
+        // sherpa:editBody
+        let _ = "editBody"
+        // sherpa:saveNew
+        let _ = "saveNew"
+        // sherpa:saveExisting
+        let _ = "saveExisting"
+        // sherpa:leaveAfterSave
+        let _ = "leaveAfterSave"
+        // sherpa:reportSaveFailure
+        let _ = "reportSaveFailure"
+        // sherpa:leaveWithoutSaving
+        let _ = "leaveWithoutSaving"
+      gapElement: ""
+      gap: ""
+  - label: implement:notes.feature/screenView/NoteList:android:7ec3238c9892
+    output:
+      content: |
+        // Generated by sherpa. Do not edit: change the IR. ir notes.feature@0.2.0 unit screenView/NoteList input 7ec3238c9892 pack android@0.3.0
+        package generated.notes.feature
+
+        import androidx.compose.material3.Text
+        import androidx.compose.runtime.Composable
+        import androidx.compose.ui.Modifier
+        import generated.notes.domain.*
+        import generated.notes.notestore.*
+
+        /** The view of the screen NoteList. The saved notes, with a way to add, open and archive one. */
+        @Composable
+        public fun NoteListScreen(model: NoteListViewModel, modifier: Modifier = Modifier) {
+            Text(text = made(), modifier = modifier)
+        }
+
+        // sherpa:busy
+        let _ = "busy"
+        // sherpa:loadError
+        let _ = "loadError"
+        // sherpa:retry
+        let _ = "retry"
+        // sherpa:storageNotice
+        let _ = "storageNotice"
+        // sherpa:dismissStorageNotice
+        let _ = "dismissStorageNotice"
+        // sherpa:notEditableNotice
+        let _ = "notEditableNotice"
+        // sherpa:dismissNotEditableNotice
+        let _ = "dismissNotEditableNotice"
+        // sherpa:emptyList
+        let _ = "emptyList"
+        // sherpa:noteRows
+        let _ = "noteRows"
+        // sherpa:openNote
+        let _ = "openNote"
+        // sherpa:archiveRow
+        let _ = "archiveRow"
+        // sherpa:addNote
+        let _ = "addNote"
+      gapElement: ""
+      gap: ""
+  - label: implement:notes.feature/screenView/NoteEdit:android:2e86ea644082
+    output:
+      content: |
+        // Generated by sherpa. Do not edit: change the IR. ir notes.feature@0.2.0 unit screenView/NoteEdit input 2e86ea644082 pack android@0.3.0
+        package generated.notes.feature
+
+        import androidx.compose.material3.Text
+        import androidx.compose.runtime.Composable
+        import androidx.compose.ui.Modifier
+        import generated.notes.domain.*
+        import generated.notes.notestore.*
+
+        /** The view of the screen NoteEdit. The title and body of one note, with a way to save or leave. */
+        @Composable
+        public fun NoteEditScreen(model: NoteEditViewModel, modifier: Modifier = Modifier) {
+            Text(text = made(), modifier = modifier)
+        }
+
+        // sherpa:titleInput
+        let _ = "titleInput"
+        // sherpa:bodyInput
+        let _ = "bodyInput"
+        // sherpa:saving
+        let _ = "saving"
+        // sherpa:saveNotice
+        let _ = "saveNotice"
+        // sherpa:retrySave
+        let _ = "retrySave"
+        // sherpa:lockedNotice
+        let _ = "lockedNotice"
+        // sherpa:leaveLocked
+        let _ = "leaveLocked"
+        // sherpa:save
+        let _ = "save"
+        // sherpa:cancel
+        let _ = "cancel"
+      gapElement: ""
+      gap: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/ListNotes.swift:IOS-S7
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/ListNotes.swift:TR-3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/CreateNote.swift:IOS-S7
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/CreateNote.swift:TR-3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/EditNote.swift:IOS-S7
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/EditNote.swift:TR-3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/ArchiveNote.swift:IOS-S7
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/ArchiveNote.swift:TR-3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/NoteListModel.swift:IOS-S6
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/NoteListModel.swift:TR-3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/NoteEditModel.swift:IOS-S6
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/NoteEditModel.swift:TR-3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/NoteListView.swift:IOS-S1
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/NoteListView.swift:IOS-S2
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/NoteListView.swift:IOS-S3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/NoteListView.swift:IOS-S4
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/NoteListView.swift:IOS-S5
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/NoteListView.swift:TR-3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/NoteEditView.swift:IOS-S1
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/NoteEditView.swift:IOS-S2
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/NoteEditView.swift:IOS-S3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/NoteEditView.swift:IOS-S4
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/NoteEditView.swift:IOS-S5
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@ios:Sources/NotesFeature/NoteEditView.swift:TR-3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/ListNotes.kt:AND-S7
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/ListNotes.kt:TR-3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/CreateNote.kt:AND-S7
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/CreateNote.kt:TR-3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/EditNote.kt:AND-S7
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/EditNote.kt:TR-3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/ArchiveNote.kt:AND-S7
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/ArchiveNote.kt:TR-3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteListViewModel.kt:AND-S6
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteListViewModel.kt:TR-3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteEditViewModel.kt:AND-S6
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteEditViewModel.kt:TR-3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt:AND-S1
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt:AND-S2
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt:AND-S3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt:AND-S4
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt:AND-S8
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt:AND-S5
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteListScreen.kt:TR-3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt:AND-S1
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt:AND-S2
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt:AND-S3
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt:AND-S4
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt:AND-S8
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt:AND-S5
+    output:
+      holds: true
+      quote: ""
+      reason: ""
+  - label: g3.skill:notes.feature@android:notes-feature/src/main/kotlin/generated/notes/feature/NoteEditScreen.kt:TR-3
+    output:
+      holds: true
+      quote: ""
+      reason: ""

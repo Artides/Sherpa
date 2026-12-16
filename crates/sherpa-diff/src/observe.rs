@@ -2,7 +2,7 @@
 
 use crate::case::{Case, setup_source};
 use crate::engine::{Engine, sha};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use std::io::Write;
@@ -99,14 +99,149 @@ fn expand(text: &str, repo: &Path, sb: &Sandbox) -> String {
 /// exec logs. Not yet normalised.
 pub fn observe(repo: &Path, engine: &dyn Engine, case: &Case) -> Result<(Value, Sandbox)> {
     let sb = Sandbox::new(repo, &case.setup)?;
-    let (program, prefix) = engine.command();
+    if let Some(overlay) = &case.overlay {
+        let from = repo.join(overlay);
+        if overlay.ends_with(".tar.gz") {
+            let status = Command::new("tar")
+                .arg("-xzf")
+                .arg(&from)
+                .arg("-C")
+                .arg(&sb.root)
+                .status()?;
+            if !status.success() {
+                anyhow::bail!("{}: {overlay} does not unpack", case.id);
+            }
+        } else {
+            copy_tree(&from, &sb.root)?;
+        }
+        let list = std::fs::read_to_string(sb.root.join("removed.txt")).unwrap_or_default();
+        let _ = std::fs::remove_file(sb.root.join("removed.txt"));
+        {
+            for path in list.lines().map(str::trim).filter(|l| !l.is_empty()) {
+                let _ = std::fs::remove_file(sb.root.join(path));
+            }
+        }
+    }
+    let run = Runner {
+        repo,
+        engine,
+        case,
+        sb: &sb,
+    };
+    for file in &case.files {
+        let to = expand(&file.to, repo, &sb);
+        let path = if Path::new(&to).is_absolute() {
+            PathBuf::from(to)
+        } else {
+            sb.root.join(to)
+        };
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(path, expand(&file.text, repo, &sb))?;
+    }
+    for unpack in &case.unpack {
+        let to = PathBuf::from(expand(&unpack.to, repo, &sb));
+        let out = Command::new("gzip")
+            .arg("-dc")
+            .arg(repo.join(&unpack.from))
+            .output()
+            .with_context(|| format!("{}: gzip did not start", case.id))?;
+        if !out.status.success() {
+            anyhow::bail!("{}: {} does not unpack", case.id, unpack.from);
+        }
+        std::fs::write(to, out.stdout)?;
+    }
+    for edit in &case.edits {
+        let path = sb.root.join(&edit.file);
+        let text = std::fs::read_to_string(&path)
+            .with_context(|| format!("{}: the edit's file", case.id))?;
+        if !text.contains(&edit.find) {
+            anyhow::bail!(
+                "{}: {} does not contain the text an edit finds",
+                case.id,
+                edit.file
+            );
+        }
+        std::fs::write(&path, text.replacen(&edit.find, &edit.replace, 1))?;
+    }
     let mut steps = Vec::new();
+    let mut captured: BTreeMap<String, String> = BTreeMap::new();
     for step in &case.steps {
+        if let Some(drive) = &step.drive {
+            let flow = substitute(&drive.flow, &captured);
+            steps.extend(crate::drive::drive(&run, &flow, drive)?);
+            continue;
+        }
+        if !step.rpc.is_empty() {
+            let mut lines = vec![json!({"jsonrpc": "2.0", "id": 0, "method": "rpc.hello", "params": {"protocol": "1.0"}}).to_string()];
+            for (i, call) in step.rpc.iter().enumerate() {
+                let params = call.get("params").cloned().unwrap_or(json!({}));
+                lines.push(json!({"jsonrpc": "2.0", "id": i + 1, "method": call.get("method"), "params": params}).to_string());
+            }
+            let input = format!("{}\n", lines.join("\n"));
+            steps.push(run.cli(&["serve".to_string()], step.root, Some(&input), &step.env)?);
+            continue;
+        }
+        let words: Vec<String> = step.cli.iter().map(|w| substitute(w, &captured)).collect();
+        let seen = run.cli(&words, step.root, step.stdin.as_deref(), &step.env)?;
+        for (name, pointer) in &step.capture {
+            let value = seen
+                .pointer(&format!("/stdout/json{pointer}"))
+                .cloned()
+                .unwrap_or(Value::Null);
+            captured.insert(
+                name.clone(),
+                match value {
+                    Value::String(s) => s,
+                    other => other.to_string(),
+                },
+            );
+        }
+        steps.push(seen);
+    }
+    let observed = json!({
+        "steps": steps,
+        "files": tree(&sb.root)?,
+        "home": tree(&sb.home)?,
+        "calls": lines(&sb.logs.join("calls.jsonl")),
+        "execs": lines(&sb.logs.join("execs.jsonl")),
+    });
+    Ok((observed, sb))
+}
+
+fn substitute(word: &str, captured: &BTreeMap<String, String>) -> String {
+    let mut out = word.to_string();
+    for (name, value) in captured {
+        out = out.replace(&format!("{{{name}}}"), value);
+    }
+    out
+}
+
+/// One engine on one case's sandbox: runs its commands with the case's environment.
+pub struct Runner<'a> {
+    pub repo: &'a Path,
+    pub engine: &'a dyn Engine,
+    pub case: &'a Case,
+    pub sb: &'a Sandbox,
+}
+
+impl Runner<'_> {
+    /// Runs the engine once and gives what it did: its words, exit, output (JSON as data) and error output.
+    pub fn cli(
+        &self,
+        words: &[String],
+        root: bool,
+        stdin: Option<&str>,
+        env: &BTreeMap<String, String>,
+    ) -> Result<Value> {
+        let (repo, sb) = (self.repo, self.sb);
+        let (program, prefix) = self.engine.command();
         let mut command = Command::new(&program);
         command
             .args(&prefix)
-            .args(step.cli.iter().map(|w| expand(w, repo, &sb)));
-        if step.root {
+            .args(words.iter().map(|w| expand(w, repo, sb)));
+        if root {
             command.arg("--root").arg(&sb.root);
         }
         // A clean environment: only what a run needs, and what the case gives. No SHERPA_* of the person running the harness.
@@ -122,8 +257,8 @@ pub fn observe(repo: &Path, engine: &dyn Engine, case: &Case) -> Result<(Value, 
             .env("SHERPA_CALL_LOG", sb.logs.join("calls.jsonl"))
             .env("SHERPA_EXEC_LOG", sb.logs.join("execs.jsonl"))
             .env("NO_COLOR", "1");
-        for (k, v) in case.env.iter().chain(step.env.iter()) {
-            command.env(k, expand(v, repo, &sb));
+        for (k, v) in self.case.env.iter().chain(env.iter()) {
+            command.env(k, expand(v, repo, sb));
         }
         command
             .current_dir(&sb.root)
@@ -131,32 +266,24 @@ pub fn observe(repo: &Path, engine: &dyn Engine, case: &Case) -> Result<(Value, 
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         let mut child = command.spawn()?;
-        if let Some(input) = &step.stdin {
+        if let Some(input) = stdin {
             child
                 .stdin
                 .take()
                 .unwrap()
-                .write_all(expand(input, repo, &sb).as_bytes())?;
+                .write_all(expand(input, repo, sb).as_bytes())?;
         } else {
             drop(child.stdin.take());
         }
         let out = child.wait_with_output()?;
         let stdout = String::from_utf8_lossy(&out.stdout).to_string();
-        steps.push(json!({
-            "cli": step.cli,
+        Ok(json!({
+            "cli": words,
             "exit": out.status.code(),
             "stdout": as_data(&stdout, "json"),
             "stderr": Value::String(String::from_utf8_lossy(&out.stderr).to_string()),
-        }));
+        }))
     }
-    let observed = json!({
-        "steps": steps,
-        "files": tree(&sb.root)?,
-        "home": tree(&sb.home)?,
-        "calls": lines(&sb.logs.join("calls.jsonl")),
-        "execs": lines(&sb.logs.join("execs.jsonl")),
-    });
-    Ok((observed, sb))
 }
 
 /// Output as data when it parses (JSON output of `--json`, JSON lines of the probe), otherwise as text.

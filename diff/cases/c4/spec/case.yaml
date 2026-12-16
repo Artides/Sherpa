@@ -1,0 +1,41 @@
+# Corpus C4 (S7-H): written by SHERPA_LIFT on test/resume.test.ts; do not edit by hand.
+{
+ "id": "c4/spec",
+ "about": "A spec flow from an intent, to done. Lifted from test/resume.test.ts; it took: scenarios, confirm scenarios, revise, verify, green-light-packet, answer E-1, answer E-2, answer E-3, answer E-4, green-light-packet, green-light, ready.",
+ "setup": "sample",
+ "overlay": "diff/projects/frozen.tar.gz",
+ "env": {
+  "SHERPA_RECORDING": "{repo}/diff/cases/c4/spec/recording.yaml",
+  "SHERPA_TOOLS": "{logs}/tools.yaml",
+  "SHERPA_NOW": "2026-12-10T10:00:00.000Z",
+  "SHERPA_SEED": "1"
+ },
+ "unpack": [
+  {
+   "from": "diff/cases/c4/spec/tools.yaml.gz",
+   "to": "{logs}/tools.yaml"
+  }
+ ],
+ "files": [],
+ "steps": [
+  {
+   "cli": [
+    "flow",
+    "spec",
+    "Once the user changes the title after a failed save, the notice of the failure goes away.",
+    "--ir",
+    "notes.feature",
+    "--json"
+   ],
+   "capture": {
+    "id": "/id"
+   }
+  },
+  {
+   "drive": {
+    "flow": "{id}",
+    "answers": []
+   }
+  }
+ ]
+}
