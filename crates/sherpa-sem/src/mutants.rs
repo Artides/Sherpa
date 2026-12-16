@@ -4,9 +4,10 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
-use sherpa_base::{Diagnostic, RuleId};
+use sherpa_base::{Diagnostic, Hash, Hashed, RuleId, hash_of};
 use sherpa_ir::IrFile;
 use sherpa_ir::check::{Compiled, compile};
+use sherpa_ir::hash::content_hash;
 use sherpa_ir::link::Links;
 use sherpa_ir::model::feature::{Effect, FeatureBody, Node, RouteKind, Screen, Step, UseCase};
 use sherpa_ir::model::machine::Transition;
@@ -89,6 +90,127 @@ enum Element {
 }
 
 impl Mutant {
+    /// Where an aimed run must go to tell this mutant apart (FS-SEM-54): for a transition, its
+    /// `from` states and its event (or what makes the screen handle it); for a node or a derived
+    /// value, each state of its screen a step can end in; for a use case step, every way the
+    /// screens run the use case.
+    #[must_use]
+    pub fn goals(&self, body: &FeatureBody) -> Vec<crate::aim::Goal> {
+        use crate::aim::{Goal, goals_for_event, outcome_events, transient_states};
+        let screen = |id: &str| body.screens.iter().find(|s| s.meta.id == id);
+        match &self.target {
+            Element::Transition(sid, tid) => {
+                let Some(sc) = screen(sid) else {
+                    return Vec::new();
+                };
+                let Some(t) = sc.machine.transitions.iter().find(|t| t.meta.id == *tid) else {
+                    return Vec::new();
+                };
+                if outcome_events(sc, body).contains(&t.event) {
+                    goals_for_event(sc, body, &t.event)
+                } else {
+                    vec![Goal {
+                        screen: sid.clone(),
+                        states: t.from.clone(),
+                        event: Some(t.event.clone()),
+                        fail: None,
+                        wants: crate::aim::wanted(sc, t.guard.as_deref()),
+                    }]
+                }
+            }
+            Element::Derived(sid, _) | Element::Node(sid, _) => {
+                let Some(sc) = screen(sid) else {
+                    return Vec::new();
+                };
+                let passing = transient_states(sc, body);
+                sc.machine
+                    .states
+                    .iter()
+                    .filter(|st| !st.terminal && !passing.contains(&st.meta.id))
+                    .map(|st| Goal {
+                        screen: sid.clone(),
+                        states: vec![st.meta.id.clone()],
+                        event: None,
+                        fail: None,
+                        wants: Vec::new(),
+                    })
+                    .collect()
+            }
+            Element::Step(uid, step_id) => {
+                let mut out = Vec::new();
+                for sc in &body.screens {
+                    let runs = |effects: &[Effect]| {
+                        effects
+                            .iter()
+                            .any(|e| matches!(e, Effect::Run(r) if r.use_case == *uid))
+                    };
+                    let outcomes = outcome_events(sc, body);
+                    for t in &sc.machine.transitions {
+                        if !runs(&t.effects) {
+                            continue;
+                        }
+                        if outcomes.contains(&t.event) {
+                            out.extend(goals_for_event(sc, body, &t.event));
+                        } else {
+                            out.push(Goal {
+                                screen: sc.meta.id.clone(),
+                                states: t.from.clone(),
+                                event: Some(t.event.clone()),
+                                fail: None,
+                                wants: crate::aim::wanted(sc, t.guard.as_deref()),
+                            });
+                        }
+                    }
+                    if sc.machine.states.iter().any(|st| runs(&st.entry)) {
+                        out.push(Goal {
+                            screen: sc.meta.id.clone(),
+                            states: Vec::new(),
+                            event: None,
+                            fail: None,
+                            wants: Vec::new(),
+                        });
+                    }
+                }
+                let fail = self.forced_failure(body, uid, step_id);
+                for g in &mut out {
+                    g.fail.clone_from(&fail);
+                }
+                out.sort();
+                out.dedup();
+                out
+            }
+        }
+    }
+
+    /// For a `swapError` of a call step's error mapping, the operation and the port error a run
+    /// must meet to use that mapping.
+    fn forced_failure(&self, body: &FeatureBody, uid: &str, sid: &str) -> Option<(String, String)> {
+        let port_error = self
+            .id
+            .strip_prefix("swapError:")?
+            .strip_prefix(uid)?
+            .strip_prefix('.')?
+            .strip_prefix(sid)?
+            .strip_prefix('.')?;
+        let u = body.use_cases.iter().find(|u| u.meta.id == uid)?;
+        u.steps.iter().find_map(|st| match st {
+            Step::Call(c) if c.meta.id == sid => Some((c.operation.clone(), port_error.to_owned())),
+            _ => None,
+        })
+    }
+
+    /// The screens on which this mutant can change a run: its own screen, or the screens that
+    /// run its use case.
+    #[must_use]
+    pub fn screens(&self, body: &FeatureBody) -> std::collections::BTreeSet<String> {
+        match &self.target {
+            Element::Transition(sid, _) | Element::Derived(sid, _) | Element::Node(sid, _) => {
+                std::iter::once(sid.clone()).collect()
+            }
+            Element::Step(..) => self.goals(body).into_iter().map(|g| g.screen).collect(),
+        }
+    }
+
     /// The ID of the element it changes (a transition, derived value, node or step).
     #[must_use]
     pub fn element_id(&self) -> &str {
@@ -576,6 +698,100 @@ pub struct Declaration {
     pub by: String,
 }
 
+/// Where mutant verdicts are kept between reports (FS-SEM-57): a verdict is `Some(killed)`, or
+/// `None` for a mutant that is not valid.
+pub trait VerdictCache: Sync {
+    /// The verdict kept under `key`, when there is one.
+    fn get(&self, key: &Hash) -> Option<Option<bool>>;
+    /// Keeps `verdict` under `key`.
+    fn put(&self, key: Hash, verdict: Option<bool>);
+}
+
+/// No cache: every verdict is computed.
+pub struct NoCache;
+
+impl VerdictCache for NoCache {
+    fn get(&self, _: &Hash) -> Option<Option<bool>> {
+        None
+    }
+    fn put(&self, _: Hash, _: Option<bool>) {}
+}
+
+/// Verdicts kept in memory.
+#[derive(Default)]
+pub struct MemoryCache {
+    verdicts: std::sync::Mutex<BTreeMap<Hash, Option<bool>>>,
+}
+
+impl MemoryCache {
+    /// How many verdicts it keeps.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.verdicts.lock().map_or(0, |v| v.len())
+    }
+
+    /// Whether it keeps none.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
+impl VerdictCache for MemoryCache {
+    fn get(&self, key: &Hash) -> Option<Option<bool>> {
+        self.verdicts.lock().ok()?.get(key).copied()
+    }
+    fn put(&self, key: Hash, verdict: Option<bool>) {
+        if let Ok(mut v) = self.verdicts.lock() {
+            v.insert(key, verdict);
+        }
+    }
+}
+
+/// What a mutant's verdict depends on: the content of the root file and of every provider, and
+/// the version of the interpreter.
+#[derive(Serialize)]
+struct Inputs<'a> {
+    oracle: &'static str,
+    root: Hash,
+    providers: BTreeMap<String, Hash>,
+    texts: Option<(&'a [String], &'a Texts)>,
+}
+
+/// The catalogue's texts, by language and key.
+type Texts = BTreeMap<String, BTreeMap<String, String>>;
+
+impl Hashed for Inputs<'_> {
+    const PURPOSE: &'static str = "mutant-inputs/1";
+}
+
+#[derive(Serialize)]
+struct VerdictKey<'k> {
+    inputs: &'k Hash,
+    mutant: &'k str,
+}
+
+impl Hashed for VerdictKey<'_> {
+    const PURPOSE: &'static str = "mutant-verdict/1";
+}
+
+fn program_inputs(prog: &Program<'_>) -> Option<Hash> {
+    let mut providers = BTreeMap::new();
+    for (id, c) in prog.files {
+        providers.insert(id.clone(), content_hash(&c.typing.root().data).ok()?);
+    }
+    hash_of(&Inputs {
+        oracle: crate::vectors::ORACLE_VERSION,
+        root: content_hash(&prog.entry().data).ok()?,
+        providers,
+        texts: prog.catalogue.map(|c| (c.languages.as_slice(), &c.texts)),
+    })
+    .ok()
+}
+
+/// Who declares an equivalence the engine proves (FS-SEM-55).
+pub const ENGINE: &str = "engine";
+
 /// What happened to a mutant.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", tag = "outcome")]
@@ -788,6 +1004,49 @@ impl<'s> Mutator<'s> {
         declarations: &[Declaration],
         threshold: f64,
     ) -> (Report, Vec<Diagnostic>) {
+        self.report_cached(prog, previous, declarations, threshold, &NoCache)
+    }
+
+    /// Each mutant's verdict (killed, survived, or invalid as `None`), on parallel threads and
+    /// through `cache` (FS-SEM-57).
+    fn verdicts(
+        &self,
+        prog: &Program<'_>,
+        all: &[Mutant],
+        original: &Runs,
+        cache: &dyn VerdictCache,
+    ) -> Vec<Option<bool>> {
+        let inputs = program_inputs(prog);
+        crate::par::map(all, |m| {
+            let key = inputs.as_ref().and_then(|i| {
+                hash_of(&VerdictKey {
+                    inputs: i,
+                    mutant: &m.id,
+                })
+                .ok()
+            });
+            if let Some(hit) = key.as_ref().and_then(|k| cache.get(k)) {
+                return hit;
+            }
+            let verdict = self.killed(m, original);
+            if let Some(k) = key {
+                cache.put(k, verdict);
+            }
+            verdict
+        })
+    }
+
+    /// [`Mutator::report`], reading and keeping each mutant's verdict in `cache` under a key of
+    /// the program's inputs and the mutant (FS-SEM-57).
+    #[must_use]
+    pub fn report_cached(
+        &self,
+        prog: &Program<'_>,
+        previous: Option<&Entry>,
+        declarations: &[Declaration],
+        threshold: f64,
+        cache: &dyn VerdictCache,
+    ) -> (Report, Vec<Diagnostic>) {
         let header = self.entry.ir.header();
         let version = header.version.to_string();
         let IrFile::Feature(doc) = &self.entry.ir else {
@@ -807,31 +1066,35 @@ impl<'s> Mutator<'s> {
         let original = run_all(prog);
         let mut own_walks = None;
         let mut results = Vec::new();
-        for m in mutants(&doc.body) {
+        let all = mutants(&doc.body);
+        let verdicts = self.verdicts(prog, &all, &original, cache);
+        for (m, verdict) in all.into_iter().zip(verdicts) {
             let changed = before.is_none_or(|b| {
                 element_content(b, &m.target) != element_content(&doc.body, &m.target)
             });
-            let outcome = match self.killed(&m, &original) {
+            let outcome = match verdict {
                 None => Outcome::Invalid,
                 Some(true) => Outcome::Killed,
                 Some(false) => {
-                    match declarations
+                    let declared = declarations
                         .iter()
                         .find(|d| d.mutant == m.id && d.version == version)
-                    {
+                        .map(|d| (d.reason.clone(), d.by.clone()))
+                        .or_else(|| {
+                            crate::aim::proven(&doc.body, m.operator, &m.id)
+                                .map(|reason| (reason, ENGINE.to_owned()))
+                        });
+                    match declared {
                         None => Outcome::Survived {
                             counterexample: None,
                         },
-                        Some(d) => {
+                        Some((reason, by)) => {
                             let own = own_walks.get_or_insert_with(|| walks(prog));
                             match self.counterexample(prog, own.as_ref(), &m) {
                                 Some(walk) => Outcome::Survived {
                                     counterexample: Some(walk),
                                 },
-                                None => Outcome::Equivalent {
-                                    reason: d.reason.clone(),
-                                    by: d.by.clone(),
-                                },
+                                None => Outcome::Equivalent { reason, by },
                             }
                         }
                     }

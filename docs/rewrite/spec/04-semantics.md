@@ -593,7 +593,7 @@ The **gaps** of a mutation report are its surviving mutants grouped by the eleme
 
 #### FS-SEM-50 The search draws runs of its own and repeats events to reach limits
 
-To find a run that tells a survivor apart, the engine draws walks exactly as FS-SEM-29 says, from indexes 0 to 2,999 (the **search size**) and from the walk seed of FS-SEM-27 with `:propose` appended, keeping each distinct result once. For a survivor no drawn run tells apart, it also tries, once per (screen, state, event) a drawn run ends with, that run with its last event sent 8, 16, 32 and 64 more times: a limit (a counter's maximum, a list's size) is often many identical events away. A run is kept only when it passes on the file.
+To find a run that tells a survivor apart, the engine draws walks exactly as FS-SEM-29 says, from indexes 0 to 299 (the **search size**) and from the walk seed of FS-SEM-27 with `:propose` appended, keeping each distinct result once when it passes on the file and runs a use case (a run that runs none could not be written as a scenario, FS-SEM-52). For a survivor no drawn run tells apart, it also tries, once per (screen, state, event) a drawn run ends with, that run with its last event sent 8, 16, 32 and 64 more times: a limit (a counter's maximum, a list's size) is often many identical events away. A run is kept only when it passes on the file.
 
 - **Source:** new; the repetitions from the reference app, where the latest due date is 50 taps away and a walk has at most 12 events (FS-SEM-29).
 - **Acceptance:**
@@ -602,7 +602,7 @@ To find a run that tells a survivor apart, the engine draws walks exactly as FS-
 
 #### FS-SEM-51 A killing run is cut to its shortest form and plainest values
 
-For each survivor, in the report's order, that no earlier proposal kills, the engine takes the shortest drawn run that tells it apart (fewest steps, then the earlier run) and shortens it: first to the shortest prefix of its steps that still tells it apart, then by leaving out each remaining step in turn while it still does. Then it makes values plainer: each list a port returns loses items, and each answer and each event argument is replaced by one of the first three plain values of its type (FS-SEM-30), as long as the run still passes on the file and still tells the survivor apart. A shorter script replaces answers left unused.
+For each survivor some run tells apart, the engine takes the shortest such run (fewest steps, then the earlier run) and shortens it against that survivor alone: first to the shortest prefix of its steps that still tells it apart, then by leaving out each remaining step in turn while it still does. Then it makes values plainer: each list a port returns loses items, and each answer and each event argument is replaced by one of the first three plain values of its type (FS-SEM-30), as long as the run still passes on the file and still tells the survivor apart. A shorter script replaces answers left unused.
 
 - **Source:** new.
 - **Acceptance:**
@@ -617,9 +617,9 @@ A shortened run is written as a scenario of the file:
 - `origin`: one `inference` naming the elements of the mutants it kills;
 - `covers`: the use cases it runs and the feature errors they end with, in the order they happen; a run that runs no use case is not proposed;
 - `start` and `ports` as the run had them, values written as constant expressions of the profile;
-- `steps`: an `expect` of the start's screen and state, each `send`, an `expect` after the step where the file and the first target mutant first differ, and an `expect` after the last step. The `expect` at the difference adds a `where` comparing each view-state field and derived value that differs with its value on the file, and lists as `visible` and `hidden` the view nodes only one of them shows. No `expect` is written when no screen is open.
+- `steps`: an `expect` of the start's screen and state, each `send`, an `expect` after each step that changes the screen on top, after the step where the file and the first target mutant first differ, and after the last step. The `expect` at the difference adds a `where` comparing each view-state field and derived value that differs with its value on the file, and lists as `visible` and `hidden` the view nodes only one of them shows. No `expect` is written when no screen is open.
 
-The engine then adds the scenario to a copy of the file, runs it, and keeps it only when it passes on the copy and kills the survivor it was made for; the proposal's `kills` are every survivor it kills that no earlier proposal killed.
+Which shortened runs become proposals, and in what order, is FS-SEM-56. The engine adds each scenario to a copy of the file, runs it, and keeps it only when it passes on the copy and kills the survivor it was written for; the proposal's `kills` are the survivors its run tells apart that no earlier proposal killed.
 
 - **Source:** new; `origin` and `covers` as `02-ir.md` FS-IR-13 and the scenario rules require.
 - **Acceptance:**
@@ -632,6 +632,64 @@ The search returns the file's gaps, its proposals in the order they were made, t
 - **Source:** new.
 - **Acceptance:**
   - `fs_sem_53_unkilled_are_listed`: *Given* the reference app's loans feature, *when* scenarios are proposed with a search size of 200, *then* there is no proposal and the unkilled survivors are the five the reference app declares equivalent.
+
+#### FS-SEM-54 Aimed runs go where a survivor can be told apart
+
+For a survivor no drawn or repeated run tells apart, the engine computes up to 6 **goals**: places where the mutated element acts. A goal is a screen, the states in which the element acts, the event that triggers it, the fields its guards read, and for a `swapError` mutant of a call step the port error to force. A transition's goal is its own; a derived value's or a view node's goal is any event of its screen; a step's goals are each transition that runs its use case, followed through `run` effects, and the entry effects of a screen that runs it.
+
+For each goal the engine draws 8 **aimed runs** (seed: the walk seed of FS-SEM-27 with `:aim:<mutant id>` appended, indexes 0 to 7), each of at most 24 events:
+
+- **Start:** on even indexes, an entry whose opened places reach the goal; otherwise the goal's screen with parameters drawn as FS-SEM-29 draws them.
+- **Distances:** the fewest events from each (screen, state) to the goal, following transitions and the push and modal routes they take.
+- **Warm-up:** first, as many events as the goal reads fields plus `(index / 2) mod 3`, preferring events whose transitions assign the fields the goal's guards read.
+- **Approach:** then, at each step, an event that brings the run nearer, arguments and answers drawn as FS-SEM-29 draws them.
+- **Forced failure:** a call to the goal's operation is answered with the goal's port error.
+- **Arrival:** at the goal, the goal's event.
+
+A run that passes on the file and tells a survivor apart joins the pool like a drawn run.
+
+- **Source:** new; owner, 2026-12-16 (search that does not rely on luck as features grow).
+- **Acceptance:**
+  - `fs_sem_54_aimed_runs_need_no_draws`: *Given* the reference app's loans feature without its 14 proposed scenarios, *when* scenarios are proposed with a search size of 0, *then* the proposals kill at least 95% of the survivors.
+
+#### FS-SEM-55 Some survivors are proven equivalent by the engine
+
+A state is **transient** when every way into it runs a use case whose outcome events all leave it through an unguarded transition (the initial state counts as entered through its entry effects): no step can be sent while it is on top. The engine declares two kinds of survivor equivalent itself, with `by: engine` and a reason:
+
+- `dropAssign` of a field into a transient state, when no guard, derived value, view condition or use-case input reads the field before every way out assigns it again or leaves the screen;
+- `dropVisible` of a node whose condition reads only `state` and holds in every state that is not transient.
+
+An engine declaration is tested by walks like a person's (FS-SEM-36): a walk that tells it apart refutes it, and the mutant counts as survived.
+
+- **Source:** new; owner, 2026-12-16 (a person sees only real doubts).
+- **Acceptance:**
+  - `fs_sem_55_the_engine_proves_what_no_step_can_see`: *Given* the reference app's loans feature, *when* its mutation report is made with no declaration, *then* exactly its five equivalent mutants are equivalent `by: engine`.
+  - `fs_sem_55_a_read_field_is_not_proven`: *Given* `closeDetail`'s condition edited to read `failure`, *when* the report is made, *then* `dropVisible:LoanDetail.closeDetail` is not declared by the engine.
+
+#### FS-SEM-56 Proposals are chosen to cover the most survivors, and ranked
+
+From the shortened runs (FS-SEM-51), the engine repeatedly picks the one that tells apart the most survivors not yet killed (fewer steps, then the earlier run, among equals), writes and checks it (FS-SEM-52), until no run kills one more. The proposals are then ranked by how many survivors each kills, most first, keeping the order among equals, and renumbered `proposed1`, `proposed2`, … with their titles. A person answers them grouped by file, most useful first; accepting a group is one act ([08-flows.md](08-flows.md)).
+
+- **Source:** new; owner, 2026-12-16 (attention goes to the proposals that matter most).
+- **Acceptance:**
+  - `fs_sem_56_proposals_are_ranked`: *Given* the reference app's loans feature without its 14 proposed scenarios, *when* scenarios are proposed, *then* each proposal kills at least as many survivors as the next and IDs run `proposed1` onwards.
+
+#### FS-SEM-57 Mutants run in parallel and their verdicts are cached
+
+Mutants are tried on up to 4 threads (the `SHERPA_WORKERS` environment value when set); results keep the order of FS-SEM-32, so a report is the same on any number of threads. Each verdict is cached under a key made of the oracle version, the content hashes of the file and its providers, the catalogue, and the mutant ID: an unchanged file is not run again.
+
+- **Source:** new; owner, 2026-12-16.
+- **Acceptance:**
+  - `fs_sem_57_parallel_results_keep_their_order`: *Given* the reference app's loans feature, *when* its report is made on 1 and on 4 threads, *then* both are equal.
+  - `fs_sem_57_cached_verdicts_give_the_same_report`: *Given* a cache filled by one report, *when* the report is made again with it, *then* it is equal and runs no mutant.
+
+#### FS-SEM-58 The search is measured at ten times the reference app
+
+A test, run on demand and before a release, builds the reference app's loans feature copied into one file 2, 5 and 10 times (screens, use cases, entries and routes renamed, scenarios only on the first copy), makes its report and proposals, and records the mutants, the times and the score the proposals would give. The limits are a projected score of at least 0.97 and the times the milestone report records. Measured 2026-12-16 at 10 copies (1,284 mutants): report 15.6 s, proposals 54.4 s, 95 proposals killing 1,074 of 1,080 survivors, projected score 0.995 (4 threads).
+
+- **Source:** new; owner, 2026-12-16.
+- **Acceptance:**
+  - `fs_sem_58_scale`: *Given* `SHERPA_SCALE` copies (10 by default), *when* the report and proposals are made, *then* the file checks clean and the projected score is at least 0.97.
 
 ## Deliberate differences
 
@@ -654,6 +712,7 @@ The search returns the file's gaps, its proposals in the order they were made, t
 | 15 | A `send` step's arguments were evaluated in the top screen's scope | They are constants (FS-SEM-18), as `02-ir.md` FS-IR-15 says | A scenario states its inputs; walks draw constants anyway |
 | 16 | `retarget` and `removeTransition` were made for every transition | Not for a transition that leaves the screen, nor for a no-op fallback (FS-SEM-32) | No run can tell them apart; they only lowered the score |
 | 17 | A survivor came with nothing but its description | The engine proposes a scenario that kills it, checked by running it (FS-SEM-49 to FS-SEM-53) | Owner, 2026-12-16: make the fix a pattern, not a hand edit |
+| 18 | Every survivor went to a person | The engine proves the unobservable ones equivalent and still tests them (FS-SEM-55) | A person sees only real doubts |
 
 ## Decided questions
 

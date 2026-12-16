@@ -1145,7 +1145,10 @@ fn fs_sem_32_mutants_in_order() {
 // spec: FS-SEM-33, FS-SEM-34, FS-SEM-35
 #[test]
 fn fs_sem_34_report_of_the_first_version() {
-    let (report, d) = mutation_at(&Lend::new(), None, &[], 0.99);
+    let lend = Lend::new()
+        .without(LOANS, "dueSooner")
+        .without(LOANS, "dueAtEarliest");
+    let (report, d) = mutation_at(&lend, None, &[], 0.99);
     let killed = report
         .mutants
         .iter()
@@ -1171,7 +1174,9 @@ fn fs_sem_34_report_of_the_first_version() {
 // spec: FS-SEM-35
 #[test]
 fn fs_sem_35_survivor_on_unchanged_element_warns() {
-    let lend = Lend::new();
+    let lend = Lend::new()
+        .without(LOANS, "dueSooner")
+        .without(LOANS, "dueAtEarliest");
     let (report, d) = mutation(&lend, Some(&lend), &[]);
     assert!(report.mutants.iter().all(|m| !m.changed));
     assert!(
@@ -1600,13 +1605,7 @@ fn fs_sem_49_gaps_group_survivors_by_element() {
         }
     }
     let (full, _) = mutation(&Lend::new(), None, &[]);
-    let survivors: Vec<&str> = full
-        .mutants
-        .iter()
-        .filter(|m| matches!(m.outcome, sherpa_sem::mutants::Outcome::Survived { .. }))
-        .map(|m| m.id.as_str())
-        .collect();
-    assert_eq!(survivors, EQUIVALENT);
+    assert_eq!(sherpa_sem::propose::gaps(&full), Vec::new());
 }
 
 // spec: FS-SEM-50
@@ -1715,8 +1714,276 @@ fn fs_sem_52_proposal_is_a_valid_scenario() {
 // spec: FS-SEM-53
 #[test]
 fn fs_sem_53_unkilled_are_listed() {
-    let found = propose(&Lend::new(), 200);
-    assert_eq!(found.proposals.len(), 0);
-    assert_eq!(found.unkilled, EQUIVALENT);
+    assert_eq!(propose(&Lend::new(), 200).proposals, Vec::new());
+    let lend = Lend::new().edit(
+        LOANS,
+        "            visibleWhen: state != \"saving\"",
+        "            visibleWhen: state != \"saving\" && size(failure) >= 0",
+    );
+    let found = propose(&lend, 200);
+    assert_eq!(found.proposals, Vec::new());
+    assert_eq!(found.unkilled, ["dropVisible:LoanDetail.closeDetail"]);
     assert!(found.searched > 0);
+}
+
+// spec: FS-SEM-55
+#[test]
+fn fs_sem_55_the_engine_proves_what_no_step_can_see() {
+    let (report, _) = mutation(&Lend::new(), None, &[]);
+    let by_engine: Vec<&str> = report
+        .mutants
+        .iter()
+        .filter(|m| {
+            matches!(&m.outcome, sherpa_sem::mutants::Outcome::Equivalent { by, .. } if by == sherpa_sem::mutants::ENGINE)
+        })
+        .map(|m| m.id.as_str())
+        .collect();
+    assert_eq!(by_engine, EQUIVALENT);
+}
+
+// spec: FS-SEM-55
+#[test]
+fn fs_sem_55_a_read_field_is_not_proven() {
+    let lend = Lend::new().edit(
+        LOANS,
+        "            visibleWhen: state != \"saving\"",
+        "            visibleWhen: state != \"saving\" && size(failure) >= 0",
+    );
+    let (report, _) = mutation(&lend, None, &[]);
+    let close = report
+        .mutants
+        .iter()
+        .find(|m| m.id == "dropVisible:LoanDetail.closeDetail")
+        .expect("listed");
+    assert!(matches!(
+        close.outcome,
+        sherpa_sem::mutants::Outcome::Survived { .. }
+    ));
+}
+
+/// Lend without the 14 scenarios the search proposed for it.
+fn lend_unproposed() -> Lend {
+    let ids = [
+        "retryLoans",
+        "friendsNotReadInForm",
+        "dueSooner",
+        "dueAtEarliest",
+        "dueLater",
+        "dueAtLatest",
+        "saveNeedsFriend",
+        "clockUnavailable",
+        "reminderNotScheduled",
+        "returnNotSaved",
+        "loseNotLent",
+        "lostTimesOut",
+        "lostNotSaved",
+        "lostReminderStays",
+    ];
+    ids.into_iter()
+        .fold(Lend::new(), |lend, id| lend.without(LOANS, id))
+}
+
+// spec: FS-SEM-54
+#[test]
+fn fs_sem_54_aimed_runs_need_no_draws() {
+    let found = propose(&lend_unproposed(), 0);
+    let kills: usize = found.proposals.iter().map(|p| p.kills.len()).sum();
+    let survivors: usize = found.gaps.iter().map(|g| g.mutants.len()).sum();
+    assert!(
+        kills * 100 >= survivors * 95,
+        "{kills} of {survivors}; unkilled {:?}",
+        found.unkilled
+    );
+}
+
+// spec: FS-SEM-56
+#[test]
+fn fs_sem_56_proposals_are_ranked() {
+    let found = propose(&lend_unproposed(), 300);
+    assert!(found.proposals.len() > 1);
+    for (n, pair) in found.proposals.windows(2).enumerate() {
+        assert!(pair[0].kills.len() >= pair[1].kills.len(), "{n}");
+    }
+    for (n, p) in found.proposals.iter().enumerate() {
+        assert_eq!(p.scenario.meta.id, format!("proposed{}", n + 1));
+    }
+}
+
+fn report_with(
+    lend: &Lend,
+    cache: &dyn sherpa_sem::mutants::VerdictCache,
+) -> sherpa_sem::mutants::Report {
+    let snapshot = lend.snapshot();
+    let mut found = Vec::new();
+    let links = link(&snapshot, &mut found);
+    let entry = &snapshot.working["lend.loans"];
+    let prepared = Prepared::new(&snapshot, &links, entry, Some(&root()));
+    let prog = prepared.program();
+    let mutator = sherpa_sem::mutants::Mutator::new(
+        &snapshot,
+        &links,
+        entry,
+        &prepared.files,
+        prepared.catalogue.as_ref(),
+    );
+    mutator
+        .report_cached(
+            &prog,
+            None,
+            &[],
+            sherpa_sem::mutants::DEFAULT_THRESHOLD,
+            cache,
+        )
+        .0
+}
+
+// spec: FS-SEM-57
+#[test]
+fn fs_sem_57_parallel_results_keep_their_order() {
+    let items: Vec<usize> = (0..1000).collect();
+    let squares = sherpa_sem::par::map(&items, |i| i * i);
+    assert_eq!(squares, items.iter().map(|i| i * i).collect::<Vec<_>>());
+}
+
+// spec: FS-SEM-57
+#[test]
+fn fs_sem_57_cached_verdicts_give_the_same_report() {
+    let cache = sherpa_sem::mutants::MemoryCache::default();
+    let lend = Lend::new();
+    let first = report_with(&lend, &cache);
+    let kept = cache.len();
+    assert_eq!(kept, first.mutants.len());
+    let second = report_with(&lend, &cache);
+    assert_eq!(first, second);
+    assert_eq!(cache.len(), kept, "an unchanged file adds no verdict");
+    let changed = Lend::new().without(LOANS, "dueSooner");
+    let third = report_with(&changed, &cache);
+    assert_eq!(
+        cache.len(),
+        kept * 2 - (first.mutants.len() - third.mutants.len())
+    );
+}
+
+/// The loans feature with its screens copied `copies` times: every copy keeps the original's
+/// machine and view, with its own screen ID and its own routes, so the copies are reached by
+/// walks and aimed runs that start on them.
+fn scaled(copies: usize) -> Lend {
+    let lend = Lend::new();
+    let snapshot = lend.snapshot();
+    let mut data = snapshot.working["lend.loans"].data.clone();
+    let screens = data["screens"].as_array().cloned().unwrap_or_default();
+    let ids: Vec<String> = screens
+        .iter()
+        .filter_map(|s| s["id"].as_str().map(str::to_owned))
+        .collect();
+    let routes = data["navigation"]["routes"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    let entries = data["navigation"]["entries"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    for k in 2..=copies {
+        let rename = |id: &str| format!("{id}{k}");
+        for screen in &screens {
+            let mut copy = screen.clone();
+            copy["id"] = Json::String(rename(screen["id"].as_str().unwrap_or_default()));
+            let text = serde_json::to_string(&copy).expect("json");
+            let mut text = text;
+            for r in &routes {
+                let id = r["id"].as_str().unwrap_or_default();
+                text = text.replace(
+                    &format!("\"navigate\":\"{id}\""),
+                    &format!("\"navigate\":\"{}\"", rename(id)),
+                );
+            }
+            let copy: Json = serde_json::from_str(&text).expect("json");
+            data["screens"].as_array_mut().expect("screens").push(copy);
+        }
+        for e in &entries {
+            let mut copy = e.clone();
+            for key in ["id", "screen"] {
+                copy[key] = Json::String(rename(e[key].as_str().unwrap_or_default()));
+            }
+            data["navigation"]["entries"]
+                .as_array_mut()
+                .expect("entries")
+                .push(copy);
+        }
+        for r in &routes {
+            let mut copy = r.clone();
+            if let Some(map) = copy.as_object_mut() {
+                map.remove("annotations");
+            }
+            for key in ["id", "from", "to"] {
+                let v = r[key].as_str().unwrap_or_default();
+                if key == "id" || ids.iter().any(|s| s == v) {
+                    copy[key] = Json::String(rename(v));
+                }
+            }
+            data["navigation"]["routes"]
+                .as_array_mut()
+                .expect("routes")
+                .push(copy);
+        }
+    }
+    let text = sherpa_text::to_yaml(&data).expect("yaml");
+    let mut out = lend;
+    out.texts.insert(LOANS.to_owned(), text);
+    out
+}
+
+// spec: FS-SEM-58
+#[test]
+#[ignore = "scale measurement: cargo xtask scale"]
+fn fs_sem_58_scale() {
+    let copies: usize = std::env::var("SHERPA_SCALE")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(10);
+    let lend = scaled(copies);
+    let snapshot = lend.snapshot();
+    let context = Context {
+        root: Some(root()),
+        ..Context::default()
+    };
+    let errors: Vec<String> = sherpa_ir::check::check(&snapshot, &context)
+        .into_iter()
+        .filter(|d| {
+            d.severity == sherpa_base::Severity::Error
+                && !d.rule.as_str().starts_with("ir/scenario/mutation")
+                && d.rule.as_str() != "ir/hand-edited"
+        })
+        .map(|d| format!("{} {:?}", d.rule.as_str(), d.pointer))
+        .take(10)
+        .collect();
+    assert!(errors.is_empty(), "{errors:?}");
+    let t = std::time::Instant::now();
+    let (report, _) = mutation(&lend, None, &[]);
+    let report_time = t.elapsed();
+    let t = std::time::Instant::now();
+    let found = propose(&lend, sherpa_sem::propose::SEARCH_INDEXES);
+    let propose_time = t.elapsed();
+    let count = |f: fn(&sherpa_sem::mutants::Outcome) -> bool| {
+        report.mutants.iter().filter(|m| f(&m.outcome)).count()
+    };
+    let killed = count(|o| *o == sherpa_sem::mutants::Outcome::Killed);
+    let survived = count(|o| matches!(o, sherpa_sem::mutants::Outcome::Survived { .. }));
+    let equivalent = count(|o| matches!(o, sherpa_sem::mutants::Outcome::Equivalent { .. }));
+    let proposed: usize = found.proposals.iter().map(|p| p.kills.len()).sum();
+    #[expect(clippy::cast_precision_loss, reason = "small counts")]
+    let projected = (killed + proposed) as f64 / (killed + survived) as f64;
+    println!(
+        "copies {copies}: {} mutants, killed {killed}, survived {survived}, equivalent {equivalent}; report {report_time:?}; {} proposals kill {proposed}, unkilled {}, searched {}, propose {propose_time:?}; projected score {projected:.3}",
+        report.mutants.len(),
+        found.proposals.len(),
+        found.unkilled.len(),
+        found.searched,
+    );
+    assert!(
+        projected >= 0.97,
+        "projected {projected:.3}: {:?}",
+        found.unkilled
+    );
 }

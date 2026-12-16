@@ -955,8 +955,18 @@ impl<'s> Places<'_, 's> {
                         (Some(only), None) => Some(only),
                         _ => None,
                     });
-                    if let Some(owner) = owner {
-                        self.send(&join(&sp, "send"), send, owner, &base);
+                    let owner = owner.or_else(|| same_params(body, &send.event));
+                    match owner {
+                        Some(owner) => self.send(&join(&sp, "send"), send, owner, &base),
+                        None if !send.with.is_empty() => {
+                            self.c.sink().error_in(
+                                "ir/scenario/send-screen",
+                                &join(&sp, "send"),
+                                None,
+                                &[("event", send.event.as_str())],
+                            );
+                        }
+                        None => {}
                     }
                 }
                 ScenarioStep::Expect(expect) => {
@@ -1066,4 +1076,25 @@ fn locate_in(
         start: lines.at(base + range.start),
         end: lines.at(base + range.end),
     })
+}
+
+/// The first screen that has `event`, when every screen that has it gives it the same
+/// parameters (names and types): any of them types a `send` of it alike (FS-IR-50).
+fn same_params<'b>(body: &'b FeatureBody, event: &str) -> Option<&'b Screen> {
+    let mut having = body.screens.iter().filter_map(|s| {
+        s.machine
+            .events
+            .iter()
+            .find(|e| e.meta.id == event)
+            .map(|e| (s, e))
+    });
+    let (first, ev) = having.next()?;
+    let shape = |e: &crate::model::machine::Event| {
+        e.params
+            .iter()
+            .map(|p| (p.meta.id.clone(), p.ty.clone()))
+            .collect::<Vec<_>>()
+    };
+    let wanted = shape(ev);
+    having.all(|(_, e)| shape(e) == wanted).then_some(first)
 }

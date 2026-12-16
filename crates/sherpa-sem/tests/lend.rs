@@ -164,24 +164,10 @@ fn lend_proposals_dump() {
     }
 }
 
-/// The reference app's mutants no run can tell apart from it, with the reason a person gives.
-/// `saving` is entered and left within the same step (the store answers before the step ends),
-/// so what only differs while saving, or a value every way out of saving overwrites, is never
-/// observed.
-const EQUIVALENT: [(&str, &str); 7] = [
-    ("lend.loans", "dropAssign:LoanDetail.markReturned.failure"),
-    ("lend.loans", "dropAssign:LoanDetail.markLost.failure"),
-    ("lend.loans", "dropVisible:LoanDetail.closeDetail"),
-    ("lend.loans", "dropAssign:AddLoan.save.failure"),
-    ("lend.loans", "dropVisible:AddLoan.closeForm"),
-    ("lend.friends", "dropAssign:AddFriend.save.failure"),
-    ("lend.friends", "dropVisible:AddFriend.closeAdd"),
-];
-
 /// The owner's target for the reference app (2026-12-16): 97 in 100 mutants killed.
 const LEND_TARGET: f64 = 0.97;
 
-// spec: FS-SEM-34, FS-SEM-36
+// spec: FS-SEM-34, FS-SEM-55
 #[test]
 fn lend_kills_its_mutants() {
     let snapshot = Snapshot::read(&root()).expect("the fixture reads");
@@ -198,17 +184,7 @@ fn lend_kills_its_mutants() {
             &prepared.files,
             prepared.catalogue.as_ref(),
         );
-        let declarations: Vec<_> = EQUIVALENT
-            .iter()
-            .filter(|(ir, _)| *ir == id)
-            .map(|(_, mutant)| sherpa_sem::mutants::Declaration {
-                mutant: (*mutant).to_owned(),
-                version: "0.1.0".to_owned(),
-                reason: "Differs only while saving, which no step ends in.".to_owned(),
-                by: "reference app".to_owned(),
-            })
-            .collect();
-        let (report, _) = mutator.report(&prog, None, &declarations, LEND_TARGET);
+        let (report, _) = mutator.report(&prog, None, &[], LEND_TARGET);
         let survivors: Vec<&str> = report
             .mutants
             .iter()

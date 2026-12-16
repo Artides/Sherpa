@@ -601,6 +601,55 @@ fn fs_ir_49_text_key_is_declared() {
     assert!(has(&found, "ir/ref/unresolved"), "{}", summary(&found));
 }
 
+/// Lend with an event `thingChanged(value: <ty>)` on `LoanDetail` too, ignored in every state,
+/// and a scenario that sends it from the list with no `expect` of the screen on top.
+fn send_on_two_screens(ty: &str) -> Vec<Diagnostic> {
+    Lend::new()
+        .edit(
+            "lend.loans",
+            "        - id: closeTapped\n          title: Close tapped\n          description: The user closes the screen.\n      transitions:",
+            &format!("        - id: closeTapped\n          title: Close tapped\n          description: The user closes the screen.\n        - id: thingChanged\n          title: Thing changed\n          description: A test event.\n          params:\n            - id: value\n              title: Value\n              description: A value.\n              type: {ty}\n      transitions:"),
+        )
+        .edit(
+            "lend.loans",
+            "            - changeFailed\n          rationale: Nothing is being stored.",
+            "            - changeFailed\n            - thingChanged\n          rationale: Nothing is being stored.",
+        )
+        .edit(
+            "lend.loans",
+            "            - closeTapped\n          rationale: The screen waits for the store.",
+            "            - closeTapped\n            - thingChanged\n          rationale: The screen waits for the store.",
+        )
+        .edit(
+            "lend.loans",
+            "            - changeFailed\n          rationale: Only closing is left.",
+            "            - changeFailed\n            - thingChanged\n          rationale: Only closing is left.",
+        )
+        .edit(
+            "lend.loans",
+            "\nscenarios:\n",
+            "\nscenarios:\n  - id: unscreened\n    title: Unscreened\n    description: A send with no screen said.\n    origin:\n      - brief: R-1\n    covers:\n      - loadLoans\n    start:\n      entry: main\n    ports: []\n    steps:\n      - send:\n          event: thingChanged\n          with:\n            value: \"\\\"x\\\"\"\n",
+        )
+        .check()
+}
+
+// spec: FS-IR-50
+#[test]
+fn fs_ir_50_send_needs_its_screen() {
+    let found = send_on_two_screens("int");
+    assert!(
+        has(&found, "ir/scenario/send-screen"),
+        "{}",
+        summary(&found)
+    );
+    let found = send_on_two_screens("string");
+    assert!(
+        !has(&found, "ir/scenario/send-screen"),
+        "{}",
+        summary(&found)
+    );
+}
+
 // spec: FS-IR-50
 #[test]
 fn fs_ir_50_reserved_id() {

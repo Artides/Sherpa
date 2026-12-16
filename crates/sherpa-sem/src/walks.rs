@@ -31,6 +31,9 @@ pub const MAX_EVENTS: u64 = 12;
 /// Tries to add one step (FS-SEM-29).
 pub const TRIES: usize = 6;
 
+/// The most events an aimed run sends before it gives up (FS-SEM-54).
+pub const MAX_AIM: usize = 24;
+
 #[derive(Serialize)]
 #[serde(transparent)]
 struct SeedContent<'a>(&'a Json);
@@ -180,6 +183,8 @@ pub struct Walker<'a, 'p> {
     body: &'p FeatureBody,
     sampler: Sampler<'a, 'p>,
     plain: BTreeMap<Ty, Vec<Val>>,
+    /// During an aimed run, the operation whose calls all fail and the error (FS-SEM-54).
+    force: Option<(String, String)>,
 }
 
 /// Draws answers past a script's end (FS-SEM-30).
@@ -198,6 +203,7 @@ impl<'a, 'p> Walker<'a, 'p> {
             body: prog.feature()?,
             sampler: Sampler::new(prog),
             plain: BTreeMap::new(),
+            force: None,
         })
     }
 
@@ -524,6 +530,200 @@ impl<'a, 'p> Walker<'a, 'p> {
         fin.passed().then_some((draft, fin.records))
     }
 
+    /// Aimed run `index` towards `goal` (FS-SEM-54): it starts on an entry from which the goal
+    /// can be reached (even indexes) or on the goal's screen, then sends, at each step, a person's
+    /// event that leads nearer to one of the goal's places (any handled event when none does),
+    /// and, once there, the goal's event. `None` when it cannot go on or does not reach the goal
+    /// within [`MAX_AIM`] events.
+    pub(crate) fn aimed(
+        &mut self,
+        seed: &str,
+        index: usize,
+        goal: &crate::aim::Goal,
+    ) -> Option<(Draft, Vec<Record>)> {
+        self.force.clone_from(&goal.fail);
+        let found = self.aimed_run(seed, index, goal);
+        self.force = None;
+        found
+    }
+
+    fn aimed_run(
+        &mut self,
+        seed: &str,
+        index: usize,
+        goal: &crate::aim::Goal,
+    ) -> Option<(Draft, Vec<Record>)> {
+        let mut rng = generator(seed, index);
+        let dist = crate::aim::distances(self.body, goal);
+        let mut draft = Draft {
+            start: self.aim_start(goal, &dist, index, &mut rng)?,
+            steps: Vec::new(),
+            answers: Vec::new(),
+        };
+        let first = self.run_draft(&draft, &[], &mut rng);
+        if !first.passed() {
+            return None;
+        }
+        draft.answers = first.answers;
+        let mut last = first.records.last()?.clone();
+        let mut arrived = false;
+        let mut warm = goal.wants.len() + index / 2 % 3;
+        for _ in 0..MAX_AIM {
+            let screen = self.screen(last.screen.as_deref()?)?;
+            let state = last.state.clone().unwrap_or_default();
+            let place = (screen.meta.id.clone(), state.clone());
+            arrived = dist.get(&place) == Some(&0);
+            let warming = arrived && warm > 0 && goal.event.is_some();
+            let events: Vec<String> = if warming {
+                warm -= 1;
+                let (handled, _) = Self::person_events(screen, &state, self.body);
+                let others: Vec<String> = handled
+                    .into_iter()
+                    .filter(|e| Some(e) != goal.event.as_ref())
+                    .collect();
+                let assigning: Vec<String> = others
+                    .iter()
+                    .filter(|e| {
+                        screen.machine.transitions.iter().any(|t| {
+                            t.event == **e
+                                && t.from.contains(&state)
+                                && t.assign.keys().any(|k| goal.wants.contains(k))
+                        })
+                    })
+                    .cloned()
+                    .collect();
+                if assigning.is_empty() {
+                    others
+                } else {
+                    assigning
+                }
+            } else if arrived {
+                match &goal.event {
+                    None => break,
+                    Some(e) => vec![e.clone()],
+                }
+            } else {
+                let (handled, _) = Self::person_events(screen, &state, self.body);
+                let here = dist.get(&place).copied().unwrap_or(usize::MAX);
+                let nearer: Vec<String> = handled
+                    .iter()
+                    .filter(|e| {
+                        crate::aim::next_places(self.body, screen, &state, e)
+                            .iter()
+                            .any(|p| dist.get(p).is_some_and(|d| *d < here))
+                    })
+                    .cloned()
+                    .collect();
+                if nearer.is_empty() { handled } else { nearer }
+            };
+            if events.is_empty() {
+                if warming {
+                    continue;
+                }
+                return None;
+            }
+            let (tried, record) = self.aim_step(&draft, screen, &events, &last, &mut rng)?;
+            draft = tried;
+            last = record;
+            if arrived && !warming {
+                break;
+            }
+        }
+        if !arrived {
+            return None;
+        }
+        let fin = run(self.prog, &draft.drive("aim"), None, false);
+        fin.passed().then_some((draft, fin.records))
+    }
+
+    /// One step of an aimed run: the first of [`TRIES`] drawn sends among `events` that passes.
+    fn aim_step(
+        &mut self,
+        draft: &Draft,
+        screen: &Screen,
+        events: &[String],
+        last: &Record,
+        rng: &mut SplitMix64,
+    ) -> Option<(Draft, Record)> {
+        let shown = self.seen(last);
+        for _ in 0..TRIES {
+            let event = events[rng.pick(events.len())].clone();
+            let params: Vec<(String, String)> = screen
+                .machine
+                .events
+                .iter()
+                .find(|e| e.meta.id == event)
+                .map_or_else(Vec::new, |e| {
+                    e.params
+                        .iter()
+                        .map(|p| (p.meta.id.clone(), p.ty.clone()))
+                        .collect()
+                });
+            let Some(args) = self.args(&params, &shown, rng) else {
+                continue;
+            };
+            let mut tried = Draft {
+                start: draft.start.clone(),
+                steps: draft.steps.clone(),
+                answers: draft.answers.clone(),
+            };
+            tried.steps.push((event, args));
+            let result = self.run_draft(&tried, &shown, rng);
+            if result.passed()
+                && let Some(record) = result.records.last()
+            {
+                let record = record.clone();
+                tried.answers = result.answers;
+                return Some((tried, record));
+            }
+        }
+        None
+    }
+
+    /// The start of an aimed run: on even indexes an entry from whose screen the goal can be
+    /// reached, when there is one; otherwise the goal's screen with drawn parameters.
+    fn aim_start(
+        &mut self,
+        goal: &crate::aim::Goal,
+        dist: &BTreeMap<crate::aim::Place, usize>,
+        index: usize,
+        rng: &mut SplitMix64,
+    ) -> Option<DriveStart> {
+        let entries: Vec<&str> = self
+            .body
+            .navigation
+            .entries
+            .iter()
+            .filter(|e| {
+                self.screen(&e.screen).is_some_and(|sc| {
+                    crate::aim::opened(self.body, sc)
+                        .into_iter()
+                        .any(|st| dist.contains_key(&(sc.meta.id.clone(), st)))
+                })
+            })
+            .map(|e| e.meta.id.as_str())
+            .collect();
+        if !entries.is_empty() && index.is_multiple_of(2) {
+            return Some(DriveStart::Entry(
+                entries[rng.pick(entries.len())].to_owned(),
+            ));
+        }
+        let screen = self.screen(&goal.screen)?;
+        let params: Vec<(String, String)> = screen
+            .params
+            .iter()
+            .map(|p| (p.meta.id.clone(), p.ty.clone()))
+            .collect();
+        let args = self.args(&params, &[], rng)?;
+        Some(DriveStart::Screen {
+            id: screen.meta.id.clone(),
+            with: args
+                .into_iter()
+                .map(|(k, v)| (k, ValueSource::Value(v)))
+                .collect(),
+        })
+    }
+
     /// A draft in stored form.
     fn stored(&self, draft: &Draft, records: Vec<Record>, n: usize, index: usize) -> Option<Walk> {
         let schema = self.prog.root.env.schema();
@@ -600,6 +800,15 @@ impl Drawer for AnswerDrawer<'_, '_, '_> {
         args: &[(String, Val)],
     ) -> Option<ScriptAnswer> {
         let (op, port) = prog.root.typing.operation(operation)?;
+        if let Some((forced, error)) = &self.walker.force
+            && forced == operation
+        {
+            return Some(ScriptAnswer {
+                operation: operation.to_owned(),
+                answer: Answered::Fails(error.clone()),
+                expect: Vec::new(),
+            });
+        }
         if !op.raises.is_empty() && self.rng.below(4) == 0 {
             let error = op.raises[self.rng.pick(op.raises.len())].error.clone();
             return Some(ScriptAnswer {

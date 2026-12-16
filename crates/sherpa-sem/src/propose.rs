@@ -23,7 +23,7 @@ use crate::values::retype;
 use crate::walks::{Walker, seed};
 
 /// How many walk indexes the search tries by default (FS-SEM-50).
-pub const SEARCH_INDEXES: usize = 3000;
+pub const SEARCH_INDEXES: usize = 300;
 
 /// Untested behaviour: one element and its surviving mutants (FS-SEM-49).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -87,9 +87,11 @@ struct Candidate {
     result: RunResult,
 }
 
-/// Runs `drive` on `prog`; a script with answers left over is cut to the answers used.
+/// Runs `drive` on `prog`; a script with answers left over is cut to the answers used. A run
+/// that fails, or runs no use case, is no candidate: no scenario could be written of it
+/// (FS-SEM-52).
 fn settle(prog: &Program<'_>, mut drive: Drive<'static>) -> Option<Candidate> {
-    let mut result = run(prog, &drive, None, false);
+    let mut result = run(prog, &drive, None, true);
     if result
         .failure
         .as_ref()
@@ -97,9 +99,13 @@ fn settle(prog: &Program<'_>, mut drive: Drive<'static>) -> Option<Candidate> {
     {
         let used: usize = result.records.iter().map(|r| r.calls.len()).sum();
         drive.answers.truncate(used);
-        result = run(prog, &drive, None, false);
+        result = run(prog, &drive, None, true);
     }
-    result.passed().then_some(Candidate { drive, result })
+    if !result.passed() || covers_of(&result).is_empty() {
+        return None;
+    }
+    result.messages.clear();
+    Some(Candidate { drive, result })
 }
 
 /// Whether `drive` tells the mutated program apart from the file's result.
@@ -108,252 +114,243 @@ fn tells(copy: &Program<'_>, c: &Candidate) -> bool {
 }
 
 impl Mutator<'_> {
-    /// The scenarios proposed for the survivors of `report` (FS-SEM-50 to FS-SEM-53), drawing
+    /// The scenarios proposed for the survivors of `report` (FS-SEM-50 to FS-SEM-56), drawing
     /// runs from `indexes` walk indexes ([`SEARCH_INDEXES`] by default).
     #[must_use]
     pub fn propose(&self, prog: &Program<'_>, report: &Report, indexes: usize) -> Proposals {
         let ir = report.ir.clone();
         let gaps = gaps(report);
-        let survivors: Vec<Mutant> = self.body().map_or_else(Vec::new, |b| {
-            mutants(b)
-                .into_iter()
-                .filter(|m| {
-                    report
-                        .mutants
-                        .iter()
-                        .any(|r| r.id == m.id && matches!(r.outcome, Outcome::Survived { .. }))
-                })
-                .collect()
-        });
-        let mut pool = pool(prog, indexes);
-        let mut kills = self.kill_matrix(&survivors, &pool);
-        let missed: Vec<usize> = (0..survivors.len())
-            .filter(|k| !kills.iter().any(|set| set.contains(k)))
-            .collect();
-        if !missed.is_empty() {
-            let longer = repeated(prog, &pool);
-            for c in longer {
-                let hits: BTreeSet<usize> = missed
-                    .iter()
-                    .copied()
-                    .filter(|&k| {
-                        self.with_copy(&survivors[k], |copy| tells(copy, &c))
-                            .unwrap_or(false)
-                    })
-                    .collect();
-                if !hits.is_empty() {
-                    pool.push(c);
-                    kills.push(hits);
-                }
-            }
-        }
-        let mut uncovered: BTreeSet<usize> = (0..survivors.len()).collect();
-        let mut proposals: Vec<Proposal> = Vec::new();
-        let mut walker = Walker::new(prog);
-        for k in 0..survivors.len() {
-            if !uncovered.contains(&k) {
-                continue;
-            }
-            let Some(best) = shortest_run(&pool, &kills, k) else {
-                continue;
+        let Some(body) = self.body() else {
+            return Proposals {
+                ir,
+                gaps,
+                proposals: Vec::new(),
+                unkilled: Vec::new(),
+                searched: 0,
             };
-            let Some(body) = self.body() else { break };
-            let shrunk = self.shrink(prog, &pool[best], &survivors, &[k]);
-            let plain = match walker.as_mut() {
-                Some(w) => self.simplify(prog, w, shrunk, &survivors[k]),
-                None => shrunk,
+        };
+        let survivors: Vec<Mutant> = mutants(body)
+            .into_iter()
+            .filter(|m| {
+                report
+                    .mutants
+                    .iter()
+                    .any(|r| r.id == m.id && matches!(r.outcome, Outcome::Survived { .. }))
+            })
+            .collect();
+        let reach: Vec<BTreeSet<String>> = survivors.iter().map(|m| m.screens(body)).collect();
+        let all: Vec<usize> = (0..survivors.len()).collect();
+        let mut pool = pool(prog, indexes);
+        let mut kills = self.kill_matrix(&survivors, &reach, &pool, &all);
+        self.widen(prog, body, &survivors, &reach, &mut pool, &mut kills);
+        let searched = pool.len();
+        let (cands, owners) = self.shortest(prog, &survivors, &pool, &kills);
+        let matrix = self.kill_matrix(&survivors, &reach, &cands, &owners);
+        let mut uncovered: BTreeSet<usize> = owners.iter().copied().collect();
+        let mut open: Vec<bool> = vec![true; cands.len()];
+        let mut proposals: Vec<Proposal> = Vec::new();
+        while let Some(i) = best_cover(&cands, &matrix, &uncovered, &open) {
+            open[i] = false;
+            let target = if uncovered.contains(&owners[i]) {
+                owners[i]
+            } else {
+                match matrix[i].intersection(&uncovered).next() {
+                    Some(&k) => k,
+                    None => continue,
+                }
             };
             let id = format!("proposed{}", proposals.len() + 1);
-            let Some(scenario) = self.scenario(prog, &plain, &survivors[k], &id) else {
+            let Some(scenario) = self.scenario(prog, &cands[i], &survivors[target], &id) else {
                 continue;
             };
-            let killed = self.verify(body, &scenario, &survivors, &uncovered);
-            if !killed.contains(&k) {
+            if !self.verify(body, &scenario, &survivors[target]) {
                 continue;
             }
-            for c in &killed {
-                uncovered.remove(c);
+            let killed: Vec<usize> = matrix[i].intersection(&uncovered).copied().collect();
+            for k in &killed {
+                uncovered.remove(k);
             }
             proposals.push(Proposal {
                 scenario: described(scenario, &survivors, &killed),
-                kills: killed.iter().map(|&c| survivors[c].id.clone()).collect(),
+                kills: killed.iter().map(|&k| survivors[k].id.clone()).collect(),
             });
         }
+        rank(&mut proposals);
+        let covered: BTreeSet<String> = proposals
+            .iter()
+            .flat_map(|p| p.kills.iter().cloned())
+            .collect();
+        let unkilled = survivors
+            .iter()
+            .filter(|m| !covered.contains(&m.id))
+            .map(|m| m.id.clone())
+            .collect();
         Proposals {
             ir,
             gaps,
             proposals,
-            unkilled: uncovered.iter().map(|&k| survivors[k].id.clone()).collect(),
-            searched: pool.len(),
+            unkilled,
+            searched,
         }
     }
 
-    /// For each run of the pool, the survivors it tells apart (FS-SEM-51).
-    fn kill_matrix(&self, survivors: &[Mutant], pool: &[Candidate]) -> Vec<BTreeSet<usize>> {
-        let mut kills = vec![BTreeSet::new(); pool.len()];
-        for (k, m) in survivors.iter().enumerate() {
-            let hits = self
-                .with_copy(m, |copy| {
-                    pool.iter()
-                        .enumerate()
-                        .filter(|(_, c)| tells(copy, c))
-                        .map(|(i, _)| i)
-                        .collect::<Vec<_>>()
-                })
-                .unwrap_or_default();
-            for i in hits {
+    /// For each run, the survivors among `subset` it tells apart (FS-SEM-51): each survivor's
+    /// copy is compiled once, and runs only the runs that open one of the screens it can change.
+    fn kill_matrix(
+        &self,
+        survivors: &[Mutant],
+        reach: &[BTreeSet<String>],
+        runs: &[Candidate],
+        subset: &[usize],
+    ) -> Vec<BTreeSet<usize>> {
+        let visits: Vec<BTreeSet<&str>> = runs.iter().map(visited).collect();
+        let hits = crate::par::map(subset, |&k| {
+            self.with_copy(&survivors[k], |copy| {
+                runs.iter()
+                    .enumerate()
+                    .filter(|(i, c)| {
+                        reach[k].iter().any(|s| visits[*i].contains(s.as_str())) && tells(copy, c)
+                    })
+                    .map(|(i, _)| i)
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default()
+        });
+        let mut kills = vec![BTreeSet::new(); runs.len()];
+        for (&k, found) in subset.iter().zip(hits) {
+            for i in found {
                 kills[i].insert(k);
             }
         }
         kills
     }
 
-    /// Whether `c` tells every target apart.
-    fn kills_all(&self, c: &Candidate, survivors: &[Mutant], targets: &[usize]) -> bool {
-        targets.iter().all(|&k| {
-            self.with_copy(&survivors[k], |copy| tells(copy, c))
-                .unwrap_or(false)
-        })
-    }
-
-    /// The shortest form of a run that still tells every target apart (FS-SEM-51): the shortest
-    /// prefix of its steps, then each step left out in turn.
-    fn shrink(
+    /// For each survivor some run tells apart, that run cut to its shortest form and plainest
+    /// values (FS-SEM-51), with the survivor it was made for.
+    fn shortest(
         &self,
         prog: &Program<'_>,
-        c: &Candidate,
         survivors: &[Mutant],
-        targets: &[usize],
-    ) -> Candidate {
-        let with_steps = |steps: Vec<DriveStep<'static>>| {
-            let mut d = c.drive.clone();
-            d.steps = steps;
-            settle(prog, d)
-        };
-        let mut best = Candidate {
-            drive: c.drive.clone(),
-            result: c.result.clone(),
-        };
-        for n in 0..best.drive.steps.len() {
-            if let Some(cand) = with_steps(best.drive.steps[..n].to_vec())
-                && self.kills_all(&cand, survivors, targets)
-            {
-                best = cand;
-                break;
-            }
-        }
-        let mut i = 0;
-        while i < best.drive.steps.len() {
-            let mut steps = best.drive.steps.clone();
-            steps.remove(i);
-            match with_steps(steps) {
-                Some(cand) if self.kills_all(&cand, survivors, targets) => best = cand,
-                _ => i += 1,
-            }
-        }
-        best
-    }
-
-    /// A run with plainer values where they still tell `target` apart (FS-SEM-51): each list in
-    /// a port answer loses items, then each answer and each event argument is replaced by a plain
-    /// value of its type.
-    fn simplify(
-        &self,
-        prog: &Program<'_>,
-        walker: &mut Walker<'_, '_>,
-        c: Candidate,
-        target: &Mutant,
-    ) -> Candidate {
-        let keeps = |d: Drive<'static>| {
-            settle(prog, d).filter(|cand| {
-                self.with_copy(target, |copy| tells(copy, cand))
-                    .unwrap_or(false)
+        pool: &[Candidate],
+        kills: &[BTreeSet<usize>],
+    ) -> (Vec<Candidate>, Vec<usize>) {
+        let targets: Vec<usize> = (0..survivors.len())
+            .filter(|k| kills.iter().any(|set| set.contains(k)))
+            .collect();
+        let made = crate::par::map(&targets, |&k| {
+            let best = shortest_run(pool, kills, k)?;
+            self.with_copy(&survivors[k], |copy| {
+                let shrunk = shrink(prog, copy, &pool[best]);
+                match Walker::new(prog) {
+                    Some(mut w) => simplify(prog, copy, &mut w, shrunk),
+                    None => shrunk,
+                }
             })
-        };
-        let mut best = c;
-        for j in 0..best.drive.answers.len() {
-            let Answered::Returns(ValueSource::Value(v)) = &best.drive.answers[j].answer else {
-                continue;
-            };
-            let Some(ty) = prog
-                .root
-                .typing
-                .operation(&best.drive.answers[j].operation)
-                .and_then(|(op, port)| prog.root.typing.ty(port, &op.output, TypePlace::Output))
-            else {
-                continue;
-            };
-            for value in plainer(walker, v, &ty) {
-                let mut d = best.drive.clone();
-                d.answers[j].answer = Answered::Returns(ValueSource::Value(value));
-                if let Some(cand) = keeps(d) {
-                    best = cand;
-                    break;
-                }
+        });
+        let mut cands = Vec::new();
+        let mut owners = Vec::new();
+        for (k, c) in targets.into_iter().zip(made) {
+            if let Some(c) = c {
+                cands.push(c);
+                owners.push(k);
             }
         }
-        for j in 0..best.drive.steps.len() {
-            let DriveStep::Send { event, with } = best.drive.steps[j].clone() else {
-                continue;
-            };
-            let Some(params) = event_params(prog, &best.result.records, j, &event) else {
-                continue;
-            };
-            for a in 0..with.len() {
-                let (name, ValueSource::Value(v)) = &with[a] else {
-                    continue;
-                };
-                let Some(ty) = params
-                    .iter()
-                    .find(|(p, _)| p == name)
-                    .and_then(|(_, t)| prog.root.typing.local(t, TypePlace::Value))
-                else {
-                    continue;
-                };
-                for value in plainer(walker, v, &ty) {
-                    let mut d = best.drive.clone();
-                    if let DriveStep::Send { with, .. } = &mut d.steps[j] {
-                        with[a].1 = ValueSource::Value(value);
-                    }
-                    if let Some(cand) = keeps(d) {
-                        best = cand;
-                        break;
-                    }
-                }
-            }
-        }
-        best
+        (cands, owners)
     }
 
-    /// The survivors `scenario` kills once added to the file, checked by running it (FS-SEM-52).
-    fn verify(
-        &self,
-        body: &FeatureBody,
-        scenario: &Scenario,
-        survivors: &[Mutant],
-        uncovered: &BTreeSet<usize>,
-    ) -> Vec<usize> {
+    /// Whether `scenario`, added to the file, passes on it and kills `target` (FS-SEM-52).
+    fn verify(&self, body: &FeatureBody, scenario: &Scenario, target: &Mutant) -> bool {
         let mut with = body.clone();
         with.scenarios.push(scenario.clone());
         let original = self.with_body(with.clone(), |p| run_all(p).pop());
         let Some(Some((_, own))) = original else {
-            return Vec::new();
+            return false;
         };
         if !own.passed() {
-            return Vec::new();
+            return false;
         }
-        uncovered
-            .iter()
-            .copied()
-            .filter(|&k| {
-                self.with_body(survivors[k].apply(&with), |copy| {
-                    run_all(copy)
-                        .pop()
-                        .is_some_and(|(_, r)| !r.passed() || differ(&r, &own))
-                })
-                .unwrap_or(false)
-            })
-            .collect()
+        self.with_body(target.apply(&with), |copy| {
+            run_all(copy)
+                .pop()
+                .is_some_and(|(_, r)| !r.passed() || differ(&r, &own))
+        })
+        .unwrap_or(false)
+    }
+
+    /// Adds to the pool the runs that tell apart a survivor no drawn run does: aimed runs towards
+    /// each of its goals (FS-SEM-54), then repetitions of every run's last event (FS-SEM-50).
+    fn widen(
+        &self,
+        prog: &Program<'_>,
+        body: &FeatureBody,
+        survivors: &[Mutant],
+        reach: &[BTreeSet<String>],
+        pool: &mut Vec<Candidate>,
+        kills: &mut Vec<BTreeSet<usize>>,
+    ) {
+        let missed = |kills: &[BTreeSet<usize>]| -> Vec<usize> {
+            (0..survivors.len())
+                .filter(|k| !kills.iter().any(|set| set.contains(k)))
+                .collect()
+        };
+        let open = missed(kills);
+        if open.is_empty() {
+            return;
+        }
+        let Ok(base) = seed(&prog.entry().data) else {
+            return;
+        };
+        let aimed: Vec<Vec<Candidate>> = crate::par::map(&open, |&k| {
+            let Some(mut walker) = Walker::new(prog) else {
+                return Vec::new();
+            };
+            let aim_seed = format!("{base}:aim:{}", survivors[k].id);
+            let mut out = Vec::new();
+            for goal in survivors[k].goals(body).iter().take(AIM_GOALS) {
+                for index in 0..AIM_RUNS {
+                    if let Some((draft, _)) = walker.aimed(&aim_seed, index, goal)
+                        && let Some(c) = settle(prog, draft.drive("aim"))
+                    {
+                        out.push(c);
+                    }
+                }
+            }
+            out
+        });
+        self.extend(
+            survivors,
+            reach,
+            pool,
+            kills,
+            aimed.into_iter().flatten().collect(),
+            &open,
+        );
+        let open = missed(kills);
+        if !open.is_empty() {
+            let longer = repeated(prog, pool);
+            self.extend(survivors, reach, pool, kills, longer, &open);
+        }
+    }
+
+    /// Adds the new runs that tell apart one of `open` to the pool, with their kills.
+    fn extend(
+        &self,
+        survivors: &[Mutant],
+        reach: &[BTreeSet<String>],
+        pool: &mut Vec<Candidate>,
+        kills: &mut Vec<BTreeSet<usize>>,
+        mut new: Vec<Candidate>,
+        open: &[usize],
+    ) {
+        let mut seen: BTreeSet<String> = pool.iter().map(fingerprint).collect();
+        new.retain(|c| seen.insert(fingerprint(c)));
+        let found = self.kill_matrix(survivors, reach, &new, open);
+        for (c, hits) in new.into_iter().zip(found) {
+            if !hits.is_empty() {
+                pool.push(c);
+                kills.push(hits);
+            }
+        }
     }
 
     /// A shrunk run written as a scenario of the file (FS-SEM-52), or `None` when it cannot be.
@@ -420,7 +417,8 @@ impl Mutator<'_> {
                 with: args,
             }));
             let last = j + 1 == c.drive.steps.len();
-            if last || apart == Some(j + 1) {
+            let moved = records.get(j + 1).map(|r| &r.screen) != Some(&records[j].screen);
+            if last || moved || apart == Some(j + 1) {
                 let r = records.get(j + 1)?;
                 steps.extend(expect_of(prog, r, theirs_at(j + 1), apart == Some(j + 1)));
             }
@@ -490,6 +488,152 @@ fn ports_of(prog: &Program<'_>, drive: &Drive) -> Option<Vec<PortAnswer>> {
         });
     }
     Some(ports)
+}
+
+/// The screens a run opens, in any of its records.
+fn visited(c: &Candidate) -> BTreeSet<&str> {
+    c.result
+        .records
+        .iter()
+        .flat_map(|r| {
+            r.stack
+                .iter()
+                .map(String::as_str)
+                .chain(r.screen.as_deref())
+        })
+        .collect()
+}
+
+/// What tells two runs apart: their records.
+fn fingerprint(c: &Candidate) -> String {
+    serde_json::to_string(&c.result.records).unwrap_or_default()
+}
+
+/// The open candidate that kills the most uncovered survivors, fewest steps first among equals,
+/// then the earliest (FS-SEM-56); `None` when no open candidate kills one.
+fn best_cover(
+    cands: &[Candidate],
+    matrix: &[BTreeSet<usize>],
+    uncovered: &BTreeSet<usize>,
+    open: &[bool],
+) -> Option<usize> {
+    (0..cands.len())
+        .filter(|&i| open[i])
+        .map(|i| (matrix[i].intersection(uncovered).count(), i))
+        .filter(|(n, _)| *n > 0)
+        .min_by_key(|&(n, i)| (std::cmp::Reverse(n), cands[i].drive.steps.len(), i))
+        .map(|(_, i)| i)
+}
+
+/// The shortest form of a run that still tells `copy` apart (FS-SEM-51): the shortest prefix of
+/// its steps, then each step left out in turn.
+fn shrink(prog: &Program<'_>, copy: &Program<'_>, c: &Candidate) -> Candidate {
+    let with_steps = |steps: Vec<DriveStep<'static>>| {
+        let mut d = c.drive.clone();
+        d.steps = steps;
+        settle(prog, d).filter(|cand| tells(copy, cand))
+    };
+    let mut best = Candidate {
+        drive: c.drive.clone(),
+        result: c.result.clone(),
+    };
+    for n in 0..best.drive.steps.len() {
+        if let Some(cand) = with_steps(best.drive.steps[..n].to_vec()) {
+            best = cand;
+            break;
+        }
+    }
+    let mut i = 0;
+    while i < best.drive.steps.len() {
+        let mut steps = best.drive.steps.clone();
+        steps.remove(i);
+        match with_steps(steps) {
+            Some(cand) => best = cand,
+            None => i += 1,
+        }
+    }
+    best
+}
+
+/// A run with plainer values where they still tell `copy` apart (FS-SEM-51): each list in a
+/// port answer loses items, then each answer and each event argument is replaced by a plain
+/// value of its type.
+fn simplify(
+    prog: &Program<'_>,
+    copy: &Program<'_>,
+    walker: &mut Walker<'_, '_>,
+    c: Candidate,
+) -> Candidate {
+    let keeps = |d: Drive<'static>| settle(prog, d).filter(|cand| tells(copy, cand));
+    let mut best = c;
+    for j in 0..best.drive.answers.len() {
+        let Answered::Returns(ValueSource::Value(v)) = &best.drive.answers[j].answer else {
+            continue;
+        };
+        let Some(ty) = prog
+            .root
+            .typing
+            .operation(&best.drive.answers[j].operation)
+            .and_then(|(op, port)| prog.root.typing.ty(port, &op.output, TypePlace::Output))
+        else {
+            continue;
+        };
+        for value in plainer(walker, v, &ty) {
+            let mut d = best.drive.clone();
+            d.answers[j].answer = Answered::Returns(ValueSource::Value(value));
+            if let Some(cand) = keeps(d) {
+                best = cand;
+                break;
+            }
+        }
+    }
+    for j in 0..best.drive.steps.len() {
+        let DriveStep::Send { event, with } = best.drive.steps[j].clone() else {
+            continue;
+        };
+        let Some(params) = event_params(prog, &best.result.records, j, &event) else {
+            continue;
+        };
+        for a in 0..with.len() {
+            let (name, ValueSource::Value(v)) = &with[a] else {
+                continue;
+            };
+            let Some(ty) = params
+                .iter()
+                .find(|(p, _)| p == name)
+                .and_then(|(_, t)| prog.root.typing.local(t, TypePlace::Value))
+            else {
+                continue;
+            };
+            for value in plainer(walker, v, &ty) {
+                let mut d = best.drive.clone();
+                if let DriveStep::Send { with, .. } = &mut d.steps[j] {
+                    with[a].1 = ValueSource::Value(value);
+                }
+                if let Some(cand) = keeps(d) {
+                    best = cand;
+                    break;
+                }
+            }
+        }
+    }
+    best
+}
+
+/// How many goals of one survivor aimed runs try, and how many runs per goal (FS-SEM-54).
+pub const AIM_GOALS: usize = 6;
+/// See [`AIM_GOALS`].
+pub const AIM_RUNS: usize = 8;
+
+/// Orders proposals by how many survivors each kills, most first, keeping the order of making
+/// among equals, and numbers them again (FS-SEM-56).
+fn rank(proposals: &mut [Proposal]) {
+    proposals.sort_by_key(|p| std::cmp::Reverse(p.kills.len()));
+    for (i, p) in proposals.iter_mut().enumerate() {
+        let n = i + 1;
+        p.scenario.meta.id = format!("proposed{n}");
+        p.scenario.meta.title = format!("Proposed scenario {n}");
+    }
 }
 
 /// The shortest run of the pool that tells survivor `k` apart; ties go to the earlier run.

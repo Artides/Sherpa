@@ -40,7 +40,10 @@ fn main() -> Result<()> {
         Some("layers") => layers(),
         Some("trace") => trace::run(std::env::args().any(|a| a == "--list")),
         Some("cel-conformance") => cel_conformance(std::env::args().any(|a| a == "--bless")),
-        _ => bail!("usage: cargo xtask <ci|layers|trace [--list]|cel-conformance [--bless]>"),
+        Some("scale") => scale(std::env::args().nth(2).as_deref()),
+        _ => bail!(
+            "usage: cargo xtask <ci|layers|trace [--list]|cel-conformance [--bless]|scale [copies]>"
+        ),
     }
 }
 
@@ -82,6 +85,37 @@ fn cel_conformance(bless: bool) -> Result<()> {
     let status = command.status().context("could not run cargo test")?;
     if !status.success() {
         bail!("the conformance run failed");
+    }
+    Ok(())
+}
+
+/// The mutation search measured on Lend's loans feature copied `copies` times (FS-SEM-58), in
+/// release mode; on demand, not part of `ci`.
+fn scale(copies: Option<&str>) -> Result<()> {
+    let copies = copies.unwrap_or("10");
+    if copies.parse::<usize>().map_or(true, |n| n == 0) {
+        bail!("usage: cargo xtask scale [copies], copies a positive number");
+    }
+    let args = [
+        "test",
+        "--release",
+        "-p",
+        "sherpa-sem",
+        "--test",
+        "spec",
+        "fs_sem_58_scale",
+        "--",
+        "--ignored",
+        "--nocapture",
+    ];
+    println!("scale: SHERPA_SCALE={copies} cargo {}", args.join(" "));
+    let status = Command::new("cargo")
+        .args(args)
+        .env("SHERPA_SCALE", copies)
+        .status()
+        .context("could not run cargo test")?;
+    if !status.success() {
+        bail!("the scale measurement failed");
     }
     Ok(())
 }
