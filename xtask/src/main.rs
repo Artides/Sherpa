@@ -31,12 +31,15 @@ const LAYERS: &[(&str, u8)] = &[
 /// Crates that are not part of the layered engine.
 const DEV: &[&str] = &["sherpa-testkit", "xtask"];
 
+mod trace;
+
 fn main() -> Result<()> {
     let task = std::env::args().nth(1);
     match task.as_deref() {
         Some("ci") => ci(),
         Some("layers") => layers(),
-        _ => bail!("usage: cargo xtask <ci|layers>"),
+        Some("trace") => trace::run(std::env::args().any(|a| a == "--list")),
+        _ => bail!("usage: cargo xtask <ci|layers|trace [--list]>"),
     }
 }
 
@@ -53,6 +56,7 @@ fn ci() -> Result<()> {
     cargo(&["test", "--workspace", "--quiet"])?;
     cargo(&["deny", "check"])?;
     layers()?;
+    trace::run(false)?;
     println!("ci: all checks passed");
     Ok(())
 }
