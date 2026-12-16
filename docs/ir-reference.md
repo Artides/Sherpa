@@ -125,6 +125,7 @@ Generated from the engine's typed model by `SHERPA_BLESS=1 cargo test -p sherpa-
 | `entry` | yes | AppEntry | Where the app starts. |
 | `wiring` |  | list of Wiring | Which instance of each port each feature gets. |
 | `navigation` |  | list of Link | How features reach each other. |
+| `scenarios` |  | list of Scenario | Journeys through the app (FS-IR-86). |
 
 ## Definitions
 
@@ -260,6 +261,12 @@ An unverified statement.
 |---|---|---|---|
 | `id` | yes | string | Its ID in the file. |
 | `statement` | yes | string | The statement. |
+
+### Back
+
+A `back` step: no keys.
+
+A object.
 
 ### CallStep
 
@@ -431,6 +438,7 @@ An effect a transition or a state entry asks for (FS-IR-45).
 
 - `run`: Runs a use case.
 - `navigate`: Follows a route.
+- `exit`: Leaves the feature through an exit (FS-IR-45).
 
 ### Entity
 
@@ -505,6 +513,15 @@ An exit.
 | `annotations` |  | Annotations | L1 profile annotations, L2 asset bindings and L3 marks. |
 | `from` | yes | string | The screen it leaves from. |
 | `params` | yes | list of Field | What it hands over. |
+
+### ExitEffect
+
+An `exit` effect.
+
+| Key | Required | Type | Meaning |
+|---|---|---|---|
+| `id` | yes | string | An exit of the feature. |
+| `with` |  | map of string | Its params. |
 
 ### Expect
 
@@ -1189,6 +1206,7 @@ A scenario step.
 
 - `send`: The person sends an event.
 - `expect`: What must be seen.
+- `back`: The person's system back, in a journey only (FS-IR-86).
 
 ### Scope
 

@@ -8,6 +8,7 @@ stateDiagram-v2
   n0 : openTapped / ignored#colon; The list waits for the store.
   n0 : newTapped / ignored#colon; The list waits for the store.
   n0 : retryTapped / ignored#colon; The list waits for the store.
+  n0 : friendsTapped / ignored#colon; The list waits for the store.
   state "ready" as n1
   n1 : loaded / ignored#colon; Nothing is being read.
   n1 : loadFailed / ignored#colon; Nothing is being read.
@@ -17,6 +18,7 @@ stateDiagram-v2
   n2 : loadFailed / ignored#colon; Only a retry is offered.
   n2 : openTapped / ignored#colon; Only a retry is offered.
   n2 : newTapped / ignored#colon; Only a retry is offered.
+  n2 : friendsTapped / ignored#colon; Only a retry is offered.
   [*] --> n0
   n0 --> n1 : loaded / loans #colon;= result
   n0 --> n2 : loadFailed / failure #colon;= error
@@ -25,3 +27,4 @@ stateDiagram-v2
   n1 --> n0 : refreshed
   n2 --> n0 : refreshed
   n2 --> n0 : retryTapped
+  n1 --> n1 : friendsTapped / exit openFriends

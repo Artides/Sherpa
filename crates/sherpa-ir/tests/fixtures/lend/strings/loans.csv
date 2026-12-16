@@ -5,13 +5,14 @@ close,Close,Chiudi
 dueBadge,Due,Scaduto
 dueIn,Due in {days} days,Scade tra {days} giorni
 dueOn,Due on {date},Scade il {date}
+friends,Friends,Amici
 later,A week later,Una settimana dopo
 lentOn,Lent on {date},Prestato il {date}
 loadFailed,The loans could not be read.,Non è stato possibile leggere i prestiti.
 loading,Loading,Caricamento
 loanRow,"{thing}, with {friend}","{thing}, a {friend}"
-loansTitle,Loans,Prestiti
 loanTitle,Loan,Prestito
+loansTitle,Loans,Prestiti
 markLost,Mark lost,Segna come perso
 markReturned,Mark returned,Segna come restituito
 newLoan,Lend something,Presta qualcosa

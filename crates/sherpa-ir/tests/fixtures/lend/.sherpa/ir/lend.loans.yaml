@@ -46,7 +46,7 @@ assets:
     path: strings/loans.csv
     format: strings
     formatVersion: "1"
-    hash: sha256:8b374260c990c76ba0426d96896bcc43d5358c926e967d5191d2c760e02521d0
+    hash: sha256:444301285fd8a9fe0b273509849313a3d099dfb635b3e3089db961be1861d915
   - id: motionTokens
     title: Motion tokens
     description: The durations, easings and transitions of the app's moves.
@@ -416,6 +416,9 @@ screens:
         - id: retryTapped
           title: Retry tapped
           description: The user tries the load again.
+        - id: friendsTapped
+          title: Friends tapped
+          description: The user opens the friends.
       transitions:
         - id: gotLoans
           title: Got the loans
@@ -468,6 +471,16 @@ screens:
             - failed
           event: retryTapped
           to: loading
+        - id: toFriends
+          title: To friends
+          description: The friends open over the list.
+          from:
+            - ready
+          event: friendsTapped
+          to: ready
+          effects:
+            - exit:
+                id: openFriends
       ignored:
         - states:
             - loading
@@ -476,6 +489,7 @@ screens:
             - openTapped
             - newTapped
             - retryTapped
+            - friendsTapped
           rationale: The list waits for the store.
         - states:
             - ready
@@ -491,6 +505,7 @@ screens:
             - loadFailed
             - openTapped
             - newTapped
+            - friendsTapped
           rationale: Only a retry is offered.
     view:
       title: loansTitle
@@ -566,6 +581,15 @@ screens:
             role: primary
             send:
               event: newTapped
+            visibleWhen: state == "ready"
+        - action:
+            id: friendsButton
+            title: Friends
+            description: Opens the friends.
+            text: friends
+            role: navigation
+            send:
+              event: friendsTapped
             visibleWhen: state == "ready"
   - id: LoanDetail
     title: Loan detail
@@ -1349,6 +1373,8 @@ strings:
       description: The due date of a loan.
       args:
         - date
+    - id: friends
+      description: Opens the friends.
     - id: later
       description: Moves the due date a week later.
     - id: lentOn
@@ -2318,6 +2344,25 @@ scenarios:
             - closedNote
             - lostButton
             - returnButton
+  - id: friendsFromList
+    title: The friends open from the list
+    description: The user taps Friends on the loan list; the feature hands over through its exit and the list stays below.
+    origin:
+      - brief: R-7
+    covers:
+      - loadLoans
+    start:
+      entry: main
+    ports:
+      - operation: store.listLoans
+        answer:
+          returns: "[]"
+    steps:
+      - send:
+          event: friendsTapped
+      - expect:
+          screen: LoanList
+          state: ready
 nonFunctional:
   - id: listFast
     title: The list shows fast

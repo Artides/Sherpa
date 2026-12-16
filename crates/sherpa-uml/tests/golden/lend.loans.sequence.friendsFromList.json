@@ -1,0 +1,486 @@
+{
+  "id": "lend.loans#sequence/friendsFromList",
+  "kind": "sequence",
+  "title": "Loans: The friends open from the list",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "friendsFromList"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:a17c75ea266e42e7898e885cdea3cb9dd02c93e9c6b737e9b5fc500d3319a6e8"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#sequence/friendsFromList~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:236ee14a06ef1710fc00a7a7bfc7695e1557ca1643a1f1c02a1fb981fb4a0276"
+    },
+    {
+      "id": "lend.loans#sequence/friendsFromList~screen:LoanList",
+      "kind": "lifeline",
+      "name": "screen:LoanList",
+      "hash": "sha256:d783e58ae366bfb55c13566ea6e9f8ee89ecb6d55e40d5676a1167954c30744e"
+    },
+    {
+      "id": "lend.loans#sequence/friendsFromList~useCase:loadLoans",
+      "kind": "lifeline",
+      "name": "useCase:loadLoans",
+      "hash": "sha256:2fcaf91bad2b9d281e20dd8440b311d479d868b9204d7a5fdc9981e9c04fc92a"
+    },
+    {
+      "id": "lend.loans#sequence/friendsFromList~port:store",
+      "kind": "lifeline",
+      "name": "port:store",
+      "hash": "sha256:94d93e50a8cb9cdb11ad88af46ff9cc0e337aac6f89c4c135e7cfa1b2fe6402a"
+    }
+  ],
+  "edges": [
+    {
+      "id": "friendsFromList#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/friendsFromList~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/friendsFromList~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: LoanList, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/24/start",
+        "span": {
+          "start": {
+            "byte": 68127,
+            "line": 2355,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 68143,
+            "line": 2356,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:cd487fcdd56ede3ced86f3d3ef17c0b6c6dcbdb536cf82fa24b726d4b0a6df2d"
+    },
+    {
+      "id": "friendsFromList#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/friendsFromList~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/friendsFromList~useCase:loadLoans",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loadLoans, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 10181,
+            "line": 375,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 10301,
+            "line": 379,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:28796dcaeeff0a4fcc3edcd15c4dd214f7d245bd4fe61defcb0ffc72682f1b67"
+    },
+    {
+      "id": "friendsFromList#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/friendsFromList~useCase:loadLoans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/friendsFromList~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listLoans, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2061,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2289,
+            "line": 89,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2065,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2074,
+            "line": 81,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:b1e24725afe534b00c3adf80c83f6bd6a3957d90a794dab6ade9722239d2774e"
+    },
+    {
+      "id": "friendsFromList#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/friendsFromList~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/friendsFromList~useCase:loadLoans",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: []"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2061,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2289,
+            "line": 89,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2065,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2074,
+            "line": 81,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:7beb55bf07ddf2a037f9c52e4e14c0cef30490b8f879779200b67ebf93ec2305"
+    },
+    {
+      "id": "friendsFromList#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/friendsFromList~useCase:loadLoans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/friendsFromList~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: loaded, result: []"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0",
+        "span": {
+          "start": {
+            "byte": 1820,
+            "line": 70,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2493,
+            "line": 94,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1824,
+            "line": 70,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1833,
+            "line": 70,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:b5ca275cbc18325ac0325b7191b954e30562d607c1e4b70aaf66830adca8f543"
+    },
+    {
+      "id": "friendsFromList#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/friendsFromList~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/friendsFromList~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: gotLoans, event: loaded, from: loading, to: ready"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 11703,
+            "line": 423,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 11926,
+            "line": 432,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 11707,
+            "line": 423,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 11715,
+            "line": 423,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:1c2afb234825898cd3bbfb537e711b8955d78957dff41d29ffea68481b2c00db"
+    },
+    {
+      "id": "friendsFromList#7",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/friendsFromList~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/friendsFromList~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "event": "friendsTapped",
+        "text": "send event: friendsTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 7,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/24/steps/0",
+        "span": {
+          "start": {
+            "byte": 68244,
+            "line": 2361,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 68287,
+            "line": 2363,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:c090e1d2def5a3d6ae9d49522b44b0dd58652d3779afe47dd3602cbfde63a178"
+    },
+    {
+      "id": "friendsFromList#8",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/friendsFromList~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/friendsFromList~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: toFriends, event: friendsTapped, from: ready, to: ready"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 8,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/transitions/6",
+        "span": {
+          "start": {
+            "byte": 13032,
+            "line": 474,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 13293,
+            "line": 484,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 13036,
+            "line": 474,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 13045,
+            "line": 474,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:bdce9a9a98f8c5116a1042ea1d98a057989c68f9e03afbb29b1d8be85f2424c1"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:7e9e972664045f455f8bdc85b7d1860c535f01f0d43fe12752e6f4709bb2cb43"
+}

@@ -26,7 +26,7 @@ requires:
     version: ^0.1.0
     pinned:
       version: 0.1.0
-      interface: sha256:aa65e683ac9035b2a31c3e9dabd15d3878c7a83f4caa678eb0bdedbab2a01c39
+      interface: sha256:44b7609ed29406652b99093b69d674631d5e1d104c32c56a04c1b04658c51c90
   - ir: lend.reminders
     as: reminders
     version: ^0.1.0
@@ -121,3 +121,35 @@ navigation:
       - brief: R-7
     from: loans.openFriends
     to: friends.main
+scenarios:
+  - id: friendsAndBack
+    title: The friends open over the loans and close back to them
+    description: The user taps Friends on the loan list, sees the friends, and goes back to the loans.
+    origin:
+      - brief: R-7
+    covers:
+      - toFriends
+    start:
+      entry: start
+    ports:
+      - operation: store.listLoans
+        answer:
+          returns: "[]"
+      - operation: store.listFriends
+        answer:
+          returns: "[]"
+    steps:
+      - expect:
+          screen: loans.LoanList
+          state: ready
+          visible:
+            - friendsButton
+      - send:
+          event: friendsTapped
+      - expect:
+          screen: friends.FriendList
+          state: ready
+      - back: {}
+      - expect:
+          screen: loans.LoanList
+          state: ready

@@ -24,6 +24,37 @@
       },
       "type": "object"
     },
+    "Answer": {
+      "description": "An answer.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A constant of the output type.",
+          "properties": {
+            "returns": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "returns"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An error the operation raises.",
+          "properties": {
+            "fails": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "fails"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "App": {
       "additionalProperties": false,
       "description": "The app (FS-IR-57).",
@@ -227,6 +258,10 @@
       ],
       "type": "object"
     },
+    "Back": {
+      "description": "A `back` step: no keys.",
+      "type": "object"
+    },
     "Citation": {
       "additionalProperties": false,
       "description": "Quoted documentation.",
@@ -310,6 +345,43 @@
         "title",
         "description",
         "feature"
+      ],
+      "type": "object"
+    },
+    "Expect": {
+      "additionalProperties": false,
+      "description": "What must be seen.",
+      "properties": {
+        "hidden": {
+          "description": "Nodes not shown.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "screen": {
+          "description": "The screen on top.",
+          "type": "string"
+        },
+        "state": {
+          "description": "Its state.",
+          "type": "string"
+        },
+        "visible": {
+          "description": "Nodes shown.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "where": {
+          "description": "A `bool` over its fields and derived values.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "screen",
+        "state"
       ],
       "type": "object"
     },
@@ -608,6 +680,32 @@
       ],
       "type": "object"
     },
+    "PortAnswer": {
+      "additionalProperties": false,
+      "description": "A port's answer in a scenario.",
+      "properties": {
+        "answer": {
+          "$ref": "#/$defs/Answer",
+          "description": "The answer."
+        },
+        "expect": {
+          "description": "What the call's inputs must satisfy.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "operation": {
+          "description": "`alias.operation`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "answer"
+      ],
+      "type": "object"
+    },
     "ProfileUse": {
       "additionalProperties": false,
       "description": "A profile used.",
@@ -722,6 +820,123 @@
       ],
       "type": "string"
     },
+    "Scenario": {
+      "additionalProperties": false,
+      "description": "A scenario (FS-IR-50).",
+      "properties": {
+        "annotations": {
+          "$ref": "#/$defs/Annotations",
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "covers": {
+          "description": "Use cases and feature errors it exercises.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "ports": {
+          "description": "Port answers, in the order calls happen.",
+          "items": {
+            "$ref": "#/$defs/PortAnswer"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": "string"
+        },
+        "start": {
+          "$ref": "#/$defs/Start",
+          "description": "Where it starts."
+        },
+        "steps": {
+          "description": "What the person does and what is seen.",
+          "items": {
+            "$ref": "#/$defs/ScenarioStep"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "covers",
+        "start",
+        "steps"
+      ],
+      "type": "object"
+    },
+    "ScenarioStep": {
+      "description": "A scenario step.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The person sends an event.",
+          "properties": {
+            "send": {
+              "$ref": "#/$defs/Send"
+            }
+          },
+          "required": [
+            "send"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "What must be seen.",
+          "properties": {
+            "expect": {
+              "$ref": "#/$defs/Expect"
+            }
+          },
+          "required": [
+            "expect"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The person's system back, in a journey only (FS-IR-86).",
+          "properties": {
+            "back": {
+              "$ref": "#/$defs/Back"
+            }
+          },
+          "required": [
+            "back"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Scope": {
       "description": "How long a port instance lives.",
       "oneOf": [
@@ -734,6 +949,79 @@
           "const": "feature",
           "description": "One per entry into each consumer.",
           "type": "string"
+        }
+      ]
+    },
+    "ScreenStart": {
+      "additionalProperties": false,
+      "description": "A start at a screen.",
+      "properties": {
+        "id": {
+          "description": "The screen.",
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Its params.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "Send": {
+      "additionalProperties": false,
+      "description": "A send of an event with its arguments: a view node's or a scenario step's.",
+      "properties": {
+        "event": {
+          "description": "The event.",
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Its params.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "type": "object"
+    },
+    "Start": {
+      "description": "Where a scenario starts.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "At an entry.",
+          "properties": {
+            "entry": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "entry"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "At a screen opened with params.",
+          "properties": {
+            "screen": {
+              "$ref": "#/$defs/ScreenStart"
+            }
+          },
+          "required": [
+            "screen"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -992,6 +1280,13 @@
     "risk": {
       "$ref": "#/$defs/Risk",
       "description": "How risky the file is."
+    },
+    "scenarios": {
+      "description": "Journeys through the app (FS-IR-86).",
+      "items": {
+        "$ref": "#/$defs/Scenario"
+      },
+      "type": "array"
     },
     "sherpa": {
       "description": "The format version, `\"1.0\"`.",

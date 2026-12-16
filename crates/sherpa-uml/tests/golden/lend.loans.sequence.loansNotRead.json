@@ -10,7 +10,7 @@
   "source": [
     {
       "file": ".sherpa/ir/lend.loans.yaml",
-      "hash": "sha256:12a7ab9773afe333f2a8df9df8b0e176a72db36bc29540df515d5b42d6d5d128"
+      "hash": "sha256:a17c75ea266e42e7898e885cdea3cb9dd02c93e9c6b737e9b5fc500d3319a6e8"
     }
   ],
   "nodes": [
@@ -71,20 +71,20 @@
         "element": "/scenarios/5/start",
         "span": {
           "start": {
-            "byte": 46058,
-            "line": 1611,
+            "byte": 46815,
+            "line": 1637,
             "column": 7,
             "utf16": 7
           },
           "end": {
-            "byte": 46074,
-            "line": 1612,
+            "byte": 46831,
+            "line": 1638,
             "column": 5,
             "utf16": 5
           }
         }
       },
-      "hash": "sha256:0af34050f8449343bc87eaa36820ba7a20f38ac6a27f7887f0bb3933a3cd1d20"
+      "hash": "sha256:dfa7a26fe9d579c9f0220f02558a0e2e8e78896521b27b9d044aab3dced3539f"
     },
     {
       "id": "loansNotRead#2",
@@ -343,37 +343,37 @@
         "element": "/screens/0/machine/transitions/1",
         "span": {
           "start": {
-            "byte": 11817,
-            "line": 429,
+            "byte": 11928,
+            "line": 432,
             "column": 11,
             "utf16": 11
           },
           "end": {
-            "byte": 12063,
-            "line": 438,
+            "byte": 12174,
+            "line": 441,
             "column": 9,
             "utf16": 9
           }
         },
         "nameSpan": {
           "start": {
-            "byte": 11821,
-            "line": 429,
+            "byte": 11932,
+            "line": 432,
             "column": 15,
             "utf16": 15
           },
           "end": {
-            "byte": 11828,
-            "line": 429,
+            "byte": 11939,
+            "line": 432,
             "column": 22,
             "utf16": 22
           }
         }
       },
-      "hash": "sha256:1ef1facab3afebaf1914d84dad7588cb432f106fe829d0c83ef30ecc50bec0bb"
+      "hash": "sha256:6990347f609965969f3619f04e13cc523abccb5316011a7064d295301daf7590"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:96b9bb4347f3014c1b034b97d0ea53e806ff9805e9424195c1a406a90ae870bf"
+  "hash": "sha256:1fcd86fd10fb8df9150a57248c00d7c7a75ab9e7bf2e3b3a73b4517348d6d351"
 }

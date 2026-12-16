@@ -247,7 +247,8 @@ fn screen<'b>(c: &mut Checker<'_>, at: &str, s: &'b Screen, body: &'b FeatureBod
     routes
 }
 
-/// FS-IR-45: a `run` names a use case and handles its outcome; a `navigate` starts at this screen.
+/// FS-IR-45: a `run` names a use case and handles its outcome; a `navigate` and an `exit` start
+/// at this screen.
 fn effect<'b>(
     c: &mut Checker<'_>,
     at: &str,
@@ -269,6 +270,24 @@ fn effect<'b>(
                 Some(_) => {}
             }
             Some(route.as_str())
+        }
+        Effect::Exit(exit) => {
+            let xp = join(at, "exit");
+            match body.navigation.exits.iter().find(|x| x.meta.id == exit.id) {
+                None => c.error(
+                    "ir/ref/unresolved",
+                    &join(&xp, "id"),
+                    &[("name", &exit.id), ("expected", "exit")],
+                ),
+                Some(x) => {
+                    if x.from != screen.meta.id {
+                        c.error("ir/route/from", &join(&xp, "id"), &[("route", &exit.id)]);
+                    }
+                    let names: Vec<&str> = x.params.iter().map(|p| p.meta.id.as_str()).collect();
+                    args(c, &join(&xp, "with"), exit.with.keys(), &names);
+                }
+            }
+            Some(exit.id.as_str())
         }
         Effect::Run(run) => {
             let rp = join(at, "run");
@@ -448,6 +467,9 @@ fn navigation(c: &mut Checker<'_>, body: &FeatureBody, navigated: &BTreeSet<&str
                 &join(&at, "from"),
                 &[("name", &x.from), ("expected", "screen")],
             );
+        }
+        if !navigated.contains(x.meta.id.as_str()) {
+            c.error("ir/route/unused", &at, &[("route", &x.meta.id)]);
         }
     }
     for (i, s) in body.screens.iter().enumerate() {
@@ -853,6 +875,9 @@ fn scenario<'b>(
         }
     }
     for (j, step) in sc.steps.iter().enumerate() {
+        if let ScenarioStep::Back(_) = step {
+            c.error("ir/scenario/back", &join(&join(at, "steps"), j), &[]);
+        }
         let ScenarioStep::Expect(x) = step else {
             continue;
         };

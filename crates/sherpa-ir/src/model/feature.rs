@@ -301,6 +301,19 @@ pub enum Effect {
     Run(RunEffect),
     /// Follows a route.
     Navigate(String),
+    /// Leaves the feature through an exit (FS-IR-45).
+    Exit(ExitEffect),
+}
+
+/// An `exit` effect.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct ExitEffect {
+    /// An exit of the feature.
+    pub id: String,
+    /// Its params.
+    #[serde(default, skip_serializing_if = "Args::is_empty")]
+    pub with: Args,
 }
 
 /// A `run` effect.
@@ -852,7 +865,13 @@ pub enum ScenarioStep {
     Send(Send),
     /// What must be seen.
     Expect(Expect),
+    /// The person's system back, in a journey only (FS-IR-86).
+    Back(Back),
 }
+
+/// A `back` step: no keys.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Back {}
 
 /// What must be seen.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

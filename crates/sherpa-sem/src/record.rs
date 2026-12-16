@@ -40,6 +40,18 @@ pub enum Action {
     },
     /// An expectation checked.
     Expect,
+    /// The person's system back, in a journey (FS-SEM-59).
+    Back,
+}
+
+/// An exit taken during a step (FS-SEM-20).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExitTaken {
+    /// The exit's ID.
+    pub exit: String,
+    /// Its argument values, by name, in wire form.
+    pub with: Map<String, Json>,
 }
 
 /// How a port call ended.
@@ -122,6 +134,9 @@ pub struct Record {
     pub view: Vec<ViewEntry>,
     /// The port calls of the step, in order.
     pub calls: Vec<Call>,
+    /// The exits taken during the step, in order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub exits: Vec<ExitTaken>,
 }
 
 impl Record {

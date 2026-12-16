@@ -3,6 +3,7 @@
 //! is a pure function of the project snapshot (FS-SEM-01).
 
 pub mod aim;
+pub mod journeys;
 pub mod markdown;
 pub mod mutants;
 pub mod oracle;

@@ -336,6 +336,10 @@
       ],
       "type": "object"
     },
+    "Back": {
+      "description": "A `back` step: no keys.",
+      "type": "object"
+    },
     "CallStep": {
       "additionalProperties": false,
       "description": "A `call` step.",
@@ -741,6 +745,19 @@
             "navigate"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Leaves the feature through an exit (FS-IR-45).",
+          "properties": {
+            "exit": {
+              "$ref": "#/$defs/ExitEffect"
+            }
+          },
+          "required": [
+            "exit"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -903,6 +920,27 @@
         "description",
         "from",
         "params"
+      ],
+      "type": "object"
+    },
+    "ExitEffect": {
+      "additionalProperties": false,
+      "description": "An `exit` effect.",
+      "properties": {
+        "id": {
+          "description": "An exit of the feature.",
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Its params.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id"
       ],
       "type": "object"
     },
@@ -2584,6 +2622,19 @@
           },
           "required": [
             "expect"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The person's system back, in a journey only (FS-IR-86).",
+          "properties": {
+            "back": {
+              "$ref": "#/$defs/Back"
+            }
+          },
+          "required": [
+            "back"
           ],
           "type": "object"
         }

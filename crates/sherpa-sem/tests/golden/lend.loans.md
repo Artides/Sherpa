@@ -50,7 +50,7 @@ Lists the loans, records a new one and marks one returned or lost.
     - **path**: `strings/loans.csv`
     - **format**: `strings`
     - **formatVersion**: `1`
-    - **hash**: `sha256:8b374260c990c76ba0426d96896bcc43d5358c926e967d5191d2c760e02521d0`
+    - **hash**: `sha256:444301285fd8a9fe0b273509849313a3d099dfb635b3e3089db961be1861d915`
   - `motionTokens` — Motion tokens
     - **description**: The durations, easings and transitions of the app's moves.
     - **path**: `tokens/motion.tokens.json`
@@ -453,6 +453,8 @@ The loans that are lent or due, due ones first.
       - **description**: The user starts a new loan.
     - `retryTapped` — Retry tapped
       - **description**: The user tries the load again.
+    - `friendsTapped` — Friends tapped
+      - **description**: The user opens the friends.
   - **transitions**:
     - `gotLoans` — Got the loans
       - **description**: Shows the loans read.
@@ -494,11 +496,20 @@ The loans that are lent or due, due ones first.
       - **from**: `failed`
       - **event**: `retryTapped`
       - **to**: `loading`
+    - `toFriends` — To friends
+      - **description**: The friends open over the list.
+      - **from**: `ready`
+      - **event**: `friendsTapped`
+      - **to**: `ready`
+      - **effects**:
+        - item 1
+          - **exit**:
+            - **id**: `openFriends`
   - **ignored**:
     - item 1
       - **rationale**: The list waits for the store.
       - **states**: `loading`
-      - **events**: `refreshed`, `openTapped`, `newTapped`, `retryTapped`
+      - **events**: `refreshed`, `openTapped`, `newTapped`, `retryTapped`, `friendsTapped`
     - item 2
       - **rationale**: Nothing is being read.
       - **states**: `ready`
@@ -506,7 +517,7 @@ The loans that are lent or due, due ones first.
     - item 3
       - **rationale**: Only a retry is offered.
       - **states**: `failed`
-      - **events**: `loaded`, `loadFailed`, `openTapped`, `newTapped`
+      - **events**: `loaded`, `loadFailed`, `openTapped`, `newTapped`, `friendsTapped`
 - **view**:
   - **title**: loansTitle
   - **nodes**:
@@ -590,6 +601,16 @@ The loans that are lent or due, due ones first.
         - **role**: `primary`
         - **send**:
           - **event**: `newTapped`
+        - **visibleWhen**: `state == "ready"`
+    - item 6
+      - **action**:
+        - **id**: `friendsButton`
+        - **title**: Friends
+        - **description**: Opens the friends.
+        - **text**: `friends`
+        - **role**: `navigation`
+        - **send**:
+          - **event**: `friendsTapped`
         - **visibleWhen**: `state == "ready"`
 
 ### `LoanDetail` — Loan detail
@@ -1303,6 +1324,8 @@ Records a thing lent to one saved friend.
   - `dueOn`
     - **description**: The due date of a loan.
     - **args**: `date`
+  - `friends`
+    - **description**: Opens the friends.
   - `later`
     - **description**: Moves the due date a week later.
   - `lentOn`
@@ -2434,6 +2457,30 @@ The loan is marked lost but its reminder cannot be cancelled: ReminderFailed.
       - **where**: `failure == "ReminderFailed"`
       - **visible**: `reminderNote`
       - **hidden**: `closedNote`, `lostButton`, `returnButton`
+
+### `friendsFromList` — The friends open from the list
+
+The user taps Friends on the loan list; the feature hands over through its exit and the list stays below.
+
+- **origin**:
+  - item 1
+    - **brief**: `R-7`
+- **covers**: `loadLoans`
+- **start**:
+  - **entry**: `main`
+- **ports**:
+  - item 1
+    - **operation**: `store.listLoans`
+    - **answer**:
+      - **returns**: `[]`
+- **steps**:
+  - item 1
+    - **send**:
+      - **event**: `friendsTapped`
+  - item 2
+    - **expect**:
+      - **screen**: `LoanList`
+      - **state**: `ready`
 
 ## Non functional
 

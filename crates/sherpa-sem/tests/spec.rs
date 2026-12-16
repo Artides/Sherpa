@@ -15,7 +15,9 @@ use sherpa_ir::link::link;
 use sherpa_ir::model::IrFile;
 use sherpa_ir::model::feature::ScenarioStep;
 use sherpa_ir::project::Snapshot;
-use sherpa_sem::program::Program;
+use sherpa_sem::journeys::{JourneyPrepared, run_journeys};
+use sherpa_sem::mutants::Outcome;
+use sherpa_sem::program::{JourneyProgram, Program};
 use sherpa_sem::record::{Action, MessageKind};
 use sherpa_sem::run::{RunResult, run};
 use sherpa_sem::scenarios::{Prepared, blocking, drive, run_all};
@@ -1652,7 +1654,9 @@ fn fs_sem_51_proposals_are_short() {
         .iter()
         .filter(|s| matches!(s, ScenarioStep::Send(_)))
         .count();
-    assert!(sends <= 2, "{sends} events");
+    assert_eq!(found.proposals.len(), 1);
+    assert_eq!(found.unkilled, Vec::<String>::new());
+    assert!(sends <= 3, "{sends} events");
     assert!(
         p.scenario.ports.len() <= 2,
         "{} answers",
@@ -1986,4 +1990,159 @@ fn fs_sem_58_scale() {
         "projected {projected:.3}: {:?}",
         found.unkilled
     );
+}
+
+const APP: &str = ".sherpa/ir/lend.app.yaml";
+const CONTACTS: &str = ".sherpa/ir/lend.contacts.yaml";
+
+/// Runs `f` on the journey program of `lend.app` in `lend`.
+fn with_journeys<T>(lend: &Lend, f: impl FnOnce(&JourneyProgram<'_>) -> T) -> T {
+    let snapshot = lend.snapshot();
+    let mut found = Vec::new();
+    let links = link(&snapshot, &mut found);
+    let entry = &snapshot.working["lend.app"];
+    let prepared =
+        JourneyPrepared::new(&snapshot, &links, entry, Some(&root())).expect("a composition");
+    f(&prepared.program())
+}
+
+/// The results of every journey of `lend`.
+fn journeys(lend: &Lend) -> Vec<(String, RunResult)> {
+    with_journeys(lend, |jp| run_journeys(jp, None))
+}
+
+/// Replaces the port answers and steps of the journey `friendsAndBack`, the last part of the file.
+fn journey_steps(mut lend: Lend, ports: &str, steps: &str) -> Lend {
+    let text = lend.texts.get_mut(APP).expect("the composition");
+    let at = text.rfind("    ports:\n").expect("the journey has ports");
+    text.truncate(at);
+    text.push_str(ports);
+    text.push_str(steps);
+    lend
+}
+
+const LIST_EMPTY: &str =
+    "      - operation: store.listLoans\n        answer:\n          returns: \"[]\"\n";
+const FRIENDS_EMPTY: &str =
+    "      - operation: store.listFriends\n        answer:\n          returns: \"[]\"\n";
+
+// spec: FS-SEM-59
+#[test]
+fn fs_sem_59_exit_opens_the_linked_feature() {
+    let found = journeys(&Lend::new());
+    let (_, r) = &found[0];
+    assert_eq!(r.failure, None);
+    let after = r
+        .records
+        .iter()
+        .find(|rec| matches!(&rec.action, Action::Send { event, .. } if event == "friendsTapped"))
+        .expect("the tap is recorded");
+    assert_eq!(after.stack, ["loans.LoanList", "friends.FriendList"]);
+    let exits: Vec<&str> = after.exits.iter().map(|x| x.exit.as_str()).collect();
+    assert_eq!(exits, ["openFriends"]);
+}
+
+// spec: FS-SEM-59
+#[test]
+fn fs_sem_59_back_returns_across_features() {
+    let found = journeys(&Lend::new());
+    let (_, r) = &found[0];
+    assert_eq!(r.failure, None);
+    let last = r.records.last().expect("records");
+    assert_eq!(last.screen.as_deref(), Some("loans.LoanList"));
+    assert_eq!(last.stack, ["loans.LoanList"]);
+    assert!(r.records.iter().any(|rec| rec.action == Action::Back));
+}
+
+// spec: FS-SEM-59
+#[test]
+fn fs_sem_59_back_at_the_root_fails() {
+    let lend = journey_steps(
+        Lend::new(),
+        &format!("    ports:\n{LIST_EMPTY}"),
+        "    steps:\n      - back: {}\n",
+    );
+    let found = journeys(&lend);
+    assert_eq!(failure_kind(&found[0].1), Some("sem/back-root"));
+}
+
+// spec: FS-SEM-59
+#[test]
+fn fs_sem_59_exit_recorded_in_a_feature_run() {
+    let r = scenario(&Lend::new(), "friendsFromList");
+    assert_eq!(r.failure, None);
+    let after = r
+        .records
+        .iter()
+        .find(|rec| matches!(&rec.action, Action::Send { event, .. } if event == "friendsTapped"))
+        .expect("the tap is recorded");
+    assert_eq!(after.stack, ["LoanList"]);
+    let exits: Vec<&str> = after.exits.iter().map(|x| x.exit.as_str()).collect();
+    assert_eq!(exits, ["openFriends"]);
+}
+
+/// Lend whose contacts protocol forbids a second pick, the contact picker wired with `scope`, and
+/// a journey that opens the friends, then the add form, twice.
+fn picks_twice(scope: &str) -> Lend {
+    let pick = "      - operation: contacts.pick\n        answer:\n          returns: \"contacts.Picked{name: \\\"Ada\\\", reference: \\\"c1\\\"}\"\n";
+    let ports = format!(
+        "    ports:\n{LIST_EMPTY}{FRIENDS_EMPTY}{pick}{FRIENDS_EMPTY}{FRIENDS_EMPTY}{pick}"
+    );
+    let round = "      - send:\n          event: friendsTapped\n      - send:\n          event: addTapped\n      - expect:\n          screen: friends.AddFriend\n          state: typing\n";
+    let steps = format!(
+        "    steps:\n{round}      - send:\n          event: closeTapped\n      - back: {{}}\n{round}"
+    );
+    journey_steps(Lend::new(), &ports, &steps)
+        .edit(
+            CONTACTS,
+            "      description: No picker is shown.\n",
+            "      description: No picker is shown.\n    - id: used\n      title: Used\n      description: A pick was made.\n",
+        )
+        .edit(CONTACTS, "      event: pick\n      to: idle\n", "      event: pick\n      to: used\n")
+        .edit(APP, "    scope: feature\n", &format!("    scope: {scope}\n"))
+        .repin()
+}
+
+// spec: FS-SEM-60
+#[test]
+fn fs_sem_60_feature_scope_starts_afresh() {
+    let found = journeys(&picks_twice("feature"));
+    assert_eq!(found[0].1.failure, None, "{:?}", found[0].1.failure);
+    let found = journeys(&picks_twice("app"));
+    assert_eq!(failure_kind(&found[0].1), Some("sem/port-protocol"));
+}
+
+// spec: FS-SEM-61
+#[test]
+fn fs_sem_61_composition_mutants() {
+    let ids: Vec<String> = with_journeys(&Lend::new(), |jp| {
+        sherpa_sem::journeys::mutants(jp)
+            .into_iter()
+            .map(|m| m.id)
+            .collect()
+    });
+    assert_eq!(
+        ids,
+        [
+            "retargetEntry:start",
+            "dropLink:toFriends",
+            "retargetLink:toFriends"
+        ]
+    );
+}
+
+// spec: FS-SEM-61
+#[test]
+fn fs_sem_61_journeys_kill_them() {
+    let (report, diagnostics) = with_journeys(&Lend::new(), |jp| {
+        sherpa_sem::journeys::report(jp, None, &[], 0.8)
+    });
+    let survivors: Vec<&str> = report
+        .mutants
+        .iter()
+        .filter(|m| m.outcome != Outcome::Killed)
+        .map(|m| m.id.as_str())
+        .collect();
+    assert_eq!(survivors, Vec::<&str>::new());
+    assert_eq!(diagnostics, Vec::new());
 }

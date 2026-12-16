@@ -10,7 +10,7 @@
   "source": [
     {
       "file": ".sherpa/ir/lend.loans.yaml",
-      "hash": "sha256:12a7ab9773afe333f2a8df9df8b0e176a72db36bc29540df515d5b42d6d5d128"
+      "hash": "sha256:a17c75ea266e42e7898e885cdea3cb9dd02c93e9c6b737e9b5fc500d3319a6e8"
     }
   ],
   "nodes": [
@@ -71,20 +71,20 @@
         "element": "/scenarios/10/start",
         "span": {
           "start": {
-            "byte": 51259,
-            "line": 1755,
+            "byte": 52016,
+            "line": 1781,
             "column": 7,
             "utf16": 7
           },
           "end": {
-            "byte": 51292,
-            "line": 1757,
+            "byte": 52049,
+            "line": 1783,
             "column": 5,
             "utf16": 5
           }
         }
       },
-      "hash": "sha256:640357fea9956e3c92d96c65934ff455a6d544b2a7ce63902b4f693fdaedb586"
+      "hash": "sha256:85207849efd99cf8e3d862ce06a18020f7459f9d9be6e5a9efefe78cb454cae0"
     },
     {
       "id": "retryLoans#2",
@@ -343,34 +343,34 @@
         "element": "/screens/0/machine/transitions/1",
         "span": {
           "start": {
-            "byte": 11817,
-            "line": 429,
+            "byte": 11928,
+            "line": 432,
             "column": 11,
             "utf16": 11
           },
           "end": {
-            "byte": 12063,
-            "line": 438,
+            "byte": 12174,
+            "line": 441,
             "column": 9,
             "utf16": 9
           }
         },
         "nameSpan": {
           "start": {
-            "byte": 11821,
-            "line": 429,
+            "byte": 11932,
+            "line": 432,
             "column": 15,
             "utf16": 15
           },
           "end": {
-            "byte": 11828,
-            "line": 429,
+            "byte": 11939,
+            "line": 432,
             "column": 22,
             "utf16": 22
           }
         }
       },
-      "hash": "sha256:27c53996dfc063defbae3183903afa6f9b48903e35474eeb97747278cf2ef4ac"
+      "hash": "sha256:466880682ddff011c64f73eb22aaabf09086ab2786acd3c9ffcd9ecd956f52d3"
     },
     {
       "id": "retryLoans#7",
@@ -404,20 +404,20 @@
         "element": "/scenarios/10/steps/1",
         "span": {
           "start": {
-            "byte": 51545,
-            "line": 1768,
+            "byte": 52302,
+            "line": 1794,
             "column": 9,
             "utf16": 9
           },
           "end": {
-            "byte": 51586,
-            "line": 1770,
+            "byte": 52343,
+            "line": 1796,
             "column": 7,
             "utf16": 7
           }
         }
       },
-      "hash": "sha256:fdacffc2d8787d189f1de6ec24815f074d29873403114cc0752fc0a97ef04d50"
+      "hash": "sha256:da93fda6de2435a36303b22cbe1208e5af0af18847042304fb13a9f18007bf92"
     },
     {
       "id": "retryLoans#8",
@@ -450,34 +450,34 @@
         "element": "/screens/0/machine/transitions/5",
         "span": {
           "start": {
-            "byte": 12744,
-            "line": 464,
+            "byte": 12855,
+            "line": 467,
             "column": 11,
             "utf16": 11
           },
           "end": {
-            "byte": 12917,
-            "line": 471,
-            "column": 7,
-            "utf16": 7
+            "byte": 13030,
+            "line": 474,
+            "column": 9,
+            "utf16": 9
           }
         },
         "nameSpan": {
           "start": {
-            "byte": 12748,
-            "line": 464,
+            "byte": 12859,
+            "line": 467,
             "column": 15,
             "utf16": 15
           },
           "end": {
-            "byte": 12753,
-            "line": 464,
+            "byte": 12864,
+            "line": 467,
             "column": 20,
             "utf16": 20
           }
         }
       },
-      "hash": "sha256:f297f741b5f68e701fa09bffbf8602e7c7407087f6bacec0a2f54dbc3f9c532a"
+      "hash": "sha256:451ab0fd63b5859ed98ca870fd6d09e37fe599a7a6321ccc48c53a6760f0efa7"
     },
     {
       "id": "retryLoans#9",
@@ -736,37 +736,37 @@
         "element": "/screens/0/machine/transitions/1",
         "span": {
           "start": {
-            "byte": 11817,
-            "line": 429,
+            "byte": 11928,
+            "line": 432,
             "column": 11,
             "utf16": 11
           },
           "end": {
-            "byte": 12063,
-            "line": 438,
+            "byte": 12174,
+            "line": 441,
             "column": 9,
             "utf16": 9
           }
         },
         "nameSpan": {
           "start": {
-            "byte": 11821,
-            "line": 429,
+            "byte": 11932,
+            "line": 432,
             "column": 15,
             "utf16": 15
           },
           "end": {
-            "byte": 11828,
-            "line": 429,
+            "byte": 11939,
+            "line": 432,
             "column": 22,
             "utf16": 22
           }
         }
       },
-      "hash": "sha256:03e281abdebe5074faaa8a2d79116092f75af74f262ba7d0154b8cec22caf77e"
+      "hash": "sha256:0e1ef4abda6224e9b498545e20362123089e072c285ed89bbf14cf05d591c0fb"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:10244b2d709aeb65dbf0410b33800466eed1f5040a721ef72068f788c2de40d5"
+  "hash": "sha256:fad5fc9bc181e4d1f7804beed285b809a65a6814e6daf16361877f20bf058ed2"
 }

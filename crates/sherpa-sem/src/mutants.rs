@@ -1183,7 +1183,12 @@ impl<'s> Mutator<'s> {
 }
 
 /// The diagnostics of a mutation report (FS-SEM-34, FS-SEM-35).
-fn findings(path: &str, results: &[MutantResult], score: f64, threshold: f64) -> Vec<Diagnostic> {
+pub(crate) fn findings(
+    path: &str,
+    results: &[MutantResult],
+    score: f64,
+    threshold: f64,
+) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     if score < threshold {
         diagnostics.push(

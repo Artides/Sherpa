@@ -90,3 +90,23 @@ impl<'p> Program<'p> {
         }
     }
 }
+
+/// What a journey reads: the composition and each composed feature by alias (FS-SEM-59).
+#[derive(Clone)]
+pub struct JourneyProgram<'p> {
+    /// The composition, compiled with its providers.
+    pub composition: Program<'p>,
+    /// Each composed feature's program, by the composition's alias, in written order.
+    pub features: Vec<(String, Program<'p>)>,
+}
+
+impl JourneyProgram<'_> {
+    /// The composition's body.
+    #[must_use]
+    pub const fn body(&self) -> Option<&sherpa_ir::model::composition::CompositionBody> {
+        match &self.composition.entry().ir {
+            IrFile::Composition(c) => Some(&c.body),
+            _ => None,
+        }
+    }
+}

@@ -317,7 +317,7 @@ pub fn transient_states(screen: &Screen, body: &FeatureBody) -> BTreeSet<String>
                         && r.on_failure.as_deref().is_none_or(leaves)
                         && use_case_errors_handled(body, &r.use_case, r.on_failure.is_some())
                 }
-                Effect::Navigate(_) => false,
+                Effect::Navigate(_) | Effect::Exit(_) => false,
             })
         };
         let by_entry = settles_out(&state.entry);
@@ -390,6 +390,7 @@ fn assignment_unobserved(body: &FeatureBody, sid: &str, tid: &str, field: &str) 
                 .iter()
                 .find(|r| r.meta.id == *route)
                 .is_some_and(|r| r.params.values().any(|v| reads(v))),
+            Effect::Exit(x) => x.with.values().any(|v| reads(v)),
         })
     };
     if effects_read(&t.effects) || effects_read(&state.entry) {

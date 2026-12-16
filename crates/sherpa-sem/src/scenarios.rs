@@ -7,7 +7,8 @@ use sherpa_base::{Diagnostic, Severity};
 use sherpa_ir::catalogue::Catalogue;
 use sherpa_ir::check::{Compiled, Context, check, compile};
 use sherpa_ir::link::Links;
-use sherpa_ir::model::feature::{Answer, FeatureBody, ScenarioStep, Start};
+use sherpa_ir::model::composition::CompositionBody;
+use sherpa_ir::model::feature::{Answer, FeatureBody, Scenario, ScenarioStep, Start};
 use sherpa_ir::project::{Entry, Snapshot};
 use sherpa_ir::report::join;
 
@@ -91,7 +92,21 @@ pub fn blocking(
 /// The drive of the written scenario `index` of a feature.
 #[must_use]
 pub fn drive(body: &FeatureBody, index: usize) -> Option<Drive<'_>> {
-    let sc = body.scenarios.get(index)?;
+    body.scenarios
+        .get(index)
+        .map(|sc| scenario_drive(sc, index))
+}
+
+/// The drive of journey `index` of a composition (FS-SEM-59).
+#[must_use]
+pub fn journey_drive(body: &CompositionBody, index: usize) -> Option<Drive<'_>> {
+    body.scenarios
+        .get(index)
+        .map(|sc| scenario_drive(sc, index))
+}
+
+/// The drive of `sc`, the scenario at `/scenarios/<index>` of its file.
+fn scenario_drive(sc: &Scenario, index: usize) -> Drive<'_> {
     let at = join("/scenarios", index);
     let start = match &sc.start {
         Start::Entry(e) => DriveStart::Entry(e.clone()),
@@ -148,16 +163,17 @@ pub fn drive(body: &FeatureBody, index: usize) -> Option<Drive<'_>> {
                         .collect(),
                 },
                 ScenarioStep::Expect(expect) => DriveStep::Expect { expect, at: sp },
+                ScenarioStep::Back(_) => DriveStep::Back,
             }
         })
         .collect();
-    Some(Drive {
+    Drive {
         name: sc.meta.id.clone(),
         at,
         start,
         steps,
         answers,
-    })
+    }
 }
 
 /// Runs every written scenario of a feature program, in order.

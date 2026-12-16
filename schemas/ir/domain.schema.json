@@ -255,6 +255,19 @@
             "navigate"
           ],
           "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Leaves the feature through an exit (FS-IR-45).",
+          "properties": {
+            "exit": {
+              "$ref": "#/$defs/ExitEffect"
+            }
+          },
+          "required": [
+            "exit"
+          ],
+          "type": "object"
         }
       ]
     },
@@ -421,6 +434,27 @@
         "id",
         "title",
         "description"
+      ],
+      "type": "object"
+    },
+    "ExitEffect": {
+      "additionalProperties": false,
+      "description": "An `exit` effect.",
+      "properties": {
+        "id": {
+          "description": "An exit of the feature.",
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Its params.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id"
       ],
       "type": "object"
     },

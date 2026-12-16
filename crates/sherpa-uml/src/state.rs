@@ -18,6 +18,7 @@ fn effect(e: &Effect) -> String {
     match e {
         Effect::Run(r) => format!("run {}", r.use_case),
         Effect::Navigate(route) => format!("navigate {route}"),
+        Effect::Exit(x) => format!("exit {}", x.id),
     }
 }
 

@@ -409,7 +409,7 @@ Names bound by a step (`let`'s name, `call`'s and `apply`'s result names) are vi
 | initial value of a view-state field | the screen's parameters | the field's type |
 | derived value | `state`, the parameters, the view-state fields | the derived value's type |
 | transition guard, assignment value | `state`, parameters, fields, derived values, the event's parameters | `bool`; the assigned field's type |
-| argument of an effect (`run` input, route parameter, `onArrive` argument), on a transition | same as the guard | the parameter's type |
+| argument of an effect (`run` input, route parameter, `onArrive` argument, `exit` argument), on a transition | same as the guard | the parameter's type |
 | argument of an entry effect of a state | `state`, parameters, fields, derived values | the parameter's type |
 | node `visibleWhen`, `enabledWhen`, an input's error condition | `state`, parameters, fields, derived values, and the item variable of every enclosing list node | `bool` |
 | node `value` | same | `string` for an input; any type but a record, list, map or optional for a text |
@@ -433,6 +433,7 @@ Names bound by a step (`let`'s name, `call`'s and `apply`'s result names) are vi
 | parameter of a feature entry | nothing | the screen parameter's type |
 | `with` of a composition's entry | nothing | the target entry's parameter type |
 | `with` of a composition navigation link | the parameters of the exit it starts from | the target entry's parameter type |
+| journey places (FS-IR-86) | as a feature scenario's places (FS-EXPR-32), with an `expect` condition read on the expected feature's screen | as FS-EXPR-32 |
 
 Route parameters and `onArrive` arguments are effect arguments (FS-EXPR-30).
 

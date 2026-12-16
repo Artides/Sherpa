@@ -639,16 +639,22 @@ impl<'s> Places<'_, 's> {
     }
 
     fn screen_scopes(&self, s: &Screen) -> Option<ScreenScopes> {
-        let params = self.vars(self.root, &s.params)?;
+        self.screen_scopes_of(self.root, s)
+    }
+
+    /// The scopes of a screen of `owner`, a feature file.
+    fn screen_scopes_of(&self, owner: &'s Entry, s: &Screen) -> Option<ScreenScopes> {
+        let params = self.vars(owner, &s.params)?;
+        let ty = |text: &str| self.resolver.ty(owner, text, TypePlace::Value);
         let fields: Vec<(String, Ty)> = s
             .fields
             .iter()
-            .map(|f| Some((f.meta.id.clone(), self.local(&f.ty, TypePlace::Value)?)))
+            .map(|f| Some((f.meta.id.clone(), ty(&f.ty)?)))
             .collect::<Option<_>>()?;
         let derived: Vec<(String, Ty)> = s
             .derived
             .iter()
-            .map(|d| Some((d.meta.id.clone(), self.local(&d.ty, TypePlace::Value)?)))
+            .map(|d| Some((d.meta.id.clone(), ty(&d.ty)?)))
             .collect::<Option<_>>()?;
         let state = ("state".to_owned(), Ty::Enum(state_enum(&s.meta.id)));
         let with_state = || std::iter::once(state.clone());
@@ -745,22 +751,47 @@ impl<'s> Places<'_, 's> {
 
     fn effects(&mut self, pointer: &str, effects: &[Effect], scope: &Scope, body: &FeatureBody) {
         for (j, e) in effects.iter().enumerate() {
-            if let Effect::Run(run) = e
-                && let Some(u) = body.use_cases.iter().find(|u| u.meta.id == run.use_case)
-            {
-                self.fill(
-                    &join(&join(&join(pointer, j), "run"), "with"),
-                    &run.with,
-                    &u.input,
-                    scope,
-                );
+            match e {
+                Effect::Run(run) => {
+                    if let Some(u) = body.use_cases.iter().find(|u| u.meta.id == run.use_case) {
+                        self.fill(
+                            &join(&join(&join(pointer, j), "run"), "with"),
+                            &run.with,
+                            &u.input,
+                            scope,
+                        );
+                    }
+                }
+                Effect::Exit(exit) => {
+                    if let Some(x) = body.navigation.exits.iter().find(|x| x.meta.id == exit.id) {
+                        self.fill(
+                            &join(&join(&join(pointer, j), "exit"), "with"),
+                            &exit.with,
+                            &x.params,
+                            scope,
+                        );
+                    }
+                }
+                Effect::Navigate(_) => {}
             }
         }
     }
 
     fn send(&mut self, pointer: &str, send: &Send, s: &Screen, scope: &Scope) {
+        self.send_as(self.root, pointer, send, s, scope);
+    }
+
+    /// Types a `send` to a screen of `owner`, a feature file.
+    fn send_as(&mut self, owner: &'s Entry, pointer: &str, send: &Send, s: &Screen, scope: &Scope) {
         if let Some(e) = s.machine.events.iter().find(|e| e.meta.id == send.event) {
-            self.fill(&join(pointer, "with"), &send.with, &e.params, scope);
+            for (k, v) in &send.with {
+                let t = e
+                    .params
+                    .iter()
+                    .find(|f| &f.meta.id == k)
+                    .and_then(|f| self.resolver.ty(owner, &f.ty, TypePlace::Value));
+                self.expect(&join(&join(pointer, "with"), k), v, scope, t);
+            }
         }
     }
 
@@ -901,6 +932,27 @@ impl<'s> Places<'_, 's> {
         }
     }
 
+    /// The port answers of a scenario or a journey (FS-EXPR-32).
+    fn answers(&mut self, at: &str, sc: &Scenario) {
+        let base = self.base.clone();
+        for (j, answer) in sc.ports.iter().enumerate() {
+            let pp = join(&join(at, "ports"), j);
+            let Some((op, owner)) = self.operation(&answer.operation) else {
+                continue;
+            };
+            if let Some(inputs) = self.vars(owner, &op.input) {
+                let scope = self.scope(inputs);
+                for (k, cond) in answer.expect.iter().enumerate() {
+                    self.expr(&join(&join(&pp, "expect"), k), cond, &scope, &bool_());
+                }
+            }
+            if let crate::model::feature::Answer::Returns(value) = &answer.answer {
+                let out = self.resolver.ty(owner, &op.output, TypePlace::Output);
+                self.expect(&join(&join(&pp, "answer"), "returns"), value, &base, out);
+            }
+        }
+    }
+
     fn scenario(&mut self, at: &str, sc: &Scenario, body: &FeatureBody) {
         let base = self.base.clone();
         let screen = |id: &str| body.screens.iter().find(|s| s.meta.id == id);
@@ -924,22 +976,7 @@ impl<'s> Places<'_, 's> {
                 .find(|e| &e.meta.id == entry)
                 .and_then(|e| screen(&e.screen)),
         };
-        for (j, answer) in sc.ports.iter().enumerate() {
-            let pp = join(&join(at, "ports"), j);
-            let Some((op, owner)) = self.operation(&answer.operation) else {
-                continue;
-            };
-            if let Some(inputs) = self.vars(owner, &op.input) {
-                let scope = self.scope(inputs);
-                for (k, cond) in answer.expect.iter().enumerate() {
-                    self.expr(&join(&join(&pp, "expect"), k), cond, &scope, &bool_());
-                }
-            }
-            if let crate::model::feature::Answer::Returns(value) = &answer.answer {
-                let out = self.resolver.ty(owner, &op.output, TypePlace::Output);
-                self.expect(&join(&join(&pp, "answer"), "returns"), value, &base, out);
-            }
-        }
+        self.answers(at, sc);
         for (j, step) in sc.steps.iter().enumerate() {
             let sp = join(&join(at, "steps"), j);
             match step {
@@ -982,6 +1019,7 @@ impl<'s> Places<'_, 's> {
                         );
                     }
                 }
+                ScenarioStep::Back(_) => {}
             }
         }
     }
@@ -1037,6 +1075,78 @@ impl<'s> Places<'_, 's> {
                 &link.with,
                 &scope,
             );
+        }
+        for (i, sc) in body.scenarios.iter().enumerate() {
+            self.journey(&join("/scenarios", i), sc, body);
+        }
+    }
+
+    /// The screen `alias.Screen` of a composed feature, with its file.
+    fn composed_screen(&self, text: &str) -> Option<(&'s Entry, &'s Screen)> {
+        let (owner, body, name) = self.composed(text)?;
+        Some((owner, body.screens.iter().find(|s| s.meta.id == name)?))
+    }
+
+    /// A journey (FS-IR-86, FS-EXPR-31): its answers, `send` arguments and `expect` conditions.
+    fn journey(&mut self, at: &str, sc: &Scenario, body: &CompositionBody) {
+        let base = self.base.clone();
+        let mut top: Option<(&'s Entry, &'s Screen)> =
+            self.composed(&body.entry.to)
+                .and_then(|(owner, feature, name)| {
+                    let entry = feature
+                        .navigation
+                        .entries
+                        .iter()
+                        .find(|e| e.meta.id == name)?;
+                    Some((
+                        owner,
+                        feature.screens.iter().find(|s| s.meta.id == entry.screen)?,
+                    ))
+                });
+        let all: Vec<(&'s Entry, &'s Screen)> = body
+            .features
+            .iter()
+            .filter_map(|f| self.composed(&format!("{}.", f.feature)))
+            .flat_map(|(owner, feature, _)| feature.screens.iter().map(move |s| (owner, s)))
+            .collect();
+        self.answers(at, sc);
+        for (j, step) in sc.steps.iter().enumerate() {
+            let sp = join(&join(at, "steps"), j);
+            match step {
+                ScenarioStep::Send(send) => {
+                    let has = |s: &Screen| s.machine.events.iter().any(|e| e.meta.id == send.event);
+                    let on_top = top.filter(|(_, s)| has(s));
+                    let having: Vec<_> = all.iter().copied().filter(|(_, s)| has(s)).collect();
+                    let owner = on_top.or_else(|| (having.len() == 1).then(|| having[0]));
+                    match owner {
+                        Some((file, s)) => self.send_as(file, &join(&sp, "send"), send, s, &base),
+                        None if !send.with.is_empty() => {
+                            self.c.sink().error_in(
+                                "ir/scenario/send-screen",
+                                &join(&sp, "send"),
+                                None,
+                                &[("event", send.event.as_str())],
+                            );
+                        }
+                        None => {}
+                    }
+                }
+                ScenarioStep::Expect(expect) => {
+                    let named = self.composed_screen(&expect.screen);
+                    top = named.or(top);
+                    if let (Some(cond), Some((owner, s))) = (&expect.condition, named)
+                        && let Some(scopes) = self.screen_scopes_of(owner, s)
+                    {
+                        self.expr(
+                            &join(&join(&sp, "expect"), "where"),
+                            cond,
+                            &scopes.expect,
+                            &bool_(),
+                        );
+                    }
+                }
+                ScenarioStep::Back(_) => {}
+            }
         }
     }
 }

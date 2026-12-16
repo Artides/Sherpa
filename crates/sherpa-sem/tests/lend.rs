@@ -239,3 +239,20 @@ const FRIENDS_PASSING: [&str; 4] = [
     "AddFriend/saving",
     "AddFriend/closed",
 ];
+
+// spec: FS-SEM-59, FS-SEM-61
+#[test]
+fn lend_journeys_pass_and_kill_the_composition_mutants() {
+    let snapshot = Snapshot::read(&root()).expect("the fixture reads");
+    let mut out = Vec::new();
+    let links = link(&snapshot, &mut out);
+    let entry = &snapshot.working["lend.app"];
+    let prepared =
+        sherpa_sem::journeys::JourneyPrepared::new(&snapshot, &links, entry, Some(&root()))
+            .expect("a composition");
+    let jp = prepared.program();
+    assert_eq!(sherpa_sem::journeys::failing(&jp), Vec::new());
+    let (report, diagnostics) = sherpa_sem::journeys::report(&jp, None, &[], 0.97);
+    assert_eq!(diagnostics, Vec::new());
+    assert!((report.score - 1.0).abs() < f64::EPSILON, "{report:#?}");
+}

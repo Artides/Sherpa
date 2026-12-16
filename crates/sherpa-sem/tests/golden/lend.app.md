@@ -32,7 +32,7 @@ The Lend app.
     - **version**: `^0.1.0`
     - **pinned**:
       - **version**: `0.1.0`
-      - **interface**: `sha256:aa65e683ac9035b2a31c3e9dabd15d3878c7a83f4caa678eb0bdedbab2a01c39`
+      - **interface**: `sha256:44b7609ed29406652b99093b69d674631d5e1d104c32c56a04c1b04658c51c90`
   - item 4
     - **ir**: `lend.reminders`
     - **as**: `reminders`
@@ -155,3 +155,45 @@ The loans open the friends.
     - **brief**: `R-7`
 - **from**: `loans.openFriends`
 - **to**: `friends.main`
+
+## Scenarios
+
+
+### `friendsAndBack` — The friends open over the loans and close back to them
+
+The user taps Friends on the loan list, sees the friends, and goes back to the loans.
+
+- **origin**:
+  - item 1
+    - **brief**: `R-7`
+- **covers**: `toFriends`
+- **start**:
+  - **entry**: `start`
+- **ports**:
+  - item 1
+    - **operation**: `store.listLoans`
+    - **answer**:
+      - **returns**: `[]`
+  - item 2
+    - **operation**: `store.listFriends`
+    - **answer**:
+      - **returns**: `[]`
+- **steps**:
+  - item 1
+    - **expect**:
+      - **screen**: `loans.LoanList`
+      - **state**: `ready`
+      - **visible**: `friendsButton`
+  - item 2
+    - **send**:
+      - **event**: `friendsTapped`
+  - item 3
+    - **expect**:
+      - **screen**: `friends.FriendList`
+      - **state**: `ready`
+  - item 4
+    - **back**: none
+  - item 5
+    - **expect**:
+      - **screen**: `loans.LoanList`
+      - **state**: `ready`

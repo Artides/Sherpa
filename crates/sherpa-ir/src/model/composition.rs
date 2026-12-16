@@ -22,6 +22,9 @@ pub struct CompositionBody {
     /// How features reach each other.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub navigation: Vec<Link>,
+    /// Journeys through the app (FS-IR-86).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scenarios: Vec<crate::model::feature::Scenario>,
 }
 
 /// The app (FS-IR-57).

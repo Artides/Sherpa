@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::{Checker, args};
 use crate::model::composition::CompositionBody;
+use crate::model::feature::{Expect, Node, ScenarioStep, Start};
 use crate::model::header::{AssetFormat, Header};
 use crate::model::{Doc, IrFile};
 use crate::names::NameKind;
@@ -37,6 +38,119 @@ pub(crate) fn check(c: &mut Checker<'_>, d: &Doc<CompositionBody>) {
     let composed = features(c, &d.body);
     navigation(c, &d.body, &composed);
     wiring(c, &d.body, &composed);
+    journeys(c, &d.body, &composed);
+}
+
+/// FS-IR-86: what each journey covers, starts at, answers and expects exists; every link is
+/// covered.
+fn journeys(c: &mut Checker<'_>, body: &CompositionBody, composed: &Composed<'_>) {
+    let links: BTreeSet<&str> = body.navigation.iter().map(|l| l.meta.id.as_str()).collect();
+    let mut covered: BTreeSet<&str> = BTreeSet::new();
+    for (i, sc) in body.scenarios.iter().enumerate() {
+        let at = join("/scenarios", i);
+        let id = &sc.meta.id;
+        if id.len() > 4 && id.starts_with("walk") && id[4..].bytes().all(|b| b.is_ascii_digit()) {
+            c.error("ir/scenario/reserved-id", &join(&at, "id"), &[("id", id)]);
+        }
+        for (j, cv) in sc.covers.iter().enumerate() {
+            if links.contains(cv.as_str()) {
+                covered.insert(cv.as_str());
+            } else {
+                c.error(
+                    "ir/ref/unresolved",
+                    &join(&join(&at, "covers"), j),
+                    &[("name", cv), ("expected", "link")],
+                );
+            }
+        }
+        match &sc.start {
+            Start::Entry(e) if *e == body.entry.meta.id => {}
+            Start::Entry(e) => c.error(
+                "ir/ref/unresolved",
+                &join(&join(&at, "start"), "entry"),
+                &[("name", e), ("expected", "the composition's entry")],
+            ),
+            Start::Screen(s) => c.error(
+                "ir/ref/unresolved",
+                &join(&join(&join(&at, "start"), "screen"), "id"),
+                &[("name", &s.id), ("expected", "the composition's entry")],
+            ),
+        }
+        for (j, p) in sc.ports.iter().enumerate() {
+            let pp = join(&join(&at, "ports"), j);
+            c.reference(&join(&pp, "operation"), &p.operation, NameKind::Operation);
+        }
+        for (j, step) in sc.steps.iter().enumerate() {
+            if let ScenarioStep::Expect(x) = step {
+                expect(
+                    c,
+                    &join(&join(&join(&at, "steps"), j), "expect"),
+                    x,
+                    composed,
+                );
+            }
+        }
+    }
+    if links.is_empty() {
+        return;
+    }
+    for (i, link) in body.navigation.iter().enumerate() {
+        if !covered.contains(link.meta.id.as_str()) {
+            c.error(
+                "ir/scenario/coverage",
+                &join("/navigation", i),
+                &[("uncovered", &link.meta.id)],
+            );
+        }
+    }
+}
+
+/// An `expect` of a journey: `alias.Screen` of a composed feature, one of its states and nodes.
+fn expect(c: &mut Checker<'_>, xp: &str, x: &Expect, composed: &Composed<'_>) {
+    let found = x.screen.split_once('.').and_then(|(alias, name)| {
+        let IrFile::Feature(f) = composed.get(alias)? else {
+            return None;
+        };
+        f.body.screens.iter().find(|s| s.meta.id == name)
+    });
+    let Some(screen) = found else {
+        c.error(
+            "ir/ref/unresolved",
+            &join(xp, "screen"),
+            &[
+                ("name", &x.screen),
+                ("expected", "screen of a composed feature"),
+            ],
+        );
+        return;
+    };
+    if !screen.machine.states.iter().any(|s| s.meta.id == x.state) {
+        c.error(
+            "ir/machine/unknown-state",
+            &join(xp, "state"),
+            &[("state", &x.state)],
+        );
+    }
+    let mut nodes = BTreeSet::new();
+    collect_nodes(&screen.view.nodes, &mut nodes);
+    for (key, list) in [("visible", &x.visible), ("hidden", &x.hidden)] {
+        for (k, n) in list.iter().enumerate() {
+            if !nodes.contains(n.as_str()) {
+                c.error(
+                    "ir/ref/unresolved",
+                    &join(&join(xp, key), k),
+                    &[("name", n), ("expected", "node")],
+                );
+            }
+        }
+    }
+}
+
+fn collect_nodes<'n>(nodes: &'n [Node], out: &mut BTreeSet<&'n str>) {
+    for n in nodes {
+        out.insert(n.meta().id.as_str());
+        collect_nodes(n.children(), out);
+    }
 }
 
 /// FS-IR-57: targets are distinct targets of the project; the icon and launch mark are PNG assets.

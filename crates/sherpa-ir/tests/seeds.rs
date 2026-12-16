@@ -1705,3 +1705,65 @@ fn fs_ir_84_oversized_feature() {
     let roomy = Lend::new().check_within(Some(1_000_000));
     assert!(!has(&roomy, "ir/size/context"), "{}", summary(&roomy));
 }
+
+// spec: FS-IR-45
+#[test]
+fn fs_ir_45_exit_from_its_screen() {
+    let found = Lend::new()
+        .edit(
+            "lend.loans",
+            "      description: Hands over to the friends feature.\n      origin:\n        - brief: R-7\n      from: LoanList\n",
+            "      description: Hands over to the friends feature.\n      origin:\n        - brief: R-7\n      from: AddLoan\n",
+        )
+        .check();
+    assert!(has(&found, "ir/route/from"), "{}", summary(&found));
+}
+
+// spec: FS-IR-45
+#[test]
+fn fs_ir_45_exit_params() {
+    let found = Lend::new()
+        .edit(
+            "lend.loans",
+            "            - exit:\n                id: openFriends\n",
+            "            - exit:\n                id: openFriends\n                with:\n                  who: '\"x\"'\n",
+        )
+        .check();
+    assert!(has(&found, "ir/args/unknown"), "{}", summary(&found));
+}
+
+// spec: FS-IR-86
+#[test]
+fn fs_ir_86_link_must_be_covered() {
+    let found = Lend::new().block("lend.app", "scenarios", "").check();
+    let hit = found.iter().any(|d| {
+        d.rule.as_str() == "ir/scenario/coverage" && d.params.iter().any(|(_, v)| v == "toFriends")
+    });
+    assert!(hit, "{}", summary(&found));
+}
+
+// spec: FS-IR-86
+#[test]
+fn fs_ir_86_expect_names_a_feature_screen() {
+    let found = Lend::new()
+        .edit(
+            "lend.app",
+            "screen: friends.FriendList",
+            "screen: friends.Nowhere",
+        )
+        .check();
+    assert!(has(&found, "ir/ref/unresolved"), "{}", summary(&found));
+}
+
+// spec: FS-IR-86
+#[test]
+fn fs_ir_86_back_only_in_journeys() {
+    let found = Lend::new()
+        .edit(
+            "lend.loans",
+            "      - send:\n          event: friendsTapped\n",
+            "      - send:\n          event: friendsTapped\n      - back: {}\n",
+        )
+        .check();
+    assert!(has(&found, "ir/scenario/back"), "{}", summary(&found));
+}

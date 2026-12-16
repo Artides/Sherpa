@@ -168,7 +168,7 @@ Sending event `e` with arguments to an instance:
 
 #### FS-SEM-14 Effects run to completion
 
-A `run` effect runs its use case to its end; then it sends `onSuccess` with the parameter `result` (the use case's value), or `onFailure` with the parameter `error` (the feature error's ID as a string), to the instance whose transition or entry asked for it, when the effect names that event. All of this happens inside the handling of the event that caused it: an event is handled to its end, including every event it causes, before the next step of the scenario. A `navigate` effect follows its route (FS-SEM-16, FS-SEM-17). More than 1,000 events handled in one run fail it with `sem/no-settle`.
+A `run` effect runs its use case to its end; then it sends `onSuccess` with the parameter `result` (the use case's value), or `onFailure` with the parameter `error` (the feature error's ID as a string), to the instance whose transition or entry asked for it, when the effect names that event. All of this happens inside the handling of the event that caused it: an event is handled to its end, including every event it causes, before the next step of the scenario. A `navigate` effect follows its route (FS-SEM-16, FS-SEM-17). An `exit` effect computes its arguments and is recorded (FS-SEM-20, `exits`); in a feature's own run it changes no screen, and in a journey it follows the composition's link (FS-SEM-59). More than 1,000 events handled in one run fail it with `sem/no-settle`.
 
 - **Source:** `docs/rewrite/inputs/prompts/ir-semantics.md` ("`run` runs a use case to its end … an event is handled to its end"); decision 0007 (machines are pure; results come back as events); observed behaviour: `MAX_DISPATCHES = 1000` in `src/core/interpreter/run.ts` at `ts-oracle-2`.
 - **Acceptance:**
@@ -244,6 +244,7 @@ After each step the interpreter records, from the state at the end of the step:
 | `derived` | the top instance's derived values, by name |
 | `view` | the view tree of the top screen (FS-SEM-21) |
 | `calls` | every port call made during the step, in order: the operation (`alias.operation`), the argument values, and `returns` with the value or `fails` with the port error |
+| `exits` | every exit taken during the step, in order: the exit's ID and its argument values; absent when none was |
 
 Values are written in their wire form (`03-expressions.md` FS-EXPR-09), and the stored files in the member order of `01-records.md` FS-REC-08; a value that cannot be written fails the run with the error of FS-EXPR-39.
 
@@ -405,11 +406,11 @@ The mutants of a feature file are, in this order (screens in written order, then
 | `dropCheck` | each `check` step | the step is removed | `dropCheck:<useCase>.<step>` |
 | `swapError` | each `check` and `apply` step's `else`, and each error mapping of a `call` step | the error becomes the first other error the use case declares | `swapError:<useCase>.<step>` and `swapError:<useCase>.<step>.<portError>` |
 
-Within a transition the operators come in the table's order. Domain, port and composition files have no mutants.
+Within a transition the operators come in the table's order. Domain and port files have no mutants; a composition's are FS-SEM-61.
 
 Two mutants are left out because no run can tell them apart from the file, by the rules of this file alone:
 
-- A transition **leaves** when one of its effects navigates along a `back` route or through an exit: the screen's instance ends, so its target state is never recorded (FS-SEM-17). It has no `retarget`.
+- A transition **leaves** when one of its effects navigates along a `back` route: the screen's instance ends, so its target state is never recorded (FS-SEM-17). It has no `retarget`.
 - A transition is a **fallback** when it has no guard, no assignment and no effect, its `from` lists only its target, and an earlier transition of the same machine handles the same event in one of those states. Removing it leaves "every guard false", where nothing happens (FS-SEM-13 step 3), which is what the fallback does. It has no `removeTransition`.
 
 - **Source:** decision 0026 (the M5 changes); decision 0074 (`negateVisible`, `dropVisible`, `negateEnabled`, `swapError`); old docs `docs/sherpa.md` §3.8 (the twelve operators); observed behaviour: `mutantsOf` in `src/core/interpreter/mutate.ts` at `ts-oracle-2` (order, IDs, the first other state and error).
@@ -461,6 +462,52 @@ On request, the engine reports how many valid mutants the walks kill, how many t
 - **Source:** decision 0050 (the self-test; "it is not a gate").
 - **Acceptance:**
   - `fs_sem_37_self_test_reports`: *Given* the reference app's main feature, *when* the self-test runs, *then* it reports the three numbers and changes no file.
+
+### Journeys
+
+#### FS-SEM-59 Running a journey
+
+A journey (`02-ir.md` FS-IR-86) runs the composed features together on a fresh interpreter. The stack holds open screens of any composed feature; a feature's screens opened by one link, or by the app's entry, form a **segment**. Each screen runs as in its feature's own run (FS-SEM-04 to FS-SEM-17), its expressions read in its own file. Then:
+
+- **Start:** the composition's entry opens its feature's entry screen with the entry's `with` values, as the bottom segment.
+- **`exit` effect:** the link that starts at `alias.exit` computes its `with` over the exit's argument values and opens its target entry's screen on top, as a new segment, running its entry effects (FS-SEM-11). An exit no link starts at is only recorded.
+- **`back` route:** the screen below must be in the same segment (FS-SEM-17); from the first screen of a segment, the segment ends and the screen below it shows again, with no event.
+- **`back` step:** the top screen must be the first of a segment a link opened (else `sem/back-root`); it closes, and the screen below shows again, with no event.
+- **Ports:** one script, answers named by the composition's port aliases. A call of a feature's port alias is matched to the composition alias that requires the same port file; the port's protocol machine (FS-SEM-10) is one per journey for a wiring of scope `app`, and starts afresh in each segment of a consumer for scope `feature`.
+
+A journey's records are those of FS-SEM-20 with `alias.Screen` in `stack` and `screen`, and calls named by the composition's aliases. Journeys produce no sequence data. Every journey must pass, as FS-SEM-19 says for scenarios, with `ir/scenario/fails` on the composition.
+
+- **Source:** new; owner, 2026-12-16 (reverses Q-SEM-3 for exits; pushed port events stay out).
+- **Acceptance:**
+  - `fs_sem_59_exit_opens_the_linked_feature`: *Given* the reference app's journey that taps "Friends" on the loan list, *when* it runs, *then* the record after the tap has stack `[loans.LoanList, friends.FriendList]` and an `exits` entry `openFriends`.
+  - `fs_sem_59_back_returns_across_features`: *Given* that journey followed by a `back` step, *when* it runs, *then* the top screen is `loans.LoanList`.
+  - `fs_sem_59_back_at_the_root_fails`: *Given* a journey whose first step is `back`, *when* it runs, *then* it fails with `sem/back-root`.
+  - `fs_sem_59_exit_recorded_in_a_feature_run`: *Given* the loans feature's scenario that taps "Friends", *when* it runs, *then* the record after the tap has stack `[LoanList]` and an `exits` entry `openFriends`.
+
+#### FS-SEM-60 Shared and per-feature port instances
+
+A call answered in one segment changes the protocol state that every later call of the same `app`-scoped port sees, in any segment; for a `feature`-scoped port, each segment starts at the protocol's initial state.
+
+- **Source:** `02-ir.md` FS-IR-59 (scope); new.
+- **Acceptance:**
+  - `fs_sem_60_feature_scope_starts_afresh`: *Given* a port whose protocol forbids a second `open` and a wiring of scope `feature`, *when* a journey opens a consumer twice through links, *then* both `open` calls are accepted; *and given* scope `app`, *then* the second fails with `sem/protocol`.
+
+#### FS-SEM-61 The mutants of a composition
+
+The mutants of a composition file are, in this order:
+
+| Operator | On | Change | ID |
+|---|---|---|---|
+| `retargetEntry` | the entry, when another entry of a composed feature takes the same parameters (names and types) | `to` becomes the first such entry, features then entries in written order | `retargetEntry:<entry>` |
+| `dropLink` | each link | the link is removed: its exit leads nowhere | `dropLink:<link>` |
+| `retargetLink` | each link, when another entry of a composed feature takes the same parameters | `to` becomes the first such entry | `retargetLink:<link>` |
+
+They are killed, scored and reported as FS-SEM-33 to FS-SEM-35 say, with journeys in place of scenarios. Journeys have no walks in 1.0: a person's declaration on a composition mutant is listed with its reason, unrefuted, and the engine proves none.
+
+- **Source:** new; owner, 2026-12-16.
+- **Acceptance:**
+  - `fs_sem_61_composition_mutants`: *Given* `lend.app`, *when* its mutants are listed, *then* they are `retargetEntry:start`, `dropLink:toFriends`, `retargetLink:toFriends`.
+  - `fs_sem_61_journeys_kill_them`: *Given* `lend.app` with its journeys, *when* its report is made, *then* every mutant is killed.
 
 ### Stored oracles
 
@@ -606,7 +653,7 @@ For each survivor some run tells apart, the engine takes the shortest such run (
 
 - **Source:** new.
 - **Acceptance:**
-  - `fs_sem_51_proposals_are_short`: *Given* the reference app's loans feature without its two "sooner" scenarios, *when* scenarios are proposed, *then* the proposal that kills `negateGuard:AddLoan.sooner` sends at most two events, has at most two port answers and covers `loadFriends`.
+  - `fs_sem_51_proposals_are_short`: *Given* the reference app's loans feature without its two "sooner" scenarios, *when* scenarios are proposed, *then* one proposal kills every survivor, sends at most three events, has at most two port answers and covers `loadFriends`.
 
 #### FS-SEM-52 A proposal is a scenario of the file, checked by running it
 
@@ -720,7 +767,7 @@ The owner accepted every recommendation below on 2026-12-16 (SP-A review); each 
 
 - **Q-SEM-1 Should scenarios follow a port's protocol machine?** **Recommendation:** yes, as FS-SEM-10 says (a call in a state that does not allow it fails the run; a failed call leaves the state). Cited by FS-SEM-10.
 - **Q-SEM-2 On a first version, is every element "changed" for S4-03?** **Recommendation:** yes; a person can still declare an equivalent mutant (FS-SEM-36). Cited by FS-SEM-35.
-- **Q-SEM-3 Do port events and feature exits take part in runs?** The interpreter of 1.0 delivers no event a port pushes, and no effect leaves through a feature exit. **Recommendation:** keep them out of 1.0 and add them with a scenario form for them in `02-ir.md`; no rule cites this yet.
+- **Q-SEM-3 Do port events and feature exits take part in runs?** *(Exits reversed by the owner, 2026-12-16: they take part, FS-SEM-59 to FS-SEM-61; pushed port events stay out.)* The interpreter of 1.0 delivers no event a port pushes, and no effect leaves through a feature exit. **Recommendation:** keep them out of 1.0 and add them with a scenario form for them in `02-ir.md`; no rule cites this yet.
 - **Q-SEM-4 Keep the walk constants (30 walks, at most 12 events, 300 indexes, 6 tries, 6 in 10 entry starts, 85 in 100 handled events, 1 in 4 errors)?** **Recommendation:** keep them; they were measured (0050). Cited by FS-SEM-29, FS-SEM-30, FS-SEM-31.
 - **Q-SEM-5 Should the view tree be stored in every record?** It makes stored oracles larger. **Recommendation:** yes, so the trees view tests compare are under the oracle checks. Cited by FS-SEM-20, FS-SEM-43.
 - **Q-SEM-6 Should mutants extend to domain machines, `let` and `return`?** **Recommendation:** not in 1.0; they have no scenarios of their own (0026); revisit with measured survivors. No rule cites this.

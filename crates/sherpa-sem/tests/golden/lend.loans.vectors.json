@@ -1,5 +1,5 @@
 {
-  "hash": "sha256:0bbe5578ba0a39dbe7583b7f7c840a77421abb63a9be545e3f845be8909c5fe9",
+  "hash": "sha256:79463c394bdc41c05d0349ade7c9d9d09fd49714cd73074ec9f716f2fb0cfe24",
   "ir": "lend.loans",
   "oracle": "1.0.0",
   "scenarios": [
@@ -43,6 +43,13 @@
               "kind": "action",
               "label": "Lend something",
               "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
             }
           ],
           "viewState": {
@@ -76,6 +83,13 @@
               "kind": "action",
               "label": "Lend something",
               "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
             }
           ],
           "viewState": {
@@ -566,6 +580,13 @@
               "kind": "action",
               "label": "Lend something",
               "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
             }
           ],
           "viewState": {
@@ -622,6 +643,13 @@
               "kind": "action",
               "label": "Lend something",
               "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
             }
           ],
           "viewState": {
@@ -2445,6 +2473,13 @@
               "kind": "action",
               "label": "Lend something",
               "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
             }
           ],
           "viewState": {
@@ -2700,6 +2735,13 @@
               "kind": "action",
               "label": "Lend something",
               "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
             }
           ],
           "viewState": {
@@ -2733,6 +2775,13 @@
               "kind": "action",
               "label": "Lend something",
               "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
             }
           ],
           "viewState": {
@@ -2811,6 +2860,13 @@
               "kind": "action",
               "label": "Lend something",
               "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
             }
           ],
           "viewState": {
@@ -2992,6 +3048,13 @@
               "kind": "action",
               "label": "Lend something",
               "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
             }
           ],
           "viewState": {
@@ -3025,6 +3088,13 @@
               "kind": "action",
               "label": "Lend something",
               "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
             }
           ],
           "viewState": {
@@ -5110,6 +5180,13 @@
               "kind": "action",
               "label": "Lend something",
               "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
             }
           ],
           "viewState": {
@@ -5251,6 +5328,13 @@
               "kind": "action",
               "label": "Lend something",
               "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
             }
           ],
           "viewState": {
@@ -5544,6 +5628,13 @@
               "kind": "action",
               "label": "Lend something",
               "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
             }
           ],
           "viewState": {
@@ -10754,6 +10845,13 @@
               "kind": "action",
               "label": "Lend something",
               "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
             }
           ],
           "viewState": {
@@ -10810,6 +10908,13 @@
               "kind": "action",
               "label": "Lend something",
               "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
             }
           ],
           "viewState": {
@@ -13064,6 +13169,153 @@
               "thing": "Sample"
             },
             "failure": "ReminderFailed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "friendsFromList",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "LoanList",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "store.listLoans",
+              "returns": [],
+              "with": {}
+            }
+          ],
+          "derived": {},
+          "screen": "LoanList",
+          "stack": [
+            "LoanList"
+          ],
+          "state": "ready",
+          "step": 0,
+          "view": [
+            {
+              "id": "noLoans",
+              "kind": "message",
+              "label": "Nothing is lent."
+            },
+            {
+              "id": "loanRows",
+              "kind": "list"
+            },
+            {
+              "enabled": true,
+              "id": "newLoanButton",
+              "kind": "action",
+              "label": "Lend something",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "failure": "",
+            "loans": []
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "friendsTapped",
+              "with": {}
+            }
+          },
+          "calls": [],
+          "derived": {},
+          "exits": [
+            {
+              "exit": "openFriends",
+              "with": {}
+            }
+          ],
+          "screen": "LoanList",
+          "stack": [
+            "LoanList"
+          ],
+          "state": "ready",
+          "step": 1,
+          "view": [
+            {
+              "id": "noLoans",
+              "kind": "message",
+              "label": "Nothing is lent."
+            },
+            {
+              "id": "loanRows",
+              "kind": "list"
+            },
+            {
+              "enabled": true,
+              "id": "newLoanButton",
+              "kind": "action",
+              "label": "Lend something",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "failure": "",
+            "loans": []
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {},
+          "screen": "LoanList",
+          "stack": [
+            "LoanList"
+          ],
+          "state": "ready",
+          "step": 2,
+          "view": [
+            {
+              "id": "noLoans",
+              "kind": "message",
+              "label": "Nothing is lent."
+            },
+            {
+              "id": "loanRows",
+              "kind": "list"
+            },
+            {
+              "enabled": true,
+              "id": "newLoanButton",
+              "kind": "action",
+              "label": "Lend something",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "friendsButton",
+              "kind": "action",
+              "label": "Friends",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "failure": "",
+            "loans": []
           }
         }
       ]

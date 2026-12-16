@@ -17,8 +17,12 @@ use sherpa_ir::model::port::Operation;
 use sherpa_ir::project::Entry;
 use sherpa_ir::report::join;
 
-use crate::program::Program;
-use crate::record::{Action, Call, Failure, Message, MessageKind, Outcome, Record, ViewEntry};
+use sherpa_ir::model::composition::{CompositionBody, Scope};
+
+use crate::program::{JourneyProgram, Program};
+use crate::record::{
+    Action, Call, ExitTaken, Failure, Message, MessageKind, Outcome, Record, ViewEntry,
+};
 use crate::values::{key_text, retype, text};
 
 /// More events than this handled in one run fail it (FS-SEM-14).
@@ -84,6 +88,19 @@ pub enum DriveStep<'p> {
         /// The step's pointer.
         at: String,
     },
+    /// The person's system back, in a journey (FS-SEM-59).
+    Back,
+}
+
+/// A change of a composition applied while its journeys run: the mutants of FS-SEM-61.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Rewire {
+    /// The link is gone: its exit leads nowhere.
+    DropLink(String),
+    /// The link leads to another entry (`alias.Entry`).
+    RetargetLink(String, String),
+    /// The app starts at another entry (`alias.Entry`).
+    RetargetEntry(String),
 }
 
 /// What a run executes: a written scenario or a walk.
@@ -156,9 +173,14 @@ pub fn run<'p>(
             messages: Vec::new(),
         };
     };
-    let mut runner = Runner {
-        prog,
+    let runner = Runner {
+        prog: *prog,
         body,
+        script: *prog,
+        journey: None,
+        cur: 0,
+        segment: 0,
+        exits: Vec::new(),
         name: drive.name.clone(),
         stack: Vec::new(),
         next: 0,
@@ -171,19 +193,100 @@ pub fn run<'p>(
         step: 0,
         messages: trace.then(Vec::new),
     };
-    let mut records = Vec::new();
-    let failure = runner.drive(drive, &mut records).err().map(|f| Failure {
-        step: runner.step,
-        kind: f.kind,
-        element: f.element,
-        span: f.span,
-    });
-    RunResult {
-        records,
-        failure,
-        answers: runner.answers,
-        messages: runner.messages.unwrap_or_default(),
+    runner.finish(drive)
+}
+
+/// Runs the journey `drive` on `jp` (FS-SEM-59), with the composition changed by `rewire` when
+/// given (FS-SEM-61).
+#[must_use]
+pub fn run_journey<'p>(
+    jp: &JourneyProgram<'p>,
+    drive: &Drive<'p>,
+    rewire: Option<&Rewire>,
+) -> RunResult {
+    let internal = |element: String| RunResult {
+        records: Vec::new(),
+        failure: Some(Failure {
+            step: 0,
+            kind: "sem/internal".into(),
+            element,
+            span: None,
+        }),
+        answers: drive.answers.clone(),
+        messages: Vec::new(),
+    };
+    let Some(comp) = jp.body() else {
+        return internal(format!("{}#", jp.composition.id()));
+    };
+    let mut parts = Vec::new();
+    for (alias, prog) in &jp.features {
+        let Some(body) = prog.feature() else {
+            return internal(format!("{}#", prog.id()));
+        };
+        parts.push(Part {
+            alias: alias.clone(),
+            prog: *prog,
+            body,
+            ports: ports_of(&jp.composition, prog),
+        });
     }
+    let Some(first) = parts.first() else {
+        return internal(format!("{}#", jp.composition.id()));
+    };
+    let scopes = comp
+        .wiring
+        .iter()
+        .map(|w| (w.port.clone(), w.scope))
+        .collect();
+    let mut runner = Runner {
+        prog: first.prog,
+        body: first.body,
+        script: jp.composition,
+        journey: None,
+        cur: 0,
+        segment: 0,
+        exits: Vec::new(),
+        name: drive.name.clone(),
+        stack: Vec::new(),
+        next: 0,
+        answers: drive.answers.clone(),
+        used: 0,
+        drawer: None,
+        protocols: BTreeMap::new(),
+        calls: Vec::new(),
+        dispatches: 0,
+        step: 0,
+        messages: None,
+    };
+    runner.journey = Some(Journey {
+        comp,
+        parts,
+        scopes,
+        segments: 0,
+        rewire,
+    });
+    runner.finish(drive)
+}
+
+/// For each port alias of the feature `prog`, the composition alias that requires the same port.
+fn ports_of(comp: &Program<'_>, prog: &Program<'_>) -> BTreeMap<String, String> {
+    let ir_of = |p: &Program<'_>, alias: &str| {
+        p.root
+            .typing
+            .provider(alias)
+            .map(|e| e.ir.header().id.clone())
+    };
+    let mine = &prog.entry().ir.header().requires;
+    let theirs = &comp.entry().ir.header().requires;
+    mine.iter()
+        .filter_map(|r| {
+            let id = ir_of(prog, &r.alias)?;
+            let other = theirs
+                .iter()
+                .find(|t| ir_of(comp, &t.alias).as_deref() == Some(id.as_str()))?;
+            Some((r.alias.clone(), other.alias.clone()))
+        })
+        .collect()
 }
 
 /// A failure before its step is known.
@@ -208,6 +311,10 @@ impl Fault {
 #[derive(Debug, Clone)]
 struct Instance {
     id: u32,
+    /// The composed feature it belongs to (0 in a feature's own run).
+    feature: usize,
+    /// The segment it was opened in (FS-SEM-59).
+    segment: u32,
     screen: usize,
     params: Vec<(String, Val)>,
     state: String,
@@ -237,11 +344,41 @@ struct Navigation<'p> {
     arrive: Vars,
 }
 
+/// An `exit` effect with its arguments computed.
+struct Leaving<'p> {
+    exit: &'p sherpa_ir::model::feature::Exit,
+    args: Vars,
+    at: String,
+}
+
 /// An effect with its arguments computed.
 enum Resolved<'p> {
     Run(RunEffect<'p>),
     Navigate(Navigation<'p>),
+    Exit(Leaving<'p>),
 }
+
+/// A composed feature in a journey.
+struct Part<'p> {
+    alias: String,
+    prog: Program<'p>,
+    body: &'p FeatureBody,
+    /// The composition's alias for each of its port aliases.
+    ports: BTreeMap<String, String>,
+}
+
+/// What a journey adds to a run (FS-SEM-59).
+struct Journey<'p, 'r> {
+    comp: &'p CompositionBody,
+    parts: Vec<Part<'p>>,
+    /// The scope of each wired port, by the composition's alias.
+    scopes: BTreeMap<String, Scope>,
+    segments: u32,
+    rewire: Option<&'r Rewire>,
+}
+
+/// The context a runner works in, saved across a switch.
+type Saved<'p> = (Program<'p>, &'p FeatureBody, usize, u32);
 
 /// A port operation a call reaches.
 struct PortOp<'p, 'o> {
@@ -256,8 +393,16 @@ struct PortOp<'p, 'o> {
 type Vars = Vec<(String, Val)>;
 
 struct Runner<'r, 'p, 'd> {
-    prog: &'r Program<'p>,
+    /// The feature being worked on.
+    prog: Program<'p>,
     body: &'p FeatureBody,
+    /// The file whose drive runs: its pointers are read there.
+    script: Program<'p>,
+    journey: Option<Journey<'p, 'r>>,
+    /// The composed feature being worked on, and the segment.
+    cur: usize,
+    segment: u32,
+    exits: Vec<ExitTaken>,
     name: String,
     stack: Vec<Instance>,
     next: u32,
@@ -297,10 +442,86 @@ fn is_terminal(states: &[State], state: &str) -> bool {
 }
 
 impl<'p> Runner<'_, 'p, '_> {
+    /// Runs `drive` and gives its result.
+    fn finish(mut self, drive: &Drive<'p>) -> RunResult {
+        let mut records = Vec::new();
+        let failure = self.drive(drive, &mut records).err().map(|f| Failure {
+            step: self.step,
+            kind: f.kind,
+            element: f.element,
+            span: f.span,
+        });
+        RunResult {
+            records,
+            failure,
+            answers: self.answers,
+            messages: self.messages.unwrap_or_default(),
+        }
+    }
+
     // --- Helpers ---
 
     fn el(&self, pointer: &str) -> String {
         format!("{}#{pointer}", self.prog.id())
+    }
+
+    /// An element of the file whose drive runs.
+    fn el_script(&self, pointer: &str) -> String {
+        format!("{}#{pointer}", self.script.id())
+    }
+
+    /// Works on the composed feature `feature`, in `segment`; gives what to restore.
+    fn switch(&mut self, feature: usize, segment: u32) -> Saved<'p> {
+        let saved = (self.prog, self.body, self.cur, self.segment);
+        if let Some(part) = self.journey.as_ref().and_then(|j| j.parts.get(feature)) {
+            self.prog = part.prog;
+            self.body = part.body;
+        }
+        self.cur = feature;
+        self.segment = segment;
+        saved
+    }
+
+    fn restore(&mut self, saved: Saved<'p>) {
+        (self.prog, self.body, self.cur, self.segment) = saved;
+    }
+
+    /// `alias.operation` as the script names it: in a journey, the composition's alias.
+    fn script_operation(&self, operation: &str) -> String {
+        let Some(part) = self.journey.as_ref().and_then(|j| j.parts.get(self.cur)) else {
+            return operation.to_owned();
+        };
+        match operation.split_once('.') {
+            Some((alias, op)) => match part.ports.get(alias) {
+                Some(theirs) => format!("{theirs}.{op}"),
+                None => operation.to_owned(),
+            },
+            None => operation.to_owned(),
+        }
+    }
+
+    /// Whose protocol state a call of the port `alias` moves (FS-SEM-10, FS-SEM-60).
+    fn protocol_key(&self, alias: &str) -> String {
+        let Some(j) = &self.journey else {
+            return alias.to_owned();
+        };
+        let Some(theirs) = j.parts.get(self.cur).and_then(|p| p.ports.get(alias)) else {
+            return alias.to_owned();
+        };
+        match j.scopes.get(theirs) {
+            Some(Scope::Feature) => format!("{theirs}@{}", self.segment),
+            _ => theirs.clone(),
+        }
+    }
+
+    /// A screen's name in records: `alias.Screen` in a journey.
+    fn screen_name(&self, inst: &Instance) -> String {
+        match &self.journey {
+            Some(j) => j.parts.get(inst.feature).map_or_else(String::new, |p| {
+                format!("{}.{}", p.alias, p.body.screens[inst.screen].meta.id)
+            }),
+            None => self.screen(inst.screen).meta.id.clone(),
+        }
     }
 
     fn internal(&self, pointer: &str) -> Fault {
@@ -344,7 +565,7 @@ impl<'p> Runner<'_, 'p, '_> {
 
     fn source(&self, source: &ValueSource) -> Result<Val, Fault> {
         match source {
-            ValueSource::Expr(pointer) => self.eval(pointer, &[]),
+            ValueSource::Expr(pointer) => Self::eval_in(self.script.root, pointer, &[]),
             ValueSource::Value(v) => Ok(v.clone()),
         }
     }
@@ -477,6 +698,8 @@ impl<'p> Runner<'_, 'p, '_> {
         self.next += 1;
         let inst = Instance {
             id: self.next,
+            feature: self.cur,
+            segment: self.segment,
             screen: index,
             params,
             state: s.machine.initial.clone(),
@@ -585,6 +808,23 @@ impl<'p> Runner<'_, 'p, '_> {
                         arrive,
                     }));
                 }
+                Effect::Exit(x) => {
+                    let Some(exit) = self
+                        .body
+                        .navigation
+                        .exits
+                        .iter()
+                        .find(|e| e.meta.id == x.id)
+                    else {
+                        return Err(self.internal(&at));
+                    };
+                    let with = join(&join(&at, "exit"), "with");
+                    let mut args = Vec::new();
+                    for k in x.with.keys() {
+                        args.push((k.clone(), self.eval(&join(&with, k), vars)?));
+                    }
+                    out.push(Resolved::Exit(Leaving { exit, args, at }));
+                }
             }
         }
         Ok(out)
@@ -598,7 +838,84 @@ impl<'p> Runner<'_, 'p, '_> {
                 RouteKind::Push | RouteKind::Modal => self.push(screen, nav),
                 RouteKind::Back => self.back(inst_id, screen, nav),
             },
+            Resolved::Exit(leaving) => self.leave(leaving),
         }
+    }
+
+    /// An `exit` effect: recorded; in a journey, the link from it opens its target (FS-SEM-59).
+    fn leave(&mut self, leaving: Leaving<'p>) -> Result<(), Fault> {
+        let Leaving { exit, args, at } = leaving;
+        let fields: Vec<(String, &str)> = exit
+            .params
+            .iter()
+            .map(|f| (f.meta.id.clone(), f.ty.as_str()))
+            .collect();
+        let with = self.wired(&args, &fields, None, &at)?;
+        self.exits.push(ExitTaken {
+            exit: exit.meta.id.clone(),
+            with,
+        });
+        let Some(j) = &self.journey else {
+            return Ok(());
+        };
+        let Some(part) = j.parts.get(self.cur) else {
+            return Err(self.internal(&at));
+        };
+        let from = format!("{}.{}", part.alias, exit.meta.id);
+        let Some((li, link)) = j
+            .comp
+            .navigation
+            .iter()
+            .enumerate()
+            .find(|(_, l)| l.from == from)
+        else {
+            return Ok(());
+        };
+        let to = match j.rewire {
+            Some(Rewire::DropLink(id)) if *id == link.meta.id => return Ok(()),
+            Some(Rewire::RetargetLink(id, to)) if *id == link.meta.id => to.clone(),
+            _ => link.to.clone(),
+        };
+        let base = join(&join("/navigation", li), "with");
+        let mut params = Vec::new();
+        for k in link.with.keys() {
+            params.push((
+                k.clone(),
+                Self::eval_in(self.script.root, &join(&base, k), &args)?,
+            ));
+        }
+        self.enter(&to, params, self.el(&at))
+    }
+
+    /// Opens the entry `alias.Entry` of a composed feature on top, as a new segment.
+    fn enter(&mut self, to: &str, params: Vars, element: String) -> Result<(), Fault> {
+        let found = self.journey.as_ref().and_then(|j| {
+            let (alias, entry) = to.split_once('.')?;
+            let k = j.parts.iter().position(|p| p.alias == alias)?;
+            let screen = j.parts[k]
+                .body
+                .navigation
+                .entries
+                .iter()
+                .find(|e| e.meta.id == entry)?
+                .screen
+                .clone();
+            Some((k, screen))
+        });
+        let Some((k, screen)) = found else {
+            return Err(Fault::new("sem/internal", element));
+        };
+        let segment = match &mut self.journey {
+            Some(j) => {
+                j.segments += 1;
+                j.segments
+            }
+            None => 0,
+        };
+        let saved = self.switch(k, segment);
+        let opened = self.open(&screen, params, element);
+        self.restore(saved);
+        opened.map(|_| ())
     }
 
     /// A `run` effect: the use case runs to its end, then its outcome event goes back to the screen.
@@ -728,8 +1045,12 @@ impl<'p> Runner<'_, 'p, '_> {
         if self.stack.last().map(|i| i.id) != Some(inst_id) {
             return Err(Fault::new("sem/back-not-top", self.el(&at)));
         }
-        self.stack.pop();
-        let below = self.stack.last().map(|i| (i.id, i.screen));
+        let closed = self.stack.pop().map(|i| i.segment);
+        let below = self
+            .stack
+            .last()
+            .filter(|i| Some(i.segment) == closed)
+            .map(|i| (i.id, i.screen));
         if self.tracing() {
             let mut label = Map::new();
             label.insert("route".into(), Json::String(route.meta.id.clone()));
@@ -755,8 +1076,28 @@ impl<'p> Runner<'_, 'p, '_> {
         Ok(())
     }
 
-    /// Sends `event` with `args` to an instance (FS-SEM-13).
+    /// Sends `event` with `args` to an instance (FS-SEM-13), working in its feature.
     fn send(
+        &mut self,
+        inst_id: u32,
+        event: &str,
+        args: Vars,
+        element: String,
+    ) -> Result<(), Fault> {
+        let Some((feature, segment)) = self
+            .find(inst_id)
+            .map(|pos| (self.stack[pos].feature, self.stack[pos].segment))
+        else {
+            return Ok(());
+        };
+        let saved = self.switch(feature, segment);
+        let handled = self.handle(inst_id, event, args, element);
+        self.restore(saved);
+        handled
+    }
+
+    /// Handles `event` on an instance of the feature being worked on (FS-SEM-13).
+    fn handle(
         &mut self,
         inst_id: u32,
         event: &str,
@@ -1017,10 +1358,11 @@ impl<'p> Runner<'_, 'p, '_> {
         args: &[(String, Val)],
         sp: &str,
     ) -> Result<ScriptAnswer, Fault> {
+        let named = self.script_operation(operation);
         if self.used < self.answers.len() {
             let a = self.answers[self.used].clone();
             self.used += 1;
-            if a.operation != operation {
+            if a.operation != named {
                 return Err(Fault::new("sem/answer-mismatch", self.el(sp)));
             }
             return Ok(a);
@@ -1029,7 +1371,7 @@ impl<'p> Runner<'_, 'p, '_> {
         let drawn = self
             .drawer
             .as_mut()
-            .and_then(|d| d.draw(prog, operation, args));
+            .and_then(|d| d.draw(&prog, operation, args));
         match drawn {
             Some(a) => {
                 self.answers.push(a.clone());
@@ -1068,7 +1410,7 @@ impl<'p> Runner<'_, 'p, '_> {
     ) -> Option<String> {
         let state = self
             .protocols
-            .get(alias)
+            .get(&self.protocol_key(alias))
             .map_or(protocol.initial.as_str(), String::as_str);
         if is_terminal(&protocol.states, state) {
             return None;
@@ -1170,8 +1512,8 @@ impl<'p> Runner<'_, 'p, '_> {
         };
         let answer = self.answer(&s.operation, &args, sp)?;
         for p in &answer.expect {
-            if !self.holds(p, &args)? {
-                return Err(Fault::new("sem/answer-condition", self.el(p)));
+            if !Self::holds_in(self.script.root, p, &args)? {
+                return Err(Fault::new("sem/answer-condition", self.el_script(p)));
             }
         }
         let inputs: Vec<(String, &str)> = pc
@@ -1195,7 +1537,7 @@ impl<'p> Runner<'_, 'p, '_> {
                 self.el(sp),
             );
         }
-        let operation = s.operation.clone();
+        let operation = self.script_operation(&s.operation);
         match &answer.answer {
             Answered::Fails(error) => {
                 let raised = pc.op.raises.iter().any(|r| r.error == *error);
@@ -1266,7 +1608,7 @@ impl<'p> Runner<'_, 'p, '_> {
             &after,
             "sem/answer-contract",
         )?;
-        self.protocols.insert(pc.alias.to_owned(), target);
+        self.protocols.insert(self.protocol_key(pc.alias), target);
         if out == Ty::Unit {
             return Ok((Json::Null, None));
         }
@@ -1503,11 +1845,7 @@ impl<'p> Runner<'_, 'p, '_> {
 
     /// The record of the step just done (FS-SEM-20).
     fn record(&mut self, action: Action) -> Result<Record, Fault> {
-        let stack = self
-            .stack
-            .iter()
-            .map(|i| self.screen(i.screen).meta.id.clone())
-            .collect();
+        let stack = self.stack.iter().map(|i| self.screen_name(i)).collect();
         let mut record = Record {
             step: self.step,
             action,
@@ -1518,11 +1856,13 @@ impl<'p> Runner<'_, 'p, '_> {
             derived: Map::new(),
             view: Vec::new(),
             calls: std::mem::take(&mut self.calls),
+            exits: std::mem::take(&mut self.exits),
         };
         if let Some(top) = self.stack.last().cloned() {
+            record.screen = Some(self.screen_name(&top));
+            let saved = self.switch(top.feature, top.segment);
             let s = self.screen(top.screen);
             let sp = join("/screens", top.screen);
-            record.screen = Some(s.meta.id.clone());
             record.state = Some(top.state.clone());
             for (f, (name, value)) in s.fields.iter().zip(&top.fields) {
                 let ty = self.local(&f.ty, TypePlace::Value, &sp)?;
@@ -1535,20 +1875,35 @@ impl<'p> Runner<'_, 'p, '_> {
                 record.derived.insert(name, self.wire(&value, &ty, &sp)?);
             }
             record.view = self.view(&top)?;
+            self.restore(saved);
         }
         Ok(record)
     }
 
     /// Compares the record of an `expect` step (FS-SEM-18).
-    fn expect(&self, expect: &Expect, at: &str, record: &Record) -> Result<(), Fault> {
-        let element = self.el(at);
-        let Some(top) = self.stack.last() else {
+    fn expect(&mut self, expect: &Expect, at: &str, record: &Record) -> Result<(), Fault> {
+        let element = self.el_script(at);
+        let Some(top) = self.stack.last().cloned() else {
             return Err(Fault::new("sem/expect-screen", element));
         };
-        let s = self.screen(top.screen);
-        if s.meta.id != expect.screen {
+        if self.screen_name(&top) != expect.screen {
             return Err(Fault::new("sem/expect-screen", element));
         }
+        let saved = self.switch(top.feature, top.segment);
+        let checked = self.expect_on(&top, expect, at, record);
+        self.restore(saved);
+        checked
+    }
+
+    /// The rest of an `expect` on the top instance, in its feature.
+    fn expect_on(
+        &self,
+        top: &Instance,
+        expect: &Expect,
+        at: &str,
+        record: &Record,
+    ) -> Result<(), Fault> {
+        let element = self.el_script(at);
         if top.state != expect.state {
             return Err(Fault::new("sem/expect-state", element));
         }
@@ -1559,8 +1914,8 @@ impl<'p> Runner<'_, 'p, '_> {
                     .collect();
             vars.extend(self.derived(top)?);
             let p = join(&join(at, "expect"), "where");
-            if !self.holds(&p, &vars)? {
-                return Err(Fault::new("sem/expect-condition", self.el(&p)));
+            if !Self::holds_in(self.script.root, &p, &vars)? {
+                return Err(Fault::new("sem/expect-condition", self.el_script(&p)));
             }
         }
         if expect.visible.iter().any(|id| !record.shows(id)) {
@@ -1588,18 +1943,39 @@ impl<'p> Runner<'_, 'p, '_> {
                     self.expect(expect, at, &record)?;
                     records.push(record);
                 }
+                DriveStep::Back => records.push(self.person_backs(&sp)?),
             }
         }
         if self.used < self.answers.len() {
             self.step = drive.steps.len();
             let p = join(&join(&drive.at, "ports"), self.used);
-            return Err(Fault::new("sem/answer-unused", self.el(&p)));
+            return Err(Fault::new("sem/answer-unused", self.el_script(&p)));
         }
         Ok(())
     }
 
+    /// The person's system back (FS-SEM-59): closes the first screen of a segment a link opened.
+    fn person_backs(&mut self, sp: &str) -> Result<Record, Fault> {
+        let Some(top) = self.stack.last() else {
+            return Err(Fault::new("sem/no-screen", self.el_script(sp)));
+        };
+        let segment = top.segment;
+        let first = self.stack[..self.stack.len() - 1]
+            .iter()
+            .all(|i| i.segment != segment);
+        let linked = self.stack.first().is_some_and(|b| b.segment != segment);
+        if self.journey.is_none() || !first || !linked {
+            return Err(Fault::new("sem/back-root", self.el_script(sp)));
+        }
+        self.stack.pop();
+        self.record(Action::Back)
+    }
+
     /// Opens the start screen and records it (FS-SEM-18).
     fn start(&mut self, drive: &Drive<'p>) -> Result<Record, Fault> {
+        if self.journey.is_some() {
+            return self.journey_start(drive);
+        }
         let start_at = join(&drive.at, "start");
         let (screen, params) = match &drive.start {
             DriveStart::Entry(entry) => {
@@ -1651,6 +2027,42 @@ impl<'p> Runner<'_, 'p, '_> {
         })
     }
 
+    /// Opens the composition's entry (FS-SEM-59), or the one a mutant moves it to, and records it.
+    fn journey_start(&mut self, drive: &Drive<'p>) -> Result<Record, Fault> {
+        let start_at = self.el_script(&join(&drive.at, "start"));
+        let Some(j) = &self.journey else {
+            return Err(Fault::new("sem/internal", start_at));
+        };
+        let to = match j.rewire {
+            Some(Rewire::RetargetEntry(to)) => to.clone(),
+            _ => j.comp.entry.to.clone(),
+        };
+        let keys: Vec<String> = j.comp.entry.with.keys().cloned().collect();
+        let mut params = Vec::new();
+        for k in keys {
+            let v = Self::eval_in(self.script.root, &join("/entry/with", &k), &[])?;
+            params.push((k, v));
+        }
+        self.enter(&to, params, start_at)?;
+        let Some(top) = self.stack.last().cloned() else {
+            return Err(Fault::new("sem/internal", self.el_script(&drive.at)));
+        };
+        let screen = self.screen_name(&top);
+        let saved = self.switch(top.feature, top.segment);
+        let fields: Vec<(String, &str)> = self
+            .screen(top.screen)
+            .params
+            .iter()
+            .map(|f| (f.meta.id.clone(), f.ty.as_str()))
+            .collect();
+        let wired = self.wired(&top.params, &fields, None, &drive.at)?;
+        self.restore(saved);
+        self.record(Action::Start {
+            screen,
+            with: wired,
+        })
+    }
+
     /// The person sends `event` to the screen on top; the step's record.
     fn person_sends(
         &mut self,
@@ -1662,9 +2074,14 @@ impl<'p> Runner<'_, 'p, '_> {
         for (k, v) in with {
             args.push((k.clone(), self.source(v)?));
         }
-        let Some((top, index)) = self.stack.last().map(|i| (i.id, i.screen)) else {
-            return Err(Fault::new("sem/no-screen", self.el(sp)));
+        let Some((top, index, feature, segment)) = self
+            .stack
+            .last()
+            .map(|i| (i.id, i.screen, i.feature, i.segment))
+        else {
+            return Err(Fault::new("sem/no-screen", self.el_script(sp)));
         };
+        let saved = self.switch(feature, segment);
         let s = self.screen(index);
         let fields: Vec<(String, &str)> = s
             .machine
@@ -1694,7 +2111,8 @@ impl<'p> Runner<'_, 'p, '_> {
                 self.el(sp),
             );
         }
-        self.send(top, event, args, self.el(sp))?;
+        self.restore(saved);
+        self.send(top, event, args, self.el_script(sp))?;
         self.record(Action::Send {
             event: event.to_owned(),
             with: wired,
