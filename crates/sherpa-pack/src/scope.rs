@@ -77,8 +77,6 @@ pub struct FileRef {
     pub id: String,
     /// Its kind.
     pub kind: String,
-    /// The version generated.
-    pub version: String,
     /// Its requirements, resolved.
     pub requires: Vec<Requirement>,
 }
@@ -93,8 +91,6 @@ pub struct Requirement {
     pub ir: String,
     /// The provider's kind.
     pub kind: String,
-    /// The provider's version.
-    pub version: String,
 }
 
 /// The IR file a unit is made from.
@@ -105,8 +101,6 @@ pub struct FileMember {
     pub id: String,
     /// Its kind.
     pub kind: String,
-    /// Its version.
-    pub version: String,
     /// Its requirements, resolved.
     pub requires: Vec<Requirement>,
     /// Its data in IR 1.0 terms (`docs/ir-reference.md`), with every expression taken out: a
@@ -324,7 +318,6 @@ pub fn requirements(entry: &Entry, links: &Links<'_>) -> Vec<Requirement> {
                 alias: r.alias.clone(),
                 ir: h.id.clone(),
                 kind: h.kind.name().to_owned(),
-                version: h.version.to_string(),
             })
         })
         .collect()
@@ -379,10 +372,24 @@ fn at_mut<'v>(data: &'v mut Value, pointer: &str) -> Option<&'v mut Value> {
 }
 
 /// The file's data with every expression taken out, and each port default's constant evaluated
-/// into its wire form with its canonical JSON spelling (FS-PACK-09).
+/// into its wire form with its canonical JSON spelling (FS-PACK-09). What a new freeze changes
+/// without changing behaviour is taken out too: the version, the status, the `frozen` block and
+/// each requirement's pin, which only the header line shows (FS-GEN-09).
 #[must_use]
 pub fn file_data(snapshot: &Snapshot, links: &Links<'_>, entry: &Entry) -> Value {
     let mut data = entry.ir.to_json().unwrap_or(Value::Null);
+    if let Value::Object(m) = &mut data {
+        for k in ["version", "status", "frozen"] {
+            m.remove(k);
+        }
+        if let Some(Value::Array(reqs)) = m.get_mut("requires") {
+            for r in reqs {
+                if let Value::Object(r) = r {
+                    r.remove("pinned");
+                }
+            }
+        }
+    }
     let compiled = compile(snapshot, links, entry);
     let mut defaults: BTreeMap<String, Value> = BTreeMap::new();
     if let IrFile::Port(p) = &entry.ir {
@@ -425,7 +432,6 @@ pub fn file_member(snapshot: &Snapshot, links: &Links<'_>, entry: &Entry) -> Fil
     FileMember {
         id: h.id.clone(),
         kind: h.kind.name().to_owned(),
-        version: h.version.to_string(),
         requires: requirements(entry, links),
         data: file_data(snapshot, links, entry),
     }

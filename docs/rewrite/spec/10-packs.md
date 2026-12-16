@@ -122,8 +122,8 @@ What a template sees is defined by typed data in the engine, not by the IR's YAM
 | Member | Present for | Holds |
 |---|---|---|
 | `pack` | every unit | the pack's `target`, `version` and `platform` values |
-| `project` | every unit | the targets, whether view tests are on for this target, the IR files of the plan (ID, kind, version, requires) |
-| `file` | units made from an IR file or its elements | the file's data in IR 1.0 terms, with each requirement's alias resolved to the provider's ID, kind and version |
+| `project` | every unit | the targets, whether view tests are on for this target, the IR files of the plan (ID, kind, requires) |
+| `file` | units made from an IR file or its elements | the file's data in IR 1.0 terms, with each requirement's alias resolved to the provider's ID and kind |
 | `element` | units made from an element | the element's data, and its path in the file; a tagged element (a type is `entity`, `value` or `enum`) is given as its variant's data, with the variant's name in `element.variant` |
 | `item` | units made per language, icon role or composed feature | the language, the icon role with its asset, or the composed feature with its alias and ports |
 | `app` | composition units | the app facts on this target ([FS-IR-60](02-ir.md)): name, languages, ports and owned modules, capabilities and data uses as lowered (FS-PACK-39), icon and launch |
@@ -133,7 +133,7 @@ What a template sees is defined by typed data in the engine, not by the IR's YAM
 | `release`, `identity` | units marked `release` (FS-PACK-14) | the release record's version, build, identities ([13-targets-release.md](13-targets-release.md)) |
 | `stamp` | every unit | what the header prints (FS-PACK-13) |
 
-A member a unit's `from` does not provide is absent, so a template that reads it fails as FS-PACK-07 says. Annotations stay where the IR has them (`element.annotations.profiles.<id>`, `element.annotations.marks`), so a profile's lowering reads them without engine support for that profile.
+A member a unit's `from` does not provide is absent, so a template that reads it fails as FS-PACK-07 says. No member holds an IR file's version, status, `frozen` block or requirement pins: a new freeze that changes no behaviour must keep every key and every body ([09-generation.md](09-generation.md) FS-GEN-09), so the IR's version reaches a generated file only through `stamp`, in the header line (amended in M4, 2026-12-16). Annotations stay where the IR has them (`element.annotations.profiles.<id>`, `element.annotations.marks`), so a profile's lowering reads them without engine support for that profile.
 
 - **Source:** plan §3.9 ("a documented, typed projection of the IR"); old docs `docs/packs.md` (Templates, Compositions, The app, The library); old docs `docs/profiles.md` (Limits: only `motion` had template data; inputs reached templates not at all); new (generated reference).
 - **Acceptance:**

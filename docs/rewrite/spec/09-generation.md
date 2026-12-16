@@ -180,7 +180,7 @@ The lock lists no file of `native/`, no ignored name and not itself.
 
 - **Source:** decisions 0020, 0045, 0070; old docs `docs/sherpa.md` §2.7; new: `format` restarts at 1 with new hashes, `origin` is always present, `repairs` is recorded (for FS-GEN-40).
 - **Acceptance:**
-  - `fs_gen_13_model_entry_fields`: *Given* Lend generated, *when* the lock entry of `lend.loans/useCase/saveLoan` is read, *then* it has every field above, `origin: engine`, and its `content` equals the hash of the file's body.
+  - `fs_gen_13_model_entry_fields`: *Given* Lend generated, *when* the lock entry of `lend.loans/useCase/lendThing` is read, *then* it has every field above, `origin: engine`, and its `content` equals the hash of the file's body.
   - `fs_gen_13_lock_is_canonical`: *Given* the same lock, *when* it is parsed and written again, *then* the bytes are unchanged.
 
 #### FS-GEN-14 The lock changes only with the files it describes
@@ -526,3 +526,7 @@ The owner accepted every recommendation below on 2026-12-16 (SP-B review); each 
 - **Q-GEN-7** Where does the cap on person units per IR and target (old `limits.personUnits`, 2, with `hand cap`) live, and does it stay? It caps code people keep, not questions or cost. **Recommendation:** keep it as a layer condition of G4 in [07-gates.md](07-gates.md), with the act that raises it in [08-flows.md](08-flows.md); generation does not enforce it. No rule here cites it.
 - **Q-GEN-8** Should revalidation also run G3's verifier on the checklist entries that changed (asked by the D3 brief, not built in 0045)? **Recommendation:** no; revalidation runs the program stages only, and G3's own layers decide on the code hash ([07-gates.md](07-gates.md)). Cited by FS-GEN-25.
 - **Q-GEN-9** *Answered by [10-packs.md](10-packs.md) FS-PACK-21:* the pack declares read rules for public declarations and for the trace mark (`mark`). A pack that declares none makes the report say those rules were not checked; they never pass silently.
+
+## Open questions (M4)
+
+- **Q-GEN-10 Where does a hook's body live?** FS-GEN-15 puts a feature's hook bodies under `native/<target>/` into its code hash, but neither 02 (FS-IR-54) nor 10 says at which path a hook's body is, so the engine cannot find them. Until this is decided, the code hash holds a port's implementation module only. **Recommendation:** the pack declares it (a `hooks` path template under `native/<target>/`, rendered with the feature and the hook ID), like every other platform location (FS-PRIN-17); the iOS and Android packs of M4 (e) set it.

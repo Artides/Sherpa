@@ -61,14 +61,36 @@ pub const fn may_require(dependent: Kind, provider: Kind) -> bool {
     )
 }
 
+/// How requirements resolve.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Mode {
+    /// As the IR says: a frozen file by its pins, a draft by its ranges (FS-IR-61…65).
+    Ir,
+    /// Among the working files only, by range, pins ignored: the frozen view a target is generated
+    /// from, where the working files are the highest frozen versions ([09-generation.md] FS-GEN-02).
+    Generation,
+}
+
 fn resolve<'s>(
     snapshot: &'s Snapshot,
     dependent: &IrFile,
     ir: &str,
     range: crate::Range,
     pinned: Option<Version>,
+    mode: Mode,
 ) -> Result<Resolution<'s>, &'static str> {
     let frozen = snapshot.frozen.get(ir);
+    if mode == Mode::Generation {
+        return match snapshot.working.get(ir) {
+            Some(provider) if range.contains(provider.ir.header().version) => Ok(Resolution {
+                provider,
+                version: provider.ir.header().version,
+                frozen: true,
+            }),
+            Some(_) => Err("ir/link/version"),
+            None => Err("ir/link/unknown-ir"),
+        };
+    }
     if dependent.header().status == Status::Frozen {
         let version = pinned.ok_or("ir/link/pin")?;
         let provider = frozen.and_then(|f| f.get(&version)).ok_or("ir/link/pin")?;
@@ -103,6 +125,18 @@ fn resolve<'s>(
 /// Links every working file of `snapshot`, reporting into `out`.
 #[must_use]
 pub fn link<'s>(snapshot: &'s Snapshot, out: &mut Vec<Diagnostic>) -> Links<'s> {
+    link_in(snapshot, out, Mode::Ir)
+}
+
+/// Links every working file of `snapshot` among the working files only, by range, ignoring pins:
+/// for a snapshot whose working files are each ID's highest frozen version, this is how a target
+/// is generated (FS-GEN-02).
+#[must_use]
+pub fn link_generation<'s>(snapshot: &'s Snapshot, out: &mut Vec<Diagnostic>) -> Links<'s> {
+    link_in(snapshot, out, Mode::Generation)
+}
+
+fn link_in<'s>(snapshot: &'s Snapshot, out: &mut Vec<Diagnostic>, mode: Mode) -> Links<'s> {
     let mut links = Links::default();
     for (id, entry) in &snapshot.working {
         let mut sink = Sink::new(&entry.path, entry.tree.as_ref(), out);
@@ -128,6 +162,7 @@ pub fn link<'s>(snapshot: &'s Snapshot, out: &mut Vec<Diagnostic>) -> Links<'s> 
                 &req.ir,
                 req.version,
                 req.pinned.as_ref().map(|p| p.version),
+                mode,
             ) {
                 Ok(r) => {
                     let kind = r.provider.ir.kind();

@@ -11,3 +11,11 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
+serde_json.workspace = true
+sherpa-base = { path = "../sherpa-base" }
+sherpa-ir = { path = "../sherpa-ir" }
+sherpa-sem = { path = "../sherpa-sem" }
+sherpa-store = { path = "../sherpa-store" }
+tempfile.workspace = true
+thiserror.workspace = true
+sherpa-pack = { path = "../sherpa-pack" }

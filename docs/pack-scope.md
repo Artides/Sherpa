@@ -81,7 +81,6 @@ The IR file a unit is made from.
 |---|---|---|---|
 | `id` | yes | string | Its ID. |
 | `kind` | yes | string | Its kind. |
-| `version` | yes | string | Its version. |
 | `requires` | yes | list of Requirement | Its requirements, resolved. |
 | `data` | yes | any | Its data in IR 1.0 terms (`docs/ir-reference.md`), with every expression taken out: a constant an expression fixes is there as its value (FS-PACK-09). |
 
@@ -93,7 +92,6 @@ An IR file of the plan, as the project lists it.
 |---|---|---|---|
 | `id` | yes | string | Its ID. |
 | `kind` | yes | string | Its kind. |
-| `version` | yes | string | The version generated. |
 | `requires` | yes | list of Requirement | Its requirements, resolved. |
 
 ### Item
@@ -174,7 +172,6 @@ A requirement with its alias resolved to the provider.
 | `alias` | yes | string | The alias the file uses. |
 | `ir` | yes | string | The provider's ID. |
 | `kind` | yes | string | The provider's kind. |
-| `version` | yes | string | The provider's version. |
 
 ### Stamp
 

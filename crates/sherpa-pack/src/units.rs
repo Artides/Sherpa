@@ -128,7 +128,6 @@ fn project_member(project: &Project<'_>) -> ProjectMember {
                 FileRef {
                     id: h.id.clone(),
                     kind: h.kind.name().to_owned(),
-                    version: h.version.to_string(),
                     requires: requirements(e, project.links),
                 }
             })
@@ -580,6 +579,12 @@ fn instances(pack: &Pack, project: &Project<'_>, decl: &UnitDecl, base: &Scope) 
 /// Whether the declaration is active for a composition with delivery `delivery` (FS-PACK-40).
 fn in_form(form: Option<Delivery>, record: &UnitRecord) -> bool {
     form.is_none_or(|f| record.delivery == f.name())
+}
+
+/// Whether the condition `when` holds on `record`; an ill-typed or failing condition does not.
+#[must_use]
+pub fn holds(when: &str, record: &UnitRecord) -> bool {
+    condition(when, record).unwrap_or(false)
 }
 
 /// Evaluates `when` on `record`.
