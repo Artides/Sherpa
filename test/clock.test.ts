@@ -55,13 +55,13 @@ async function approveG1(root: string, now: string, key: string): Promise<any> {
 describe("the clock (S0-15)", () => {
   afterEach(() => resetClock());
 
-  it("starts at the instant given and keeps running", () => {
+  it("stands at the instant given for the whole process (0195)", async () => {
     expect(clockShifted()).toBe(false);
     setClock("2026-12-28T10:00:00Z");
     expect(clockShifted()).toBe(true);
-    const first = clockNow().getTime();
-    expect(Math.abs(first - Date.parse("2026-12-28T10:00:00Z"))).toBeLessThan(5000);
-    expect(clockNow().getTime()).toBeGreaterThanOrEqual(first);
+    expect(clockNow().toISOString()).toBe("2026-12-28T10:00:00.000Z");
+    await new Promise((done) => setTimeout(done, 5));
+    expect(clockNow().toISOString()).toBe("2026-12-28T10:00:00.000Z");
     expect(() => setClock("next tuesday")).toThrow(/ISO date/);
   });
 
