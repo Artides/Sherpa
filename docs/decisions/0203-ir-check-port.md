@@ -48,3 +48,8 @@ sha256, the drawer that answers a port when the scripted answers run out, throug
   (`app/purpose`, `l0/platform-name`, `port/optional-default`, `walks/reserved`).
 - **R3 spike:** the Rust engine's vectors of the sample's four IRs are equal as data to the stored `vectors.json`, and the
   walks of `notes.feature` to the stored `walks.json` (30 of 30).
+- C2 at the plan's size, 20,000 worlds (seed 5): 120,000 requests, 0 different, 0 gaps; 71 distinct rules reached.
+- Moving the tests found two differences the suites had not reached, both fixed: `fancy-regex` stopped at its
+  backtracking limit on a long text (JavaScript has none; the limit is now 2^32), and the samples read `\b` and `\s` as
+  Unicode where JavaScript reads `\b` as ASCII and `\s` as its own set.
+- The same suite on the final binary, with both fixes, 1,000 worlds (seed 6): 6,000 requests, 0 different, 0 gaps.
