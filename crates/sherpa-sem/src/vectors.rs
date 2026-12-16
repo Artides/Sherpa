@@ -162,10 +162,36 @@ impl Vectors {
     }
 }
 
+/// Each written scenario's records, reporting each failing one as `ir/scenario/fails` (FS-SEM-19).
+fn scenario_vectors(prog: &Program<'_>, diagnostics: &mut Vec<Diagnostic>) -> Vec<ScenarioVector> {
+    let path = &prog.entry().path;
+    let mut out = Vec::new();
+    for (i, (id, r)) in run_all(prog).into_iter().enumerate() {
+        if let Some(failure) = &r.failure {
+            diagnostics.push(
+                Diagnostic::error(RuleId::new("ir/scenario/fails"))
+                    .at(path, None)
+                    .pointer(join("/scenarios", i))
+                    .with("scenario", id.clone())
+                    .with("kind", failure.kind.clone())
+                    .with("step", failure.step.to_string()),
+            );
+        }
+        out.push(ScenarioVector {
+            id,
+            records: r.records,
+            failure: r.failure,
+        });
+    }
+    out
+}
+
 /// Computes the vectors of the root of `prog`, a checked domain, port or feature file, with the
 /// diagnostics found on the way (`sem/no-sample`, `sem/no-contract-case`, `ir/port/optional-default`).
+/// A feature with a failing scenario has no vectors: each failing scenario is reported as
+/// `ir/scenario/fails` (FS-SEM-19).
 #[must_use]
-pub fn vectors(prog: &Program<'_>) -> (Vectors, Vec<Diagnostic>) {
+pub fn vectors(prog: &Program<'_>) -> (Option<Vectors>, Vec<Diagnostic>) {
     let entry = prog.entry();
     let header = entry.ir.header();
     let mut diagnostics = Vec::new();
@@ -182,14 +208,10 @@ pub fn vectors(prog: &Program<'_>) -> (Vectors, Vec<Diagnostic>) {
     };
     match &entry.ir {
         IrFile::Feature(_) => {
-            out.scenarios = run_all(prog)
-                .into_iter()
-                .map(|(id, r)| ScenarioVector {
-                    id,
-                    records: r.records,
-                    failure: r.failure,
-                })
-                .collect();
+            out.scenarios = scenario_vectors(prog, &mut diagnostics);
+            if out.scenarios.iter().any(|s| s.failure.is_some()) {
+                return (None, diagnostics);
+            }
         }
         IrFile::Domain(d) => {
             for l in &d.body.lifecycles {
@@ -263,7 +285,7 @@ pub fn vectors(prog: &Program<'_>) -> (Vectors, Vec<Diagnostic>) {
             });
         }
     }
-    (out, diagnostics)
+    (Some(out), diagnostics)
 }
 
 /// Every pair of one machine, in written order (FS-SEM-22).

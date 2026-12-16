@@ -20,4 +20,5 @@ sherpa-ir = { path = "../sherpa-ir" }
 thiserror.workspace = true
 
 [dev-dependencies]
+sherpa-text = { path = "../sherpa-text" }
 tempfile.workspace = true

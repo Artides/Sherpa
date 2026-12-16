@@ -1,0 +1,3558 @@
+{
+  "hash": "sha256:33d5c26764e9180631a0cfce84100f10cc10dd4b15b9aa18fa498b800e16e619",
+  "ir": "lend.loans",
+  "oracle": "1.0.0",
+  "scenarios": [
+    {
+      "id": "lendOne",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "LoanList",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "store.listLoans",
+              "returns": [],
+              "with": {}
+            }
+          ],
+          "derived": {},
+          "screen": "LoanList",
+          "stack": [
+            "LoanList"
+          ],
+          "state": "ready",
+          "step": 0,
+          "view": [
+            {
+              "id": "noLoans",
+              "kind": "message",
+              "label": "Nothing is lent."
+            },
+            {
+              "id": "loanRows",
+              "kind": "list"
+            },
+            {
+              "enabled": true,
+              "id": "newLoanButton",
+              "kind": "action",
+              "label": "Lend something",
+              "role": "primary"
+            }
+          ],
+          "viewState": {
+            "failure": "",
+            "loans": []
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {},
+          "screen": "LoanList",
+          "stack": [
+            "LoanList"
+          ],
+          "state": "ready",
+          "step": 1,
+          "view": [
+            {
+              "id": "noLoans",
+              "kind": "message",
+              "label": "Nothing is lent."
+            },
+            {
+              "id": "loanRows",
+              "kind": "list"
+            },
+            {
+              "enabled": true,
+              "id": "newLoanButton",
+              "kind": "action",
+              "label": "Lend something",
+              "role": "primary"
+            }
+          ],
+          "viewState": {
+            "failure": "",
+            "loans": []
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "newTapped",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "store.listFriends",
+              "returns": [
+                {
+                  "id": "f1",
+                  "name": "Ada"
+                }
+              ],
+              "with": {}
+            }
+          ],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "LoanList",
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 2,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": false,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "",
+            "friend": {
+              "id": "",
+              "name": ""
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": ""
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "LoanList",
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 3,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": false,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "",
+            "friend": {
+              "id": "",
+              "name": ""
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": ""
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "thingChanged",
+              "with": {
+                "value": "Ladder"
+              }
+            }
+          },
+          "calls": [],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "LoanList",
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 4,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": false,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "",
+            "friend": {
+              "id": "",
+              "name": ""
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": "Ladder"
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "friendPicked",
+              "with": {
+                "picked": {
+                  "id": "f1",
+                  "name": "Ada"
+                }
+              }
+            }
+          },
+          "calls": [],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "LoanList",
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 5,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "chosenText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "",
+            "friend": {
+              "id": "f1",
+              "name": "Ada"
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": "Ladder"
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "saveTapped",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "clock.now",
+              "returns": "2027-01-04T10:00:00Z",
+              "with": {}
+            },
+            {
+              "operation": "store.saveLoan",
+              "returns": {
+                "dueOn": "2027-01-18T10:00:00Z",
+                "friend": {
+                  "id": "f1",
+                  "name": "Ada"
+                },
+                "id": "l1",
+                "lentOn": "2027-01-04T10:00:00Z",
+                "status": "lent",
+                "thing": "Ladder"
+              },
+              "with": {
+                "loan": {
+                  "dueOn": "2027-01-18T10:00:00Z",
+                  "friend": {
+                    "id": "f1",
+                    "name": "Ada"
+                  },
+                  "id": "",
+                  "lentOn": "2027-01-04T10:00:00Z",
+                  "status": "lent",
+                  "thing": "Ladder"
+                }
+              }
+            },
+            {
+              "operation": "reminders.schedule",
+              "returns": true,
+              "with": {
+                "loan": {
+                  "dueOn": "2027-01-18T10:00:00Z",
+                  "friend": {
+                    "id": "f1",
+                    "name": "Ada"
+                  },
+                  "id": "l1",
+                  "lentOn": "2027-01-04T10:00:00Z",
+                  "status": "lent",
+                  "thing": "Ladder"
+                }
+              }
+            },
+            {
+              "operation": "store.listLoans",
+              "returns": [
+                {
+                  "dueOn": "2027-01-18T10:00:00Z",
+                  "friend": {
+                    "id": "f1",
+                    "name": "Ada"
+                  },
+                  "id": "l1",
+                  "lentOn": "2027-01-04T10:00:00Z",
+                  "status": "lent",
+                  "thing": "Ladder"
+                }
+              ],
+              "with": {}
+            }
+          ],
+          "derived": {},
+          "screen": "LoanList",
+          "stack": [
+            "LoanList"
+          ],
+          "state": "ready",
+          "step": 6,
+          "view": [
+            {
+              "children": [
+                {
+                  "id": "loanRow",
+                  "item": "l1",
+                  "kind": "text",
+                  "label": "Ladder, with Ada"
+                },
+                {
+                  "enabled": true,
+                  "id": "openLoanButton",
+                  "item": "l1",
+                  "kind": "action",
+                  "label": "Open",
+                  "role": "navigation"
+                }
+              ],
+              "id": "loanRows",
+              "kind": "list"
+            },
+            {
+              "enabled": true,
+              "id": "newLoanButton",
+              "kind": "action",
+              "label": "Lend something",
+              "role": "primary"
+            }
+          ],
+          "viewState": {
+            "failure": "",
+            "loans": [
+              {
+                "dueOn": "2027-01-18T10:00:00Z",
+                "friend": {
+                  "id": "f1",
+                  "name": "Ada"
+                },
+                "id": "l1",
+                "lentOn": "2027-01-04T10:00:00Z",
+                "status": "lent",
+                "thing": "Ladder"
+              }
+            ]
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {},
+          "screen": "LoanList",
+          "stack": [
+            "LoanList"
+          ],
+          "state": "ready",
+          "step": 7,
+          "view": [
+            {
+              "children": [
+                {
+                  "id": "loanRow",
+                  "item": "l1",
+                  "kind": "text",
+                  "label": "Ladder, with Ada"
+                },
+                {
+                  "enabled": true,
+                  "id": "openLoanButton",
+                  "item": "l1",
+                  "kind": "action",
+                  "label": "Open",
+                  "role": "navigation"
+                }
+              ],
+              "id": "loanRows",
+              "kind": "list"
+            },
+            {
+              "enabled": true,
+              "id": "newLoanButton",
+              "kind": "action",
+              "label": "Lend something",
+              "role": "primary"
+            }
+          ],
+          "viewState": {
+            "failure": "",
+            "loans": [
+              {
+                "dueOn": "2027-01-18T10:00:00Z",
+                "friend": {
+                  "id": "f1",
+                  "name": "Ada"
+                },
+                "id": "l1",
+                "lentOn": "2027-01-04T10:00:00Z",
+                "status": "lent",
+                "thing": "Ladder"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "saveTimesOut",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "AddLoan",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "store.listFriends",
+              "returns": [
+                {
+                  "id": "f1",
+                  "name": "Ada"
+                }
+              ],
+              "with": {}
+            }
+          ],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 0,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": false,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "",
+            "friend": {
+              "id": "",
+              "name": ""
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": ""
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "thingChanged",
+              "with": {
+                "value": "Ladder"
+              }
+            }
+          },
+          "calls": [],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 1,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": false,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "",
+            "friend": {
+              "id": "",
+              "name": ""
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": "Ladder"
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "friendPicked",
+              "with": {
+                "picked": {
+                  "id": "f1",
+                  "name": "Ada"
+                }
+              }
+            }
+          },
+          "calls": [],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 2,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "chosenText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "",
+            "friend": {
+              "id": "f1",
+              "name": "Ada"
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": "Ladder"
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "saveTapped",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "clock.now",
+              "returns": "2027-01-04T10:00:00Z",
+              "with": {}
+            },
+            {
+              "fails": "TimedOut",
+              "operation": "store.saveLoan",
+              "with": {
+                "loan": {
+                  "dueOn": "2027-01-18T10:00:00Z",
+                  "friend": {
+                    "id": "f1",
+                    "name": "Ada"
+                  },
+                  "id": "",
+                  "lentOn": "2027-01-04T10:00:00Z",
+                  "status": "lent",
+                  "thing": "Ladder"
+                }
+              }
+            }
+          ],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "settled",
+          "step": 3,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "chosenText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": false,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "id": "uncertainNote",
+              "kind": "message",
+              "label": "It may not have been saved. The list will reload."
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "SaveUncertain",
+            "friend": {
+              "id": "f1",
+              "name": "Ada"
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": "Ladder"
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "settled",
+          "step": 4,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "chosenText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": false,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "id": "uncertainNote",
+              "kind": "message",
+              "label": "It may not have been saved. The list will reload."
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "SaveUncertain",
+            "friend": {
+              "id": "f1",
+              "name": "Ada"
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": "Ladder"
+          }
+        }
+      ]
+    },
+    {
+      "id": "saveFails",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "AddLoan",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "store.listFriends",
+              "returns": [
+                {
+                  "id": "f1",
+                  "name": "Ada"
+                }
+              ],
+              "with": {}
+            }
+          ],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 0,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": false,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "",
+            "friend": {
+              "id": "",
+              "name": ""
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": ""
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "thingChanged",
+              "with": {
+                "value": "Ladder"
+              }
+            }
+          },
+          "calls": [],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 1,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": false,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "",
+            "friend": {
+              "id": "",
+              "name": ""
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": "Ladder"
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "friendPicked",
+              "with": {
+                "picked": {
+                  "id": "f1",
+                  "name": "Ada"
+                }
+              }
+            }
+          },
+          "calls": [],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 2,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "chosenText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "",
+            "friend": {
+              "id": "f1",
+              "name": "Ada"
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": "Ladder"
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "saveTapped",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "clock.now",
+              "returns": "2027-01-04T10:00:00Z",
+              "with": {}
+            },
+            {
+              "fails": "Unavailable",
+              "operation": "store.saveLoan",
+              "with": {
+                "loan": {
+                  "dueOn": "2027-01-18T10:00:00Z",
+                  "friend": {
+                    "id": "f1",
+                    "name": "Ada"
+                  },
+                  "id": "",
+                  "lentOn": "2027-01-04T10:00:00Z",
+                  "status": "lent",
+                  "thing": "Ladder"
+                }
+              }
+            }
+          ],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 3,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "chosenText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "id": "saveError",
+              "kind": "message",
+              "label": "Not saved. Try again."
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "SaveFailed",
+            "friend": {
+              "id": "f1",
+              "name": "Ada"
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": "Ladder"
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 4,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "chosenText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "id": "saveError",
+              "kind": "message",
+              "label": "Not saved. Try again."
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "SaveFailed",
+            "friend": {
+              "id": "f1",
+              "name": "Ada"
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": "Ladder"
+          }
+        }
+      ]
+    },
+    {
+      "id": "thingTooLong",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "AddLoan",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "store.listFriends",
+              "returns": [
+                {
+                  "id": "f1",
+                  "name": "Ada"
+                }
+              ],
+              "with": {}
+            }
+          ],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 0,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": false,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "",
+            "friend": {
+              "id": "",
+              "name": ""
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": ""
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "thingChanged",
+              "with": {
+                "value": "Extending ladder with two hooks and a tray that folds, aluminium, three metres ta"
+              }
+            }
+          },
+          "calls": [],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 1,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": false,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "",
+            "friend": {
+              "id": "",
+              "name": ""
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": "Extending ladder with two hooks and a tray that folds, aluminium, three metres ta"
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "friendPicked",
+              "with": {
+                "picked": {
+                  "id": "f1",
+                  "name": "Ada"
+                }
+              }
+            }
+          },
+          "calls": [],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 2,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "chosenText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "",
+            "friend": {
+              "id": "f1",
+              "name": "Ada"
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": "Extending ladder with two hooks and a tray that folds, aluminium, three metres ta"
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "saveTapped",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "clock.now",
+              "returns": "2027-01-04T10:00:00Z",
+              "with": {}
+            }
+          ],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 3,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "chosenText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "InvalidLoan",
+            "friend": {
+              "id": "f1",
+              "name": "Ada"
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": "Extending ladder with two hooks and a tray that folds, aluminium, three metres ta"
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 4,
+          "view": [
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "pickFriend",
+                  "item": "f1",
+                  "kind": "action",
+                  "label": "Lend to Ada",
+                  "role": "secondary"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "chosenText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "InvalidLoan",
+            "friend": {
+              "id": "f1",
+              "name": "Ada"
+            },
+            "friends": [
+              {
+                "id": "f1",
+                "name": "Ada"
+              }
+            ],
+            "thing": "Extending ladder with two hooks and a tray that folds, aluminium, three metres ta"
+          }
+        }
+      ]
+    },
+    {
+      "id": "noFriendYet",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "AddLoan",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "store.listFriends",
+              "returns": [],
+              "with": {}
+            }
+          ],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 0,
+          "view": [
+            {
+              "id": "addFriendFirst",
+              "kind": "message",
+              "label": "Add a friend first, then lend them something."
+            },
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": false,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "",
+            "friend": {
+              "id": "",
+              "name": ""
+            },
+            "friends": [],
+            "thing": ""
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddLoan",
+          "stack": [
+            "AddLoan"
+          ],
+          "state": "editing",
+          "step": 1,
+          "view": [
+            {
+              "id": "addFriendFirst",
+              "kind": "message",
+              "label": "Add a friend first, then lend them something."
+            },
+            {
+              "enabled": true,
+              "id": "thingInput",
+              "kind": "input",
+              "label": "What are you lending?"
+            },
+            {
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due in 14 days"
+            },
+            {
+              "enabled": true,
+              "id": "soonerButton",
+              "kind": "action",
+              "label": "A week sooner",
+              "role": "secondary"
+            },
+            {
+              "enabled": true,
+              "id": "laterButton",
+              "kind": "action",
+              "label": "A week later",
+              "role": "secondary"
+            },
+            {
+              "enabled": false,
+              "id": "saveLoan",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeForm",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "dueDays": 14,
+            "failure": "",
+            "friend": {
+              "id": "",
+              "name": ""
+            },
+            "friends": [],
+            "thing": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "loansNotRead",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "LoanList",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "fails": "Unavailable",
+              "operation": "store.listLoans",
+              "with": {}
+            }
+          ],
+          "derived": {},
+          "screen": "LoanList",
+          "stack": [
+            "LoanList"
+          ],
+          "state": "failed",
+          "step": 0,
+          "view": [
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "retryButton",
+                  "kind": "action",
+                  "label": "Try again",
+                  "role": "primary"
+                }
+              ],
+              "id": "loadError",
+              "kind": "message",
+              "label": "The loans could not be read."
+            },
+            {
+              "id": "loanRows",
+              "kind": "list"
+            }
+          ],
+          "viewState": {
+            "failure": "LoadFailed",
+            "loans": []
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {},
+          "screen": "LoanList",
+          "stack": [
+            "LoanList"
+          ],
+          "state": "failed",
+          "step": 1,
+          "view": [
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "retryButton",
+                  "kind": "action",
+                  "label": "Try again",
+                  "role": "primary"
+                }
+              ],
+              "id": "loadError",
+              "kind": "message",
+              "label": "The loans could not be read."
+            },
+            {
+              "id": "loanRows",
+              "kind": "list"
+            }
+          ],
+          "viewState": {
+            "failure": "LoadFailed",
+            "loans": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "returnOne",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "LoanList",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "store.listLoans",
+              "returns": [
+                {
+                  "dueOn": "2027-01-18T10:00:00Z",
+                  "friend": {
+                    "id": "f1",
+                    "name": "Ada"
+                  },
+                  "id": "l1",
+                  "lentOn": "2027-01-04T10:00:00Z",
+                  "status": "lent",
+                  "thing": "Ladder"
+                }
+              ],
+              "with": {}
+            }
+          ],
+          "derived": {},
+          "screen": "LoanList",
+          "stack": [
+            "LoanList"
+          ],
+          "state": "ready",
+          "step": 0,
+          "view": [
+            {
+              "children": [
+                {
+                  "id": "loanRow",
+                  "item": "l1",
+                  "kind": "text",
+                  "label": "Ladder, with Ada"
+                },
+                {
+                  "enabled": true,
+                  "id": "openLoanButton",
+                  "item": "l1",
+                  "kind": "action",
+                  "label": "Open",
+                  "role": "navigation"
+                }
+              ],
+              "id": "loanRows",
+              "kind": "list"
+            },
+            {
+              "enabled": true,
+              "id": "newLoanButton",
+              "kind": "action",
+              "label": "Lend something",
+              "role": "primary"
+            }
+          ],
+          "viewState": {
+            "failure": "",
+            "loans": [
+              {
+                "dueOn": "2027-01-18T10:00:00Z",
+                "friend": {
+                  "id": "f1",
+                  "name": "Ada"
+                },
+                "id": "l1",
+                "lentOn": "2027-01-04T10:00:00Z",
+                "status": "lent",
+                "thing": "Ladder"
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "openTapped",
+              "with": {
+                "loan": {
+                  "dueOn": "2027-01-18T10:00:00Z",
+                  "friend": {
+                    "id": "f1",
+                    "name": "Ada"
+                  },
+                  "id": "l1",
+                  "lentOn": "2027-01-04T10:00:00Z",
+                  "status": "lent",
+                  "thing": "Ladder"
+                }
+              }
+            }
+          },
+          "calls": [],
+          "derived": {},
+          "screen": "LoanDetail",
+          "stack": [
+            "LoanList",
+            "LoanDetail"
+          ],
+          "state": "viewing",
+          "step": 1,
+          "view": [
+            {
+              "id": "thingText",
+              "kind": "text",
+              "label": "Ladder"
+            },
+            {
+              "id": "friendText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "lentText",
+              "kind": "text",
+              "label": "Lent on 2027-01-04T10:00:00Z"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due on 2027-01-18T10:00:00Z"
+            },
+            {
+              "id": "statusText",
+              "kind": "text",
+              "label": "Status: lent"
+            },
+            {
+              "enabled": true,
+              "id": "returnButton",
+              "kind": "action",
+              "label": "Mark returned",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "lostButton",
+              "kind": "action",
+              "label": "Mark lost",
+              "role": "destructive"
+            },
+            {
+              "enabled": true,
+              "id": "closeDetail",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "current": {
+              "dueOn": "2027-01-18T10:00:00Z",
+              "friend": {
+                "id": "f1",
+                "name": "Ada"
+              },
+              "id": "l1",
+              "lentOn": "2027-01-04T10:00:00Z",
+              "status": "lent",
+              "thing": "Ladder"
+            },
+            "failure": ""
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {},
+          "screen": "LoanDetail",
+          "stack": [
+            "LoanList",
+            "LoanDetail"
+          ],
+          "state": "viewing",
+          "step": 2,
+          "view": [
+            {
+              "id": "thingText",
+              "kind": "text",
+              "label": "Ladder"
+            },
+            {
+              "id": "friendText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "lentText",
+              "kind": "text",
+              "label": "Lent on 2027-01-04T10:00:00Z"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due on 2027-01-18T10:00:00Z"
+            },
+            {
+              "id": "statusText",
+              "kind": "text",
+              "label": "Status: lent"
+            },
+            {
+              "enabled": true,
+              "id": "returnButton",
+              "kind": "action",
+              "label": "Mark returned",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "lostButton",
+              "kind": "action",
+              "label": "Mark lost",
+              "role": "destructive"
+            },
+            {
+              "enabled": true,
+              "id": "closeDetail",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "current": {
+              "dueOn": "2027-01-18T10:00:00Z",
+              "friend": {
+                "id": "f1",
+                "name": "Ada"
+              },
+              "id": "l1",
+              "lentOn": "2027-01-04T10:00:00Z",
+              "status": "lent",
+              "thing": "Ladder"
+            },
+            "failure": ""
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "returnTapped",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "store.saveLoan",
+              "returns": {
+                "dueOn": "2027-01-18T10:00:00Z",
+                "friend": {
+                  "id": "f1",
+                  "name": "Ada"
+                },
+                "id": "l1",
+                "lentOn": "2027-01-04T10:00:00Z",
+                "status": "returned",
+                "thing": "Ladder"
+              },
+              "with": {
+                "loan": {
+                  "dueOn": "2027-01-18T10:00:00Z",
+                  "friend": {
+                    "id": "f1",
+                    "name": "Ada"
+                  },
+                  "id": "l1",
+                  "lentOn": "2027-01-04T10:00:00Z",
+                  "status": "returned",
+                  "thing": "Ladder"
+                }
+              }
+            },
+            {
+              "operation": "reminders.cancel",
+              "returns": null,
+              "with": {
+                "loanId": "l1"
+              }
+            },
+            {
+              "operation": "store.listLoans",
+              "returns": [],
+              "with": {}
+            }
+          ],
+          "derived": {},
+          "screen": "LoanList",
+          "stack": [
+            "LoanList"
+          ],
+          "state": "ready",
+          "step": 3,
+          "view": [
+            {
+              "id": "noLoans",
+              "kind": "message",
+              "label": "Nothing is lent."
+            },
+            {
+              "id": "loanRows",
+              "kind": "list"
+            },
+            {
+              "enabled": true,
+              "id": "newLoanButton",
+              "kind": "action",
+              "label": "Lend something",
+              "role": "primary"
+            }
+          ],
+          "viewState": {
+            "failure": "",
+            "loans": []
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {},
+          "screen": "LoanList",
+          "stack": [
+            "LoanList"
+          ],
+          "state": "ready",
+          "step": 4,
+          "view": [
+            {
+              "id": "noLoans",
+              "kind": "message",
+              "label": "Nothing is lent."
+            },
+            {
+              "id": "loanRows",
+              "kind": "list"
+            },
+            {
+              "enabled": true,
+              "id": "newLoanButton",
+              "kind": "action",
+              "label": "Lend something",
+              "role": "primary"
+            }
+          ],
+          "viewState": {
+            "failure": "",
+            "loans": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "loseOne",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "LoanList",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "store.listLoans",
+              "returns": [
+                {
+                  "dueOn": "2027-01-18T10:00:00Z",
+                  "friend": {
+                    "id": "f1",
+                    "name": "Ada"
+                  },
+                  "id": "l1",
+                  "lentOn": "2027-01-04T10:00:00Z",
+                  "status": "due",
+                  "thing": "Ladder"
+                }
+              ],
+              "with": {}
+            }
+          ],
+          "derived": {},
+          "screen": "LoanList",
+          "stack": [
+            "LoanList"
+          ],
+          "state": "ready",
+          "step": 0,
+          "view": [
+            {
+              "children": [
+                {
+                  "id": "loanRow",
+                  "item": "l1",
+                  "kind": "text",
+                  "label": "Ladder, with Ada"
+                },
+                {
+                  "id": "dueBadge",
+                  "item": "l1",
+                  "kind": "text",
+                  "label": "Due"
+                },
+                {
+                  "enabled": true,
+                  "id": "openLoanButton",
+                  "item": "l1",
+                  "kind": "action",
+                  "label": "Open",
+                  "role": "navigation"
+                }
+              ],
+              "id": "loanRows",
+              "kind": "list"
+            },
+            {
+              "enabled": true,
+              "id": "newLoanButton",
+              "kind": "action",
+              "label": "Lend something",
+              "role": "primary"
+            }
+          ],
+          "viewState": {
+            "failure": "",
+            "loans": [
+              {
+                "dueOn": "2027-01-18T10:00:00Z",
+                "friend": {
+                  "id": "f1",
+                  "name": "Ada"
+                },
+                "id": "l1",
+                "lentOn": "2027-01-04T10:00:00Z",
+                "status": "due",
+                "thing": "Ladder"
+              }
+            ]
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "openTapped",
+              "with": {
+                "loan": {
+                  "dueOn": "2027-01-18T10:00:00Z",
+                  "friend": {
+                    "id": "f1",
+                    "name": "Ada"
+                  },
+                  "id": "l1",
+                  "lentOn": "2027-01-04T10:00:00Z",
+                  "status": "due",
+                  "thing": "Ladder"
+                }
+              }
+            }
+          },
+          "calls": [],
+          "derived": {},
+          "screen": "LoanDetail",
+          "stack": [
+            "LoanList",
+            "LoanDetail"
+          ],
+          "state": "viewing",
+          "step": 1,
+          "view": [
+            {
+              "id": "thingText",
+              "kind": "text",
+              "label": "Ladder"
+            },
+            {
+              "id": "friendText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "lentText",
+              "kind": "text",
+              "label": "Lent on 2027-01-04T10:00:00Z"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due on 2027-01-18T10:00:00Z"
+            },
+            {
+              "id": "statusText",
+              "kind": "text",
+              "label": "Status: due"
+            },
+            {
+              "enabled": true,
+              "id": "returnButton",
+              "kind": "action",
+              "label": "Mark returned",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "lostButton",
+              "kind": "action",
+              "label": "Mark lost",
+              "role": "destructive"
+            },
+            {
+              "enabled": true,
+              "id": "closeDetail",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "current": {
+              "dueOn": "2027-01-18T10:00:00Z",
+              "friend": {
+                "id": "f1",
+                "name": "Ada"
+              },
+              "id": "l1",
+              "lentOn": "2027-01-04T10:00:00Z",
+              "status": "due",
+              "thing": "Ladder"
+            },
+            "failure": ""
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "lostTapped",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "store.saveLoan",
+              "returns": {
+                "dueOn": "2027-01-18T10:00:00Z",
+                "friend": {
+                  "id": "f1",
+                  "name": "Ada"
+                },
+                "id": "l1",
+                "lentOn": "2027-01-04T10:00:00Z",
+                "status": "lost",
+                "thing": "Ladder"
+              },
+              "with": {
+                "loan": {
+                  "dueOn": "2027-01-18T10:00:00Z",
+                  "friend": {
+                    "id": "f1",
+                    "name": "Ada"
+                  },
+                  "id": "l1",
+                  "lentOn": "2027-01-04T10:00:00Z",
+                  "status": "lost",
+                  "thing": "Ladder"
+                }
+              }
+            },
+            {
+              "operation": "reminders.cancel",
+              "returns": null,
+              "with": {
+                "loanId": "l1"
+              }
+            },
+            {
+              "operation": "store.listLoans",
+              "returns": [],
+              "with": {}
+            }
+          ],
+          "derived": {},
+          "screen": "LoanList",
+          "stack": [
+            "LoanList"
+          ],
+          "state": "ready",
+          "step": 2,
+          "view": [
+            {
+              "id": "noLoans",
+              "kind": "message",
+              "label": "Nothing is lent."
+            },
+            {
+              "id": "loanRows",
+              "kind": "list"
+            },
+            {
+              "enabled": true,
+              "id": "newLoanButton",
+              "kind": "action",
+              "label": "Lend something",
+              "role": "primary"
+            }
+          ],
+          "viewState": {
+            "failure": "",
+            "loans": []
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {},
+          "screen": "LoanList",
+          "stack": [
+            "LoanList"
+          ],
+          "state": "ready",
+          "step": 3,
+          "view": [
+            {
+              "id": "noLoans",
+              "kind": "message",
+              "label": "Nothing is lent."
+            },
+            {
+              "id": "loanRows",
+              "kind": "list"
+            },
+            {
+              "enabled": true,
+              "id": "newLoanButton",
+              "kind": "action",
+              "label": "Lend something",
+              "role": "primary"
+            }
+          ],
+          "viewState": {
+            "failure": "",
+            "loans": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "closedTwice",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "LoanDetail",
+              "with": {
+                "loan": {
+                  "dueOn": "2027-01-18T10:00:00Z",
+                  "friend": {
+                    "id": "f1",
+                    "name": "Ada"
+                  },
+                  "id": "l1",
+                  "lentOn": "2027-01-04T10:00:00Z",
+                  "status": "lost",
+                  "thing": "Ladder"
+                }
+              }
+            }
+          },
+          "calls": [],
+          "derived": {},
+          "screen": "LoanDetail",
+          "stack": [
+            "LoanDetail"
+          ],
+          "state": "viewing",
+          "step": 0,
+          "view": [
+            {
+              "id": "thingText",
+              "kind": "text",
+              "label": "Ladder"
+            },
+            {
+              "id": "friendText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "lentText",
+              "kind": "text",
+              "label": "Lent on 2027-01-04T10:00:00Z"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due on 2027-01-18T10:00:00Z"
+            },
+            {
+              "id": "statusText",
+              "kind": "text",
+              "label": "Status: lost"
+            },
+            {
+              "enabled": true,
+              "id": "returnButton",
+              "kind": "action",
+              "label": "Mark returned",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "lostButton",
+              "kind": "action",
+              "label": "Mark lost",
+              "role": "destructive"
+            },
+            {
+              "enabled": true,
+              "id": "closeDetail",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "current": {
+              "dueOn": "2027-01-18T10:00:00Z",
+              "friend": {
+                "id": "f1",
+                "name": "Ada"
+              },
+              "id": "l1",
+              "lentOn": "2027-01-04T10:00:00Z",
+              "status": "lost",
+              "thing": "Ladder"
+            },
+            "failure": ""
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "returnTapped",
+              "with": {}
+            }
+          },
+          "calls": [],
+          "derived": {},
+          "screen": "LoanDetail",
+          "stack": [
+            "LoanDetail"
+          ],
+          "state": "viewing",
+          "step": 1,
+          "view": [
+            {
+              "id": "thingText",
+              "kind": "text",
+              "label": "Ladder"
+            },
+            {
+              "id": "friendText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "lentText",
+              "kind": "text",
+              "label": "Lent on 2027-01-04T10:00:00Z"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due on 2027-01-18T10:00:00Z"
+            },
+            {
+              "id": "statusText",
+              "kind": "text",
+              "label": "Status: lost"
+            },
+            {
+              "enabled": true,
+              "id": "returnButton",
+              "kind": "action",
+              "label": "Mark returned",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "lostButton",
+              "kind": "action",
+              "label": "Mark lost",
+              "role": "destructive"
+            },
+            {
+              "id": "closedNote",
+              "kind": "message",
+              "label": "This loan was already returned or lost."
+            },
+            {
+              "enabled": true,
+              "id": "closeDetail",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "current": {
+              "dueOn": "2027-01-18T10:00:00Z",
+              "friend": {
+                "id": "f1",
+                "name": "Ada"
+              },
+              "id": "l1",
+              "lentOn": "2027-01-04T10:00:00Z",
+              "status": "lost",
+              "thing": "Ladder"
+            },
+            "failure": "NotOnLoan"
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {},
+          "screen": "LoanDetail",
+          "stack": [
+            "LoanDetail"
+          ],
+          "state": "viewing",
+          "step": 2,
+          "view": [
+            {
+              "id": "thingText",
+              "kind": "text",
+              "label": "Ladder"
+            },
+            {
+              "id": "friendText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "lentText",
+              "kind": "text",
+              "label": "Lent on 2027-01-04T10:00:00Z"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due on 2027-01-18T10:00:00Z"
+            },
+            {
+              "id": "statusText",
+              "kind": "text",
+              "label": "Status: lost"
+            },
+            {
+              "enabled": true,
+              "id": "returnButton",
+              "kind": "action",
+              "label": "Mark returned",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "lostButton",
+              "kind": "action",
+              "label": "Mark lost",
+              "role": "destructive"
+            },
+            {
+              "id": "closedNote",
+              "kind": "message",
+              "label": "This loan was already returned or lost."
+            },
+            {
+              "enabled": true,
+              "id": "closeDetail",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "current": {
+              "dueOn": "2027-01-18T10:00:00Z",
+              "friend": {
+                "id": "f1",
+                "name": "Ada"
+              },
+              "id": "l1",
+              "lentOn": "2027-01-04T10:00:00Z",
+              "status": "lost",
+              "thing": "Ladder"
+            },
+            "failure": "NotOnLoan"
+          }
+        }
+      ]
+    },
+    {
+      "id": "reminderNotCancelled",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "LoanDetail",
+              "with": {
+                "loan": {
+                  "dueOn": "2027-01-18T10:00:00Z",
+                  "friend": {
+                    "id": "f1",
+                    "name": "Ada"
+                  },
+                  "id": "l1",
+                  "lentOn": "2027-01-04T10:00:00Z",
+                  "status": "lent",
+                  "thing": "Ladder"
+                }
+              }
+            }
+          },
+          "calls": [],
+          "derived": {},
+          "screen": "LoanDetail",
+          "stack": [
+            "LoanDetail"
+          ],
+          "state": "viewing",
+          "step": 0,
+          "view": [
+            {
+              "id": "thingText",
+              "kind": "text",
+              "label": "Ladder"
+            },
+            {
+              "id": "friendText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "lentText",
+              "kind": "text",
+              "label": "Lent on 2027-01-04T10:00:00Z"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due on 2027-01-18T10:00:00Z"
+            },
+            {
+              "id": "statusText",
+              "kind": "text",
+              "label": "Status: lent"
+            },
+            {
+              "enabled": true,
+              "id": "returnButton",
+              "kind": "action",
+              "label": "Mark returned",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "lostButton",
+              "kind": "action",
+              "label": "Mark lost",
+              "role": "destructive"
+            },
+            {
+              "enabled": true,
+              "id": "closeDetail",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "current": {
+              "dueOn": "2027-01-18T10:00:00Z",
+              "friend": {
+                "id": "f1",
+                "name": "Ada"
+              },
+              "id": "l1",
+              "lentOn": "2027-01-04T10:00:00Z",
+              "status": "lent",
+              "thing": "Ladder"
+            },
+            "failure": ""
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "returnTapped",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "store.saveLoan",
+              "returns": {
+                "dueOn": "2027-01-18T10:00:00Z",
+                "friend": {
+                  "id": "f1",
+                  "name": "Ada"
+                },
+                "id": "l1",
+                "lentOn": "2027-01-04T10:00:00Z",
+                "status": "returned",
+                "thing": "Ladder"
+              },
+              "with": {
+                "loan": {
+                  "dueOn": "2027-01-18T10:00:00Z",
+                  "friend": {
+                    "id": "f1",
+                    "name": "Ada"
+                  },
+                  "id": "l1",
+                  "lentOn": "2027-01-04T10:00:00Z",
+                  "status": "returned",
+                  "thing": "Ladder"
+                }
+              }
+            },
+            {
+              "fails": "Unavailable",
+              "operation": "reminders.cancel",
+              "with": {
+                "loanId": "l1"
+              }
+            }
+          ],
+          "derived": {},
+          "screen": "LoanDetail",
+          "stack": [
+            "LoanDetail"
+          ],
+          "state": "settled",
+          "step": 1,
+          "view": [
+            {
+              "id": "thingText",
+              "kind": "text",
+              "label": "Ladder"
+            },
+            {
+              "id": "friendText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "lentText",
+              "kind": "text",
+              "label": "Lent on 2027-01-04T10:00:00Z"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due on 2027-01-18T10:00:00Z"
+            },
+            {
+              "id": "statusText",
+              "kind": "text",
+              "label": "Status: lent"
+            },
+            {
+              "id": "reminderNote",
+              "kind": "message",
+              "label": "Saved, but the reminder could not be changed."
+            },
+            {
+              "enabled": true,
+              "id": "closeDetail",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "current": {
+              "dueOn": "2027-01-18T10:00:00Z",
+              "friend": {
+                "id": "f1",
+                "name": "Ada"
+              },
+              "id": "l1",
+              "lentOn": "2027-01-04T10:00:00Z",
+              "status": "lent",
+              "thing": "Ladder"
+            },
+            "failure": "ReminderFailed"
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {},
+          "screen": "LoanDetail",
+          "stack": [
+            "LoanDetail"
+          ],
+          "state": "settled",
+          "step": 2,
+          "view": [
+            {
+              "id": "thingText",
+              "kind": "text",
+              "label": "Ladder"
+            },
+            {
+              "id": "friendText",
+              "kind": "text",
+              "label": "Ada"
+            },
+            {
+              "id": "lentText",
+              "kind": "text",
+              "label": "Lent on 2027-01-04T10:00:00Z"
+            },
+            {
+              "id": "dueText",
+              "kind": "text",
+              "label": "Due on 2027-01-18T10:00:00Z"
+            },
+            {
+              "id": "statusText",
+              "kind": "text",
+              "label": "Status: lent"
+            },
+            {
+              "id": "reminderNote",
+              "kind": "message",
+              "label": "Saved, but the reminder could not be changed."
+            },
+            {
+              "enabled": true,
+              "id": "closeDetail",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "current": {
+              "dueOn": "2027-01-18T10:00:00Z",
+              "friend": {
+                "id": "f1",
+                "name": "Ada"
+              },
+              "id": "l1",
+              "lentOn": "2027-01-04T10:00:00Z",
+              "status": "lent",
+              "thing": "Ladder"
+            },
+            "failure": "ReminderFailed"
+          }
+        }
+      ]
+    }
+  ],
+  "version": "0.1.0"
+}

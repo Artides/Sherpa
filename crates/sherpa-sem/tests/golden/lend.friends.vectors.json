@@ -1,0 +1,1199 @@
+{
+  "hash": "sha256:3c95222e22d493a8e898298f8c7fd0a7518b4c12b14bd5efcb51fac54bf8b140",
+  "ir": "lend.friends",
+  "oracle": "1.0.0",
+  "scenarios": [
+    {
+      "id": "addFromContacts",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "FriendList",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "store.listFriends",
+              "returns": [],
+              "with": {}
+            }
+          ],
+          "derived": {},
+          "screen": "FriendList",
+          "stack": [
+            "FriendList"
+          ],
+          "state": "ready",
+          "step": 0,
+          "view": [
+            {
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "enabled": true,
+              "id": "addFriendButton",
+              "kind": "action",
+              "label": "Add a friend",
+              "role": "primary"
+            }
+          ],
+          "viewState": {
+            "friends": []
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "addTapped",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "contacts.pick",
+              "returns": {
+                "name": "Ada",
+                "reference": "c1"
+              },
+              "with": {}
+            }
+          ],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "FriendList",
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 1,
+          "view": [
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": true,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "c1",
+            "failure": "",
+            "name": "Ada"
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "FriendList",
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 2,
+          "view": [
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": true,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "c1",
+            "failure": "",
+            "name": "Ada"
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "saveTapped",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "store.listFriends",
+              "returns": [],
+              "with": {}
+            },
+            {
+              "operation": "store.saveFriend",
+              "returns": {
+                "contact": "c1",
+                "id": "f1",
+                "name": "Ada"
+              },
+              "with": {
+                "friend": {
+                  "contact": "c1",
+                  "id": "",
+                  "name": "Ada"
+                }
+              }
+            },
+            {
+              "operation": "store.listFriends",
+              "returns": [
+                {
+                  "contact": "c1",
+                  "id": "f1",
+                  "name": "Ada"
+                }
+              ],
+              "with": {}
+            }
+          ],
+          "derived": {},
+          "screen": "FriendList",
+          "stack": [
+            "FriendList"
+          ],
+          "state": "ready",
+          "step": 3,
+          "view": [
+            {
+              "children": [
+                {
+                  "id": "friendName",
+                  "item": "f1",
+                  "kind": "text",
+                  "label": "Ada"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "enabled": true,
+              "id": "addFriendButton",
+              "kind": "action",
+              "label": "Add a friend",
+              "role": "primary"
+            }
+          ],
+          "viewState": {
+            "friends": [
+              {
+                "contact": "c1",
+                "id": "f1",
+                "name": "Ada"
+              }
+            ]
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {},
+          "screen": "FriendList",
+          "stack": [
+            "FriendList"
+          ],
+          "state": "ready",
+          "step": 4,
+          "view": [
+            {
+              "children": [
+                {
+                  "id": "friendName",
+                  "item": "f1",
+                  "kind": "text",
+                  "label": "Ada"
+                }
+              ],
+              "id": "friendRows",
+              "kind": "list"
+            },
+            {
+              "enabled": true,
+              "id": "addFriendButton",
+              "kind": "action",
+              "label": "Add a friend",
+              "role": "primary"
+            }
+          ],
+          "viewState": {
+            "friends": [
+              {
+                "contact": "c1",
+                "id": "f1",
+                "name": "Ada"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "contactsRefused",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "AddFriend",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "fails": "Denied",
+              "operation": "contacts.pick",
+              "with": {}
+            }
+          ],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 0,
+          "view": [
+            {
+              "id": "typeNote",
+              "kind": "message",
+              "label": "No contact picked. Type the name instead."
+            },
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": false,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "",
+            "failure": "ContactsDenied",
+            "name": ""
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 1,
+          "view": [
+            {
+              "id": "typeNote",
+              "kind": "message",
+              "label": "No contact picked. Type the name instead."
+            },
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": false,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "",
+            "failure": "ContactsDenied",
+            "name": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "pickerClosed",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "AddFriend",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "fails": "Cancelled",
+              "operation": "contacts.pick",
+              "with": {}
+            }
+          ],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 0,
+          "view": [
+            {
+              "id": "typeNote",
+              "kind": "message",
+              "label": "No contact picked. Type the name instead."
+            },
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": false,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "",
+            "failure": "PickCancelled",
+            "name": ""
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 1,
+          "view": [
+            {
+              "id": "typeNote",
+              "kind": "message",
+              "label": "No contact picked. Type the name instead."
+            },
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": false,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "",
+            "failure": "PickCancelled",
+            "name": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "sameNameTwice",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "AddFriend",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "fails": "Cancelled",
+              "operation": "contacts.pick",
+              "with": {}
+            }
+          ],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 0,
+          "view": [
+            {
+              "id": "typeNote",
+              "kind": "message",
+              "label": "No contact picked. Type the name instead."
+            },
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": false,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "",
+            "failure": "PickCancelled",
+            "name": ""
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "nameChanged",
+              "with": {
+                "value": "ada"
+              }
+            }
+          },
+          "calls": [],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 1,
+          "view": [
+            {
+              "id": "typeNote",
+              "kind": "message",
+              "label": "No contact picked. Type the name instead."
+            },
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": true,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "",
+            "failure": "PickCancelled",
+            "name": "ada"
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "saveTapped",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "store.listFriends",
+              "returns": [
+                {
+                  "id": "f1",
+                  "name": "Ada"
+                }
+              ],
+              "with": {}
+            }
+          ],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 2,
+          "view": [
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": true,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "",
+            "failure": "DuplicateName",
+            "name": "ada"
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 3,
+          "view": [
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": true,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "",
+            "failure": "DuplicateName",
+            "name": "ada"
+          }
+        }
+      ]
+    },
+    {
+      "id": "nameTooLong",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "AddFriend",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "fails": "Cancelled",
+              "operation": "contacts.pick",
+              "with": {}
+            }
+          ],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 0,
+          "view": [
+            {
+              "id": "typeNote",
+              "kind": "message",
+              "label": "No contact picked. Type the name instead."
+            },
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": false,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "",
+            "failure": "PickCancelled",
+            "name": ""
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "nameChanged",
+              "with": {
+                "value": "Alessandra Margherita Beatrice Costanza Lucrezia di Montefelt"
+              }
+            }
+          },
+          "calls": [],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 1,
+          "view": [
+            {
+              "id": "typeNote",
+              "kind": "message",
+              "label": "No contact picked. Type the name instead."
+            },
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": true,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "",
+            "failure": "PickCancelled",
+            "name": "Alessandra Margherita Beatrice Costanza Lucrezia di Montefelt"
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "saveTapped",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "operation": "store.listFriends",
+              "returns": [],
+              "with": {}
+            }
+          ],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 2,
+          "view": [
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": true,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "id": "invalidNote",
+              "kind": "message",
+              "label": "A name has 1 to 60 characters."
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "",
+            "failure": "InvalidName",
+            "name": "Alessandra Margherita Beatrice Costanza Lucrezia di Montefelt"
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 3,
+          "view": [
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": true,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "id": "invalidNote",
+              "kind": "message",
+              "label": "A name has 1 to 60 characters."
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "",
+            "failure": "InvalidName",
+            "name": "Alessandra Margherita Beatrice Costanza Lucrezia di Montefelt"
+          }
+        }
+      ]
+    },
+    {
+      "id": "friendNotSaved",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "AddFriend",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "fails": "Cancelled",
+              "operation": "contacts.pick",
+              "with": {}
+            }
+          ],
+          "derived": {
+            "canSave": false
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 0,
+          "view": [
+            {
+              "id": "typeNote",
+              "kind": "message",
+              "label": "No contact picked. Type the name instead."
+            },
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": false,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "",
+            "failure": "PickCancelled",
+            "name": ""
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "nameChanged",
+              "with": {
+                "value": "Bea"
+              }
+            }
+          },
+          "calls": [],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 1,
+          "view": [
+            {
+              "id": "typeNote",
+              "kind": "message",
+              "label": "No contact picked. Type the name instead."
+            },
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": true,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "",
+            "failure": "PickCancelled",
+            "name": "Bea"
+          }
+        },
+        {
+          "action": {
+            "send": {
+              "event": "saveTapped",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "fails": "Unavailable",
+              "operation": "store.listFriends",
+              "with": {}
+            }
+          ],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 2,
+          "view": [
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": true,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "id": "saveError",
+              "kind": "message",
+              "label": "Not saved. Try again."
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "",
+            "failure": "SaveFailed",
+            "name": "Bea"
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {
+            "canSave": true
+          },
+          "screen": "AddFriend",
+          "stack": [
+            "AddFriend"
+          ],
+          "state": "typing",
+          "step": 3,
+          "view": [
+            {
+              "enabled": true,
+              "id": "nameInput",
+              "kind": "input",
+              "label": "Name"
+            },
+            {
+              "enabled": true,
+              "id": "saveFriend",
+              "kind": "action",
+              "label": "Save",
+              "role": "primary"
+            },
+            {
+              "id": "saveError",
+              "kind": "message",
+              "label": "Not saved. Try again."
+            },
+            {
+              "enabled": true,
+              "id": "closeAdd",
+              "kind": "action",
+              "label": "Close",
+              "role": "navigation"
+            }
+          ],
+          "viewState": {
+            "contact": "",
+            "failure": "SaveFailed",
+            "name": "Bea"
+          }
+        }
+      ]
+    },
+    {
+      "id": "friendsNotRead",
+      "records": [
+        {
+          "action": {
+            "start": {
+              "screen": "FriendList",
+              "with": {}
+            }
+          },
+          "calls": [
+            {
+              "fails": "Unavailable",
+              "operation": "store.listFriends",
+              "with": {}
+            }
+          ],
+          "derived": {},
+          "screen": "FriendList",
+          "stack": [
+            "FriendList"
+          ],
+          "state": "failed",
+          "step": 0,
+          "view": [
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "retryButton",
+                  "kind": "action",
+                  "label": "Try again",
+                  "role": "primary"
+                }
+              ],
+              "id": "loadError",
+              "kind": "message",
+              "label": "The friends could not be read."
+            },
+            {
+              "id": "friendRows",
+              "kind": "list"
+            }
+          ],
+          "viewState": {
+            "friends": []
+          }
+        },
+        {
+          "action": "expect",
+          "calls": [],
+          "derived": {},
+          "screen": "FriendList",
+          "stack": [
+            "FriendList"
+          ],
+          "state": "failed",
+          "step": 1,
+          "view": [
+            {
+              "children": [
+                {
+                  "enabled": true,
+                  "id": "retryButton",
+                  "kind": "action",
+                  "label": "Try again",
+                  "role": "primary"
+                }
+              ],
+              "id": "loadError",
+              "kind": "message",
+              "label": "The friends could not be read."
+            },
+            {
+              "id": "friendRows",
+              "kind": "list"
+            }
+          ],
+          "viewState": {
+            "friends": []
+          }
+        }
+      ]
+    }
+  ],
+  "version": "0.1.0"
+}

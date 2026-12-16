@@ -42,6 +42,7 @@ fn lend_vectors_have_no_findings() {
     for (id, entry) in &snapshot.working {
         let prepared = Prepared::new(&snapshot, &links, entry, Some(&root()));
         let (vectors, diagnostics) = sherpa_sem::vectors::vectors(&prepared.program());
+        let vectors = vectors.expect("no scenario fails");
         assert!(diagnostics.is_empty(), "{id}: {diagnostics:#?}");
         if let Some(dir) = &dump {
             let text = serde_json::to_string_pretty(&vectors).expect("vectors serialise");

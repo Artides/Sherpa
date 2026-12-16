@@ -1,0 +1,741 @@
+{
+  "hash": "sha256:e500e15d75689b3b06a5d9dc04f5eacabe95b686a65717dc7adfbe1ee1da3d1f",
+  "invariants": [
+    {
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": " ",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": " ",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "a",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "breaks": "thingNamed",
+      "field": "thing",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": ""
+      }
+    },
+    {
+      "breaks": "thingNamed",
+      "field": "thing",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": " "
+      }
+    },
+    {
+      "breaks": "thingNamed",
+      "field": "thing",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": " "
+      }
+    },
+    {
+      "field": "thing",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "a"
+      }
+    },
+    {
+      "field": "thing",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "breaks": "thingNamed",
+      "field": "thing",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "field": "thing",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      }
+    },
+    {
+      "breaks": "thingNamed",
+      "field": "thing",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "breaks": "thingNamed",
+      "field": "thing",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "breaks": "thingNamed",
+      "field": "thing",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      }
+    },
+    {
+      "breaks": "dueAfterLent",
+      "field": "lentOn",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "1970-01-01T00:00:00Z",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "breaks": "dueAfterLent",
+      "field": "lentOn",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05.250Z",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "breaks": "dueAfterLent",
+      "field": "dueOn",
+      "type": "Loan",
+      "value": {
+        "dueOn": "1970-01-01T00:00:00Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "field": "dueOn",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05.250Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "field": "status",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "due",
+        "thing": "Sample"
+      }
+    },
+    {
+      "field": "status",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "returned",
+        "thing": "Sample"
+      }
+    },
+    {
+      "field": "status",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lost",
+        "thing": "Sample"
+      }
+    },
+    {
+      "field": "note",
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "note": "Sample",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "type": "Friend",
+      "value": {
+        "id": "Sample",
+        "name": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Friend",
+      "value": {
+        "id": "",
+        "name": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Friend",
+      "value": {
+        "id": " ",
+        "name": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Friend",
+      "value": {
+        "id": " ",
+        "name": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Friend",
+      "value": {
+        "id": "a",
+        "name": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Friend",
+      "value": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "name": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Friend",
+      "value": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "name": "Sample"
+      }
+    },
+    {
+      "field": "id",
+      "type": "Friend",
+      "value": {
+        "id": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "name": "Sample"
+      }
+    },
+    {
+      "breaks": "nameShort",
+      "field": "name",
+      "type": "Friend",
+      "value": {
+        "id": "Sample",
+        "name": ""
+      }
+    },
+    {
+      "breaks": "nameShort",
+      "field": "name",
+      "type": "Friend",
+      "value": {
+        "id": "Sample",
+        "name": " "
+      }
+    },
+    {
+      "breaks": "nameShort",
+      "field": "name",
+      "type": "Friend",
+      "value": {
+        "id": "Sample",
+        "name": " "
+      }
+    },
+    {
+      "field": "name",
+      "type": "Friend",
+      "value": {
+        "id": "Sample",
+        "name": "a"
+      }
+    },
+    {
+      "field": "name",
+      "type": "Friend",
+      "value": {
+        "id": "Sample",
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "breaks": "nameShort",
+      "field": "name",
+      "type": "Friend",
+      "value": {
+        "id": "Sample",
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "field": "name",
+      "type": "Friend",
+      "value": {
+        "id": "Sample",
+        "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      }
+    },
+    {
+      "field": "contact",
+      "type": "Friend",
+      "value": {
+        "contact": "Sample",
+        "id": "Sample",
+        "name": "Sample"
+      }
+    }
+  ],
+  "ir": "lend.domain",
+  "machines": [
+    {
+      "event": "reachDue",
+      "machine": "LoanLifecycle",
+      "outcomes": [
+        {
+          "to": "due",
+          "transition": "fallsDue"
+        }
+      ],
+      "state": "lent"
+    },
+    {
+      "event": "markReturned",
+      "machine": "LoanLifecycle",
+      "outcomes": [
+        {
+          "to": "returned",
+          "transition": "comesBack"
+        }
+      ],
+      "state": "lent"
+    },
+    {
+      "event": "markLost",
+      "machine": "LoanLifecycle",
+      "outcomes": [
+        {
+          "to": "lost",
+          "transition": "isLost"
+        }
+      ],
+      "state": "lent"
+    },
+    {
+      "event": "extend",
+      "machine": "LoanLifecycle",
+      "outcomes": [
+        {
+          "to": "lent",
+          "transition": "extended"
+        }
+      ],
+      "state": "lent"
+    },
+    {
+      "event": "reachDue",
+      "machine": "LoanLifecycle",
+      "outcomes": [],
+      "state": "due"
+    },
+    {
+      "event": "markReturned",
+      "machine": "LoanLifecycle",
+      "outcomes": [
+        {
+          "to": "returned",
+          "transition": "comesBack"
+        }
+      ],
+      "state": "due"
+    },
+    {
+      "event": "markLost",
+      "machine": "LoanLifecycle",
+      "outcomes": [
+        {
+          "to": "lost",
+          "transition": "isLost"
+        }
+      ],
+      "state": "due"
+    },
+    {
+      "event": "extend",
+      "machine": "LoanLifecycle",
+      "outcomes": [
+        {
+          "to": "lent",
+          "transition": "extended"
+        }
+      ],
+      "state": "due"
+    },
+    {
+      "event": "reachDue",
+      "machine": "LoanLifecycle",
+      "outcomes": [],
+      "state": "returned"
+    },
+    {
+      "event": "markReturned",
+      "machine": "LoanLifecycle",
+      "outcomes": [],
+      "state": "returned"
+    },
+    {
+      "event": "markLost",
+      "machine": "LoanLifecycle",
+      "outcomes": [],
+      "state": "returned"
+    },
+    {
+      "event": "extend",
+      "machine": "LoanLifecycle",
+      "outcomes": [],
+      "state": "returned"
+    },
+    {
+      "event": "reachDue",
+      "machine": "LoanLifecycle",
+      "outcomes": [],
+      "state": "lost"
+    },
+    {
+      "event": "markReturned",
+      "machine": "LoanLifecycle",
+      "outcomes": [],
+      "state": "lost"
+    },
+    {
+      "event": "markLost",
+      "machine": "LoanLifecycle",
+      "outcomes": [],
+      "state": "lost"
+    },
+    {
+      "event": "extend",
+      "machine": "LoanLifecycle",
+      "outcomes": [],
+      "state": "lost"
+    }
+  ],
+  "oracle": "1.0.0",
+  "samples": [
+    {
+      "type": "Loan",
+      "value": {
+        "dueOn": "2026-01-02T03:04:05Z",
+        "friend": {
+          "id": "Sample",
+          "name": "Sample"
+        },
+        "id": "Sample",
+        "lentOn": "2026-01-02T03:04:05Z",
+        "status": "lent",
+        "thing": "Sample"
+      }
+    },
+    {
+      "type": "Friend",
+      "value": {
+        "id": "Sample",
+        "name": "Sample"
+      }
+    }
+  ],
+  "version": "0.1.0"
+}
