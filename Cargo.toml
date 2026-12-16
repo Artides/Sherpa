@@ -19,6 +19,8 @@ serde = { version = "1", features = ["derive"] }
 serde_jcs = "0.4"
 serde_json = { version = "1", features = ["preserve_order"] }
 saphyr-parser = "0.4"
+schemars = { version = "1.2", features = ["preserve_order"] }
+jsonschema = { version = "0.66", default-features = false }
 proptest = "1"
 rustix = { version = "1", features = ["process"] }
 sha2 = "0.11"

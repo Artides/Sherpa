@@ -48,6 +48,12 @@ impl RuleId {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+
+    /// A rule ID built at run time, such as `schema/required`.
+    #[must_use]
+    pub fn owned(id: String) -> Self {
+        Self(Cow::Owned(id))
+    }
 }
 
 impl fmt::Display for RuleId {
@@ -77,7 +83,11 @@ pub struct Diagnostic {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file: Option<String>,
     /// Where in the file.
+    /// The JSON Pointer of the value at fault, in the file's data.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pointer: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    /// Where the value at fault is in the text.
     pub span: Option<Span>,
     /// The values the message is built from, by name (sorted, so the diagnostic is deterministic).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -92,9 +102,25 @@ impl Diagnostic {
             rule,
             severity: Severity::Error,
             file: None,
+            pointer: None,
             span: None,
             params: BTreeMap::new(),
         }
+    }
+
+    /// A warning under `rule`.
+    #[must_use]
+    pub const fn warning(rule: RuleId) -> Self {
+        let mut d = Self::error(rule);
+        d.severity = Severity::Warning;
+        d
+    }
+
+    /// The same diagnostic at a JSON Pointer.
+    #[must_use]
+    pub fn pointer(mut self, pointer: impl Into<String>) -> Self {
+        self.pointer = Some(pointer.into());
+        self
     }
 
     /// The same diagnostic, located in `file` at `span`.

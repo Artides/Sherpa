@@ -1,0 +1,4027 @@
+{
+  "$defs": {
+    "Accessibility": {
+      "additionalProperties": false,
+      "description": "Accessibility of a node.",
+      "properties": {
+        "announce": {
+          "description": "Whether a change is announced.",
+          "type": "boolean"
+        },
+        "hint": {
+          "description": "A text key of a hint.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "description": "A text key read instead of the visible text.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "labelArgs": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The label's placeholders.",
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "ActionNode": {
+      "additionalProperties": false,
+      "description": "An `action` node.",
+      "properties": {
+        "accessibility": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Accessibility"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What assistive technology says."
+        },
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "enabledWhen": {
+          "description": "Usable only while this holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "role": {
+          "$ref": "#/$defs/Role",
+          "description": "What kind of action it is."
+        },
+        "send": {
+          "$ref": "#/$defs/Send",
+          "description": "The event it sends."
+        },
+        "text": {
+          "description": "Its text key.",
+          "type": "string"
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "visibleWhen": {
+          "description": "Shown only while this holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "text",
+        "role",
+        "send"
+      ],
+      "type": "object"
+    },
+    "Annotations": {
+      "additionalProperties": false,
+      "description": "Annotations: aspects that change no behaviour.",
+      "properties": {
+        "assets": {
+          "description": "Asset bindings (L2).",
+          "items": {
+            "$ref": "#/$defs/AssetBinding"
+          },
+          "type": "array"
+        },
+        "marks": {
+          "additionalProperties": true,
+          "description": "Marks by target (L3); their schemas are the packs' own.",
+          "type": "object"
+        },
+        "profiles": {
+          "additionalProperties": true,
+          "description": "Profile annotations by profile ID; their schemas are the profiles' own.",
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "Answer": {
+      "description": "An answer.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A constant of the output type.",
+          "properties": {
+            "returns": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "returns"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An error the operation raises.",
+          "properties": {
+            "fails": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "fails"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ApplyStep": {
+      "additionalProperties": false,
+      "description": "An `apply` step.",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "as": {
+          "description": "The name the changed value is bound to.",
+          "type": "string"
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "else": {
+          "description": "The feature error it ends with when the lifecycle has no transition.",
+          "type": "string"
+        },
+        "event": {
+          "description": "An event of the lifecycle.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "machine": {
+          "description": "`alias.Lifecycle`.",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "to": {
+          "description": "The value the event is applied to.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "machine",
+        "event",
+        "to",
+        "as",
+        "else"
+      ],
+      "type": "object"
+    },
+    "Asset": {
+      "additionalProperties": false,
+      "description": "An asset (FS-IR-80).",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "format": {
+          "$ref": "#/$defs/AssetFormat",
+          "description": "Its format."
+        },
+        "formatVersion": {
+          "description": "The version of the format.",
+          "type": "string"
+        },
+        "hash": {
+          "description": "The hash of its bytes, written by the engine.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "manifest": {
+          "description": "The path of its manifest.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "path": {
+          "description": "Its path in the project.",
+          "type": "string"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "path",
+        "format",
+        "formatVersion",
+        "hash"
+      ],
+      "type": "object"
+    },
+    "AssetBinding": {
+      "additionalProperties": false,
+      "description": "An element's binding to an asset.",
+      "properties": {
+        "asset": {
+          "description": "The asset's ID.",
+          "type": "string"
+        },
+        "bindings": {
+          "description": "What the element takes from it; the asset's format says the form."
+        }
+      },
+      "required": [
+        "asset",
+        "bindings"
+      ],
+      "type": "object"
+    },
+    "AssetFormat": {
+      "description": "An asset format.",
+      "enum": [
+        "rive",
+        "lottie",
+        "dtcg",
+        "strings",
+        "vector",
+        "png"
+      ],
+      "type": "string"
+    },
+    "Assumption": {
+      "additionalProperties": false,
+      "description": "An unverified statement.",
+      "properties": {
+        "id": {
+          "description": "Its ID in the file.",
+          "type": "string"
+        },
+        "statement": {
+          "description": "The statement.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "statement"
+      ],
+      "type": "object"
+    },
+    "CallStep": {
+      "additionalProperties": false,
+      "description": "A `call` step.",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "as": {
+          "description": "The name its result is bound to.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "errors": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Each error the operation raises, mapped to a feature error.",
+          "type": "object"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "operation": {
+          "description": "`alias.operation`.",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": {},
+          "description": "Its inputs.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "operation",
+        "errors"
+      ],
+      "type": "object"
+    },
+    "CheckStep": {
+      "additionalProperties": false,
+      "description": "A `check` step: `expr`, or `value` with `type`.",
+      "oneOf": [
+        {
+          "required": [
+            "expr"
+          ]
+        },
+        {
+          "required": [
+            "value",
+            "type"
+          ]
+        }
+      ],
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "else": {
+          "description": "The feature error it ends with otherwise.",
+          "type": "string"
+        },
+        "expr": {
+          "description": "A `bool` expression.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "type": {
+          "description": "The type whose invariants are checked.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "description": "A value whose type's invariants must hold.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "else"
+      ],
+      "type": "object"
+    },
+    "Citation": {
+      "additionalProperties": false,
+      "description": "Quoted documentation.",
+      "properties": {
+        "excerpt": {
+          "description": "The words quoted.",
+          "type": "string"
+        },
+        "id": {
+          "description": "Its ID in the file.",
+          "type": "string"
+        },
+        "retrieved": {
+          "description": "When it was read.",
+          "type": "string"
+        },
+        "snapshot": {
+          "description": "The path of a stored copy.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "description": "Where it was read.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version of what was read.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "url",
+        "version",
+        "excerpt",
+        "retrieved"
+      ],
+      "type": "object"
+    },
+    "Condition": {
+      "additionalProperties": false,
+      "description": "A named boolean expression: an invariant, a precondition, a postcondition.",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "expr": {
+          "description": "A CEL expression of type `bool`.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "expr"
+      ],
+      "type": "object"
+    },
+    "Criterion": {
+      "additionalProperties": false,
+      "description": "A measurable criterion.",
+      "properties": {
+        "appliesTo": {
+          "description": "Elements it applies to.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "metric": {
+          "description": "What is measured.",
+          "type": "string"
+        },
+        "operator": {
+          "$ref": "#/$defs/Operator",
+          "description": "How it compares."
+        },
+        "unit": {
+          "description": "The unit.",
+          "type": "string"
+        },
+        "value": {
+          "description": "The bound.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "metric",
+        "operator",
+        "value",
+        "unit"
+      ],
+      "type": "object"
+    },
+    "Derived": {
+      "additionalProperties": false,
+      "description": "A derived value.",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "expr": {
+          "description": "How it is computed.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "type": {
+          "description": "Its type.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "type",
+        "expr"
+      ],
+      "type": "object"
+    },
+    "Discretion": {
+      "additionalProperties": false,
+      "description": "A zone where an implementer may choose.",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "bounds": {
+          "description": "What bounds the choice.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "description": "Elements of the file.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "scope",
+        "bounds"
+      ],
+      "type": "object"
+    },
+    "Effect": {
+      "description": "An effect a transition or a state entry asks for (FS-IR-45).",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Runs a use case.",
+          "properties": {
+            "run": {
+              "$ref": "#/$defs/RunEffect"
+            }
+          },
+          "required": [
+            "run"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Follows a route.",
+          "properties": {
+            "navigate": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "navigate"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Entry": {
+      "additionalProperties": false,
+      "description": "An entry.",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "params": {
+          "description": "The params it takes: the screen's.",
+          "items": {
+            "$ref": "#/$defs/Field"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "screen": {
+          "description": "The screen it opens.",
+          "type": "string"
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "screen",
+        "params"
+      ],
+      "type": "object"
+    },
+    "Event": {
+      "additionalProperties": false,
+      "description": "An event a machine handles.",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "params": {
+          "description": "What it carries.",
+          "items": {
+            "$ref": "#/$defs/Field"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description"
+      ],
+      "type": "object"
+    },
+    "Exit": {
+      "additionalProperties": false,
+      "description": "An exit.",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "from": {
+          "description": "The screen it leaves from.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "params": {
+          "description": "What it hands over.",
+          "items": {
+            "$ref": "#/$defs/Field"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "from",
+        "params"
+      ],
+      "type": "object"
+    },
+    "Expect": {
+      "additionalProperties": false,
+      "description": "What must be seen.",
+      "properties": {
+        "hidden": {
+          "description": "Nodes not shown.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "screen": {
+          "description": "The screen on top.",
+          "type": "string"
+        },
+        "state": {
+          "description": "Its state.",
+          "type": "string"
+        },
+        "visible": {
+          "description": "Nodes shown.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "where": {
+          "description": "A `bool` over its fields and derived values.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "screen",
+        "state"
+      ],
+      "type": "object"
+    },
+    "FeatureError": {
+      "additionalProperties": false,
+      "description": "A feature error (FS-IR-43).",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "fields": {
+          "description": "Its fields.",
+          "items": {
+            "$ref": "#/$defs/Field"
+          },
+          "type": "array"
+        },
+        "handling": {
+          "$ref": "#/$defs/Handling",
+          "description": "What the person can do about it."
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "outcome": {
+          "$ref": "#/$defs/Outcome",
+          "description": "What the person sees."
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "handling",
+        "outcome"
+      ],
+      "type": "object"
+    },
+    "Field": {
+      "additionalProperties": false,
+      "description": "A typed field: a record field, an input, a param.",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "type": {
+          "description": "A type expression (03).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "type"
+      ],
+      "type": "object"
+    },
+    "Frozen": {
+      "additionalProperties": false,
+      "description": "What a freeze wrote (FS-IR-71).",
+      "properties": {
+        "act": {
+          "description": "The act's record ID.",
+          "type": "string"
+        },
+        "at": {
+          "description": "When.",
+          "type": "string"
+        },
+        "hash": {
+          "description": "The content hash.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "hash",
+        "act",
+        "at"
+      ],
+      "type": "object"
+    },
+    "GroupNode": {
+      "additionalProperties": false,
+      "description": "A `group` node.",
+      "properties": {
+        "accessibility": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Accessibility"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What assistive technology says."
+        },
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "children": {
+          "description": "Its nodes.",
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "enabledWhen": {
+          "description": "Usable only while this holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "visibleWhen": {
+          "description": "Shown only while this holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "children"
+      ],
+      "type": "object"
+    },
+    "Handling": {
+      "description": "What the person can do about an error.",
+      "oneOf": [
+        {
+          "const": "correct",
+          "description": "Correct the input.",
+          "type": "string"
+        },
+        {
+          "const": "retry",
+          "description": "Try the same action again.",
+          "type": "string"
+        },
+        {
+          "const": "acknowledge",
+          "description": "Only acknowledge.",
+          "type": "string"
+        }
+      ]
+    },
+    "Hook": {
+      "additionalProperties": false,
+      "description": "A neutral hook (FS-IR-54).",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "at": {
+          "$ref": "#/$defs/HookAt",
+          "description": "Where it attaches."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "purpose": {
+          "$ref": "#/$defs/HookPurpose",
+          "description": "What it is for."
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "description": "Why the IR cannot say it.",
+          "type": "string"
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "at",
+        "purpose",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "HookAt": {
+      "description": "Where a hook attaches.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A node of a screen.",
+          "properties": {
+            "node": {
+              "$ref": "#/$defs/NodeRef"
+            }
+          },
+          "required": [
+            "node"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A moment of a screen.",
+          "properties": {
+            "moment": {
+              "$ref": "#/$defs/MomentRef"
+            }
+          },
+          "required": [
+            "moment"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "HookPurpose": {
+      "description": "What a hook is for.",
+      "enum": [
+        "visual",
+        "animation",
+        "accessibility",
+        "performance"
+      ],
+      "type": "string"
+    },
+    "Ignored": {
+      "additionalProperties": false,
+      "description": "Pairs of states and events deliberately not handled.",
+      "properties": {
+        "events": {
+          "description": "The events.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why they are not handled.",
+          "type": "string"
+        },
+        "states": {
+          "description": "The states.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "states",
+        "events",
+        "rationale"
+      ],
+      "type": "object"
+    },
+    "InputError": {
+      "additionalProperties": false,
+      "description": "An error shown at an input.",
+      "properties": {
+        "text": {
+          "description": "Its text key.",
+          "type": "string"
+        },
+        "when": {
+          "description": "When it shows.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "when",
+        "text"
+      ],
+      "type": "object"
+    },
+    "InputNode": {
+      "additionalProperties": false,
+      "description": "An `input` node.",
+      "properties": {
+        "accessibility": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Accessibility"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What assistive technology says."
+        },
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "enabledWhen": {
+          "description": "Usable only while this holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InputError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "An error shown at the input."
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "lines": {
+          "$ref": "#/$defs/Lines",
+          "description": "One line or several."
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "send": {
+          "$ref": "#/$defs/Send",
+          "description": "The event a change sends; its one param is `value`."
+        },
+        "text": {
+          "description": "The label's text key.",
+          "type": "string"
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "value": {
+          "description": "The `string` shown.",
+          "type": "string"
+        },
+        "visibleWhen": {
+          "description": "Shown only while this holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "text",
+        "value",
+        "lines",
+        "send"
+      ],
+      "type": "object"
+    },
+    "Items": {
+      "additionalProperties": false,
+      "description": "What a list node lists.",
+      "properties": {
+        "as": {
+          "description": "The item's variable.",
+          "type": "string"
+        },
+        "in": {
+          "description": "A list expression.",
+          "type": "string"
+        },
+        "key": {
+          "description": "An expression over the item that identifies it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "in",
+        "as",
+        "key"
+      ],
+      "type": "object"
+    },
+    "Kind": {
+      "description": "The four kinds of IR file.",
+      "oneOf": [
+        {
+          "const": "domain",
+          "description": "Shared business concepts.",
+          "type": "string"
+        },
+        {
+          "const": "port",
+          "description": "A capability from the platform.",
+          "type": "string"
+        },
+        {
+          "const": "feature",
+          "description": "A vertical piece of the app.",
+          "type": "string"
+        },
+        {
+          "const": "composition",
+          "description": "The app shell.",
+          "type": "string"
+        }
+      ]
+    },
+    "LadderEntry": {
+      "additionalProperties": false,
+      "description": "A ladder entry (FS-IR-77).",
+      "properties": {
+        "element": {
+          "description": "The element; absent for a port itself.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "origin": {
+          "description": "Why.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "rejected": {
+          "description": "Why each lower rung was not enough.",
+          "items": {
+            "$ref": "#/$defs/Rejected"
+          },
+          "type": "array"
+        },
+        "rung": {
+          "$ref": "#/$defs/Rung",
+          "description": "The rung taken."
+        }
+      },
+      "required": [
+        "rung",
+        "origin",
+        "rejected"
+      ],
+      "type": "object"
+    },
+    "LetStep": {
+      "additionalProperties": false,
+      "description": "A `let` step.",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "name": {
+          "description": "The name bound.",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "type": {
+          "description": "Its type.",
+          "type": "string"
+        },
+        "value": {
+          "description": "Its value.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "name",
+        "type",
+        "value"
+      ],
+      "type": "object"
+    },
+    "Lines": {
+      "description": "One line or several.",
+      "oneOf": [
+        {
+          "const": "single",
+          "description": "One line.",
+          "type": "string"
+        },
+        {
+          "const": "multiple",
+          "description": "Several lines.",
+          "type": "string"
+        }
+      ]
+    },
+    "ListNode": {
+      "additionalProperties": false,
+      "description": "A `list` node.",
+      "properties": {
+        "accessibility": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Accessibility"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What assistive technology says."
+        },
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "children": {
+          "description": "The nodes of each item.",
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "enabledWhen": {
+          "description": "Usable only while this holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "items": {
+          "$ref": "#/$defs/Items",
+          "description": "What it lists."
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "visibleWhen": {
+          "description": "Shown only while this holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "items",
+        "children"
+      ],
+      "type": "object"
+    },
+    "Machine": {
+      "additionalProperties": false,
+      "description": "A machine with its own events: a lifecycle's or a screen's.",
+      "properties": {
+        "events": {
+          "description": "Its events.",
+          "items": {
+            "$ref": "#/$defs/Event"
+          },
+          "type": "array"
+        },
+        "ignored": {
+          "description": "Pairs not handled, on purpose.",
+          "items": {
+            "$ref": "#/$defs/Ignored"
+          },
+          "type": "array"
+        },
+        "initial": {
+          "description": "The state it starts in.",
+          "type": "string"
+        },
+        "states": {
+          "description": "Its states.",
+          "items": {
+            "$ref": "#/$defs/State"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "transitions": {
+          "description": "Its transitions.",
+          "items": {
+            "$ref": "#/$defs/Transition"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "initial",
+        "states",
+        "transitions"
+      ],
+      "type": "object"
+    },
+    "MessageNode": {
+      "additionalProperties": false,
+      "description": "A `message` node.",
+      "properties": {
+        "accessibility": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Accessibility"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What assistive technology says."
+        },
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "args": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Its placeholders.",
+          "type": "object"
+        },
+        "children": {
+          "description": "Nodes inside it.",
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "type": "array"
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "enabledWhen": {
+          "description": "Usable only while this holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity",
+          "description": "How serious it is."
+        },
+        "text": {
+          "description": "Its text key.",
+          "type": "string"
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "visibleWhen": {
+          "description": "Shown only while this holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "text",
+        "severity"
+      ],
+      "type": "object"
+    },
+    "Moment": {
+      "description": "A moment.",
+      "enum": [
+        "appear",
+        "disappear",
+        "foreground",
+        "background"
+      ],
+      "type": "string"
+    },
+    "MomentRef": {
+      "additionalProperties": false,
+      "description": "A moment of a screen.",
+      "properties": {
+        "on": {
+          "$ref": "#/$defs/Moment",
+          "description": "The moment."
+        },
+        "screen": {
+          "description": "The screen.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "screen",
+        "on"
+      ],
+      "type": "object"
+    },
+    "Navigation": {
+      "additionalProperties": false,
+      "description": "Entries, routes and exits (FS-IR-47).",
+      "properties": {
+        "entries": {
+          "description": "Where the feature can be entered.",
+          "items": {
+            "$ref": "#/$defs/Entry"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "exits": {
+          "description": "Where it hands over.",
+          "items": {
+            "$ref": "#/$defs/Exit"
+          },
+          "type": "array"
+        },
+        "routes": {
+          "description": "Moves between its screens.",
+          "items": {
+            "$ref": "#/$defs/Route"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "entries"
+      ],
+      "type": "object"
+    },
+    "Node": {
+      "description": "A view node.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Text to read.",
+          "properties": {
+            "text": {
+              "$ref": "#/$defs/TextNode"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Text to enter.",
+          "properties": {
+            "input": {
+              "$ref": "#/$defs/InputNode"
+            }
+          },
+          "required": [
+            "input"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Something to do.",
+          "properties": {
+            "action": {
+              "$ref": "#/$defs/ActionNode"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "One node per item of a list.",
+          "properties": {
+            "list": {
+              "$ref": "#/$defs/ListNode"
+            }
+          },
+          "required": [
+            "list"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Nodes that belong together.",
+          "properties": {
+            "group": {
+              "$ref": "#/$defs/GroupNode"
+            }
+          },
+          "required": [
+            "group"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Work in progress.",
+          "properties": {
+            "progress": {
+              "$ref": "#/$defs/ProgressNode"
+            }
+          },
+          "required": [
+            "progress"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A message.",
+          "properties": {
+            "message": {
+              "$ref": "#/$defs/MessageNode"
+            }
+          },
+          "required": [
+            "message"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "NodeRef": {
+      "additionalProperties": false,
+      "description": "A node of a screen.",
+      "properties": {
+        "node": {
+          "description": "The node.",
+          "type": "string"
+        },
+        "screen": {
+          "description": "The screen.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "screen",
+        "node"
+      ],
+      "type": "object"
+    },
+    "NonFunctional": {
+      "additionalProperties": false,
+      "description": "A non-functional requirement (FS-IR-53).",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "criterion": {
+          "$ref": "#/$defs/Criterion",
+          "description": "How it is measured."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "criterion"
+      ],
+      "type": "object"
+    },
+    "Operator": {
+      "description": "A comparison.",
+      "enum": [
+        "<",
+        "<=",
+        "==",
+        ">=",
+        ">"
+      ],
+      "type": "string"
+    },
+    "Origin": {
+      "description": "One item of an origin (FS-IR-13): an externally tagged reference.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A functional (`R-n`) or architecture (`A-n`) entry of the brief.",
+          "properties": {
+            "brief": {
+              "pattern": "^[RA]-[1-9][0-9]*$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "brief"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A decision record.",
+          "properties": {
+            "decision": {
+              "pattern": "^D-[0-9a-f-]+$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "decision"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A team rule.",
+          "properties": {
+            "rule": {
+              "pattern": "^TR-[1-9][0-9]*$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "rule"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A citation of this file.",
+          "properties": {
+            "citation": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "citation"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "An assumption of this file.",
+          "properties": {
+            "assumption": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "assumption"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Elements it is derived from.",
+          "properties": {
+            "inference": {
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "inference"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Outcome": {
+      "additionalProperties": false,
+      "description": "What the person sees of an error.",
+      "properties": {
+        "message": {
+          "description": "A text key.",
+          "type": "string"
+        },
+        "surface": {
+          "$ref": "#/$defs/Surface",
+          "description": "Where it shows."
+        }
+      },
+      "required": [
+        "surface",
+        "message"
+      ],
+      "type": "object"
+    },
+    "Pin": {
+      "additionalProperties": false,
+      "description": "A pin (FS-IR-66).",
+      "properties": {
+        "interface": {
+          "description": "The hash of the interfaces used.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "version": {
+          "$ref": "#/$defs/Version",
+          "description": "The provider's version."
+        }
+      },
+      "required": [
+        "version",
+        "interface"
+      ],
+      "type": "object"
+    },
+    "PortAnswer": {
+      "additionalProperties": false,
+      "description": "A port's answer in a scenario.",
+      "properties": {
+        "answer": {
+          "$ref": "#/$defs/Answer",
+          "description": "The answer."
+        },
+        "expect": {
+          "description": "What the call's inputs must satisfy.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "operation": {
+          "description": "`alias.operation`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation",
+        "answer"
+      ],
+      "type": "object"
+    },
+    "ProfileUse": {
+      "additionalProperties": false,
+      "description": "A profile used.",
+      "properties": {
+        "id": {
+          "description": "The profile's ID.",
+          "type": "string"
+        },
+        "version": {
+          "$ref": "#/$defs/Range",
+          "description": "The versions accepted."
+        }
+      },
+      "required": [
+        "id",
+        "version"
+      ],
+      "type": "object"
+    },
+    "ProgressNode": {
+      "additionalProperties": false,
+      "description": "A `progress` node.",
+      "properties": {
+        "accessibility": {
+          "$ref": "#/$defs/Accessibility",
+          "description": "What assistive technology says (a label is required)."
+        },
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "visibleWhen": {
+          "description": "Shown only while this holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "accessibility"
+      ],
+      "type": "object"
+    },
+    "Range": {
+      "pattern": "^[\\^~]?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "type": "string"
+    },
+    "Rejected": {
+      "additionalProperties": false,
+      "description": "A lower rung and why it was not enough.",
+      "properties": {
+        "reason": {
+          "description": "Why not.",
+          "type": "string"
+        },
+        "rung": {
+          "$ref": "#/$defs/Rung",
+          "description": "The rung."
+        }
+      },
+      "required": [
+        "rung",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "Requirement": {
+      "additionalProperties": false,
+      "description": "A requirement on another file (FS-IR-61).",
+      "properties": {
+        "as": {
+          "description": "The alias references use.",
+          "pattern": "^[a-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "ir": {
+          "description": "The provider's IR ID.",
+          "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$",
+          "type": "string"
+        },
+        "pinned": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pin"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The version and interface checked against, written by the engine."
+        },
+        "version": {
+          "$ref": "#/$defs/Range",
+          "description": "The versions accepted."
+        }
+      },
+      "required": [
+        "ir",
+        "as",
+        "version"
+      ],
+      "type": "object"
+    },
+    "ReturnStep": {
+      "additionalProperties": false,
+      "description": "A `return` step.",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "value": {
+          "description": "The result; absent for `unit`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description"
+      ],
+      "type": "object"
+    },
+    "Risk": {
+      "additionalProperties": false,
+      "description": "How risky a file is.",
+      "properties": {
+        "level": {
+          "$ref": "#/$defs/RiskLevel",
+          "description": "The level."
+        },
+        "reasons": {
+          "description": "Why.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "level",
+        "reasons"
+      ],
+      "type": "object"
+    },
+    "RiskLevel": {
+      "description": "A risk level.",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "type": "string"
+    },
+    "Role": {
+      "description": "The kind of an action.",
+      "oneOf": [
+        {
+          "const": "primary",
+          "description": "The main action.",
+          "type": "string"
+        },
+        {
+          "const": "secondary",
+          "description": "Another action.",
+          "type": "string"
+        },
+        {
+          "const": "destructive",
+          "description": "An action that removes or loses something.",
+          "type": "string"
+        },
+        {
+          "const": "navigation",
+          "description": "An action that moves somewhere.",
+          "type": "string"
+        }
+      ]
+    },
+    "Route": {
+      "additionalProperties": false,
+      "description": "A route.",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "from": {
+          "description": "The screen it starts at.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/RouteKind",
+          "description": "How it moves."
+        },
+        "onArrive": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Send"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The event sent to the screen shown again (back)."
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "params": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "The target's params (push and modal).",
+          "type": "object"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "to": {
+          "description": "The screen it leads to.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "from",
+        "to",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "RouteKind": {
+      "description": "How a route moves.",
+      "oneOf": [
+        {
+          "const": "push",
+          "description": "The target goes on top; the person can go back.",
+          "type": "string"
+        },
+        {
+          "const": "modal",
+          "description": "The target is presented over the current screen until a back closes it.",
+          "type": "string"
+        },
+        {
+          "const": "back",
+          "description": "The top screen closes.",
+          "type": "string"
+        }
+      ]
+    },
+    "RunEffect": {
+      "additionalProperties": false,
+      "description": "A `run` effect.",
+      "properties": {
+        "onFailure": {
+          "description": "The event its error is sent as.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "onSuccess": {
+          "description": "The event its result is sent as.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "useCase": {
+          "description": "A use case of the feature.",
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Its inputs.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "useCase"
+      ],
+      "type": "object"
+    },
+    "Rung": {
+      "description": "A rung.",
+      "enum": [
+        "L0",
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "type": "string"
+    },
+    "Scenario": {
+      "additionalProperties": false,
+      "description": "A scenario (FS-IR-50).",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "covers": {
+          "description": "Use cases and feature errors it exercises.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "ports": {
+          "description": "Port answers, in the order calls happen.",
+          "items": {
+            "$ref": "#/$defs/PortAnswer"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "start": {
+          "$ref": "#/$defs/Start",
+          "description": "Where it starts."
+        },
+        "steps": {
+          "description": "What the person does and what is seen.",
+          "items": {
+            "$ref": "#/$defs/ScenarioStep"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "covers",
+        "start",
+        "steps"
+      ],
+      "type": "object"
+    },
+    "ScenarioStep": {
+      "description": "A scenario step.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The person sends an event.",
+          "properties": {
+            "send": {
+              "$ref": "#/$defs/Send"
+            }
+          },
+          "required": [
+            "send"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "What must be seen.",
+          "properties": {
+            "expect": {
+              "$ref": "#/$defs/Expect"
+            }
+          },
+          "required": [
+            "expect"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Screen": {
+      "additionalProperties": false,
+      "description": "A screen (FS-IR-44).",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "derived": {
+          "description": "Values computed from the rest.",
+          "items": {
+            "$ref": "#/$defs/Derived"
+          },
+          "type": "array"
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "fields": {
+          "description": "Its state, assigned by transitions.",
+          "items": {
+            "$ref": "#/$defs/ScreenField"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "machine": {
+          "$ref": "#/$defs/Machine",
+          "description": "Its machine."
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "params": {
+          "description": "What it is opened with.",
+          "items": {
+            "$ref": "#/$defs/Field"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "view": {
+          "$ref": "#/$defs/View",
+          "description": "Its view."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "machine",
+        "view"
+      ],
+      "type": "object"
+    },
+    "ScreenField": {
+      "additionalProperties": false,
+      "description": "A screen field.",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "initial": {
+          "description": "Its value when the screen opens.",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "type": {
+          "description": "Its type.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "type",
+        "initial"
+      ],
+      "type": "object"
+    },
+    "ScreenStart": {
+      "additionalProperties": false,
+      "description": "A start at a screen.",
+      "properties": {
+        "id": {
+          "description": "The screen.",
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Its params.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "Send": {
+      "additionalProperties": false,
+      "description": "A send of an event with its arguments: a view node's or a scenario step's.",
+      "properties": {
+        "event": {
+          "description": "The event.",
+          "type": "string"
+        },
+        "with": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Its params.",
+          "type": "object"
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "type": "object"
+    },
+    "Severity": {
+      "description": "How serious a message is.",
+      "oneOf": [
+        {
+          "const": "info",
+          "description": "Information.",
+          "type": "string"
+        },
+        {
+          "const": "error",
+          "description": "An error.",
+          "type": "string"
+        }
+      ]
+    },
+    "Start": {
+      "description": "Where a scenario starts.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "At an entry.",
+          "properties": {
+            "entry": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "entry"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "At a screen opened with params.",
+          "properties": {
+            "screen": {
+              "$ref": "#/$defs/ScreenStart"
+            }
+          },
+          "required": [
+            "screen"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "State": {
+      "additionalProperties": false,
+      "description": "A state.",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "entry": {
+          "description": "Effects asked for on entering it (screens only).",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "terminal": {
+          "description": "No transition leaves it.",
+          "type": "boolean"
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description"
+      ],
+      "type": "object"
+    },
+    "Status": {
+      "description": "Draft or frozen.",
+      "oneOf": [
+        {
+          "const": "draft",
+          "description": "Changed only by recorded operations.",
+          "type": "string"
+        },
+        {
+          "const": "frozen",
+          "description": "Never changes.",
+          "type": "string"
+        }
+      ]
+    },
+    "Step": {
+      "description": "A step (FS-IR-41).",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Ends with an error unless a condition holds or a value keeps its type's invariants.",
+          "properties": {
+            "check": {
+              "$ref": "#/$defs/CheckStep"
+            }
+          },
+          "required": [
+            "check"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Binds a name.",
+          "properties": {
+            "let": {
+              "$ref": "#/$defs/LetStep"
+            }
+          },
+          "required": [
+            "let"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Calls a port operation.",
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/CallStep"
+            }
+          },
+          "required": [
+            "call"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Sends an event to a lifecycle.",
+          "properties": {
+            "apply": {
+              "$ref": "#/$defs/ApplyStep"
+            }
+          },
+          "required": [
+            "apply"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Ends with a result.",
+          "properties": {
+            "return": {
+              "$ref": "#/$defs/ReturnStep"
+            }
+          },
+          "required": [
+            "return"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Strings": {
+      "additionalProperties": false,
+      "description": "Text keys and their catalog (FS-IR-49).",
+      "properties": {
+        "catalog": {
+          "description": "The ID of a `strings` asset.",
+          "type": "string"
+        },
+        "keys": {
+          "description": "The keys.",
+          "items": {
+            "$ref": "#/$defs/TextKey"
+          },
+          "type": "array"
+        },
+        "language": {
+          "description": "The BCP 47 tag of the source language.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "language",
+        "catalog",
+        "keys"
+      ],
+      "type": "object"
+    },
+    "Surface": {
+      "description": "Where an error shows.",
+      "oneOf": [
+        {
+          "const": "field",
+          "description": "Beside the field.",
+          "type": "string"
+        },
+        {
+          "const": "notice",
+          "description": "A notice the person can dismiss.",
+          "type": "string"
+        },
+        {
+          "const": "blocking",
+          "description": "A message that blocks the screen.",
+          "type": "string"
+        }
+      ]
+    },
+    "TextKey": {
+      "additionalProperties": false,
+      "description": "A text key: no title, its words are in the catalog.",
+      "properties": {
+        "args": {
+          "description": "Its placeholders.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "description": {
+          "description": "What the text is for.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "id": {
+          "description": "The key.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "description"
+      ],
+      "type": "object"
+    },
+    "TextNode": {
+      "additionalProperties": false,
+      "description": "A `text` node.",
+      "properties": {
+        "accessibility": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Accessibility"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What assistive technology says."
+        },
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "args": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Its placeholders.",
+          "type": "object"
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "enabledWhen": {
+          "description": "Usable only while this holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "description": "A text key.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "value": {
+          "description": "A computed `string` instead of a key.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "visibleWhen": {
+          "description": "Shown only while this holds.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description"
+      ],
+      "type": "object"
+    },
+    "Transition": {
+      "additionalProperties": false,
+      "description": "A transition.",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "assign": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "New values of screen fields (screens only).",
+          "type": "object"
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "effects": {
+          "description": "Effects asked for (screens only).",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          },
+          "type": "array"
+        },
+        "event": {
+          "description": "The event that fires it.",
+          "type": "string"
+        },
+        "from": {
+          "description": "The states it leaves from.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "guard": {
+          "description": "A `bool` expression; the last transition of a group has none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "to": {
+          "description": "The state it enters.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "from",
+        "event",
+        "to"
+      ],
+      "type": "object"
+    },
+    "UseCase": {
+      "additionalProperties": false,
+      "description": "A use case (FS-IR-40).",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "errors": {
+          "description": "Feature errors it can end with.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "input": {
+          "description": "Its inputs.",
+          "items": {
+            "$ref": "#/$defs/Field"
+          },
+          "type": "array"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "output": {
+          "description": "A type expression; `unit` for none.",
+          "type": "string"
+        },
+        "postconditions": {
+          "description": "Promises of the use case.",
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "type": "array"
+        },
+        "preconditions": {
+          "description": "Promises of the caller.",
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "steps": {
+          "description": "Its steps, in order.",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "input",
+        "output",
+        "errors",
+        "steps"
+      ],
+      "type": "object"
+    },
+    "Variance": {
+      "additionalProperties": false,
+      "description": "A declared difference between targets (FS-IR-82).",
+      "properties": {
+        "annotations": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Annotations"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "L1 profile annotations, L2 asset bindings and L3 marks."
+        },
+        "description": {
+          "description": "One line, at most 240 characters.",
+          "maxLength": 240,
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        },
+        "element": {
+          "description": "The element that differs.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The element's ID, unique in its collection.",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "origin": {
+          "description": "Where it comes from; nested elements inherit their container's.",
+          "items": {
+            "$ref": "#/$defs/Origin"
+          },
+          "type": "array"
+        },
+        "rationale": {
+          "description": "Why the element is so.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "description": "Why.",
+          "type": "string"
+        },
+        "targets": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "What differs, per target.",
+          "type": "object"
+        },
+        "title": {
+          "description": "One line a person reads.",
+          "pattern": "^[^\\r\\n]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "element",
+        "targets",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "Version": {
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "type": "string"
+    },
+    "View": {
+      "additionalProperties": false,
+      "description": "A screen's view (FS-IR-46).",
+      "properties": {
+        "nodes": {
+          "description": "Its nodes, in reading order.",
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "title": {
+          "description": "A text key.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "nodes"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "sherpa://schemas/ir/1.0/feature.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "An IR file of one kind: its header, then its body.",
+  "properties": {
+    "assets": {
+      "description": "L2 assets.",
+      "items": {
+        "$ref": "#/$defs/Asset"
+      },
+      "type": "array"
+    },
+    "assumptions": {
+      "description": "Unverified statements.",
+      "items": {
+        "$ref": "#/$defs/Assumption"
+      },
+      "type": "array"
+    },
+    "citations": {
+      "description": "Quoted documentation.",
+      "items": {
+        "$ref": "#/$defs/Citation"
+      },
+      "type": "array"
+    },
+    "description": {
+      "description": "One line, 1–240 characters.",
+      "maxLength": 240,
+      "minLength": 1,
+      "pattern": "^[^\\r\\n]+$",
+      "type": "string"
+    },
+    "discretion": {
+      "description": "Where an implementer may choose.",
+      "items": {
+        "$ref": "#/$defs/Discretion"
+      },
+      "type": "array"
+    },
+    "errors": {
+      "description": "Its errors.",
+      "items": {
+        "$ref": "#/$defs/FeatureError"
+      },
+      "type": "array"
+    },
+    "frozen": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Frozen"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Written by the freeze."
+    },
+    "hooks": {
+      "description": "Neutral hooks.",
+      "items": {
+        "$ref": "#/$defs/Hook"
+      },
+      "type": "array"
+    },
+    "id": {
+      "description": "The IR ID.",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*$",
+      "type": "string"
+    },
+    "kind": {
+      "const": "feature",
+      "description": "The kind of the body."
+    },
+    "ladder": {
+      "description": "Why elements sit above L0.",
+      "items": {
+        "$ref": "#/$defs/LadderEntry"
+      },
+      "type": "array"
+    },
+    "navigation": {
+      "$ref": "#/$defs/Navigation",
+      "description": "Entries, routes and exits."
+    },
+    "nonFunctional": {
+      "description": "Requirements measured outside the IR.",
+      "items": {
+        "$ref": "#/$defs/NonFunctional"
+      },
+      "type": "array"
+    },
+    "origin": {
+      "description": "Where it comes from.",
+      "items": {
+        "$ref": "#/$defs/Origin"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "profiles": {
+      "description": "Profiles used.",
+      "items": {
+        "$ref": "#/$defs/ProfileUse"
+      },
+      "type": "array"
+    },
+    "provides": {
+      "description": "The nameable elements other files may name.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "rationale": {
+      "description": "Why the file is so.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "requires": {
+      "description": "The files it requires.",
+      "items": {
+        "$ref": "#/$defs/Requirement"
+      },
+      "type": "array"
+    },
+    "risk": {
+      "$ref": "#/$defs/Risk",
+      "description": "How risky the file is."
+    },
+    "scenarios": {
+      "description": "Its scenarios (written even when empty).",
+      "items": {
+        "$ref": "#/$defs/Scenario"
+      },
+      "type": "array"
+    },
+    "screens": {
+      "description": "Its screens.",
+      "items": {
+        "$ref": "#/$defs/Screen"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "sherpa": {
+      "description": "The format version, `\"1.0\"`.",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/Status",
+      "description": "Draft or frozen."
+    },
+    "strings": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Strings"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Text keys and their catalog."
+    },
+    "title": {
+      "description": "One line, 1–80 characters.",
+      "maxLength": 80,
+      "minLength": 1,
+      "pattern": "^[^\\r\\n]+$",
+      "type": "string"
+    },
+    "useCases": {
+      "description": "Its use cases.",
+      "items": {
+        "$ref": "#/$defs/UseCase"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "variances": {
+      "description": "Declared differences between targets.",
+      "items": {
+        "$ref": "#/$defs/Variance"
+      },
+      "type": "array"
+    },
+    "version": {
+      "$ref": "#/$defs/Version",
+      "description": "The version."
+    }
+  },
+  "required": [
+    "sherpa",
+    "kind",
+    "id",
+    "version",
+    "status",
+    "title",
+    "description",
+    "origin",
+    "requires",
+    "provides",
+    "risk",
+    "useCases",
+    "screens",
+    "navigation",
+    "scenarios"
+  ],
+  "title": "IR 1.0 feature file",
+  "type": "object"
+}

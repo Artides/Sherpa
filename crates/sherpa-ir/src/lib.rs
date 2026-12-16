@@ -1,1 +1,10 @@
-//! The typed IR: loading, generated schemas, linking, checks, versions, recorded operations and the trace matrix.
+//! The IR, format 1.0: the typed model, its generated schemas, loading with located diagnostics,
+//! linking, checks, versions and recorded operations (`docs/rewrite/spec/02-ir.md`).
+
+pub mod load;
+pub mod model;
+pub mod schema;
+pub mod version;
+
+pub use model::{Doc, IrFile, Kind};
+pub use version::{Range, Version};
