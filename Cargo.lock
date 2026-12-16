@@ -1237,6 +1237,7 @@ dependencies = [
  "sherpa-store",
  "sherpa-testkit",
  "sherpa-text",
+ "sherpa-tools",
  "tempfile",
  "thiserror",
 ]

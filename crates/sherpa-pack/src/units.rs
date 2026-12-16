@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 use sherpa_base::{Diagnostic, RuleId};
 use sherpa_expr::{Expected, Primitive, Ty};
+use sherpa_ir::catalogue::Catalogue;
 use sherpa_ir::link::Links;
 use sherpa_ir::model::IrFile;
 use sherpa_ir::project::{Entry, Snapshot};
@@ -52,8 +53,8 @@ pub struct Project<'a> {
     pub targets: Vec<String>,
     /// Whether view tests are on for this target.
     pub view_tests: bool,
-    /// The languages of each string catalog, by asset ID.
-    pub catalogs: BTreeMap<String, Vec<String>>,
+    /// Each string catalog, by asset ID.
+    pub catalogs: BTreeMap<String, Catalogue>,
     /// The delivery form of each composition on this target, by ID; `None` when absent.
     pub delivery: BTreeMap<String, Delivery>,
     /// The resolved `identity` and `project` settings.
@@ -153,9 +154,9 @@ fn app_languages(
         if let Some(r) = project.links.get(id, &f.feature)
             && let IrFile::Feature(feature) = &r.provider.ir
             && let Some(strings) = &feature.body.strings
-            && let Some(langs) = project.catalogs.get(&strings.catalog)
+            && let Some(catalog) = project.catalogs.get(&strings.catalog)
         {
-            languages.extend(langs.iter().cloned());
+            languages.extend(catalog.languages.iter().cloned());
         }
     }
     languages.sort();
@@ -466,10 +467,18 @@ impl FileUnit<'_> {
             .collect()
     }
 
-    fn languages(langs: Vec<String>) -> Vec<(String, Item)> {
+    fn languages(langs: Vec<String>, catalog: Option<&Catalogue>) -> Vec<(String, Item)> {
         langs
             .into_iter()
-            .map(|l| (l.clone(), Item::Language { language: l }))
+            .map(|l| {
+                let texts = catalog.map_or_else(BTreeMap::new, |c| {
+                    c.texts
+                        .iter()
+                        .filter_map(|(k, by)| by.get(&l).map(|t| (k.clone(), t.clone())))
+                        .collect()
+                });
+                (l.clone(), Item::Language { language: l, texts })
+            })
             .collect()
     }
 
@@ -477,14 +486,15 @@ impl FileUnit<'_> {
         let IrFile::Feature(f) = &self.entry.ir else {
             return Vec::new();
         };
-        let langs = f
+        let catalog = f
             .body
             .strings
             .as_ref()
-            .and_then(|s| project.catalogs.get(&s.catalog))
-            .cloned()
-            .unwrap_or_default();
-        Self::languages(langs)
+            .and_then(|s| project.catalogs.get(&s.catalog));
+        Self::languages(
+            catalog.map_or_else(Vec::new, |c| c.languages.clone()),
+            catalog,
+        )
     }
 
     fn features(&self, project: &Project<'_>) -> Vec<(String, Item)> {
@@ -500,19 +510,27 @@ impl FileUnit<'_> {
                     .body
                     .wiring
                     .iter()
-                    .filter(|w| w.consumers.contains(&f.meta.id))
+                    .filter(|w| w.consumers.contains(&f.feature))
                     .map(|w| w.port.clone())
                     .collect();
-                let ir = project
-                    .links
-                    .get(id, &f.feature)
-                    .map_or_else(String::new, |r| r.provider.ir.header().id.clone());
+                let provider = project.links.get(id, &f.feature).map(|r| &r.provider.ir);
+                let ir = provider.map_or_else(String::new, |p| p.header().id.clone());
+                let scenarios = match provider {
+                    Some(IrFile::Feature(feature)) => feature
+                        .body
+                        .scenarios
+                        .iter()
+                        .map(|s| s.meta.id.clone())
+                        .collect(),
+                    _ => Vec::new(),
+                };
                 (
                     f.meta.id.clone(),
                     Item::Feature {
                         alias: f.feature.clone(),
                         ir,
                         ports,
+                        scenarios,
                     },
                 )
             })
@@ -525,6 +543,7 @@ impl FileUnit<'_> {
                 .app
                 .as_ref()
                 .map_or_else(Vec::new, |a| a.languages.clone()),
+            None,
         )
     }
 

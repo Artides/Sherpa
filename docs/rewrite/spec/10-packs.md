@@ -44,7 +44,7 @@ A pack is a folder with `pack.yaml` at its root. The manifest has the format key
 
 #### FS-PACK-02 The project uses only its installed copy
 
-Generation, gates and recipes for a target read only the installed pack at `.sherpa/packs/<target>/`, never an engine's pack directly. `pack install <target>` copies the engine's pack for that target into the project; when the folder exists it refuses (`pack/installed`, exit 5) unless the person passes `force`, and then replaces the folder whole. The engine writes under `.sherpa/packs/` only on that command: no flow step, no model and no other command writes there, and no model's context may contain an instruction to change it. A target of the configuration with no installed pack has nothing generated (generation refuses it with `gen/no-pack`, [09-generation.md](09-generation.md)) and every gate layer that needs the pack reports `pack/missing` naming the target; other targets are unaffected. `pack list` (a read) lists the engine's packs and the installed ones with their versions and pack hashes, and says for each installed pack whether it equals the engine's pack of the same target and version.
+Generation, gates and recipes for a target read only the installed pack at `.sherpa/packs/<target>/`, never an engine's pack directly. The engine's packs are the folders `packs/<target>/` of the engine's repository, embedded in its binary (Q-PACK-7; the folders since M4, 2026-12-17). `pack install <target>` copies the engine's pack for that target into the project; when the folder exists it refuses (`pack/installed`, exit 5) unless the person passes `force`, and then replaces the folder whole. The engine writes under `.sherpa/packs/` only on that command: no flow step, no model and no other command writes there, and no model's context may contain an instruction to change it. A target of the configuration with no installed pack has nothing generated (generation refuses it with `gen/no-pack`, [09-generation.md](09-generation.md)) and every gate layer that needs the pack reports `pack/missing` naming the target; other targets are unaffected. `pack list` (a read) lists the engine's packs and the installed ones with their versions and pack hashes, and says for each installed pack whether it equals the engine's pack of the same target and version.
 
 - **Source:** old docs `docs/packs.md` ("From then on the project owns it. No model role can write to it."); observed behaviour (ts-oracle-2 `src/core/workspace.ts` `loadPacks`: packs are read only from `.sherpa/packs/<name>/`; `src/core/api.ts` `packInstall`: an existing folder is refused without `--force`, then replaced whole); Q-PACK-2.
 - **Acceptance:**
@@ -125,7 +125,7 @@ What a template sees is defined by typed data in the engine, not by the IR's YAM
 | `project` | every unit | the targets, whether view tests are on for this target, the IR files of the plan (ID, kind, requires) |
 | `file` | units made from an IR file or its elements | the file's data in IR 1.0 terms, with each requirement's alias resolved to the provider's ID and kind |
 | `element` | units made from an element | the element's data, and its path in the file; a tagged element (a type is `entity`, `value` or `enum`) is given as its variant's data, with the variant's name in `element.variant` |
-| `item` | units made per language, icon role or composed feature | the language, the icon role with its asset, or the composed feature with its alias and ports |
+| `item` | units made per language, icon role or composed feature | the language with its catalog's text of each key in that language (a key with no text there is absent; the platform shows its source-language text), the icon role with its asset, or the composed feature with its alias, its ID, the ports wired to it and its scenario IDs (amended in M4, 2026-12-17) |
 | `app` | composition units | the app facts on this target ([FS-IR-60](02-ir.md)): name, languages, ports and owned modules, capabilities and data uses as lowered (FS-PACK-39), icon and launch |
 | `library` | library units | the library surface ([13-targets-release.md](13-targets-release.md)) |
 | `profiles` | units of a file that declares profiles | per profile, its ID, version and each input as parsed data |
@@ -139,6 +139,8 @@ A member a unit's `from` does not provide is absent, so a template that reads it
 - **Acceptance:**
   - `fs_pack_08_reference_is_current`: *Given* the engine's scope types, *when* the scope reference is generated (`SHERPA_BLESS=1 cargo test -p sherpa-pack --test units` rewrites it; CI compares), *then* `docs/pack-scope.md` equals what the types generate.
   - `fs_pack_08_absent_member_fails`: *Given* a unit with `from: file` whose template reads `element.id`, *when* it is rendered, *then* it fails with `pack/template-undefined`.
+  - `fs_pack_08_language_item_has_its_texts`: *Given* `lend.loans` with catalog columns `en` and `it`, *when* its per-language unit for `it` is planned, *then* `item.texts.close` is `Chiudi` and `item.texts.dueIn` is `Scade tra {days} giorni`.
+  - `fs_pack_08_feature_item_has_its_ports_and_scenarios`: *Given* `lend.app` composing `loans`, *when* its per-feature unit for `loans` is planned, *then* `item.ports` is `store`, `reminders`, `clock` (the wiring names the feature by its alias) and `item.scenarios` starts with `lendOne`.
   - `fs_pack_08_new_profile_reaches_templates`: *Given* a project profile `haptics` with an input file and a pack lowering one of its rules, *when* the lowering template reads the input under `profiles.haptics` and an element's `annotations.profiles.haptics`, *then* it renders with no change to the engine.
 
 #### FS-PACK-09 The scope holds values, never expressions or machine values
@@ -206,7 +208,7 @@ The manifest's `header` is a template rendered with the scope's `stamp`: the IR'
 - **Source:** old docs `docs/packs.md` (`header`, `{stamp}`); old docs `docs/sherpa.md` §7.2 (an example header); decision 0145 (comment-free formats carry no header; the lock keys them by content).
 - **Acceptance:**
   - `fs_pack_13_source_has_the_header`: *Given* the reference app's iOS port unit for `lend.loan-store`, *when* it is written, *then* its first line is the header with `lend.loan-store@0.1.0`, the unit's ID, 12 digits of its key and the pack's `ios@<version>`.
-  - `fs_pack_13_data_unit_has_no_header`: *Given* the reference app's vectors unit of `lend.loans`, *when* it is written, *then* its bytes are exactly the canonical JSON of the vectors.
+  - `fs_pack_13_data_unit_has_no_header`: *Given* the reference app's vectors unit of `lend.loans`, *when* it is written, *then* its bytes are exactly the stored vectors without their `version` and `hash`, in canonical file form ([01-records.md](01-records.md)), so that a new version whose vectors are the same writes the same bytes (amended in M4, 2026-12-17).
 
 ### Units a pack declares
 
@@ -277,7 +279,7 @@ A pack's test units replay the engine's data sets on the generated code and prin
 
 | Line | Printed by | Holds |
 |---|---|---|
-| `SHERPA-OBSERVED <json>` | scenario tests, after each step | `{suite, scenario, step, observed}`, `observed` holding `stack`, `screen`, `state`, `fields`, `derived`, `visible` and `calls` as the vectors name them; `suite` is the IR's ID or `e2e:<alias>` through a composition root |
+| `SHERPA-OBSERVED <json>` | scenario tests, after each step | `{suite, scenario, step, observed}`, `observed` holding `stack` (screen IDs, bottom first), `screen`, `state`, `fields` (the screen's fields in wire form), `derived`, `visible` (each node the state holder shows, by ID, mapped to whether it can be used; a node of a list's rows is named once) and `calls` (each call the step made, `{operation, with}` with the `returns` or `fails` the script answered); `suite` is the IR's ID or `e2e:<alias>` through a composition root (amended in M4, 2026-12-17) |
 | `SHERPA-VIEW <json>` | view tests, after each step | `{suite, scenario, step, tree}` |
 | `SHERPA-CONTRACT <json>` | a port's contract kit, per call | `{case, call, operation, args, result}` or the same with `error` |
 

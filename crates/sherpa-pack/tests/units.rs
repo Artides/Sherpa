@@ -15,6 +15,7 @@ use sherpa_ir::link::{Links, link};
 use sherpa_ir::model::header::AssetFormat;
 use sherpa_ir::project::Snapshot;
 use sherpa_pack::load::{Files, Pack, load};
+use sherpa_pack::scope::Item;
 use sherpa_pack::units::{Delivery, Planned, Project, Unit, plan_units, serialize};
 
 fn root() -> PathBuf {
@@ -120,7 +121,7 @@ impl Lend {
                 if a.format == AssetFormat::Strings
                     && let Ok(text) = std::fs::read_to_string(root().join(&a.path))
                 {
-                    catalogs.insert(a.meta.id.clone(), Catalogue::parse(&text).languages);
+                    catalogs.insert(a.meta.id.clone(), Catalogue::parse(&text));
                 }
             }
         }
@@ -478,4 +479,52 @@ fn languages_and_features_are_items() {
             "lend.loans/strings/it"
         ]
     );
+}
+
+// spec: FS-PACK-08
+#[test]
+fn fs_pack_08_language_item_has_its_texts() {
+    let p = pack(
+        "  - {id: table, kind: feature, from: languages, path: \"{{ file.id }}/{{ item.language }}.txt\", writer: template, template: templates/T.tpl}\n",
+        "",
+        &[(T, "{{ item.texts.close }}|{{ item.texts.dueIn }}\n")],
+    );
+    let plan = Lend::read().plan(&p, Some(&["lend.loans"]), false);
+    let units = ok(&plan);
+    let it = units
+        .iter()
+        .find(|u| u.id == "lend.loans/table/it")
+        .expect("the Italian table");
+    let Some(Item::Language { texts, .. }) = &it.scope.item else {
+        panic!("a language item")
+    };
+    assert_eq!(texts.get("close").map(String::as_str), Some("Chiudi"));
+    assert_eq!(
+        texts.get("dueIn").map(String::as_str),
+        Some("Scade tra {days} giorni")
+    );
+}
+
+// spec: FS-PACK-08
+#[test]
+fn fs_pack_08_feature_item_has_its_ports_and_scenarios() {
+    let p = pack(
+        "  - {id: e2e, kind: composition, from: features, path: \"{{ item.alias }}.txt\", writer: template, template: templates/T.tpl}\n",
+        "",
+        &[(T, "x\n")],
+    );
+    let plan = Lend::read().plan(&p, None, false);
+    let units = ok(&plan);
+    let loans = units
+        .iter()
+        .find(|u| u.id == "lend.app/e2e/loansFeature")
+        .expect("the loans unit");
+    let Some(Item::Feature {
+        ports, scenarios, ..
+    }) = &loans.scope.item
+    else {
+        panic!("a feature item")
+    };
+    assert_eq!(ports, &["store", "reminders", "clock"]);
+    assert_eq!(scenarios.first().map(String::as_str), Some("lendOne"));
 }

@@ -1,0 +1,50 @@
+// sherpa: generated lend.friends/featureBuild from lend.friends@0.1.0 key 465ab80d3f39 by android@1.0.0. Do not edit.
+// lend.friends: Friends
+plugins {
+    id("com.android.library")
+    id("org.jetbrains.kotlin.plugin.serialization")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+android {
+    namespace = "lend.friends"
+    compileSdk = 37
+    resourcePrefix = "lend_friends_"
+
+    defaultConfig {
+        minSdk = 26
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+}
+
+kotlin {
+    explicitApi()
+}
+
+dependencies {
+    api(project(":sherpa-runtime"))
+    api(project(":lend-domain"))
+    api(project(":lend-loan-store"))
+    api(project(":lend-contacts"))
+    api(platform("androidx.compose:compose-bom:2026.09.00"))
+    api("androidx.compose.runtime:runtime")
+    api("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    testImplementation(testFixtures(project(":sherpa-runtime")))
+    testImplementation(testFixtures(project(":lend-loan-store")))
+    testImplementation(testFixtures(project(":lend-contacts")))
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+}
+
+tasks.register("sherpaBuild") { dependsOn("assembleDebug", "compileDebugUnitTestSources") }
+tasks.register("sherpaTest") { dependsOn("testDebugUnitTest") }

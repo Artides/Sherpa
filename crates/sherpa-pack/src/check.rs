@@ -592,6 +592,7 @@ fn declared_settings(m: &Manifest) -> BTreeMap<String, (String, &crate::model::S
 }
 
 /// The setting names a text reads as `settings.<name>` or `settings["<name>"]`.
+/// The settings an expression names.
 fn setting_names(text: &str) -> Vec<String> {
     static PATTERN: std::sync::OnceLock<Option<regex::Regex>> = std::sync::OnceLock::new();
     let Some(re) = PATTERN
@@ -611,6 +612,43 @@ fn setting_names(text: &str) -> Vec<String> {
         .collect()
 }
 
+/// The settings a template names: only its code (`{{ … }}`, `{% … %}`) reads them, so
+/// `settings.gradle.kts` in its literal text is a file name, not a setting.
+fn template_setting_names(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(open) = rest.find("{{").into_iter().chain(rest.find("{%")).min() {
+        let close = if rest[open..].starts_with("{{") {
+            "}}"
+        } else {
+            "%}"
+        };
+        let body = &rest[open + 2..];
+        let end = body.find(close).unwrap_or(body.len());
+        out.extend(setting_names(&body[..end]));
+        rest = &body[end..];
+    }
+    out
+}
+
+#[cfg(test)]
+mod setting_names_tests {
+    use super::{setting_names, template_setting_names};
+
+    #[test]
+    fn literal_text_names_no_setting() {
+        assert_eq!(
+            template_setting_names("settings.gradle.kts"),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            template_setting_names("{{ settings.sdk }}/x and {% if settings['a b'] %}"),
+            ["sdk", "a b"]
+        );
+        assert_eq!(setting_names("settings.sdk != ''"), ["sdk"]);
+    }
+}
+
 fn settings(c: &mut Ctx<'_>) {
     let declared = declared_settings(c.m);
     for (name, (at, s)) in &declared {
@@ -621,9 +659,10 @@ fn settings(c: &mut Ctx<'_>) {
         }
     }
     let mut texts = inline_texts(c.m);
+    let mut exprs = Vec::new();
     for (at, recipe) in all_recipes(c.m) {
         for (i, step) in recipe.steps.iter().enumerate() {
-            step_exprs(step, &format!("{at}/steps/{i}"), &mut texts);
+            step_exprs(step, &format!("{at}/steps/{i}"), &mut exprs);
         }
     }
     let template_files: Vec<String> = c
@@ -636,8 +675,12 @@ fn settings(c: &mut Ctx<'_>) {
         let text = c.templates.source(&path).unwrap_or_default().to_owned();
         texts.push((format!("file:{path}"), text));
     }
-    for (at, text) in texts {
-        for name in setting_names(&text) {
+    let named = texts
+        .into_iter()
+        .map(|(at, t)| (at, template_setting_names(&t)))
+        .chain(exprs.into_iter().map(|(at, t)| (at, setting_names(&t))));
+    for (at, names) in named {
+        for name in names {
             match declared.get(&name) {
                 None => setting_error(c, "pack/unknown-setting", &at, &name),
                 Some((_, s)) if s.scope == SettingScope::Secret => {

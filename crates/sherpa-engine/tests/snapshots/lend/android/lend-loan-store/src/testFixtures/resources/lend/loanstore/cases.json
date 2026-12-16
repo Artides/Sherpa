@@ -1,0 +1,435 @@
+{
+  "cases": [
+    {
+      "calls": [
+        {
+          "operation": "listLoans",
+          "with": {}
+        }
+      ],
+      "id": "listLoans-1"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveLoan",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveLoan-1"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveLoan",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "note": "Sample",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveLoan-2"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveLoan",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "due",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveLoan-3"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveLoan",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "returned",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveLoan-4"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveLoan",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lost",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveLoan-5"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveLoan",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05.250Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveLoan-6"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveLoan",
+          "with": {
+            "loan": {
+              "dueOn": "1970-01-01T00:00:00Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "1970-01-01T00:00:00Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveLoan-7"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveLoan",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05.250Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05.250Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveLoan-8"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveLoan",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lent",
+              "thing": "a"
+            }
+          }
+        }
+      ],
+      "id": "saveLoan-9"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveLoan",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveLoan-10"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveLoan",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": " ",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveLoan-11"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveLoan",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": " ",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveLoan-12"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveLoan",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "a",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveLoan-13"
+    },
+    {
+      "calls": [
+        {
+          "operation": "listFriends",
+          "with": {}
+        }
+      ],
+      "id": "listFriends-1"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveFriend",
+          "with": {
+            "friend": {
+              "id": "Sample",
+              "name": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveFriend-1"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveFriend",
+          "with": {
+            "friend": {
+              "contact": "Sample",
+              "id": "Sample",
+              "name": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveFriend-2"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveFriend",
+          "with": {
+            "friend": {
+              "id": "Sample",
+              "name": "a"
+            }
+          }
+        }
+      ],
+      "id": "saveFriend-3"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveFriend",
+          "with": {
+            "friend": {
+              "id": "",
+              "name": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveFriend-4"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveFriend",
+          "with": {
+            "friend": {
+              "id": " ",
+              "name": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveFriend-5"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveFriend",
+          "with": {
+            "friend": {
+              "id": " ",
+              "name": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveFriend-6"
+    },
+    {
+      "calls": [
+        {
+          "operation": "saveFriend",
+          "with": {
+            "friend": {
+              "id": "a",
+              "name": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "saveFriend-7"
+    },
+    {
+      "calls": [
+        {
+          "operation": "listLoans",
+          "with": {}
+        },
+        {
+          "operation": "saveLoan",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        },
+        {
+          "operation": "listFriends",
+          "with": {}
+        },
+        {
+          "operation": "saveFriend",
+          "with": {
+            "friend": {
+              "id": "Sample",
+              "name": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "in-order"
+    }
+  ],
+  "ir": "lend.loan-store",
+  "oracle": "1.0.0"
+}

@@ -4,6 +4,7 @@
 pub mod check;
 pub mod load;
 pub mod model;
+pub mod read;
 pub mod recipe;
 pub mod scope;
 pub mod spell;

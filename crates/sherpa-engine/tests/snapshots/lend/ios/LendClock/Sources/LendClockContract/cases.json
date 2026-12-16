@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "calls": [
+        {
+          "operation": "now",
+          "with": {}
+        }
+      ],
+      "id": "now-1"
+    }
+  ],
+  "ir": "lend.clock",
+  "oracle": "1.0.0"
+}

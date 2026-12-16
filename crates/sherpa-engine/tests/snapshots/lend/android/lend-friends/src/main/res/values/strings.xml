@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of lend.friends in en. A key with no text here shows its text in en. -->
+<resources>
+    <string name="lend_friends_addFriend">Add a friend</string>
+    <string name="lend_friends_addFriendTitle">New friend</string>
+    <string name="lend_friends_close">Close</string>
+    <string name="lend_friends_friendsTitle">Friends</string>
+    <string name="lend_friends_loadFailed">The friends could not be read.</string>
+    <string name="lend_friends_loading">Loading</string>
+    <string name="lend_friends_nameInvalid">A name has 1 to 60 characters.</string>
+    <string name="lend_friends_nameLabel">Name</string>
+    <string name="lend_friends_nameTaken">Another friend has this name.</string>
+    <string name="lend_friends_retry">Try again</string>
+    <string name="lend_friends_save">Save</string>
+    <string name="lend_friends_saveFailed">Not saved. Try again.</string>
+    <string name="lend_friends_saving">Saving</string>
+    <string name="lend_friends_typeInstead">No contact picked. Type the name instead.</string>
+</resources>

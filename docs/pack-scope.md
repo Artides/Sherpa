@@ -1,6 +1,6 @@
 # Pack template scope
 
-What a pack's templates read, and the record a unit's `when` reads. Generated from the engine's types by `SHERPA_BLESS=1 cargo test -p sherpa-pack --test scope`. Do not edit.
+What a pack's templates read, and the record a unit's `when` reads. Generated from the engine's types by `SHERPA_BLESS=1 cargo test -p sherpa-pack --test units`. Do not edit.
 
 `file.data` and `element.data` hold IR 1.0 data as `docs/ir-reference.md` describes it, with every expression taken out.
 

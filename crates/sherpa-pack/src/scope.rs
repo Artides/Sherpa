@@ -131,6 +131,10 @@ pub enum Item {
     Language {
         /// Its BCP 47 tag.
         language: String,
+        /// For a feature's catalog language, the catalog's text of each key in that language; a
+        /// key with no text there is absent, and the platform shows its source-language text.
+        #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+        texts: BTreeMap<String, String>,
     },
     /// An icon role of an app with a bound icon.
     Icon {
@@ -147,6 +151,8 @@ pub enum Item {
         ir: String,
         /// The ports wired to it, by alias.
         ports: Vec<String>,
+        /// The IDs of its scenarios, in the order it declares them.
+        scenarios: Vec<String>,
     },
 }
 
@@ -293,7 +299,7 @@ pub struct UnitRecord {
 #[must_use]
 pub fn reference() -> String {
     sherpa_ir::schema::reference_of(
-        "# Pack template scope\n\nWhat a pack's templates read, and the record a unit's `when` reads. Generated from the engine's types by `SHERPA_BLESS=1 cargo test -p sherpa-pack --test scope`. Do not edit.\n\n`file.data` and `element.data` hold IR 1.0 data as `docs/ir-reference.md` describes it, with every expression taken out.\n",
+        "# Pack template scope\n\nWhat a pack's templates read, and the record a unit's `when` reads. Generated from the engine's types by `SHERPA_BLESS=1 cargo test -p sherpa-pack --test units`. Do not edit.\n\n`file.data` and `element.data` hold IR 1.0 data as `docs/ir-reference.md` describes it, with every expression taken out.\n",
         &[
             ("Scope".to_owned(), sherpa_ir::schema::schema_of::<Scope>()),
             (

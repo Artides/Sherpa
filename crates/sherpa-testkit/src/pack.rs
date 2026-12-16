@@ -22,7 +22,7 @@ quoting: {open: '"', close: '"', escapes: {"\"": "\\\""}}
 stubMarker: "sherpa: not generated"
 read:
   sources: '\.swift$'
-  problems: ['^error: (?<message>.*)$']
+  problems: ['^(?<file>[^: ]+):(?<line>\d+): error: (?<message>.*)$', '^error: (?<message>.*)$']
   test: "Test (?<name>\\w+) (?<result>passed|failed)"
   passed: passed
   testName: "test_{{ scenario }}"
@@ -109,4 +109,25 @@ pub fn load_files(files: Files) -> Result<Pack, Vec<Diagnostic>> {
 /// As [`load_files`].
 pub fn default() -> Result<Pack, Vec<Diagnostic>> {
     load_files(files(UNITS, "", TEMPLATES))
+}
+
+/// The folder of the engine's pack for `target`, in the repository.
+#[must_use]
+pub fn engine_folder(target: &str) -> std::path::PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../packs")
+        .join(target)
+}
+
+/// Loads the engine's pack for `target` from the repository, with every diagnostic it gives.
+///
+/// # Errors
+///
+/// An I/O error reading the folder.
+pub fn engine_loaded(target: &str) -> std::io::Result<sherpa_pack::load::Loaded> {
+    let (files, mut read) = sherpa_pack::load::read_folder(&engine_folder(target))?;
+    let mut loaded = load(files, Some(target));
+    read.append(&mut loaded.diagnostics);
+    loaded.diagnostics = read;
+    Ok(loaded)
 }

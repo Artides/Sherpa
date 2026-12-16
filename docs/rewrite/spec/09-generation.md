@@ -265,6 +265,7 @@ A file the lock records that no unit plans is listed for removal (FS-GEN-26) and
 
 - **Source:** decisions 0180 (the Result in a copy, swapped in whole), 0187 (a failure after the green light changes nothing); plan §3.10; principle FS-PRIN-14. Differs from decision 0020 ("failed work stays on disk").
 - **Acceptance:**
+  - `fs_gen_20_failure_changes_nothing`: *Given* Lend and a recording in which the build of `lend.friends` fails beyond repair, *when* `generate` runs on iOS, *then* it exits 3 and the project is byte-identical to before (M4; the two-target case below comes with the command in M9).
   - `fs_gen_20_second_target_failure_changes_nothing`: *Given* Lend with a stale unit on each target, and a recording in which the Android build fails beyond repair, *when* `generate` runs on both, *then* the project is byte-identical to before, including the iOS tree and lock.
   - `fs_gen_20_paid_work_is_not_paid_again`: *Given* the same run, *when* the Android failure is fixed in the recording and `generate` runs again, *then* no call is made again for the iOS unit, which comes from the unit cache.
 
@@ -335,11 +336,12 @@ A model unit that needs writing, and has no cached body, gets exactly one call t
 
 #### FS-GEN-28 The check of an IR: stages in order, the first failure ends it
 
-The check of an IR on a target runs, in this order, stopping at the first stage that fails: **format** (the pack's formatter on the IR's model units, whose output becomes their bytes); **rules** (FS-GEN-29); **lint**; **build**; **test** (every generated test of the IR runs and passes, and every scenario and walk of its stored oracles has a test that ran). Format, lint, build and test are the pack's adapter commands, run with no shell, their output read by the pack's declared rules ([10-packs.md](10-packs.md)); under tests they are answered by tool recordings. The check reports the stage that failed and its problems, each with the file and line it names when the pack's reading gives one.
+The check of an IR on a target runs, in this order, stopping at the first stage that fails: **format** (the pack's formatter on the IR's model units, whose output becomes their bytes); **rules** (FS-GEN-29); **lint**; **build**; **test** (every generated test of the IR runs and passes, every scenario and walk of its stored oracles has a test that ran, and every step a test observed equals its stored record: the `SHERPA-OBSERVED` line's `stack`, `screen`, `state` and `derived` are the record's, its `fields` are the record's `viewState`, its `visible` names each node of the record's `view` with its `enabled`, a node without one counting as usable and a node of a list's rows named by its first row, and its `calls` are the record's; a test asserts nothing itself, [10-packs.md](10-packs.md) FS-PACK-19) (amended in M4, 2026-12-17). Format, lint, build and test are the pack's adapter commands, run with no shell, their output read by the pack's declared rules ([10-packs.md](10-packs.md)); under tests they are answered by tool recordings. The check reports the stage that failed and its problems, each with the file and line it names when the pack's reading gives one.
 
 - **Source:** decisions 0021, 0022 ("each scenario's test must have run and passed"); old docs `docs/sherpa.md` §7.4, §7.6; principle FS-PRIN-19.
 - **Acceptance:**
   - `fs_gen_28_first_failure_ends_the_check`: *Given* a tool recording in which lint fails for `lend.domain`, *when* its check runs, *then* it reports stage `lint` and no build or test was asked of the recording.
+  - `fs_gen_28_observation_that_differs_fails`: *Given* a test output whose first observation of a `lend.loans` scenario has another `state` than its record, *when* the test stage reads it, *then* it fails naming `state`.
   - `fs_gen_28_missing_scenario_test_fails`: *Given* a recording whose test output omits one scenario of `lend.loans`, *when* its check runs, *then* the stage `test` fails naming that scenario.
 
 #### FS-GEN-29 Program rules on model-written code
@@ -454,7 +456,7 @@ The cold proof chooses, among the model units of a target whose declaration the 
 
 #### FS-GEN-41 The cold proof holds when each chosen unit passes on its first writing
 
-`generate.coldProof {target, k?, n? | units?}` runs `k` times (3 by default), each on a fresh copy of the project: the chosen units are written from nothing as in cold generation, with one implementer call each and no repair; every other unit stays as it is. The proof **holds** when every run's check passes for every IR of a chosen unit. It writes `.sherpa/reports/cold-proof-<target>.yaml`, a committed record with the choice and its reasons and, per run, each chosen unit's outcome and the stage that failed if one did, with no time; nothing else of the project changes. It exits 0 when the proof holds, 1 when it does not.
+`generate.coldProof {target, k?, n? | units?}` runs `k` times (3 by default), each on a fresh copy of the project: the chosen units are written from nothing as in cold generation, with one implementer call each and no repair; every other unit stays as it is. The proof **holds** when every run's check passes for every IR of a chosen unit. A chosen unit's outcome in a run is its IR's check, so every chosen unit of an IR whose check failed is reported failed in that run (amended in M4, 2026-12-17). It writes `.sherpa/reports/cold-proof-<target>.yaml`, a committed record with the choice and its reasons and, per run, each chosen unit's outcome and the stage that failed if one did, with no time; nothing else of the project changes. It exits 0 when the proof holds, 1 when it does not.
 
 - **Source:** decision 0073 (`coldProof`, `k` runs, no repair); old docs `docs/sherpa.md` §7.5 (k = 3, D2).
 - **Acceptance:**

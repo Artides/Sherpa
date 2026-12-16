@@ -103,6 +103,8 @@ pub struct Planned {
     pub bytes: Option<Vec<u8>>,
     /// For a model unit, its rendered stub's body.
     pub stub: Option<String>,
+    /// For a model unit, its slice (FS-GEN-10).
+    pub slice: Option<Value>,
     /// Its state.
     pub state: State,
 }
@@ -247,14 +249,14 @@ fn files_on_disk(dir: &Path, ignore: &GlobSet) -> BTreeSet<String> {
 }
 
 /// The languages of every strings asset of the frozen files, by asset ID.
-fn catalogs(root: &Path, view: &Snapshot) -> BTreeMap<String, Vec<String>> {
+fn catalogs(root: &Path, view: &Snapshot) -> BTreeMap<String, Catalogue> {
     let mut out = BTreeMap::new();
     for e in view.working.values() {
         for a in &e.ir.header().assets {
             if a.format == AssetFormat::Strings
                 && let Ok(text) = std::fs::read_to_string(root.join(&a.path))
             {
-                out.insert(a.meta.id.clone(), Catalogue::parse(&text).languages);
+                out.insert(a.meta.id.clone(), Catalogue::parse(&text));
             }
         }
     }
@@ -477,6 +479,7 @@ fn keyed(
                 halves: None,
                 bytes: Some(bytes),
                 stub: None,
+                slice: None,
                 state: State::New,
             })
         }
@@ -490,6 +493,7 @@ fn keyed(
                 halves: None,
                 bytes: Some(bytes),
                 stub: None,
+                slice: None,
                 state: State::New,
             })
         }
@@ -519,6 +523,7 @@ fn keyed(
                 halves: Some(halves),
                 bytes: None,
                 stub: Some(stub),
+                slice: Some(sl),
                 state: State::New,
             })
         }

@@ -76,6 +76,31 @@ pub fn commit(
     pack: &Pack,
     bodies: &BTreeMap<String, Written>,
 ) -> Result<Lock, WriteError> {
+    let (changes, lock) = prepare(root, plan, pack, bodies)?;
+    apply(root, &changes)?;
+    Ok(lock)
+}
+
+/// The changes [`commit`] applies, for a caller that applies them with more of its own.
+///
+/// # Errors
+///
+/// As [`commit`], short of the apply.
+pub fn changes(
+    root: &Path,
+    plan: &Plan,
+    pack: &Pack,
+    bodies: &BTreeMap<String, Written>,
+) -> Result<Vec<Change>, WriteError> {
+    prepare(root, plan, pack, bodies).map(|(c, _)| c)
+}
+
+fn prepare(
+    root: &Path,
+    plan: &Plan,
+    pack: &Pack,
+    bodies: &BTreeMap<String, Written>,
+) -> Result<(Vec<Change>, Lock), WriteError> {
     if plan.refused() {
         return Err(WriteError::Refused(plan.diagnostics.clone()));
     }
@@ -125,7 +150,15 @@ pub fn commit(
             _ => (p.bytes.clone().unwrap_or_default(), None),
         };
         let content = Hash::of_bytes(body(&bytes, header));
-        files.insert(p.unit.path.clone(), entry(p, content, provenance));
+        let mut e = entry(p, content, provenance);
+        if p.state == State::Revalidate
+            && let Some(old) = previous.and_then(|f| f.get(&p.unit.path))
+            && old.content == content
+        {
+            // Revalidated bytes keep the key they were written under (FS-GEN-25).
+            e.key = old.key;
+        }
+        files.insert(p.unit.path.clone(), e);
         changes.push(Change::write(format!("{prefix}{}", p.unit.path), bytes));
     }
     for s in &plan.removals {
@@ -142,12 +175,11 @@ pub fn commit(
         files,
     };
     let text = lock::bytes(&lock)?;
-    changes.push(Change::write(
-        format!("{prefix}{}", lock::LOCK),
-        text.into_bytes(),
-    ));
-    apply(root, &changes)?;
-    Ok(lock)
+    let lock_path = format!("{prefix}{}", lock::LOCK);
+    if std::fs::read(root.join(&lock_path)).ok().as_deref() != Some(text.as_bytes()) {
+        changes.push(Change::write(lock_path, text.into_bytes()));
+    }
+    Ok((changes, lock))
 }
 
 #[derive(Serialize)]

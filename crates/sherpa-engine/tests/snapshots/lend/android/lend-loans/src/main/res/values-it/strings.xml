@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of lend.loans in it. A key with no text here shows its text in en. -->
+<resources>
+    <string name="lend_loans_addFriendFirst">Aggiungi prima un amico, poi prestagli qualcosa.</string>
+    <string name="lend_loans_alreadyClosed">Questo prestito è già stato restituito o perso.</string>
+    <string name="lend_loans_close">Chiudi</string>
+    <string name="lend_loans_dueBadge">Scaduto</string>
+    <string name="lend_loans_dueIn">Scade tra %1$s giorni</string>
+    <string name="lend_loans_dueOn">Scade il %1$s</string>
+    <string name="lend_loans_friends">Amici</string>
+    <string name="lend_loans_later">Una settimana dopo</string>
+    <string name="lend_loans_lentOn">Prestato il %1$s</string>
+    <string name="lend_loans_loadFailed">Non è stato possibile leggere i prestiti.</string>
+    <string name="lend_loans_loading">Caricamento</string>
+    <string name="lend_loans_loanRow">%1$s, a %2$s</string>
+    <string name="lend_loans_loansTitle">Prestiti</string>
+    <string name="lend_loans_loanTitle">Prestito</string>
+    <string name="lend_loans_markLost">Segna come perso</string>
+    <string name="lend_loans_markReturned">Segna come restituito</string>
+    <string name="lend_loans_newLoan">Presta qualcosa</string>
+    <string name="lend_loans_newLoanTitle">Presta</string>
+    <string name="lend_loans_noLoans">Nessun prestito in corso.</string>
+    <string name="lend_loans_open">Apri</string>
+    <string name="lend_loans_pickFriend">Presta a questo amico</string>
+    <string name="lend_loans_pickFriendLabel">Presta a %1$s</string>
+    <string name="lend_loans_reminderFailed">Salvato, ma non è stato possibile cambiare il promemoria.</string>
+    <string name="lend_loans_retry">Riprova</string>
+    <string name="lend_loans_save">Salva</string>
+    <string name="lend_loans_saveFailed">Non salvato. Riprova.</string>
+    <string name="lend_loans_saveUncertain">Potrebbe non essere stato salvato. L\&apos;elenco verrà ricaricato.</string>
+    <string name="lend_loans_saving">Salvataggio</string>
+    <string name="lend_loans_sooner">Una settimana prima</string>
+    <string name="lend_loans_status">Stato: %1$s</string>
+    <string name="lend_loans_thingLabel">Cosa stai prestando?</string>
+    <string name="lend_loans_thingMissing">Scrivi cosa presti, in al massimo 80 caratteri.</string>
+</resources>

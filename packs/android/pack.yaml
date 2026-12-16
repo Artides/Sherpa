@@ -1,0 +1,209 @@
+# The engine's Android pack: one Gradle build of Kotlin modules, one per IR file, with Jetpack
+# Compose screens and JUnit tests that run on the JVM.
+sherpa: "1.0"
+target: android
+version: 1.0.0
+title: Android
+language: Kotlin
+platform:
+  words: [android, androidx, kotlin, kotlinx, compose, jetpack, gradle, ktlint, robolectric, dalvik, logcat]
+  names: ['^(Android|Compose|Jetpack)[A-Z][A-Za-z]*$', '^[A-Za-z]*ViewModel$', '^(Mutable)?(StateFlow|SharedFlow|LiveData)$', '^SharedPreferences$', '^Composable$']
+  # The tool chain every build file names; `dependencies` lists the same versions for G3.
+  gradle: "9.8.1"
+  agp: "9.5.3"
+  kotlin: "2.5.0"
+  jvm: "17"
+  minSdk: "26"
+  compileSdk: "37"
+  composeBom: "2026.09.00"
+  serialization: "1.11.0"
+  coroutines: "1.11.0"
+  junit: "4.13.2"
+header: "// sherpa: generated {{ stamp.unit }} from {{ stamp.ir }}{% if stamp.version is defined %}@{{ stamp.version }}{% endif %} key {{ stamp.key }} by {{ stamp.pack }}. Do not edit."
+types:
+  string: String
+  int: Long
+  double: Double
+  bool: Boolean
+  bytes: Bytes
+  timestamp: Timestamp
+  duration: TimeSpan
+  unit: Unit
+  list: "List<{0}>"
+  optional: "{0}?"
+  map: "Map<{0}, {1}>"
+  # Each Kotlin file imports the packages of the IR files its own requires, so a type is its name.
+  named: "{Name}"
+reserved: [as, break, class, continue, do, else, "false", for, fun, if, in, interface, is, "null", object, package, return, super, this, throw, "true", try, typealias, typeof, val, var, when, while]
+escape: "`{0}`"
+quoting:
+  open: '"'
+  close: '"'
+  escapes: {'"': '\"', '\': '\\', '$': '\$', "\n": '\n', "\r": '\r', "\t": '\t'}
+placeholder: "%{n}$s"
+stubMarker: "sherpa: not generated"
+
+# Paths: each IR file is the Gradle module `{{ file.id | kebab }}`, and its Kotlin package is
+# `{{ file.id | segments(".") }}`, in the folder `{{ file.id | segments("/") }}`.
+units:
+  # The build, and the runtime every module uses: the wire format, and the scripted ports and
+  # observation lines of tests (in its test fixtures).
+  # The path is written through an expression because the pack check reads `settings.gradle` in
+  # any text as a reference to a setting named `gradle`.
+  - {id: settings, kind: project, from: project, path: settings.gradle.kts, writer: template, template: templates/project/settings.gradle.kts.tpl}
+  - {id: rootBuild, kind: project, from: project, path: build.gradle.kts, writer: template, template: templates/project/build.gradle.kts.tpl}
+  - {id: properties, kind: project, from: project, path: gradle.properties, writer: template, template: templates/project/gradle.properties.tpl}
+  - {id: editorconfig, kind: project, from: project, path: .editorconfig, writer: template, template: templates/project/editorconfig.tpl}
+  - {id: runtimeBuild, kind: project, from: project, path: sherpa-runtime/build.gradle.kts, writer: template, template: templates/runtime/build.gradle.kts.tpl}
+  - {id: runtimeWire, kind: project, from: project, path: sherpa-runtime/src/main/kotlin/sherpa/runtime/Wire.kt, writer: template, template: templates/runtime/Wire.kt.tpl}
+  - {id: runtimeTesting, kind: project, from: project, path: sherpa-runtime/src/testFixtures/kotlin/sherpa/runtime/testing/Script.kt, writer: template, template: templates/runtime/Script.kt.tpl}
+
+  # A domain file: its types, errors, invariants and lifecycles, with tests over its vectors.
+  - {id: domainBuild, kind: domain, from: file, path: "{{ file.id | kebab }}/build.gradle.kts", writer: template, template: templates/domain/build.gradle.kts.tpl}
+  - {id: type, kind: domain, from: types, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ element.id | pascal }}.kt", writer: template, template: templates/domain/Type.kt.tpl}
+  - {id: domainError, kind: domain, from: errors, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ element.id | pascal }}.kt", writer: template, template: templates/domain/Error.kt.tpl}
+  - {id: invariants, kind: domain, from: invariants, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ element.id | pascal }}Invariants.kt", writer: model, stub: templates/stubs/Invariants.kt.tpl, cold: true}
+  - {id: lifecycle, kind: domain, from: lifecycles, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ element.id | pascal }}.kt", writer: model, stub: templates/stubs/Lifecycle.kt.tpl, cold: true}
+  - {id: domainTests, kind: domain, from: file, path: "{{ file.id | kebab }}/src/test/kotlin/{{ file.id | segments('/') }}/DomainTests.kt", writer: template, template: templates/domain/DomainTests.kt.tpl, test: true}
+  - {id: domainVectors, kind: domain, from: file, path: "{{ file.id | kebab }}/src/test/resources/vectors.json", writer: data, data: vectors, test: true}
+
+  # A port: the interface code calls, its own types, a scripted fake and the contract kit an
+  # implementation passes (both in the module's test fixtures), and the conformance module that
+  # runs the kit against the module people wrote.
+  - {id: portBuild, kind: port, from: file, path: "{{ file.id | kebab }}/build.gradle.kts", writer: template, template: templates/port/build.gradle.kts.tpl}
+  - {id: portType, kind: port, from: types, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ element.id | pascal }}.kt", writer: template, template: templates/domain/Type.kt.tpl}
+  - {id: port, kind: port, from: file, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ file.id | pascal }}Port.kt", writer: template, template: templates/port/Port.kt.tpl}
+  - {id: portDefault, kind: port, from: file, when: unit.optional, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/Default{{ file.id | pascal }}Port.kt", writer: template, template: templates/port/Default.kt.tpl}
+  - {id: timed, kind: port, from: file, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/Timed{{ file.id | pascal }}Port.kt", writer: template, template: templates/port/Timed.kt.tpl}
+  - {id: fake, kind: port, from: file, path: "{{ file.id | kebab }}/src/testFixtures/kotlin/{{ file.id | segments('/') }}/Fake{{ file.id | pascal }}Port.kt", writer: template, template: templates/port/Fake.kt.tpl, test: true}
+  - {id: contract, kind: port, from: file, path: "{{ file.id | kebab }}/src/testFixtures/kotlin/{{ file.id | segments('/') }}/{{ file.id | pascal }}Contract.kt", writer: template, template: templates/port/Contract.kt.tpl, test: true}
+  - {id: contractCases, kind: port, from: file, path: "{{ file.id | kebab }}/src/testFixtures/resources/{{ file.id | segments('/') }}/cases.json", writer: data, data: contractCases, test: true}
+  - {id: conformanceBuild, kind: port, from: file, path: "{{ file.id | kebab }}-conformance/build.gradle.kts", writer: template, template: templates/conformance/build.gradle.kts.tpl, test: true}
+  - {id: conformanceTests, kind: port, from: file, path: "{{ file.id | kebab }}-conformance/src/test/kotlin/{{ file.id | segments('/') }}/conformance/ConformanceTests.kt", writer: template, template: templates/conformance/ConformanceTests.kt.tpl, test: true}
+
+  # A feature: contracts, navigation, strings and errors written by the engine; use cases and
+  # screens by the implementer.
+  - {id: featureBuild, kind: feature, from: file, path: "{{ file.id | kebab }}/build.gradle.kts", writer: template, template: templates/feature/build.gradle.kts.tpl}
+  - {id: featureErrors, kind: feature, from: file, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ file.id | pascal }}Error.kt", writer: template, template: templates/feature/Errors.kt.tpl}
+  - {id: contracts, kind: feature, from: file, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/Contracts.kt", writer: template, template: templates/feature/Contracts.kt.tpl}
+  - {id: flow, kind: feature, from: file, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/Flow.kt", writer: template, template: templates/feature/Flow.kt.tpl}
+  - {id: strings, kind: feature, from: file, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/Strings.kt", writer: template, template: templates/feature/Strings.kt.tpl}
+  # The catalog's own language is the default resource folder; another language takes its Android
+  # qualifier: `it`, `it-rIT` for a two-letter region, the `b+` form for anything else.
+  - {id: stringTable, kind: feature, from: languages, path: "{{ file.id | kebab }}/src/main/res/values{% if item.language != file.data.strings.language %}{% set p = item.language | split('-') | list %}-{% if p | length == 1 %}{{ p[0] }}{% elif p | length == 2 and p[1] | length == 2 %}{{ p[0] }}-r{{ p[1] | upper }}{% else %}b+{{ p | join('+') }}{% endif %}{% endif %}/strings.xml", writer: template, template: templates/feature/strings.xml.tpl}
+  - {id: hooks, kind: feature, from: file, when: unit.hasHooks, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/Hooks.kt", writer: template, template: templates/feature/Hooks.kt.tpl}
+  - {id: useCase, kind: feature, from: useCases, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ element.id | pascal }}.kt", writer: model, stub: templates/stubs/UseCase.kt.tpl, cold: true}
+  - {id: screenModel, kind: feature, from: screens, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ element.id | pascal }}Model.kt", writer: model, stub: templates/stubs/ScreenModel.kt.tpl, cold: true}
+  - {id: screenView, kind: feature, from: screens, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ element.id | pascal }}View.kt", writer: model, stub: templates/stubs/ScreenView.kt.tpl}
+  - {id: scenarioTests, kind: feature, from: file, path: "{{ file.id | kebab }}/src/test/kotlin/{{ file.id | segments('/') }}/ScenarioTests.kt", writer: template, template: templates/feature/ScenarioTests.kt.tpl, test: true}
+  - {id: featureVectors, kind: feature, from: file, path: "{{ file.id | kebab }}/src/test/resources/vectors.json", writer: data, data: vectors, test: true}
+
+  # The app: the root that wires features and ports, and the features' scenarios replayed through it.
+  - {id: appBuild, kind: composition, from: file, path: "{{ file.id | kebab }}/build.gradle.kts", writer: template, template: templates/app/build.gradle.kts.tpl}
+  - {id: root, kind: composition, from: file, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ file.id | pascal }}Root.kt", writer: template, template: templates/app/Root.kt.tpl}
+  - {id: endToEndTests, kind: composition, from: features, path: "{{ file.id | kebab }}/src/test/kotlin/{{ file.id | segments('/') }}/{{ item.alias | pascal }}EndToEndTests.kt", writer: template, template: templates/app/EndToEndTests.kt.tpl, test: true}
+  - {id: endToEndVectors, kind: composition, from: features, path: "{{ file.id | kebab }}/src/test/resources/{{ item.alias }}.vectors.json", writer: data, data: featureVectors, test: true}
+
+settings:
+  sdk:
+    scope: machine
+    type: path
+    group: build
+    from: ["env:ANDROID_HOME", "env:ANDROID_SDK_ROOT", "~/Library/Android/sdk", "~/Android/Sdk"]
+    description: "The Android SDK on this machine, which Gradle reads as ANDROID_HOME."
+
+# Every recipe runs `gradle` from the PATH (the Gradle version of `platform.gradle` or later; the build checks
+# it) in the generated build, against one module's tasks: `sherpaBuild` compiles a module with its
+# tests, `sherpaTest` runs its tests. Tests run on the JVM; no device or emulator.
+recipes:
+  build:
+    role: build
+    steps:
+      - id: build
+        run:
+          program: gradle
+          args: [--console=plain, ":{{ subject.id | kebab }}:sherpaBuild"]
+          cwd: "{{ root }}/generated/android"
+          env: {ANDROID_HOME: "{{ settings.sdk }}"}
+          timeoutSeconds: 1800
+  test:
+    role: test
+    steps:
+      - id: test
+        run:
+          program: gradle
+          args: [--console=plain, ":{{ subject.id | kebab }}:sherpaTest"]
+          cwd: "{{ root }}/generated/android"
+          env: {ANDROID_HOME: "{{ settings.sdk }}"}
+          timeoutSeconds: 3600
+  contract:
+    role: contract
+    steps:
+      - id: test
+        run:
+          program: gradle
+          args: [--console=plain, ":{{ subject.id | kebab }}-conformance:sherpaTest"]
+          cwd: "{{ root }}/generated/android"
+          env: {ANDROID_HOME: "{{ settings.sdk }}"}
+          timeoutSeconds: 1800
+  format:
+    role: format
+    steps:
+      - id: format
+        when: size(files) > 0
+        run:
+          program: ktlint
+          args: [--format, {spread: files}]
+  lint:
+    role: lint
+    steps:
+      - id: lint
+        when: size(files) > 0
+        run:
+          program: ktlint
+          args: [{spread: files}]
+
+hooks:
+  dir: "native/{{ pack.target }}/hooks/{{ file.id | kebab }}"
+  imports: ['^androidx\.compose\.(ui|animation|foundation)(\..+)?$', '^android\.view(\..+)?$', '^kotlin(\..+)?$']
+  stateHolder: ['\b\w+Model\b', '\.send\(', '\bmutableStateOf\b', '\bMutableState(Flow)?\b']
+
+# The modules compile in explicit API mode, so everything another file can use says `public`.
+read:
+  sources: '(^|/)src/\w+/kotlin/.+\.kt$|(^|/)(build|settings)\.gradle\.kts$'
+  problems:
+    - '^e: file://(?<file>[^:]+\.kts?):(?<line>\d+):(?<column>\d+) (?<message>.+)$'
+    - '^e: (?<file>/[^:]+\.kts?):(?<line>\d+):(?<column>\d+) (?<message>.+)$'
+    - '^(?<file>[^:\s]+\.kts?):(?<line>\d+):(?<column>\d+): (?<message>.+)$'
+    - '^ERROR: ?(?<file>[^:\s]+\.xml):(?<line>\d+): (?<message>.+)$'
+    - '^\s+(?<message>(?:java\.lang\.)?(?:AssertionError|IllegalStateException)\b.*)$'
+    - "^(?<message>Execution failed for task '.+)$"
+    - '^e: (?<message>.+)$'
+  test: '^(?<suite>[\w.$]+) > (?<name>\w+)(?:\(\))? (?<result>PASSED|FAILED|SKIPPED)$'
+  passed: PASSED
+  testName: "test_{{ scenario }}"
+  public: '^\s*(?:@[\w.]+(?:\([^)]*\))?\s+)*public\s+(?:(?:data|sealed|enum|abstract|open|suspend|operator|const|inline|value|annotation|inner|infix|fun)\s+)*(?<kind>fun|val|var|class|object|interface|typealias|constructor)\b\s*(?:<[^>]*>\s*)?(?:[\w.]+\.)?(?<name>\w+)?'
+  import: '^\s*import\s+(?<module>[\w.]+)'
+  moduleImport: "{{ file.id | segments('.') }}"
+  dependency: '^\s*(?:id\(|(?:api|implementation|testImplementation|testFixturesApi|testFixturesImplementation)\((?:platform\()?)"(?<name>[\w.-]+(?::[\w.-]+)?)'
+  dependencyFiles: '(^|/)build\.gradle\.kts$'
+  # The factory a module people own exports, in the package of the port it implements.
+  factory: 'public\s+fun\s+make{{ port | pascal | regex_escape }}\s*\(\s*environment\s*:'
+  mark: '^\s*// sherpa:(?<id>\S+)'
+
+dependencies:
+  - {name: com.android.library, version: "9.5.3"}
+  - {name: org.jetbrains.kotlin.jvm, version: "2.5.0"}
+  - {name: org.jetbrains.kotlin.plugin.serialization, version: "2.5.0"}
+  - {name: org.jetbrains.kotlin.plugin.compose, version: "2.5.0"}
+  - {name: "org.jetbrains.kotlinx:kotlinx-serialization-json", version: "1.11.0"}
+  - {name: "org.jetbrains.kotlinx:kotlinx-coroutines-core", version: "1.11.0"}
+  - {name: "org.jetbrains.kotlinx:kotlinx-coroutines-test", version: "1.11.0"}
+  - {name: "junit:junit", version: "4.13.2"}
+  - {name: "androidx.compose:compose-bom", version: "2026.09.00"}
+  - {name: "androidx.compose.runtime:runtime", version: "2026.09.00"}
+  - {name: "androidx.compose.ui:ui", version: "2026.09.00"}
+  - {name: "androidx.compose.foundation:foundation", version: "2026.09.00"}
+  - {name: "androidx.compose.material3:material3", version: "2026.09.00"}
+
+ignore: ["**/build/**", "**/.gradle/**", "**/.kotlin/**", "**/.idea/**", "**/*.iml", "**/local.properties"]

@@ -21,6 +21,7 @@ sherpa-pack = { path = "../sherpa-pack" }
 sherpa-sem = { path = "../sherpa-sem" }
 sherpa-store = { path = "../sherpa-store" }
 sherpa-text = { path = "../sherpa-text" }
+sherpa-tools = { path = "../sherpa-tools" }
 thiserror.workspace = true
 
 [dev-dependencies]
