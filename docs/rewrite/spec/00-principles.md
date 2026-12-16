@@ -71,7 +71,7 @@ A command run on inputs that have not changed since the engine last produced its
 
 #### FS-PRIN-06 Replay on a clean clone
 
-A fresh clone of a project, with no machine file at all (no cache, no run log), replays: the engine computes that generation would write, remove and call nothing on every target, that no draft differs from the end of its chain, and every gate result it reports is the one the original machine reported. Gate inputs come only from committed records ([01-records.md](01-records.md) FS-REC-17).
+A fresh clone of a project, with no machine file at all (no cache, no run log), replays: the engine computes that generation would write, remove and call nothing on every target, that no draft differs from the end of its chain, and every gate result it reports is the one the original machine reported. Gate inputs come only from committed records ([01-records.md](01-records.md) FS-REC-18).
 
 - **Source:** old docs `docs/sherpa.md` §1.2 (D1 replay, CI on a second clone); S5-05; plan §3.10.
 - **Acceptance:**
@@ -158,7 +158,7 @@ A process killed at any point (a model call, a tool run, a file write) leaves a 
 
 #### FS-PRIN-15 One writer at a time
 
-At most one write runs on a project at a time, across every process on the machine. A second writer does not wait: it stops with exit 4 and names the holder. Details: [01-records.md](01-records.md) FS-REC-13.
+At most one write runs on a project at a time, across every process on the machine. A second writer does not wait: it stops with exit 4 and names the holder. Details: [01-records.md](01-records.md) FS-REC-16.
 
 - **Source:** S1-04; decision 0180; plan §1.3, §3.10.
 - **Acceptance:**
