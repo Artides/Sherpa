@@ -23,6 +23,15 @@ fn verb(name: &str, r: &Value) -> Option<Result<Value, String>> {
             r.get("value").unwrap_or(&Value::Null)
         ))),
         "settings.resolve" => settings_resolve(r),
+        "cel.check" => Ok(match cel_of(r).check(expr_of(r), &scope_of(r)) {
+            sherpa_cel::CheckResult::Ok(t) => json!({"ok": true, "type": t}),
+            sherpa_cel::CheckResult::Err(m) => json!({"ok": false, "message": m}),
+        }),
+        "cel.eval" => {
+            let empty = serde_json::Map::new();
+            let values = r.get("values").and_then(Value::as_object).unwrap_or(&empty);
+            cel_of(r).evaluate(expr_of(r), &scope_of(r), values)
+        }
         "tokens.estimate" => {
             let texts: Vec<&str> = r
                 .get("texts")
@@ -33,6 +42,25 @@ fn verb(name: &str, r: &Value) -> Option<Result<Value, String>> {
         }
         _ => return None,
     })
+}
+
+fn cel_of(_: &Value) -> sherpa_cel::Cel {
+    sherpa_cel::Cel::default()
+}
+
+fn expr_of(r: &Value) -> &str {
+    r.get("expr").and_then(Value::as_str).unwrap_or_default()
+}
+
+fn scope_of(r: &Value) -> sherpa_cel::Scope {
+    r.get("scope")
+        .and_then(Value::as_object)
+        .map(|o| {
+            o.iter()
+                .map(|(k, v)| (k.clone(), v.as_str().unwrap_or_default().to_string()))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// Answers one request line.

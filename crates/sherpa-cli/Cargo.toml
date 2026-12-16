@@ -10,6 +10,7 @@ rust-version.workspace = true
 [dependencies]
 serde_json.workspace = true
 sherpa-js = { path = "../sherpa-js" }
+sherpa-cel = { path = "../sherpa-cel" }
 sherpa-yaml = { path = "../sherpa-yaml" }
 sherpa-settings = { path = "../sherpa-settings" }
 sherpa-store = { path = "../sherpa-store" }

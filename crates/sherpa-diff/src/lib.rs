@@ -3,6 +3,7 @@
 //! the programs run, as data, after the normalisation catalogue `diff/normalise.toml`.
 
 pub mod case;
+pub mod cel;
 pub mod compare;
 pub mod drive;
 pub mod engine;

@@ -137,6 +137,9 @@ pub fn value(rng: &mut Rng, depth: u32) -> Value {
 
 /// The requests of a property suite for a probe verb.
 pub fn requests(verb: &str, n: usize, seed: u64) -> Option<Vec<Value>> {
+    if verb == "cel.check" || verb == "cel.eval" {
+        return Some(crate::cel::requests(verb, n, seed));
+    }
     let mut rng = Rng::new(seed);
     let mut out = Vec::with_capacity(n);
     for i in 0..n {
