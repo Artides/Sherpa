@@ -11,15 +11,18 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
+json-patch.workspace = true
 jsonschema.workspace = true
 schemars.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sherpa-base = { path = "../sherpa-base" }
 sherpa-expr = { path = "../sherpa-expr" }
+sherpa-store = { path = "../sherpa-store" }
 sherpa-text = { path = "../sherpa-text" }
 thiserror.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
+tempfile.workspace = true
 sherpa-text = { path = "../sherpa-text" }

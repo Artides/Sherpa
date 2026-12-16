@@ -16,6 +16,7 @@ cel-core = "0.5"
 regex = "1"
 anyhow = "1"
 hex = "0.4"
+json-patch = "6"
 jiff = { version = "1", default-features = false, features = ["std"] }
 serde = { version = "1", features = ["derive"] }
 serde_jcs = "0.4"

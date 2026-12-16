@@ -3,10 +3,13 @@
 
 pub mod check;
 pub mod hash;
+pub mod integrity;
+pub mod lifecycle;
 pub mod link;
 pub mod load;
 pub mod model;
 pub mod names;
+pub mod ops;
 pub mod project;
 pub mod report;
 pub mod schema;

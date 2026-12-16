@@ -9,6 +9,7 @@ use sherpa_text::Node;
 
 use crate::load::load;
 use crate::model::IrFile;
+use crate::ops::{Log, OPS_DIR};
 use crate::version::Version;
 
 /// The folder of IR files, relative to the project root.
@@ -38,6 +39,8 @@ pub struct Snapshot {
     pub working: BTreeMap<String, Entry>,
     /// Frozen copies by IR ID, then version.
     pub frozen: BTreeMap<String, BTreeMap<Version, Entry>>,
+    /// Operation logs by IR ID (FS-IR-74).
+    pub logs: BTreeMap<String, Log>,
     /// IR IDs whose working file did not load (FS-IR-05): present, but invalid.
     pub invalid: BTreeSet<String>,
     /// What loading found.
@@ -67,6 +70,17 @@ impl Snapshot {
     pub fn from_texts(files: impl IntoIterator<Item = (String, String)>) -> Self {
         let mut snapshot = Self::default();
         for (path, text) in files {
+            if let Some(id) = path
+                .strip_prefix(OPS_DIR)
+                .and_then(|r| r.strip_prefix('/'))
+                .and_then(|r| r.strip_suffix(".jsonl"))
+                .filter(|id| !id.contains('/'))
+            {
+                snapshot
+                    .logs
+                    .insert(id.to_owned(), Log::parse(path.clone(), &text));
+                continue;
+            }
             let Some(place) = place(&path) else { continue };
             let loaded = load(&text, &path);
             snapshot.diagnostics.extend(loaded.diagnostics);
@@ -173,10 +187,14 @@ fn collect(dir: &Path, rel: &str, out: &mut Vec<(String, String)>) -> std::io::R
         if kind.is_dir() {
             let frozen =
                 (rel == IR_DIR && name == "frozen") || rel.starts_with(&format!("{IR_DIR}/frozen"));
-            if frozen {
+            if frozen || path == OPS_DIR {
                 collect(&entry.path(), &path, out)?;
             }
-        } else if kind.is_file() && Path::new(&name).extension().is_some_and(|e| e == "yaml") {
+        } else if kind.is_file()
+            && Path::new(&name)
+                .extension()
+                .is_some_and(|e| e == "yaml" || (e == "jsonl" && rel == OPS_DIR))
+        {
             out.push((path, std::fs::read_to_string(entry.path())?));
         }
     }
