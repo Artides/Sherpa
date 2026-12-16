@@ -110,6 +110,19 @@ impl ExprEnv {
         &self.schema
     }
 
+    /// Evaluates a checked expression with the values of its scope's variables (FS-EXPR-39).
+    ///
+    /// # Errors
+    ///
+    /// The evaluation error, with its kind and the span of the sub-expression that produced it.
+    pub fn eval(
+        &self,
+        checked: &Checked,
+        vars: impl IntoIterator<Item = (String, crate::value::Val)>,
+    ) -> Result<crate::value::Val, crate::eval::EvalError> {
+        crate::eval::Evaluator::new(&self.schema, vars).eval(checked.ast.expr())
+    }
+
     /// Checks `source` in `scope` against `expected`.
     ///
     /// # Errors

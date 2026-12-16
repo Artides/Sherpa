@@ -1115,8 +1115,11 @@ name = "sherpa-expr"
 version = "0.1.0"
 dependencies = [
  "cel-core",
+ "jiff",
  "proptest",
  "regex",
+ "serde_jcs",
+ "serde_json",
  "thiserror",
 ]
 

@@ -12,7 +12,10 @@ workspace = true
 
 [dependencies]
 cel-core.workspace = true
+jiff.workspace = true
 regex.workspace = true
+serde_jcs.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
