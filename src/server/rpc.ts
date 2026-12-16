@@ -2,7 +2,6 @@ import { Refused } from "../core/refused.js";
 import { engineMessage } from "../core/messages.js";
 import { signingMode } from "../core/signing.js";
 import { Locked, takeLock } from "../core/lock.js";
-import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import * as api from "../core/api.js";
 import * as flow from "../core/flow/flow.js";
@@ -11,7 +10,7 @@ import { ChangeStopped } from "../core/backport/loop.js";
 import { ChangeBehind } from "../core/change/base.js";
 import { ChangeCancelled } from "../core/change/session.js";
 import { packetText } from "../core/change/packets.js";
-import type { Exec } from "../core/generate/adapter.js";
+import { stoppableExec, type Exec } from "../core/generate/adapter.js";
 import { artifactVersion, changedStamps, releaseDeadlines, stampsOf, versionOfFile } from "../core/ide.js";
 import { UnknownField } from "../core/targets.js";
 import type { Level } from "../core/ir/version.js";
@@ -670,32 +669,8 @@ function cancellable(signal: AbortSignal, inner?: Exec): Exec {
         inner(program, args, options).then(done, fail).finally(() => signal.removeEventListener("abort", stop));
       });
     }
-    return new Promise((done, fail) => {
-      let output = "";
-      let timedOut = false;
-      const child = spawn(program, args, { cwd: options.cwd, stdio: ["ignore", "pipe", "pipe"] });
-      const stop = () => {
-        child.kill("SIGTERM");
-        fail(new Cancelled(`cancelled while ${program} ran`));
-      };
-      signal.addEventListener("abort", stop, { once: true });
-      const timer = setTimeout(() => {
-        timedOut = true;
-        child.kill("SIGKILL");
-      }, options.timeoutMs);
-      child.stdout.on("data", (d) => (output += d));
-      child.stderr.on("data", (d) => (output += d));
-      child.on("error", (error) => {
-        clearTimeout(timer);
-        signal.removeEventListener("abort", stop);
-        done({ code: null, output: `${program} could not start: ${error.message}`, timedOut });
-      });
-      child.on("close", (code) => {
-        clearTimeout(timer);
-        signal.removeEventListener("abort", stop);
-        done({ code, output, timedOut });
-      });
-    });
+    // Without a given one, the adapter's runner, stopped by the signal (0196): answered from SHERPA_TOOLS in a test run.
+    return stoppableExec(signal, (message) => new Cancelled(message))(program, args, options);
   };
 }
 
