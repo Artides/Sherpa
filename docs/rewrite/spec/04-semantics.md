@@ -593,7 +593,9 @@ Values are written in wire form. A failed run's messages stop at the failure, an
 | 14 | Mutated files were "invalid" only when the run threw outside scenario failures | Invalid means the mutated copy fails type checking (FS-SEM-33) | A definition a test can state |
 | 15 | A `send` step's arguments were evaluated in the top screen's scope | They are constants (FS-SEM-18), as `02-ir.md` FS-IR-15 says | A scenario states its inputs; walks draw constants anyway |
 
-## Open questions
+## Decided questions
+
+The owner accepted every recommendation below on 2026-12-16 (SP-A review); each is now part of the rules above. Questions that two files asked are answered once: Q-PRIN-2 = Q-IR-6 (a version opens only inside a flow), Q-REC-3 = Q-EXPR-1 (an `int` beyond ±(2⁵³−1) is refused), Q-IR-3 = Q-APP-3 (`modal` is a route kind), Q-IR-2 = Q-SEM-3 (pushed events stay declared and unconsumed in 1.0).
 
 - **Q-SEM-1 Should scenarios follow a port's protocol machine?** **Recommendation:** yes, as FS-SEM-10 says (a call in a state that does not allow it fails the run; a failed call leaves the state). Cited by FS-SEM-10.
 - **Q-SEM-2 On a first version, is every element "changed" for S4-03?** **Recommendation:** yes; a person can still declare an equivalent mutant (FS-SEM-36). Cited by FS-SEM-35.

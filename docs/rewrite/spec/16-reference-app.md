@@ -587,7 +587,9 @@ No model is called (FS-PRIN-19) to produce Lend, its recordings or its G0 materi
 - **The expected brief is checked by keys, not by text** (FS-APP-42), so the authored brief and the realistic one are scored alike.
 - **The committed sample ends E01 with an architecture link** in its chain; the old sample had none (CR-1 §9 kept Notes without one).
 
-## Open questions
+## Decided questions
+
+The owner accepted every recommendation below on 2026-12-16 (SP-A review); each is now part of the rules above. Questions that two files asked are answered once: Q-PRIN-2 = Q-IR-6 (a version opens only inside a flow), Q-REC-3 = Q-EXPR-1 (an `int` beyond ±(2⁵³−1) is refused), Q-IR-3 = Q-APP-3 (`modal` is a route kind), Q-IR-2 = Q-SEM-3 (pushed events stay declared and unconsumed in 1.0).
 
 - **Q-APP-1** Plan §5 M2 says "Lend's four IR files". Lend needs eight (domain, four ports, two features, composition), the clock among them because the lifecycle depends on today's date. **Recommendation:** eight; correct the plan's wording. If [02-ir.md](02-ir.md) gives the IR a built-in "today", drop `lend.clock` (seven).
 - **Q-APP-2** Which proposals are high-risk: by topic (`personal-data`, `auth`, `sync` always; `data` when any option leaves the device) or by the proposed option only? **Recommendation:** by topic, as here (four in Lend); 05 adopts the rule.

@@ -567,7 +567,9 @@ CI runs the cel-spec conformance test data, at a pinned cel-spec version, over e
 | 14 | `has` on any field | `has` only on optional record fields and map keys (FS-EXPR-22) | It is always true elsewhere |
 | 15 | Rule ID `cel/type` for every expression problem | Specific `expr/…` IDs with spans inside the expression (FS-EXPR-37) | Located, actionable diagnostics |
 
-## Open questions
+## Decided questions
+
+The owner accepted every recommendation below on 2026-12-16 (SP-A review); each is now part of the rules above. Questions that two files asked are answered once: Q-PRIN-2 = Q-IR-6 (a version opens only inside a flow), Q-REC-3 = Q-EXPR-1 (an `int` beyond ±(2⁵³−1) is refused), Q-IR-3 = Q-APP-3 (`modal` is a route kind), Q-IR-2 = Q-SEM-3 (pushed events stay declared and unconsumed in 1.0).
 
 - **Q-EXPR-1 How is an `int` beyond 2⁵³ written?** Options: refuse it at the boundary (FS-EXPR-12), or write every `int` as a JSON string. **Recommendation:** refuse at the boundary; IR values are counts and sizes, and the hashing rules of `01-records.md` refuse such integers anyway. Cited by FS-EXPR-12.
 - **Q-EXPR-2 Which zones may calendar getters name?** Options: `"UTC"` and fixed offsets only, or IANA names with a pinned time-zone database. **Recommendation:** `"UTC"` and fixed offsets only; IANA rules change between database releases and between platforms. Cited by FS-EXPR-25.

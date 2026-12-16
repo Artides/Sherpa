@@ -208,7 +208,9 @@ Under a scripted or recorded provider the engine starts no real provider process
 - **Unrecorded model call.** The rule that a recorded run never falls back to a real model, and fails with `model/unrecorded`, is now a principle with a test of its own. Reason: the owner's standing rule on real-model runs (`CLAUDE.md`).
 - **No sample exemptions.** The old `--now` and recording facilities were refused on `examples/notes`; Notes is dropped (decision 0206), so the refusal is tied to a real provider instead ([01-records.md](01-records.md) FS-REC-21).
 
-## Open questions
+## Decided questions
+
+The owner accepted every recommendation below on 2026-12-16 (SP-A review); each is now part of the rules above. Questions that two files asked are answered once: Q-PRIN-2 = Q-IR-6 (a version opens only inside a flow), Q-REC-3 = Q-EXPR-1 (an `int` beyond ±(2⁵³−1) is refused), Q-IR-3 = Q-APP-3 (`modal` is a route kind), Q-IR-2 = Q-SEM-3 (pushed events stay declared and unconsumed in 1.0).
 
 - **Q-PRIN-1** Should a question that waits a long time trigger anything automatic (a reminder through the person's notify command, or listing it as overdue in the inbox)? **Recommendation:** show its age in the inbox and notify once when it is past a configured number of days; never park or answer it automatically. Blocks no rule here; it shapes [08-flows.md](08-flows.md).
 - **Q-PRIN-2** May a person still open a new draft version of a frozen IR without a flow (the old `ir bump`, left open in the S1 report)? **Recommendation:** no; a new version is opened only as a step of a flow, so FS-PRIN-02 has no exception. Affects [06-ir-writing.md](06-ir-writing.md) and [08-flows.md](08-flows.md).

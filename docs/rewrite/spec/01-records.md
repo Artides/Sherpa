@@ -342,7 +342,9 @@ With `SHERPA_SEED=<n>`, on the same terms as `--now`, every random value the eng
 - **`gc` and `gc.plan` are new.** Reason: S6-04.
 - **The standing clock and the seed are refused with a real provider,** instead of being refused on the Notes sample. Reason: Notes is dropped (0206); the protection against backdated acts stays.
 
-## Open questions
+## Decided questions
+
+The owner accepted every recommendation below on 2026-12-16 (SP-A review); each is now part of the rules above. Questions that two files asked are answered once: Q-PRIN-2 = Q-IR-6 (a version opens only inside a flow), Q-REC-3 = Q-EXPR-1 (an `int` beyond ±(2⁵³−1) is refused), Q-IR-3 = Q-APP-3 (`modal` is a route kind), Q-IR-2 = Q-SEM-3 (pushed events stay declared and unconsumed in 1.0).
 
 - **Q-REC-1** Stored oracles and the generation lock as canonical JSON (FS-REC-08), or as canonical YAML like every other record? **Recommendation:** JSON for these two (large, machine-read, hashed as JSON), YAML for the rest. Blocks FS-REC-08's scope only.
 - **Q-REC-2** A record left non-canonical by a hand-resolved git merge: should the engine offer a write that rewrites it in canonical form when its data is valid? **Recommendation:** yes, a `records normalize` write that changes only layout and logs what it changed; never a silent rewrite. Blocks no rule; it adds one to [14-protocol.md](14-protocol.md).
