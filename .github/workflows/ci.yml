@@ -1,94 +1,20 @@
-# The checks of the engine that need no model and no platform tool: types, and the tests, which answer for the
-# models with recorded answers and for Xcode and Gradle with stand-ins. G3 and G4 on the sample with the real
-# tools, and the eval suite with real models, are run by people: see README.
-#
-# macOS is the reference platform (OD-13, S0-14): its two jobs are the ones that must pass. The Ubuntu jobs stay as they
-# were, a cheap signal that the engine still runs elsewhere. There is no Windows job (DF-2).
+# The greenfield engine (0206): Rust only. macOS is the reference, Ubuntu a signal (OD-13). No job installs Node.
 name: ci
 on:
   push:
-    branches: [develop, main, sherpa/followup, sherpa/rust]
   pull_request:
-permissions:
-  contents: read
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: dtolnay/rust-toolchain@master
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run sherpa -- ir check --root examples/notes
-      - run: npm run sherpa -- drift --root examples/notes
-      # Provenance: every draft is what its recorded operations give, applied again with no model (decision 0047).
-      - run: npm run sherpa -- ir replay --root examples/notes
-  # D1 (decision 0071): a second clone of the commit, where nothing ignored or untracked can help, and what generate would
-  # write and call on both targets of the sample computed with no model and no tool: 0 calls, 0 writes, no drift.
-  replay:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: git clone --no-local --quiet "$GITHUB_WORKSPACE" "$RUNNER_TEMP/clean"
-      - run: npm ci
-        working-directory: ${{ runner.temp }}/clean
-      - run: npx tsx scripts/replay.ts --root examples/notes
-        working-directory: ${{ runner.temp }}/clean
-  # The same two jobs on macOS, the reference platform (S0-14).
-  test-macos:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run sherpa -- ir check --root examples/notes
-      - run: npm run sherpa -- drift --root examples/notes
-      - run: npm run sherpa -- ir replay --root examples/notes
-  replay-macos:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: git clone --no-local --quiet "$GITHUB_WORKSPACE" "$RUNNER_TEMP/clean"
-      - run: npm ci
-        working-directory: ${{ runner.temp }}/clean
-      - run: npx tsx scripts/replay.ts --root examples/notes
-        working-directory: ${{ runner.temp }}/clean
-  # The Rust engine (S7, 0192): format, lints and its tests; then the differential harness's self-check, the oracle at
-  # ts-oracle against itself on corpora C1 and C2 (0193), which must give no difference. The candidate is compared slice by
-  # slice from R1 on. The tag must be on the remote for the oracle to build.
-  rust-macos:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          fetch-tags: true
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: rustup show active-toolchain
-      - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo test --workspace
-      - run: cargo xtask diff --self --corpus c1,c2 --quiet
-      # The parity ledger is what the annotations give, and every rust entry names a test that runs (--strict at R8).
-      - run: cargo xtask parity
+          toolchain: "1.100.1"
+          components: clippy, rustfmt
+      - run: cargo xtask ci

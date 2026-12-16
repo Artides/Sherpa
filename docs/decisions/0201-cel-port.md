@@ -1,5 +1,7 @@
 # 0201: CEL in the Rust engine: the TypeScript engine's library, ported
 
+> **Superseded** by the greenfield rewrite (`docs/rewrite/plan.md`, decision 0206): this records the abandoned port of the TypeScript engine.
+
 **Status:** accepted, 2026-12-16 (S7-R2, OD-30, 0194). Crate `sherpa-cel`. Replaces the plan's choice of a vendored
 `cel-core` with patches (S7-R2 in `docs/followup/plan.md`, SR-3); `crates/vendor/cel-core` is removed.
 

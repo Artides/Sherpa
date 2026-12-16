@@ -1,12 +1,11 @@
-# The Rust engine (S7, OD-20): one workspace at the repository root. The IDE's workspace under ide/ is not a member and is not
-# touched in Stream S; Stream I decides whether to join them (RQ-48).
+# The greenfield engine (0206): one workspace at the repository root. The old IDE under ide/ is not a member.
 [workspace]
 resolver = "3"
-members = ["crates/sherpa-*", "xtask"]
+members = ["crates/*", "xtask"]
 exclude = ["ide"]
 
 [workspace.package]
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 license = "MIT"
 publish = false
@@ -14,20 +13,15 @@ rust-version = "1.100"
 
 [workspace.dependencies]
 anyhow = "1"
-base64 = "0.22"
-gethostname = "1"
-serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
-serde-saphyr = "1.3"
-regex = "1"
-ryu = "1"
-sha2 = "0.10"
-tempfile = "3"
-toml = "0.8"
-walkdir = "2"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+missing_docs = "warn"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+module_name_repetitions = "allow"

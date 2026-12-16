@@ -1,5 +1,7 @@
 # 0193: The differential harness compares the two engines' behaviour as data
 
+> **Superseded** by the greenfield rewrite (`docs/rewrite/plan.md`, decision 0206): this records the abandoned port of the TypeScript engine.
+
 **Status:** accepted, 2026-12-16 (S7-H, OD-30, OD-31). The catalogue `diff/normalise.toml` is reviewed by the owner in the S7-H report; a new rule needs the same review.
 
 ## Decision

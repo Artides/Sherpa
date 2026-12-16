@@ -1,20 +1,13 @@
 [package]
 name = "sherpa-model"
-description = "The model layer: quoting external text, redaction of secrets and personal data (S7-R1); the runner follows in R6."
+description = "Models"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 rust-version.workspace = true
 
-[dependencies]
-regex.workspace = true
-serde_json.workspace = true
-sherpa-js = { path = "../sherpa-js" }
-
-[dev-dependencies]
-serde_json.workspace = true
-tempfile.workspace = true
-
 [lints]
 workspace = true
+
+[dependencies]

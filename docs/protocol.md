@@ -1,5 +1,7 @@
 # The protocol of `sherpa serve`
 
+> **Before the rewrite.** This document describes the TypeScript engine as it was at tag `legacy-final`. It is an input to `docs/rewrite/spec/` and is rewritten at milestone M11 of `docs/rewrite/plan.md`.
+
 The reference an IDE codes against. Protocol **1.1.0**. Decisions 0033, 0120–0126 and 0170–0172; study `docs/m15/study-m15.md`.
 
 The sections marked *generated* are written by `npx tsx scripts/protocol.ts` from the tables of `src/server/rpc.ts`. `test/protocol.test.ts` fails when they disagree with the tables. Everything else here is written by hand.

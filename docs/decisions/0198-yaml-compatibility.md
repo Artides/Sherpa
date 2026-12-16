@@ -1,5 +1,7 @@
 # 0198: YAML in the Rust engine: the TypeScript engine's parser, ported
 
+> **Superseded** by the greenfield rewrite (`docs/rewrite/plan.md`, decision 0206): this records the abandoned port of the TypeScript engine.
+
 **Status:** accepted, 2026-12-16 (S7-R1, OD-30). Crate `sherpa-yaml`.
 
 ## Decision

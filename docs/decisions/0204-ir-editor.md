@@ -1,5 +1,7 @@
 # 0204: the Rust engine's IR editor and operation log
 
+> **Superseded** by the greenfield rewrite (`docs/rewrite/plan.md`, decision 0206): this records the abandoned port of the TypeScript engine.
+
 **Status:** accepted, 2026-12-16 (S7-R2, OD-30, SR-1). Crates `sherpa-yaml` (`edit`), `sherpa-ir` (`operations`,
 `link_write`, `refs`).
 

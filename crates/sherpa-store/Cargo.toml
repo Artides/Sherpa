@@ -1,21 +1,13 @@
 [package]
 name = "sherpa-store"
-description = "The engine's files: atomic writes, logs, the process lock and journaled swaps, the clock (S7-R1)."
+description = "The project folder `.sherpa/`"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 rust-version.workspace = true
 
-[dependencies]
-gethostname.workspace = true
-regex.workspace = true
-serde_json.workspace = true
-sha2.workspace = true
-sherpa-yaml = { path = "../sherpa-yaml" }
-
-[dev-dependencies]
-tempfile.workspace = true
-
 [lints]
 workspace = true
+
+[dependencies]

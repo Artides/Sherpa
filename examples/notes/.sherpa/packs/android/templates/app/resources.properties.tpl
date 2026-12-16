@@ -1,2 +1,0 @@
-# {{headerText}}
-unqualifiedResLocale={{app.sourceLanguage}}

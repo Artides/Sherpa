@@ -1,5 +1,7 @@
 # Writing a profile
 
+> **Before the rewrite.** This document describes the TypeScript engine as it was at tag `legacy-final`. It is an input to `docs/rewrite/spec/` and is rewritten at milestone M11 of `docs/rewrite/plan.md`.
+
 A profile (L1 of the ladder) adds one concern to the IR without widening the core: an IR element carries an annotation, and each target's pack says how the annotation becomes code. The core IR says what changes; a profile's annotation says how it is presented. `profiles/motion/` is the one profile of the engine and the example below.
 
 A profile of the project lives in `.sherpa/profiles/<id>/` and wins over a profile of the engine with the same ID. G0's fingerprint covers the engine's profiles only (its `profiles` group): a change to a profile of the project does not change the fingerprint and blocks no role.

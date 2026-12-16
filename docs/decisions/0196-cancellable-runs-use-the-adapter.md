@@ -1,5 +1,7 @@
 # 0196: A step that can be cancelled runs its programs through the adapter
 
+> **Superseded** by the greenfield rewrite (`docs/rewrite/plan.md`, decision 0206): this records the abandoned port of the TypeScript engine.
+
 **Status:** accepted, 2026-12-16 (S7-H). A defect of the oracle found by the differential harness, fixed in the TypeScript engine with the tag `ts-oracle-2` (0194), together with 0195. Completes S7-R0-02 and S7-R0-05.
 
 ## Decision

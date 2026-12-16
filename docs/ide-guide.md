@@ -1,5 +1,7 @@
 # Building an IDE on Sherpa
 
+> **Before the rewrite.** This document describes the TypeScript engine as it was at tag `legacy-final`. It is an input to `docs/rewrite/spec/` and is rewritten at milestone M11 of `docs/rewrite/plan.md`.
+
 The document to build an IDE from. It says what the person sees, which calls the IDE makes and in what order, where a person acts, what each event means on screen, and which screens to build. The wire format, every method's parameters and every error are in [the protocol](protocol.md); this guide names them and does not repeat them. Decisions 0170 (the two flows), 0171 (the facade), 0172 (the incremental interview) and 0183 (one green light per flow).
 
 ## 1. The model: two flows, one record underneath

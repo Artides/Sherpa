@@ -1,5 +1,7 @@
 # 0203: `ir check` in the Rust engine, with the interpreter's scenarios brought forward from R3
 
+> **Superseded** by the greenfield rewrite (`docs/rewrite/plan.md`, decision 0206): this records the abandoned port of the TypeScript engine.
+
 **Status:** accepted, 2026-12-16 (S7-R2). Crate `sherpa-ir`.
 
 ## Decision

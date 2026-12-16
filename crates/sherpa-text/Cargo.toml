@@ -1,0 +1,13 @@
+[package]
+name = "sherpa-text"
+description = "Reading YAML with source spans, the deterministic YAML writer, and JSON Pointer helpers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]

@@ -1,5 +1,7 @@
 # 0197: The JavaScript semantics the Rust engine keeps
 
+> **Superseded** by the greenfield rewrite (`docs/rewrite/plan.md`, decision 0206): this records the abandoned port of the TypeScript engine.
+
 **Status:** accepted, 2026-12-16 (S7-R1, OD-28 as amended by OD-30, OD-31). Crate `sherpa-js`.
 
 ## Decision

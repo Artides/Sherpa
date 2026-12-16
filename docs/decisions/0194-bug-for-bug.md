@@ -1,5 +1,7 @@
 # 0194: The Rust engine reproduces the oracle's defects, which are fixed after the cutover
 
+> **Superseded** by the greenfield rewrite (`docs/rewrite/plan.md`, decision 0206): this records the abandoned port of the TypeScript engine.
+
 **Status:** accepted, 2026-12-16 (S7-H). The ledger is `diff/bugs.md`.
 
 ## Decision

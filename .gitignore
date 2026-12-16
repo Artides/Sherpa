@@ -1,6 +1,5 @@
+# Dependencies of the TypeScript engine, removed at the rewrite (0206); kept ignored if still on disk.
 node_modules/
-dist/
-*.tsbuildinfo
 .DS_Store
 
 # Per machine: the cache of model calls and built units, and the logs of the runs made here.
@@ -26,5 +25,5 @@ dist/
 # A Result being swapped into the project (S1-02): finished or removed by the next writer.
 **/.sherpa/changes/*/apply/
 
-# The Rust engine's build (S7): the root workspace's target, including the oracle's worktree (target/oracle).
+# The Rust workspace's build.
 /target/

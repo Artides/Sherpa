@@ -1,23 +1,11 @@
 [package]
 name = "sherpa-cli"
-description = "The sherpa command (the Rust engine). Empty until the slices port the commands (S7-R1…R8)."
+description = "The sherpa command"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 rust-version.workspace = true
-
-[dependencies]
-base64.workspace = true
-serde_json.workspace = true
-sherpa-js = { path = "../sherpa-js" }
-sherpa-cel = { path = "../sherpa-cel" }
-sherpa-schema = { path = "../sherpa-schema" }
-sherpa-engine = { path = "../sherpa-engine" }
-sherpa-ir = { path = "../sherpa-ir" }
-sherpa-yaml = { path = "../sherpa-yaml" }
-sherpa-settings = { path = "../sherpa-settings" }
-sherpa-store = { path = "../sherpa-store" }
 
 [[bin]]
 name = "sherpa"
@@ -25,3 +13,5 @@ path = "src/main.rs"
 
 [lints]
 workspace = true
+
+[dependencies]

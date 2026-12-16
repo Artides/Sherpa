@@ -1,8 +1,0 @@
-// The identity and the version of the app notes.app, from the head of its release record: there is none yet, so a local placeholder that no store accepts.
-// Written by sherpa: outside the G3 hash, so a new release reopens no approval. Never edited by hand.
-SHERPA_APP_ID_DEBUG = local.sherpa.notesapp.debug
-SHERPA_APP_ID_RELEASE = local.sherpa.notesapp
-DEVELOPMENT_TEAM = 
-CODE_SIGN_STYLE = Automatic
-MARKETING_VERSION = 0.0.0
-CURRENT_PROJECT_VERSION = 0

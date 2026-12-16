@@ -1,5 +1,7 @@
 # Sherpa: il motore, com'è oggi
 
+> **Prima della riscrittura.** Questo documento descrive il motore TypeScript com'era al tag `legacy-final`. È un input di `docs/rewrite/spec/` e viene riscritto alla milestone M11 di `docs/rewrite/plan.md`.
+
 Documento di riferimento autonomo su **Sherpa** e solo su Sherpa: che cosa è, come funziona, che cosa un programma client può fare con lui. È scritto per chi deve costruire un client (per esempio un IDE) senza aver mai visto il codice. Non propone schermate, stack o roadmap di un client: quando dice che cosa il motore si aspetta da un client, lo dice come fatto del contratto.
 
 - **Stato descritto.** Repository `Artides/Sherpa`, branch `develop`, commit `b0d2318` (2026-12-14; `integration` è stato unito in `main` con `dd8a349` e `main` in `develop`). Il documento è stato scritto al commit `459cb29` e riallineato al codice di `develop`: dopo `459cb29` il codice è cambiato solo con `1718842` (i comportamenti sospetti 2 e 3 dell'Appendice A, corretti) e nei testi di documentazione. Suite: verde; `sherpa drift` sul sample pulito ("the generated code is what the engine wrote").

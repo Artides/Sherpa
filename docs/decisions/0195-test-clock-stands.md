@@ -1,5 +1,7 @@
 # 0195: The clock set by `--now` stands still
 
+> **Superseded** by the greenfield rewrite (`docs/rewrite/plan.md`, decision 0206): this records the abandoned port of the TypeScript engine.
+
 **Status:** accepted, 2026-12-16 (S7-H). A defect of nondeterminism in the oracle, which 0194 fixes in the TypeScript engine with a new tag, `ts-oracle-2` (with 0196), rather than reproducing it. Amends 0174.
 
 ## Decision

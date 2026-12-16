@@ -1,5 +1,7 @@
 # 0192: The engine is rewritten in Rust by vertical slices, proven against the TypeScript engine as it runs
 
+> **Superseded** by the greenfield rewrite (`docs/rewrite/plan.md`, decision 0206): this records the abandoned port of the TypeScript engine.
+
 **Status:** accepted, 2026-12-16 (S7-H; the owner's go-ahead at the S2 stop, OD-20, OD-29, OD-30). The plan is `docs/followup/plan.md`, wave S7.
 
 ## Decision

@@ -1,5 +1,7 @@
 # 0199: Settings in the Rust engine, before the workspace is ported
 
+> **Superseded** by the greenfield rewrite (`docs/rewrite/plan.md`, decision 0206): this records the abandoned port of the TypeScript engine.
+
 **Status:** accepted, 2026-12-16 (S7-R1). Crate `sherpa-settings`.
 
 ## Decision

@@ -1,5 +1,7 @@
 # sherpa
 
+> **Before the rewrite.** This document describes the TypeScript engine as it was at tag `legacy-final`. It is an input to `docs/rewrite/spec/` and is rewritten at milestone M11 of `docs/rewrite/plan.md`.
+
 A headless engine for spec-driven development of native mobile apps. It turns a developer interview into a versioned intermediate representation (IR), and the IR into SwiftUI and Jetpack Compose code, through gates that programs enforce.
 
 This is a restart from zero. All five milestones of the first pass, M0 to M4, are in the repository, and a closing pass after them. What each contains, how it was verified and what is open is in its report: `docs/m5/report.md`, `docs/m4/report.md`, `docs/m3/report.md`, `docs/m2/report.md`, `docs/m1/report.md`, `docs/m0/report.md`.

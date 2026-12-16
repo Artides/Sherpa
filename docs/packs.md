@@ -1,5 +1,7 @@
 # Writing a platform pack
 
+> **Before the rewrite.** This document describes the TypeScript engine as it was at tag `legacy-final`. It is an input to `docs/rewrite/spec/` and is rewritten at milestone M11 of `docs/rewrite/plan.md`.
+
 A pack turns frozen IR files into the code of one target. The engine knows no target language: everything it knows about Swift is in `packs/ios`, everything it knows about Kotlin and Gradle in `packs/android`. This page says what a pack is made of, as built at M3 and extended through M17; `schemas/pack.schema.json` is the full manifest, and wins where the two differ. It replaces the proposal in `docs/m0/pack-format.md` where the two differ.
 
 A project gets a pack with `sherpa pack install <target>`, which copies it to `.sherpa/packs/<target>/`. From then on the project owns it. No model role can write to it.

@@ -1,5 +1,7 @@
 # 0202: JSON Schema in the Rust engine: ajv's behaviour, ported for the keywords sherpa uses
 
+> **Superseded** by the greenfield rewrite (`docs/rewrite/plan.md`, decision 0206): this records the abandoned port of the TypeScript engine.
+
 **Status:** accepted, 2026-12-16 (S7-R2, SR-7, 0194). Crate `sherpa-schema`.
 
 ## Decision
