@@ -153,8 +153,12 @@ fn probe_suite(
         .transpose()?
         .unwrap_or(10_000);
     let seed: u64 = value("--seed").map(|v| v.parse()).transpose()?.unwrap_or(1);
-    let requests = sherpa_diff::generate::requests(verb, n, seed)
-        .with_context(|| format!("no generator for {verb}"))?;
+    let requests = if verb == "yaml.parse" {
+        sherpa_diff::generate::yaml_requests(&sherpa_diff::generate::yaml_corpus(repo), n, seed)
+    } else {
+        sherpa_diff::generate::requests(verb, n, seed)
+            .with_context(|| format!("no generator for {verb}"))?
+    };
     let oracle = build_oracle(repo, tag)?;
     let mut build = Command::new(env!("CARGO"));
     build
@@ -213,6 +217,7 @@ fn probe_suite(
     let candidate_time = started.elapsed();
     let mut different = 0usize;
     let mut runtime = 0usize;
+    let mut gaps = 0usize;
     // Answers by their request's id: a line lost on one side shows as one difference, not as every line after it.
     let by_id = |lines: &[String]| -> std::collections::HashMap<String, serde_json::Value> {
         lines
@@ -226,6 +231,15 @@ fn probe_suite(
         let id = request.get("id").map(|i| i.to_string()).unwrap_or_default();
         let l = left.get(&id).cloned().unwrap_or_default();
         let r = right.get(&id).cloned().unwrap_or_default();
+        // A candidate that refuses a request as a known gap of the YAML port (decision 0198) is counted apart.
+        if l != r
+            && r.get("error")
+                .and_then(|e| e.as_str())
+                .is_some_and(|e| e.starts_with("gap(0198)"))
+        {
+            gaps += 1;
+            continue;
+        }
         if l != r {
             // ENV-01 (diff/bugs.md): V8's JSON.parse in Node 26.0.0 can return a wrong key after certain earlier parses. A
             // request the oracle answers as the candidate when asked alone is that defect of the runtime, counted apart.
@@ -260,8 +274,8 @@ fn probe_suite(
         }
     }
     println!(
-        "{verb}: {n} requests (seed {seed}), {} the same, {different} different, {runtime} the oracle's runtime (ENV-01); oracle {:.1} s, candidate {:.1} s",
-        n - different - runtime,
+        "{verb}: {n} requests (seed {seed}), {} the same, {different} different, {runtime} the oracle's runtime (ENV-01), {gaps} known gaps (0198); oracle {:.1} s, candidate {:.1} s",
+        n - different - runtime - gaps,
         oracle_time.as_secs_f64(),
         candidate_time.as_secs_f64()
     );

@@ -155,3 +155,80 @@ pub fn requests(verb: &str, n: usize, seed: u64) -> Option<Vec<Value>> {
     }
     Some(out)
 }
+
+/// The YAML files of the repository, the corpus of the parser's property suite (S7-R1).
+pub fn yaml_corpus(repo: &std::path::Path) -> Vec<String> {
+    let skip = ["node_modules", "target", "ide", ".git"];
+    let mut out: Vec<(String, String)> = walkdir::WalkDir::new(repo)
+        .into_iter()
+        .filter_entry(|e| {
+            !(e.depth() == 1 && skip.contains(&e.file_name().to_string_lossy().as_ref()))
+                && e.file_name() != "cases"
+        })
+        .filter_map(Result::ok)
+        .filter(|e| {
+            e.file_type().is_file()
+                && e.path()
+                    .extension()
+                    .is_some_and(|x| x == "yaml" || x == "yml")
+        })
+        .filter_map(|e| {
+            std::fs::read_to_string(e.path())
+                .ok()
+                .map(|t| (e.path().to_string_lossy().into_owned(), t))
+        })
+        .collect();
+    out.sort();
+    out.into_iter().map(|(_, t)| t).collect()
+}
+
+/// A corpus file with a few edits: characters YAML gives a meaning to, inserted, deleted or replacing others.
+pub fn mutate(rng: &mut Rng, text: &str) -> String {
+    const PIECES: &[&str] = &[
+        " ", "  ", "\t", "\n", "\r\n", "\r", "-", "- ", ":", ": ", "?", "? ", ",", "[", "]", "{",
+        "}", "#", " #", "&", "&a ", "*", "*a", "!", "!!", "!!str ", "!x ", "|", "|-", ">", ">+",
+        "'", "\"", "%", "@", "`", "---", "...", "\\", "\\x", "\\u00e9", "~", "null", "true",
+        "0x1F", "0o17", "1e3", ".inf", ".nan", "-0", "a", "Z", "0", "é", "😀", "\u{FEFF}", "\u{0}",
+        "<<",
+    ];
+    let mut units: Vec<char> = text.chars().collect();
+    let edits = 1 + rng.below(3);
+    for _ in 0..edits {
+        let at = rng.below(units.len() as u64 + 1) as usize;
+        match rng.below(3) {
+            0 => {
+                let piece: Vec<char> = rng.pick(PIECES).chars().collect();
+                units.splice(at..at, piece);
+            }
+            1 => {
+                if at < units.len() {
+                    let n = (1 + rng.below(3) as usize).min(units.len() - at);
+                    units.drain(at..at + n);
+                }
+            }
+            _ => {
+                if at < units.len() {
+                    let piece: Vec<char> = rng.pick(PIECES).chars().collect();
+                    units.splice(at..at + 1, piece);
+                }
+            }
+        }
+    }
+    units.into_iter().collect()
+}
+
+/// The requests of the parser's property suite: every corpus file as it is, then mutated ones.
+pub fn yaml_requests(corpus: &[String], n: usize, seed: u64) -> Vec<Value> {
+    let mut rng = Rng::new(seed);
+    let mut out = Vec::with_capacity(n);
+    for i in 0..n {
+        let text = if i < corpus.len() {
+            corpus[i].clone()
+        } else {
+            let base = rng.pick(corpus).clone();
+            mutate(&mut rng, &base)
+        };
+        out.push(json!({"id": i, "verb": "yaml.parse", "text": text}));
+    }
+    out
+}

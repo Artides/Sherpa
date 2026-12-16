@@ -14,6 +14,11 @@ fn verb(name: &str, r: &Value) -> Option<Result<Value, String>> {
             Some(Value::String(t)) => sherpa_js::sha256(t.as_bytes()),
             _ => sherpa_js::hash_of(r.get("value").unwrap_or(&Value::Null)),
         })),
+        "yaml.parse" => {
+            let text = r.get("text").and_then(Value::as_str).unwrap_or_default();
+            sherpa_yaml::document::SourceDocument::parse(text)
+                .map(|d| json!({"data": d.data.to_json(), "diagnostics": d.diagnostics()}))
+        }
         "tokens.estimate" => {
             let texts: Vec<&str> = r
                 .get("texts")

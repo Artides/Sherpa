@@ -73,6 +73,20 @@ fn shortest(x: f64) -> (String, i32) {
     (digits, n)
 }
 
+/// A number as `JSON.parse(JSON.stringify(x))` gives it to serde: an integer when it is one (and safe), `null` when it is
+/// not finite, `-0` as `0`.
+pub fn json_number(x: f64) -> Value {
+    if !x.is_finite() {
+        return Value::Null;
+    }
+    if x == x.trunc() && x.abs() <= 9_007_199_254_740_991.0 {
+        return Value::from(x as i64);
+    }
+    serde_json::Number::from_f64(x)
+        .map(Value::Number)
+        .unwrap_or(Value::Null)
+}
+
 /// Whether a key is an array index to JavaScript (`0` … `4294967294`, no leading zero): such keys come first in an object's
 /// own keys, in numeric order, whatever order they were set in.
 pub fn is_index(key: &str) -> bool {

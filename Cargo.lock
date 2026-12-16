@@ -438,6 +438,7 @@ version = "0.0.0"
 dependencies = [
  "serde_json",
  "sherpa-js",
+ "sherpa-yaml",
 ]
 
 [[package]]
@@ -462,6 +463,14 @@ dependencies = [
  "ryu",
  "serde_json",
  "sha2",
+]
+
+[[package]]
+name = "sherpa-yaml"
+version = "0.0.0"
+dependencies = [
+ "serde_json",
+ "sherpa-js",
 ]
 
 [[package]]
