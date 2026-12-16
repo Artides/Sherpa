@@ -77,7 +77,7 @@ An act on a stale packet, or in the wrong state, is refused with exit 5. A funct
   - TURN_SCHEMA's `done` gives way to the labels of CR-1.4. The engine never ends a phase on the model's word.
   - `flow.status` gains, per phase, `interview: [{phase, questions, answers, readBacks, turns, minutes, inputTokensLast, inputTokens, outputTokens, spentUsd}]`. A program computes these from the run log, whose labels already name the transcript. `progress` events carry the same fields.
   - The model-only repair bounds stay: `writerAttempts`, the read-back retry and the finding rounds. Each ends in a wait for a person, not in a stop (OQ-3).
-  - The optional `budgets.change` (OD-11) stays optional, with no default.
+  - The optional `budgets.change` (OD-11) is removed (OQ-3). Its removal is done earlier, in S5-07 (§11.1).
 - **Why:** R2. The meter must never reach a prompt, for two reasons: replay, and the fact that a visible budget makes models stop early and write hand-off notes nobody reads ([[unhobbling-agent-harnesses]]).
 - **Areas:** `api.ts`, `config.schema.json`, flow status, progress events.
 
@@ -152,7 +152,7 @@ An act on a stale packet, or in the wrong state, is refused with exit 5. A funct
 - `docs/sherpa.md` (Italian), its sections on the interview and G1;
 - `README.md`;
 - `docs/protocol.md`, regenerated;
-- decision **0205**.
+- a decision, numbered when CR-1 starts (0205 is taken by S7-R3).
 
 ## 4. Acts at a glance
 
@@ -196,7 +196,7 @@ The engine proposes moving on when **coverage** holds and at least one of **low 
 
 Neither is ever put into a prompt.
 
-**Context.** A 100-turn interview is about 15k tokens of transcript (A's estimate). The input across all its calls is mostly cache reads if the cache breakpoint sits after the append-only transcript rather than before it. That move is part of CR1-10's prompt work. Compaction is **deferred, not designed out**:
+**Context.** A 100-turn interview is about 15k tokens of transcript (A's estimate). Every interviewer call re-reads it. **Corrected 2026-12-16 (§11.1):** the plan's provider is the subscription (`claude -p`, OD-1), through which the engine controls no prompt-cache breakpoint (S6-06), so the cost of a long interview is not assumed to fall to cache reads. CR1-10 instead measures input tokens per turn on the long case and applies S6-06's trimming to the interviewer where it helps; the meter shows the growth. Compaction is **deferred, not designed out**:
 - the G0 case `notes-interview-long` (more than 80 turns) measures repeated topics late in the interview;
 - if that case fails its floor, a follow-up adds compaction by program (confirmed read-backs, the last *k* turns and a topic index);
 - the brief writer always reads the whole link.
@@ -232,7 +232,7 @@ Neither is ever put into a prompt.
 | Two criteria on the same metric are incompatible | program | question |
 | A changed entry uses a term whose definition changed | program | question |
 | Every changed entry is still covered by a draft element, or its kind is marked for rewrite | program (0185) | rewrite |
-| Contradictions across the whole brief: `g1.contradictions`, now with 3 samples, their union kept, quotes verified by program | model | question |
+| Contradictions across the whole brief: `g1.contradictions`, with S4-08's sampled verdict record (3 samples), their union kept, quotes verified by program | model | question |
 | Cross-reference: `g1.harmonise:<brief>:<hash8>:<s>` sees the whole brief, the diff since the confirmed hash, and, for each changed entry, its neighbours, listed by program (same topic, shared term, or `about`). It returns `{entry, against, kind: conflict \| stale \| underspecified, quoteA, quoteB, why}` | model | question |
 
 - **Model checks.** Unverified quotes are dropped and logged. The neighbour order is permuted per sample, seeded from the brief's hash, against position bias. The checks use the verifier role, on a different tier or model from the writer (P-E, P-F).
@@ -245,7 +245,7 @@ Neither is ever put into a prompt.
 - The carried link is written after the brief. If a stop falls between the two, status repairs it by re-checking the merge.
 
 **Drafts already written.**
-- Each element's `origin` names brief IDs. A program marks for rewrite every kind whose drafts cite a changed or added entry, and the kinds after it that require it.
+- Each element's `origin` names brief IDs. A program marks for rewrite every kind whose drafts cite a changed or added entry, and the kinds after it that require it. The mapping is S5-04's trace matrix (brief statement → elements whose `origin` cites it), read, not rebuilt.
 - The rewrite is recorded as operations, because only the engine writes the IR. Unaffected kinds stay byte for byte.
 
 **The judges' and the reviser's questions about the brief.** A reviser or G2 question whose `about` names only brief IDs is routed to a clarify link. Its answer then lands in the brief, and harmonise sees it.
@@ -323,17 +323,17 @@ R4 asks sherpa to propose, which makes each proposal a recommendation by design.
 | ID | Content | Days | Depends on |
 |---|---|---|---|
 | CR1-01 | BR-1: stored briefs, `flow.briefDiff` | 1.5 | — |
-| CR1-02 | Links, cap removed, meter | 3 | 01 |
+| CR1-02 | Links, cap removed, meter (`budgets.change` already gone in S5-07) | 2.5 | 01 |
 | CR1-03 | Review, ready = confirmation, `writeBrief` split | 2.5 | 02 |
 | CR1-04 | Architecture section, interviewer, vocabulary, topic labels, shallow rule | 5 | 03 |
 | CR1-05 | `flow.amend` | 2 | 03 |
 | CR1-06 | `architect`, proposals, `flow.accept`, `flow.propose` | 3 | 04 |
-| CR1-07 | Clarify links, pre-flight, carried confirmation, draft rewrite, routing | 5 | 03 |
-| CR1-08 | Harmonise | 3.5 | 07 |
+| CR1-07 | Clarify links, pre-flight, carried confirmation, draft rewrite (on S5-04's matrix), routing | 4.5 | 03 |
+| CR1-08 | Harmonise (on S4-08's sampled verdicts) | 2.5 | 07 |
 | CR1-09 | Incremental flows | 2 | 04, 07 |
-| CR1-10 | Prompts, G0 cases, scripted developer, held-out cases, docs, 0205, the real G0 run | 4.5 | all |
+| CR1-10 | Prompts, G0 cases, scripted developer, docs, the decision, the real G0 run (held-out cases come from S5-01) | 4 | all |
 
-**Total ≈ 32 session-days (27–34).** Build order: 01, 02, 03, 05, 04, 06, 07, 08, 09, 10. Work that needs no model comes first. Prompts are tested with stand-ins as they change, and one real G0 run closes the wave.
+**Total ≈ 29.5 session-days (25–32)** after the reconciliation of §11.1 (was ≈ 32). Build order: 01, 02, 03, 05, 04, 06, 07, 08, 09, 10. Work that needs no model comes first. Prompts are tested with stand-ins as they change, and one real G0 run closes the wave.
 
 **Placement (R6).**
 - **Option A (R6 as written):** a wave after Stream I, followed by a short Stream I-2 that re-aligns the IDE a second time (about 3–5 more IDE session-days). Stream I starts sooner.
@@ -345,6 +345,21 @@ R4 asks sherpa to propose, which makes each proposal a recommendation by design.
 - **RQ-54:** the proposals view: consequence first, then the alternatives; **Accept all** (high-risk items ticked one by one) and **Change…**.
 - **RQ-55:** clarify and harmonise questions in the inbox, labelled "the IR writer asks" or "consistency check asks", with entry chips.
 - **RQ-56:** the green-light drawer lists the clarifications made since ready and the accepted proposals.
+
+### 11.1 Reconciliation with S3–S6 (owner, 2026-12-16)
+
+CR-1 is queued after Stream I, so S3–S6 are done when it starts. It replaces none of them; where they build what CR-1 needs, CR-1 uses theirs. The plan records the same in S5-07, OD-11 and §6.3.
+
+| S3–S6 item | What CR-1 takes from it | Change here |
+|---|---|---|
+| S5-07 | The cost baseline; it now also removes `budgets.change` (OQ-3) | CR1-02 −0.5 day |
+| S4-08 | The sampled verdict record and N-sample rule for G1's checks | CR1-08 builds harmonise on it, −1 day |
+| S5-04 | The trace matrix: brief statement → elements | CR1-07's draft rewrite reads it, −0.5 day |
+| S4-12 | Model tiers | The harmonise verifier's "different tier from the writer" is resolved through tiers |
+| S5-01 | The blind-agent commission | CR-1's 4–6 held-out interview cases are ordered there, from the same other-family model; CR1-10 −0.5 day |
+| S6-06 | Transcript trimming; no prompt-cache control on the subscription | §5's caching assumption is withdrawn; the long case measures tokens per turn |
+
+Unaffected: S3-01…S3-05, S4-01…S4-07, S4-09…S4-11, S5-02, S5-03, S5-05, S5-06, S5-08, S6-01…S6-05, S6-07…S6-10.
 
 ## 12. Owner questions
 
@@ -362,7 +377,7 @@ R4 asks sherpa to propose, which makes each proposal a recommendation by design.
 |---|---|---|
 | OQ-1 | **After Stream I**, as R6 says (option A). | CR-1 is a wave after Stream I, followed by a short Stream I-2 that aligns the IDE again (RQ-52…RQ-56, about 3–5 IDE session-days). |
 | OQ-2 | **Yes**: architectural ready is the brief confirmation. | As CR-1.3; amends 0183. |
-| OQ-3 | **Keep the model-only repair bounds; remove the optional `budgets.change` too.** | CR1-02 also deletes `budgets.change` (OD-11) from the config schema and the engine. The meter stays; no money or token limit remains. |
+| OQ-3 | **Keep the model-only repair bounds; remove the optional `budgets.change` too.** | `budgets.change` (OD-11) is deleted from the config schema and the engine, in S5-07 (§11.1). The meter stays; no money or token limit remains. |
 | OQ-4 | **Yes**: high-risk proposals are named in the accept act. | As CR-1.5 and §7 rule 7. |
 | OQ-5 | **Yes, once**, at the end of CR1-10; the owner accepts its results. | As §8. |
 

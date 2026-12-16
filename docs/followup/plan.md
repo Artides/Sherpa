@@ -30,7 +30,7 @@ No model was called to write this plan and nothing was pushed. Held-out cases of
 | OD-5 | `flow.status` becomes a **pure read** | S1-03 |
 | OD-8 | Packet text and object persisted per hash under `.sherpa/changes/<id>/packets/`, committed, with a read method | S1-12 |
 | OD-9 | Indistinguishable intent → a question to the person, new round within the limit, then exception packet | S1-11 |
-| OD-11 | **No default spend cap** for now; cumulative cost visible; measure costs on real app cases, then decide | S1-16 rewritten; new S5-07 |
+| OD-11 | **No default spend cap** for now; cumulative cost visible; measure costs on real app cases, then decide. **Amended 2026-12-16 (CR-1 OQ-3): no cap at all; the optional `budgets.change` is removed in S5-07** | S1-16 rewritten; new S5-07 |
 | OD-13 | **macOS only** for now (engine and IDE); Windows and Linux are follow-ups | macOS CI added (S0-14); Ubuntu job kept; CRLF/paths/Windows moved to §5.9 (deferred); Stream I restates IDE v1 as macOS-only |
 | OD-14 | Collision-free IDs for new records; titles always beside IDs. **Format superseded by OD-24: GUID (UUIDv7)**; old IDs not supported (OD-30) | S6-08 |
 | OD-16 | The team does **not** use the IDE before Stream I is done | §6.1 rewritten (no interim patch) |
@@ -1434,12 +1434,12 @@ Goal: cover the defect kinds no blocking judge looks for, then buy capacity only
 - **IDE impact:** none beyond S2-06's.
 - **Decision:** P-E (OD-18).
 
-#### S5-07 Measure what changes cost on real app cases, then decide caps
-- **Traces:** OD-11 follow-up; S-4, S-14, C-13.
-- **Fix:** run a set of representative changes (new feature, intent, backport, token, neutral) on a copy of the sample and on the pilot `examples/steps` once it has IRs, on the subscription; record per change: notional cost, calls, minutes, questions asked, by step and tier. Propose cap values (or none) from the distribution, as a question in the S5 report; the owner decides; a decision file records it.
-- **Acceptance:** the cost table with medians and 90th percentiles per change kind.
-- **IDE impact:** none until a cap exists.
-- **Depends on:** S1-16, S2-01. **Decision:** OD-11.
+#### S5-07 Measure what changes cost on real app cases; remove the optional budget
+- **Traces:** OD-11 follow-up; S-4, S-14, C-13; CR-1 OQ-3 (2026-12-16).
+- **Fix:** run a set of representative changes (new feature, intent, backport, token, neutral) on a copy of the sample and on the pilot `examples/steps` once it has IRs, on the subscription; record per change: notional cost, calls, minutes, questions asked, by step and tier. **No cap is proposed:** the owner decided (CR-1 OQ-3) that no money or token limit exists. This item removes the optional `budgets.change` (OD-11) from the config schema and the engine, with a decision file; the cost table is the baseline that CR-1's meter reports against.
+- **Acceptance:** the cost table with medians and 90th percentiles per change kind; no `budgets` key is accepted by the config schema.
+- **IDE impact:** none (Stream I shows the running cost only).
+- **Depends on:** S1-16, S2-01. **Decision:** OD-11 as amended by CR-1 OQ-3.
 
 #### S5-08 Freeze the real sample (with `pack-tool`)
 - **Traces:** OD-4, 0165, OD-19, sherpa.md App. A #21, N-1, N-6, S4-06; OD-22, OD-29, OD-30.
@@ -1637,6 +1637,10 @@ A fresh, adversarial pass over the IDE, in the spirit of the three engine audits
 
 #### I-5 Final report and stop
 `docs/ide/reports/followup.md`: the queue fully drained (or each remaining entry waived by the owner), the I-3 checklist, the self-audit, the IDE plan's "Done" criteria re-checked for macOS; F-10, F-11, F-12, F-25 and F-26 closed (or what remains of each); Q-9 and Q-11 answered by measurement; the packaged app with its bundled engine installed and run on a Node-free account. Stop.
+
+### 6.3 After Stream I: CR-1 and Stream I-2 (queued, owner 2026-12-16)
+
+The interview change request `docs/followup/proposals/CR-1-interview-phases.md` (CR1-01…CR1-10, ≈ 29.5 session-days after the reconciliation of its §11.1) runs as a wave **after Stream I** (OQ-1), written in Rust. A short **Stream I-2** follows it and aligns the IDE once more (RQ-52…RQ-56, ≈ 3–5 IDE session-days). CR-1 builds on S4-08 (sampled G1 verdicts), S4-12 (tiers), S5-04 (the trace matrix) and S6-06 (transcript trimming); its blind interview cases are commissioned with S5-01.
 
 ---
 
@@ -1957,7 +1961,7 @@ The follow-up is done when: every Stream S item is done or waived by the owner i
 
 ## 11. Order and model use at a glance
 
-**Order (OD-29): S0 → S1 → S2 → S7 (R0 … R9) → S3 → S4 → S5 → S6 → Stream I.**
+**Order (OD-29): S0 → S1 → S2 → S7 (R0 … R9) → S3 → S4 → S5 → S6 → Stream I.** Then CR-1 and Stream I-2 (owner, 2026-12-16; §6.3).
 
 | Step | Language | Waits for | Model use (subscription, notional $) |
 |---|---|---|---|
