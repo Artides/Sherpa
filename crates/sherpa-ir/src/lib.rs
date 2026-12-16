@@ -11,6 +11,7 @@ pub mod model;
 pub mod names;
 pub mod ops;
 pub mod project;
+pub mod refs;
 pub mod report;
 pub mod schema;
 pub mod version;

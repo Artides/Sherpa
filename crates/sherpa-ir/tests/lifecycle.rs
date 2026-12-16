@@ -463,3 +463,106 @@ fn fs_ir_70_major_may_change_provided() {
         rules(&found)
     );
 }
+
+// spec: FS-IR-68
+#[test]
+fn fs_ir_68_refs_cross_files() {
+    use sherpa_ir::refs::{RefKind, refs};
+    let p = Project::new();
+    p.revise("lend.loans", |d| {
+        d["description"] = json!("Lends things; a loan follows LoanLifecycle.");
+    });
+    let before = p.files();
+    let found = refs(&p.snapshot(), "lend.domain", "LoanLifecycle").unwrap();
+    let has = |ir: &str, kind: RefKind, pointer: &str| {
+        found
+            .iter()
+            .any(|r| r.ir == ir && r.kind == kind && r.pointer == pointer && r.span.is_some())
+    };
+    assert!(
+        has("lend.domain", RefKind::Declaration, "/lifecycles/0/id"),
+        "{found:#?}"
+    );
+    assert!(
+        has("lend.domain", RefKind::Provides, "/provides/3"),
+        "{found:#?}"
+    );
+    let applies: Vec<_> = found
+        .iter()
+        .filter(|r| {
+            r.ir == "lend.loans"
+                && r.kind == RefKind::Value
+                && r.pointer.ends_with("/apply/machine")
+        })
+        .collect();
+    assert_eq!(applies.len(), 2, "{found:#?}");
+    assert!(
+        has("lend.loans", RefKind::Prose, "/description"),
+        "{found:#?}"
+    );
+    assert!(
+        found
+            .iter()
+            .all(|r| !r.frozen && r.version.to_string() == "0.1.0")
+    );
+    assert_eq!(p.files(), before, "a read writes nothing");
+}
+
+// spec: FS-IR-69
+#[test]
+fn fs_ir_69_rename_reaches_dependents() {
+    use sherpa_ir::refs::rename;
+    let p = Project::new();
+    let changed = rename(
+        p.root(),
+        &p.snapshot(),
+        &p.context(),
+        "lend.domain",
+        "LoanLifecycle",
+        "LoanLife",
+        &prov(),
+    )
+    .unwrap();
+    assert_eq!(changed, ["lend.domain", "lend.loans"]);
+    assert!(
+        p.text(&working_path("lend.domain"))
+            .contains("  - id: LoanLife\n")
+    );
+    assert!(
+        p.text(&working_path("lend.loans"))
+            .contains("machine: domain.LoanLife\n")
+    );
+    let snapshot = p.snapshot();
+    for id in ["lend.domain", "lend.loans"] {
+        let last = snapshot.logs[id].lines.last().unwrap().as_ref().unwrap();
+        assert_eq!(last.by, By::Rename);
+    }
+    assert_eq!(integrity::replay(&snapshot), Vec::new());
+    let errors: Vec<_> = check(&snapshot, &p.context())
+        .into_iter()
+        .chain(integrity::check(&snapshot))
+        .filter(|d| d.severity == sherpa_base::Severity::Error)
+        .collect();
+    assert!(errors.is_empty(), "{:?}", rules(&errors));
+}
+
+// spec: FS-IR-69
+#[test]
+fn fs_ir_69_collision_is_refused() {
+    use sherpa_ir::refs::{RenameError, rename};
+    let p = Project::new();
+    let before = p.files();
+    let Err(RenameError::Refused(found)) = rename(
+        p.root(),
+        &p.snapshot(),
+        &p.context(),
+        "lend.domain",
+        "Loan",
+        "Friend",
+        &prov(),
+    ) else {
+        panic!("the rename was not refused");
+    };
+    find(&found, "ir/rename/collision");
+    assert_eq!(p.files(), before);
+}
