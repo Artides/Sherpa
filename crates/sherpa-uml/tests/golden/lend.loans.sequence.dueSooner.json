@@ -1,0 +1,486 @@
+{
+  "id": "lend.loans#sequence/dueSooner",
+  "kind": "sequence",
+  "title": "Loans: Moving the due date sooner",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "dueSooner"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:12a7ab9773afe333f2a8df9df8b0e176a72db36bc29540df515d5b42d6d5d128"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#sequence/dueSooner~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:2ad774e61b217fb034d3a82246f59077e00a75071ac56cece066e71c23ea0695"
+    },
+    {
+      "id": "lend.loans#sequence/dueSooner~screen:AddLoan",
+      "kind": "lifeline",
+      "name": "screen:AddLoan",
+      "hash": "sha256:4a8b4b1548ec2cc49160d2204cf58b07f6efb18d66489f08196e0fb205a7df2a"
+    },
+    {
+      "id": "lend.loans#sequence/dueSooner~useCase:loadFriends",
+      "kind": "lifeline",
+      "name": "useCase:loadFriends",
+      "hash": "sha256:59ce3897fc650a81e4b1d18543948383c5e22a1eeebbe22f60b4db2811edc326"
+    },
+    {
+      "id": "lend.loans#sequence/dueSooner~port:store",
+      "kind": "lifeline",
+      "name": "port:store",
+      "hash": "sha256:dde26e946cfcebbbb5895fa75b12fe0dc1c6eadca9982a238e52463f0df0161c"
+    }
+  ],
+  "edges": [
+    {
+      "id": "dueSooner#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/dueSooner~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/dueSooner~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: AddLoan, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/12/start",
+        "span": {
+          "start": {
+            "byte": 52371,
+            "line": 1802,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 52403,
+            "line": 1804,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:3ed8acc1a1050ce666bc3c294794191b33376f825e49c6123505b5ae7b596573"
+    },
+    {
+      "id": "dueSooner#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/dueSooner~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/dueSooner~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loadFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 24844,
+            "line": 876,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 24976,
+            "line": 880,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:2a152431c5e22cf68e2de736ead452f59bcdabeb59c1ba90a5f5155c0cc4aa81"
+    },
+    {
+      "id": "dueSooner#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/dueSooner~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/dueSooner~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/1/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2769,
+            "line": 106,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3009,
+            "line": 114,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2773,
+            "line": 106,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2784,
+            "line": 106,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:4f3ff7fc5b51002da5bd06d4a560dfe84959bc6fa2925af2bf9f47f1509d776b"
+    },
+    {
+      "id": "dueSooner#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/dueSooner~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/dueSooner~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: [{\"id\":\"Sample\",\"name\":\"Sample\"}]"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/1/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2769,
+            "line": 106,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3009,
+            "line": 114,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2773,
+            "line": 106,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2784,
+            "line": 106,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:e60379e793da4946af913540801df740c4fbc724cffded6fd7be878920341368"
+    },
+    {
+      "id": "dueSooner#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/dueSooner~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/dueSooner~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: friendsLoaded, result: [{\"id\":\"Sample\",\"name\":\"Sample\"}]"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/1",
+        "span": {
+          "start": {
+            "byte": 2495,
+            "line": 94,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 3153,
+            "line": 119,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2499,
+            "line": 94,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2510,
+            "line": 94,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:2bc137fd41076f84ff370e4d92b8b69c3b4c1823593e7dcbf292e859197360a4"
+    },
+    {
+      "id": "dueSooner#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/dueSooner~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/dueSooner~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: gotFriends, event: friendsLoaded, from: loading, to: editing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 27382,
+            "line": 955,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 27614,
+            "line": 964,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 27386,
+            "line": 955,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 27396,
+            "line": 955,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:b1d2c9a2ff03280e53d413207be5fcc62e9af6904bc00b1092d8eeb90f4858cd"
+    },
+    {
+      "id": "dueSooner#7",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/dueSooner~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/dueSooner~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "event": "soonerTapped",
+        "text": "send event: soonerTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 7,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/12/steps/1",
+        "span": {
+          "start": {
+            "byte": 52620,
+            "line": 1812,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 52662,
+            "line": 1814,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:5b298b3cf583d7dcbedfe03ca41fec7efb319dec0a2f31e8960d0063bc7bad2d"
+    },
+    {
+      "id": "dueSooner#8",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/dueSooner~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/dueSooner~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: sooner, event: soonerTapped, guard: dueDays > 7, from: editing, to: editing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 8,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/4",
+        "span": {
+          "start": {
+            "byte": 28317,
+            "line": 991,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 28609,
+            "line": 1001,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 28321,
+            "line": 991,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 28327,
+            "line": 991,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:3504d8ef6638ba74f2295e68eb41bb616ba77c7a3100e76c2ccc2c747631104f"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:154fde124efc35bfd4924ce7881c6940ada14840656c0fc760048b9a1eedf1f1"
+}

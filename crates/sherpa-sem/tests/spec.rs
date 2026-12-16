@@ -12,6 +12,8 @@ use std::path::{Path, PathBuf};
 use serde_json::Value as Json;
 use sherpa_ir::check::Context;
 use sherpa_ir::link::link;
+use sherpa_ir::model::IrFile;
+use sherpa_ir::model::feature::ScenarioStep;
 use sherpa_ir::project::Snapshot;
 use sherpa_sem::program::Program;
 use sherpa_sem::record::{Action, MessageKind};
@@ -70,6 +72,28 @@ impl Lend {
             .map(|l| format!("  {l}\n"))
             .collect();
         self.edit(LOANS, "\nscenarios:\n", &format!("\nscenarios:\n{body}"))
+    }
+
+    /// Removes the scenario `id` of `file`: its lines up to the next list item or top-level key.
+    fn without(mut self, file: &str, id: &str) -> Self {
+        let text = self.texts.get_mut(file).expect("the file exists");
+        let head = format!("  - id: {id}");
+        let lines: Vec<&str> = text.lines().collect();
+        let first = lines
+            .iter()
+            .position(|l| *l == head)
+            .expect("the scenario exists");
+        let last = lines[first + 1..]
+            .iter()
+            .position(|l| l.starts_with("  - ") || (!l.is_empty() && !l.starts_with(' ')))
+            .map_or(lines.len(), |n| first + 1 + n);
+        let kept: Vec<&str> = lines[..first]
+            .iter()
+            .chain(&lines[last..])
+            .copied()
+            .collect();
+        *text = kept.join("\n") + "\n";
+        self
     }
 
     fn snapshot(&self) -> Snapshot {
@@ -1051,6 +1075,20 @@ fn mutation(
     previous: Option<&Lend>,
     declarations: &[sherpa_sem::mutants::Declaration],
 ) -> (sherpa_sem::mutants::Report, Vec<sherpa_base::Diagnostic>) {
+    mutation_at(
+        lend,
+        previous,
+        declarations,
+        sherpa_sem::mutants::DEFAULT_THRESHOLD,
+    )
+}
+
+fn mutation_at(
+    lend: &Lend,
+    previous: Option<&Lend>,
+    declarations: &[sherpa_sem::mutants::Declaration],
+    threshold: f64,
+) -> (sherpa_sem::mutants::Report, Vec<sherpa_base::Diagnostic>) {
     let snapshot = lend.snapshot();
     let mut found = Vec::new();
     let links = link(&snapshot, &mut found);
@@ -1066,12 +1104,7 @@ fn mutation(
         &prepared.files,
         prepared.catalogue.as_ref(),
     );
-    mutator.report(
-        &prog,
-        prev,
-        declarations,
-        sherpa_sem::mutants::DEFAULT_THRESHOLD,
-    )
+    mutator.report(&prog, prev, declarations, threshold)
 }
 
 // spec: FS-SEM-32
@@ -1112,7 +1145,7 @@ fn fs_sem_32_mutants_in_order() {
 // spec: FS-SEM-33, FS-SEM-34, FS-SEM-35
 #[test]
 fn fs_sem_34_report_of_the_first_version() {
-    let (report, d) = mutation(&Lend::new(), None, &[]);
+    let (report, d) = mutation_at(&Lend::new(), None, &[], 0.99);
     let killed = report
         .mutants
         .iter()
@@ -1161,10 +1194,37 @@ fn fs_sem_36_declarations_are_tested_by_walks() {
         by: "tester".to_owned(),
     };
     let declared = [
-        "removeTransition:LoanList.retry",
-        "retarget:LoanDetail.close",
+        "removeTransition:AddLoan.sooner",
+        "dropAssign:LoanDetail.markReturned.failure",
     ];
-    let (report, _) = mutation(&Lend::new(), None, &declared.map(declare));
+    let lend = Lend::new()
+        .without(LOANS, "dueSooner")
+        .without(LOANS, "dueAtEarliest");
+    let (report, _) = mutation(&lend, None, &declared.map(declare));
+    let outcome = |id: &str| {
+        report
+            .mutants
+            .iter()
+            .find(|m| m.id == id)
+            .map(|m| m.outcome.clone())
+    };
+    assert!(
+        matches!(
+            outcome(declared[0]),
+            Some(sherpa_sem::mutants::Outcome::Survived {
+                counterexample: Some(_)
+            })
+        ),
+        "a walk refutes the first declaration: {:?}",
+        outcome(declared[0])
+    );
+    assert!(
+        matches!(
+            outcome(declared[1]),
+            Some(sherpa_sem::mutants::Outcome::Equivalent { .. })
+        ),
+        "nothing refutes the second"
+    );
     for id in declared {
         let m = report.mutants.iter().find(|m| m.id == id).expect("listed");
         match &m.outcome {
@@ -1459,4 +1519,204 @@ fn fs_sem_46_pipes_are_escaped_and_views_are_stable() {
         stale.is_empty(),
         "views differ from the reviewed snapshots: {stale:?}"
     );
+}
+
+fn propose(lend: &Lend, indexes: usize) -> sherpa_sem::propose::Proposals {
+    let snapshot = lend.snapshot();
+    let mut found = Vec::new();
+    let links = link(&snapshot, &mut found);
+    let entry = &snapshot.working["lend.loans"];
+    let prepared = Prepared::new(&snapshot, &links, entry, Some(&root()));
+    let prog = prepared.program();
+    let mutator = sherpa_sem::mutants::Mutator::new(
+        &snapshot,
+        &links,
+        entry,
+        &prepared.files,
+        prepared.catalogue.as_ref(),
+    );
+    let (report, _) = mutator.report(&prog, None, &[], sherpa_sem::mutants::DEFAULT_THRESHOLD);
+    mutator.propose(&prog, &report, indexes)
+}
+
+/// The reference app's equivalent survivors: each changes only what happens in a state no step
+/// ends in (`saving`, left within the step that enters it) or a value every way out overwrites.
+const EQUIVALENT: [&str; 5] = [
+    "dropAssign:LoanDetail.markReturned.failure",
+    "dropAssign:LoanDetail.markLost.failure",
+    "dropVisible:LoanDetail.closeDetail",
+    "dropAssign:AddLoan.save.failure",
+    "dropVisible:AddLoan.closeForm",
+];
+
+// spec: FS-SEM-32
+#[test]
+fn fs_sem_32_leaving_and_fallback_are_left_out() {
+    let lend = Lend::new();
+    let snapshot = lend.snapshot();
+    let IrFile::Feature(doc) = &snapshot.working["lend.loans"].ir else {
+        panic!("a feature");
+    };
+    let ids: Vec<String> = sherpa_sem::mutants::mutants(&doc.body)
+        .into_iter()
+        .map(|m| m.id)
+        .collect();
+    let has = |id: &str| ids.iter().any(|m| m == id);
+    assert!(!has("retarget:LoanDetail.close"), "close navigates back");
+    assert!(!has("retarget:AddLoan.finish"), "finish navigates back");
+    assert!(
+        !has("removeTransition:AddLoan.notYet"),
+        "notYet is a fallback"
+    );
+    assert!(has("removeTransition:AddLoan.save"));
+    assert!(has("removeTransition:LoanDetail.close"));
+}
+
+// spec: FS-SEM-49
+#[test]
+fn fs_sem_49_gaps_group_survivors_by_element() {
+    let lend = Lend::new()
+        .without(LOANS, "dueSooner")
+        .without(LOANS, "dueAtEarliest");
+    let (report, _) = mutation(&lend, None, &[]);
+    let gaps = sherpa_sem::propose::gaps(&report);
+    let sooner = gaps
+        .iter()
+        .find(|g| g.mutants.iter().any(|m| m == "negateGuard:AddLoan.sooner"))
+        .expect("a gap for sooner");
+    assert!(
+        sooner
+            .mutants
+            .iter()
+            .all(|m| m.ends_with("AddLoan.sooner") || m.contains("AddLoan.sooner."))
+    );
+    for g in &gaps {
+        for m in &g.mutants {
+            let r = report.mutants.iter().find(|r| &r.id == m).expect("listed");
+            assert!(
+                matches!(r.outcome, sherpa_sem::mutants::Outcome::Survived { .. }),
+                "{m}"
+            );
+        }
+    }
+    let (full, _) = mutation(&Lend::new(), None, &[]);
+    let survivors: Vec<&str> = full
+        .mutants
+        .iter()
+        .filter(|m| matches!(m.outcome, sherpa_sem::mutants::Outcome::Survived { .. }))
+        .map(|m| m.id.as_str())
+        .collect();
+    assert_eq!(survivors, EQUIVALENT);
+}
+
+// spec: FS-SEM-50
+#[test]
+fn fs_sem_50_repetition_reaches_a_limit() {
+    let lend = Lend::new().without(LOANS, "dueAtLatest");
+    let found = propose(&lend, 300);
+    let p = found
+        .proposals
+        .iter()
+        .find(|p| p.kills.iter().any(|k| k == "dropGuard:AddLoan.later"))
+        .expect("a proposal reaches the latest due date");
+    let later = p
+        .scenario
+        .steps
+        .iter()
+        .filter(|s| matches!(s, ScenarioStep::Send(x) if x.event == "laterTapped"))
+        .count();
+    assert!(later >= 50, "{later} taps");
+}
+
+// spec: FS-SEM-50, FS-SEM-53, FS-SEM-01
+#[test]
+fn fs_sem_50_search_is_repeatable() {
+    let lend = Lend::new().without(LOANS, "retryLoans");
+    assert_eq!(propose(&lend, 200), propose(&lend, 200));
+}
+
+// spec: FS-SEM-51, FS-SEM-52
+#[test]
+fn fs_sem_51_proposals_are_short() {
+    let lend = Lend::new()
+        .without(LOANS, "dueSooner")
+        .without(LOANS, "dueAtEarliest");
+    let found = propose(&lend, 300);
+    let p = found
+        .proposals
+        .iter()
+        .find(|p| p.kills.iter().any(|k| k == "negateGuard:AddLoan.sooner"))
+        .expect("a proposal for sooner");
+    let sends = p
+        .scenario
+        .steps
+        .iter()
+        .filter(|s| matches!(s, ScenarioStep::Send(_)))
+        .count();
+    assert!(sends <= 2, "{sends} events");
+    assert!(
+        p.scenario.ports.len() <= 2,
+        "{} answers",
+        p.scenario.ports.len()
+    );
+    assert!(p.scenario.covers.iter().any(|c| c == "loadFriends"));
+}
+
+// spec: FS-SEM-52
+#[test]
+fn fs_sem_52_proposal_is_a_valid_scenario() {
+    let lend = Lend::new()
+        .without(LOANS, "dueSooner")
+        .without(LOANS, "dueAtEarliest");
+    let found = propose(&lend, 300);
+    let p = found
+        .proposals
+        .iter()
+        .find(|p| p.kills.iter().any(|k| k == "negateGuard:AddLoan.sooner"))
+        .expect("a proposal for sooner");
+    assert!(p.scenario.meta.id.starts_with("proposed"));
+    let yaml = sherpa_text::to_yaml(&serde_json::to_value(vec![&p.scenario]).expect("json"))
+        .expect("yaml");
+    let added = lend.scenario(&yaml);
+    let snapshot = added.snapshot();
+    let mut found_diags = Vec::new();
+    let links = link(&snapshot, &mut found_diags);
+    let context = Context {
+        root: Some(root()),
+        ..Context::default()
+    };
+    let checked = sherpa_ir::check::check(&snapshot, &context);
+    let errors: Vec<_> = checked
+        .iter()
+        .filter(|d| {
+            d.severity == sherpa_base::Severity::Error
+                && !d.rule.as_str().starts_with("ir/scenario/mutation")
+        })
+        .collect();
+    assert!(errors.is_empty(), "{errors:?}");
+    let entry = &snapshot.working["lend.loans"];
+    let prepared = Prepared::new(&snapshot, &links, entry, Some(&root()));
+    let prog = prepared.program();
+    let runs = sherpa_sem::scenarios::run_all(&prog);
+    let (_, own) = runs
+        .iter()
+        .find(|(id, _)| id == &p.scenario.meta.id)
+        .expect("it runs");
+    assert!(own.passed(), "{:?}", own.failure);
+    let (report, _) = mutation(&added, None, &[]);
+    let sooner = report
+        .mutants
+        .iter()
+        .find(|m| m.id == "negateGuard:AddLoan.sooner")
+        .expect("listed");
+    assert_eq!(sooner.outcome, sherpa_sem::mutants::Outcome::Killed);
+}
+
+// spec: FS-SEM-53
+#[test]
+fn fs_sem_53_unkilled_are_listed() {
+    let found = propose(&Lend::new(), 200);
+    assert_eq!(found.proposals.len(), 0);
+    assert_eq!(found.unkilled, EQUIVALENT);
+    assert!(found.searched > 0);
 }

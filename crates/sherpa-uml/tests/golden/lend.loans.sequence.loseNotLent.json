@@ -1,0 +1,420 @@
+{
+  "id": "lend.loans#sequence/loseNotLent",
+  "kind": "sequence",
+  "title": "Loans: Losing a loan that is not lent",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "loseNotLent"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:12a7ab9773afe333f2a8df9df8b0e176a72db36bc29540df515d5b42d6d5d128"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#sequence/loseNotLent~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:42807ccdae8431dd334dfdba55b3535ac0dacbb961a9e9f4da5bff4508fdda86"
+    },
+    {
+      "id": "lend.loans#sequence/loseNotLent~screen:LoanDetail",
+      "kind": "lifeline",
+      "name": "screen:LoanDetail",
+      "hash": "sha256:ac4dbef766cb52349e967c297871c3a0b44e0f6b43fb1c63c52b178146048f75"
+    },
+    {
+      "id": "lend.loans#sequence/loseNotLent~useCase:loseLoan",
+      "kind": "lifeline",
+      "name": "useCase:loseLoan",
+      "hash": "sha256:09044801598b9cbccc85dcc6763b1c6d446df51f20a43cf7bbba7fa1b00c44a5"
+    }
+  ],
+  "edges": [
+    {
+      "id": "loseNotLent#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/loseNotLent~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/loseNotLent~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: LoanDetail, with: {\"loan\":{\"id\":\"Sample\",\"thing\":\"Sample\",\"friend\":{\"id\":\"Sample\",\"name\":\"Sample\"},\"lentOn\":\"2026-01-02T03:04:05Z\",\"dueOn\":\"2026-01-02T03:04:05Z\",\"status\":\"lost\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/20/start",
+        "span": {
+          "start": {
+            "byte": 63249,
+            "line": 2200,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 63527,
+            "line": 2204,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:7c6e0838eef05af24cf26fd5b2bf628f61af1cbe2e2f4d99f4a969f115172e04"
+    },
+    {
+      "id": "loseNotLent#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/loseNotLent~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/loseNotLent~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "event": "lostTapped",
+        "text": "send event: lostTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/20/steps/1",
+        "span": {
+          "start": {
+            "byte": 63612,
+            "line": 2208,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 63652,
+            "line": 2210,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:5f5e59b755e61a39498daf9c6fdb08726747d99d663aa8dad32b77a63f547b68"
+    },
+    {
+      "id": "loseNotLent#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/loseNotLent~screen:LoanDetail",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/loseNotLent~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: markLost, event: lostTapped, from: viewing, to: saving"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/1",
+        "span": {
+          "start": {
+            "byte": 18233,
+            "line": 651,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 18660,
+            "line": 667,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 18237,
+            "line": 651,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 18245,
+            "line": 651,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:9e46bb459a9398b63a8c2fb774fabb613d57e274a43c58746cd1a050a77718b4"
+    },
+    {
+      "id": "loseNotLent#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/loseNotLent~screen:LoanDetail",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/loseNotLent~useCase:loseLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loseLoan, with: {\"loan\":{\"id\":\"Sample\",\"thing\":\"Sample\",\"friend\":{\"id\":\"Sample\",\"name\":\"Sample\"},\"lentOn\":\"2026-01-02T03:04:05Z\",\"dueOn\":\"2026-01-02T03:04:05Z\",\"status\":\"lost\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/1/effects/0",
+        "span": {
+          "start": {
+            "byte": 18487,
+            "line": 661,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 18660,
+            "line": 667,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:56ba75b812481ae9f21011a1324b4cab1e4270ae59dbe6d2f42e2d796fc2e655"
+    },
+    {
+      "id": "loseNotLent#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/loseNotLent~useCase:loseLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/loseNotLent~useCase:loseLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "apply step: giveUp, outcome: NotOnLoan"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "apply"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4/steps/0/apply",
+        "span": {
+          "start": {
+            "byte": 7238,
+            "line": 263,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 7459,
+            "line": 271,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7242,
+            "line": 263,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7248,
+            "line": 263,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:048dd4c8af18c4f57aeafab0cd6a3cb81c5a3d23a41c837c4ef564aa34683c77"
+    },
+    {
+      "id": "loseNotLent#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/loseNotLent~useCase:loseLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/loseNotLent~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: changeFailed, error: NotOnLoan"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4",
+        "span": {
+          "start": {
+            "byte": 6813,
+            "line": 245,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 8176,
+            "line": 296,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 6817,
+            "line": 245,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 6825,
+            "line": 245,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:01503e19450603d1643a3f65506761f7237a9579d8e97f8cea0f049a8c47a6da"
+    },
+    {
+      "id": "loseNotLent#7",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/loseNotLent~screen:LoanDetail",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/loseNotLent~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: canRetry, event: changeFailed, guard: error == \"SaveFailed\" || error == \"NotOnLoan\", from: saving, to: viewing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 7,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/3",
+        "span": {
+          "start": {
+            "byte": 18906,
+            "line": 676,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 19215,
+            "line": 686,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 18910,
+            "line": 676,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 18918,
+            "line": 676,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:b61d12477ce951a6285e24a15a3ffa264537706f1f6ae688567a169d71ff9615"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:f90ecea4c4e82ac3c447e4c0dda22064d23363d06004cb9ba30ad87729ab46a7"
+}

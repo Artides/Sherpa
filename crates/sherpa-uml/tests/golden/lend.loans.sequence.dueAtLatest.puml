@@ -1,0 +1,178 @@
+@startuml
+title Loans: The due date stops at one year
+participant "person" as n0
+participant "screen:LoanList" as n1
+participant "useCase:loadLoans" as n2
+participant "port:store" as n3
+participant "screen:AddLoan" as n4
+participant "useCase:loadFriends" as n5
+participant "screen:LoanDetail" as n6
+participant "useCase:returnLoan" as n7
+n0 -> n1 : open screen: LoanList, with: {}
+n1 -> n2 : run useCase: loadLoans, with: {}
+n2 -> n3 : call operation: store.listLoans, with: {}
+n3 -> n2 : reply error: Unavailable
+n2 -> n1 : return event: loadFailed, error: LoadFailed
+n1 -> n1 : transition transition: noLoans, event: loadFailed, from: loading, to: failed
+n0 -> n1 : retryTapped send event: retryTapped, with: {}
+n1 -> n1 : transition transition: retry, event: retryTapped, from: failed, to: loading
+n1 -> n2 : run useCase: loadLoans, with: {}
+n2 -> n3 : call operation: store.listLoans, with: {}
+n3 -> n2 : reply returns: []
+n2 -> n1 : return event: loaded, result: []
+n1 -> n1 : transition transition: gotLoans, event: loaded, from: loading, to: ready
+n0 -> n1 : newTapped send event: newTapped, with: {}
+n1 -> n1 : transition transition: newOne, event: newTapped, from: ready, to: ready
+n1 -> n4 : open screen: AddLoan, route: openNew, with: {}
+n4 -> n5 : run useCase: loadFriends, with: {}
+n5 -> n3 : call operation: store.listFriends, with: {}
+n3 -> n5 : reply returns: []
+n5 -> n4 : return event: friendsLoaded, result: []
+n4 -> n4 : transition transition: gotFriends, event: friendsLoaded, from: loading, to: editing
+n0 -> n4 : closeTapped send event: closeTapped, with: {}
+n4 -> n4 : transition transition: close, event: closeTapped, from: editing, to: closed
+n4 -> n1 : back route: closeNew, onArrive: refreshed
+n1 -> n1 : transition transition: reload, event: refreshed, from: ready, to: loading
+n1 -> n2 : run useCase: loadLoans, with: {}
+n2 -> n3 : call operation: store.listLoans, with: {}
+n3 -> n2 : reply returns: [{"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"lost"}]
+n2 -> n1 : return event: loaded, result: []
+n1 -> n1 : transition transition: gotLoans, event: loaded, from: loading, to: ready
+n0 -> n1 : openTapped send event: openTapped, with: {"loan":{"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"lent"}}
+n1 -> n1 : transition transition: openOne, event: openTapped, from: ready, to: ready
+n1 -> n6 : open screen: LoanDetail, route: openLoan, with: {"loan":{"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"lent"}}
+n0 -> n6 : returnTapped send event: returnTapped, with: {}
+n6 -> n6 : transition transition: markReturned, event: returnTapped, from: viewing, to: saving
+n6 -> n7 : run useCase: returnLoan, with: {"loan":{"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"lent"}}
+n7 -> n7 : apply step: giveBack, outcome: passed
+n7 -> n3 : call operation: store.saveLoan, with: {"loan":{"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"returned"}}
+n3 -> n7 : reply error: TimedOut
+n7 -> n6 : return event: changeFailed, error: SaveUncertain
+n6 -> n6 : transition transition: mustRead, event: changeFailed, from: saving, to: settled
+n0 -> n6 : closeTapped send event: closeTapped, with: {}
+n6 -> n6 : transition transition: close, event: closeTapped, from: settled, to: closed
+n6 -> n1 : back route: backToList, onArrive: refreshed
+n1 -> n1 : transition transition: reload, event: refreshed, from: ready, to: loading
+n1 -> n2 : run useCase: loadLoans, with: {}
+n2 -> n3 : call operation: store.listLoans, with: {}
+n3 -> n2 : reply error: Unavailable
+n2 -> n1 : return event: loadFailed, error: LoadFailed
+n1 -> n1 : transition transition: noLoans, event: loadFailed, from: loading, to: failed
+n0 -> n1 : retryTapped send event: retryTapped, with: {}
+n1 -> n1 : transition transition: retry, event: retryTapped, from: failed, to: loading
+n1 -> n2 : run useCase: loadLoans, with: {}
+n2 -> n3 : call operation: store.listLoans, with: {}
+n3 -> n2 : reply returns: [{"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"lent","note":"Sample"}]
+n2 -> n1 : return event: loaded, result: [{"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"lent","note":"Sample"}]
+n1 -> n1 : transition transition: gotLoans, event: loaded, from: loading, to: ready
+n0 -> n1 : newTapped send event: newTapped, with: {}
+n1 -> n1 : transition transition: newOne, event: newTapped, from: ready, to: ready
+n1 -> n4 : open screen: AddLoan, route: openNew, with: {}
+n4 -> n5 : run useCase: loadFriends, with: {}
+n5 -> n3 : call operation: store.listFriends, with: {}
+n3 -> n5 : reply returns: []
+n5 -> n4 : return event: friendsLoaded, result: []
+n4 -> n4 : transition transition: gotFriends, event: friendsLoaded, from: loading, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing
+n0 -> n4 : laterTapped send event: laterTapped, with: {}
+n4 -> n4 : transition transition: notLater, event: laterTapped, from: editing, to: editing
+@enduml

@@ -6,6 +6,7 @@ pub mod markdown;
 pub mod mutants;
 pub mod oracle;
 pub mod program;
+pub mod propose;
 pub mod record;
 pub mod run;
 pub mod samples;

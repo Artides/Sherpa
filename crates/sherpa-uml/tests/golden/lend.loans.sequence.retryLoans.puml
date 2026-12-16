@@ -1,0 +1,20 @@
+@startuml
+title Loans: Retrying after a failed load
+participant "person" as n0
+participant "screen:LoanList" as n1
+participant "useCase:loadLoans" as n2
+participant "port:store" as n3
+n0 -> n1 : open screen: LoanList, with: {}
+n1 -> n2 : run useCase: loadLoans, with: {}
+n2 -> n3 : call operation: store.listLoans, with: {}
+n3 -> n2 : reply error: Unavailable
+n2 -> n1 : return event: loadFailed, error: LoadFailed
+n1 -> n1 : transition transition: noLoans, event: loadFailed, from: loading, to: failed
+n0 -> n1 : retryTapped send event: retryTapped, with: {}
+n1 -> n1 : transition transition: retry, event: retryTapped, from: failed, to: loading
+n1 -> n2 : run useCase: loadLoans, with: {}
+n2 -> n3 : call operation: store.listLoans, with: {}
+n3 -> n2 : reply error: Unavailable
+n2 -> n1 : return event: loadFailed, error: LoadFailed
+n1 -> n1 : transition transition: noLoans, event: loadFailed, from: loading, to: failed
+@enduml

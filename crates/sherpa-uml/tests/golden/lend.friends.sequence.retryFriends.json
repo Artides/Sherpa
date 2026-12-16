@@ -1,0 +1,772 @@
+{
+  "id": "lend.friends#sequence/retryFriends",
+  "kind": "sequence",
+  "title": "Friends: Retrying after a failed load",
+  "subject": {
+    "ir": "lend.friends",
+    "version": "0.1.0",
+    "element": "retryFriends"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.friends.yaml",
+      "hash": "sha256:10dfb15eca15e4d9402d7530450dba3fd60f8b2c58738dd315d0fb8e90f834d0"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.friends#sequence/retryFriends~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:2e16e13b52a0bb2a0dba29581b646b0c66d772cff05d185a41196f55c22973cd"
+    },
+    {
+      "id": "lend.friends#sequence/retryFriends~screen:FriendList",
+      "kind": "lifeline",
+      "name": "screen:FriendList",
+      "hash": "sha256:f553e4aea055814c8ec12a8d2ab87b749436926d5c299f8ba3e26cd40ffc7a9a"
+    },
+    {
+      "id": "lend.friends#sequence/retryFriends~useCase:loadFriends",
+      "kind": "lifeline",
+      "name": "useCase:loadFriends",
+      "hash": "sha256:39b57b198e3ecea0691c78987a9fe592f8606db0de4616f582dd925ed7c20331"
+    },
+    {
+      "id": "lend.friends#sequence/retryFriends~port:store",
+      "kind": "lifeline",
+      "name": "port:store",
+      "hash": "sha256:60884c6c18a9f206a279b953142c03f0011040c426b6072150348675f88ccd62"
+    }
+  ],
+  "edges": [
+    {
+      "id": "retryFriends#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/retryFriends~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/retryFriends~screen:FriendList",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: FriendList, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/scenarios/7/start",
+        "span": {
+          "start": {
+            "byte": 25027,
+            "line": 910,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 25062,
+            "line": 912,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:99772899b307306b4a99b014bd3062c325b1d2e4205960780c8f549e8124607a"
+    },
+    {
+      "id": "retryFriends#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/retryFriends~screen:FriendList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/retryFriends~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loadFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 6364,
+            "line": 234,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 6486,
+            "line": 238,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:d932a128f05bb65c42d91a6d3770a8b33f1cb857adbbbe5edf16ebf07cf91445"
+    },
+    {
+      "id": "retryFriends#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/retryFriends~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/retryFriends~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 1348,
+            "line": 56,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 1588,
+            "line": 64,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1352,
+            "line": 56,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 1363,
+            "line": 56,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:21c502691bb196e3c7758f5240f0349bcbe62b1d117bb7b85c25fab40daa99ba"
+    },
+    {
+      "id": "retryFriends#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/retryFriends~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/retryFriends~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply error: Unavailable"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 1348,
+            "line": 56,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 1588,
+            "line": 64,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1352,
+            "line": 56,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 1363,
+            "line": 56,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:6f0fc9d524953a810f342bb83d01d8e5ff15bcbf654f269323c32c0d20185835"
+    },
+    {
+      "id": "retryFriends#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/retryFriends~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/retryFriends~screen:FriendList",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: loadFailed, error: LoadFailed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/0",
+        "span": {
+          "start": {
+            "byte": 1118,
+            "line": 45,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1732,
+            "line": 69,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1122,
+            "line": 45,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1133,
+            "line": 45,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:18f1c0d76d702361146ad646affc30ea0b5daadd971eabbb6ed26c6cab0ed7b1"
+    },
+    {
+      "id": "retryFriends#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/retryFriends~screen:FriendList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/retryFriends~screen:FriendList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: noFriends, event: loadFailed, from: loading, to: failed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/transitions/1",
+        "span": {
+          "start": {
+            "byte": 7770,
+            "line": 280,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 7977,
+            "line": 287,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7774,
+            "line": 280,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7783,
+            "line": 280,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:23998a814af14c77b7be6347c693778ab15da8d558d3153377c47d2b2cdb6c52"
+    },
+    {
+      "id": "retryFriends#7",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/retryFriends~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/retryFriends~screen:FriendList",
+        "navigable": true
+      },
+      "label": {
+        "event": "retryTapped",
+        "text": "send event: retryTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 7,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/scenarios/7/steps/1",
+        "span": {
+          "start": {
+            "byte": 25321,
+            "line": 923,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 25362,
+            "line": 925,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:91c4516f4d6c2794ee6a996aff24dd89d193d860ee48e3188440cb0eb22fbf91"
+    },
+    {
+      "id": "retryFriends#8",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/retryFriends~screen:FriendList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/retryFriends~screen:FriendList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: retry, event: retryTapped, from: failed, to: loading"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 8,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/transitions/4",
+        "span": {
+          "start": {
+            "byte": 8429,
+            "line": 304,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 8604,
+            "line": 311,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 8433,
+            "line": 304,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 8438,
+            "line": 304,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:8314a3008ba463a1f0a335e655e3e9b076c52e95fabcb9870ca36f05a65e3d4f"
+    },
+    {
+      "id": "retryFriends#9",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/retryFriends~screen:FriendList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/retryFriends~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loadFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 9,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 6364,
+            "line": 234,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 6486,
+            "line": 238,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:ae8f1132b3b749c9a702ec12753abf762bca555d2f03314a72e1b296667da91c"
+    },
+    {
+      "id": "retryFriends#10",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/retryFriends~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/retryFriends~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 10,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 1348,
+            "line": 56,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 1588,
+            "line": 64,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1352,
+            "line": 56,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 1363,
+            "line": 56,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:e537a655a0325ff640b4de6c91fd4317e2b1973236a1e09a8623266d8db37cf8"
+    },
+    {
+      "id": "retryFriends#11",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/retryFriends~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/retryFriends~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply error: Unavailable"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 11,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 1348,
+            "line": 56,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 1588,
+            "line": 64,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1352,
+            "line": 56,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 1363,
+            "line": 56,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:f28516499f41d48feb6bb8f56b0a0fdc0a57715bf08f2661883ef0b8d934f728"
+    },
+    {
+      "id": "retryFriends#12",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/retryFriends~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/retryFriends~screen:FriendList",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: loadFailed, error: LoadFailed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 12,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/0",
+        "span": {
+          "start": {
+            "byte": 1118,
+            "line": 45,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1732,
+            "line": 69,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1122,
+            "line": 45,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1133,
+            "line": 45,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:38b0b8fef652b70cf1a0b9957517b8e3f71f7409527970612b1ddbc9b34cc17d"
+    },
+    {
+      "id": "retryFriends#13",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/retryFriends~screen:FriendList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/retryFriends~screen:FriendList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: noFriends, event: loadFailed, from: loading, to: failed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 13,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/transitions/1",
+        "span": {
+          "start": {
+            "byte": 7770,
+            "line": 280,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 7977,
+            "line": 287,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7774,
+            "line": 280,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7783,
+            "line": 280,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:864315cce56b881eb9e00e3cb73b9738e6b919bd6ebb5ab680d7d23ddc477999"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:97ebcd1bcbbc5f0e32b2c42eaf063c39043af01daab64485d602e487d4ba1842"
+}

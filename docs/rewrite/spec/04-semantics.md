@@ -393,10 +393,10 @@ The mutants of a feature file are, in this order (screens in written order, then
 
 | Operator | On | Change | ID |
 |---|---|---|---|
-| `removeTransition` | each transition of a screen | the transition is removed | `removeTransition:<Screen>.<transition>` |
+| `removeTransition` | each transition of a screen, except a **fallback** (below) | the transition is removed | `removeTransition:<Screen>.<transition>` |
 | `negateGuard` | each guarded transition | the guard `g` becomes `!(g)` | `negateGuard:<Screen>.<transition>` |
 | `dropGuard` | each guarded transition | the guard is removed | `dropGuard:<Screen>.<transition>` |
-| `retarget` | each transition, when the machine has another state | the target becomes the first state, in written order, that is not the target | `retarget:<Screen>.<transition>` |
+| `retarget` | each transition, when the machine has another state, except one that **leaves** (below) | the target becomes the first state, in written order, that is not the target | `retarget:<Screen>.<transition>` |
 | `dropAssign` | each assignment of a transition | the assignment is removed | `dropAssign:<Screen>.<transition>.<field>` |
 | `dropEffect` | each effect of a transition | the effect is removed | `dropEffect:<Screen>.<transition>.<n>` (0-based) |
 | `negateDerived` | each `bool` derived value | its expression `e` becomes `!(e)` | `negateDerived:<Screen>.<derived>` |
@@ -407,9 +407,15 @@ The mutants of a feature file are, in this order (screens in written order, then
 
 Within a transition the operators come in the table's order. Domain, port and composition files have no mutants.
 
+Two mutants are left out because no run can tell them apart from the file, by the rules of this file alone:
+
+- A transition **leaves** when one of its effects navigates along a `back` route or through an exit: the screen's instance ends, so its target state is never recorded (FS-SEM-17). It has no `retarget`.
+- A transition is a **fallback** when it has no guard, no assignment and no effect, its `from` lists only its target, and an earlier transition of the same machine handles the same event in one of those states. Removing it leaves "every guard false", where nothing happens (FS-SEM-13 step 3), which is what the fallback does. It has no `removeTransition`.
+
 - **Source:** decision 0026 (the M5 changes); decision 0074 (`negateVisible`, `dropVisible`, `negateEnabled`, `swapError`); old docs `docs/sherpa.md` §3.8 (the twelve operators); observed behaviour: `mutantsOf` in `src/core/interpreter/mutate.ts` at `ts-oracle-2` (order, IDs, the first other state and error).
 - **Acceptance:**
   - `fs_sem_32_mutants_in_order`: *Given* a screen with one guarded transition that assigns one field and runs one effect, *when* its mutants are listed, *then* they are `removeTransition`, `negateGuard`, `dropGuard`, `retarget`, `dropAssign`, `dropEffect` for that transition, in that order.
+  - `fs_sem_32_leaving_and_fallback_are_left_out`: *Given* a screen whose `close` transition navigates along a `back` route and whose `notYet` transition is an unguarded no-op after a guarded `save` on the same event, *when* its mutants are listed, *then* there is no `retarget:<Screen>.close` and no `removeTransition:<Screen>.notYet`, and `removeTransition:<Screen>.save` is listed.
   - `fs_sem_32_swap_error_takes_first_other`: *Given* a use case declaring `A`, `B`, `C` and a check with `else: B`, *when* its mutants are listed, *then* the swap gives `A`.
 
 #### FS-SEM-33 What kills a mutant
@@ -573,6 +579,60 @@ Values are written in wire form. A failed run's messages stop at the failure, an
   - `fs_sem_48_call_and_reply`: *Given* a step that runs `saveLoan`, which calls `store.save` answered with a loan, *when* the sequence data is computed, *then* the messages include `run`, `call` and `reply` in that order, numbered consecutively, all with that step's number.
   - `fs_sem_48_failure_stops_messages`: *Given* a scenario failing with `sem/answer-missing` at step 3, *when* its sequence data is computed, *then* no message belongs to a later step and the failure is attached.
 
+### Proposed scenarios
+
+A mutation score below the threshold says the written scenarios leave behaviour untested; these rules say which behaviour, find a run that tests it, and write that run as a scenario a person may accept. The engine never adds a proposal to a file by itself: accepting one is an act (as defined in `08-flows.md`), and the scenario then goes through the scenario checks like any other.
+
+#### FS-SEM-49 Untested behaviour is listed by element
+
+The **gaps** of a mutation report are its surviving mutants grouped by the element they change, in the order of the elements' paths, each with the mutants' IDs and descriptions. A report with no survivor has no gaps.
+
+- **Source:** new (owner, 2026-12-16: "develop a pattern from here to make the solution more robust").
+- **Acceptance:**
+  - `fs_sem_49_gaps_group_survivors_by_element`: *Given* the reference app's loans feature without its two "sooner" scenarios, *when* the gaps of its report are listed, *then* the `sooner` transition is one gap holding its surviving mutants, and no killed mutant appears in any gap.
+
+#### FS-SEM-50 The search draws runs of its own and repeats events to reach limits
+
+To find a run that tells a survivor apart, the engine draws walks exactly as FS-SEM-29 says, from indexes 0 to 2,999 (the **search size**) and from the walk seed of FS-SEM-27 with `:propose` appended, keeping each distinct result once. For a survivor no drawn run tells apart, it also tries, once per (screen, state, event) a drawn run ends with, that run with its last event sent 8, 16, 32 and 64 more times: a limit (a counter's maximum, a list's size) is often many identical events away. A run is kept only when it passes on the file.
+
+- **Source:** new; the repetitions from the reference app, where the latest due date is 50 taps away and a walk has at most 12 events (FS-SEM-29).
+- **Acceptance:**
+  - `fs_sem_50_repetition_reaches_a_limit`: *Given* the reference app's loans feature without the scenario that reaches the latest due date, *when* scenarios are proposed, *then* one proposal sends `laterTapped` at least 50 times and kills `dropGuard:AddLoan.later`.
+  - `fs_sem_50_search_is_repeatable`: *Given* the loans feature without `retryLoans`, twice, *when* scenarios are proposed with a search size of 200, *then* both results are equal.
+
+#### FS-SEM-51 A killing run is cut to its shortest form and plainest values
+
+For each survivor, in the report's order, that no earlier proposal kills, the engine takes the shortest drawn run that tells it apart (fewest steps, then the earlier run) and shortens it: first to the shortest prefix of its steps that still tells it apart, then by leaving out each remaining step in turn while it still does. Then it makes values plainer: each list a port returns loses items, and each answer and each event argument is replaced by one of the first three plain values of its type (FS-SEM-30), as long as the run still passes on the file and still tells the survivor apart. A shorter script replaces answers left unused.
+
+- **Source:** new.
+- **Acceptance:**
+  - `fs_sem_51_proposals_are_short`: *Given* the reference app's loans feature without its two "sooner" scenarios, *when* scenarios are proposed, *then* the proposal that kills `negateGuard:AddLoan.sooner` sends at most two events, has at most two port answers and covers `loadFriends`.
+
+#### FS-SEM-52 A proposal is a scenario of the file, checked by running it
+
+A shortened run is written as a scenario of the file:
+
+- `id` `proposed<n>` and title `Proposed scenario <n>`, numbered from 1 in the order proposals are made; a person or the scenario writer renames them when accepting;
+- `description`: "Tells apart: " and the descriptions of the mutants it kills, cut at 240 characters;
+- `origin`: one `inference` naming the elements of the mutants it kills;
+- `covers`: the use cases it runs and the feature errors they end with, in the order they happen; a run that runs no use case is not proposed;
+- `start` and `ports` as the run had them, values written as constant expressions of the profile;
+- `steps`: an `expect` of the start's screen and state, each `send`, an `expect` after the step where the file and the first target mutant first differ, and an `expect` after the last step. The `expect` at the difference adds a `where` comparing each view-state field and derived value that differs with its value on the file, and lists as `visible` and `hidden` the view nodes only one of them shows. No `expect` is written when no screen is open.
+
+The engine then adds the scenario to a copy of the file, runs it, and keeps it only when it passes on the copy and kills the survivor it was made for; the proposal's `kills` are every survivor it kills that no earlier proposal killed.
+
+- **Source:** new; `origin` and `covers` as `02-ir.md` FS-IR-13 and the scenario rules require.
+- **Acceptance:**
+  - `fs_sem_52_proposal_is_a_valid_scenario`: *Given* the proposal of `fs_sem_51_proposals_are_short`, *when* it is added to the file, *then* the file checks with no error, the scenario passes, and the mutation report counts `negateGuard:AddLoan.sooner` as killed.
+
+#### FS-SEM-53 What the search returns
+
+The search returns the file's gaps, its proposals in the order they were made, the survivors no proposal kills (**unkilled**: candidates for a declaration of FS-SEM-36, which a person makes or not) and the number of distinct runs it drew. It is a pure function of the file, its providers and the search size (FS-SEM-01).
+
+- **Source:** new.
+- **Acceptance:**
+  - `fs_sem_53_unkilled_are_listed`: *Given* the reference app's loans feature, *when* scenarios are proposed with a search size of 200, *then* there is no proposal and the unkilled survivors are the five the reference app declares equivalent.
+
 ## Deliberate differences
 
 | # | Old engine | New engine | Reason |
@@ -592,6 +652,8 @@ Values are written in wire form. A failed run's messages stop at the failure, an
 | 13 | The Markdown view dropped some fields (error field descriptions) | Complete by construction, tested over generated files (FS-SEM-45) | S4-09 |
 | 14 | Mutated files were "invalid" only when the run threw outside scenario failures | Invalid means the mutated copy fails type checking (FS-SEM-33) | A definition a test can state |
 | 15 | A `send` step's arguments were evaluated in the top screen's scope | They are constants (FS-SEM-18), as `02-ir.md` FS-IR-15 says | A scenario states its inputs; walks draw constants anyway |
+| 16 | `retarget` and `removeTransition` were made for every transition | Not for a transition that leaves the screen, nor for a no-op fallback (FS-SEM-32) | No run can tell them apart; they only lowered the score |
+| 17 | A survivor came with nothing but its description | The engine proposes a scenario that kills it, checked by running it (FS-SEM-49 to FS-SEM-53) | Owner, 2026-12-16: make the fix a pattern, not a hand edit |
 
 ## Decided questions
 

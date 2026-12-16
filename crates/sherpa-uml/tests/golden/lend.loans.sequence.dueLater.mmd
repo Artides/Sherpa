@@ -1,0 +1,16 @@
+---
+title: Loans: Moving the due date later
+---
+sequenceDiagram
+  participant n0 as person
+  participant n1 as screen:AddLoan
+  participant n2 as useCase:loadFriends
+  participant n3 as port:store
+  n0->>n1: open screen: AddLoan, with: {}
+  n1->>n2: run useCase: loadFriends, with: {}
+  n2->>n3: call operation: store.listFriends, with: {}
+  n3->>n2: reply returns: [{"id":"Sample","name":"Sample"}]
+  n2->>n1: return event: friendsLoaded, result: [{"id":"Sample","name":"Sample"}]
+  n1->>n1: transition transition: gotFriends, event: friendsLoaded, from: loading, to: editing
+  n0->>n1: laterTapped send event: laterTapped, with: {}
+  n1->>n1: transition transition: later, event: laterTapped, guard: dueDays <= 358, from: editing, to: editing

@@ -1,0 +1,43 @@
+---
+title: Loans: The reminder cannot be scheduled
+---
+sequenceDiagram
+  participant n0 as person
+  participant n1 as screen:LoanList
+  participant n2 as useCase:loadLoans
+  participant n3 as port:store
+  participant n4 as screen:AddLoan
+  participant n5 as useCase:loadFriends
+  participant n6 as useCase:lendThing
+  participant n7 as port:clock
+  participant n8 as port:reminders
+  n0->>n1: open screen: LoanList, with: {}
+  n1->>n2: run useCase: loadLoans, with: {}
+  n2->>n3: call operation: store.listLoans, with: {}
+  n3->>n2: reply returns: [{"id":" ","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"lent"}]
+  n2->>n1: return event: loaded, result: [{"id":" ","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"lent"}]
+  n1->>n1: transition transition: gotLoans, event: loaded, from: loading, to: ready
+  n0->>n1: newTapped send event: newTapped, with: {}
+  n1->>n1: transition transition: newOne, event: newTapped, from: ready, to: ready
+  n1->>n4: open screen: AddLoan, route: openNew, with: {}
+  n4->>n5: run useCase: loadFriends, with: {}
+  n5->>n3: call operation: store.listFriends, with: {}
+  n3->>n5: reply returns: [{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","name":"Sample"}]
+  n5->>n4: return event: friendsLoaded, result: [{"id":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","name":"Sample"}]
+  n4->>n4: transition transition: gotFriends, event: friendsLoaded, from: loading, to: editing
+  n0->>n4: thingChanged send event: thingChanged, with: {"value":"Sample"}
+  n4->>n4: transition transition: edit, event: thingChanged, from: editing, to: editing
+  n0->>n4: friendPicked send event: friendPicked, with: {"picked":{"id":"Sample","name":"Sample"}}
+  n4->>n4: transition transition: pick, event: friendPicked, from: editing, to: editing
+  n0->>n4: saveTapped send event: saveTapped, with: {}
+  n4->>n4: transition transition: save, event: saveTapped, guard: canSave, from: editing, to: saving
+  n4->>n6: run useCase: lendThing, with: {"dueDays":14,"friend":{"id":"Sample","name":"Sample"},"thing":"Sample"}
+  n6->>n7: call operation: clock.now, with: {}
+  n7->>n6: reply returns: 2026-01-02T03:04:05Z
+  n6->>n6: check step: validDraft, outcome: passed
+  n6->>n3: call operation: store.saveLoan, with: {"loan":{"id":"","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-16T03:04:05Z","status":"lent"}}
+  n3->>n6: reply returns: {"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"lent"}
+  n6->>n8: call operation: reminders.schedule, with: {"loan":{"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"lent"}}
+  n8->>n6: reply error: Unavailable
+  n6->>n4: return event: saveFailed, error: ReminderFailed
+  n4->>n4: transition transition: unsure, event: saveFailed, from: saving, to: settled

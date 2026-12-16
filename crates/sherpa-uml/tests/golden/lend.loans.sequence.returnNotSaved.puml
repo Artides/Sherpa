@@ -1,0 +1,16 @@
+@startuml
+title Loans: Marking returned cannot be saved
+participant "person" as n0
+participant "screen:LoanDetail" as n1
+participant "useCase:returnLoan" as n2
+participant "port:store" as n3
+n0 -> n1 : open screen: LoanDetail, with: {"loan":{"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"lent","note":"Sample"}}
+n0 -> n1 : returnTapped send event: returnTapped, with: {}
+n1 -> n1 : transition transition: markReturned, event: returnTapped, from: viewing, to: saving
+n1 -> n2 : run useCase: returnLoan, with: {"loan":{"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"lent","note":"Sample"}}
+n2 -> n2 : apply step: giveBack, outcome: passed
+n2 -> n3 : call operation: store.saveLoan, with: {"loan":{"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"returned","note":"Sample"}}
+n3 -> n2 : reply error: Unavailable
+n2 -> n1 : return event: changeFailed, error: SaveFailed
+n1 -> n1 : transition transition: canRetry, event: changeFailed, guard: error == "SaveFailed" || error == "NotOnLoan", from: saving, to: viewing
+@enduml

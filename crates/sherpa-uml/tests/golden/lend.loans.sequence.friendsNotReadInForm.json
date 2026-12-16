@@ -1,0 +1,379 @@
+{
+  "id": "lend.loans#sequence/friendsNotReadInForm",
+  "kind": "sequence",
+  "title": "Loans: The form cannot read the friends",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "friendsNotReadInForm"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:12a7ab9773afe333f2a8df9df8b0e176a72db36bc29540df515d5b42d6d5d128"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#sequence/friendsNotReadInForm~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:4615e0703881c506b1275705d71452a3e7be13283b70ba4dedcc9c1b33775352"
+    },
+    {
+      "id": "lend.loans#sequence/friendsNotReadInForm~screen:AddLoan",
+      "kind": "lifeline",
+      "name": "screen:AddLoan",
+      "hash": "sha256:51630267ac43ccdd66bb87f6f12a17ecc669d58a86ba1b5c380e36f1a90d2a2c"
+    },
+    {
+      "id": "lend.loans#sequence/friendsNotReadInForm~useCase:loadFriends",
+      "kind": "lifeline",
+      "name": "useCase:loadFriends",
+      "hash": "sha256:3b3cf01f04785ff303139c629f6bd0abe4605c08cca24653443e3485f51f7eac"
+    },
+    {
+      "id": "lend.loans#sequence/friendsNotReadInForm~port:store",
+      "kind": "lifeline",
+      "name": "port:store",
+      "hash": "sha256:507231f0133b41e0427aed54fea9a902f0814f6cf68f8c58f7184f29f74010ab"
+    }
+  ],
+  "edges": [
+    {
+      "id": "friendsNotReadInForm#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/friendsNotReadInForm~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/friendsNotReadInForm~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: AddLoan, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/11/start",
+        "span": {
+          "start": {
+            "byte": 51940,
+            "line": 1783,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 51972,
+            "line": 1785,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:2ab9ccd9658c9522940be5ad97da5c06a0f33f6df55cc781a56f4d19879454bc"
+    },
+    {
+      "id": "friendsNotReadInForm#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/friendsNotReadInForm~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/friendsNotReadInForm~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loadFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 24844,
+            "line": 876,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 24976,
+            "line": 880,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:459e000b01eb3e463b828b19a441603999f31a5e6f49a71ffae23aabb82540e3"
+    },
+    {
+      "id": "friendsNotReadInForm#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/friendsNotReadInForm~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/friendsNotReadInForm~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/1/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2769,
+            "line": 106,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3009,
+            "line": 114,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2773,
+            "line": 106,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2784,
+            "line": 106,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:7089e92b9001687df21e474d3629f57f40528ad64159f7d4e49689925d953609"
+    },
+    {
+      "id": "friendsNotReadInForm#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/friendsNotReadInForm~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/friendsNotReadInForm~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply error: Unavailable"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/1/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2769,
+            "line": 106,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3009,
+            "line": 114,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2773,
+            "line": 106,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2784,
+            "line": 106,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:19ad14c8de0135821f964107308dc2050004d61705d576be2e1a31fab756b5eb"
+    },
+    {
+      "id": "friendsNotReadInForm#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/friendsNotReadInForm~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/friendsNotReadInForm~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: friendsFailed, error: LoadFailed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/1",
+        "span": {
+          "start": {
+            "byte": 2495,
+            "line": 94,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 3153,
+            "line": 119,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2499,
+            "line": 94,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2510,
+            "line": 94,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:d7c60807948d1f870ebf5665f9d135677521f6bdb5275247dc8f274ba1e210dc"
+    },
+    {
+      "id": "friendsNotReadInForm#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/friendsNotReadInForm~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/friendsNotReadInForm~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: noFriends, event: friendsFailed, from: loading, to: settled"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/1",
+        "span": {
+          "start": {
+            "byte": 27616,
+            "line": 964,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 27873,
+            "line": 973,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 27620,
+            "line": 964,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 27629,
+            "line": 964,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:9d5264c307d46f91e6e696fd588e28086a077a6f8116b916539a950e336c6661"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:4bdde9beacd357e717cf4859072afc2bb82fb6d42dba16390b570059fbcecfb0"
+}

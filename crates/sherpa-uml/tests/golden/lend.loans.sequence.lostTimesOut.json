@@ -1,0 +1,546 @@
+{
+  "id": "lend.loans#sequence/lostTimesOut",
+  "kind": "sequence",
+  "title": "Loans: Marking lost times out",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "lostTimesOut"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:12a7ab9773afe333f2a8df9df8b0e176a72db36bc29540df515d5b42d6d5d128"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#sequence/lostTimesOut~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:97925703194204885fd9c5f1ace2e0e39ec0f33825e0cbf1c840269edf7949ce"
+    },
+    {
+      "id": "lend.loans#sequence/lostTimesOut~screen:LoanDetail",
+      "kind": "lifeline",
+      "name": "screen:LoanDetail",
+      "hash": "sha256:eeb37abb16faad74f1f58260f563e984909cfd0d3088662a6b56a4f620e53892"
+    },
+    {
+      "id": "lend.loans#sequence/lostTimesOut~useCase:loseLoan",
+      "kind": "lifeline",
+      "name": "useCase:loseLoan",
+      "hash": "sha256:eb20abec2cddbcad4beda3d44056ab07dd754e08d59c756ab027d4dcd59056fe"
+    },
+    {
+      "id": "lend.loans#sequence/lostTimesOut~port:store",
+      "kind": "lifeline",
+      "name": "port:store",
+      "hash": "sha256:13cccca205314cdf7fba8eb10960f24dd6216e92578a94fcdcf41ae4323b6b26"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lostTimesOut#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostTimesOut~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostTimesOut~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: LoanDetail, with: {\"loan\":{\"id\":\"Sample\",\"thing\":\"Sample\",\"friend\":{\"id\":\"Sample\",\"name\":\"Sample\"},\"lentOn\":\"2026-01-02T03:04:05Z\",\"dueOn\":\"2026-01-02T03:04:05Z\",\"status\":\"lent\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/21/start",
+        "span": {
+          "start": {
+            "byte": 64100,
+            "line": 2228,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 64378,
+            "line": 2232,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:97589edfcf2b2b5e42d1eadeaec6a5504130d23ee6a15aa792ae55e836fa7f98"
+    },
+    {
+      "id": "lostTimesOut#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostTimesOut~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostTimesOut~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "event": "lostTapped",
+        "text": "send event: lostTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/21/steps/1",
+        "span": {
+          "start": {
+            "byte": 64550,
+            "line": 2240,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 64590,
+            "line": 2242,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:78ce1ce479f07b9f69a0cc42797daccde813a9cd481badfc9f105f8fe3256ef6"
+    },
+    {
+      "id": "lostTimesOut#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostTimesOut~screen:LoanDetail",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostTimesOut~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: markLost, event: lostTapped, from: viewing, to: saving"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/1",
+        "span": {
+          "start": {
+            "byte": 18233,
+            "line": 651,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 18660,
+            "line": 667,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 18237,
+            "line": 651,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 18245,
+            "line": 651,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:36d51924e8a2ddda5774d16ad3ae731178fb14e5b9fcf43a69c657a847d99a64"
+    },
+    {
+      "id": "lostTimesOut#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostTimesOut~screen:LoanDetail",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostTimesOut~useCase:loseLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loseLoan, with: {\"loan\":{\"id\":\"Sample\",\"thing\":\"Sample\",\"friend\":{\"id\":\"Sample\",\"name\":\"Sample\"},\"lentOn\":\"2026-01-02T03:04:05Z\",\"dueOn\":\"2026-01-02T03:04:05Z\",\"status\":\"lent\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/1/effects/0",
+        "span": {
+          "start": {
+            "byte": 18487,
+            "line": 661,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 18660,
+            "line": 667,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:95cbf45b3255f17c3e1aa59724f15dbea5bb2d3c8d7e15a565c49cf43dfd0c66"
+    },
+    {
+      "id": "lostTimesOut#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostTimesOut~useCase:loseLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostTimesOut~useCase:loseLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "apply step: giveUp, outcome: passed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "apply"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4/steps/0/apply",
+        "span": {
+          "start": {
+            "byte": 7238,
+            "line": 263,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 7459,
+            "line": 271,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7242,
+            "line": 263,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7248,
+            "line": 263,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:ccfeb47f6a13d16c75e612d65fa4ea47bfca3ed3c5fc4e7160eb8b183ecacd7c"
+    },
+    {
+      "id": "lostTimesOut#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostTimesOut~useCase:loseLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostTimesOut~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.saveLoan, with: {\"loan\":{\"id\":\"Sample\",\"thing\":\"Sample\",\"friend\":{\"id\":\"Sample\",\"name\":\"Sample\"},\"lentOn\":\"2026-01-02T03:04:05Z\",\"dueOn\":\"2026-01-02T03:04:05Z\",\"status\":\"lost\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4/steps/1/call",
+        "span": {
+          "start": {
+            "byte": 7477,
+            "line": 272,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 7766,
+            "line": 282,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7481,
+            "line": 272,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7490,
+            "line": 272,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:361172e630082d879c158e91f3b02114a56cd2e32c9d65469adfcca808eab476"
+    },
+    {
+      "id": "lostTimesOut#7",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostTimesOut~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostTimesOut~useCase:loseLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply error: TimedOut"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 7,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4/steps/1/call",
+        "span": {
+          "start": {
+            "byte": 7477,
+            "line": 272,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 7766,
+            "line": 282,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7481,
+            "line": 272,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7490,
+            "line": 272,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:318f801bb4b6845053c83cf13c29932aebabc81dc9657ac1724e5ac331f16bd1"
+    },
+    {
+      "id": "lostTimesOut#8",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostTimesOut~useCase:loseLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostTimesOut~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: changeFailed, error: SaveUncertain"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 8,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4",
+        "span": {
+          "start": {
+            "byte": 6813,
+            "line": 245,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 8176,
+            "line": 296,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 6817,
+            "line": 245,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 6825,
+            "line": 245,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:7f31ee9a945611a072686185aafe1c66cba7c738e63dc6b75c5f65342eeb335d"
+    },
+    {
+      "id": "lostTimesOut#9",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostTimesOut~screen:LoanDetail",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostTimesOut~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: mustRead, event: changeFailed, from: saving, to: settled"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 9,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/4",
+        "span": {
+          "start": {
+            "byte": 19217,
+            "line": 686,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 19465,
+            "line": 695,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 19221,
+            "line": 686,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 19229,
+            "line": 686,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:5621ada766de9b83485c198f7ac7df628d31b929081f639972d7f3b41904792d"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:a58b6cf240a5d189e414cc60366f91d5783171a43e8575174165bc9576f72155"
+}

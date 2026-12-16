@@ -1,0 +1,772 @@
+{
+  "id": "lend.loans#sequence/retryLoans",
+  "kind": "sequence",
+  "title": "Loans: Retrying after a failed load",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "retryLoans"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:12a7ab9773afe333f2a8df9df8b0e176a72db36bc29540df515d5b42d6d5d128"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#sequence/retryLoans~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:136042ba9e90aa20be91663256114111f5342dcfec3a61fdd28d9f6aa9c2b3c1"
+    },
+    {
+      "id": "lend.loans#sequence/retryLoans~screen:LoanList",
+      "kind": "lifeline",
+      "name": "screen:LoanList",
+      "hash": "sha256:9579c7d898d86dd62cc79a1ef88ff27f9d89e1bf5b896d404c3be9254469b6ba"
+    },
+    {
+      "id": "lend.loans#sequence/retryLoans~useCase:loadLoans",
+      "kind": "lifeline",
+      "name": "useCase:loadLoans",
+      "hash": "sha256:d7b4a826e913fdfafe5c2fcd7d979f63ce16bca4c3bd12c045e90a8c0e663565"
+    },
+    {
+      "id": "lend.loans#sequence/retryLoans~port:store",
+      "kind": "lifeline",
+      "name": "port:store",
+      "hash": "sha256:dd4b0f8fe2b60eff04f48e26092d09dce13cf484db6b8a2f20eb79ccd01cf1e0"
+    }
+  ],
+  "edges": [
+    {
+      "id": "retryLoans#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/retryLoans~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/retryLoans~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: LoanList, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/10/start",
+        "span": {
+          "start": {
+            "byte": 51259,
+            "line": 1755,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 51292,
+            "line": 1757,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:640357fea9956e3c92d96c65934ff455a6d544b2a7ce63902b4f693fdaedb586"
+    },
+    {
+      "id": "retryLoans#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/retryLoans~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/retryLoans~useCase:loadLoans",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loadLoans, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 10181,
+            "line": 375,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 10301,
+            "line": 379,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:73d1b12e86e2d7697a7110bdebce0a567f85d6cae95d9f74af0b3f958c1d6d26"
+    },
+    {
+      "id": "retryLoans#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/retryLoans~useCase:loadLoans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/retryLoans~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listLoans, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2061,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2289,
+            "line": 89,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2065,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2074,
+            "line": 81,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:5e0d8b13b1627e4ab36027d1737f8e6f931e39600e2a44f2fd5918d375ae661d"
+    },
+    {
+      "id": "retryLoans#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/retryLoans~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/retryLoans~useCase:loadLoans",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply error: Unavailable"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2061,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2289,
+            "line": 89,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2065,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2074,
+            "line": 81,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:c8e313523632ae0afb6a099fe08f35549ab09711c21e96350870dd8f49b66e8d"
+    },
+    {
+      "id": "retryLoans#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/retryLoans~useCase:loadLoans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/retryLoans~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: loadFailed, error: LoadFailed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0",
+        "span": {
+          "start": {
+            "byte": 1820,
+            "line": 70,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2493,
+            "line": 94,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1824,
+            "line": 70,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1833,
+            "line": 70,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:bc40351fbfde995be1ad7bb975155fc348ad7dd05ba7c272eb8c47e43f1fc1e1"
+    },
+    {
+      "id": "retryLoans#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/retryLoans~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/retryLoans~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: noLoans, event: loadFailed, from: loading, to: failed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/transitions/1",
+        "span": {
+          "start": {
+            "byte": 11817,
+            "line": 429,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 12063,
+            "line": 438,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 11821,
+            "line": 429,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 11828,
+            "line": 429,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:27c53996dfc063defbae3183903afa6f9b48903e35474eeb97747278cf2ef4ac"
+    },
+    {
+      "id": "retryLoans#7",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/retryLoans~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/retryLoans~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "event": "retryTapped",
+        "text": "send event: retryTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 7,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/10/steps/1",
+        "span": {
+          "start": {
+            "byte": 51545,
+            "line": 1768,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 51586,
+            "line": 1770,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:fdacffc2d8787d189f1de6ec24815f074d29873403114cc0752fc0a97ef04d50"
+    },
+    {
+      "id": "retryLoans#8",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/retryLoans~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/retryLoans~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: retry, event: retryTapped, from: failed, to: loading"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 8,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/transitions/5",
+        "span": {
+          "start": {
+            "byte": 12744,
+            "line": 464,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 12917,
+            "line": 471,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 12748,
+            "line": 464,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 12753,
+            "line": 464,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:f297f741b5f68e701fa09bffbf8602e7c7407087f6bacec0a2f54dbc3f9c532a"
+    },
+    {
+      "id": "retryLoans#9",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/retryLoans~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/retryLoans~useCase:loadLoans",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loadLoans, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 9,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 10181,
+            "line": 375,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 10301,
+            "line": 379,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:cd2d3888c27807f80a58e363d67910af155a904055c319f871aac251ac6917d2"
+    },
+    {
+      "id": "retryLoans#10",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/retryLoans~useCase:loadLoans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/retryLoans~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listLoans, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 10,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2061,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2289,
+            "line": 89,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2065,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2074,
+            "line": 81,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:7722b504de315b11a1cd6fc34b0440fe9b77dc23a4d7dcd1e4748114ee833449"
+    },
+    {
+      "id": "retryLoans#11",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/retryLoans~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/retryLoans~useCase:loadLoans",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply error: Unavailable"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 11,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2061,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2289,
+            "line": 89,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2065,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2074,
+            "line": 81,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:e306877955715c19c603b6c623dbbd07576e870cb0bac924d71abdb285bc250d"
+    },
+    {
+      "id": "retryLoans#12",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/retryLoans~useCase:loadLoans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/retryLoans~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: loadFailed, error: LoadFailed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 12,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0",
+        "span": {
+          "start": {
+            "byte": 1820,
+            "line": 70,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2493,
+            "line": 94,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1824,
+            "line": 70,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1833,
+            "line": 70,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:4fe54fce207a9a618b932bba3a1fb7b0ab2ce89e7eff27ffd83d011f9dcd533f"
+    },
+    {
+      "id": "retryLoans#13",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/retryLoans~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/retryLoans~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: noLoans, event: loadFailed, from: loading, to: failed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 13,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/transitions/1",
+        "span": {
+          "start": {
+            "byte": 11817,
+            "line": 429,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 12063,
+            "line": 438,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 11821,
+            "line": 429,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 11828,
+            "line": 429,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:03e281abdebe5074faaa8a2d79116092f75af74f262ba7d0154b8cec22caf77e"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:10244b2d709aeb65dbf0410b33800466eed1f5040a721ef72068f788c2de40d5"
+}

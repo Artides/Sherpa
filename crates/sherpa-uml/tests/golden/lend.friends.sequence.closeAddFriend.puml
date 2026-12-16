@@ -1,0 +1,16 @@
+@startuml
+title Friends: Closing the add form
+participant "person" as n0
+participant "screen:AddFriend" as n1
+participant "useCase:pickContact" as n2
+participant "port:contacts" as n3
+n0 -> n1 : open screen: AddFriend, with: {}
+n1 -> n2 : run useCase: pickContact, with: {}
+n2 -> n3 : call operation: contacts.pick, with: {}
+n3 -> n2 : reply returns: {"name":"Sample","reference":"Sample"}
+n2 -> n1 : return event: picked, result: {"name":"Sample","reference":"Sample"}
+n1 -> n1 : transition transition: gotContact, event: picked, from: picking, to: typing
+n0 -> n1 : closeTapped send event: closeTapped, with: {}
+n1 -> n1 : transition transition: close, event: closeTapped, from: typing, to: closed
+n1 -> n0 : back route: closeAdd, onArrive: refreshed
+@enduml

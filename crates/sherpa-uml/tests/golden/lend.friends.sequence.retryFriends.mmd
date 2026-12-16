@@ -1,0 +1,21 @@
+---
+title: Friends: Retrying after a failed load
+---
+sequenceDiagram
+  participant n0 as person
+  participant n1 as screen:FriendList
+  participant n2 as useCase:loadFriends
+  participant n3 as port:store
+  n0->>n1: open screen: FriendList, with: {}
+  n1->>n2: run useCase: loadFriends, with: {}
+  n2->>n3: call operation: store.listFriends, with: {}
+  n3->>n2: reply error: Unavailable
+  n2->>n1: return event: loadFailed, error: LoadFailed
+  n1->>n1: transition transition: noFriends, event: loadFailed, from: loading, to: failed
+  n0->>n1: retryTapped send event: retryTapped, with: {}
+  n1->>n1: transition transition: retry, event: retryTapped, from: failed, to: loading
+  n1->>n2: run useCase: loadFriends, with: {}
+  n2->>n3: call operation: store.listFriends, with: {}
+  n3->>n2: reply error: Unavailable
+  n2->>n1: return event: loadFailed, error: LoadFailed
+  n1->>n1: transition transition: noFriends, event: loadFailed, from: loading, to: failed

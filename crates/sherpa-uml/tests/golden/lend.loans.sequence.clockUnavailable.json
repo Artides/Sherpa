@@ -1,0 +1,998 @@
+{
+  "id": "lend.loans#sequence/clockUnavailable",
+  "kind": "sequence",
+  "title": "Loans: The clock is unavailable when lending",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "clockUnavailable"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:12a7ab9773afe333f2a8df9df8b0e176a72db36bc29540df515d5b42d6d5d128"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#sequence/clockUnavailable~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:18f76995456a5a5e45dba4a8349c4d9ea94c3e42bd0116462d555f5e2e63cb3e"
+    },
+    {
+      "id": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+      "kind": "lifeline",
+      "name": "screen:AddLoan",
+      "hash": "sha256:9d3c4cf2c1d4d658866d71837715df66a4c6eecdb801e67faa3cd2fdfd0f514b"
+    },
+    {
+      "id": "lend.loans#sequence/clockUnavailable~useCase:loadFriends",
+      "kind": "lifeline",
+      "name": "useCase:loadFriends",
+      "hash": "sha256:c4a3f24d697438bf204da71cf7a9f2772f70b628470472229f92f2639ae109a7"
+    },
+    {
+      "id": "lend.loans#sequence/clockUnavailable~port:store",
+      "kind": "lifeline",
+      "name": "port:store",
+      "hash": "sha256:e116c45f7f4487552f95420a86a7aab029933faa904d375906ce7feab80ac1b8"
+    },
+    {
+      "id": "lend.loans#sequence/clockUnavailable~useCase:lendThing",
+      "kind": "lifeline",
+      "name": "useCase:lendThing",
+      "hash": "sha256:67a8126a04d36cd727e44ac5bd784d88dabf7b2ec163b32bedecf1076c4a7408"
+    },
+    {
+      "id": "lend.loans#sequence/clockUnavailable~port:clock",
+      "kind": "lifeline",
+      "name": "port:clock",
+      "hash": "sha256:8c962ec45c14800c479b65491444836b8357da2c0a9f48aa7577af7297373287"
+    }
+  ],
+  "edges": [
+    {
+      "id": "clockUnavailable#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: AddLoan, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/17/start",
+        "span": {
+          "start": {
+            "byte": 59389,
+            "line": 2077,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 59421,
+            "line": 2079,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:0628a797745e7315fa2fe2355faee6a732af5b72ffedddbba2152abac5047ee0"
+    },
+    {
+      "id": "clockUnavailable#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loadFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 24844,
+            "line": 876,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 24976,
+            "line": 880,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:e886d3a713c7806b773a412d19b4dedd14a7e5993146994ef0fc7aca43972b80"
+    },
+    {
+      "id": "clockUnavailable#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/1/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2769,
+            "line": 106,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3009,
+            "line": 114,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2773,
+            "line": 106,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2784,
+            "line": 106,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:9235ea29c6655c303590efdce1335169ca89a939a3304b4475b2443894f77189"
+    },
+    {
+      "id": "clockUnavailable#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: [{\"id\":\"Sample\",\"name\":\"Sample\",\"contact\":\"Sample\"}]"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/1/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2769,
+            "line": 106,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3009,
+            "line": 114,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2773,
+            "line": 106,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2784,
+            "line": 106,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:082c2bdcc3c0230210c119a52c08122922e446554a19a7e50d15d9dd055cd71c"
+    },
+    {
+      "id": "clockUnavailable#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: friendsLoaded, result: [{\"id\":\"Sample\",\"name\":\"Sample\",\"contact\":\"Sample\"}]"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/1",
+        "span": {
+          "start": {
+            "byte": 2495,
+            "line": 94,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 3153,
+            "line": 119,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2499,
+            "line": 94,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2510,
+            "line": 94,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:387baa7d107ad740892a44856788f0e7341ceaf155a7948f901d2eb85e052a50"
+    },
+    {
+      "id": "clockUnavailable#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: gotFriends, event: friendsLoaded, from: loading, to: editing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 27382,
+            "line": 955,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 27614,
+            "line": 964,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 27386,
+            "line": 955,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 27396,
+            "line": 955,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:72f26262c8dc7e3dbbeaf71394b68bb783583f2f136b8d6f34c965f730928f8a"
+    },
+    {
+      "id": "clockUnavailable#7",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "event": "thingChanged",
+        "text": "send event: thingChanged, with: {\"value\":\"Sample\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 7,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/17/steps/1",
+        "span": {
+          "start": {
+            "byte": 59746,
+            "line": 2090,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 59836,
+            "line": 2094,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:6c5a0d1dfbe4441053114327bb90ee1c6bf1f1e9c0337c3107482a90ef121a28"
+    },
+    {
+      "id": "clockUnavailable#8",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: edit, event: thingChanged, from: editing, to: editing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 8,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/2",
+        "span": {
+          "start": {
+            "byte": 27875,
+            "line": 973,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 28091,
+            "line": 982,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 27879,
+            "line": 973,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 27883,
+            "line": 973,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:c2e0df9b413751ec19bb1d6fc91a7effb2c99ad581e31540672ac79c3ee377bd"
+    },
+    {
+      "id": "clockUnavailable#9",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "event": "friendPicked",
+        "text": "send event: friendPicked, with: {\"picked\":{\"id\":\"Sample\",\"name\":\"Sample\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 9,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/17/steps/2",
+        "span": {
+          "start": {
+            "byte": 59838,
+            "line": 2094,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 59966,
+            "line": 2098,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:cdff6b13474c691203c325b5993910fdca80edda33eb593280c2884fddcb8ba3"
+    },
+    {
+      "id": "clockUnavailable#10",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: pick, event: friendPicked, from: editing, to: editing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 10,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/3",
+        "span": {
+          "start": {
+            "byte": 28093,
+            "line": 982,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 28315,
+            "line": 991,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 28097,
+            "line": 982,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 28101,
+            "line": 982,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:05f48aa05df30b73a7428414e50e125d3c792227fb0b149b49c09f1d9d978531"
+    },
+    {
+      "id": "clockUnavailable#11",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "event": "saveTapped",
+        "text": "send event: saveTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "4"
+        }
+      ],
+      "order": 11,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/17/steps/3",
+        "span": {
+          "start": {
+            "byte": 59968,
+            "line": 2098,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 60008,
+            "line": 2100,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:dfd57d50feb7c6c5a8298c5e79c16eb458ba5adaa17e7ac5433a08764ab1647a"
+    },
+    {
+      "id": "clockUnavailable#12",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: save, event: saveTapped, guard: canSave, from: editing, to: saving"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "4"
+        }
+      ],
+      "order": 12,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/8",
+        "span": {
+          "start": {
+            "byte": 29310,
+            "line": 1025,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 29838,
+            "line": 1044,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 29314,
+            "line": 1025,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 29318,
+            "line": 1025,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:27339fb294a157d2635b2d6bed08bc69fa844c887c1b3ca71bc8ec43ecfb626f"
+    },
+    {
+      "id": "clockUnavailable#13",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~useCase:lendThing",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: lendThing, with: {\"dueDays\":14,\"friend\":{\"id\":\"Sample\",\"name\":\"Sample\"},\"thing\":\"Sample\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "4"
+        }
+      ],
+      "order": 13,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/8/effects/0",
+        "span": {
+          "start": {
+            "byte": 29598,
+            "line": 1036,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 29838,
+            "line": 1044,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:b1f1afa9355486966b3dad89b3d9006654475c3632b92d1f0c4b5deb13180d0b"
+    },
+    {
+      "id": "clockUnavailable#14",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~useCase:lendThing",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~port:clock",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: clock.now, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "4"
+        }
+      ],
+      "order": 14,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 3830,
+            "line": 146,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4067,
+            "line": 154,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3834,
+            "line": 146,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 3843,
+            "line": 146,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:aa12363f2b1f093a7e2064771d6f5e578d937297193644f5d2c5d11b890bd6dd"
+    },
+    {
+      "id": "clockUnavailable#15",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~port:clock",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~useCase:lendThing",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply error: Unavailable"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "4"
+        }
+      ],
+      "order": 15,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 3830,
+            "line": 146,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4067,
+            "line": 154,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3834,
+            "line": 146,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 3843,
+            "line": 146,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:778bf5a7af896a1fa975482007d78bf0b7559aabb980835a1a3cf9935336d8b2"
+    },
+    {
+      "id": "clockUnavailable#16",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~useCase:lendThing",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: saveFailed, error: SaveFailed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "4"
+        }
+      ],
+      "order": 16,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2",
+        "span": {
+          "start": {
+            "byte": 3155,
+            "line": 119,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 5397,
+            "line": 194,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3159,
+            "line": 119,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 3168,
+            "line": 119,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:abc44158e67c073aed70fe9a639d0b209f7976fb1d3faca41ee41c6edc329276"
+    },
+    {
+      "id": "clockUnavailable#17",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/clockUnavailable~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: retryable, event: saveFailed, guard: error == \"SaveFailed\" || error == \"InvalidLoan\", from: saving, to: editing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "4"
+        }
+      ],
+      "order": 17,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/11",
+        "span": {
+          "start": {
+            "byte": 30262,
+            "line": 1060,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 30583,
+            "line": 1070,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 30266,
+            "line": 1060,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 30275,
+            "line": 1060,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:06355ccca838e95b6f297fbb14c4c26638ceb34860cd81c5d554c2ab897c2408"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:94c556f59e7792d474ee15f966e55116257680b1e4923c672da7b27710183462"
+}

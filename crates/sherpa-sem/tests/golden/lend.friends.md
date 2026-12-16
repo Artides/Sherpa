@@ -923,6 +923,165 @@ The store fails; the list offers a retry.
       - **state**: `failed`
       - **visible**: `retryButton`
 
+### `retryFriends` — Retrying after a failed load
+
+The friends fail to load, the person taps retry and it fails again.
+
+- **origin**:
+  - item 1
+    - **inference**: `retry`
+- **covers**: `loadFriends`, `LoadFailed`
+- **start**:
+  - **screen**:
+    - **id**: `FriendList`
+- **ports**:
+  - item 1
+    - **operation**: `store.listFriends`
+    - **answer**:
+      - **fails**: `Unavailable`
+  - item 2
+    - **operation**: `store.listFriends`
+    - **answer**:
+      - **fails**: `Unavailable`
+- **steps**:
+  - item 1
+    - **expect**:
+      - **screen**: `FriendList`
+      - **state**: `failed`
+  - item 2
+    - **send**:
+      - **event**: `retryTapped`
+  - item 3
+    - **expect**:
+      - **screen**: `FriendList`
+      - **state**: `failed`
+
+### `typingClearsContact` — Typing a name drops the picked contact
+
+A contact is picked, then the name is edited by hand; the picked contact is dropped.
+
+- **origin**:
+  - item 1
+    - **inference**: `type`
+- **covers**: `pickContact`
+- **start**:
+  - **screen**:
+    - **id**: `AddFriend`
+- **ports**:
+  - item 1
+    - **operation**: `contacts.pick`
+    - **answer**:
+      - **returns**: `contacts.Picked{name: "Sample", reference: "Sample"}`
+- **steps**:
+  - item 1
+    - **expect**:
+      - **screen**: `AddFriend`
+      - **state**: `typing`
+  - item 2
+    - **send**:
+      - **event**: `nameChanged`
+      - **with**:
+        - **value**: `""`
+  - item 3
+    - **expect**:
+      - **screen**: `AddFriend`
+      - **state**: `typing`
+      - **where**: `contact == ""`
+
+### `saveNeedsName` — Saving needs a name
+
+The contacts are refused, so the name stays empty; tapping save leaves the form as it is.
+
+- **origin**:
+  - item 1
+    - **inference**: `save`, `notYet`
+- **covers**: `pickContact`, `ContactsDenied`
+- **start**:
+  - **screen**:
+    - **id**: `AddFriend`
+- **ports**:
+  - item 1
+    - **operation**: `contacts.pick`
+    - **answer**:
+      - **fails**: `Denied`
+- **steps**:
+  - item 1
+    - **expect**:
+      - **screen**: `AddFriend`
+      - **state**: `typing`
+  - item 2
+    - **send**:
+      - **event**: `saveTapped`
+  - item 3
+    - **expect**:
+      - **screen**: `AddFriend`
+      - **state**: `typing`
+
+### `closeAddFriend` — Closing the add form
+
+Closing the add form goes back to the friends list.
+
+- **origin**:
+  - item 1
+    - **inference**: `close`
+- **covers**: `pickContact`
+- **start**:
+  - **screen**:
+    - **id**: `AddFriend`
+- **ports**:
+  - item 1
+    - **operation**: `contacts.pick`
+    - **answer**:
+      - **returns**: `contacts.Picked{name: "Sample", reference: "Sample"}`
+- **steps**:
+  - item 1
+    - **expect**:
+      - **screen**: `AddFriend`
+      - **state**: `typing`
+  - item 2
+    - **send**:
+      - **event**: `closeTapped`
+
+### `friendStoreUnavailable` — The store is unavailable when adding
+
+Saving a new friend fails because the store is unavailable: SaveFailed.
+
+- **origin**:
+  - item 1
+    - **inference**: `storeFriend`
+- **covers**: `pickContact`, `addFriend`, `SaveFailed`
+- **start**:
+  - **screen**:
+    - **id**: `AddFriend`
+- **ports**:
+  - item 1
+    - **operation**: `contacts.pick`
+    - **answer**:
+      - **returns**: `contacts.Picked{name: "Sample", reference: "Sample"}`
+  - item 2
+    - **operation**: `store.listFriends`
+    - **answer**:
+      - **returns**: `[]`
+  - item 3
+    - **operation**: `store.saveFriend`
+    - **answer**:
+      - **fails**: `Unavailable`
+- **steps**:
+  - item 1
+    - **expect**:
+      - **screen**: `AddFriend`
+      - **state**: `typing`
+  - item 2
+    - **send**:
+      - **event**: `saveTapped`
+  - item 3
+    - **expect**:
+      - **screen**: `AddFriend`
+      - **state**: `typing`
+      - **where**: `failure == "SaveFailed"`
+      - **visible**: `saveError`
+      - **hidden**: `invalidNote`
+
 ## Discretion
 
 

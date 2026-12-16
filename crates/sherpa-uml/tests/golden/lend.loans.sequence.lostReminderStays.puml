@@ -1,0 +1,19 @@
+@startuml
+title Loans: The reminder of a lost loan stays
+participant "person" as n0
+participant "screen:LoanDetail" as n1
+participant "useCase:loseLoan" as n2
+participant "port:store" as n3
+participant "port:reminders" as n4
+n0 -> n1 : open screen: LoanDetail, with: {"loan":{"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05.250Z","status":"lent"}}
+n0 -> n1 : lostTapped send event: lostTapped, with: {}
+n1 -> n1 : transition transition: markLost, event: lostTapped, from: viewing, to: saving
+n1 -> n2 : run useCase: loseLoan, with: {"loan":{"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05.250Z","status":"lent"}}
+n2 -> n2 : apply step: giveUp, outcome: passed
+n2 -> n3 : call operation: store.saveLoan, with: {"loan":{"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05.250Z","status":"lost"}}
+n3 -> n2 : reply returns: {"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"lent"}
+n2 -> n4 : call operation: reminders.cancel, with: {"loanId":"Sample"}
+n4 -> n2 : reply error: Unavailable
+n2 -> n1 : return event: changeFailed, error: ReminderFailed
+n1 -> n1 : transition transition: mustRead, event: changeFailed, from: saving, to: settled
+@enduml

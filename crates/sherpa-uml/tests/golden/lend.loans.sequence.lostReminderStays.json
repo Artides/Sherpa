@@ -1,0 +1,672 @@
+{
+  "id": "lend.loans#sequence/lostReminderStays",
+  "kind": "sequence",
+  "title": "Loans: The reminder of a lost loan stays",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "lostReminderStays"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:12a7ab9773afe333f2a8df9df8b0e176a72db36bc29540df515d5b42d6d5d128"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#sequence/lostReminderStays~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:b0edc598b0b4dc9cb56cfaf9fcf510f85ff0d74f36dad37886c8bdb1047c4309"
+    },
+    {
+      "id": "lend.loans#sequence/lostReminderStays~screen:LoanDetail",
+      "kind": "lifeline",
+      "name": "screen:LoanDetail",
+      "hash": "sha256:3b176c7ab30a33e53d75c4d0d46ac4240a2dd48b496a226d9ca237a73dc8ea0b"
+    },
+    {
+      "id": "lend.loans#sequence/lostReminderStays~useCase:loseLoan",
+      "kind": "lifeline",
+      "name": "useCase:loseLoan",
+      "hash": "sha256:ffff434cf4facd1585f19cde09a35f13f86060fc9c94116c178c7e53411fdff2"
+    },
+    {
+      "id": "lend.loans#sequence/lostReminderStays~port:store",
+      "kind": "lifeline",
+      "name": "port:store",
+      "hash": "sha256:ac2508fe7b30a4439e2f7d331d24a0a197198ea7eafb7d701b293215cfaf5044"
+    },
+    {
+      "id": "lend.loans#sequence/lostReminderStays~port:reminders",
+      "kind": "lifeline",
+      "name": "port:reminders",
+      "hash": "sha256:a712b54445976a3f8a64f92968ecf408013e39601da3c4cb3de4f3f4f3ba8c0c"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lostReminderStays#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostReminderStays~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostReminderStays~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: LoanDetail, with: {\"loan\":{\"id\":\"Sample\",\"thing\":\"Sample\",\"friend\":{\"id\":\"Sample\",\"name\":\"Sample\"},\"lentOn\":\"2026-01-02T03:04:05Z\",\"dueOn\":\"2026-01-02T03:04:05.250Z\",\"status\":\"lent\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/23/start",
+        "span": {
+          "start": {
+            "byte": 66072,
+            "line": 2294,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 66354,
+            "line": 2298,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:f1374f757bce02a45b621d2c5ef4f4f3c16fc286c0140cd573620fc6863d41b3"
+    },
+    {
+      "id": "lostReminderStays#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostReminderStays~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostReminderStays~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "event": "lostTapped",
+        "text": "send event: lostTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/23/steps/1",
+        "span": {
+          "start": {
+            "byte": 66813,
+            "line": 2309,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 66853,
+            "line": 2311,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:d7a0664fd0fe0270f37846e53d6b73e8ceea96d9c23265c54cc7b33f02878cbd"
+    },
+    {
+      "id": "lostReminderStays#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostReminderStays~screen:LoanDetail",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostReminderStays~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: markLost, event: lostTapped, from: viewing, to: saving"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/1",
+        "span": {
+          "start": {
+            "byte": 18233,
+            "line": 651,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 18660,
+            "line": 667,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 18237,
+            "line": 651,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 18245,
+            "line": 651,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:8091fdcfd4601b71225560b20c60df332ae3d1f367d415478ff250024f039d87"
+    },
+    {
+      "id": "lostReminderStays#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostReminderStays~screen:LoanDetail",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostReminderStays~useCase:loseLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loseLoan, with: {\"loan\":{\"id\":\"Sample\",\"thing\":\"Sample\",\"friend\":{\"id\":\"Sample\",\"name\":\"Sample\"},\"lentOn\":\"2026-01-02T03:04:05Z\",\"dueOn\":\"2026-01-02T03:04:05.250Z\",\"status\":\"lent\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/1/effects/0",
+        "span": {
+          "start": {
+            "byte": 18487,
+            "line": 661,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 18660,
+            "line": 667,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:095856de906609741e2b03911ab252ed3ac49d2076267fe94f9979464f648ef4"
+    },
+    {
+      "id": "lostReminderStays#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostReminderStays~useCase:loseLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostReminderStays~useCase:loseLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "apply step: giveUp, outcome: passed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "apply"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4/steps/0/apply",
+        "span": {
+          "start": {
+            "byte": 7238,
+            "line": 263,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 7459,
+            "line": 271,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7242,
+            "line": 263,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7248,
+            "line": 263,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:3d06272b9819bc027e8d183a553b8c571a4cddd40adbce9e5c7db597e625dd05"
+    },
+    {
+      "id": "lostReminderStays#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostReminderStays~useCase:loseLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostReminderStays~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.saveLoan, with: {\"loan\":{\"id\":\"Sample\",\"thing\":\"Sample\",\"friend\":{\"id\":\"Sample\",\"name\":\"Sample\"},\"lentOn\":\"2026-01-02T03:04:05Z\",\"dueOn\":\"2026-01-02T03:04:05.250Z\",\"status\":\"lost\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4/steps/1/call",
+        "span": {
+          "start": {
+            "byte": 7477,
+            "line": 272,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 7766,
+            "line": 282,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7481,
+            "line": 272,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7490,
+            "line": 272,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:5056696ae95cda9e563e3bfc0afbae2e14e52d0f3b6f4df51ea3d20bb999bfee"
+    },
+    {
+      "id": "lostReminderStays#7",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostReminderStays~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostReminderStays~useCase:loseLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: {\"id\":\"Sample\",\"thing\":\"Sample\",\"friend\":{\"id\":\"Sample\",\"name\":\"Sample\"},\"lentOn\":\"2026-01-02T03:04:05Z\",\"dueOn\":\"2026-01-02T03:04:05Z\",\"status\":\"lent\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 7,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4/steps/1/call",
+        "span": {
+          "start": {
+            "byte": 7477,
+            "line": 272,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 7766,
+            "line": 282,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7481,
+            "line": 272,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7490,
+            "line": 272,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:9fd56dddc34418ba7659d0d02d35152187fe41cea4422430c4f9d1e5b3bdbd00"
+    },
+    {
+      "id": "lostReminderStays#8",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostReminderStays~useCase:loseLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostReminderStays~port:reminders",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: reminders.cancel, with: {\"loanId\":\"Sample\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 8,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4/steps/2/call",
+        "span": {
+          "start": {
+            "byte": 7784,
+            "line": 283,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 8035,
+            "line": 291,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7788,
+            "line": 283,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7798,
+            "line": 283,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:c0ba5ab0d07e6dfcefa2c8509b65b2e46ae287775de11bb123d3ae17a02a0936"
+    },
+    {
+      "id": "lostReminderStays#9",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostReminderStays~port:reminders",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostReminderStays~useCase:loseLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply error: Unavailable"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 9,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4/steps/2/call",
+        "span": {
+          "start": {
+            "byte": 7784,
+            "line": 283,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 8035,
+            "line": 291,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7788,
+            "line": 283,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7798,
+            "line": 283,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:b49ffb41eca20871fad63c374ee77e7f4c00dd107a898dc63200ca506f805ac0"
+    },
+    {
+      "id": "lostReminderStays#10",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostReminderStays~useCase:loseLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostReminderStays~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: changeFailed, error: ReminderFailed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 10,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4",
+        "span": {
+          "start": {
+            "byte": 6813,
+            "line": 245,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 8176,
+            "line": 296,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 6817,
+            "line": 245,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 6825,
+            "line": 245,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:4fc8ad16df9a05083e695e8e66240dd6804745483af78ce63c9e23decc4bfd39"
+    },
+    {
+      "id": "lostReminderStays#11",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/lostReminderStays~screen:LoanDetail",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/lostReminderStays~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: mustRead, event: changeFailed, from: saving, to: settled"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 11,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/4",
+        "span": {
+          "start": {
+            "byte": 19217,
+            "line": 686,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 19465,
+            "line": 695,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 19221,
+            "line": 686,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 19229,
+            "line": 686,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:bec4d0a283309f8a971c36a5a3adb8ee405c4c153826320d66321e499736f046"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:16558a0bf6b509f0346bf3046ef6db994411c9d8846ebc6be6939894a6dd7f8a"
+}

@@ -8,7 +8,7 @@ use sherpa_base::{Diagnostic, RuleId};
 use sherpa_ir::IrFile;
 use sherpa_ir::check::{Compiled, compile};
 use sherpa_ir::link::Links;
-use sherpa_ir::model::feature::{FeatureBody, Node, Screen, Step, UseCase};
+use sherpa_ir::model::feature::{Effect, FeatureBody, Node, RouteKind, Screen, Step, UseCase};
 use sherpa_ir::model::machine::Transition;
 use sherpa_ir::project::{Entry, Snapshot};
 use sherpa_ir::report::join;
@@ -88,6 +88,19 @@ enum Element {
     Step(String, String),
 }
 
+impl Mutant {
+    /// The ID of the element it changes (a transition, derived value, node or step).
+    #[must_use]
+    pub fn element_id(&self) -> &str {
+        match &self.target {
+            Element::Transition(_, id)
+            | Element::Derived(_, id)
+            | Element::Node(_, id)
+            | Element::Step(_, id) => id,
+        }
+    }
+}
+
 /// One mutant of a feature (FS-SEM-32).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Mutant {
@@ -119,7 +132,7 @@ fn node_at<'n>(nodes: &'n mut [Node], path: &[usize]) -> Option<&'n mut Node> {
 
 impl Mutant {
     /// Applies the mutant to a copy of `body`.
-    fn apply(&self, body: &FeatureBody) -> FeatureBody {
+    pub(crate) fn apply(&self, body: &FeatureBody) -> FeatureBody {
         let mut b = body.clone();
         match &self.change {
             Change::RemoveTransition { screen, t } => {
@@ -220,8 +233,16 @@ fn node_mut<'b>(b: &'b mut FeatureBody, screen: usize, path: &[usize]) -> Option
 #[must_use]
 pub fn mutants(body: &FeatureBody) -> Vec<Mutant> {
     let mut out = Vec::new();
+    let leaving: Vec<&str> = body
+        .navigation
+        .routes
+        .iter()
+        .filter(|r| r.kind == RouteKind::Back)
+        .map(|r| r.meta.id.as_str())
+        .chain(body.navigation.exits.iter().map(|x| x.meta.id.as_str()))
+        .collect();
     for (si, screen) in body.screens.iter().enumerate() {
-        screen_mutants(si, screen, &mut out);
+        screen_mutants(si, screen, &leaving, &mut out);
     }
     for (ui, u) in body.use_cases.iter().enumerate() {
         use_case_mutants(ui, u, &mut out);
@@ -230,7 +251,7 @@ pub fn mutants(body: &FeatureBody) -> Vec<Mutant> {
 }
 
 /// The mutants of one screen: its transitions', then its derived values', then its nodes'.
-fn screen_mutants(si: usize, screen: &Screen, out: &mut Vec<Mutant>) {
+fn screen_mutants(si: usize, screen: &Screen, leaving: &[&str], out: &mut Vec<Mutant>) {
     let sid = &screen.meta.id;
     let sp = join("/screens", si);
     let states: Vec<&str> = screen
@@ -239,8 +260,22 @@ fn screen_mutants(si: usize, screen: &Screen, out: &mut Vec<Mutant>) {
         .iter()
         .map(|s| s.meta.id.as_str())
         .collect();
-    for (ti, t) in screen.machine.transitions.iter().enumerate() {
-        transition_mutants(si, sid, &sp, &states, ti, t, out);
+    let transitions = &screen.machine.transitions;
+    for (ti, t) in transitions.iter().enumerate() {
+        let shape = Shape {
+            leaves: t
+                .effects
+                .iter()
+                .any(|e| matches!(e, Effect::Navigate(r) if leaving.contains(&r.as_str()))),
+            fallback: t.guard.is_none()
+                && t.assign.is_empty()
+                && t.effects.is_empty()
+                && t.from.iter().all(|f| *f == t.to)
+                && transitions[..ti]
+                    .iter()
+                    .any(|u| u.event == t.event && u.from.iter().any(|f| t.from.contains(f))),
+        };
+        transition_mutants(si, sid, &sp, &states, (ti, t, shape), out);
     }
     for (di, d) in screen.derived.iter().enumerate() {
         if d.ty == "bool" {
@@ -307,13 +342,22 @@ fn screen_mutants(si: usize, screen: &Screen, out: &mut Vec<Mutant>) {
 }
 
 /// The mutants of one transition, in the table's order.
+/// What makes a transition's mutant unobservable by construction (FS-SEM-32).
+#[derive(Debug, Clone, Copy)]
+struct Shape {
+    /// Its effects take the screen away (a `back` route or an exit), so its target is never seen.
+    leaves: bool,
+    /// It changes nothing and an earlier transition handles the same pair, so removing it leaves
+    /// the event with no transition taken, which is the same.
+    fallback: bool,
+}
+
 fn transition_mutants(
     si: usize,
     sid: &str,
     sp: &str,
     states: &[&str],
-    ti: usize,
-    t: &Transition,
+    (ti, t, shape): (usize, &Transition, Shape),
     out: &mut Vec<Mutant>,
 ) {
     let tid = &t.meta.id;
@@ -329,12 +373,14 @@ fn transition_mutants(
             target: target.clone(),
         });
     };
-    push(
-        "removeTransition",
-        format!("removeTransition:{sid}.{tid}"),
-        format!("Remove the transition {tid} of {sid}"),
-        Change::RemoveTransition { screen: si, t: ti },
-    );
+    if !shape.fallback {
+        push(
+            "removeTransition",
+            format!("removeTransition:{sid}.{tid}"),
+            format!("Remove the transition {tid} of {sid}"),
+            Change::RemoveTransition { screen: si, t: ti },
+        );
+    }
     if t.guard.is_some() {
         push(
             "negateGuard",
@@ -349,7 +395,9 @@ fn transition_mutants(
             Change::DropGuard { screen: si, t: ti },
         );
     }
-    if let Some(other) = states.iter().find(|s| **s != t.to) {
+    if !shape.leaves
+        && let Some(other) = states.iter().find(|s| **s != t.to)
+    {
         push(
             "retarget",
             format!("retarget:{sid}.{tid}"),
@@ -612,7 +660,7 @@ pub struct Mutator<'s> {
 /// The result of every written scenario of a program.
 type Runs = Vec<(String, RunResult)>;
 
-fn differ(a: &RunResult, b: &RunResult) -> bool {
+pub(crate) fn differ(a: &RunResult, b: &RunResult) -> bool {
     a.passed() != b.passed() || a.records != b.records
 }
 
@@ -635,13 +683,21 @@ impl<'s> Mutator<'s> {
         }
     }
 
-    /// The mutated copy of the file, or `None` when it cannot be written.
-    fn mutated(&self, mutant: &Mutant) -> Option<Entry> {
+    /// The feature's body.
+    pub(crate) const fn body(&self) -> Option<&'s FeatureBody> {
+        match &self.entry.ir {
+            IrFile::Feature(doc) => Some(&doc.body),
+            _ => None,
+        }
+    }
+
+    /// A copy of the file with `body`, or `None` when it cannot be written.
+    fn copied(&self, body: FeatureBody) -> Option<Entry> {
         let IrFile::Feature(doc) = &self.entry.ir else {
             return None;
         };
         let mut copy = doc.clone();
-        copy.body = mutant.apply(&doc.body);
+        copy.body = body;
         let ir = IrFile::Feature(copy);
         let data = ir.to_json().ok()?;
         Some(Entry {
@@ -654,8 +710,22 @@ impl<'s> Mutator<'s> {
     }
 
     /// Runs `f` on the program of a mutated copy; `None` when the copy is invalid.
-    fn with_copy<T>(&self, mutant: &Mutant, f: impl FnOnce(&Program<'_>) -> T) -> Option<T> {
-        let entry = self.mutated(mutant)?;
+    pub(crate) fn with_copy<T>(
+        &self,
+        mutant: &Mutant,
+        f: impl FnOnce(&Program<'_>) -> T,
+    ) -> Option<T> {
+        let body = mutant.apply(self.body()?);
+        self.with_body(body, f)
+    }
+
+    /// Runs `f` on the program of a copy of the file with `body`; `None` when the copy is invalid.
+    pub(crate) fn with_body<T>(
+        &self,
+        body: FeatureBody,
+        f: impl FnOnce(&Program<'_>) -> T,
+    ) -> Option<T> {
+        let entry = self.copied(body)?;
         let compiled = compile(self.snapshot, self.links, &entry);
         if !compiled.errors.is_empty() {
             return None;

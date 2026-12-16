@@ -146,14 +146,14 @@ pub struct Walks {
 type Typed = (Ty, Val);
 
 /// A walk being generated.
-struct Draft {
-    start: DriveStart,
-    steps: Vec<(String, Vec<(String, Val)>)>,
-    answers: Vec<ScriptAnswer>,
+pub(crate) struct Draft {
+    pub(crate) start: DriveStart,
+    pub(crate) steps: Vec<(String, Vec<(String, Val)>)>,
+    pub(crate) answers: Vec<ScriptAnswer>,
 }
 
 impl Draft {
-    fn drive(&self, name: &str) -> Drive<'static> {
+    pub(crate) fn drive(&self, name: &str) -> Drive<'static> {
         Drive {
             name: name.to_owned(),
             at: String::new(),
@@ -206,7 +206,7 @@ impl<'a, 'p> Walker<'a, 'p> {
     }
 
     /// The plain values of `ty` (FS-SEM-30).
-    fn plain(&mut self, ty: &Ty) -> Vec<Val> {
+    pub(crate) fn plain(&mut self, ty: &Ty) -> Vec<Val> {
         if let Some(found) = self.plain.get(ty) {
             return found.clone();
         }
@@ -447,7 +447,7 @@ impl<'a, 'p> Walker<'a, 'p> {
 
     /// Generates walk `index` (FS-SEM-29): its draft and the records of its last run, or `None`
     /// when it is dropped.
-    fn walk(&mut self, seed: &str, index: usize) -> Option<(Draft, Vec<Record>)> {
+    pub(crate) fn walk(&mut self, seed: &str, index: usize) -> Option<(Draft, Vec<Record>)> {
         let mut rng = generator(seed, index);
         let length = 1 + rng.below(MAX_EVENTS);
         let mut draft = Draft {

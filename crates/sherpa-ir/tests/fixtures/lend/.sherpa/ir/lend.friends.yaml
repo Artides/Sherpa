@@ -897,6 +897,145 @@ scenarios:
           state: failed
           visible:
             - retryButton
+  - id: retryFriends
+    title: Retrying after a failed load
+    description: The friends fail to load, the person taps retry and it fails again.
+    origin:
+      - inference:
+          - retry
+    covers:
+      - loadFriends
+      - LoadFailed
+    start:
+      screen:
+        id: FriendList
+    ports:
+      - operation: store.listFriends
+        answer:
+          fails: Unavailable
+      - operation: store.listFriends
+        answer:
+          fails: Unavailable
+    steps:
+      - expect:
+          screen: FriendList
+          state: failed
+      - send:
+          event: retryTapped
+      - expect:
+          screen: FriendList
+          state: failed
+  - id: typingClearsContact
+    title: Typing a name drops the picked contact
+    description: A contact is picked, then the name is edited by hand; the picked contact is dropped.
+    origin:
+      - inference:
+          - type
+    covers:
+      - pickContact
+    start:
+      screen:
+        id: AddFriend
+    ports:
+      - operation: contacts.pick
+        answer:
+          returns: "contacts.Picked{name: \"Sample\", reference: \"Sample\"}"
+    steps:
+      - expect:
+          screen: AddFriend
+          state: typing
+      - send:
+          event: nameChanged
+          with:
+            value: "\"\""
+      - expect:
+          screen: AddFriend
+          state: typing
+          where: contact == ""
+  - id: saveNeedsName
+    title: Saving needs a name
+    description: The contacts are refused, so the name stays empty; tapping save leaves the form as it is.
+    origin:
+      - inference:
+          - save
+          - notYet
+    covers:
+      - pickContact
+      - ContactsDenied
+    start:
+      screen:
+        id: AddFriend
+    ports:
+      - operation: contacts.pick
+        answer:
+          fails: Denied
+    steps:
+      - expect:
+          screen: AddFriend
+          state: typing
+      - send:
+          event: saveTapped
+      - expect:
+          screen: AddFriend
+          state: typing
+  - id: closeAddFriend
+    title: Closing the add form
+    description: Closing the add form goes back to the friends list.
+    origin:
+      - inference:
+          - close
+    covers:
+      - pickContact
+    start:
+      screen:
+        id: AddFriend
+    ports:
+      - operation: contacts.pick
+        answer:
+          returns: "contacts.Picked{name: \"Sample\", reference: \"Sample\"}"
+    steps:
+      - expect:
+          screen: AddFriend
+          state: typing
+      - send:
+          event: closeTapped
+  - id: friendStoreUnavailable
+    title: The store is unavailable when adding
+    description: "Saving a new friend fails because the store is unavailable: SaveFailed."
+    origin:
+      - inference:
+          - storeFriend
+    covers:
+      - pickContact
+      - addFriend
+      - SaveFailed
+    start:
+      screen:
+        id: AddFriend
+    ports:
+      - operation: contacts.pick
+        answer:
+          returns: "contacts.Picked{name: \"Sample\", reference: \"Sample\"}"
+      - operation: store.listFriends
+        answer:
+          returns: "[]"
+      - operation: store.saveFriend
+        answer:
+          fails: Unavailable
+    steps:
+      - expect:
+          screen: AddFriend
+          state: typing
+      - send:
+          event: saveTapped
+      - expect:
+          screen: AddFriend
+          state: typing
+          where: failure == "SaveFailed"
+          visible:
+            - saveError
+          hidden:
+            - invalidNote
 discretion:
   - id: friendLayout
     title: Screen layout

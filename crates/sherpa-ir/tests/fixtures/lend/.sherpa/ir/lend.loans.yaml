@@ -1742,6 +1742,582 @@ scenarios:
           state: settled
           visible:
             - reminderNote
+  - id: retryLoans
+    title: Retrying after a failed load
+    description: The list fails to load, the person taps retry and it fails again.
+    origin:
+      - inference:
+          - retry
+    covers:
+      - loadLoans
+      - LoadFailed
+    start:
+      screen:
+        id: LoanList
+    ports:
+      - operation: store.listLoans
+        answer:
+          fails: Unavailable
+      - operation: store.listLoans
+        answer:
+          fails: Unavailable
+    steps:
+      - expect:
+          screen: LoanList
+          state: failed
+      - send:
+          event: retryTapped
+      - expect:
+          screen: LoanList
+          state: failed
+  - id: friendsNotReadInForm
+    title: The form cannot read the friends
+    description: Opening the lend form when the friends cannot be read settles it with LoadFailed.
+    origin:
+      - inference:
+          - noFriends
+    covers:
+      - loadFriends
+      - LoadFailed
+    start:
+      screen:
+        id: AddLoan
+    ports:
+      - operation: store.listFriends
+        answer:
+          fails: Unavailable
+    steps:
+      - expect:
+          screen: AddLoan
+          state: settled
+  - id: dueSooner
+    title: Moving the due date sooner
+    description: One tap on sooner moves the due date from two weeks to one.
+    origin:
+      - inference:
+          - sooner
+    covers:
+      - loadFriends
+    start:
+      screen:
+        id: AddLoan
+    ports:
+      - operation: store.listFriends
+        answer:
+          returns: "[domain.Friend{id: \"Sample\", name: \"Sample\"}]"
+    steps:
+      - expect:
+          screen: AddLoan
+          state: editing
+      - send:
+          event: soonerTapped
+      - expect:
+          screen: AddLoan
+          state: editing
+          where: dueDays == 7
+  - id: dueAtEarliest
+    title: The due date stops at one week
+    description: Sooner at one week changes nothing; the date never goes below a week.
+    origin:
+      - inference:
+          - sooner
+          - notSooner
+    covers:
+      - loadFriends
+    start:
+      screen:
+        id: AddLoan
+    ports:
+      - operation: store.listFriends
+        answer:
+          returns: "[]"
+    steps:
+      - expect:
+          screen: AddLoan
+          state: editing
+      - send:
+          event: soonerTapped
+      - send:
+          event: soonerTapped
+      - expect:
+          screen: AddLoan
+          state: editing
+          where: dueDays == 7
+  - id: dueLater
+    title: Moving the due date later
+    description: One tap on later moves the due date from two weeks to three.
+    origin:
+      - inference:
+          - later
+    covers:
+      - loadFriends
+    start:
+      screen:
+        id: AddLoan
+    ports:
+      - operation: store.listFriends
+        answer:
+          returns: "[domain.Friend{id: \"Sample\", name: \"Sample\"}]"
+    steps:
+      - expect:
+          screen: AddLoan
+          state: editing
+      - send:
+          event: laterTapped
+      - expect:
+          screen: AddLoan
+          state: editing
+          where: dueDays == 21
+  - id: dueAtLatest
+    title: The due date stops at one year
+    description: Later is tapped until the due date reaches its last allowed week; one more tap changes nothing.
+    origin:
+      - inference:
+          - close
+          - later
+          - notLater
+          - storeReturned
+    covers:
+      - loadLoans
+      - LoadFailed
+      - loadFriends
+      - returnLoan
+      - SaveUncertain
+    start:
+      entry: main
+    ports:
+      - operation: store.listLoans
+        answer:
+          fails: Unavailable
+      - operation: store.listLoans
+        answer:
+          returns: "[]"
+      - operation: store.listFriends
+        answer:
+          returns: "[]"
+      - operation: store.listLoans
+        answer:
+          returns: "[domain.Loan{id: \"Sample\", thing: \"Sample\", friend: domain.Friend{id: \"Sample\", name: \"Sample\"}, lentOn: timestamp(\"2026-01-02T03:04:05Z\"), dueOn: timestamp(\"2026-01-02T03:04:05Z\"), status: \"lost\"}]"
+      - operation: store.saveLoan
+        answer:
+          fails: TimedOut
+      - operation: store.listLoans
+        answer:
+          fails: Unavailable
+      - operation: store.listLoans
+        answer:
+          returns: "[domain.Loan{id: \"Sample\", thing: \"Sample\", friend: domain.Friend{id: \"Sample\", name: \"Sample\"}, lentOn: timestamp(\"2026-01-02T03:04:05Z\"), dueOn: timestamp(\"2026-01-02T03:04:05Z\"), status: \"lent\", note: optional.of(\"Sample\")}]"
+      - operation: store.listFriends
+        answer:
+          returns: "[]"
+    steps:
+      - expect:
+          screen: LoanList
+          state: failed
+      - send:
+          event: retryTapped
+      - send:
+          event: newTapped
+      - send:
+          event: closeTapped
+      - send:
+          event: openTapped
+          with:
+            loan: "domain.Loan{id: \"Sample\", thing: \"Sample\", friend: domain.Friend{id: \"Sample\", name: \"Sample\"}, lentOn: timestamp(\"2026-01-02T03:04:05Z\"), dueOn: timestamp(\"2026-01-02T03:04:05Z\"), status: \"lent\"}"
+      - send:
+          event: returnTapped
+      - send:
+          event: closeTapped
+      - send:
+          event: retryTapped
+      - send:
+          event: newTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - send:
+          event: laterTapped
+      - expect:
+          screen: AddLoan
+          state: editing
+          where: dueDays == 364
+  - id: saveNeedsFriend
+    title: Saving needs a friend
+    description: Tapping save before choosing a friend leaves the form as it is.
+    origin:
+      - inference:
+          - save
+          - notYet
+    covers:
+      - loadFriends
+    start:
+      screen:
+        id: AddLoan
+    ports:
+      - operation: store.listFriends
+        answer:
+          returns: "[domain.Friend{id: \" \", name: \"Sample\"}]"
+    steps:
+      - expect:
+          screen: AddLoan
+          state: editing
+      - send:
+          event: saveTapped
+      - expect:
+          screen: AddLoan
+          state: editing
+  - id: clockUnavailable
+    title: The clock is unavailable when lending
+    description: The clock cannot be read while saving a loan, so the save fails with SaveFailed.
+    origin:
+      - inference:
+          - readClock
+    covers:
+      - loadFriends
+      - lendThing
+      - SaveFailed
+    start:
+      screen:
+        id: AddLoan
+    ports:
+      - operation: store.listFriends
+        answer:
+          returns: "[domain.Friend{id: \"Sample\", name: \"Sample\", contact: optional.of(\"Sample\")}]"
+      - operation: clock.now
+        answer:
+          fails: Unavailable
+    steps:
+      - expect:
+          screen: AddLoan
+          state: editing
+      - send:
+          event: thingChanged
+          with:
+            value: "\"Sample\""
+      - send:
+          event: friendPicked
+          with:
+            picked: "domain.Friend{id: \"Sample\", name: \"Sample\"}"
+      - send:
+          event: saveTapped
+      - expect:
+          screen: AddLoan
+          state: editing
+          where: failure == "SaveFailed"
+          visible:
+            - saveError
+  - id: reminderNotScheduled
+    title: The reminder cannot be scheduled
+    description: "The loan is saved but its reminder cannot be scheduled: ReminderFailed."
+    origin:
+      - inference:
+          - remind
+    covers:
+      - loadLoans
+      - loadFriends
+      - lendThing
+      - ReminderFailed
+    start:
+      screen:
+        id: LoanList
+    ports:
+      - operation: store.listLoans
+        answer:
+          returns: "[domain.Loan{id: \" \", thing: \"Sample\", friend: domain.Friend{id: \"Sample\", name: \"Sample\"}, lentOn: timestamp(\"2026-01-02T03:04:05Z\"), dueOn: timestamp(\"2026-01-02T03:04:05Z\"), status: \"lent\"}]"
+      - operation: store.listFriends
+        answer:
+          returns: "[domain.Friend{id: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", name: \"Sample\"}]"
+      - operation: clock.now
+        answer:
+          returns: timestamp("2026-01-02T03:04:05Z")
+      - operation: store.saveLoan
+        answer:
+          returns: "domain.Loan{id: \"Sample\", thing: \"Sample\", friend: domain.Friend{id: \"Sample\", name: \"Sample\"}, lentOn: timestamp(\"2026-01-02T03:04:05Z\"), dueOn: timestamp(\"2026-01-02T03:04:05Z\"), status: \"lent\"}"
+      - operation: reminders.schedule
+        answer:
+          fails: Unavailable
+    steps:
+      - expect:
+          screen: LoanList
+          state: ready
+      - send:
+          event: newTapped
+      - send:
+          event: thingChanged
+          with:
+            value: "\"Sample\""
+      - send:
+          event: friendPicked
+          with:
+            picked: "domain.Friend{id: \"Sample\", name: \"Sample\"}"
+      - send:
+          event: saveTapped
+      - expect:
+          screen: AddLoan
+          state: settled
+          where: failure == "ReminderFailed" && canSave == false
+          visible:
+            - reminderNote
+  - id: returnNotSaved
+    title: Marking returned cannot be saved
+    description: "The store is unavailable when a loan is marked returned: SaveFailed."
+    origin:
+      - inference:
+          - storeReturned
+    covers:
+      - returnLoan
+      - SaveFailed
+    start:
+      screen:
+        id: LoanDetail
+        with:
+          loan: "domain.Loan{id: \"Sample\", thing: \"Sample\", friend: domain.Friend{id: \"Sample\", name: \"Sample\"}, lentOn: timestamp(\"2026-01-02T03:04:05Z\"), dueOn: timestamp(\"2026-01-02T03:04:05Z\"), status: \"lent\", note: optional.of(\"Sample\")}"
+    ports:
+      - operation: store.saveLoan
+        answer:
+          fails: Unavailable
+    steps:
+      - expect:
+          screen: LoanDetail
+          state: viewing
+      - send:
+          event: returnTapped
+      - expect:
+          screen: LoanDetail
+          state: viewing
+          where: failure == "SaveFailed"
+          visible:
+            - saveError
+          hidden:
+            - closedNote
+  - id: loseNotLent
+    title: Losing a loan that is not lent
+    description: Marking lost a loan that is already lost ends with NotOnLoan.
+    origin:
+      - inference:
+          - giveUp
+    covers:
+      - loseLoan
+      - NotOnLoan
+    start:
+      screen:
+        id: LoanDetail
+        with:
+          loan: "domain.Loan{id: \"Sample\", thing: \"Sample\", friend: domain.Friend{id: \"Sample\", name: \"Sample\"}, lentOn: timestamp(\"2026-01-02T03:04:05Z\"), dueOn: timestamp(\"2026-01-02T03:04:05Z\"), status: \"lost\"}"
+    steps:
+      - expect:
+          screen: LoanDetail
+          state: viewing
+      - send:
+          event: lostTapped
+      - expect:
+          screen: LoanDetail
+          state: viewing
+          where: failure == "NotOnLoan"
+          visible:
+            - closedNote
+          hidden:
+            - saveError
+  - id: lostTimesOut
+    title: Marking lost times out
+    description: "The store times out when a loan is marked lost: SaveUncertain."
+    origin:
+      - inference:
+          - storeLost
+    covers:
+      - loseLoan
+      - SaveUncertain
+    start:
+      screen:
+        id: LoanDetail
+        with:
+          loan: "domain.Loan{id: \"Sample\", thing: \"Sample\", friend: domain.Friend{id: \"Sample\", name: \"Sample\"}, lentOn: timestamp(\"2026-01-02T03:04:05Z\"), dueOn: timestamp(\"2026-01-02T03:04:05Z\"), status: \"lent\"}"
+    ports:
+      - operation: store.saveLoan
+        answer:
+          fails: TimedOut
+    steps:
+      - expect:
+          screen: LoanDetail
+          state: viewing
+      - send:
+          event: lostTapped
+      - expect:
+          screen: LoanDetail
+          state: settled
+          where: failure == "SaveUncertain"
+          visible:
+            - uncertainNote
+          hidden:
+            - closedNote
+            - lostButton
+            - returnButton
+  - id: lostNotSaved
+    title: Marking lost cannot be saved
+    description: "The store is unavailable when a loan is marked lost: SaveFailed."
+    origin:
+      - inference:
+          - storeLost
+    covers:
+      - loseLoan
+      - SaveFailed
+    start:
+      screen:
+        id: LoanDetail
+        with:
+          loan: "domain.Loan{id: \"\", thing: \"Sample\", friend: domain.Friend{id: \"Sample\", name: \"Sample\"}, lentOn: timestamp(\"2026-01-02T03:04:05Z\"), dueOn: timestamp(\"2026-01-02T03:04:05Z\"), status: \"lent\"}"
+    ports:
+      - operation: store.saveLoan
+        answer:
+          fails: Unavailable
+    steps:
+      - expect:
+          screen: LoanDetail
+          state: viewing
+      - send:
+          event: lostTapped
+      - expect:
+          screen: LoanDetail
+          state: viewing
+          where: failure == "SaveFailed"
+          visible:
+            - saveError
+          hidden:
+            - closedNote
+  - id: lostReminderStays
+    title: The reminder of a lost loan stays
+    description: "The loan is marked lost but its reminder cannot be cancelled: ReminderFailed."
+    origin:
+      - inference:
+          - cancelLost
+    covers:
+      - loseLoan
+      - ReminderFailed
+    start:
+      screen:
+        id: LoanDetail
+        with:
+          loan: "domain.Loan{id: \"Sample\", thing: \"Sample\", friend: domain.Friend{id: \"Sample\", name: \"Sample\"}, lentOn: timestamp(\"2026-01-02T03:04:05Z\"), dueOn: timestamp(\"2026-01-02T03:04:05.250Z\"), status: \"lent\"}"
+    ports:
+      - operation: store.saveLoan
+        answer:
+          returns: "domain.Loan{id: \"Sample\", thing: \"Sample\", friend: domain.Friend{id: \"Sample\", name: \"Sample\"}, lentOn: timestamp(\"2026-01-02T03:04:05Z\"), dueOn: timestamp(\"2026-01-02T03:04:05Z\"), status: \"lent\"}"
+      - operation: reminders.cancel
+        answer:
+          fails: Unavailable
+    steps:
+      - expect:
+          screen: LoanDetail
+          state: viewing
+      - send:
+          event: lostTapped
+      - expect:
+          screen: LoanDetail
+          state: settled
+          where: failure == "ReminderFailed"
+          visible:
+            - reminderNote
+          hidden:
+            - closedNote
+            - lostButton
+            - returnButton
 nonFunctional:
   - id: listFast
     title: The list shows fast

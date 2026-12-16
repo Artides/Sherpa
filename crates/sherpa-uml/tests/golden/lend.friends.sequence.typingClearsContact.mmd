@@ -1,0 +1,16 @@
+---
+title: Friends: Typing a name drops the picked contact
+---
+sequenceDiagram
+  participant n0 as person
+  participant n1 as screen:AddFriend
+  participant n2 as useCase:pickContact
+  participant n3 as port:contacts
+  n0->>n1: open screen: AddFriend, with: {}
+  n1->>n2: run useCase: pickContact, with: {}
+  n2->>n3: call operation: contacts.pick, with: {}
+  n3->>n2: reply returns: {"name":"Sample","reference":"Sample"}
+  n2->>n1: return event: picked, result: {"name":"Sample","reference":"Sample"}
+  n1->>n1: transition transition: gotContact, event: picked, from: picking, to: typing
+  n0->>n1: nameChanged send event: nameChanged, with: {"value":""}
+  n1->>n1: transition transition: type, event: nameChanged, from: typing, to: typing

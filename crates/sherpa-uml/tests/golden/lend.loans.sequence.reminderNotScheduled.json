@@ -1,0 +1,1769 @@
+{
+  "id": "lend.loans#sequence/reminderNotScheduled",
+  "kind": "sequence",
+  "title": "Loans: The reminder cannot be scheduled",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "reminderNotScheduled"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:12a7ab9773afe333f2a8df9df8b0e176a72db36bc29540df515d5b42d6d5d128"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#sequence/reminderNotScheduled~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:7bcb89c6fc43567027239c93f716201e1b022eb7e2d4defcc858c6858907aa4f"
+    },
+    {
+      "id": "lend.loans#sequence/reminderNotScheduled~screen:LoanList",
+      "kind": "lifeline",
+      "name": "screen:LoanList",
+      "hash": "sha256:8473d0484e4d8b2a331aa5c01bb23c7437d776452ef66d1f2135b7838a7ba47c"
+    },
+    {
+      "id": "lend.loans#sequence/reminderNotScheduled~useCase:loadLoans",
+      "kind": "lifeline",
+      "name": "useCase:loadLoans",
+      "hash": "sha256:d4f6fef92068206554b8455ea4bc37ba449355c84c77edd88c265abe85bbaf0c"
+    },
+    {
+      "id": "lend.loans#sequence/reminderNotScheduled~port:store",
+      "kind": "lifeline",
+      "name": "port:store",
+      "hash": "sha256:1e051047ff43e3c50645cf6333321ad820a1252f74ba7985cb243a7b61940ff9"
+    },
+    {
+      "id": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+      "kind": "lifeline",
+      "name": "screen:AddLoan",
+      "hash": "sha256:83776b1d2211223300f0b8bb670064bf388955d38ee129ea48044df90db9ae63"
+    },
+    {
+      "id": "lend.loans#sequence/reminderNotScheduled~useCase:loadFriends",
+      "kind": "lifeline",
+      "name": "useCase:loadFriends",
+      "hash": "sha256:dd61ec3429c9998e9ac5859a2620485b40a1e9ed3481d6c92b0c7ed236500016"
+    },
+    {
+      "id": "lend.loans#sequence/reminderNotScheduled~useCase:lendThing",
+      "kind": "lifeline",
+      "name": "useCase:lendThing",
+      "hash": "sha256:3d05f9832c2e3c0f5462295dadb77173edc6a5cf7f9d7f56de21dc660824b298"
+    },
+    {
+      "id": "lend.loans#sequence/reminderNotScheduled~port:clock",
+      "kind": "lifeline",
+      "name": "port:clock",
+      "hash": "sha256:1a9798098efe6a622b45bb688346f2d10954755fd4b6f3b9ecfd389ae4f1e29e"
+    },
+    {
+      "id": "lend.loans#sequence/reminderNotScheduled~port:reminders",
+      "kind": "lifeline",
+      "name": "port:reminders",
+      "hash": "sha256:3b4c2f2dabfd0237c640d754e4f579efa81ace2d060b151dcc699ef1c1828d59"
+    }
+  ],
+  "edges": [
+    {
+      "id": "reminderNotScheduled#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: LoanList, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/18/start",
+        "span": {
+          "start": {
+            "byte": 60475,
+            "line": 2118,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 60508,
+            "line": 2120,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:7893d4e298a4437c5ac496480d70257282b150312a73ec7b124b9ebd3549345d"
+    },
+    {
+      "id": "reminderNotScheduled#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:loadLoans",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loadLoans, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 10181,
+            "line": 375,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 10301,
+            "line": 379,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:3626d848eadfc4017bb97140d4b9acd1930028d3e4fdba882b22ab20be544b94"
+    },
+    {
+      "id": "reminderNotScheduled#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:loadLoans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listLoans, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2061,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2289,
+            "line": 89,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2065,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2074,
+            "line": 81,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:1498fa5036bd8753fcdcba920b86705f073ad617858497db849f6a96f740c2b0"
+    },
+    {
+      "id": "reminderNotScheduled#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:loadLoans",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: [{\"id\":\" \",\"thing\":\"Sample\",\"friend\":{\"id\":\"Sample\",\"name\":\"Sample\"},\"lentOn\":\"2026-01-02T03:04:05Z\",\"dueOn\":\"2026-01-02T03:04:05Z\",\"status\":\"lent\"}]"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2061,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2289,
+            "line": 89,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2065,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2074,
+            "line": 81,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:c6273e1abca526ecb6f805d37b655f9796583eb77104157bcc54fe702f0489f9"
+    },
+    {
+      "id": "reminderNotScheduled#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:loadLoans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: loaded, result: [{\"id\":\" \",\"thing\":\"Sample\",\"friend\":{\"id\":\"Sample\",\"name\":\"Sample\"},\"lentOn\":\"2026-01-02T03:04:05Z\",\"dueOn\":\"2026-01-02T03:04:05Z\",\"status\":\"lent\"}]"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0",
+        "span": {
+          "start": {
+            "byte": 1820,
+            "line": 70,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2493,
+            "line": 94,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1824,
+            "line": 70,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1833,
+            "line": 70,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:6d298fe91c6ee63fc28eea98a18e0692cbf639f04bb106b2c7aa4109b4ec34c8"
+    },
+    {
+      "id": "reminderNotScheduled#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: gotLoans, event: loaded, from: loading, to: ready"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 11592,
+            "line": 420,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 11815,
+            "line": 429,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 11596,
+            "line": 420,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 11604,
+            "line": 420,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:ac52f107d1883b1e4842f9d8b68150dc4f4b1ee88d046dd395f98d375cd7a6b0"
+    },
+    {
+      "id": "reminderNotScheduled#7",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "event": "newTapped",
+        "text": "send event: newTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 7,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/18/steps/1",
+        "span": {
+          "start": {
+            "byte": 61523,
+            "line": 2140,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 61562,
+            "line": 2142,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:b3f71f957dcac9cb3d74b6031bf53ed8e3b2c3c1f6af42f01d258679e6bde225"
+    },
+    {
+      "id": "reminderNotScheduled#8",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: newOne, event: newTapped, from: ready, to: ready"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 8,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/transitions/3",
+        "span": {
+          "start": {
+            "byte": 12297,
+            "line": 447,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 12519,
+            "line": 456,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 12301,
+            "line": 447,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 12307,
+            "line": 447,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:53322a364fe7f332ac86f65a4a86b60271fc51a61e5e77bb9e0939d9a722c1aa"
+    },
+    {
+      "id": "reminderNotScheduled#9",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: AddLoan, route: openNew, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 9,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/navigation/routes/1",
+        "span": {
+          "start": {
+            "byte": 37126,
+            "line": 1295,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 37323,
+            "line": 1303,
+            "column": 5,
+            "utf16": 5
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 37130,
+            "line": 1295,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 37137,
+            "line": 1295,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:354f8e67f7da4e6cfa28669eb321b990ebc700f0da04ca7d619be88aa572f67d"
+    },
+    {
+      "id": "reminderNotScheduled#10",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loadFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 10,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 24844,
+            "line": 876,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 24976,
+            "line": 880,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:f3e0cb6370d00b1d683da1b0219f5c2b3ab447f5f6dc07400ad68254e95b72d3"
+    },
+    {
+      "id": "reminderNotScheduled#11",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 11,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/1/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2769,
+            "line": 106,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3009,
+            "line": 114,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2773,
+            "line": 106,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2784,
+            "line": 106,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:3eb3057115ea4b6efd64fd9520e75e34bbbf9848d12a23e2d396e0d3532472e1"
+    },
+    {
+      "id": "reminderNotScheduled#12",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: [{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"name\":\"Sample\"}]"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 12,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/1/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2769,
+            "line": 106,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3009,
+            "line": 114,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2773,
+            "line": 106,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2784,
+            "line": 106,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:2982208ccec5331ddf1eef7724517aae57d22d1949dc3d719a6ade9df5492c95"
+    },
+    {
+      "id": "reminderNotScheduled#13",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: friendsLoaded, result: [{\"id\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"name\":\"Sample\"}]"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 13,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/1",
+        "span": {
+          "start": {
+            "byte": 2495,
+            "line": 94,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 3153,
+            "line": 119,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2499,
+            "line": 94,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2510,
+            "line": 94,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:0247b1b84802334560e5429a73e9c656618dab4faf508c539c21d242c1a49cdf"
+    },
+    {
+      "id": "reminderNotScheduled#14",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: gotFriends, event: friendsLoaded, from: loading, to: editing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 14,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 27382,
+            "line": 955,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 27614,
+            "line": 964,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 27386,
+            "line": 955,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 27396,
+            "line": 955,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:826f50f7905347c82204fe2c4b18618abb72f1ef4ef69d0a7007928a8fda2b5c"
+    },
+    {
+      "id": "reminderNotScheduled#15",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "event": "thingChanged",
+        "text": "send event: thingChanged, with: {\"value\":\"Sample\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 15,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/18/steps/2",
+        "span": {
+          "start": {
+            "byte": 61564,
+            "line": 2142,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 61654,
+            "line": 2146,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:d918cf2ebf7ccdfecbdb463aab2d76cce4dc68dc6b7cad776418762fb8d571c4"
+    },
+    {
+      "id": "reminderNotScheduled#16",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: edit, event: thingChanged, from: editing, to: editing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 16,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/2",
+        "span": {
+          "start": {
+            "byte": 27875,
+            "line": 973,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 28091,
+            "line": 982,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 27879,
+            "line": 973,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 27883,
+            "line": 973,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:58df793cf9ec49ba2a7159f2705d5a7e25853f8add360cc420be8e9ac2d3a87f"
+    },
+    {
+      "id": "reminderNotScheduled#17",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "event": "friendPicked",
+        "text": "send event: friendPicked, with: {\"picked\":{\"id\":\"Sample\",\"name\":\"Sample\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "4"
+        }
+      ],
+      "order": 17,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/18/steps/3",
+        "span": {
+          "start": {
+            "byte": 61656,
+            "line": 2146,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 61784,
+            "line": 2150,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:a22de1342bb68efbeb0ed79a6c1313211780460a0110f8a0fa8f97d12a3b9159"
+    },
+    {
+      "id": "reminderNotScheduled#18",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: pick, event: friendPicked, from: editing, to: editing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "4"
+        }
+      ],
+      "order": 18,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/3",
+        "span": {
+          "start": {
+            "byte": 28093,
+            "line": 982,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 28315,
+            "line": 991,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 28097,
+            "line": 982,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 28101,
+            "line": 982,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:45bc889bf4b2982525a3101720fb773bd82b2b5d8fb2e106c9704098f172bf1b"
+    },
+    {
+      "id": "reminderNotScheduled#19",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "event": "saveTapped",
+        "text": "send event: saveTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "5"
+        }
+      ],
+      "order": 19,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/18/steps/4",
+        "span": {
+          "start": {
+            "byte": 61786,
+            "line": 2150,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 61826,
+            "line": 2152,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:a2d10cd046678b4c4dc716d2613278a0192601766dd027f53e7d16092bdb55bd"
+    },
+    {
+      "id": "reminderNotScheduled#20",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: save, event: saveTapped, guard: canSave, from: editing, to: saving"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "5"
+        }
+      ],
+      "order": 20,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/8",
+        "span": {
+          "start": {
+            "byte": 29310,
+            "line": 1025,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 29838,
+            "line": 1044,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 29314,
+            "line": 1025,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 29318,
+            "line": 1025,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:aaa36dd9e2b1a5f08a763cd0da34ed449ec0d8dbae916fd90dfb36618bb175dc"
+    },
+    {
+      "id": "reminderNotScheduled#21",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:lendThing",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: lendThing, with: {\"dueDays\":14,\"friend\":{\"id\":\"Sample\",\"name\":\"Sample\"},\"thing\":\"Sample\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "5"
+        }
+      ],
+      "order": 21,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/8/effects/0",
+        "span": {
+          "start": {
+            "byte": 29598,
+            "line": 1036,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 29838,
+            "line": 1044,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:58358c5fe8b70d685d504b92e9ac3d59797f0eab56f300ca12891602efd38adb"
+    },
+    {
+      "id": "reminderNotScheduled#22",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:lendThing",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~port:clock",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: clock.now, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "5"
+        }
+      ],
+      "order": 22,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 3830,
+            "line": 146,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4067,
+            "line": 154,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3834,
+            "line": 146,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 3843,
+            "line": 146,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:7b727f82a54c66ca8b523fd51747a59457fd59de9a0ee293088b9f87672b25f0"
+    },
+    {
+      "id": "reminderNotScheduled#23",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~port:clock",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:lendThing",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: 2026-01-02T03:04:05Z"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "5"
+        }
+      ],
+      "order": 23,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 3830,
+            "line": 146,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4067,
+            "line": 154,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3834,
+            "line": 146,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 3843,
+            "line": 146,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:f0f54330d59dd0136f2e7a5457fe98b8872f3629d32ab359adfec440c86148ed"
+    },
+    {
+      "id": "reminderNotScheduled#24",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:lendThing",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:lendThing",
+        "navigable": true
+      },
+      "label": {
+        "text": "check step: validDraft, outcome: passed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "check"
+        },
+        {
+          "name": "step",
+          "value": "5"
+        }
+      ],
+      "order": 24,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/2/check",
+        "span": {
+          "start": {
+            "byte": 4436,
+            "line": 162,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4655,
+            "line": 168,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4440,
+            "line": 162,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 4450,
+            "line": 162,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:994f33fdb18f8f2b25692fc39f961ce589a14f61f80463c95abe4af4827f50d6"
+    },
+    {
+      "id": "reminderNotScheduled#25",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:lendThing",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.saveLoan, with: {\"loan\":{\"id\":\"\",\"thing\":\"Sample\",\"friend\":{\"id\":\"Sample\",\"name\":\"Sample\"},\"lentOn\":\"2026-01-02T03:04:05Z\",\"dueOn\":\"2026-01-16T03:04:05Z\",\"status\":\"lent\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "5"
+        }
+      ],
+      "order": 25,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/3/call",
+        "span": {
+          "start": {
+            "byte": 4673,
+            "line": 169,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4952,
+            "line": 179,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4677,
+            "line": 169,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 4684,
+            "line": 169,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:ccfc6dac2e806b6308c9c89afcaea40da6b7049fd90ad16f4a3fcef50c1c7fb2"
+    },
+    {
+      "id": "reminderNotScheduled#26",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:lendThing",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: {\"id\":\"Sample\",\"thing\":\"Sample\",\"friend\":{\"id\":\"Sample\",\"name\":\"Sample\"},\"lentOn\":\"2026-01-02T03:04:05Z\",\"dueOn\":\"2026-01-02T03:04:05Z\",\"status\":\"lent\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "5"
+        }
+      ],
+      "order": 26,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/3/call",
+        "span": {
+          "start": {
+            "byte": 4673,
+            "line": 169,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4952,
+            "line": 179,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4677,
+            "line": 169,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 4684,
+            "line": 169,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:fb20bc4723c0ab7aa6fd7fe0708d3c0cafe31ab5af4ff86eb017d78928d826c7"
+    },
+    {
+      "id": "reminderNotScheduled#27",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:lendThing",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~port:reminders",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: reminders.schedule, with: {\"loan\":{\"id\":\"Sample\",\"thing\":\"Sample\",\"friend\":{\"id\":\"Sample\",\"name\":\"Sample\"},\"lentOn\":\"2026-01-02T03:04:05Z\",\"dueOn\":\"2026-01-02T03:04:05Z\",\"status\":\"lent\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "5"
+        }
+      ],
+      "order": 27,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/4/call",
+        "span": {
+          "start": {
+            "byte": 4970,
+            "line": 180,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 5251,
+            "line": 189,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4974,
+            "line": 180,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 4980,
+            "line": 180,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:e589c36efe02cbf2198a07e9281feea57b3965a499ea0018c55bdbcc65aa0791"
+    },
+    {
+      "id": "reminderNotScheduled#28",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~port:reminders",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:lendThing",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply error: Unavailable"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "5"
+        }
+      ],
+      "order": 28,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/4/call",
+        "span": {
+          "start": {
+            "byte": 4970,
+            "line": 180,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 5251,
+            "line": 189,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4974,
+            "line": 180,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 4980,
+            "line": 180,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:b75b0f53b870933b21e195bc1973da8b986a7238bb47de939d540cb97e75e7fc"
+    },
+    {
+      "id": "reminderNotScheduled#29",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~useCase:lendThing",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: saveFailed, error: ReminderFailed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "5"
+        }
+      ],
+      "order": 29,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2",
+        "span": {
+          "start": {
+            "byte": 3155,
+            "line": 119,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 5397,
+            "line": 194,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3159,
+            "line": 119,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 3168,
+            "line": 119,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:014705587980dd0f41d78dedb8c76a4503ffb8543c78e1364197de9849691de3"
+    },
+    {
+      "id": "reminderNotScheduled#30",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/reminderNotScheduled~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: unsure, event: saveFailed, from: saving, to: settled"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "5"
+        }
+      ],
+      "order": 30,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/12",
+        "span": {
+          "start": {
+            "byte": 30585,
+            "line": 1070,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 30826,
+            "line": 1079,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 30589,
+            "line": 1070,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 30595,
+            "line": 1070,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:c36cf9fd32226b28fadaa4a1e13b34a1e89f419475d1d1278be4a0a3aaf0b76c"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:50b76d851c5860e5e10f8a4281836ce1c7a99f4cf1e52ae2ab7893f6bcdb9961"
+}

@@ -1,0 +1,546 @@
+{
+  "id": "lend.friends#sequence/closeAddFriend",
+  "kind": "sequence",
+  "title": "Friends: Closing the add form",
+  "subject": {
+    "ir": "lend.friends",
+    "version": "0.1.0",
+    "element": "closeAddFriend"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.friends.yaml",
+      "hash": "sha256:10dfb15eca15e4d9402d7530450dba3fd60f8b2c58738dd315d0fb8e90f834d0"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.friends#sequence/closeAddFriend~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:9a6cb19632e5806e9ce895d5f4b092e43d2b93fa77805fe76c40b9348f2947e3"
+    },
+    {
+      "id": "lend.friends#sequence/closeAddFriend~screen:AddFriend",
+      "kind": "lifeline",
+      "name": "screen:AddFriend",
+      "hash": "sha256:4d7c685c2626690cf78a6ca65d315f62e990069bbf59f554585fa9ddbeb69dcc"
+    },
+    {
+      "id": "lend.friends#sequence/closeAddFriend~useCase:pickContact",
+      "kind": "lifeline",
+      "name": "useCase:pickContact",
+      "hash": "sha256:e39d35db9981c836c30bf7e443e2f01496c3aa8fa773d774571ea485825d93e3"
+    },
+    {
+      "id": "lend.friends#sequence/closeAddFriend~port:contacts",
+      "kind": "lifeline",
+      "name": "port:contacts",
+      "hash": "sha256:0d5d8df23fe7091e3e2306f330624409b7ddc83350c64de2115e40fa7d0f2082"
+    }
+  ],
+  "edges": [
+    {
+      "id": "closeAddFriend#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/closeAddFriend~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/closeAddFriend~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: AddFriend, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/scenarios/10/start",
+        "span": {
+          "start": {
+            "byte": 26957,
+            "line": 990,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 26991,
+            "line": 992,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:05f65e899e6a8d8275f6a47cc23a4bd3175ae0d367446a6f61bfb75ad525aa67"
+    },
+    {
+      "id": "closeAddFriend#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/closeAddFriend~screen:AddFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/closeAddFriend~useCase:pickContact",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: pickContact, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/1/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 11583,
+            "line": 417,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 11705,
+            "line": 421,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:5f3cb8fb08d09efbeb3e3b474a54baa6bd9abfe649ad33c4174aa6341a4a8e9e"
+    },
+    {
+      "id": "closeAddFriend#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/closeAddFriend~useCase:pickContact",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/closeAddFriend~port:contacts",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: contacts.pick, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/1/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2023,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2299,
+            "line": 90,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2027,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2037,
+            "line": 81,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:74c5f53fc724a7010662ecdd01f90defbc05b2c057a290ad63dad57f4a7d225c"
+    },
+    {
+      "id": "closeAddFriend#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/closeAddFriend~port:contacts",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/closeAddFriend~useCase:pickContact",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: {\"name\":\"Sample\",\"reference\":\"Sample\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/1/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2023,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2299,
+            "line": 90,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2027,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2037,
+            "line": 81,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:321f1b94c7261364033adf34fb71f4bcff27f6ad88b2cfc626f0ca2994a5f930"
+    },
+    {
+      "id": "closeAddFriend#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/closeAddFriend~useCase:pickContact",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/closeAddFriend~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: picked, result: {\"name\":\"Sample\",\"reference\":\"Sample\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/1",
+        "span": {
+          "start": {
+            "byte": 1734,
+            "line": 69,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2443,
+            "line": 95,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1738,
+            "line": 69,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1749,
+            "line": 69,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:964bd3d8c29362ea5d2d1b2edca84df7e570bbe68a49a2dfb6b46af57137609e"
+    },
+    {
+      "id": "closeAddFriend#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/closeAddFriend~screen:AddFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/closeAddFriend~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: gotContact, event: picked, from: picking, to: typing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/1/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 13479,
+            "line": 479,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 13770,
+            "line": 489,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 13483,
+            "line": 479,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 13493,
+            "line": 479,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:532ceaf143fc46d5d42c324aac0d5b1086af38f07f128ffbd3ccc1e20930ff5f"
+    },
+    {
+      "id": "closeAddFriend#7",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/closeAddFriend~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/closeAddFriend~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "event": "closeTapped",
+        "text": "send event: closeTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 7,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/scenarios/10/steps/1",
+        "span": {
+          "start": {
+            "byte": 27212,
+            "line": 1000,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 27249,
+            "line": 1002,
+            "column": 3,
+            "utf16": 3
+          }
+        }
+      },
+      "hash": "sha256:27870cfea298c16c5e275270112118c7cba4e42dcb14f1435ba52d28550be3ec"
+    },
+    {
+      "id": "closeAddFriend#8",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/closeAddFriend~screen:AddFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/closeAddFriend~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: close, event: closeTapped, from: typing, to: closed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 8,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/1/machine/transitions/7",
+        "span": {
+          "start": {
+            "byte": 15445,
+            "line": 551,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 15669,
+            "line": 560,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 15449,
+            "line": 551,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 15454,
+            "line": 551,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:c3fc24e370b39c500b5d04673e8acfb8ccece4f8b6adefc0ea7ac23fddd12154"
+    },
+    {
+      "id": "closeAddFriend#9",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/closeAddFriend~screen:AddFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/closeAddFriend~person",
+        "navigable": true
+      },
+      "label": {
+        "text": "back route: closeAdd, onArrive: refreshed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "back"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 9,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/navigation/routes/1",
+        "span": {
+          "start": {
+            "byte": 18696,
+            "line": 668,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 18939,
+            "line": 678,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 18700,
+            "line": 668,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 18708,
+            "line": 668,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:8d76fe4a6a0feaea22bc26e0df87e281f70fad0011b04e8a8d836cb9d9c159aa"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:8d9f7737e02a9586645dd46de28388b17a6f056e67b2098e9b1a3c506f0bff19"
+}

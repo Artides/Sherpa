@@ -1,0 +1,1024 @@
+{
+  "id": "lend.friends#sequence/friendStoreUnavailable",
+  "kind": "sequence",
+  "title": "Friends: The store is unavailable when adding",
+  "subject": {
+    "ir": "lend.friends",
+    "version": "0.1.0",
+    "element": "friendStoreUnavailable"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.friends.yaml",
+      "hash": "sha256:10dfb15eca15e4d9402d7530450dba3fd60f8b2c58738dd315d0fb8e90f834d0"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.friends#sequence/friendStoreUnavailable~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:d03d476ec0749d3bab992c9e08d39266ba0e33648f5446cf40d4d332669a07ab"
+    },
+    {
+      "id": "lend.friends#sequence/friendStoreUnavailable~screen:AddFriend",
+      "kind": "lifeline",
+      "name": "screen:AddFriend",
+      "hash": "sha256:644110a8cacb391696c6a6ad48a3101f97f4cb442604bffbe1d944fbf4f31192"
+    },
+    {
+      "id": "lend.friends#sequence/friendStoreUnavailable~useCase:pickContact",
+      "kind": "lifeline",
+      "name": "useCase:pickContact",
+      "hash": "sha256:f2752e30a3cc241c624b050d4a6d91d4f847d9fe46f2b37cbbcec1eaa36a24a4"
+    },
+    {
+      "id": "lend.friends#sequence/friendStoreUnavailable~port:contacts",
+      "kind": "lifeline",
+      "name": "port:contacts",
+      "hash": "sha256:efbffa13598226f919e58ffdf24d98e14e2faacdeadebe8760f3a32c79ef146a"
+    },
+    {
+      "id": "lend.friends#sequence/friendStoreUnavailable~useCase:addFriend",
+      "kind": "lifeline",
+      "name": "useCase:addFriend",
+      "hash": "sha256:b06d7fa50b97b862abf270050677877781f72441fa2b5c29874ac27356b2517d"
+    },
+    {
+      "id": "lend.friends#sequence/friendStoreUnavailable~port:store",
+      "kind": "lifeline",
+      "name": "port:store",
+      "hash": "sha256:0dc7776db001b0c9338608ff9ebdd4fc5be1326ad1d5d89e500411064f77e743"
+    }
+  ],
+  "edges": [
+    {
+      "id": "friendStoreUnavailable#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: AddFriend, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/scenarios/11/start",
+        "span": {
+          "start": {
+            "byte": 27558,
+            "line": 1013,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 27592,
+            "line": 1015,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:c26662f1c9240b39d94c09599f7e273c4458dfc39b27cf3b2f27911b94090320"
+    },
+    {
+      "id": "friendStoreUnavailable#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~screen:AddFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~useCase:pickContact",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: pickContact, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/1/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 11583,
+            "line": 417,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 11705,
+            "line": 421,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:aad744aec3cc577144f80c56396cc232dd36c5d851b026f9cf221b6f4a1e61e7"
+    },
+    {
+      "id": "friendStoreUnavailable#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~useCase:pickContact",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~port:contacts",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: contacts.pick, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/1/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2023,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2299,
+            "line": 90,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2027,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2037,
+            "line": 81,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:d18d2eaadf76329ac32e8f374579a8f5ebcfd190f7bf854f06307943f684a818"
+    },
+    {
+      "id": "friendStoreUnavailable#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~port:contacts",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~useCase:pickContact",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: {\"name\":\"Sample\",\"reference\":\"Sample\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/1/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2023,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2299,
+            "line": 90,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2027,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2037,
+            "line": 81,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:382c4a6b4856332ea07d695f163a95debbbb59a381fd4661a5fb63aa9a971ab1"
+    },
+    {
+      "id": "friendStoreUnavailable#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~useCase:pickContact",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: picked, result: {\"name\":\"Sample\",\"reference\":\"Sample\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/1",
+        "span": {
+          "start": {
+            "byte": 1734,
+            "line": 69,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2443,
+            "line": 95,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1738,
+            "line": 69,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1749,
+            "line": 69,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:5ea608623b587809dad4392b7ac049635c5a7e436a5a731480a7fbd7927025de"
+    },
+    {
+      "id": "friendStoreUnavailable#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~screen:AddFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: gotContact, event: picked, from: picking, to: typing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/1/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 13479,
+            "line": 479,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 13770,
+            "line": 489,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 13483,
+            "line": 479,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 13493,
+            "line": 479,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:71ffd1eb8c1889a7288f8d5f1a7982f0aad5db75dcdacb42ff0668dd279dd11a"
+    },
+    {
+      "id": "friendStoreUnavailable#7",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "event": "saveTapped",
+        "text": "send event: saveTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 7,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/scenarios/11/steps/1",
+        "span": {
+          "start": {
+            "byte": 27971,
+            "line": 1029,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 28011,
+            "line": 1031,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:584109ccdb67997b21c36a7c4f16de0af5e0b0587f7da9074ca84bbfc8469a52"
+    },
+    {
+      "id": "friendStoreUnavailable#8",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~screen:AddFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: save, event: saveTapped, guard: canSave, from: typing, to: saving"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 8,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/1/machine/transitions/3",
+        "span": {
+          "start": {
+            "byte": 14291,
+            "line": 508,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 14780,
+            "line": 526,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 14295,
+            "line": 508,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 14299,
+            "line": 508,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:f7209bc0cc35671fd4f42b7b86b99f1794d668280066013fbc36d49c7ef8e498"
+    },
+    {
+      "id": "friendStoreUnavailable#9",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~screen:AddFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~useCase:addFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: addFriend, with: {\"contact\":\"Sample\",\"name\":\"Sample\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 9,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/1/machine/transitions/3/effects/0",
+        "span": {
+          "start": {
+            "byte": 14575,
+            "line": 519,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 14780,
+            "line": 526,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:de329768435c6726c9b3f9bc19faa40c62402ad955720d08a9e5cb83ea938e1d"
+    },
+    {
+      "id": "friendStoreUnavailable#10",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~useCase:addFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 10,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/2/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 3000,
+            "line": 117,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3248,
+            "line": 125,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3004,
+            "line": 117,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 3016,
+            "line": 117,
+            "column": 27,
+            "utf16": 27
+          }
+        }
+      },
+      "hash": "sha256:9b8cb1066b06332380f5ee6e94c0f22e1d5897a6c06a8c391ffdfe0015abf34f"
+    },
+    {
+      "id": "friendStoreUnavailable#11",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~useCase:addFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: []"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 11,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/2/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 3000,
+            "line": 117,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3248,
+            "line": 125,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3004,
+            "line": 117,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 3016,
+            "line": 117,
+            "column": 27,
+            "utf16": 27
+          }
+        }
+      },
+      "hash": "sha256:5c61bf83c4fc7f53e4ea55c24f8d13f27e05771107cd697c792c41ca2b95d687"
+    },
+    {
+      "id": "friendStoreUnavailable#12",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~useCase:addFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~useCase:addFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "check step: nameIsNew, outcome: passed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "check"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 12,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/2/steps/1/check",
+        "span": {
+          "start": {
+            "byte": 3267,
+            "line": 126,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3510,
+            "line": 131,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3271,
+            "line": 126,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 3280,
+            "line": 126,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:b69516101b2af57e6e893db80ef81206318a2f4d6c6fc8ee59b087bd9d30b700"
+    },
+    {
+      "id": "friendStoreUnavailable#13",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~useCase:addFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~useCase:addFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "check step: validFriend, outcome: passed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "check"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 13,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/2/steps/3/check",
+        "span": {
+          "start": {
+            "byte": 3893,
+            "line": 139,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4112,
+            "line": 145,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3897,
+            "line": 139,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 3908,
+            "line": 139,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:6ff4cb090d684f83dbd70d193a792f32a1b7bf52ac37b19c7da707aeec01bd56"
+    },
+    {
+      "id": "friendStoreUnavailable#14",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~useCase:addFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.saveFriend, with: {\"friend\":{\"id\":\"\",\"name\":\"Sample\",\"contact\":\"Sample\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 14,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/2/steps/4/call",
+        "span": {
+          "start": {
+            "byte": 4130,
+            "line": 146,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4385,
+            "line": 155,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4134,
+            "line": 146,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 4145,
+            "line": 146,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:ef3d624fc39ae12b2c36b69619a2f48c3903a28086b3e75464c1d68652bee8b0"
+    },
+    {
+      "id": "friendStoreUnavailable#15",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~useCase:addFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply error: Unavailable"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 15,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/2/steps/4/call",
+        "span": {
+          "start": {
+            "byte": 4130,
+            "line": 146,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4385,
+            "line": 155,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4134,
+            "line": 146,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 4145,
+            "line": 146,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:d9a2b388c3d03cf7067aad3f1caf201ff3fc94eb5cca28183a220fbdf64609ee"
+    },
+    {
+      "id": "friendStoreUnavailable#16",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~useCase:addFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: saveFailed, error: SaveFailed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 16,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/2",
+        "span": {
+          "start": {
+            "byte": 2445,
+            "line": 95,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 4533,
+            "line": 160,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2449,
+            "line": 95,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2458,
+            "line": 95,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:4b341876fa2b825eb7b474049c7b21855c39ba277402ba7284f020a866f33279"
+    },
+    {
+      "id": "friendStoreUnavailable#17",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~screen:AddFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/friendStoreUnavailable~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: failed, event: saveFailed, from: saving, to: typing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 17,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/1/machine/transitions/6",
+        "span": {
+          "start": {
+            "byte": 15194,
+            "line": 542,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 15443,
+            "line": 551,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 15198,
+            "line": 542,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 15204,
+            "line": 542,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:4c9ead2954bf6792c5a083be48123fcbd8f2917b9a9899f2d073b9058bbe3203"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:a5aa43308960dfbd087f47bff85c854201fdd7119e3fa43724f3060883422e1c"
+}

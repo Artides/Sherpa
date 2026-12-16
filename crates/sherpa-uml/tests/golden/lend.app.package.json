@@ -25,7 +25,7 @@
     },
     {
       "file": ".sherpa/ir/lend.friends.yaml",
-      "hash": "sha256:ccbbf81ab5ff1efba0ff0f843da2f818e775cb5b369ab9f859cee505563a7c57"
+      "hash": "sha256:10dfb15eca15e4d9402d7530450dba3fd60f8b2c58738dd315d0fb8e90f834d0"
     },
     {
       "file": ".sherpa/ir/lend.loan-store.yaml",
@@ -33,7 +33,7 @@
     },
     {
       "file": ".sherpa/ir/lend.loans.yaml",
-      "hash": "sha256:8beefa9f1c4f7ad30f57a14be44ea05c6e10de1f1ca5176291ea44dbbb326c0c"
+      "hash": "sha256:12a7ab9773afe333f2a8df9df8b0e176a72db36bc29540df515d5b42d6d5d128"
     },
     {
       "file": ".sherpa/ir/lend.reminders.yaml",
@@ -268,8 +268,8 @@
             "utf16": 1
           },
           "end": {
-            "byte": 25007,
-            "line": 911,
+            "byte": 28444,
+            "line": 1050,
             "column": 1,
             "utf16": 1
           }
@@ -289,7 +289,7 @@
           }
         }
       },
-      "hash": "sha256:55997461e33300cc6938560688f85d6396dec88c3c7d2225edd9748c9f934f59"
+      "hash": "sha256:cdcd7ab1d7764fdbc96d7f673bcdca73e9ee52c8fd9e58b0621ad3cb4b28974d"
     },
     {
       "id": "lend.loan-store#",
@@ -368,8 +368,8 @@
             "utf16": 1
           },
           "end": {
-            "byte": 51854,
-            "line": 1782,
+            "byte": 67955,
+            "line": 2358,
             "column": 1,
             "utf16": 1
           }
@@ -389,7 +389,7 @@
           }
         }
       },
-      "hash": "sha256:a15294287eb547ae0aab133b5c9f02e86d0813a8eb73109fa019039b72eae6a2"
+      "hash": "sha256:4b0b8132e0fdd0a0c970857d346986a7ac6b6f9ab9c640e9a58ac64f0ccbc951"
     },
     {
       "id": "lend.reminders#",
@@ -1166,5 +1166,5 @@
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:20cff079888180b4833ab25e964f4d505598341604ca2ea6119f6a4814988bc2"
+  "hash": "sha256:4533703e6f78824662032ae6932da2eccedeb1c3e5730c6e7a25fb1afad675d2"
 }

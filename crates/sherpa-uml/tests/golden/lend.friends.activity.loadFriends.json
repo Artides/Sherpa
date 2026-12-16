@@ -10,7 +10,7 @@
   "source": [
     {
       "file": ".sherpa/ir/lend.friends.yaml",
-      "hash": "sha256:ccbbf81ab5ff1efba0ff0f843da2f818e775cb5b369ab9f859cee505563a7c57"
+      "hash": "sha256:10dfb15eca15e4d9402d7530450dba3fd60f8b2c58738dd315d0fb8e90f834d0"
     }
   ],
   "nodes": [
@@ -216,5 +216,5 @@
     }
   ],
   "diagnostics": [],
-  "hash": "sha256:3731e139021845b47cb0108d5e957f982ae1c3327f740edade6813be4db3bfbf"
+  "hash": "sha256:e95b05469f1b776d4a64b665bfdc450bb15a9a3d101faa7c1113c77007e57b7a"
 }

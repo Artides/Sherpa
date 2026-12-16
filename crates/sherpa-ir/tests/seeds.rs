@@ -623,6 +623,16 @@ fn fs_ir_51_uncovered_error() {
             "      - SaveUncertain\n    start",
             "      - lendThing\n    start",
         )
+        .edit(
+            "lend.loans",
+            "      - loseLoan\n      - SaveUncertain\n",
+            "      - loseLoan\n",
+        )
+        .edit(
+            "lend.loans",
+            "      - returnLoan\n      - SaveUncertain\n",
+            "      - returnLoan\n",
+        )
         .check();
     let hit = found.iter().any(|d| {
         d.rule.as_str() == "ir/scenario/coverage"

@@ -10,7 +10,7 @@
   "source": [
     {
       "file": ".sherpa/ir/lend.loans.yaml",
-      "hash": "sha256:8beefa9f1c4f7ad30f57a14be44ea05c6e10de1f1ca5176291ea44dbbb326c0c"
+      "hash": "sha256:12a7ab9773afe333f2a8df9df8b0e176a72db36bc29540df515d5b42d6d5d128"
     }
   ],
   "nodes": [
@@ -880,5 +880,5 @@
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:e179a3437955ad3abcc389b703fb90118beac5955b79630fdc74bbc1adf36976"
+  "hash": "sha256:428b0383d78238ae744597c1e108551d8a4b2a3c9c59ff76166db71fcfc10128"
 }

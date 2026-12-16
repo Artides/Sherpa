@@ -1,0 +1,13 @@
+@startuml
+title Loans: Losing a loan that is not lent
+participant "person" as n0
+participant "screen:LoanDetail" as n1
+participant "useCase:loseLoan" as n2
+n0 -> n1 : open screen: LoanDetail, with: {"loan":{"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"lost"}}
+n0 -> n1 : lostTapped send event: lostTapped, with: {}
+n1 -> n1 : transition transition: markLost, event: lostTapped, from: viewing, to: saving
+n1 -> n2 : run useCase: loseLoan, with: {"loan":{"id":"Sample","thing":"Sample","friend":{"id":"Sample","name":"Sample"},"lentOn":"2026-01-02T03:04:05Z","dueOn":"2026-01-02T03:04:05Z","status":"lost"}}
+n2 -> n2 : apply step: giveUp, outcome: NotOnLoan
+n2 -> n1 : return event: changeFailed, error: NotOnLoan
+n1 -> n1 : transition transition: canRetry, event: changeFailed, guard: error == "SaveFailed" || error == "NotOnLoan", from: saving, to: viewing
+@enduml
