@@ -1,1 +1,4 @@
-doc-valid-idents = ["PlantUML", "JavaScript", "TypeScript", "SwiftUI", "JSON-RPC", "WebSocket", "..", "GitHub"]
+doc-valid-idents = ["PlantUML", "JavaScript", "TypeScript", "SwiftUI", "JSON-RPC", "WebSocket", "..", "GitHub", "UUIDv7", "SplitMix64"]
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true

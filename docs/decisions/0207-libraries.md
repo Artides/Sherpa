@@ -26,3 +26,8 @@
 - **Schema errors on tagged enums are coarse:** a bad step reports `oneOf` at `/steps/0`. `sherpa-ir` refines it: when the instance has exactly one known tag key, it re-validates against that branch and reports the branch's errors.
 - **Positions:** `saphyr-parser` gives character indexes; `sherpa-text` computes byte offsets and UTF-16 columns from a line table.
 - `jsonschema` is used with default features off (no remote reference fetching).
+
+## Amendment, 2026-12-16 (M1): time is `jiff`, and `chrono` is an exception inside `cel-core` only
+
+- `cargo deny` reports **RUSTSEC-2026-0543: `chrono` is unmaintained** (all versions; alternatives `jiff`, `time`). The engine's own time type uses **`jiff` 1** (`sherpa-base::Timestamp`: RFC 3339 in, UTC out, shortest fractional seconds).
+- `cel-core` depends on `chrono` (and `chrono-tz`) for CEL timestamps. When `sherpa-expr` adopts `cel-core`, the advisory is accepted **for that path only** in `deny.toml`, with this decision as the reason, and timestamps cross the boundary as RFC 3339 text. If a maintained `cel-core` release drops `chrono`, or the advisory gains a vulnerability, the engine forks `cel-core` and moves it to `jiff`.

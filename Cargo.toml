@@ -13,6 +13,15 @@ rust-version = "1.100"
 
 [workspace.dependencies]
 anyhow = "1"
+hex = "0.4"
+jiff = { version = "1", default-features = false, features = ["std"] }
+serde = { version = "1", features = ["derive"] }
+serde_jcs = "0.4"
+serde_json = "1"
+sha2 = "0.11"
+tempfile = "3"
+thiserror = "2"
+uuid = { version = "1", features = ["v7", "serde"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
