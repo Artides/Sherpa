@@ -16,7 +16,12 @@
    "to": "{logs}/tools.yaml"
   }
  ],
- "files": [],
+ "files": [
+  {
+   "to": "{home}/machine.yaml",
+   "text": "ios:\n  destination: \"platform=iOS Simulator,name=stand-in\"\nandroid:\n  gradle: /opt/stand-in/gradle-8.11.1/bin/gradle\n  sdk: /opt/stand-in/android-sdk\n"
+  }
+ ],
  "steps": [
   {
    "cli": [

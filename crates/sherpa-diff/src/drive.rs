@@ -19,6 +19,22 @@ pub fn drive(run: &Runner, flow: &str, person: &Drive) -> Result<Vec<Value>> {
     let mut said = 0usize;
     let call = |words: Vec<String>, seen: &mut Vec<Value>| -> Result<Value> {
         let out = run.cli(&words, true, None, &none)?;
+        if std::env::var_os("SHERPA_DIFF_TRACE").is_some() {
+            let st = out.pointer("/stdout/json");
+            let step = st
+                .and_then(|v| v.get("step"))
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let wait = st
+                .and_then(|v| v.pointer("/waiting/what"))
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let msg = st
+                .and_then(|v| v.get("message"))
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            eprintln!("{} {} | {step} {wait} {msg}", out["exit"], words.join(" "));
+        }
         seen.push(out.clone());
         Ok(out)
     };
@@ -103,15 +119,13 @@ pub fn drive(run: &Runner, flow: &str, person: &Drive) -> Result<Vec<Value>> {
         };
         let ran_next = words.get(1).map(String::as_str) == Some("next");
         let out = call(words, &mut seen)?;
-        if ran_next && out.pointer("/stdout/json/ran").is_none_or(Value::is_null) {
-            // Nothing ran and nobody is asked: the flow rests where it is.
+        // An error, a usage error or a refusal (not a wait, 3): the case ends on it, as the engine left it.
+        if matches!(out.get("exit").and_then(Value::as_i64), Some(1 | 2 | 5)) {
             return Ok(seen);
         }
-        if out.get("exit").and_then(Value::as_i64).unwrap_or(1) != 0
-            && what != "unblock"
-            && waiting.is_some()
-        {
-            // An act refused: the case ends there; both engines are compared on it.
+        // `flow next` prints the flow's status after its step: one that is the status before it moved nothing, and the flow
+        // rests where it is.
+        if ran_next && out.pointer("/stdout/json") == Some(&st) {
             return Ok(seen);
         }
     }

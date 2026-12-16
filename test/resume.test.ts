@@ -299,12 +299,21 @@ async function lifted(start: (s: S) => string, origin: Origin, person: Person, l
 /** The files a flow's origin has beside the sample's, and the sample's it has not: the case's overlay (written once per name). */
 function overlay(root: string, to: string): void {
   if (existsSync(`${to}.tar.gz`)) return;
-  const mine = files(root);
+  // The origin's cache of model calls is part of it: a call answered from it never reached the recorded provider.
+  const mine = files(root, true);
   const sample = files(SAMPLE);
   for (const [path, text] of Object.entries(mine)) {
     if (sample[path] === text) continue;
     mkdirSync(dirname(join(to, path)), { recursive: true });
     cpSync(join(root, path), join(to, path));
+  }
+  // The lifted flow does not sign: the tests' keys live only in their run, and no key goes in the repository. Signing changes
+  // no model call and no program run; signed flows are cases of their own (N11).
+  const config = join(to, ".sherpa", "config.yaml");
+  const own = readFileSync(join(root, ".sherpa", "config.yaml"), "utf8");
+  if (/^signing: ssh$/m.test(own)) {
+    mkdirSync(dirname(config), { recursive: true });
+    writeFileSync(config, own.replace(/^signing: ssh\n/m, ""));
   }
   const removed = Object.keys(sample).filter((path) => !(path in mine)).sort();
   mkdirSync(to, { recursive: true });
@@ -314,9 +323,9 @@ function overlay(root: string, to: string): void {
   rmSync(to, { recursive: true, force: true });
 }
 
-function files(root: string): Record<string, string> {
+function files(root: string, cache = false): Record<string, string> {
   const out: Record<string, string> = {};
-  const skip = /^\.sherpa\/(runs|cache)(\/|$)|^\.sherpa\/\.lock$|^\.sherpa\/changes\/[^/]+\/apply(\/|$)|(^|\/)(build|DerivedData|\.build|\.gradle)(\/|$)/;
+  const skip = cache ? /^\.sherpa\/(runs|cache\/build)(\/|$)|^\.sherpa\/\.lock$|(^|\/)(build|DerivedData|\.build|\.gradle)(\/|$)/ : /^\.sherpa\/(runs|cache)(\/|$)|^\.sherpa\/\.lock$|^\.sherpa\/changes\/[^/]+\/apply(\/|$)|(^|\/)(build|DerivedData|\.build|\.gradle)(\/|$)/;
   const walk = (rel: string) => {
     for (const entry of readdirSync(join(root, rel), { withFileTypes: true })) {
       const path = rel ? `${rel}/${entry.name}` : entry.name;
