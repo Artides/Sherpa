@@ -1,4 +1,5 @@
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, rmSync } from "node:fs";
+import { tempFolder } from "../random.js";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { bumpIr, writeViews } from "../gates/freeze.js";
@@ -112,7 +113,7 @@ function make(root: string, ir: string, refactor: Refactor, at: Date, allMajor =
 
 /** A copy of the project's `.sherpa` folder: what a refactor reads and writes. */
 function copyOfSpec(root: string): string {
-  const copy = mkdtempSync(join(tmpdir(), "sherpa-refactor-"));
+  const copy = tempFolder(join(tmpdir(), "sherpa-refactor-"));
   cpSync(join(root, ".sherpa"), join(copy, ".sherpa"), { recursive: true, filter: (src) => !/[/\\]\.sherpa[/\\](cache|runs)([/\\]|$)/.test(src) });
   return copy;
 }

@@ -1,5 +1,6 @@
 import { Refused } from "../refused.js";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { tempFolder } from "../random.js";
+import { cpSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { signAnswer } from "../answers.js";
@@ -208,7 +209,7 @@ export async function proposeForChange(runner: ModelRunner, root: string, id: st
   const current = irOf(ws, change);
   const frozen = current.data["status"] === "frozen" ? current : ws.previousFrozen(current.id, current.version)!;
   // The writer works on a copy: what does not discriminate never touches the project's draft.
-  const copy = mkdtempSync(join(tmpdir(), "sherpa-propose-"));
+  const copy = tempFolder(join(tmpdir(), "sherpa-propose-"));
   let result: Awaited<ReturnType<typeof proposeScenarios>>;
   let proposed: Obj[] = [];
   try {

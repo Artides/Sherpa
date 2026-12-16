@@ -22,6 +22,7 @@ import { packetText } from "../core/change/packets.js";
 import { serveStdio, serveWebSocket } from "../server/serve.js";
 import { clockNow, clockRefusal, setClock } from "../core/clock.js";
 import { setToolsRoot, toolsRefusal } from "../core/generate/scripted-tools.js";
+import { setSeed } from "../core/random.js";
 import { setAllowEnv } from "../core/settings.js";
 import type { Refactor } from "../core/change/refactor.js";
 
@@ -143,7 +144,7 @@ const USAGE = `sherpa <command> [--root <folder>] [--json] [--run <id>] [--now <
   status
 
 --now <ISO> (or SHERPA_NOW): the clock starts at that instant; a test facility, only with SHERPA_RECORDING and never on the engine's own sample.
-Test facilities (0190): SHERPA_TOOLS=<file> answers every program from a file (only with SHERPA_RECORDING, never on the engine's own sample); SHERPA_EXEC_LOG=<file> and SHERPA_CALL_LOG=<file> write every program run and every model call built, one JSON line each.
+Test facilities (0190): SHERPA_TOOLS=<file> answers every program from a file (only with SHERPA_RECORDING, never on the engine's own sample); SHERPA_EXEC_LOG=<file> and SHERPA_CALL_LOG=<file> write every program run and every model call built, one JSON line each; SHERPA_SEED=<n> seeds every random value (on the terms of --now).
 --allow-env: a project setting may come from a SHERPA_<TARGET>_<FIELD> variable, shown as an override by target show; without it only .sherpa/config.yaml sets it.
 Exit status: 0 done or passed, 1 failed, 2 usage, 3 waits for a person, 4 paused, 5 refused.`;
 
@@ -279,6 +280,21 @@ async function commands(argv: string[]): Promise<number> {
     }
   }
   setToolsRoot(root);
+  // Seeded randomness (S7-R0-04, 0190): a test facility, on the same terms as --now.
+  const seed = process.env["SHERPA_SEED"];
+  if (seed) {
+    const refused = clockRefusal(root)?.replace("--now", "SHERPA_SEED");
+    if (refused) {
+      if (json) console.log(JSON.stringify({ status: "refused", message: refused }, null, 2));
+      else console.error(refused);
+      return 5;
+    }
+    try {
+      setSeed(seed);
+    } catch (error) {
+      return usage((error as Error).message);
+    }
+  }
   // Project settings come from the config only, unless this run allows the environment (OD-19, S0-10).
   setAllowEnv(flags.has("allow-env"));
   // G3 runs on an IR and a target: `sherpa gate run G3 notes.feature --target ios`.

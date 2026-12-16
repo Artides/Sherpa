@@ -1,8 +1,9 @@
 import { resolve as resolveElement } from "../spec/reviser.js";
+import { tempFolder } from "../random.js";
 import { loadApprovers, personOfKey } from "../approvers.js";
 import { loadRatification } from "../gates/approvals.js";
 import { canonical, fingerprintOf, gitAuthor, NAMESPACES, sign, signingMode, verify } from "../signing.js";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, relative, resolve } from "node:path";
 import { parse, stringify } from "yaml";
@@ -244,7 +245,7 @@ export function acceptedModels(root: string): Record<string, string> | undefined
 }
 
 function workingCopy(c: Obj, root: string): string {
-  const dir = mkdtempSync(join(tmpdir(), `sherpa-eval-${c["id"]}-`));
+  const dir = tempFolder(join(tmpdir(), `sherpa-eval-${c["id"]}-`));
   cpSync(c["base"] as string, dir, {
     recursive: true,
     filter: (source) => {

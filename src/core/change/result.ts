@@ -1,5 +1,6 @@
 import { Refused } from "../refused.js";
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tempFolder } from "../random.js";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { nextGreenLight, recordGreenLight } from "../gates/approvals.js";
@@ -359,7 +360,7 @@ async function staged(session: ChangeSession, open: Opener, change: ChangeRecord
   // What was clarified is read from the project's records before the copy runs: the copy's run changes none of them (S2-04).
   const ws = Workspace.load(session.root);
   const clarified = clarifiedOf(session.root, change, ws, session.now?.() ?? clockNow());
-  const copy = mkdtempSync(join(tmpdir(), "sherpa-result-"));
+  const copy = tempFolder(join(tmpdir(), "sherpa-result-"));
   try {
     cpSync(session.root, copy, { recursive: true, filter: (from) => !COPY_SKIP.test(from) });
     // The flow's own files are its Result's to write: what it held is let go in the copy (S1-05).
@@ -560,7 +561,7 @@ export async function giveGreenLight(session: ChangeSession, open: Opener, id: s
   const from = change.status;
   // The whole flow is applied in a copy of the project; only when every step passed do its files come into the project, in
   // one journaled swap. A flow that fails anywhere leaves the project as it was, its green light included (S1-02, P-A, P-B).
-  const copy = mkdtempSync(join(tmpdir(), "sherpa-apply-"));
+  const copy = tempFolder(join(tmpdir(), "sherpa-apply-"));
   try {
     cpSync(session.root, copy, { recursive: true, filter: (path) => !COPY_SKIP.test(path) });
     // The one approval of the flow, by any person (P-A, P-C): it names what it freezes, by the hashes shown (0183).

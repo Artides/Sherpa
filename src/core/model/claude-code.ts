@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tempFolder } from "../random.js";
+import { rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProviderUnavailable, type Block, type Capabilities, type Message, type Provider, type ProviderCall, type ProviderResult, type ToolSpec } from "./types.js";
@@ -61,7 +62,7 @@ export class ClaudeCodeProvider implements Provider {
   constructor(private readonly options: ClaudeCodeOptions = {}) {}
 
   async call(call: ProviderCall): Promise<ProviderResult> {
-    const dir = mkdtempSync(join(tmpdir(), "sherpa-call-"));
+    const dir = tempFolder(join(tmpdir(), "sherpa-call-"));
     try {
       const system = [...call.system.map((p) => p.text), ...(call.tools ? [TOOL_RULES, describe(call.tools), ...(call.output ? [`Your final answer is a JSON object that follows this schema: ${JSON.stringify(call.output.schema)}`] : [])] : [])].join("\n\n");
       writeFileSync(join(dir, "system.txt"), system);

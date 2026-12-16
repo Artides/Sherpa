@@ -1,4 +1,5 @@
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, rmSync, writeFileSync } from "node:fs";
+import { tempFolder } from "../random.js";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Exec } from "../generate/adapter.js";
@@ -61,7 +62,7 @@ function actionOf(record: StepRecord): string {
 /** Runs the IR's tests on the code of a target as it is on disk, with the IR's records; the IR may be a draft. */
 export async function runOnCode(root: string, target: string, irId: string, exec?: Exec, now: () => Date = () => clockNow()): Promise<CodeRun> {
   const started = Date.now();
-  const copy = mkdtempSync(join(tmpdir(), "sherpa-backport-"));
+  const copy = tempFolder(join(tmpdir(), "sherpa-backport-"));
   try {
     cpSync(root, copy, { recursive: true, filter: (from) => !/\/(\.git|\.sherpa\/cache|\.sherpa\/runs|\.swiftpm|\.build|build|\.gradle|DerivedData)$/.test(from) });
     let ws = Workspace.load(copy);

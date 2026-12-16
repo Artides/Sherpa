@@ -1,5 +1,6 @@
 import { writeText } from "../store.js";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { tempFolder } from "../random.js";
+import { cpSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkWorkspace } from "./checks.js";
@@ -218,7 +219,7 @@ export function renameElement(root: string, id: string, from: string, to: string
   const ws = Workspace.load(root);
   const { sets, prose } = planRename(ws, id, from, to);
   const before = errorsOf(root);
-  const trial = mkdtempSync(join(tmpdir(), "sherpa-rename-"));
+  const trial = tempFolder(join(tmpdir(), "sherpa-rename-"));
   try {
     cpSync(join(root, ".sherpa"), join(trial, ".sherpa"), { recursive: true, filter: (src) => !/[/\\]\.sherpa[/\\](cache|runs)([/\\]|$)/.test(src) });
     applyRename(trial, sets, at);

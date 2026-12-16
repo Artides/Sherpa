@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tempFolder } from "./random.js";
+import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { ENGINE_ROOT } from "./ir/validate.js";
@@ -519,7 +520,7 @@ export { registerProvider } from "./model/providers.js";
  * It answers one question: does the IR suffice to write this code again.
  */
 export async function generateCold(session: Session, target: string, only?: string, exec?: Exec): Promise<GenerateResult & { cold: true }> {
-  const copy = mkdtempSync(join(tmpdir(), "sherpa-cold-"));
+  const copy = tempFolder(join(tmpdir(), "sherpa-cold-"));
   try {
     cpSync(session.root, copy, { recursive: true, filter: (from) => !/\/(\.git|\.sherpa\/cache|\.sherpa\/runs|\.swiftpm|\.build|build|\.gradle|DerivedData)$/.test(from) });
     const ctx = await contextOf({ ...session, cold: true });
@@ -987,7 +988,7 @@ export async function coldProof(session: Session, target: string, options: { k?:
   const coldUnitIds = new Set(chosen.map((c) => c.unit));
   const runs: ColdRun[] = [];
   for (let run = 1; run <= k; run++) {
-    const copy = mkdtempSync(join(tmpdir(), "sherpa-cold-proof-"));
+    const copy = tempFolder(join(tmpdir(), "sherpa-cold-proof-"));
     try {
       cpSync(session.root, copy, { recursive: true, filter: (from) => !/\/(\.git|\.sherpa\/cache|\.sherpa\/runs|\.swiftpm|\.build|build|\.gradle|DerivedData)$/.test(from) });
       const result = await generate({ ...ctx, root: copy }, target, undefined, session.exec, { coldUnits: coldUnitIds });

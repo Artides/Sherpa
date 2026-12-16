@@ -1,4 +1,5 @@
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { tempFolder } from "../random.js";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { sha256, type Obj } from "../util.js";
@@ -59,7 +60,7 @@ export async function ensureTool(name: string, pin: ToolPin, options: ToolOption
   const got = sha256(bytes);
   if (got !== pin.sha256) throw new Error(`the download of ${name} ${pin.version} has the hash ${got}, not the pinned ${pin.sha256}: refused, nothing was unpacked`);
   mkdirSync(home, { recursive: true });
-  const work = mkdtempSync(join(home, `.download-${pin.version}-`));
+  const work = tempFolder(join(home, `.download-${pin.version}-`));
   try {
     const archive = join(work, url.split("/").at(-1)!);
     writeFileSync(archive, bytes);

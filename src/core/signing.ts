@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
+import { tempFolder } from "./random.js";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse, stringify } from "yaml";
@@ -57,7 +58,7 @@ export function verify(data: string, signature: string, namespace: Namespace, pu
 }
 
 function verifyOnce(data: string, signature: string, namespace: Namespace, publicKey: string): boolean {
-  const dir = mkdtempSync(join(tmpdir(), "sherpa-verify-"));
+  const dir = tempFolder(join(tmpdir(), "sherpa-verify-"));
   try {
     const [type, blob] = publicKey.trim().split(/\s+/);
     writeFileSync(join(dir, "allowed"), `signer namespaces="${namespace}" ${type} ${blob}\n`);

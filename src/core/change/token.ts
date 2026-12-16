@@ -1,5 +1,6 @@
 import { writeText } from "../store.js";
-import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tempFolder } from "../random.js";
+import { cpSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Refused } from "../refused.js";
@@ -110,7 +111,7 @@ export function tokenEdit(root: string, target: string, diff: string): TokenAnsw
   const after = `${JSON.stringify(tree, null, 2)}\n`;
   // The proof: the template rendered with the new token file gives the person's bytes, on every edited file. It is made in a
   // copy of the project's specification: the project's token file is never written to prove it (S1-13, C-12).
-  const proof = mkdtempSync(join(tmpdir(), "sherpa-token-"));
+  const proof = tempFolder(join(tmpdir(), "sherpa-token-"));
   try {
     cpSync(root, proof, { recursive: true, filter: (from) => !PROOF_SKIP.test(from.slice(root.length)) });
     writeText(join(proof, input["path"] as string), after);
