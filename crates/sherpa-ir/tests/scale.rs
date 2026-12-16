@@ -3,7 +3,6 @@
 //! `cargo test --release -p sherpa-ir --test scale -- --ignored --nocapture`.
 #![expect(
     clippy::unwrap_used,
-    clippy::panic,
     reason = "integration-test helpers fail the test by panicking"
 )]
 
