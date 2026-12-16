@@ -33,6 +33,17 @@ fn verb(name: &str, r: &Value) -> Option<Result<Value, String>> {
             cel_of(r).evaluate(expr_of(r), &scope_of(r), values)
         }
         "schema.validate" => schema_validate(r),
+        "ir.check" => sherpa_ir::ir_check(std::path::Path::new(str_of(r, "root"))),
+        "link" => ir_of(r).map(|(ws, file)| {
+            Value::Array(
+                sherpa_ir::link::link_file(&ws, &file)
+                    .iter()
+                    .map(|d| json!({"ruleId": d.rule, "message": d.message, "file": d.file}))
+                    .collect(),
+            )
+        }),
+        "interpreter.run" => ir_of(r)
+            .and_then(|(ws, file)| sherpa_ir::interp::run_scenarios(&ws, &file).map(Value::Array)),
         "tokens.estimate" => {
             let texts: Vec<&str> = r
                 .get("texts")
@@ -62,6 +73,38 @@ fn schema_validate(r: &Value) -> Result<Value, String> {
         let ajv = slot.as_mut().expect("made above");
         sherpa_schema::validate_against(ajv, &doc, schema).map(Value::Array)
     })
+}
+
+fn str_of<'a>(r: &'a Value, key: &str) -> &'a str {
+    r.get(key).and_then(Value::as_str).unwrap_or_default()
+}
+
+thread_local! {
+    /// Projects by root, loaded once per process as the TypeScript probe keeps them.
+    static PROJECTS: std::cell::RefCell<Vec<(String, std::rc::Rc<sherpa_ir::workspace::Workspace>)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+type Loaded = (
+    std::rc::Rc<sherpa_ir::workspace::Workspace>,
+    std::rc::Rc<sherpa_ir::workspace::IrFile>,
+);
+
+fn ir_of(r: &Value) -> Result<Loaded, String> {
+    let root = str_of(r, "root");
+    let ws = PROJECTS.with(|cell| -> Result<_, String> {
+        let mut list = cell.borrow_mut();
+        if let Some((_, ws)) = list.iter().find(|(k, _)| k == root) {
+            return Ok(ws.clone());
+        }
+        let ws = sherpa_ir::load(std::path::Path::new(root))?;
+        list.push((root.to_string(), ws.clone()));
+        Ok(ws)
+    })?;
+    let id = str_of(r, "ir");
+    let file = ws
+        .file(id)
+        .ok_or_else(|| format!("there is no IR {id} in {root}"))?;
+    Ok((ws, file))
 }
 
 fn cel_of(_: &Value) -> sherpa_cel::Cel {

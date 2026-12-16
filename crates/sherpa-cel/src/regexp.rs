@@ -4,6 +4,11 @@
 
 const JS_SPACE: &str = r"\t\n\x0B\x0C\r \x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}";
 
+const WORD_BOUNDARY: &str =
+    "(?:(?<=[0-9A-Za-z_])(?![0-9A-Za-z_])|(?<![0-9A-Za-z_])(?=[0-9A-Za-z_]))";
+const NOT_WORD_BOUNDARY: &str =
+    "(?:(?<=[0-9A-Za-z_])(?=[0-9A-Za-z_])|(?<![0-9A-Za-z_])(?![0-9A-Za-z_]))";
+
 fn translate(p: &str) -> String {
     let chars: Vec<char> = p.chars().collect();
     let mut out = String::new();
@@ -21,8 +26,9 @@ fn translate(p: &str) -> String {
                 'W' => ("[^0-9A-Za-z_]".into(), "[^0-9A-Za-z_]".into()),
                 's' => (format!("[{JS_SPACE}]"), JS_SPACE.into()),
                 'S' => (format!("[^{JS_SPACE}]"), format!("[^{JS_SPACE}]")),
-                'b' => ("(?-u:\\b)".into(), "\\x08".into()),
-                'B' => ("(?-u:\\B)".into(), "B".into()),
+                // JavaScript's word boundary is ASCII; fancy-regex refuses `(?-u:\\b)`, so it is written with lookarounds.
+                'b' => (WORD_BOUNDARY.into(), "\\x08".into()),
+                'B' => (NOT_WORD_BOUNDARY.into(), "B".into()),
                 '/' => ("/".into(), "/".into()),
                 '0' => ("\\x00".into(), "\\x00".into()),
                 'c' if i < chars.len() && chars[i].is_ascii_alphabetic() => {

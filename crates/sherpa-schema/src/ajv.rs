@@ -435,6 +435,29 @@ impl Ajv {
         Ok(ajv)
     }
 
+    /// `new Ajv2020({ allErrors: true, strict: true, strictTypes: false }).compile(schema)(data)`: a fresh instance with no
+    /// schema added, as the checks of a profile's annotation and a pack's mark use one (0202).
+    pub fn validate_once(schema: &Value, data: &Data) -> R<Vec<SchemaError>> {
+        let mut ajv = Ajv {
+            dir: PathBuf::new(),
+            docs: vec![schema.clone()],
+            envs: Vec::new(),
+            funcs: Vec::new(),
+            roots: HashMap::new(),
+            compiling: Vec::new(),
+            by_name: HashMap::new(),
+        };
+        let env = ajv.add_root(0)?;
+        let env = ajv.compile_schema(env)?;
+        let func = ajv.envs[env].validate.expect("compiled");
+        let mut run = Run {
+            ajv: &ajv,
+            errors: Vec::new(),
+        };
+        run.call(func, data, "")?;
+        Ok(run.errors.into_iter().flatten().collect())
+    }
+
     /// The engine's schemas folder, beside this crate.
     pub fn engine() -> R<Ajv> {
         Ajv::new(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../schemas"))
@@ -1132,7 +1155,7 @@ fn static_kw(kw: &str) -> &'static str {
 }
 
 /// A schema value as a JavaScript value.
-fn to_data(v: &Value) -> Data {
+pub fn to_data(v: &Value) -> Data {
     match v {
         Value::Null => Data::Null,
         Value::Bool(b) => Data::Bool(*b),

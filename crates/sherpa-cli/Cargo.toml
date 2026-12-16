@@ -12,6 +12,7 @@ serde_json.workspace = true
 sherpa-js = { path = "../sherpa-js" }
 sherpa-cel = { path = "../sherpa-cel" }
 sherpa-schema = { path = "../sherpa-schema" }
+sherpa-ir = { path = "../sherpa-ir" }
 sherpa-yaml = { path = "../sherpa-yaml" }
 sherpa-settings = { path = "../sherpa-settings" }
 sherpa-store = { path = "../sherpa-store" }

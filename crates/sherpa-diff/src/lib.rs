@@ -8,6 +8,7 @@ pub mod compare;
 pub mod drive;
 pub mod engine;
 pub mod generate;
+pub mod ircheck;
 pub mod normalise;
 pub mod observe;
 pub mod schema;

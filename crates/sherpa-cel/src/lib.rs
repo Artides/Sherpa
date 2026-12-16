@@ -559,3 +559,173 @@ fn from_cel(v: &Value) -> Result<Json, CelErr> {
         }
     })
 }
+
+/// Says why a string is not the wire form of the type, or nothing when it is (`wireProblem`).
+pub fn wire_problem(name: &str, value: &str) -> Option<String> {
+    let pattern = match name {
+        "timestamp" => r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$",
+        "duration" => r"^-?\d+(\.\d{1,9})?s$",
+        _ => r"^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
+    };
+    // JavaScript's `\d` and `$`: ASCII digits, and the end of the text or before a final line feed is not allowed.
+    let re = regex::Regex::new(&pattern.replace(r"\d", "[0-9]").replace('$', r"\z"))
+        .expect("a fixed pattern");
+    if !re.is_match(value) {
+        let example = match name {
+            "timestamp" => "2026-01-02T03:04:05Z",
+            "duration" => "90s",
+            _ => "base64",
+        };
+        return Some(format!(
+            "is not a {name} as it is written on the wire ({example})"
+        ));
+    }
+    if name == "timestamp" && !builtins::js_date(value).is_ok_and(|t| t.is_finite()) {
+        return Some("is not a date that exists".into());
+    }
+    None
+}
+
+fn is_js_integer(v: &Json) -> bool {
+    v.as_f64().is_some_and(|f| f.is_finite() && f.trunc() == f)
+}
+
+impl Cel {
+    /// Type-checks an expression and compares its type with the one expected: what is wrong, if anything.
+    pub fn expects(&self, expr: &str, scope: &Scope, expected: &str) -> Option<String> {
+        let actual = match self.check(expr, scope) {
+            CheckResult::Ok(t) => t,
+            CheckResult::Err(m) => return Some(m),
+        };
+        let Some(t) = parse_type(expected) else {
+            return Some(format!("unknown type {expected}"));
+        };
+        if self.compatible(&actual, &t) {
+            None
+        } else {
+            Some(format!("has type {actual}, expected {expected}"))
+        }
+    }
+
+    fn compatible(&self, actual: &str, expected: &TypeExpr) -> bool {
+        if actual == "dyn" || matches!(expected, TypeExpr::Unit) {
+            return true;
+        }
+        match expected {
+            TypeExpr::Prim(_) => actual == self.scalar(expected),
+            TypeExpr::Named { .. } => {
+                if self.def(expected).is_some_and(|d| d.kind == DefKind::Enum) {
+                    return actual == "string";
+                }
+                !["string", "int", "uint", "double", "bool", "bytes"].contains(&actual)
+                    && !actual.starts_with("list<")
+            }
+            TypeExpr::List(item) => match actual
+                .strip_prefix("list<")
+                .and_then(|r| r.strip_suffix('>'))
+                .filter(|r| !r.is_empty())
+            {
+                Some(inner) => inner == "T" || self.compatible(inner, item),
+                None => false,
+            },
+            TypeExpr::Map(..) => actual.starts_with("map<"),
+            TypeExpr::Unit => true,
+        }
+    }
+
+    /// Says why a JSON value is not a value of the type, or nothing when it is (`conforms`).
+    pub fn conforms(&self, value: &Json, reference: &str) -> Option<String> {
+        match parse_type(reference) {
+            Some(t) => self.conforms_to(value, &t, ""),
+            None => Some(format!("unknown type {reference}")),
+        }
+    }
+
+    fn conforms_to(&self, value: &Json, t: &TypeExpr, at: &str) -> Option<String> {
+        let w = if at.is_empty() {
+            "the value".to_string()
+        } else {
+            at.to_string()
+        };
+        match t {
+            TypeExpr::Unit => None,
+            TypeExpr::Prim(n) => match n.as_str() {
+                "string" => (!value.is_string()).then(|| format!("{w} is not a string")),
+                "bytes" | "timestamp" | "duration" => match value {
+                    Json::String(s) => wire_problem(n, s).map(|p| format!("{w} {p}")),
+                    _ => Some(format!("{w} is not a {n}")),
+                },
+                "bool" => (!value.is_boolean()).then(|| format!("{w} is not a bool")),
+                "int" => (!is_js_integer(value)).then(|| format!("{w} is not an int")),
+                "double" => (!value.is_number()).then(|| format!("{w} is not a double")),
+                _ => None,
+            },
+            TypeExpr::List(item) => {
+                let Json::Array(a) = value else {
+                    return Some(format!("{w} is not a list"));
+                };
+                a.iter()
+                    .enumerate()
+                    .find_map(|(i, x)| self.conforms_to(x, item, &format!("{at}[{i}]")))
+            }
+            TypeExpr::Map(_, item) => {
+                let Json::Object(o) = value else {
+                    return Some(format!("{w} is not a map"));
+                };
+                sherpa_js::js_entries(o).into_iter().find_map(|(k, x)| {
+                    self.conforms_to(
+                        x,
+                        item,
+                        &format!("{at}[{}]", serde_json::to_string(k).unwrap_or_default()),
+                    )
+                })
+            }
+            TypeExpr::Named { .. } => {
+                let Some(def) = self.def(t) else {
+                    return Some(format!("unknown type {}", irtype::show_type(t)));
+                };
+                if def.kind == DefKind::Enum {
+                    let ok = value.as_str().is_some_and(|s| {
+                        def.values
+                            .as_ref()
+                            .is_some_and(|v| v.iter().any(|x| x == s))
+                    });
+                    return (!ok).then(|| {
+                        format!(
+                            "{w} is not a value of {}: {}",
+                            def.id,
+                            sherpa_js::stringify(value)
+                        )
+                    });
+                }
+                let Json::Object(record) = value else {
+                    return Some(format!("{w} is not a {}", def.id));
+                };
+                let fields = def.fields.clone().unwrap_or_default();
+                for (k, _) in sherpa_js::js_entries(record) {
+                    if !fields.iter().any(|(f, _)| f == k) {
+                        return Some(format!(
+                            "{w} has the field {k}, which {} does not have",
+                            def.id
+                        ));
+                    }
+                }
+                let inner = Cel::new(def.resolve.clone());
+                for (f, ty) in &fields {
+                    let Some(v) = record.get(f) else {
+                        return Some(format!("{w} lacks the field {f} of {}", def.id));
+                    };
+                    let Some(ft) = parse_type(ty) else {
+                        return Some(format!("unknown type {ty}"));
+                    };
+                    let here = format!("{at}.{f}");
+                    let here = here.strip_prefix('.').unwrap_or(&here);
+                    if let Some(p) = inner.conforms_to(v, &ft, here) {
+                        return Some(p);
+                    }
+                }
+                None
+            }
+        }
+    }
+}

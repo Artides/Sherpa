@@ -1,0 +1,21 @@
+[package]
+name = "sherpa-ir"
+description = "The IR as the TypeScript engine reads and checks it: the workspace, the linker, provenance, versions, the deterministic checks of G2 and the reference interpreter they run (S7-R2)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+base64.workspace = true
+regex.workspace = true
+fancy-regex = "0.16"
+serde_json.workspace = true
+sherpa-cel = { path = "../sherpa-cel" }
+sherpa-js = { path = "../sherpa-js" }
+sherpa-schema = { path = "../sherpa-schema" }
+sherpa-yaml = { path = "../sherpa-yaml" }
+
+[lints]
+workspace = true

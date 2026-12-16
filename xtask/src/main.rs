@@ -158,6 +158,9 @@ fn probe_suite(
     if verb == "settings.resolve" {
         return settings_suite(repo, tag, n, seed);
     }
+    if verb == "ir.check" {
+        return ir_suite(repo, tag, n, seed);
+    }
     // The second oracle of CEL (0201): the oracle's answers to the evaluation suite, compared with `cel` 0.16.
     if verb == "cel.second" {
         let requests = sherpa_diff::cel::requests("cel.eval", n, seed);
@@ -288,6 +291,7 @@ fn probe_suite(
                 e.starts_with("gap(0198)")
                     || e.starts_with("gap(0201)")
                     || e.starts_with("gap(0202)")
+                    || e.starts_with("gap(0203)")
             })
         {
             gaps += 1;
@@ -327,7 +331,7 @@ fn probe_suite(
         }
     }
     println!(
-        "{verb}: {n} requests (seed {seed}), {} the same, {different} different, {runtime} the oracle's runtime (ENV-01), {gaps} known gaps (0198, 0201, 0202); oracle {:.1} s, candidate {:.1} s",
+        "{verb}: {n} requests (seed {seed}), {} the same, {different} different, {runtime} the oracle's runtime (ENV-01), {gaps} known gaps (0198, 0201, 0202, 0203); oracle {:.1} s, candidate {:.1} s",
         n - different - runtime - gaps,
         oracle_time.as_secs_f64(),
         candidate_time.as_secs_f64()
@@ -432,6 +436,122 @@ fn yaml_round_trip(
 
 /// The settings suite (S7-R1): `n` worlds, each with its own variables, settings folder and projects; both engines answer
 /// every field of every pack of every project in it, and the answers are compared.
+/// C2 (S7-R2): `n` mutated copies of the sample, each asked `ir.check`, `link` and `interpreter.run`, in batches of 100
+/// worlds so that the disk holds one batch at a time.
+fn ir_suite(repo: &std::path::Path, tag: &str, n: usize, seed: u64) -> Result<ExitCode> {
+    let oracle = build_oracle(repo, tag)?;
+    let mut build = Command::new(env!("CARGO"));
+    build
+        .current_dir(repo)
+        .args(["build", "--quiet", "--release", "--package", "sherpa-cli"]);
+    if !build.status()?.success() {
+        bail!("the candidate does not build");
+    }
+    let candidate = Candidate {
+        binary: repo.join("target/release/sherpa"),
+    };
+    let bases = sherpa_diff::ircheck::bases(repo);
+    let pools = sherpa_diff::ircheck::pools(&bases);
+    let mut rng = sherpa_diff::generate::Rng::new(seed);
+    let base = repo.join(format!("target/probe/ir-{seed}"));
+    let (mut total, mut different, mut gaps, mut worlds_ok) = (0usize, 0usize, 0usize, 0usize);
+    let mut rules: std::collections::BTreeMap<String, usize> = Default::default();
+    let (mut oracle_time, mut candidate_time) =
+        (std::time::Duration::ZERO, std::time::Duration::ZERO);
+    let mut w = 0usize;
+    while w < n {
+        let _ = std::fs::remove_dir_all(&base);
+        let mut requests = Vec::new();
+        let batch = (n - w).min(100);
+        for b in 0..batch {
+            let dir = base.join(format!("w{}", w + b));
+            let ids = sherpa_diff::ircheck::world(&mut rng, repo, &dir, &bases, &pools)?;
+            let first = requests.len();
+            requests.extend(sherpa_diff::ircheck::requests(&dir, &ids, first));
+        }
+        let input: String = requests.iter().map(|r| format!("{r}\n")).collect();
+        let run = |engine: &dyn Engine| -> Result<Vec<String>> {
+            let (program, prefix) = engine.command();
+            let mut child = Command::new(program)
+                .args(prefix)
+                .arg("__probe")
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped())
+                .spawn()?;
+            let mut stdin = child.stdin.take().context("no stdin")?;
+            let text = input.clone();
+            let writer =
+                std::thread::spawn(move || std::io::Write::write_all(&mut stdin, text.as_bytes()));
+            let out = child.wait_with_output()?;
+            writer
+                .join()
+                .map_err(|_| anyhow::anyhow!("the writer failed"))??;
+            Ok(String::from_utf8(out.stdout)?
+                .lines()
+                .map(String::from)
+                .collect())
+        };
+        let started = std::time::Instant::now();
+        let left = run(&oracle)?;
+        oracle_time += started.elapsed();
+        let started = std::time::Instant::now();
+        let right = run(&candidate)?;
+        candidate_time += started.elapsed();
+        for (i, request) in requests.iter().enumerate() {
+            total += 1;
+            let parse = |l: Option<&String>| {
+                l.and_then(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+                    .unwrap_or_default()
+            };
+            let (l, r) = (parse(left.get(i)), parse(right.get(i)));
+            if request["verb"] == "ir.check" {
+                if l["result"]["ok"] == true {
+                    worlds_ok += 1;
+                }
+                for d in l["result"]["diagnostics"].as_array().into_iter().flatten() {
+                    *rules
+                        .entry(d["ruleId"].as_str().unwrap_or_default().to_string())
+                        .or_default() += 1;
+                }
+            }
+            if l != r && r["error"].as_str().is_some_and(|e| e.starts_with("gap(")) {
+                gaps += 1;
+                continue;
+            }
+            if l != r {
+                different += 1;
+                if different <= 5 {
+                    let keep = base.with_file_name(format!("ir-{seed}-diff{different}"));
+                    let _ = std::fs::remove_dir_all(&keep);
+                    let world = request["root"].as_str().unwrap_or_default();
+                    let _ = std::process::Command::new("cp")
+                        .args(["-R", world])
+                        .arg(&keep)
+                        .status();
+                    println!(
+                        "DIFF  {request}\n    kept:      {}\n    oracle:    {l}\n    candidate: {r}",
+                        keep.display()
+                    );
+                }
+            }
+        }
+        w += batch;
+    }
+    let _ = std::fs::remove_dir_all(&base);
+    println!("rules the oracle reported: {rules:?}");
+    println!(
+        "ir.check: {n} worlds ({worlds_ok} pass ir check), {total} requests (seed {seed}), {} the same, {different} different, {gaps} known gaps; oracle {:.1} s, candidate {:.1} s",
+        total - different - gaps,
+        oracle_time.as_secs_f64(),
+        candidate_time.as_secs_f64()
+    );
+    Ok(if different == 0 {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(1)
+    })
+}
+
 fn settings_suite(repo: &std::path::Path, tag: &str, n: usize, seed: u64) -> Result<ExitCode> {
     let oracle = build_oracle(repo, tag)?;
     let mut build = Command::new(env!("CARGO"));

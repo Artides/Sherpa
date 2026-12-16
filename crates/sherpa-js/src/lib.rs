@@ -196,6 +196,68 @@ pub fn tokens_estimate(texts: &[&str]) -> u64 {
     total.div_ceil(4) as u64
 }
 
+/// An object's entries in JavaScript's order: index-like keys ascending, then the others as inserted.
+pub fn js_entries(o: &serde_json::Map<String, Value>) -> Vec<(&String, &Value)> {
+    let mut index: Vec<(u64, (&String, &Value))> = o
+        .iter()
+        .filter(|(k, _)| is_index(k))
+        .map(|e| (e.0.parse().unwrap_or(0), e))
+        .collect();
+    index.sort_by_key(|(i, _)| *i);
+    let mut out: Vec<(&String, &Value)> = index.into_iter().map(|(_, e)| e).collect();
+    out.extend(o.iter().filter(|(k, _)| !is_index(k)));
+    out
+}
+
+/// `JSON.stringify` of a string.
+pub fn stringify_str(s: &str) -> String {
+    let mut out = String::from("\"");
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// `JSON.stringify` of a value: JavaScript's numbers and key order, no spaces.
+pub fn stringify(v: &Value) -> String {
+    match v {
+        Value::Null => "null".into(),
+        Value::Bool(b) => b.to_string(),
+        Value::Number(n) => {
+            let x = n.as_f64().unwrap_or(f64::NAN);
+            if x.is_finite() {
+                js_number(x)
+            } else {
+                "null".into()
+            }
+        }
+        Value::String(s) => stringify_str(s),
+        Value::Array(a) => format!(
+            "[{}]",
+            a.iter().map(stringify).collect::<Vec<_>>().join(",")
+        ),
+        Value::Object(o) => format!(
+            "{{{}}}",
+            js_entries(o)
+                .into_iter()
+                .map(|(k, x)| format!("{}:{}", stringify_str(k), stringify(x)))
+                .collect::<Vec<_>>()
+                .join(",")
+        ),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

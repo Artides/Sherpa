@@ -10,56 +10,9 @@ use sherpa_yaml::compose::{Kind, Node};
 use sherpa_yaml::document::SourceDocument;
 use sherpa_yaml::scalars::Value as Scalar;
 
-/// `JSON.stringify` of a schema value: JavaScript's numbers, object keys in JavaScript's order.
+/// `JSON.stringify` of a schema value.
 pub fn js_stringify(v: &Value) -> String {
-    match v {
-        Value::Null => "null".into(),
-        Value::Bool(b) => b.to_string(),
-        Value::Number(n) => {
-            let x = n.as_f64().unwrap_or(f64::NAN);
-            if x.is_finite() {
-                sherpa_js::js_number(x)
-            } else {
-                "null".into()
-            }
-        }
-        Value::String(s) => js_string(s),
-        Value::Array(a) => format!(
-            "[{}]",
-            a.iter().map(js_stringify).collect::<Vec<_>>().join(",")
-        ),
-        Value::Object(o) => {
-            let mut keys: Vec<&String> = o.keys().filter(|k| sherpa_js::is_index(k)).collect();
-            keys.sort_by_key(|k| k.parse::<u64>().unwrap_or(0));
-            keys.extend(o.keys().filter(|k| !sherpa_js::is_index(k)));
-            format!(
-                "{{{}}}",
-                keys.iter()
-                    .map(|k| format!("{}:{}", js_string(k), js_stringify(&o[k.as_str()])))
-                    .collect::<Vec<_>>()
-                    .join(",")
-            )
-        }
-    }
-}
-
-fn js_string(s: &str) -> String {
-    let mut out = String::from("\"");
-    for c in s.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            '\u{8}' => out.push_str("\\b"),
-            '\u{c}' => out.push_str("\\f"),
-            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
+    sherpa_js::stringify(v)
 }
 
 /// `String(x)` of a schema number.
@@ -244,6 +197,16 @@ pub fn range_at(doc: &SourceDocument, path: &[Part]) -> Value {
         }
     }
     json!({"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0}})
+}
+
+/// `schemaTexts`: the texts of an error list joined, the composite keywords left out unless they are the only error.
+pub fn schema_texts(errors: &[SchemaError], root: &str) -> String {
+    errors
+        .iter()
+        .filter(|e| !matches!(e.keyword, "if" | "allOf" | "anyOf") || errors.len() == 1)
+        .map(|e| schema_text(e, root))
+        .collect::<Vec<_>>()
+        .join("; ")
 }
 
 /// `validateAgainst`: the diagnostics of a parsed document against a schema under the engine's folder, as the probe shows
