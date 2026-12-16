@@ -7,6 +7,7 @@ import { isConfigured } from "./providers.js";
 import { findLeaks } from "./redact.js";
 import { ProviderUnavailable, RunStop, type Block, type Effort, type Message, type Part, type Provider, type ProviderCall, type ProviderResult, type RoleName, type ToolSpec, type Usage } from "./types.js";
 import { clockNow } from "../clock.js";
+import { schemaTexts } from "../messages.js";
 
 export interface CallRequest {
   role: RoleName;
@@ -303,7 +304,7 @@ export class ModelRunner {
         this.stop(base, "output", `the answer to ${request.label} is not JSON`, false);
       }
       const validate = ajv.compile(request.output.schema);
-      if (!validate(output)) this.stop(base, "output", `the answer to ${request.label} does not follow its schema: ${ajv.errorsText(validate.errors)}`, false);
+      if (!validate(output)) this.stop(base, "output", `the answer to ${request.label} does not follow its schema: ${schemaTexts(validate.errors, "the answer")}`, false);
     }
     return { text, output: output as T, toolCalls, blocks: result.blocks, raw: result.raw, usage: result.usage, costUsd, cached, promptHash: base["promptHash"] as string, provider: base["provider"] as string };
   }

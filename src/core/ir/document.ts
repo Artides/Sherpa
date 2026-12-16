@@ -1,6 +1,7 @@
 import { LineCounter, isNode, parseDocument, type Document } from "yaml";
 import type { Diagnostic, Range, Severity } from "../diagnostics.js";
 import type { Obj } from "../util.js";
+import { yamlProblem } from "../messages.js";
 
 export type Path = readonly (string | number)[];
 
@@ -19,13 +20,9 @@ export class SourceDocument {
   ) {
     this.doc = parseDocument(text, { lineCounter: this.lines, prettyErrors: false, uniqueKeys: true });
     for (const problem of this.doc.errors) {
-      this.syntax.push({
-        file,
-        range: this.span(problem.pos[0], problem.pos[1]),
-        severity: "error",
-        ruleId: `yaml/${problem.code.toLowerCase().replace(/_/g, "-")}`,
-        message: problem.message,
-      });
+      // The engine's rule and text, not the parser's (S7-R0-05, 0191).
+      const { ruleId, message } = yamlProblem(problem.code);
+      this.syntax.push({ file, range: this.span(problem.pos[0], problem.pos[1]), severity: "error", ruleId, message });
     }
     const data: unknown = this.syntax.length === 0 ? this.doc.toJS() : {};
     this.data = typeof data === "object" && data !== null && !Array.isArray(data) ? (data as Obj) : {};

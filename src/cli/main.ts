@@ -23,6 +23,7 @@ import { serveStdio, serveWebSocket } from "../server/serve.js";
 import { clockNow, clockRefusal, setClock } from "../core/clock.js";
 import { setToolsRoot, toolsRefusal } from "../core/generate/scripted-tools.js";
 import { setSeed } from "../core/random.js";
+import { engineMessage } from "../core/messages.js";
 import { setAllowEnv } from "../core/settings.js";
 import type { Refactor } from "../core/change/refactor.js";
 
@@ -1181,8 +1182,8 @@ main(process.argv.slice(2)).then(
       else console.error(`${error.pause ? "paused" : "refused"} (${error.code}): ${error.message}`);
       process.exitCode = error.pause ? 4 : 5;
     } else {
-      if (json) console.log(JSON.stringify({ status: "error", message: error instanceof Error ? error.message : String(error) }, null, 2));
-      else console.error(error instanceof Error ? error.message : String(error));
+      if (json) console.log(JSON.stringify({ status: "error", message: engineMessage(error) }, null, 2));
+      else console.error(engineMessage(error));
       process.exitCode = 1;
     }
   },

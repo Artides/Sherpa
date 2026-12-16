@@ -1,5 +1,6 @@
 import { Environment } from "@marcbachmann/cel-js";
 import { parseType, showType, type TypeExpr, type TypeResolver } from "../ir/types.js";
+import { CEL_TEXTS, celText } from "../messages.js";
 
 /** The variables an expression may read: name to IR type reference. */
 export type Scope = Record<string, string>;
@@ -55,10 +56,6 @@ function durationText(value: { seconds: bigint; nanos: number }): string {
   return `${total < 0n ? "-" : ""}${abs / 1_000_000_000n}${fraction ? `.${fraction}` : ""}s`;
 }
 
-function firstLine(error: unknown): string {
-  const text = error instanceof Error ? error.message : String(error);
-  return (text.split("\n")[0] ?? text).replaceAll("matchesUnicode", "matches");
-}
 
 /**
  * CEL for the IR. The library type-checks and evaluates; this class declares IR types to it,
@@ -126,9 +123,9 @@ export class Cel {
     try {
       const result = this.environment(scope).check(unicodeMatches(expr)) as { valid: boolean; type?: unknown; error?: unknown };
       if (result.valid) return { ok: true, type: String(result.type) };
-      return { ok: false, message: firstLine(result.error) };
+      return { ok: false, message: celText(result.error, "check") };
     } catch (error) {
-      return { ok: false, message: firstLine(error) };
+      return { ok: false, message: celText(error, "check") };
     }
   }
 
@@ -173,7 +170,7 @@ export class Cel {
     try {
       return fromCel(this.environment(scope).evaluate(unicodeMatches(expr), context));
     } catch (error) {
-      throw new CelError(firstLine(error));
+      throw error instanceof CelError ? error : new CelError(celText(error, "evaluate"));
     }
   }
 
@@ -320,7 +317,7 @@ export function unicodeRegExp(pattern: string): RegExp {
   try {
     return new RegExp(out, "u");
   } catch {
-    throw new CelError(`Invalid regular expression: ${pattern}`);
+    throw new CelError(CEL_TEXTS["invalid_regular_expression"]!.replace("{0}", pattern));
   }
 }
 

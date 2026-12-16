@@ -1,4 +1,5 @@
 import { writeText } from "../store.js";
+import { engineMessage } from "../messages.js";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isMap, isSeq, parse, parseDocument, stringify } from "yaml";
@@ -179,7 +180,7 @@ export async function reviseIr(runner: ModelRunner, root: string, irId: string, 
         steps.push({ before: text, after, op });
         text = after;
       } catch (e) {
-        result.refused.push(`${patch.op} ${patch.at}: ${(e as Error).message}`);
+        result.refused.push(`${patch.op} ${patch.at}: ${engineMessage(e)}`);
       }
     }
     result.refused.push(...schemaAdded(draft.source.text, text, draft.path));
@@ -285,7 +286,7 @@ export async function repairDraft(runner: ModelRunner, root: string, irId: strin
       steps.push({ before: text, after, op });
       text = after;
     } catch (e) {
-      refused.push(`${patch.op} ${patch.at}: ${(e as Error).message}`);
+      refused.push(`${patch.op} ${patch.at}: ${engineMessage(e)}`);
     }
   }
   refused.push(...schemaAdded(file.source.text, text, file.path));

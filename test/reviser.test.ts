@@ -157,7 +157,7 @@ describe("the reviser in E0's lessons (0059)", () => {
     const before = readFileSync(join(session.root, FEATURE), "utf8");
     const result = await api.irRevise(session, "notes.feature");
     expect(result.ok).toBe(false);
-    expect(result.refused).toEqual([expect.stringMatching(/^the operations would break the schema: .*description must be string/)]);
+    expect(result.refused).toEqual([expect.stringMatching(/^the operations would break the schema: .*description must be a string/)]);
     expect(readFileSync(join(session.root, FEATURE), "utf8")).toBe(before);
   });
 

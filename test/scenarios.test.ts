@@ -64,7 +64,7 @@ describe("scenario propose", () => {
     const session = await briefed(writer([passing, failing, flat("createANote", [expectStep("loaded")]), long]));
     const result = await api.scenarioPropose(session, "notes.feature");
     expect(result.added).toEqual(["archiveFromList", "archiveShowsNotice"]);
-    expect(result.refused).toEqual(["createANote: there is already a scenario with this ID", expect.stringMatching(/^too-long: \/id must match pattern .*; \/title must NOT have more than 80 characters$/)]);
+    expect(result.refused).toEqual(["createANote: there is already a scenario with this ID", expect.stringMatching(/^too-long: \/id does not match the pattern .*; \/title must have at most 80 characters$/)]);
     expect(result.runs.find((r) => r.id === "archiveFromList")).toEqual({ id: "archiveFromList", ok: true });
     expect(result.runs.find((r) => r.id === "archiveShowsNotice")).toMatchObject({ ok: false });
     const line = readLog(session.root, FEATURE).at(-1)!;

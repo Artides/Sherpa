@@ -1,4 +1,5 @@
 import { Refused } from "../core/refused.js";
+import { engineMessage } from "../core/messages.js";
 import { signingMode } from "../core/signing.js";
 import { Locked, takeLock } from "../core/lock.js";
 import { spawn } from "node:child_process";
@@ -964,7 +965,7 @@ export class RpcServer {
     } catch (error) {
       const cancelled = signal.aborted || error instanceof Cancelled || error instanceof ChangeCancelled || (error instanceof RunStop && error.code === "cancelled");
       if (!method.reads) {
-        this.emit("stage", { ...stage, phase: cancelled ? "cancelled" : "failed", message: (error as Error).message, exit: exitOf(error, cancelled) }, running);
+        this.emit("stage", { ...stage, phase: cancelled ? "cancelled" : "failed", message: engineMessage(error), exit: exitOf(error, cancelled) }, running);
         if (!cancelled && (error instanceof Waiting || error instanceof ChangeStopped || error instanceof ChangeBehind)) this.emit("waiting", { ...stage, reason: (error as Error).message, ...(error instanceof Waiting ? { subject: error.subject, questions: error.questions.map((q) => q.id) } : {}) }, running);
         this.looked(running.call);
       }
@@ -1068,5 +1069,5 @@ function errorOf(error: unknown, running: Running): Obj {
   if (error instanceof ProtocolMismatch) return { code: ERRORS.protocol, message: error.message, data: { exit: 2, server: PROTOCOL } };
   if (error instanceof Conflict) return { code: ERRORS.conflict, message: error.message, data: { exit, artifact: error.artifact, base: error.base, live: error.live } };
   const data = error instanceof RunStop ? { stop: error.code, paused: error.pause } : error instanceof Waiting ? { waiting: error.status, subject: error.subject, questions: error.questions.map((q) => q.id) } : error instanceof ChangeStopped ? { waiting: "needs-human" } : error instanceof ChangeBehind ? { waiting: "behind" } : error instanceof RenameRefused || error instanceof Refused ? { rule: error.rule } : error instanceof Locked ? { paused: true, holder: error.holder } : {};
-  return { code: ERRORS.engine, message: (error as Error).message, data: { exit, ...data } };
+  return { code: ERRORS.engine, message: engineMessage(error), data: { exit, ...data } };
 }

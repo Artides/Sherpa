@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { schemaTexts } from "../messages.js";
 import { join } from "node:path";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { parseCatalog, placeholders } from "../assets/csv.js";
@@ -777,7 +778,7 @@ function checkLadder(c: Check): void {
       if (!asArray(profile.manifest["appliesTo"]).includes(kindAt(path))) c.add(at, "ladder/applies-to", `the profile ${profileId} does not apply to a ${kindAt(path)}`);
       const validate = new Ajv2020({ allErrors: true, strict: true, strictTypes: false }).compile(profile.annotationSchema);
       if (!validate(annotation)) {
-        c.add(at, "ladder/annotation", `the annotation of ${id} is not valid for ${profileId}: ${(validate.errors ?? []).map((e) => `${e.instancePath} ${e.message}`).join("; ")}`);
+        c.add(at, "ladder/annotation", `the annotation of ${id} is not valid for ${profileId}: ${schemaTexts(validate.errors, "the annotation")}`);
         continue;
       }
       const inputs: Obj = {};
@@ -826,7 +827,7 @@ function checkLadder(c: Check): void {
           continue;
         }
         const validate = new Ajv2020({ allErrors: true, strict: true, strictTypes: false }).compile(JSON.parse(readFileSync(full, "utf8")) as object);
-        if (!validate(mark)) c.add([...path, "annotations", "marks", target], "ladder/mark", `the mark of ${id} on ${target} is not one the pack lowers: ${(validate.errors ?? []).map((e) => `${e.instancePath || "/"} ${e.message}`).join("; ")}`);
+        if (!validate(mark)) c.add([...path, "annotations", "marks", target], "ladder/mark", `the mark of ${id} on ${target} is not one the pack lowers: ${schemaTexts(validate.errors, "the mark")}`);
         else {
           const reasons = ((pack.manifest["deliver"] as Obj | undefined)?.["reasons"] ?? {}) as Record<string, Obj>;
           for (const [reason, codes] of Object.entries(((mark as Obj)["reasons"] ?? {}) as Record<string, string[]>)) {

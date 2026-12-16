@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { logExec, scriptedAnswer } from "./scripted-tools.js";
 import { engineCommand } from "../engine.js";
+import { spawnText } from "../messages.js";
 import { redactKnown } from "../model/redact.js";
 import { howToSet, packSecretProblems, resolveSetting, settingOf, settingsOf, settingsProblems, type Environment, type SecretReader } from "../settings.js";
 import { asArray, type Obj } from "../util.js";
@@ -42,7 +43,7 @@ const spawned: Exec = (program, args, options) =>
     child.stderr.on("data", (d) => (output += d));
     child.on("error", (error) => {
       clearTimeout(timer);
-      done({ code: null, output: `${program} could not start: ${error.message}`, timedOut });
+      done({ code: null, output: spawnText(program, error), timedOut });
     });
     child.on("close", (code) => {
       clearTimeout(timer);

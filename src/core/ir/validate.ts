@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
+import { schemaText } from "../messages.js";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Ajv2020, type ErrorObject, type ValidateFunction } from "ajv/dist/2020.js";
+import { Ajv2020, type ValidateFunction } from "ajv/dist/2020.js";
 import type { Diagnostic } from "../diagnostics.js";
 import { SourceDocument, pointerToPath } from "./document.js";
 
@@ -34,25 +35,6 @@ export function schemaValidator(name: string): ValidateFunction {
   return validate;
 }
 
-function describe(error: ErrorObject): string {
-  const where = error.instancePath === "" ? "the file" : error.instancePath;
-  switch (error.keyword) {
-    case "required":
-      return `${where} lacks the property "${String(error.params["missingProperty"])}"`;
-    case "unevaluatedProperties":
-      return `${where} has the property "${String(error.params["unevaluatedProperty"])}", which the schema does not know`;
-    case "additionalProperties":
-      return `${where} has the property "${String(error.params["additionalProperty"])}", which the schema does not know`;
-    case "enum":
-      return `${where} must be one of ${JSON.stringify(error.params["allowedValues"])}`;
-    case "const":
-      return `${where} must be ${JSON.stringify(error.params["allowedValue"])}`;
-    case "false schema":
-      return `${where} is not allowed here`;
-    default:
-      return `${where} ${error.message ?? "is not valid"}`;
-  }
-}
 
 /** Keywords that only repeat what the errors beneath them already say. */
 const COMPOSITE = new Set(["if", "allOf", "anyOf"]);
@@ -66,7 +48,7 @@ export function validateAgainst(source: SourceDocument, schema: string): Diagnos
   const seen = new Set<string>();
   for (const error of validate.errors ?? []) {
     if (COMPOSITE.has(error.keyword)) continue;
-    const message = describe(error);
+    const message = schemaText(error);
     const key = `${error.instancePath}|${message}`;
     if (seen.has(key)) continue;
     seen.add(key);
