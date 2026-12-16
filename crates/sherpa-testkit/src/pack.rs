@@ -31,6 +31,8 @@ read:
   moduleImport: "{{ file.id | pascal }}"
   mark: '^// sherpa:(?<id>\S+)'
 ignore: ["**/xcuserdata/**"]
+hooks:
+  dir: "native/{{ pack.target }}/hooks/{{ file.id | pascal }}"
 settings:
   destination: {scope: machine, type: string, group: build, description: The simulator.}
 "#;

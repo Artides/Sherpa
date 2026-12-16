@@ -608,3 +608,16 @@ fn fs_pack_42_dir_stays_under_native() {
         .load();
     assert_eq!(errors(&ok), Vec::<String>::new());
 }
+
+// spec: FS-PACK-42
+#[test]
+fn fs_pack_42_dir_renders_per_feature() {
+    let l = Pack::new()
+        .add("hooks:\n  dir: \"native/{{ pack.target }}/hooks/{{ file.id | pascal }}\"\n")
+        .load();
+    let pack = l.pack.expect("the pack loads");
+    assert_eq!(
+        pack.hooks_dir("lend.loans").as_deref(),
+        Some("native/ios/hooks/LendLoans")
+    );
+}

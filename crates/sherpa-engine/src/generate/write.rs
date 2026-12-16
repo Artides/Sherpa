@@ -179,7 +179,8 @@ fn native_files(root: &Path, dir: &Path, out: &mut Vec<(String, Hash)>) {
 }
 
 /// The code hash of `id` on the lock's target (FS-GEN-15): its units' bodies in path order and,
-/// for a port, the files of its implementation module.
+/// for a port, the files of its implementation module; for a feature, its hook bodies in the
+/// pack's hooks folder (FS-PACK-42).
 ///
 /// # Errors
 ///
@@ -187,6 +188,7 @@ fn native_files(root: &Path, dir: &Path, out: &mut Vec<(String, Hash)>) {
 pub fn code_hash(
     root: &Path,
     view: &Snapshot,
+    pack: &Pack,
     lock: &Lock,
     id: &str,
 ) -> Result<Hash, Box<Diagnostic>> {
@@ -204,10 +206,30 @@ pub fn code_hash(
         ));
     }
     let mut native = Vec::new();
-    if let Some(IrFile::Port(port)) = view.working.get(id).map(|e| &e.ir)
-        && let Some(i) = port.body.implementations.get(&lock.target)
-    {
-        native_files(root, &root.join(&i.module), &mut native);
+    match view.working.get(id).map(|e| &e.ir) {
+        Some(IrFile::Port(port)) => {
+            if let Some(i) = port.body.implementations.get(&lock.target) {
+                native_files(root, &root.join(&i.module), &mut native);
+            }
+        }
+        Some(IrFile::Feature(feature)) => {
+            // One file per hook, named after it, in the pack's folder for the feature (FS-PACK-42).
+            if let Some(dir) = pack.hooks_dir(id) {
+                let mut all = Vec::new();
+                native_files(root, &root.join(&dir), &mut all);
+                native.extend(all.into_iter().filter(|(path, _)| {
+                    let stem = Path::new(path)
+                        .file_stem()
+                        .map(|s| s.to_string_lossy().into_owned());
+                    feature
+                        .body
+                        .hooks
+                        .iter()
+                        .any(|h| Some(&h.meta.id) == stem.as_ref())
+                }));
+            }
+        }
+        _ => {}
     }
     native.sort();
     hash_of(&CodeInput { units, native }).map_err(|e| {

@@ -319,6 +319,7 @@ fn fs_gen_09_version_is_not_in_the_key() {
     let hash0 = sherpa_engine::generate::write::code_hash(
         g.root(),
         &view.snapshot,
+        &g.pack,
         &g.lock(),
         "lend.domain",
     )
@@ -348,6 +349,7 @@ fn fs_gen_09_version_is_not_in_the_key() {
     let hash1 = sherpa_engine::generate::write::code_hash(
         g.root(),
         &view.snapshot,
+        &g.pack,
         &g.lock(),
         "lend.domain",
     )
@@ -682,9 +684,15 @@ fn fs_gen_15_native_change_moves_port_hash() {
             .working
             .keys()
             .filter_map(|id| {
-                sherpa_engine::generate::write::code_hash(g.root(), &view.snapshot, &lock, id)
-                    .ok()
-                    .map(|h| (id.clone(), h))
+                sherpa_engine::generate::write::code_hash(
+                    g.root(),
+                    &view.snapshot,
+                    &g.pack,
+                    &lock,
+                    id,
+                )
+                .ok()
+                .map(|h| (id.clone(), h))
             })
             .collect()
     };
@@ -1121,4 +1129,43 @@ fn fs_gen_42_changed_stub_is_a_call() {
         .map(|u| u.unit.path.clone())
         .collect();
     assert_eq!(calls, models);
+}
+
+// spec: FS-GEN-15
+#[test]
+fn fs_gen_15_hook_body_moves_feature_hash() {
+    let g = Gen::new();
+    g.generate();
+    let dir = g.root().join("native/ios/hooks/LendLoans");
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    std::fs::write(dir.join("dueBadgeStyle.swift"), "// style\n").expect("writes");
+    std::fs::write(dir.join("notAHook.swift"), "// ignored\n").expect("writes");
+    let hashes = |g: &Gen| -> BTreeMap<String, Hash> {
+        let snapshot = Snapshot::read(g.root()).expect("reads");
+        let view = sherpa_engine::generate::view::frozen_view(&snapshot);
+        let lock = g.lock();
+        view.snapshot
+            .working
+            .keys()
+            .filter_map(|id| {
+                sherpa_engine::generate::write::code_hash(
+                    g.root(),
+                    &view.snapshot,
+                    &g.pack,
+                    &lock,
+                    id,
+                )
+                .ok()
+                .map(|h| (id.clone(), h))
+            })
+            .collect()
+    };
+    let h0 = hashes(&g);
+    std::fs::write(dir.join("notAHook.swift"), "// still ignored\n").expect("writes");
+    assert_eq!(h0, hashes(&g));
+    std::fs::write(dir.join("dueBadgeStyle.swift"), "// another style\n").expect("writes");
+    assert_eq!(
+        changed(&h0, &hashes(&g)),
+        BTreeSet::from(["lend.loans".to_owned()])
+    );
 }

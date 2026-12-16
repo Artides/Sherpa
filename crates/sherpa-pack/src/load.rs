@@ -45,6 +45,25 @@ impl Pack {
             .get(path)
             .and_then(|b| std::str::from_utf8(b).ok())
     }
+
+    /// The folder of the hook bodies of the feature `file_id`, under `native/<target>/`
+    /// (FS-PACK-42): `None` when the pack declares no hooks or the folder does not render inside.
+    #[must_use]
+    pub fn hooks_dir(&self, file_id: &str) -> Option<String> {
+        let h = self.manifest.hooks.as_ref()?;
+        let scope = serde_json::json!({
+            "pack": {"target": self.manifest.target, "version": self.manifest.version},
+            "file": {"id": file_id},
+        });
+        let dir = self
+            .templates
+            .render_inline(&format!("{MANIFEST}#/hooks/dir"), &h.dir, &scope)
+            .ok()?;
+        let dir = dir.trim_end_matches('/').to_owned();
+        let inside = dir.starts_with(&format!("native/{}/", self.manifest.target))
+            && !dir.split('/').any(|p| p == ".." || p.is_empty());
+        inside.then_some(dir)
+    }
 }
 
 /// What loading a pack gives.
