@@ -1,0 +1,19 @@
+@startuml
+title Loans: A reminder that cannot be cancelled is said
+participant "person" as n0
+participant "screen:LoanDetail" as n1
+participant "useCase:returnLoan" as n2
+participant "port:store" as n3
+participant "port:reminders" as n4
+n0 -> n1 : open screen: LoanDetail, with: {"loan":{"id":"l1","thing":"Ladder","friend":{"id":"f1","name":"Ada"},"lentOn":"2027-01-04T10:00:00Z","dueOn":"2027-01-18T10:00:00Z","status":"lent"}}
+n0 -> n1 : returnTapped send event: returnTapped, with: {}
+n1 -> n1 : transition transition: markReturned, event: returnTapped, from: viewing, to: saving
+n1 -> n2 : run useCase: returnLoan, with: {"loan":{"id":"l1","thing":"Ladder","friend":{"id":"f1","name":"Ada"},"lentOn":"2027-01-04T10:00:00Z","dueOn":"2027-01-18T10:00:00Z","status":"lent"}}
+n2 -> n2 : apply step: giveBack, outcome: passed
+n2 -> n3 : call operation: store.saveLoan, with: {"loan":{"id":"l1","thing":"Ladder","friend":{"id":"f1","name":"Ada"},"lentOn":"2027-01-04T10:00:00Z","dueOn":"2027-01-18T10:00:00Z","status":"returned"}}
+n3 -> n2 : reply returns: {"id":"l1","thing":"Ladder","friend":{"id":"f1","name":"Ada"},"lentOn":"2027-01-04T10:00:00Z","dueOn":"2027-01-18T10:00:00Z","status":"returned"}
+n2 -> n4 : call operation: reminders.cancel, with: {"loanId":"l1"}
+n4 -> n2 : reply error: Unavailable
+n2 -> n1 : return event: changeFailed, error: ReminderFailed
+n1 -> n1 : transition transition: mustRead, event: changeFailed, from: saving, to: settled
+@enduml

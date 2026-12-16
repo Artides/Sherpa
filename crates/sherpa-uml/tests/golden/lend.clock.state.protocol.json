@@ -1,0 +1,156 @@
+{
+  "id": "lend.clock#state/protocol",
+  "kind": "state-machine",
+  "title": "Clock: protocol",
+  "subject": {
+    "ir": "lend.clock",
+    "version": "0.1.0",
+    "element": "protocol"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.clock.yaml",
+      "hash": "sha256:55bb2c9204797b97b74203d058b8c5393fef36bcc5444ee4b950f06737c10890"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.clock#/protocol/states/0",
+      "kind": "state",
+      "name": "ready",
+      "title": "Ready",
+      "source": {
+        "file": ".sherpa/ir/lend.clock.yaml",
+        "ir": "lend.clock",
+        "element": "/protocol/states/0",
+        "span": {
+          "start": {
+            "byte": 1348,
+            "line": 67,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 1432,
+            "line": 70,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1352,
+            "line": 67,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 1357,
+            "line": 67,
+            "column": 16,
+            "utf16": 16
+          }
+        }
+      },
+      "hash": "sha256:99831368cdb2ad9ab070dc5e64b2adb90119d2ff030d581c0fe0406d112938bc"
+    },
+    {
+      "id": "lend.clock#state/protocol~initial",
+      "kind": "initial",
+      "name": "initial",
+      "hash": "sha256:1ba9c8e5ddd44144bd935f74e022c047fb33182b366c7bb1952c0ea69853d4e4"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.clock#state/protocol~initial->lend.clock#/protocol/states/0:transition:initial",
+      "kind": "transition",
+      "from": {
+        "node": "lend.clock#state/protocol~initial",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.clock#/protocol/states/0",
+        "navigable": true
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.clock.yaml",
+        "ir": "lend.clock",
+        "element": "/protocol/initial",
+        "span": {
+          "start": {
+            "byte": 1326,
+            "line": 65,
+            "column": 12,
+            "utf16": 12
+          },
+          "end": {
+            "byte": 1331,
+            "line": 65,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:9973fa6f165a66166715354d3c2612b5e628c25b776471283a9a744f178a53a6"
+    },
+    {
+      "id": "lend.clock#/protocol/transitions/0",
+      "kind": "transition",
+      "from": {
+        "node": "lend.clock#/protocol/states/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.clock#/protocol/states/0",
+        "navigable": true
+      },
+      "label": {
+        "event": "now"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "nowAnyTime"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.clock.yaml",
+        "ir": "lend.clock",
+        "element": "/protocol/transitions/0",
+        "span": {
+          "start": {
+            "byte": 1451,
+            "line": 71,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 1607,
+            "line": 78,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1455,
+            "line": 71,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 1465,
+            "line": 71,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:3c724153e9648401913f51726ebe35fa1a0189cf008a8aeb1d6b0eb9c1cb344b"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:ea29cdde626865fb61a47ced1369bba3d680a582d84e16a94e3ef5dcb365a297"
+}

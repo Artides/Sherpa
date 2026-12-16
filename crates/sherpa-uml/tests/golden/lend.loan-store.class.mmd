@@ -1,0 +1,21 @@
+---
+title: Loan store: interface
+---
+classDiagram
+  class n0["lend.loan-store"]
+  <<interface>> n0
+  n0 : listLoans() : list~domain.Loan~
+  n0 : saveLoan(loan: domain.Loan) : domain.Loan
+  n0 : listFriends() : list~domain.Friend~
+  n0 : saveFriend(friend: domain.Friend) : domain.Friend
+  n0 : user-content
+  n0 : name
+  class n1["Unavailable"]
+  <<error>> n1
+  class n2["TimedOut"]
+  <<error>> n2
+  n0 ..> n1 : ‹‹raises››
+  n0 ..> n1 : ‹‹raises››
+  n0 ..> n2 : ‹‹raises››
+  n0 ..> n1 : ‹‹raises››
+  n0 ..> n1 : ‹‹raises››

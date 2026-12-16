@@ -1,0 +1,19 @@
+---
+title: Contacts: interface
+---
+classDiagram
+  class n0["lend.contacts"]
+  <<interface>> n0
+  n0 : pick() : Picked
+  n0 : contacts To add a friend from your contacts. Only the name is kept.
+  n0 : name
+  class n1["Picked"]
+  <<value>> n1
+  n1 : name : string
+  n1 : reference : string
+  class n2["Denied"]
+  <<error>> n2
+  class n3["Cancelled"]
+  <<error>> n3
+  n0 ..> n2 : ‹‹raises››
+  n0 ..> n3 : ‹‹raises››

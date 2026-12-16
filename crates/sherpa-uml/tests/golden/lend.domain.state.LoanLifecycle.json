@@ -1,0 +1,637 @@
+{
+  "id": "lend.domain#state/LoanLifecycle",
+  "kind": "state-machine",
+  "title": "Loans and friends: Life of a loan",
+  "subject": {
+    "ir": "lend.domain",
+    "version": "0.1.0",
+    "element": "LoanLifecycle"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.domain.yaml",
+      "hash": "sha256:939ddab78a755a96837c37f9295083486e37ceb10055026cb942aa960f4eea00"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.domain#/lifecycles/0/states/0",
+      "kind": "state",
+      "name": "lent",
+      "title": "Lent",
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/lifecycles/0/states/0",
+        "span": {
+          "start": {
+            "byte": 3718,
+            "line": 127,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 3808,
+            "line": 130,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3722,
+            "line": 127,
+            "column": 13,
+            "utf16": 13
+          },
+          "end": {
+            "byte": 3726,
+            "line": 127,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:19e24a93085f5ee0845fc9c93ac5b35686c49ed359c1902ab04f69e2dd1b893a"
+    },
+    {
+      "id": "lend.domain#/lifecycles/0/states/1",
+      "kind": "state",
+      "name": "due",
+      "title": "Due",
+      "compartments": [
+        {
+          "kind": "internal",
+          "members": [
+            {
+              "id": "lend.domain#/lifecycles/0/states/1/lifecycles/0/ignored/0/reachDue",
+              "name": "reachDue",
+              "text": "A due loan stays due.",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/lifecycles/0/ignored/0",
+                "span": {
+                  "start": {
+                    "byte": 5318,
+                    "line": 187,
+                    "column": 9,
+                    "utf16": 9
+                  },
+                  "end": {
+                    "byte": 5420,
+                    "line": 192,
+                    "column": 1,
+                    "utf16": 1
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/lifecycles/0/states/1",
+        "span": {
+          "start": {
+            "byte": 3810,
+            "line": 130,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 3887,
+            "line": 133,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3814,
+            "line": 130,
+            "column": 13,
+            "utf16": 13
+          },
+          "end": {
+            "byte": 3817,
+            "line": 130,
+            "column": 16,
+            "utf16": 16
+          }
+        }
+      },
+      "hash": "sha256:69737d00f33e1a0185f01bba8296dfcee8f8a32a96237bc66d1637870b093602"
+    },
+    {
+      "id": "lend.domain#/lifecycles/0/states/2",
+      "kind": "final",
+      "name": "returned",
+      "title": "Returned",
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/lifecycles/0/states/2",
+        "span": {
+          "start": {
+            "byte": 3889,
+            "line": 133,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 3997,
+            "line": 137,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3893,
+            "line": 133,
+            "column": 13,
+            "utf16": 13
+          },
+          "end": {
+            "byte": 3901,
+            "line": 133,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:4441d2322c38f0f9f3ca323151a58016f7ffc4bf70436cd3a9430ecbeefd8fb6"
+    },
+    {
+      "id": "lend.domain#/lifecycles/0/states/3",
+      "kind": "final",
+      "name": "lost",
+      "title": "Lost",
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/lifecycles/0/states/3",
+        "span": {
+          "start": {
+            "byte": 3999,
+            "line": 137,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 4106,
+            "line": 141,
+            "column": 5,
+            "utf16": 5
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4003,
+            "line": 137,
+            "column": 13,
+            "utf16": 13
+          },
+          "end": {
+            "byte": 4007,
+            "line": 137,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:6ac1ca85673c0e77d410ac02d7881114958cf322f25d60b7ac309edabb89e119"
+    },
+    {
+      "id": "lend.domain#state/LoanLifecycle~initial",
+      "kind": "initial",
+      "name": "initial",
+      "hash": "sha256:4a226f90b89c517049f46ae6fa47f9c5a53ddd55c6506b3ff46ddd8c661dfddc"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.domain#state/LoanLifecycle~initial->lend.domain#/lifecycles/0/states/0:transition:initial",
+      "kind": "transition",
+      "from": {
+        "node": "lend.domain#state/LoanLifecycle~initial",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.domain#/lifecycles/0/states/0",
+        "navigable": true
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/lifecycles/0/initial",
+        "span": {
+          "start": {
+            "byte": 3693,
+            "line": 125,
+            "column": 14,
+            "utf16": 14
+          },
+          "end": {
+            "byte": 3697,
+            "line": 125,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:d73b761db2877ed4fd20c6fb74714efcf5ae6529f745e240353fe19c0c57fafb"
+    },
+    {
+      "id": "lend.domain#/lifecycles/0/transitions/0",
+      "kind": "transition",
+      "from": {
+        "node": "lend.domain#/lifecycles/0/states/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.domain#/lifecycles/0/states/1",
+        "navigable": true
+      },
+      "label": {
+        "event": "reachDue"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "fallsDue"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/lifecycles/0/transitions/0",
+        "span": {
+          "start": {
+            "byte": 4569,
+            "line": 155,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 4730,
+            "line": 162,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4573,
+            "line": 155,
+            "column": 13,
+            "utf16": 13
+          },
+          "end": {
+            "byte": 4581,
+            "line": 155,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:2388b9e506c8fdefc75e0a01fd20ca6d994d0fb5b82fd199812e0e6786c9c990"
+    },
+    {
+      "id": "lend.domain#/lifecycles/0/transitions/1/from/0",
+      "kind": "transition",
+      "from": {
+        "node": "lend.domain#/lifecycles/0/states/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.domain#/lifecycles/0/states/2",
+        "navigable": true
+      },
+      "label": {
+        "event": "markReturned"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "comesBack"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/lifecycles/0/transitions/1",
+        "span": {
+          "start": {
+            "byte": 4732,
+            "line": 162,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 4927,
+            "line": 170,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4736,
+            "line": 162,
+            "column": 13,
+            "utf16": 13
+          },
+          "end": {
+            "byte": 4745,
+            "line": 162,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:884fb9b9fd0ec9979196724aec67c83e258d91c2551608381f5c4cc3d584f737"
+    },
+    {
+      "id": "lend.domain#/lifecycles/0/transitions/1/from/1",
+      "kind": "transition",
+      "from": {
+        "node": "lend.domain#/lifecycles/0/states/1",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.domain#/lifecycles/0/states/2",
+        "navigable": true
+      },
+      "label": {
+        "event": "markReturned"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "comesBack"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/lifecycles/0/transitions/1",
+        "span": {
+          "start": {
+            "byte": 4732,
+            "line": 162,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 4927,
+            "line": 170,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4736,
+            "line": 162,
+            "column": 13,
+            "utf16": 13
+          },
+          "end": {
+            "byte": 4745,
+            "line": 162,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:34db2f331c1a5e32b7c3368044bdf00f7f3df802d244513bd4db507cf1f6ab6f"
+    },
+    {
+      "id": "lend.domain#/lifecycles/0/transitions/2/from/0",
+      "kind": "transition",
+      "from": {
+        "node": "lend.domain#/lifecycles/0/states/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.domain#/lifecycles/0/states/3",
+        "navigable": true
+      },
+      "label": {
+        "event": "markLost"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "isLost"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/lifecycles/0/transitions/2",
+        "span": {
+          "start": {
+            "byte": 4929,
+            "line": 170,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 5106,
+            "line": 178,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4933,
+            "line": 170,
+            "column": 13,
+            "utf16": 13
+          },
+          "end": {
+            "byte": 4939,
+            "line": 170,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:5633992323e46ed07703a481c8798150fc5b8b10a2eae1fb7ee92a31c5609e71"
+    },
+    {
+      "id": "lend.domain#/lifecycles/0/transitions/2/from/1",
+      "kind": "transition",
+      "from": {
+        "node": "lend.domain#/lifecycles/0/states/1",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.domain#/lifecycles/0/states/3",
+        "navigable": true
+      },
+      "label": {
+        "event": "markLost"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "isLost"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/lifecycles/0/transitions/2",
+        "span": {
+          "start": {
+            "byte": 4929,
+            "line": 170,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 5106,
+            "line": 178,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4933,
+            "line": 170,
+            "column": 13,
+            "utf16": 13
+          },
+          "end": {
+            "byte": 4939,
+            "line": 170,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:030ab9e925a56cb7ad5d29287abc1c13a6fb58e5e117be39b47b941bdce2c2ab"
+    },
+    {
+      "id": "lend.domain#/lifecycles/0/transitions/3/from/0",
+      "kind": "transition",
+      "from": {
+        "node": "lend.domain#/lifecycles/0/states/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.domain#/lifecycles/0/states/0",
+        "navigable": true
+      },
+      "label": {
+        "event": "extend"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "extended"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/lifecycles/0/transitions/3",
+        "span": {
+          "start": {
+            "byte": 5108,
+            "line": 178,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 5301,
+            "line": 186,
+            "column": 5,
+            "utf16": 5
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 5112,
+            "line": 178,
+            "column": 13,
+            "utf16": 13
+          },
+          "end": {
+            "byte": 5120,
+            "line": 178,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:e8480e706fc599c94ff383952978670c8d9263d51ba71983df680b1fb404ee07"
+    },
+    {
+      "id": "lend.domain#/lifecycles/0/transitions/3/from/1",
+      "kind": "transition",
+      "from": {
+        "node": "lend.domain#/lifecycles/0/states/1",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.domain#/lifecycles/0/states/0",
+        "navigable": true
+      },
+      "label": {
+        "event": "extend"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "extended"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/lifecycles/0/transitions/3",
+        "span": {
+          "start": {
+            "byte": 5108,
+            "line": 178,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 5301,
+            "line": 186,
+            "column": 5,
+            "utf16": 5
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 5112,
+            "line": 178,
+            "column": 13,
+            "utf16": 13
+          },
+          "end": {
+            "byte": 5120,
+            "line": 178,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:746679cefd805de0093dd603d9d642f3fe6e8673f3bfb94eef6f3a21c748246d"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:6c3e0442a71aeaa10edc880dc3b743c11f75b265f821c6008788487a601ebe0f"
+}

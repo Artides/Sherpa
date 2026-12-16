@@ -1,0 +1,1895 @@
+{
+  "id": "lend.friends#sequence/addFromContacts",
+  "kind": "sequence",
+  "title": "Friends: A friend added from contacts keeps only the name",
+  "subject": {
+    "ir": "lend.friends",
+    "version": "0.1.0",
+    "element": "addFromContacts"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.friends.yaml",
+      "hash": "sha256:ccbbf81ab5ff1efba0ff0f843da2f818e775cb5b369ab9f859cee505563a7c57"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.friends#sequence/addFromContacts~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:f02e44d4120060179127011386e7fd9094b4424ac87850a0dc0efbeef8cbb6be"
+    },
+    {
+      "id": "lend.friends#sequence/addFromContacts~screen:FriendList",
+      "kind": "lifeline",
+      "name": "screen:FriendList",
+      "hash": "sha256:6db33473bb32b232308fed8ce0cd398d4902299f8dfb338538028217d1265832"
+    },
+    {
+      "id": "lend.friends#sequence/addFromContacts~useCase:loadFriends",
+      "kind": "lifeline",
+      "name": "useCase:loadFriends",
+      "hash": "sha256:d16e81150e9df400e1dc0021a1a8c91b4e5de914bc7e499b6dc516275d2ba855"
+    },
+    {
+      "id": "lend.friends#sequence/addFromContacts~port:store",
+      "kind": "lifeline",
+      "name": "port:store",
+      "hash": "sha256:c7fc252a681607e177e905dc19bbc35b24ca5f46e8bedc36cb0fba22dd5a4929"
+    },
+    {
+      "id": "lend.friends#sequence/addFromContacts~screen:AddFriend",
+      "kind": "lifeline",
+      "name": "screen:AddFriend",
+      "hash": "sha256:6358815fe4264f781620f8df1803867142c92029cd976db3c5d7a0c4436272ba"
+    },
+    {
+      "id": "lend.friends#sequence/addFromContacts~useCase:pickContact",
+      "kind": "lifeline",
+      "name": "useCase:pickContact",
+      "hash": "sha256:37645fe3743291e49c7720b2d8b534d229216a15927eab5c84c06e570b7f7e7d"
+    },
+    {
+      "id": "lend.friends#sequence/addFromContacts~port:contacts",
+      "kind": "lifeline",
+      "name": "port:contacts",
+      "hash": "sha256:89f1a0f704c5b1140bfc4e13873f266b5475fde2213c982da81b42010991cd5c"
+    },
+    {
+      "id": "lend.friends#sequence/addFromContacts~useCase:addFriend",
+      "kind": "lifeline",
+      "name": "useCase:addFriend",
+      "hash": "sha256:f692e68308b3d79517d4d59c0736db622dde66a6db7353ab010d8c95536e9680"
+    }
+  ],
+  "edges": [
+    {
+      "id": "addFromContacts#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~screen:FriendList",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: FriendList, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/scenarios/0/start",
+        "span": {
+          "start": {
+            "byte": 20314,
+            "line": 721,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 20330,
+            "line": 722,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:8e1ca4968404123f44421760e57c3f034453589635dd0fa42b6cc1b5fda5bc0c"
+    },
+    {
+      "id": "addFromContacts#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~screen:FriendList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loadFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 6364,
+            "line": 234,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 6486,
+            "line": 238,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:1393bf8f4f0fc87e80f69be442037bf5475158f30867470951442504f2215c49"
+    },
+    {
+      "id": "addFromContacts#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 1348,
+            "line": 56,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 1588,
+            "line": 64,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1352,
+            "line": 56,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 1363,
+            "line": 56,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:28c3d766086d98a067fa5735f6717710225725b209f4059780327e44da8507ac"
+    },
+    {
+      "id": "addFromContacts#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: []"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 1348,
+            "line": 56,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 1588,
+            "line": 64,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1352,
+            "line": 56,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 1363,
+            "line": 56,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:29bdcee73f4c1b1ef0a0ed0e3fc10d05d11a836b48f7255e9ee25972f329a247"
+    },
+    {
+      "id": "addFromContacts#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~screen:FriendList",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: loaded, result: []"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/0",
+        "span": {
+          "start": {
+            "byte": 1118,
+            "line": 45,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1732,
+            "line": 69,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1122,
+            "line": 45,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1133,
+            "line": 45,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:7d551c132bfbfff2e024e94cdc9b30cfebeac1099e220409dd179b77c7a666e8"
+    },
+    {
+      "id": "addFromContacts#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~screen:FriendList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~screen:FriendList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: gotFriends, event: loaded, from: loading, to: ready"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 7537,
+            "line": 271,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 7768,
+            "line": 280,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7541,
+            "line": 271,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7551,
+            "line": 271,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:c36975b539eecb8619add5bde1cd7f9777e00dc8c6d1bcd0717bcb4f2203aa0a"
+    },
+    {
+      "id": "addFromContacts#7",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~screen:FriendList",
+        "navigable": true
+      },
+      "label": {
+        "event": "addTapped",
+        "text": "send event: addTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 7,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/scenarios/0/steps/0",
+        "span": {
+          "start": {
+            "byte": 20970,
+            "line": 741,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 21009,
+            "line": 743,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:915390f42bf5168b31d407ba5d0498377f4a8944633b9a5774e8477f8e8bae81"
+    },
+    {
+      "id": "addFromContacts#8",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~screen:FriendList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~screen:FriendList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: addOne, event: addTapped, from: ready, to: ready"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 8,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/transitions/2",
+        "span": {
+          "start": {
+            "byte": 7979,
+            "line": 287,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 8202,
+            "line": 296,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7983,
+            "line": 287,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7989,
+            "line": 287,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:2c12fc73c89f2361f55ef438965ca92c096dd8e44b5b5843e9aa52aafba82689"
+    },
+    {
+      "id": "addFromContacts#9",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~screen:FriendList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: AddFriend, route: openAdd, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 9,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/navigation/routes/0",
+        "span": {
+          "start": {
+            "byte": 18494,
+            "line": 660,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 18694,
+            "line": 668,
+            "column": 5,
+            "utf16": 5
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 18498,
+            "line": 660,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 18505,
+            "line": 660,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:7eb1f7ae986ba569efb9f82e3aecfb119d3c3e6ebb4f11e1c12028e30452f6db"
+    },
+    {
+      "id": "addFromContacts#10",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~screen:AddFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:pickContact",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: pickContact, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 10,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/1/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 11583,
+            "line": 417,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 11705,
+            "line": 421,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:f20a69b3dc58f2aac8a437aec61e08f7f6d737e2e4e83b76ffeced03e369cba4"
+    },
+    {
+      "id": "addFromContacts#11",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:pickContact",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~port:contacts",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: contacts.pick, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 11,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/1/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2023,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2299,
+            "line": 90,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2027,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2037,
+            "line": 81,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:a984e678d4b69833a95adb3de6fbf9ad08a7bee8906756ff96978d22b06ddd8f"
+    },
+    {
+      "id": "addFromContacts#12",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~port:contacts",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:pickContact",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: {\"name\":\"Ada\",\"reference\":\"c1\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 12,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/1/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2023,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2299,
+            "line": 90,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2027,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2037,
+            "line": 81,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:3d6791f08ea699acebf85e614c56394f972c396e9df2c038587e8b8d5354c192"
+    },
+    {
+      "id": "addFromContacts#13",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:pickContact",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: picked, result: {\"name\":\"Ada\",\"reference\":\"c1\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 13,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/1",
+        "span": {
+          "start": {
+            "byte": 1734,
+            "line": 69,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2443,
+            "line": 95,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1738,
+            "line": 69,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1749,
+            "line": 69,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:cb545527c7a4fa63a9d01c8aa5a49e1349ad674e099a697d30421cd1d0f6a2e3"
+    },
+    {
+      "id": "addFromContacts#14",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~screen:AddFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: gotContact, event: picked, from: picking, to: typing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 14,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/1/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 13479,
+            "line": 479,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 13770,
+            "line": 489,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 13483,
+            "line": 479,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 13493,
+            "line": 479,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:051fe6647dccf1f050434cccac958895a9bc02d9c4891f9001db93fccab9c85b"
+    },
+    {
+      "id": "addFromContacts#15",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "event": "saveTapped",
+        "text": "send event: saveTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 15,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/scenarios/0/steps/2",
+        "span": {
+          "start": {
+            "byte": 21110,
+            "line": 747,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 21150,
+            "line": 749,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:dd3346e73be1002d68ff2201021705f19ecec0db18a9c652d2e18a4e70a46be0"
+    },
+    {
+      "id": "addFromContacts#16",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~screen:AddFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: save, event: saveTapped, guard: canSave, from: typing, to: saving"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 16,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/1/machine/transitions/3",
+        "span": {
+          "start": {
+            "byte": 14291,
+            "line": 508,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 14780,
+            "line": 526,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 14295,
+            "line": 508,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 14299,
+            "line": 508,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:3030958db37ffd3053fad5b7dbae45721a93ad185c1f853b227b8f8f04408f62"
+    },
+    {
+      "id": "addFromContacts#17",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~screen:AddFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:addFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: addFriend, with: {\"contact\":\"c1\",\"name\":\"Ada\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 17,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/1/machine/transitions/3/effects/0",
+        "span": {
+          "start": {
+            "byte": 14575,
+            "line": 519,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 14780,
+            "line": 526,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:a66094b25a1bf2ab8fd8694418cda60ca9ccb27a9f09e4cd86ba205223ba2dcf"
+    },
+    {
+      "id": "addFromContacts#18",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:addFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 18,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/2/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 3000,
+            "line": 117,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3248,
+            "line": 125,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3004,
+            "line": 117,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 3016,
+            "line": 117,
+            "column": 27,
+            "utf16": 27
+          }
+        }
+      },
+      "hash": "sha256:f1894e21861d912cbc24be3569206e877de822781e5018cb45de464dade73c8c"
+    },
+    {
+      "id": "addFromContacts#19",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:addFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: []"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 19,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/2/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 3000,
+            "line": 117,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3248,
+            "line": 125,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3004,
+            "line": 117,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 3016,
+            "line": 117,
+            "column": 27,
+            "utf16": 27
+          }
+        }
+      },
+      "hash": "sha256:5e33e451e6af73496874a89c837f83de2acacef3f66513acd697e6ca6e355ca6"
+    },
+    {
+      "id": "addFromContacts#20",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:addFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:addFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "check step: nameIsNew, outcome: passed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "check"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 20,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/2/steps/1/check",
+        "span": {
+          "start": {
+            "byte": 3267,
+            "line": 126,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3510,
+            "line": 131,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3271,
+            "line": 126,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 3280,
+            "line": 126,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:f2d7fb20eaad6bed0940fb0849ae078a294b1213e62b9dbee5d1227fe9b7d01a"
+    },
+    {
+      "id": "addFromContacts#21",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:addFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:addFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "check step: validFriend, outcome: passed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "check"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 21,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/2/steps/3/check",
+        "span": {
+          "start": {
+            "byte": 3893,
+            "line": 139,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4112,
+            "line": 145,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3897,
+            "line": 139,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 3908,
+            "line": 139,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:d942525ab32b1badfc390ea93f7492133558fd4919374be17bdf614461733d46"
+    },
+    {
+      "id": "addFromContacts#22",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:addFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.saveFriend, with: {\"friend\":{\"id\":\"\",\"name\":\"Ada\",\"contact\":\"c1\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 22,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/2/steps/4/call",
+        "span": {
+          "start": {
+            "byte": 4130,
+            "line": 146,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4385,
+            "line": 155,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4134,
+            "line": 146,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 4145,
+            "line": 146,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:5c280157713366d48656b70150611c4e6be131484619301c4ad9bb5e7a21bb0f"
+    },
+    {
+      "id": "addFromContacts#23",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:addFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: {\"id\":\"f1\",\"name\":\"Ada\",\"contact\":\"c1\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 23,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/2/steps/4/call",
+        "span": {
+          "start": {
+            "byte": 4130,
+            "line": 146,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4385,
+            "line": 155,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4134,
+            "line": 146,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 4145,
+            "line": 146,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:4c9ee7333051e040d4a59b30debc4f9424f1044af7e57139a4349f8fa6809834"
+    },
+    {
+      "id": "addFromContacts#24",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:addFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: saved, result: {\"id\":\"f1\",\"name\":\"Ada\",\"contact\":\"c1\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 24,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/2",
+        "span": {
+          "start": {
+            "byte": 2445,
+            "line": 95,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 4533,
+            "line": 160,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2449,
+            "line": 95,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2458,
+            "line": 95,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:3c9c7ef7267ee40b34bafc1285336dc6d43604f64cf938db03dd3bd6bbd10a45"
+    },
+    {
+      "id": "addFromContacts#25",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~screen:AddFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~screen:AddFriend",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: finish, event: saved, from: saving, to: closed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 25,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/1/machine/transitions/5",
+        "span": {
+          "start": {
+            "byte": 14955,
+            "line": 533,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 15192,
+            "line": 542,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 14959,
+            "line": 533,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 14965,
+            "line": 533,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:b427033a89de8360846bc078fca4cf231d4b53b6c3003ed2e93cde76545c712b"
+    },
+    {
+      "id": "addFromContacts#26",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~screen:AddFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~screen:FriendList",
+        "navigable": true
+      },
+      "label": {
+        "text": "back route: closeAdd, onArrive: refreshed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "back"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 26,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/navigation/routes/1",
+        "span": {
+          "start": {
+            "byte": 18696,
+            "line": 668,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 18939,
+            "line": 678,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 18700,
+            "line": 668,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 18708,
+            "line": 668,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:caa3fdf19ff62dbe5ef3d48422e9aa6a85a14217cf4247416f4fea77491a19dd"
+    },
+    {
+      "id": "addFromContacts#27",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~screen:FriendList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~screen:FriendList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: reload, event: refreshed, from: ready, to: loading"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 27,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/transitions/3",
+        "span": {
+          "start": {
+            "byte": 8204,
+            "line": 296,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 8427,
+            "line": 304,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 8208,
+            "line": 296,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 8214,
+            "line": 296,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:5ef428ef0c16da0c38725cd1caab68b51704f2356f8e39dab5ec0800cf3e7a0e"
+    },
+    {
+      "id": "addFromContacts#28",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~screen:FriendList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loadFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 28,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 6364,
+            "line": 234,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 6486,
+            "line": 238,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:d7cdd6334092a0fb6b0c70970cb94b67205a4bd5ca20f8e9d02e784f458c989f"
+    },
+    {
+      "id": "addFromContacts#29",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 29,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 1348,
+            "line": 56,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 1588,
+            "line": 64,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1352,
+            "line": 56,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 1363,
+            "line": 56,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:d8c99477d1d46bff017049039adaed6b4f6936d25ab084040b06f3d4e1354add"
+    },
+    {
+      "id": "addFromContacts#30",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: [{\"id\":\"f1\",\"name\":\"Ada\",\"contact\":\"c1\"}]"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 30,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 1348,
+            "line": 56,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 1588,
+            "line": 64,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1352,
+            "line": 56,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 1363,
+            "line": 56,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:69fdf161ae8051ee5bb75746137dea8e2b1cceddd68d0de3c4997f9731098470"
+    },
+    {
+      "id": "addFromContacts#31",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~screen:FriendList",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: loaded, result: [{\"id\":\"f1\",\"name\":\"Ada\",\"contact\":\"c1\"}]"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 31,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/0",
+        "span": {
+          "start": {
+            "byte": 1118,
+            "line": 45,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1732,
+            "line": 69,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1122,
+            "line": 45,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1133,
+            "line": 45,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:ed99de34a9536f7de582ae79c9dc495c3326656182d34fc636b0399d4667a2cc"
+    },
+    {
+      "id": "addFromContacts#32",
+      "kind": "message",
+      "from": {
+        "node": "lend.friends#sequence/addFromContacts~screen:FriendList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#sequence/addFromContacts~screen:FriendList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: gotFriends, event: loaded, from: loading, to: ready"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 32,
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 7537,
+            "line": 271,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 7768,
+            "line": 280,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7541,
+            "line": 271,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7551,
+            "line": 271,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:29e4e9354bf2ec024f713c7880f4e00e4e65843cbb75892cbe9fe2286b5d8f9d"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:413d683d03ae0963dd527f6e296e90fa54b34239b0e1295f76b982d401de1dcc"
+}

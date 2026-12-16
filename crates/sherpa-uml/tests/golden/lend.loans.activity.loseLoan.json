@@ -1,0 +1,440 @@
+{
+  "id": "lend.loans#activity/loseLoan",
+  "kind": "activity",
+  "title": "Loans: Mark lost",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "loseLoan"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:8beefa9f1c4f7ad30f57a14be44ea05c6e10de1f1ca5176291ea44dbbb326c0c"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#activity/loseLoan~initial",
+      "kind": "initial",
+      "name": "initial",
+      "group": "lend.loans#activity/loseLoan~partition/loseLoan",
+      "hash": "sha256:4dd3e79ca49f6b039c44c79593df5dbf15c4bb42cc0d0630ae86f2813fd26645"
+    },
+    {
+      "id": "lend.loans#/useCases/4/steps/0/apply",
+      "kind": "action",
+      "name": "giveUp",
+      "title": "Give it up",
+      "stereotypes": [
+        "send"
+      ],
+      "compartments": [
+        {
+          "kind": "notes",
+          "members": [
+            {
+              "id": "lend.loans#/useCases/4/steps/0/apply",
+              "name": "apply",
+              "text": "domain.LoanLifecycle markLost to loan"
+            }
+          ]
+        }
+      ],
+      "group": "lend.loans#activity/loseLoan~partition/loseLoan",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4/steps/0/apply",
+        "span": {
+          "start": {
+            "byte": 7238,
+            "line": 263,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 7459,
+            "line": 271,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7242,
+            "line": 263,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7248,
+            "line": 263,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:0aa4f9fa227bca8a116f2d6b7200272abfe968ffbdbdfba7beed247140d27c29"
+    },
+    {
+      "id": "lend.loans#activity/loseLoan~error/NotOnLoan",
+      "kind": "flow-final",
+      "name": "NotOnLoan",
+      "stereotypes": [
+        "error"
+      ],
+      "group": "lend.loans#activity/loseLoan~partition/loseLoan",
+      "hash": "sha256:ae9f4f22e0bb1524753b160d5f19d78ed223647886ded831f4a95f7ce1489cb1"
+    },
+    {
+      "id": "lend.loans#/useCases/4/steps/1/call",
+      "kind": "action",
+      "name": "storeLost",
+      "title": "Store the lost loan",
+      "stereotypes": [
+        "call"
+      ],
+      "compartments": [
+        {
+          "kind": "notes",
+          "members": [
+            {
+              "id": "lend.loans#/useCases/4/steps/1/call",
+              "name": "call",
+              "text": "store.saveLoan"
+            }
+          ]
+        }
+      ],
+      "group": "lend.loans#activity/loseLoan~partition/store",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4/steps/1/call",
+        "span": {
+          "start": {
+            "byte": 7477,
+            "line": 272,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 7766,
+            "line": 282,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7481,
+            "line": 272,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7490,
+            "line": 272,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:518d6a700690920cf801db003e80e80ebdc0272ed08bfb7984c7a66cf98d72aa"
+    },
+    {
+      "id": "lend.loans#activity/loseLoan~error/SaveUncertain",
+      "kind": "flow-final",
+      "name": "SaveUncertain",
+      "stereotypes": [
+        "error"
+      ],
+      "group": "lend.loans#activity/loseLoan~partition/loseLoan",
+      "hash": "sha256:78619b891d99d8f607d7a605bc87e100fffd46d560916668595c0913ebbc6568"
+    },
+    {
+      "id": "lend.loans#activity/loseLoan~error/SaveFailed",
+      "kind": "flow-final",
+      "name": "SaveFailed",
+      "stereotypes": [
+        "error"
+      ],
+      "group": "lend.loans#activity/loseLoan~partition/loseLoan",
+      "hash": "sha256:ca2a4baf74d9de3e3b06c5f2e89883002e7a46bacb402054c923989beb57e524"
+    },
+    {
+      "id": "lend.loans#/useCases/4/steps/2/call",
+      "kind": "action",
+      "name": "cancelLost",
+      "title": "Cancel the reminder",
+      "stereotypes": [
+        "call"
+      ],
+      "compartments": [
+        {
+          "kind": "notes",
+          "members": [
+            {
+              "id": "lend.loans#/useCases/4/steps/2/call",
+              "name": "call",
+              "text": "reminders.cancel"
+            }
+          ]
+        }
+      ],
+      "group": "lend.loans#activity/loseLoan~partition/reminders",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4/steps/2/call",
+        "span": {
+          "start": {
+            "byte": 7784,
+            "line": 283,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 8035,
+            "line": 291,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7788,
+            "line": 283,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7798,
+            "line": 283,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:cc46360fcdffc53d72961b9b16451e26c4288b7e86b68aff7d8a4aad354a15df"
+    },
+    {
+      "id": "lend.loans#activity/loseLoan~error/ReminderFailed",
+      "kind": "flow-final",
+      "name": "ReminderFailed",
+      "stereotypes": [
+        "error"
+      ],
+      "group": "lend.loans#activity/loseLoan~partition/loseLoan",
+      "hash": "sha256:26beb61f669455d33b945465e40802bfd70f8e961aab31381075b7a8b1df1741"
+    },
+    {
+      "id": "lend.loans#/useCases/4/steps/3/return",
+      "kind": "action",
+      "name": "giveLost",
+      "title": "Give the lost loan",
+      "compartments": [
+        {
+          "kind": "notes",
+          "members": [
+            {
+              "id": "lend.loans#/useCases/4/steps/3/return",
+              "name": "return",
+              "text": "saved"
+            }
+          ]
+        }
+      ],
+      "group": "lend.loans#activity/loseLoan~partition/loseLoan",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4/steps/3/return",
+        "span": {
+          "start": {
+            "byte": 8055,
+            "line": 292,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 8176,
+            "line": 296,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 8059,
+            "line": 292,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 8067,
+            "line": 292,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:498871e91ced00166e83c64459968ed85b1e0f812f43c95c65e8ef7f23dbf463"
+    },
+    {
+      "id": "lend.loans#activity/loseLoan~final",
+      "kind": "activity-final",
+      "name": "final",
+      "group": "lend.loans#activity/loseLoan~partition/loseLoan",
+      "hash": "sha256:4690534aad8a20bc2c284f8ffaca9f5ee91c184af1692c7605a10655d0dac9a2"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.loans#activity/loseLoan~initial->lend.loans#/useCases/4/steps/0/apply:flow:next",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#activity/loseLoan~initial",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/4/steps/0/apply",
+        "navigable": true
+      },
+      "hash": "sha256:cd5c4f255426a17f7b55c2caae53391e9e5c3b08950567d1b8307e722a743238"
+    },
+    {
+      "id": "lend.loans#/useCases/4/steps/0/apply->lend.loans#activity/loseLoan~error/NotOnLoan:flow:else",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#/useCases/4/steps/0/apply",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#activity/loseLoan~error/NotOnLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "[else]"
+      },
+      "hash": "sha256:3dfaa6c440b3f77806ecb9a28b90bf170bd42c880de262b03ebc4848bd4ac273"
+    },
+    {
+      "id": "lend.loans#/useCases/4/steps/0/apply->lend.loans#/useCases/4/steps/1/call:flow:next",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#/useCases/4/steps/0/apply",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/4/steps/1/call",
+        "navigable": true
+      },
+      "hash": "sha256:f60067cea04685d1d7e83f0d3c06f0ef1117c91eebc5ce54f2874ceaf8bba2f4"
+    },
+    {
+      "id": "lend.loans#/useCases/4/steps/1/call->lend.loans#activity/loseLoan~error/SaveUncertain:exception:TimedOut",
+      "kind": "exception-flow",
+      "from": {
+        "node": "lend.loans#/useCases/4/steps/1/call",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#activity/loseLoan~error/SaveUncertain",
+        "navigable": true
+      },
+      "label": {
+        "text": "[TimedOut]"
+      },
+      "hash": "sha256:f8b25cedeb8aca1bd3b48e7703b1cc7a8f22f67cdf7590d0fe7197a063d0cdc2"
+    },
+    {
+      "id": "lend.loans#/useCases/4/steps/1/call->lend.loans#activity/loseLoan~error/SaveFailed:exception:Unavailable",
+      "kind": "exception-flow",
+      "from": {
+        "node": "lend.loans#/useCases/4/steps/1/call",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#activity/loseLoan~error/SaveFailed",
+        "navigable": true
+      },
+      "label": {
+        "text": "[Unavailable]"
+      },
+      "hash": "sha256:236ccc6d1b673ca08a04aa50e5a4b2ef6798e5aababf6f90f6c7e115a79d9387"
+    },
+    {
+      "id": "lend.loans#/useCases/4/steps/1/call->lend.loans#/useCases/4/steps/2/call:flow:next",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#/useCases/4/steps/1/call",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/4/steps/2/call",
+        "navigable": true
+      },
+      "hash": "sha256:05d7ac604ba17388b52e98f639d3827a58447aee47245a5b4acdaa1599e6a12f"
+    },
+    {
+      "id": "lend.loans#/useCases/4/steps/2/call->lend.loans#activity/loseLoan~error/ReminderFailed:exception:Unavailable",
+      "kind": "exception-flow",
+      "from": {
+        "node": "lend.loans#/useCases/4/steps/2/call",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#activity/loseLoan~error/ReminderFailed",
+        "navigable": true
+      },
+      "label": {
+        "text": "[Unavailable]"
+      },
+      "hash": "sha256:e1d2344074949052851459a476a787af064c1e43a591b1b660ff66353b2101d8"
+    },
+    {
+      "id": "lend.loans#/useCases/4/steps/2/call->lend.loans#/useCases/4/steps/3/return:flow:next",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#/useCases/4/steps/2/call",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/4/steps/3/return",
+        "navigable": true
+      },
+      "hash": "sha256:def3ab8283bab3016b88d9398653b023cdd7aea1c3883ca5b9e2373ca15b3785"
+    },
+    {
+      "id": "lend.loans#/useCases/4/steps/3/return->lend.loans#activity/loseLoan~final:flow:return",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#/useCases/4/steps/3/return",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#activity/loseLoan~final",
+        "navigable": true
+      },
+      "hash": "sha256:0ba767dcccfc0f72a94085c4a2ca9305ec78a39dbc24ac5cbf015898a4ae94c7"
+    }
+  ],
+  "groups": [
+    {
+      "id": "lend.loans#activity/loseLoan~partition/loseLoan",
+      "name": "loseLoan"
+    },
+    {
+      "id": "lend.loans#activity/loseLoan~partition/store",
+      "name": "store"
+    },
+    {
+      "id": "lend.loans#activity/loseLoan~partition/reminders",
+      "name": "reminders"
+    }
+  ],
+  "diagnostics": [],
+  "hash": "sha256:2e4afffb44e3b7841edab974d7919d7deec612f8063c919dffdb7eeaa6f3e1b2"
+}

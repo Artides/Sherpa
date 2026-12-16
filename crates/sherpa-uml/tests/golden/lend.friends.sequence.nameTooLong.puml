@@ -1,0 +1,26 @@
+@startuml
+title Friends: A name has at most 60 characters
+participant "person" as n0
+participant "screen:AddFriend" as n1
+participant "useCase:pickContact" as n2
+participant "port:contacts" as n3
+participant "useCase:addFriend" as n4
+participant "port:store" as n5
+n0 -> n1 : open screen: AddFriend, with: {}
+n1 -> n2 : run useCase: pickContact, with: {}
+n2 -> n3 : call operation: contacts.pick, with: {}
+n3 -> n2 : reply error: Cancelled
+n2 -> n1 : return event: pickFailed, error: PickCancelled
+n1 -> n1 : transition transition: typeInstead, event: pickFailed, from: picking, to: typing
+n0 -> n1 : nameChanged send event: nameChanged, with: {"value":"Alessandra Margherita Beatrice Costanza Lucrezia di Montefelt"}
+n1 -> n1 : transition transition: type, event: nameChanged, from: typing, to: typing
+n0 -> n1 : saveTapped send event: saveTapped, with: {}
+n1 -> n1 : transition transition: save, event: saveTapped, guard: canSave, from: typing, to: saving
+n1 -> n4 : run useCase: addFriend, with: {"contact":"","name":"Alessandra Margherita Beatrice Costanza Lucrezia di Montefelt"}
+n4 -> n5 : call operation: store.listFriends, with: {}
+n5 -> n4 : reply returns: []
+n4 -> n4 : check step: nameIsNew, outcome: passed
+n4 -> n4 : check step: validFriend, outcome: InvalidName
+n4 -> n1 : return event: saveFailed, error: InvalidName
+n1 -> n1 : transition transition: failed, event: saveFailed, from: saving, to: typing
+@enduml

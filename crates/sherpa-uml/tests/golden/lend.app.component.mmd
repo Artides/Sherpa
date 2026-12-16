@@ -1,0 +1,28 @@
+---
+title: Lend: components
+---
+flowchart TB
+  subgraph g0["Lend"]
+  n0["«component» loans"]
+  n1["«component» friends"]
+  end
+  n2["«interface» store"]
+  n3["store"]
+  n4["«interface» reminders"]
+  n5["reminders"]
+  n6["«interface» clock"]
+  n7["clock"]
+  n8["«interface» contacts"]
+  n9["contacts"]
+  n10["start"]
+  n2 --> n3
+  n0 --> n3
+  n1 --> n3
+  n4 --> n5
+  n0 --> n5
+  n6 --> n7
+  n0 --> n7
+  n8 --> n9
+  n1 --> n9
+  n10 -->|"loans.main"| n0
+  n0 -.->|"<<navigates>> loans.openFriends → friends.main"| n1

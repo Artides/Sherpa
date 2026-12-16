@@ -1,0 +1,36 @@
+@startuml
+title Loans: Losing a loan takes it off the list
+participant "person" as n0
+participant "screen:LoanList" as n1
+participant "useCase:loadLoans" as n2
+participant "port:store" as n3
+participant "screen:LoanDetail" as n4
+participant "useCase:loseLoan" as n5
+participant "port:reminders" as n6
+n0 -> n1 : open screen: LoanList, with: {}
+n1 -> n2 : run useCase: loadLoans, with: {}
+n2 -> n3 : call operation: store.listLoans, with: {}
+n3 -> n2 : reply returns: [{"id":"l1","thing":"Ladder","friend":{"id":"f1","name":"Ada"},"lentOn":"2027-01-04T10:00:00Z","dueOn":"2027-01-18T10:00:00Z","status":"due"}]
+n2 -> n1 : return event: loaded, result: [{"id":"l1","thing":"Ladder","friend":{"id":"f1","name":"Ada"},"lentOn":"2027-01-04T10:00:00Z","dueOn":"2027-01-18T10:00:00Z","status":"due"}]
+n1 -> n1 : transition transition: gotLoans, event: loaded, from: loading, to: ready
+n0 -> n1 : openTapped send event: openTapped, with: {"loan":{"id":"l1","thing":"Ladder","friend":{"id":"f1","name":"Ada"},"lentOn":"2027-01-04T10:00:00Z","dueOn":"2027-01-18T10:00:00Z","status":"due"}}
+n1 -> n1 : transition transition: openOne, event: openTapped, from: ready, to: ready
+n1 -> n4 : open screen: LoanDetail, route: openLoan, with: {"loan":{"id":"l1","thing":"Ladder","friend":{"id":"f1","name":"Ada"},"lentOn":"2027-01-04T10:00:00Z","dueOn":"2027-01-18T10:00:00Z","status":"due"}}
+n0 -> n4 : lostTapped send event: lostTapped, with: {}
+n4 -> n4 : transition transition: markLost, event: lostTapped, from: viewing, to: saving
+n4 -> n5 : run useCase: loseLoan, with: {"loan":{"id":"l1","thing":"Ladder","friend":{"id":"f1","name":"Ada"},"lentOn":"2027-01-04T10:00:00Z","dueOn":"2027-01-18T10:00:00Z","status":"due"}}
+n5 -> n5 : apply step: giveUp, outcome: passed
+n5 -> n3 : call operation: store.saveLoan, with: {"loan":{"id":"l1","thing":"Ladder","friend":{"id":"f1","name":"Ada"},"lentOn":"2027-01-04T10:00:00Z","dueOn":"2027-01-18T10:00:00Z","status":"lost"}}
+n3 -> n5 : reply returns: {"id":"l1","thing":"Ladder","friend":{"id":"f1","name":"Ada"},"lentOn":"2027-01-04T10:00:00Z","dueOn":"2027-01-18T10:00:00Z","status":"lost"}
+n5 -> n6 : call operation: reminders.cancel, with: {"loanId":"l1"}
+n6 -> n5 : reply returns: null
+n5 -> n4 : return event: done, result: {"id":"l1","thing":"Ladder","friend":{"id":"f1","name":"Ada"},"lentOn":"2027-01-04T10:00:00Z","dueOn":"2027-01-18T10:00:00Z","status":"lost"}
+n4 -> n4 : transition transition: finished, event: done, from: saving, to: closed
+n4 -> n1 : back route: backToList, onArrive: refreshed
+n1 -> n1 : transition transition: reload, event: refreshed, from: ready, to: loading
+n1 -> n2 : run useCase: loadLoans, with: {}
+n2 -> n3 : call operation: store.listLoans, with: {}
+n3 -> n2 : reply returns: []
+n2 -> n1 : return event: loaded, result: []
+n1 -> n1 : transition transition: gotLoans, event: loaded, from: loading, to: ready
+@enduml

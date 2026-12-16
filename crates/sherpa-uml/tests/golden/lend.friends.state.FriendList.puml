@@ -1,0 +1,23 @@
+@startuml
+title Friends: Friend list
+state "loading" as n0
+n0 : entry / run loadFriends
+n0 : addTapped / ignored: The list waits for the store.
+n0 : refreshed / ignored: The list waits for the store.
+n0 : retryTapped / ignored: The list waits for the store.
+state "ready" as n1
+n1 : loaded / ignored: Nothing is being read.
+n1 : loadFailed / ignored: Nothing is being read.
+n1 : retryTapped / ignored: Nothing is being read.
+state "failed" as n2
+n2 : loaded / ignored: Only a retry is offered.
+n2 : loadFailed / ignored: Only a retry is offered.
+n2 : addTapped / ignored: Only a retry is offered.
+[*] --> n0
+n0 --> n1 : loaded / friends := result
+n0 --> n2 : loadFailed
+n1 --> n1 : addTapped / navigate openAdd
+n1 --> n0 : refreshed
+n2 --> n0 : refreshed
+n2 --> n0 : retryTapped
+@enduml

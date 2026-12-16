@@ -1,0 +1,27 @@
+---
+title: Lend: packages
+---
+flowchart TB
+  n0["lend.app"]
+  n1["lend.clock"]
+  n2["lend.contacts"]
+  n3["lend.domain"]
+  n4["lend.friends"]
+  n5["lend.loan-store"]
+  n6["lend.loans"]
+  n7["lend.reminders"]
+  n0 -.->|"<<import>> loans ^0.1.0"| n6
+  n0 -.->|"<<import>> friends ^0.1.0"| n4
+  n0 -.->|"<<import>> store ^0.1.0"| n5
+  n0 -.->|"<<import>> reminders ^0.1.0"| n7
+  n0 -.->|"<<import>> contacts ^0.1.0"| n2
+  n0 -.->|"<<import>> clock ^0.1.0"| n1
+  n4 -.->|"<<import>> domain ^0.1.0"| n3
+  n4 -.->|"<<import>> store ^0.1.0"| n5
+  n4 -.->|"<<import>> contacts ^0.1.0"| n2
+  n5 -.->|"<<import>> domain ^0.1.0"| n3
+  n6 -.->|"<<import>> domain ^0.1.0"| n3
+  n6 -.->|"<<import>> store ^0.1.0"| n5
+  n6 -.->|"<<import>> reminders ^0.1.0"| n7
+  n6 -.->|"<<import>> clock ^0.1.0"| n1
+  n7 -.->|"<<import>> domain ^0.1.0"| n3

@@ -1,0 +1,851 @@
+{
+  "id": "lend.loans#state/LoanDetail",
+  "kind": "state-machine",
+  "title": "Loans: Loan detail",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "LoanDetail"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:8beefa9f1c4f7ad30f57a14be44ea05c6e10de1f1ca5176291ea44dbbb326c0c"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#/screens/1/machine/states/0",
+      "kind": "state",
+      "name": "viewing",
+      "title": "Viewing",
+      "compartments": [
+        {
+          "kind": "internal",
+          "members": [
+            {
+              "id": "lend.loans#/screens/1/machine/states/0/screens/1/machine/ignored/0/done",
+              "name": "done",
+              "text": "Nothing is being stored.",
+              "source": {
+                "file": ".sherpa/ir/lend.loans.yaml",
+                "ir": "lend.loans",
+                "element": "/screens/1/machine/ignored/0",
+                "span": {
+                  "start": {
+                    "byte": 19750,
+                    "line": 706,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 19898,
+                    "line": 712,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.loans#/screens/1/machine/states/0/screens/1/machine/ignored/0/changeFailed",
+              "name": "changeFailed",
+              "text": "Nothing is being stored.",
+              "source": {
+                "file": ".sherpa/ir/lend.loans.yaml",
+                "ir": "lend.loans",
+                "element": "/screens/1/machine/ignored/0",
+                "span": {
+                  "start": {
+                    "byte": 19750,
+                    "line": 706,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 19898,
+                    "line": 712,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/states/0",
+        "span": {
+          "start": {
+            "byte": 16503,
+            "line": 595,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 16590,
+            "line": 598,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 16507,
+            "line": 595,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 16514,
+            "line": 595,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:13c0acd5f7e83457169765ffd2598e41fe1bfcb38ea15f2bb008d4ff04f883a0"
+    },
+    {
+      "id": "lend.loans#/screens/1/machine/states/1",
+      "kind": "state",
+      "name": "saving",
+      "title": "Saving",
+      "compartments": [
+        {
+          "kind": "internal",
+          "members": [
+            {
+              "id": "lend.loans#/screens/1/machine/states/1/screens/1/machine/ignored/1/returnTapped",
+              "name": "returnTapped",
+              "text": "The screen waits for the store.",
+              "source": {
+                "file": ".sherpa/ir/lend.loans.yaml",
+                "ir": "lend.loans",
+                "element": "/screens/1/machine/ignored/1",
+                "span": {
+                  "start": {
+                    "byte": 19900,
+                    "line": 712,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 20086,
+                    "line": 719,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.loans#/screens/1/machine/states/1/screens/1/machine/ignored/1/lostTapped",
+              "name": "lostTapped",
+              "text": "The screen waits for the store.",
+              "source": {
+                "file": ".sherpa/ir/lend.loans.yaml",
+                "ir": "lend.loans",
+                "element": "/screens/1/machine/ignored/1",
+                "span": {
+                  "start": {
+                    "byte": 19900,
+                    "line": 712,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 20086,
+                    "line": 719,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.loans#/screens/1/machine/states/1/screens/1/machine/ignored/1/closeTapped",
+              "name": "closeTapped",
+              "text": "The screen waits for the store.",
+              "source": {
+                "file": ".sherpa/ir/lend.loans.yaml",
+                "ir": "lend.loans",
+                "element": "/screens/1/machine/ignored/1",
+                "span": {
+                  "start": {
+                    "byte": 19900,
+                    "line": 712,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 20086,
+                    "line": 719,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/states/1",
+        "span": {
+          "start": {
+            "byte": 16592,
+            "line": 598,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 16686,
+            "line": 601,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 16596,
+            "line": 598,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 16602,
+            "line": 598,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:ad5acb341c74cf77eec3fdb74532e996f1ab425ca6df0df1a8d79e1c9f6f99f5"
+    },
+    {
+      "id": "lend.loans#/screens/1/machine/states/2",
+      "kind": "state",
+      "name": "settled",
+      "title": "Settled",
+      "compartments": [
+        {
+          "kind": "internal",
+          "members": [
+            {
+              "id": "lend.loans#/screens/1/machine/states/2/screens/1/machine/ignored/2/returnTapped",
+              "name": "returnTapped",
+              "text": "Only closing is left.",
+              "source": {
+                "file": ".sherpa/ir/lend.loans.yaml",
+                "ir": "lend.loans",
+                "element": "/screens/1/machine/ignored/2",
+                "span": {
+                  "start": {
+                    "byte": 20088,
+                    "line": 719,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 20281,
+                    "line": 727,
+                    "column": 5,
+                    "utf16": 5
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.loans#/screens/1/machine/states/2/screens/1/machine/ignored/2/lostTapped",
+              "name": "lostTapped",
+              "text": "Only closing is left.",
+              "source": {
+                "file": ".sherpa/ir/lend.loans.yaml",
+                "ir": "lend.loans",
+                "element": "/screens/1/machine/ignored/2",
+                "span": {
+                  "start": {
+                    "byte": 20088,
+                    "line": 719,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 20281,
+                    "line": 727,
+                    "column": 5,
+                    "utf16": 5
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.loans#/screens/1/machine/states/2/screens/1/machine/ignored/2/done",
+              "name": "done",
+              "text": "Only closing is left.",
+              "source": {
+                "file": ".sherpa/ir/lend.loans.yaml",
+                "ir": "lend.loans",
+                "element": "/screens/1/machine/ignored/2",
+                "span": {
+                  "start": {
+                    "byte": 20088,
+                    "line": 719,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 20281,
+                    "line": 727,
+                    "column": 5,
+                    "utf16": 5
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.loans#/screens/1/machine/states/2/screens/1/machine/ignored/2/changeFailed",
+              "name": "changeFailed",
+              "text": "Only closing is left.",
+              "source": {
+                "file": ".sherpa/ir/lend.loans.yaml",
+                "ir": "lend.loans",
+                "element": "/screens/1/machine/ignored/2",
+                "span": {
+                  "start": {
+                    "byte": 20088,
+                    "line": 719,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 20281,
+                    "line": 727,
+                    "column": 5,
+                    "utf16": 5
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/states/2",
+        "span": {
+          "start": {
+            "byte": 16688,
+            "line": 601,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 16817,
+            "line": 604,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 16692,
+            "line": 601,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 16699,
+            "line": 601,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:928b76cceed2c16be77cbbc5cf8a40af4295b2a02e4c1343bf9c4d68416afa9f"
+    },
+    {
+      "id": "lend.loans#/screens/1/machine/states/3",
+      "kind": "final",
+      "name": "closed",
+      "title": "Closed",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/states/3",
+        "span": {
+          "start": {
+            "byte": 16819,
+            "line": 604,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 16930,
+            "line": 608,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 16823,
+            "line": 604,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 16829,
+            "line": 604,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:c50f5782a4f19d8aac9fe2384c7ab4878e6f77e31fccb156bceacf30dc6bf979"
+    },
+    {
+      "id": "lend.loans#state/LoanDetail~initial",
+      "kind": "initial",
+      "name": "initial",
+      "hash": "sha256:65e470fa3c192ef3fbce25ea6939dfe3da09cbe366446a429ec3c96a199176ca"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.loans#state/LoanDetail~initial->lend.loans#/screens/1/machine/states/0:transition:initial",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loans#state/LoanDetail~initial",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/screens/1/machine/states/0",
+        "navigable": true
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/initial",
+        "span": {
+          "start": {
+            "byte": 16471,
+            "line": 593,
+            "column": 16,
+            "utf16": 16
+          },
+          "end": {
+            "byte": 16478,
+            "line": 593,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:32421e90b0f4b0e72e86bdd1a1a9a30dabd2a2015fa43f0461c2a49b57c6d4da"
+    },
+    {
+      "id": "lend.loans#/screens/1/machine/transitions/0",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loans#/screens/1/machine/states/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/screens/1/machine/states/1",
+        "navigable": true
+      },
+      "label": {
+        "event": "returnTapped",
+        "effect": "failure := \"\"; run returnLoan"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "markReturned"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 17788,
+            "line": 635,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 18231,
+            "line": 651,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 17792,
+            "line": 635,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 17804,
+            "line": 635,
+            "column": 27,
+            "utf16": 27
+          }
+        }
+      },
+      "hash": "sha256:82b9a5a52d702067f8fd0fecb62c8da4e461b8cf896947158daaea9b417f3d11"
+    },
+    {
+      "id": "lend.loans#/screens/1/machine/transitions/1",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loans#/screens/1/machine/states/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/screens/1/machine/states/1",
+        "navigable": true
+      },
+      "label": {
+        "event": "lostTapped",
+        "effect": "failure := \"\"; run loseLoan"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "markLost"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/1",
+        "span": {
+          "start": {
+            "byte": 18233,
+            "line": 651,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 18660,
+            "line": 667,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 18237,
+            "line": 651,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 18245,
+            "line": 651,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:8febe0027b883eab89b1d981e245232a0b5d735e29d9a1ae471ed94b63564db3"
+    },
+    {
+      "id": "lend.loans#/screens/1/machine/transitions/2",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loans#/screens/1/machine/states/1",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/screens/1/machine/states/3",
+        "navigable": true
+      },
+      "label": {
+        "event": "done",
+        "effect": "navigate backToList"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "finished"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/2",
+        "span": {
+          "start": {
+            "byte": 18662,
+            "line": 667,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 18904,
+            "line": 676,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 18666,
+            "line": 667,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 18674,
+            "line": 667,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:bc4d89f8c5495a55253ef807789a81da292bbe2ffb86bec9c604391f01053509"
+    },
+    {
+      "id": "lend.loans#/screens/1/machine/transitions/3",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loans#/screens/1/machine/states/1",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/screens/1/machine/states/0",
+        "navigable": true
+      },
+      "label": {
+        "event": "changeFailed",
+        "guard": "error == \"SaveFailed\" || error == \"NotOnLoan\"",
+        "effect": "failure := error"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "canRetry"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/3",
+        "span": {
+          "start": {
+            "byte": 18906,
+            "line": 676,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 19215,
+            "line": 686,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 18910,
+            "line": 676,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 18918,
+            "line": 676,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:af45e6f898de399dbeca841c294d4e2b396ee844bd97b6f7f26c43b91802492d"
+    },
+    {
+      "id": "lend.loans#/screens/1/machine/transitions/4",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loans#/screens/1/machine/states/1",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/screens/1/machine/states/2",
+        "navigable": true
+      },
+      "label": {
+        "event": "changeFailed",
+        "effect": "failure := error"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "mustRead"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/4",
+        "span": {
+          "start": {
+            "byte": 19217,
+            "line": 686,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 19465,
+            "line": 695,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 19221,
+            "line": 686,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 19229,
+            "line": 686,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:6bb35d324e6b14706a71bc935900ee05432673c6a99a7504aea33d11ae3f7e9a"
+    },
+    {
+      "id": "lend.loans#/screens/1/machine/transitions/5/from/0",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loans#/screens/1/machine/states/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/screens/1/machine/states/3",
+        "navigable": true
+      },
+      "label": {
+        "event": "closeTapped",
+        "effect": "navigate backToList"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "close"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/5",
+        "span": {
+          "start": {
+            "byte": 19467,
+            "line": 695,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 19731,
+            "line": 705,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 19471,
+            "line": 695,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 19476,
+            "line": 695,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:65440592105201e7f78f4e7cbae7e9cc5043c0e938138f651a1ad6b4453ab1fc"
+    },
+    {
+      "id": "lend.loans#/screens/1/machine/transitions/5/from/1",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loans#/screens/1/machine/states/2",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/screens/1/machine/states/3",
+        "navigable": true
+      },
+      "label": {
+        "event": "closeTapped",
+        "effect": "navigate backToList"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "close"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/5",
+        "span": {
+          "start": {
+            "byte": 19467,
+            "line": 695,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 19731,
+            "line": 705,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 19471,
+            "line": 695,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 19476,
+            "line": 695,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:9a6a75989b4935692fbbfc3587329602ba085fa8d71b30b9728a545f5fa3ca9e"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:066056ec5f81f5475c98bace86cfd71a6a3d479808b26835648afca1254354c1"
+}

@@ -1,0 +1,321 @@
+{
+  "id": "lend.loan-store#state/protocol",
+  "kind": "state-machine",
+  "title": "Loan store: protocol",
+  "subject": {
+    "ir": "lend.loan-store",
+    "version": "0.1.0",
+    "element": "protocol"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loan-store.yaml",
+      "hash": "sha256:d26f5994e7762b32b875b26d3475517bfe6a52324d11608e181b9083c85c5669"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loan-store#/protocol/states/0",
+      "kind": "state",
+      "name": "ready",
+      "title": "Ready",
+      "source": {
+        "file": ".sherpa/ir/lend.loan-store.yaml",
+        "ir": "lend.loan-store",
+        "element": "/protocol/states/0",
+        "span": {
+          "start": {
+            "byte": 3667,
+            "line": 158,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 3755,
+            "line": 161,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3671,
+            "line": 158,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3676,
+            "line": 158,
+            "column": 16,
+            "utf16": 16
+          }
+        }
+      },
+      "hash": "sha256:6943808564f95e2203c4bc766111b38e85887ffd9c65ee16bec03ed50d4d369f"
+    },
+    {
+      "id": "lend.loan-store#state/protocol~initial",
+      "kind": "initial",
+      "name": "initial",
+      "hash": "sha256:1c7a66bc75a00de1d5aa9ca030422c4de07a4c200eb8005f853be2847d63a540"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.loan-store#state/protocol~initial->lend.loan-store#/protocol/states/0:transition:initial",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loan-store#state/protocol~initial",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loan-store#/protocol/states/0",
+        "navigable": true
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.loan-store.yaml",
+        "ir": "lend.loan-store",
+        "element": "/protocol/initial",
+        "span": {
+          "start": {
+            "byte": 3645,
+            "line": 156,
+            "column": 12,
+            "utf16": 12
+          },
+          "end": {
+            "byte": 3650,
+            "line": 156,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:6088a420db1acb5963e8c7c3ad0ca348e06e1c1cf5e8b6da7a801d01b7098275"
+    },
+    {
+      "id": "lend.loan-store#/protocol/transitions/0",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loan-store#/protocol/states/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loan-store#/protocol/states/0",
+        "navigable": true
+      },
+      "label": {
+        "event": "listLoans"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "listLoansAnyTime"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loan-store.yaml",
+        "ir": "lend.loan-store",
+        "element": "/protocol/transitions/0",
+        "span": {
+          "start": {
+            "byte": 3774,
+            "line": 162,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 3952,
+            "line": 169,
+            "column": 5,
+            "utf16": 5
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3778,
+            "line": 162,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3794,
+            "line": 162,
+            "column": 27,
+            "utf16": 27
+          }
+        }
+      },
+      "hash": "sha256:0a9f645b889f1e6f2eac908dfedc198f116b5f5efac1fa7214876589eee48eab"
+    },
+    {
+      "id": "lend.loan-store#/protocol/transitions/1",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loan-store#/protocol/states/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loan-store#/protocol/states/0",
+        "navigable": true
+      },
+      "label": {
+        "event": "saveLoan"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "saveLoanAnyTime"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loan-store.yaml",
+        "ir": "lend.loan-store",
+        "element": "/protocol/transitions/1",
+        "span": {
+          "start": {
+            "byte": 3954,
+            "line": 169,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 4131,
+            "line": 176,
+            "column": 5,
+            "utf16": 5
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3958,
+            "line": 169,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3973,
+            "line": 169,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:334771eb63a8e20228e43a7f537d8751bbdd00ddb858b31102e281835f37e5f3"
+    },
+    {
+      "id": "lend.loan-store#/protocol/transitions/2",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loan-store#/protocol/states/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loan-store#/protocol/states/0",
+        "navigable": true
+      },
+      "label": {
+        "event": "listFriends"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "listFriendsAnyTime"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loan-store.yaml",
+        "ir": "lend.loan-store",
+        "element": "/protocol/transitions/2",
+        "span": {
+          "start": {
+            "byte": 4133,
+            "line": 176,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 4319,
+            "line": 183,
+            "column": 5,
+            "utf16": 5
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4137,
+            "line": 176,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4155,
+            "line": 176,
+            "column": 29,
+            "utf16": 29
+          }
+        }
+      },
+      "hash": "sha256:a74e0285da29fa2e29ff29fbb71581f2edc5cf63a9b531b47d9b52ba9fac00b2"
+    },
+    {
+      "id": "lend.loan-store#/protocol/transitions/3",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loan-store#/protocol/states/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loan-store#/protocol/states/0",
+        "navigable": true
+      },
+      "label": {
+        "event": "saveFriend"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "saveFriendAnyTime"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loan-store.yaml",
+        "ir": "lend.loan-store",
+        "element": "/protocol/transitions/3",
+        "span": {
+          "start": {
+            "byte": 4321,
+            "line": 183,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 4502,
+            "line": 190,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4325,
+            "line": 183,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4342,
+            "line": 183,
+            "column": 28,
+            "utf16": 28
+          }
+        }
+      },
+      "hash": "sha256:bb3172106bde662149224f9fe216d8f3cb8ab6d4cb6204aeb14cb38d7986e5ff"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:a9366b4eb62b566f727ea78121921cbe48b5bdf49325e373f1257812aa473bc9"
+}

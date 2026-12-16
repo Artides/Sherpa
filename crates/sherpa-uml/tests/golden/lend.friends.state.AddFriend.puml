@@ -1,0 +1,32 @@
+@startuml
+title Friends: Add friend
+state "picking" as n0
+n0 : entry / run pickContact
+n0 : nameChanged / ignored: The picker is shown.
+n0 : saveTapped / ignored: The picker is shown.
+n0 : saved / ignored: The picker is shown.
+n0 : saveFailed / ignored: The picker is shown.
+n0 : closeTapped / ignored: The picker is shown.
+state "typing" as n1
+n1 : picked / ignored: Nothing is being picked or stored.
+n1 : pickFailed / ignored: Nothing is being picked or stored.
+n1 : saved / ignored: Nothing is being picked or stored.
+n1 : saveFailed / ignored: Nothing is being picked or stored.
+state "saving" as n2
+n2 : picked / ignored: The screen waits for the store.
+n2 : pickFailed / ignored: The screen waits for the store.
+n2 : nameChanged / ignored: The screen waits for the store.
+n2 : saveTapped / ignored: The screen waits for the store.
+n2 : closeTapped / ignored: The screen waits for the store.
+state "closed" as n3
+[*] --> n0
+n0 --> n1 : picked / contact := result.reference; name := result.name
+n0 --> n1 : pickFailed / failure := error
+n1 --> n1 : nameChanged / contact := ""; name := value
+n1 --> n2 : saveTapped [canSave] / failure := ""; run addFriend
+n1 --> n1 : saveTapped
+n2 --> n3 : saved / navigate closeAdd
+n2 --> n1 : saveFailed / failure := error
+n1 --> n3 : closeTapped / navigate closeAdd
+n3 --> [*]
+@enduml

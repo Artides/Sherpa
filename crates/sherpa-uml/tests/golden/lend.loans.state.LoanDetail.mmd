@@ -1,0 +1,26 @@
+---
+title: Loans: Loan detail
+---
+stateDiagram-v2
+  state "viewing" as n0
+  n0 : done / ignored#colon; Nothing is being stored.
+  n0 : changeFailed / ignored#colon; Nothing is being stored.
+  state "saving" as n1
+  n1 : returnTapped / ignored#colon; The screen waits for the store.
+  n1 : lostTapped / ignored#colon; The screen waits for the store.
+  n1 : closeTapped / ignored#colon; The screen waits for the store.
+  state "settled" as n2
+  n2 : returnTapped / ignored#colon; Only closing is left.
+  n2 : lostTapped / ignored#colon; Only closing is left.
+  n2 : done / ignored#colon; Only closing is left.
+  n2 : changeFailed / ignored#colon; Only closing is left.
+  state "closed" as n3
+  n3 --> [*]
+  [*] --> n0
+  n0 --> n1 : returnTapped / failure #colon;= ""; run returnLoan
+  n0 --> n1 : lostTapped / failure #colon;= ""; run loseLoan
+  n1 --> n3 : done / navigate backToList
+  n1 --> n0 : changeFailed [error == "SaveFailed" || error == "NotOnLoan"] / failure #colon;= error
+  n1 --> n2 : changeFailed / failure #colon;= error
+  n0 --> n3 : closeTapped / navigate backToList
+  n2 --> n3 : closeTapped / navigate backToList

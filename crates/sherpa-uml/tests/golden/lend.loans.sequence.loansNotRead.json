@@ -1,0 +1,379 @@
+{
+  "id": "lend.loans#sequence/loansNotRead",
+  "kind": "sequence",
+  "title": "Loans: The list says when the loans cannot be read",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "loansNotRead"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:8beefa9f1c4f7ad30f57a14be44ea05c6e10de1f1ca5176291ea44dbbb326c0c"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#sequence/loansNotRead~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:30bff8c29171d68f6d432815a34c549238ff431e94c4650dea0019380aa6bee2"
+    },
+    {
+      "id": "lend.loans#sequence/loansNotRead~screen:LoanList",
+      "kind": "lifeline",
+      "name": "screen:LoanList",
+      "hash": "sha256:837fdf9671df88aa609be2cf50a90b15b915f14497e83a68d5060224d081d389"
+    },
+    {
+      "id": "lend.loans#sequence/loansNotRead~useCase:loadLoans",
+      "kind": "lifeline",
+      "name": "useCase:loadLoans",
+      "hash": "sha256:22e5f51283513e868386d8f6b3953c356e44ebc7cb55f980c5c07f948b35b2c4"
+    },
+    {
+      "id": "lend.loans#sequence/loansNotRead~port:store",
+      "kind": "lifeline",
+      "name": "port:store",
+      "hash": "sha256:d49c9bac9ceceb2b0cf1b02b4a9af074459c716505992ec6639685e52193cecf"
+    }
+  ],
+  "edges": [
+    {
+      "id": "loansNotRead#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/loansNotRead~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/loansNotRead~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: LoanList, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/5/start",
+        "span": {
+          "start": {
+            "byte": 46058,
+            "line": 1611,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 46074,
+            "line": 1612,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:0af34050f8449343bc87eaa36820ba7a20f38ac6a27f7887f0bb3933a3cd1d20"
+    },
+    {
+      "id": "loansNotRead#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/loansNotRead~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/loansNotRead~useCase:loadLoans",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loadLoans, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 10181,
+            "line": 375,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 10301,
+            "line": 379,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:25c322175111105ae6242840a98e280581ac406b7c2ad7ed051da596692b3e8e"
+    },
+    {
+      "id": "loansNotRead#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/loansNotRead~useCase:loadLoans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/loansNotRead~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listLoans, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2061,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2289,
+            "line": 89,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2065,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2074,
+            "line": 81,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:376937d84912bf2738e8d24895e692a5539324acd1943e7959ae6d27233bd487"
+    },
+    {
+      "id": "loansNotRead#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/loansNotRead~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/loansNotRead~useCase:loadLoans",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply error: Unavailable"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2061,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2289,
+            "line": 89,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2065,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2074,
+            "line": 81,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:01a1aa294ea7c56109b5882b9e8ebe92afcd9ac30a32efd84a6fbcc0394368ef"
+    },
+    {
+      "id": "loansNotRead#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/loansNotRead~useCase:loadLoans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/loansNotRead~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: loadFailed, error: LoadFailed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0",
+        "span": {
+          "start": {
+            "byte": 1820,
+            "line": 70,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2493,
+            "line": 94,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1824,
+            "line": 70,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1833,
+            "line": 70,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:dcab5ee09330ec994454a49d16c34e847960378677e3b225e03531a8942c14cb"
+    },
+    {
+      "id": "loansNotRead#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/loansNotRead~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/loansNotRead~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: noLoans, event: loadFailed, from: loading, to: failed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/transitions/1",
+        "span": {
+          "start": {
+            "byte": 11817,
+            "line": 429,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 12063,
+            "line": 438,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 11821,
+            "line": 429,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 11828,
+            "line": 429,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:1ef1facab3afebaf1914d84dad7588cb432f106fe829d0c83ef30ecc50bec0bb"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:d4daae8d2f974514394410ac8f6e13be799fa0b86a40e6abf50e53f69766ee38"
+}

@@ -1,0 +1,10 @@
+---
+title: Clock: interface
+---
+classDiagram
+  class n0["lend.clock"]
+  <<interface>> n0
+  n0 : now() : timestamp
+  class n1["Unavailable"]
+  <<error>> n1
+  n0 ..> n1 : ‹‹raises››

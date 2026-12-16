@@ -1,0 +1,30 @@
+---
+title: Loans: A save that times out leaves the user unsure
+---
+sequenceDiagram
+  participant n0 as person
+  participant n1 as screen:AddLoan
+  participant n2 as useCase:loadFriends
+  participant n3 as port:store
+  participant n4 as useCase:lendThing
+  participant n5 as port:clock
+  n0->>n1: open screen: AddLoan, with: {}
+  n1->>n2: run useCase: loadFriends, with: {}
+  n2->>n3: call operation: store.listFriends, with: {}
+  n3->>n2: reply returns: [{"id":"f1","name":"Ada"}]
+  n2->>n1: return event: friendsLoaded, result: [{"id":"f1","name":"Ada"}]
+  n1->>n1: transition transition: gotFriends, event: friendsLoaded, from: loading, to: editing
+  n0->>n1: thingChanged send event: thingChanged, with: {"value":"Ladder"}
+  n1->>n1: transition transition: edit, event: thingChanged, from: editing, to: editing
+  n0->>n1: friendPicked send event: friendPicked, with: {"picked":{"id":"f1","name":"Ada"}}
+  n1->>n1: transition transition: pick, event: friendPicked, from: editing, to: editing
+  n0->>n1: saveTapped send event: saveTapped, with: {}
+  n1->>n1: transition transition: save, event: saveTapped, guard: canSave, from: editing, to: saving
+  n1->>n4: run useCase: lendThing, with: {"dueDays":14,"friend":{"id":"f1","name":"Ada"},"thing":"Ladder"}
+  n4->>n5: call operation: clock.now, with: {}
+  n5->>n4: reply returns: 2027-01-04T10:00:00Z
+  n4->>n4: check step: validDraft, outcome: passed
+  n4->>n3: call operation: store.saveLoan, with: {"loan":{"id":"","thing":"Ladder","friend":{"id":"f1","name":"Ada"},"lentOn":"2027-01-04T10:00:00Z","dueOn":"2027-01-18T10:00:00Z","status":"lent"}}
+  n3->>n4: reply error: TimedOut
+  n4->>n1: return event: saveFailed, error: SaveUncertain
+  n1->>n1: transition transition: unsure, event: saveFailed, from: saving, to: settled

@@ -1,0 +1,14 @@
+---
+title: Loans: The list says when the loans cannot be read
+---
+sequenceDiagram
+  participant n0 as person
+  participant n1 as screen:LoanList
+  participant n2 as useCase:loadLoans
+  participant n3 as port:store
+  n0->>n1: open screen: LoanList, with: {}
+  n1->>n2: run useCase: loadLoans, with: {}
+  n2->>n3: call operation: store.listLoans, with: {}
+  n3->>n2: reply error: Unavailable
+  n2->>n1: return event: loadFailed, error: LoadFailed
+  n1->>n1: transition transition: noLoans, event: loadFailed, from: loading, to: failed

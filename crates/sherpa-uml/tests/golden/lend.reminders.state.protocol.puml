@@ -1,0 +1,7 @@
+@startuml
+title Reminders: protocol
+state "ready" as n0
+[*] --> n0
+n0 --> n0 : schedule
+n0 --> n0 : cancel
+@enduml

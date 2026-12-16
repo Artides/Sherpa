@@ -1,0 +1,19 @@
+---
+title: Loans and friends: Life of a loan
+---
+stateDiagram-v2
+  state "lent" as n0
+  state "due" as n1
+  n1 : reachDue / ignored#colon; A due loan stays due.
+  state "returned" as n2
+  n2 --> [*]
+  state "lost" as n3
+  n3 --> [*]
+  [*] --> n0
+  n0 --> n1 : reachDue
+  n0 --> n2 : markReturned
+  n1 --> n2 : markReturned
+  n0 --> n3 : markLost
+  n1 --> n3 : markLost
+  n0 --> n0 : extend
+  n1 --> n0 : extend

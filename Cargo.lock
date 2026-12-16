@@ -1185,6 +1185,17 @@ version = "0.1.0"
 [[package]]
 name = "sherpa-sem"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "sherpa-base",
+ "sherpa-expr",
+ "sherpa-ir",
+ "sherpa-text",
+ "tempfile",
+ "thiserror",
+]
 
 [[package]]
 name = "sherpa-server"
@@ -1236,6 +1247,13 @@ dependencies = [
 [[package]]
 name = "sherpa-uml"
 version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sherpa-base",
+ "sherpa-ir",
+ "sherpa-sem",
+]
 
 [[package]]
 name = "shlex"

@@ -1,0 +1,1056 @@
+{
+  "id": "lend.domain#class",
+  "kind": "class",
+  "title": "Loans and friends: types",
+  "subject": {
+    "ir": "lend.domain",
+    "version": "0.1.0"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.domain.yaml",
+      "hash": "sha256:939ddab78a755a96837c37f9295083486e37ceb10055026cb942aa960f4eea00"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.domain#/types/0/entity",
+      "kind": "class",
+      "name": "Loan",
+      "title": "Loan",
+      "stereotypes": [
+        "entity"
+      ],
+      "compartments": [
+        {
+          "kind": "attributes",
+          "members": [
+            {
+              "id": "lend.domain#/types/0/entity/types/0/entity/fields/0",
+              "name": "id",
+              "type": "string",
+              "text": "{id}",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/0/entity/fields/0",
+                "span": {
+                  "start": {
+                    "byte": 500,
+                    "line": 30,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 654,
+                    "line": 34,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 504,
+                    "line": 30,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 506,
+                    "line": 30,
+                    "column": 17,
+                    "utf16": 17
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.domain#/types/0/entity/types/0/entity/fields/1",
+              "name": "thing",
+              "type": "string",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/0/entity/fields/1",
+                "span": {
+                  "start": {
+                    "byte": 656,
+                    "line": 34,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 779,
+                    "line": 38,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 660,
+                    "line": 34,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 665,
+                    "line": 34,
+                    "column": 20,
+                    "utf16": 20
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.domain#/types/0/entity/types/0/entity/fields/2",
+              "name": "friend",
+              "type": "Friend",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/0/entity/fields/2",
+                "span": {
+                  "start": {
+                    "byte": 781,
+                    "line": 38,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 889,
+                    "line": 42,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 785,
+                    "line": 38,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 791,
+                    "line": 38,
+                    "column": 21,
+                    "utf16": 21
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.domain#/types/0/entity/types/0/entity/fields/3",
+              "name": "lentOn",
+              "type": "timestamp",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/0/entity/fields/3",
+                "span": {
+                  "start": {
+                    "byte": 891,
+                    "line": 42,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 1009,
+                    "line": 46,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 895,
+                    "line": 42,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 901,
+                    "line": 42,
+                    "column": 21,
+                    "utf16": 21
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.domain#/types/0/entity/types/0/entity/fields/4",
+              "name": "dueOn",
+              "type": "timestamp",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/0/entity/fields/4",
+                "span": {
+                  "start": {
+                    "byte": 1011,
+                    "line": 46,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 1130,
+                    "line": 50,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 1015,
+                    "line": 46,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 1020,
+                    "line": 46,
+                    "column": 20,
+                    "utf16": 20
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.domain#/types/0/entity/types/0/entity/fields/5",
+              "name": "status",
+              "type": "LoanStatus",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/0/entity/fields/5",
+                "span": {
+                  "start": {
+                    "byte": 1132,
+                    "line": 50,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 1256,
+                    "line": 54,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 1136,
+                    "line": 50,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 1142,
+                    "line": 50,
+                    "column": 21,
+                    "utf16": 21
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.domain#/types/0/entity/types/0/entity/fields/6",
+              "name": "note",
+              "type": "optional<string>",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/0/entity/fields/6",
+                "span": {
+                  "start": {
+                    "byte": 1258,
+                    "line": 54,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 1390,
+                    "line": 58,
+                    "column": 7,
+                    "utf16": 7
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 1262,
+                    "line": 54,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 1266,
+                    "line": 54,
+                    "column": 19,
+                    "utf16": 19
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": "constraints",
+          "members": [
+            {
+              "id": "lend.domain#/types/0/entity/types/0/entity/invariants/0",
+              "name": "thingNamed",
+              "text": "loan.thing.trim() != \"\" && size(loan.thing) <= 80",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/0/entity/invariants/0",
+                "span": {
+                  "start": {
+                    "byte": 1412,
+                    "line": 59,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 1622,
+                    "line": 63,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 1416,
+                    "line": 59,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 1426,
+                    "line": 59,
+                    "column": 25,
+                    "utf16": 25
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.domain#/types/0/entity/types/0/entity/invariants/1",
+              "name": "noteShort",
+              "text": "size(loan.note.orValue(\"\")) <= 280",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/0/entity/invariants/1",
+                "span": {
+                  "start": {
+                    "byte": 1624,
+                    "line": 63,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 1794,
+                    "line": 67,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 1628,
+                    "line": 63,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 1637,
+                    "line": 63,
+                    "column": 24,
+                    "utf16": 24
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.domain#/types/0/entity/types/0/entity/invariants/2",
+              "name": "dueAfterLent",
+              "text": "loan.dueOn >= loan.lentOn && loan.dueOn - loan.lentOn <= duration(\"8760h\")",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/0/entity/invariants/2",
+                "span": {
+                  "start": {
+                    "byte": 1796,
+                    "line": 67,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 2053,
+                    "line": 71,
+                    "column": 3,
+                    "utf16": 3
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 1800,
+                    "line": 67,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 1812,
+                    "line": 67,
+                    "column": 27,
+                    "utf16": 27
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/types/0/entity",
+        "span": {
+          "start": {
+            "byte": 350,
+            "line": 23,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 2053,
+            "line": 71,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 354,
+            "line": 23,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 358,
+            "line": 23,
+            "column": 15,
+            "utf16": 15
+          }
+        }
+      },
+      "hash": "sha256:fa21f65a0527ce353fd5ce86ff1b831d3ced7a683d68a4046ef2a1c34f9a2a99"
+    },
+    {
+      "id": "lend.domain#/types/1/entity",
+      "kind": "class",
+      "name": "Friend",
+      "title": "Friend",
+      "stereotypes": [
+        "entity"
+      ],
+      "compartments": [
+        {
+          "kind": "attributes",
+          "members": [
+            {
+              "id": "lend.domain#/types/1/entity/types/1/entity/fields/0",
+              "name": "id",
+              "type": "string",
+              "text": "{id}",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/1/entity/fields/0",
+                "span": {
+                  "start": {
+                    "byte": 2225,
+                    "line": 79,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 2385,
+                    "line": 83,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 2229,
+                    "line": 79,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 2231,
+                    "line": 79,
+                    "column": 17,
+                    "utf16": 17
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.domain#/types/1/entity/types/1/entity/fields/1",
+              "name": "name",
+              "type": "string",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/1/entity/fields/1",
+                "span": {
+                  "start": {
+                    "byte": 2387,
+                    "line": 83,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 2525,
+                    "line": 87,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 2391,
+                    "line": 83,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 2395,
+                    "line": 83,
+                    "column": 19,
+                    "utf16": 19
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.domain#/types/1/entity/types/1/entity/fields/2",
+              "name": "contact",
+              "type": "optional<string>",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/1/entity/fields/2",
+                "span": {
+                  "start": {
+                    "byte": 2527,
+                    "line": 87,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 2687,
+                    "line": 91,
+                    "column": 7,
+                    "utf16": 7
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 2531,
+                    "line": 87,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 2538,
+                    "line": 87,
+                    "column": 22,
+                    "utf16": 22
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": "constraints",
+          "members": [
+            {
+              "id": "lend.domain#/types/1/entity/types/1/entity/invariants/0",
+              "name": "nameShort",
+              "text": "friend.name.trim() != \"\" && size(friend.name) <= 60",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/1/entity/invariants/0",
+                "span": {
+                  "start": {
+                    "byte": 2709,
+                    "line": 92,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 2911,
+                    "line": 96,
+                    "column": 3,
+                    "utf16": 3
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 2713,
+                    "line": 92,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 2722,
+                    "line": 92,
+                    "column": 24,
+                    "utf16": 24
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/types/1/entity",
+        "span": {
+          "start": {
+            "byte": 2069,
+            "line": 72,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 2911,
+            "line": 96,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2073,
+            "line": 72,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2079,
+            "line": 72,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:f28c2ae2cb69b14e2fb2e351e013509064a340b77dff559c9fe715358db4ea14"
+    },
+    {
+      "id": "lend.domain#/types/2/enum",
+      "kind": "class",
+      "name": "LoanStatus",
+      "title": "Loan status",
+      "stereotypes": [
+        "enumeration"
+      ],
+      "compartments": [
+        {
+          "kind": "literals",
+          "members": [
+            {
+              "id": "lend.domain#/types/2/enum/types/2/enum/values/0",
+              "name": "lent",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/2/enum/values/0",
+                "span": {
+                  "start": {
+                    "byte": 3072,
+                    "line": 103,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 3168,
+                    "line": 106,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 3076,
+                    "line": 103,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 3080,
+                    "line": 103,
+                    "column": 19,
+                    "utf16": 19
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.domain#/types/2/enum/types/2/enum/values/1",
+              "name": "due",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/2/enum/values/1",
+                "span": {
+                  "start": {
+                    "byte": 3170,
+                    "line": 106,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 3253,
+                    "line": 109,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 3174,
+                    "line": 106,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 3177,
+                    "line": 106,
+                    "column": 18,
+                    "utf16": 18
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.domain#/types/2/enum/types/2/enum/values/2",
+              "name": "returned",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/2/enum/values/2",
+                "span": {
+                  "start": {
+                    "byte": 3255,
+                    "line": 109,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 3346,
+                    "line": 112,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 3259,
+                    "line": 109,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 3267,
+                    "line": 109,
+                    "column": 23,
+                    "utf16": 23
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.domain#/types/2/enum/types/2/enum/values/3",
+              "name": "lost",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/types/2/enum/values/3",
+                "span": {
+                  "start": {
+                    "byte": 3348,
+                    "line": 112,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 3432,
+                    "line": 115,
+                    "column": 1,
+                    "utf16": 1
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 3352,
+                    "line": 112,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 3356,
+                    "line": 112,
+                    "column": 19,
+                    "utf16": 19
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/types/2/enum",
+        "span": {
+          "start": {
+            "byte": 2925,
+            "line": 97,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 3432,
+            "line": 115,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2929,
+            "line": 97,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2939,
+            "line": 97,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:3d92a0bd9cc8340b1f7022a7846defa35b569b0da5a92fa9f793d1e42e9eef80"
+    },
+    {
+      "id": "lend.domain#/errors/0",
+      "kind": "class",
+      "name": "InvalidLoan",
+      "title": "Invalid loan",
+      "stereotypes": [
+        "error"
+      ],
+      "compartments": [
+        {
+          "kind": "attributes",
+          "members": [
+            {
+              "id": "lend.domain#/errors/0/errors/0/fields/0",
+              "name": "invariant",
+              "type": "string",
+              "source": {
+                "file": ".sherpa/ir/lend.domain.yaml",
+                "ir": "lend.domain",
+                "element": "/errors/0/fields/0",
+                "span": {
+                  "start": {
+                    "byte": 5577,
+                    "line": 199,
+                    "column": 9,
+                    "utf16": 9
+                  },
+                  "end": {
+                    "byte": 5704,
+                    "line": 203,
+                    "column": 1,
+                    "utf16": 1
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 5581,
+                    "line": 199,
+                    "column": 13,
+                    "utf16": 13
+                  },
+                  "end": {
+                    "byte": 5590,
+                    "line": 199,
+                    "column": 22,
+                    "utf16": 22
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/errors/0",
+        "span": {
+          "start": {
+            "byte": 5432,
+            "line": 193,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 5704,
+            "line": 203,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 5436,
+            "line": 193,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 5447,
+            "line": 193,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:c407d6c5929fbbe45b6d1084a32f0f66d1dff632ddc37d761be41a75783c780d"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.domain#/types/0/entity/fields/2",
+      "kind": "association",
+      "from": {
+        "node": "lend.domain#/types/0/entity",
+        "member": "lend.domain#/types/0/entity/types/0/entity/fields/2",
+        "navigable": false
+      },
+      "to": {
+        "node": "lend.domain#/types/1/entity",
+        "role": "friend",
+        "multiplicity": {
+          "lower": 1,
+          "upper": 1
+        },
+        "navigable": true
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/types/0/entity/fields/2",
+        "span": {
+          "start": {
+            "byte": 781,
+            "line": 38,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 889,
+            "line": 42,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 785,
+            "line": 38,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 791,
+            "line": 38,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:583bc11479c3f89bd512be0cc04cd21c4ea9fcb1441e59a4a3b3f5f21e0b2f2d"
+    },
+    {
+      "id": "lend.domain#/types/0/entity/fields/5",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.domain#/types/0/entity",
+        "member": "lend.domain#/types/0/entity/types/0/entity/fields/5",
+        "navigable": false
+      },
+      "to": {
+        "node": "lend.domain#/types/2/enum",
+        "role": "status",
+        "multiplicity": {
+          "lower": 1,
+          "upper": 1
+        },
+        "navigable": true
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/types/0/entity/fields/5",
+        "span": {
+          "start": {
+            "byte": 1132,
+            "line": 50,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 1256,
+            "line": 54,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1136,
+            "line": 50,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 1142,
+            "line": 50,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:f58eefb41dc35d26219879ea96f414c604b1ee66cf7ecde53001a4e41c114a3d"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:56e606adab058216dd33072e3e3989cd9266a8862cce65fa4c1d311d89c5768f"
+}

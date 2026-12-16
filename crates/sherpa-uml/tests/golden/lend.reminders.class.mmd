@@ -1,0 +1,13 @@
+---
+title: Reminders: interface
+---
+classDiagram
+  class n0["lend.reminders"]
+  <<interface>> n0
+  n0 : schedule(loan: domain.Loan) : bool
+  n0 : cancel(loanId: string) : unit
+  n0 : notifications To remind you when a loan is due.
+  class n1["Unavailable"]
+  <<error>> n1
+  n0 ..> n1 : ‹‹raises››
+  n0 ..> n1 : ‹‹raises››

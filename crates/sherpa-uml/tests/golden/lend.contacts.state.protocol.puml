@@ -1,0 +1,6 @@
+@startuml
+title Contacts: protocol
+state "idle" as n0
+[*] --> n0
+n0 --> n0 : pick
+@enduml

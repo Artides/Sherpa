@@ -1,0 +1,33 @@
+---
+title: Friends: Add friend
+---
+stateDiagram-v2
+  state "picking" as n0
+  n0 : entry / run pickContact
+  n0 : nameChanged / ignored#colon; The picker is shown.
+  n0 : saveTapped / ignored#colon; The picker is shown.
+  n0 : saved / ignored#colon; The picker is shown.
+  n0 : saveFailed / ignored#colon; The picker is shown.
+  n0 : closeTapped / ignored#colon; The picker is shown.
+  state "typing" as n1
+  n1 : picked / ignored#colon; Nothing is being picked or stored.
+  n1 : pickFailed / ignored#colon; Nothing is being picked or stored.
+  n1 : saved / ignored#colon; Nothing is being picked or stored.
+  n1 : saveFailed / ignored#colon; Nothing is being picked or stored.
+  state "saving" as n2
+  n2 : picked / ignored#colon; The screen waits for the store.
+  n2 : pickFailed / ignored#colon; The screen waits for the store.
+  n2 : nameChanged / ignored#colon; The screen waits for the store.
+  n2 : saveTapped / ignored#colon; The screen waits for the store.
+  n2 : closeTapped / ignored#colon; The screen waits for the store.
+  state "closed" as n3
+  n3 --> [*]
+  [*] --> n0
+  n0 --> n1 : picked / contact #colon;= result.reference; name #colon;= result.name
+  n0 --> n1 : pickFailed / failure #colon;= error
+  n1 --> n1 : nameChanged / contact #colon;= ""; name #colon;= value
+  n1 --> n2 : saveTapped [canSave] / failure #colon;= ""; run addFriend
+  n1 --> n1 : saveTapped
+  n2 --> n3 : saved / navigate closeAdd
+  n2 --> n1 : saveFailed / failure #colon;= error
+  n1 --> n3 : closeTapped / navigate closeAdd

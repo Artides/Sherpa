@@ -1,0 +1,420 @@
+{
+  "id": "lend.loans#sequence/closedTwice",
+  "kind": "sequence",
+  "title": "Loans: A loan closed elsewhere says so",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "closedTwice"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:8beefa9f1c4f7ad30f57a14be44ea05c6e10de1f1ca5176291ea44dbbb326c0c"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#sequence/closedTwice~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:6a50ddddbe1cfdd613def0b573973553b50275866661255e05dd5a250a4bad0b"
+    },
+    {
+      "id": "lend.loans#sequence/closedTwice~screen:LoanDetail",
+      "kind": "lifeline",
+      "name": "screen:LoanDetail",
+      "hash": "sha256:017e7b4fdcd541803cf63a66d83c3033c9f650e3e97b7aad9c46cf0eee902028"
+    },
+    {
+      "id": "lend.loans#sequence/closedTwice~useCase:returnLoan",
+      "kind": "lifeline",
+      "name": "useCase:returnLoan",
+      "hash": "sha256:d9b1b0ec0a8a9413a713dd6f23d8c1fd110571bc5efd0d712b348b575abc1363"
+    }
+  ],
+  "edges": [
+    {
+      "id": "closedTwice#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/closedTwice~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/closedTwice~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: LoanDetail, with: {\"loan\":{\"id\":\"l1\",\"thing\":\"Ladder\",\"friend\":{\"id\":\"f1\",\"name\":\"Ada\"},\"lentOn\":\"2027-01-04T10:00:00Z\",\"dueOn\":\"2027-01-18T10:00:00Z\",\"status\":\"lost\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/8/start",
+        "span": {
+          "start": {
+            "byte": 49523,
+            "line": 1706,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 49790,
+            "line": 1710,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:c3bc1a35c02b7dc9000f03311f2d1c60097021cf760075f76d25a20bc66144d1"
+    },
+    {
+      "id": "closedTwice#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/closedTwice~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/closedTwice~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "event": "returnTapped",
+        "text": "send event: returnTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/8/steps/0",
+        "span": {
+          "start": {
+            "byte": 49805,
+            "line": 1711,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 49847,
+            "line": 1713,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:1eea1cbab0a0fb9cf996fc3bd4bfe955ee6379da13822176aa7250fedea181aa"
+    },
+    {
+      "id": "closedTwice#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/closedTwice~screen:LoanDetail",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/closedTwice~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: markReturned, event: returnTapped, from: viewing, to: saving"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 17788,
+            "line": 635,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 18231,
+            "line": 651,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 17792,
+            "line": 635,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 17804,
+            "line": 635,
+            "column": 27,
+            "utf16": 27
+          }
+        }
+      },
+      "hash": "sha256:cf1526dc037f22ba51c23d6893d505311ee4ce57cae441357c6391ddbdfa648d"
+    },
+    {
+      "id": "closedTwice#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/closedTwice~screen:LoanDetail",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/closedTwice~useCase:returnLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: returnLoan, with: {\"loan\":{\"id\":\"l1\",\"thing\":\"Ladder\",\"friend\":{\"id\":\"f1\",\"name\":\"Ada\"},\"lentOn\":\"2027-01-04T10:00:00Z\",\"dueOn\":\"2027-01-18T10:00:00Z\",\"status\":\"lost\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/0/effects/0",
+        "span": {
+          "start": {
+            "byte": 18056,
+            "line": 645,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 18231,
+            "line": 651,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:1992fc5c39fa31c55fe692789a7f3ac4c05792368517efbaf59553f28f6d8d23"
+    },
+    {
+      "id": "closedTwice#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/closedTwice~useCase:returnLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/closedTwice~useCase:returnLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "apply step: giveBack, outcome: NotOnLoan"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "apply"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/3/steps/0/apply",
+        "span": {
+          "start": {
+            "byte": 5823,
+            "line": 212,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 6060,
+            "line": 220,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 5827,
+            "line": 212,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 5835,
+            "line": 212,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:69745219b61e901d505cf86b9262714e4f8994245bd1218d4f505a7efa505f4e"
+    },
+    {
+      "id": "closedTwice#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/closedTwice~useCase:returnLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/closedTwice~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: changeFailed, error: NotOnLoan"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/3",
+        "span": {
+          "start": {
+            "byte": 5399,
+            "line": 194,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 6811,
+            "line": 245,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 5403,
+            "line": 194,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 5413,
+            "line": 194,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:ca2b582883b1c902182c8c9671a493d657bfcbd3439a89ec3a192d78c8baf42e"
+    },
+    {
+      "id": "closedTwice#7",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/closedTwice~screen:LoanDetail",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/closedTwice~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: canRetry, event: changeFailed, guard: error == \"SaveFailed\" || error == \"NotOnLoan\", from: saving, to: viewing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 7,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/3",
+        "span": {
+          "start": {
+            "byte": 18906,
+            "line": 676,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 19215,
+            "line": 686,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 18910,
+            "line": 676,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 18918,
+            "line": 676,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:ae9df979652be785af531a411fba29ad227b0843256b92051b10243c59a69ee5"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:2cb49f87e430ebaeb5e26bdf66b93077dfd6ae8be4aa0cb715354e2f44667db0"
+}

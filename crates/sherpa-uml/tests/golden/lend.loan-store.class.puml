@@ -1,0 +1,21 @@
+@startuml
+title Loan store: interface
+interface "lend.loan-store" as n0 <<interface>> {
+  listLoans() : list<domain.Loan>
+  saveLoan(loan: domain.Loan) : domain.Loan
+  listFriends() : list<domain.Friend>
+  saveFriend(friend: domain.Friend) : domain.Friend
+  --
+  user-content
+  name
+}
+class "Unavailable" as n1 <<error>> {
+}
+class "TimedOut" as n2 <<error>> {
+}
+n0 ..> n1 : <<raises>>
+n0 ..> n1 : <<raises>>
+n0 ..> n2 : <<raises>>
+n0 ..> n1 : <<raises>>
+n0 ..> n1 : <<raises>>
+@enduml

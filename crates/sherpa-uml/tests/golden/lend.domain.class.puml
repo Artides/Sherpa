@@ -1,0 +1,34 @@
+@startuml
+title Loans and friends: types
+class "Loan" as n0 <<entity>> {
+  id : string {id}
+  thing : string
+  friend : Friend
+  lentOn : timestamp
+  dueOn : timestamp
+  status : LoanStatus
+  note : optional<string>
+  --
+  thingNamed loan.thing.trim() != "" && size(loan.thing) <= 80
+  noteShort size(loan.note.orValue("")) <= 280
+  dueAfterLent loan.dueOn >= loan.lentOn && loan.dueOn - loan.lentOn <= duration("8760h")
+}
+class "Friend" as n1 <<entity>> {
+  id : string {id}
+  name : string
+  contact : optional<string>
+  --
+  nameShort friend.name.trim() != "" && size(friend.name) <= 60
+}
+enum "LoanStatus" as n2 <<enumeration>> {
+  lent
+  due
+  returned
+  lost
+}
+class "InvalidLoan" as n3 <<error>> {
+  invariant : string
+}
+n0 --> "1" n1 : friend
+n0 ..> "1" n2 : status
+@enduml

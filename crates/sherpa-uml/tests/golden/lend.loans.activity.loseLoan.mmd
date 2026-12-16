@@ -1,0 +1,29 @@
+---
+title: Loans: Mark lost
+---
+flowchart TB
+  subgraph g0["loseLoan"]
+  n0["initial"]
+  n1["«send» giveUp"]
+  n2["«error» NotOnLoan"]
+  n4["«error» SaveUncertain"]
+  n5["«error» SaveFailed"]
+  n7["«error» ReminderFailed"]
+  n8["giveLost"]
+  n9["final"]
+  end
+  subgraph g1["store"]
+  n3["«call» storeLost"]
+  end
+  subgraph g2["reminders"]
+  n6["«call» cancelLost"]
+  end
+  n0 --> n1
+  n1 -->|"[else]"| n2
+  n1 --> n3
+  n3 -.->|"[TimedOut]"| n4
+  n3 -.->|"[Unavailable]"| n5
+  n3 --> n6
+  n6 -.->|"[Unavailable]"| n7
+  n6 --> n8
+  n8 --> n9

@@ -1,0 +1,220 @@
+{
+  "id": "lend.friends#activity/loadFriends",
+  "kind": "activity",
+  "title": "Friends: Load the friends",
+  "subject": {
+    "ir": "lend.friends",
+    "version": "0.1.0",
+    "element": "loadFriends"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.friends.yaml",
+      "hash": "sha256:ccbbf81ab5ff1efba0ff0f843da2f818e775cb5b369ab9f859cee505563a7c57"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.friends#activity/loadFriends~initial",
+      "kind": "initial",
+      "name": "initial",
+      "group": "lend.friends#activity/loadFriends~partition/loadFriends",
+      "hash": "sha256:0c2e8572ace6c7c2012a305c5f4f3901d0e90856da7b72761e48f465b37186e3"
+    },
+    {
+      "id": "lend.friends#/useCases/0/steps/0/call",
+      "kind": "action",
+      "name": "readFriends",
+      "title": "Read the friends",
+      "stereotypes": [
+        "call"
+      ],
+      "compartments": [
+        {
+          "kind": "notes",
+          "members": [
+            {
+              "id": "lend.friends#/useCases/0/steps/0/call",
+              "name": "call",
+              "text": "store.listFriends"
+            }
+          ]
+        }
+      ],
+      "group": "lend.friends#activity/loadFriends~partition/store",
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 1348,
+            "line": 56,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 1588,
+            "line": 64,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1352,
+            "line": 56,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 1363,
+            "line": 56,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:7d6cd1af7a24829c93cc1d672ee2a59ca7ddc1fad988835ef5ce95d3fc9f718e"
+    },
+    {
+      "id": "lend.friends#activity/loadFriends~error/LoadFailed",
+      "kind": "flow-final",
+      "name": "LoadFailed",
+      "stereotypes": [
+        "error"
+      ],
+      "group": "lend.friends#activity/loadFriends~partition/loadFriends",
+      "hash": "sha256:cb3a948fe742de282d99ed05f7f4957a17473176757ddaff9e827f9d5e185f8b"
+    },
+    {
+      "id": "lend.friends#/useCases/0/steps/1/return",
+      "kind": "action",
+      "name": "giveFriends",
+      "title": "Give the friends",
+      "compartments": [
+        {
+          "kind": "notes",
+          "members": [
+            {
+              "id": "lend.friends#/useCases/0/steps/1/return",
+              "name": "return",
+              "text": "friends"
+            }
+          ]
+        }
+      ],
+      "group": "lend.friends#activity/loadFriends~partition/loadFriends",
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/0/steps/1/return",
+        "span": {
+          "start": {
+            "byte": 1608,
+            "line": 65,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 1732,
+            "line": 69,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1612,
+            "line": 65,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 1623,
+            "line": 65,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:c4b70d9b4e259803d0bf944867987800d0fc6e1ae1cc64326531fbbb8e256233"
+    },
+    {
+      "id": "lend.friends#activity/loadFriends~final",
+      "kind": "activity-final",
+      "name": "final",
+      "group": "lend.friends#activity/loadFriends~partition/loadFriends",
+      "hash": "sha256:a8ecb595d62e4c2a37574eb520d07efe6454c1d6dada0a7fcac5f2fdd9ea0d15"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.friends#activity/loadFriends~initial->lend.friends#/useCases/0/steps/0/call:flow:next",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.friends#activity/loadFriends~initial",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#/useCases/0/steps/0/call",
+        "navigable": true
+      },
+      "hash": "sha256:6a9f4433c90cc40d938a216f311054f0ff4fde0de9d3ebb8a6deac9b95d857c1"
+    },
+    {
+      "id": "lend.friends#/useCases/0/steps/0/call->lend.friends#activity/loadFriends~error/LoadFailed:exception:Unavailable",
+      "kind": "exception-flow",
+      "from": {
+        "node": "lend.friends#/useCases/0/steps/0/call",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#activity/loadFriends~error/LoadFailed",
+        "navigable": true
+      },
+      "label": {
+        "text": "[Unavailable]"
+      },
+      "hash": "sha256:6a147343dd031298943542eda7862f200f02a9f2e073852a6e0b6eb7af33c453"
+    },
+    {
+      "id": "lend.friends#/useCases/0/steps/0/call->lend.friends#/useCases/0/steps/1/return:flow:next",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.friends#/useCases/0/steps/0/call",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#/useCases/0/steps/1/return",
+        "navigable": true
+      },
+      "hash": "sha256:8af74a82e0c3436a131b30c8e0c39f19419ff1543ee50338d084a0ef6b85763c"
+    },
+    {
+      "id": "lend.friends#/useCases/0/steps/1/return->lend.friends#activity/loadFriends~final:flow:return",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.friends#/useCases/0/steps/1/return",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#activity/loadFriends~final",
+        "navigable": true
+      },
+      "hash": "sha256:ca7539c9fa773b785bbfbcd3aae63ecb3c3c0506debd1eeab7b65d0186c26f1d"
+    }
+  ],
+  "groups": [
+    {
+      "id": "lend.friends#activity/loadFriends~partition/loadFriends",
+      "name": "loadFriends"
+    },
+    {
+      "id": "lend.friends#activity/loadFriends~partition/store",
+      "name": "store"
+    }
+  ],
+  "diagnostics": [],
+  "hash": "sha256:3731e139021845b47cb0108d5e957f982ae1c3327f740edade6813be4db3bfbf"
+}

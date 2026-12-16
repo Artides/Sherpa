@@ -1,0 +1,16 @@
+@startuml
+title Loans: Load the friends
+package "loadFriends" {
+circle "initial" as n0
+circle "LoadFailed" as n2
+card "giveFriends" as n3
+circle "final" as n4
+}
+package "store" {
+card "readFriends" as n1 <<call>>
+}
+n0 --> n1
+n1 -[dashed]-> n2 : [Unavailable]
+n1 --> n3
+n3 --> n4
+@enduml

@@ -1,0 +1,779 @@
+{
+  "id": "lend.friends#state/FriendList",
+  "kind": "state-machine",
+  "title": "Friends: Friend list",
+  "subject": {
+    "ir": "lend.friends",
+    "version": "0.1.0",
+    "element": "FriendList"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.friends.yaml",
+      "hash": "sha256:ccbbf81ab5ff1efba0ff0f843da2f818e775cb5b369ab9f859cee505563a7c57"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.friends#/screens/0/machine/states/0",
+      "kind": "state",
+      "name": "loading",
+      "title": "Loading",
+      "compartments": [
+        {
+          "kind": "entry",
+          "members": [
+            {
+              "id": "lend.friends#/screens/0/machine/states/0/screens/0/machine/states/0/entry/0",
+              "name": "run loadFriends",
+              "text": "run loadFriends",
+              "source": {
+                "file": ".sherpa/ir/lend.friends.yaml",
+                "ir": "lend.friends",
+                "element": "/screens/0/machine/states/0/entry/0",
+                "span": {
+                  "start": {
+                    "byte": 6364,
+                    "line": 234,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 6486,
+                    "line": 238,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": "internal",
+          "members": [
+            {
+              "id": "lend.friends#/screens/0/machine/states/0/screens/0/machine/ignored/0/addTapped",
+              "name": "addTapped",
+              "text": "The list waits for the store.",
+              "source": {
+                "file": ".sherpa/ir/lend.friends.yaml",
+                "ir": "lend.friends",
+                "element": "/screens/0/machine/ignored/0",
+                "span": {
+                  "start": {
+                    "byte": 8623,
+                    "line": 312,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 8804,
+                    "line": 319,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.friends#/screens/0/machine/states/0/screens/0/machine/ignored/0/refreshed",
+              "name": "refreshed",
+              "text": "The list waits for the store.",
+              "source": {
+                "file": ".sherpa/ir/lend.friends.yaml",
+                "ir": "lend.friends",
+                "element": "/screens/0/machine/ignored/0",
+                "span": {
+                  "start": {
+                    "byte": 8623,
+                    "line": 312,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 8804,
+                    "line": 319,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.friends#/screens/0/machine/states/0/screens/0/machine/ignored/0/retryTapped",
+              "name": "retryTapped",
+              "text": "The list waits for the store.",
+              "source": {
+                "file": ".sherpa/ir/lend.friends.yaml",
+                "ir": "lend.friends",
+                "element": "/screens/0/machine/ignored/0",
+                "span": {
+                  "start": {
+                    "byte": 8623,
+                    "line": 312,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 8804,
+                    "line": 319,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/states/0",
+        "span": {
+          "start": {
+            "byte": 6245,
+            "line": 230,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 6486,
+            "line": 238,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 6249,
+            "line": 230,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 6256,
+            "line": 230,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:8495bbea0f57979f3ed6b000e6062c13e8270f6bad824d99c81838bf3bd8a4f3"
+    },
+    {
+      "id": "lend.friends#/screens/0/machine/states/1",
+      "kind": "state",
+      "name": "ready",
+      "title": "Ready",
+      "compartments": [
+        {
+          "kind": "internal",
+          "members": [
+            {
+              "id": "lend.friends#/screens/0/machine/states/1/screens/0/machine/ignored/1/loaded",
+              "name": "loaded",
+              "text": "Nothing is being read.",
+              "source": {
+                "file": ".sherpa/ir/lend.friends.yaml",
+                "ir": "lend.friends",
+                "element": "/screens/0/machine/ignored/1",
+                "span": {
+                  "start": {
+                    "byte": 8806,
+                    "line": 319,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 8976,
+                    "line": 326,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.friends#/screens/0/machine/states/1/screens/0/machine/ignored/1/loadFailed",
+              "name": "loadFailed",
+              "text": "Nothing is being read.",
+              "source": {
+                "file": ".sherpa/ir/lend.friends.yaml",
+                "ir": "lend.friends",
+                "element": "/screens/0/machine/ignored/1",
+                "span": {
+                  "start": {
+                    "byte": 8806,
+                    "line": 319,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 8976,
+                    "line": 326,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.friends#/screens/0/machine/states/1/screens/0/machine/ignored/1/retryTapped",
+              "name": "retryTapped",
+              "text": "Nothing is being read.",
+              "source": {
+                "file": ".sherpa/ir/lend.friends.yaml",
+                "ir": "lend.friends",
+                "element": "/screens/0/machine/ignored/1",
+                "span": {
+                  "start": {
+                    "byte": 8806,
+                    "line": 319,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 8976,
+                    "line": 326,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/states/1",
+        "span": {
+          "start": {
+            "byte": 6488,
+            "line": 238,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 6575,
+            "line": 241,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 6492,
+            "line": 238,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 6497,
+            "line": 238,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:1d310ca8ce20cd35a169efde17465b72a39eea12269d3190325d373ea7a1bd91"
+    },
+    {
+      "id": "lend.friends#/screens/0/machine/states/2",
+      "kind": "state",
+      "name": "failed",
+      "title": "Failed",
+      "compartments": [
+        {
+          "kind": "internal",
+          "members": [
+            {
+              "id": "lend.friends#/screens/0/machine/states/2/screens/0/machine/ignored/2/loaded",
+              "name": "loaded",
+              "text": "Only a retry is offered.",
+              "source": {
+                "file": ".sherpa/ir/lend.friends.yaml",
+                "ir": "lend.friends",
+                "element": "/screens/0/machine/ignored/2",
+                "span": {
+                  "start": {
+                    "byte": 8978,
+                    "line": 326,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 9145,
+                    "line": 333,
+                    "column": 5,
+                    "utf16": 5
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.friends#/screens/0/machine/states/2/screens/0/machine/ignored/2/loadFailed",
+              "name": "loadFailed",
+              "text": "Only a retry is offered.",
+              "source": {
+                "file": ".sherpa/ir/lend.friends.yaml",
+                "ir": "lend.friends",
+                "element": "/screens/0/machine/ignored/2",
+                "span": {
+                  "start": {
+                    "byte": 8978,
+                    "line": 326,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 9145,
+                    "line": 333,
+                    "column": 5,
+                    "utf16": 5
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.friends#/screens/0/machine/states/2/screens/0/machine/ignored/2/addTapped",
+              "name": "addTapped",
+              "text": "Only a retry is offered.",
+              "source": {
+                "file": ".sherpa/ir/lend.friends.yaml",
+                "ir": "lend.friends",
+                "element": "/screens/0/machine/ignored/2",
+                "span": {
+                  "start": {
+                    "byte": 8978,
+                    "line": 326,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 9145,
+                    "line": 333,
+                    "column": 5,
+                    "utf16": 5
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/states/2",
+        "span": {
+          "start": {
+            "byte": 6577,
+            "line": 241,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 6672,
+            "line": 244,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 6581,
+            "line": 241,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 6587,
+            "line": 241,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:fca6373484446ce34e39b5fe3935099b6951d3aa55665025903e2a1d00145732"
+    },
+    {
+      "id": "lend.friends#state/FriendList~initial",
+      "kind": "initial",
+      "name": "initial",
+      "hash": "sha256:74e6e5afa856b986d55ce1e1ddf9b32c9d9fdee0e1697cf61faef53f233e7e9a"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.friends#state/FriendList~initial->lend.friends#/screens/0/machine/states/0:transition:initial",
+      "kind": "transition",
+      "from": {
+        "node": "lend.friends#state/FriendList~initial",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#/screens/0/machine/states/0",
+        "navigable": true
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/initial",
+        "span": {
+          "start": {
+            "byte": 6213,
+            "line": 228,
+            "column": 16,
+            "utf16": 16
+          },
+          "end": {
+            "byte": 6220,
+            "line": 228,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:a244a838a6ee48f7e00778eb846f743c420979e3a1c2defc4e81be151d1d11a4"
+    },
+    {
+      "id": "lend.friends#/screens/0/machine/transitions/0",
+      "kind": "transition",
+      "from": {
+        "node": "lend.friends#/screens/0/machine/states/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#/screens/0/machine/states/1",
+        "navigable": true
+      },
+      "label": {
+        "event": "loaded",
+        "effect": "friends := result"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "gotFriends"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 7537,
+            "line": 271,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 7768,
+            "line": 280,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7541,
+            "line": 271,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7551,
+            "line": 271,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:f56f67332eaf061109c60e6827517d420cf5534175bd57a8ebbd21b8df5fa1d6"
+    },
+    {
+      "id": "lend.friends#/screens/0/machine/transitions/1",
+      "kind": "transition",
+      "from": {
+        "node": "lend.friends#/screens/0/machine/states/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#/screens/0/machine/states/2",
+        "navigable": true
+      },
+      "label": {
+        "event": "loadFailed"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "noFriends"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/transitions/1",
+        "span": {
+          "start": {
+            "byte": 7770,
+            "line": 280,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 7977,
+            "line": 287,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7774,
+            "line": 280,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7783,
+            "line": 280,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:a1ea7f5a8ffacb6d30189e1b02b40a8c7179294d096220c9d6c56053cb02c271"
+    },
+    {
+      "id": "lend.friends#/screens/0/machine/transitions/2",
+      "kind": "transition",
+      "from": {
+        "node": "lend.friends#/screens/0/machine/states/1",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#/screens/0/machine/states/1",
+        "navigable": true
+      },
+      "label": {
+        "event": "addTapped",
+        "effect": "navigate openAdd"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "addOne"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/transitions/2",
+        "span": {
+          "start": {
+            "byte": 7979,
+            "line": 287,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 8202,
+            "line": 296,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 7983,
+            "line": 287,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 7989,
+            "line": 287,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:cd4131fa03bfdbe899d8fa212596f8d7d8469f5cc31b3b2215afb3e3dad77569"
+    },
+    {
+      "id": "lend.friends#/screens/0/machine/transitions/3/from/0",
+      "kind": "transition",
+      "from": {
+        "node": "lend.friends#/screens/0/machine/states/1",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#/screens/0/machine/states/0",
+        "navigable": true
+      },
+      "label": {
+        "event": "refreshed"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "reload"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/transitions/3",
+        "span": {
+          "start": {
+            "byte": 8204,
+            "line": 296,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 8427,
+            "line": 304,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 8208,
+            "line": 296,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 8214,
+            "line": 296,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:594a30a5df4c7c62f922da2a98c78dbfe5985183207cc06f13c74e3003258ecd"
+    },
+    {
+      "id": "lend.friends#/screens/0/machine/transitions/3/from/1",
+      "kind": "transition",
+      "from": {
+        "node": "lend.friends#/screens/0/machine/states/2",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#/screens/0/machine/states/0",
+        "navigable": true
+      },
+      "label": {
+        "event": "refreshed"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "reload"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/transitions/3",
+        "span": {
+          "start": {
+            "byte": 8204,
+            "line": 296,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 8427,
+            "line": 304,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 8208,
+            "line": 296,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 8214,
+            "line": 296,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:1a794a36ff178c87a5fa98ce396a10ed967037ac2050bb2e15b26628dacacef4"
+    },
+    {
+      "id": "lend.friends#/screens/0/machine/transitions/4",
+      "kind": "transition",
+      "from": {
+        "node": "lend.friends#/screens/0/machine/states/2",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#/screens/0/machine/states/0",
+        "navigable": true
+      },
+      "label": {
+        "event": "retryTapped"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "retry"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/screens/0/machine/transitions/4",
+        "span": {
+          "start": {
+            "byte": 8429,
+            "line": 304,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 8604,
+            "line": 311,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 8433,
+            "line": 304,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 8438,
+            "line": 304,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:b141146c661b2698c30a20bb473c1a0998b0ca312488cc4f380c698ebfab2d14"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:b67973eca02ffb57daa52bd6f961e6813f6b21ebf1178d28257d25aab9120eb0"
+}

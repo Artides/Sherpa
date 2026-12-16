@@ -1,0 +1,13 @@
+@startuml
+title Loans: The lend form asks for a friend first
+participant "person" as n0
+participant "screen:AddLoan" as n1
+participant "useCase:loadFriends" as n2
+participant "port:store" as n3
+n0 -> n1 : open screen: AddLoan, with: {}
+n1 -> n2 : run useCase: loadFriends, with: {}
+n2 -> n3 : call operation: store.listFriends, with: {}
+n3 -> n2 : reply returns: []
+n2 -> n1 : return event: friendsLoaded, result: []
+n1 -> n1 : transition transition: gotFriends, event: friendsLoaded, from: loading, to: editing
+@enduml

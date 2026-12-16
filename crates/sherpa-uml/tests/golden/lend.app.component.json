@@ -1,0 +1,796 @@
+{
+  "id": "lend.app#component",
+  "kind": "component",
+  "title": "Lend: components",
+  "subject": {
+    "ir": "lend.app",
+    "version": "0.1.0"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.app.yaml",
+      "hash": "sha256:f12b93a743dd35967bb7361be84f9d52a2d5da980e64436763e86167e02b5957"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.app#/features/0",
+      "kind": "component",
+      "name": "loans",
+      "title": "Loans",
+      "stereotypes": [
+        "component"
+      ],
+      "group": "lend.app#component~subsystem",
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/features/0",
+        "span": {
+          "start": {
+            "byte": 1367,
+            "line": 59,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1489,
+            "line": 65,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1371,
+            "line": 59,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1383,
+            "line": 59,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:b7dfa608176b06527ec47e0d14887aee08bc715149ffdecc590fdb4701cb15e9"
+    },
+    {
+      "id": "lend.app#/features/1",
+      "kind": "component",
+      "name": "friends",
+      "title": "Friends",
+      "stereotypes": [
+        "component"
+      ],
+      "group": "lend.app#component~subsystem",
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/features/1",
+        "span": {
+          "start": {
+            "byte": 1491,
+            "line": 65,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1619,
+            "line": 71,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1495,
+            "line": 65,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1509,
+            "line": 65,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:3b18f680f89cc475d75953104f554b9553cd75138206b0821be8d221a4d7ae70"
+    },
+    {
+      "id": "lend.app#component~port/store",
+      "kind": "component",
+      "name": "store",
+      "stereotypes": [
+        "interface"
+      ],
+      "hash": "sha256:d48482fbe6291ab04420efd0617e08aa228207fc2e882e5e31ce99c80f9936f6"
+    },
+    {
+      "id": "lend.app#/wiring/0",
+      "kind": "interface",
+      "name": "store",
+      "title": "One store",
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/wiring/0",
+        "span": {
+          "start": {
+            "byte": 1761,
+            "line": 79,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1986,
+            "line": 89,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1765,
+            "line": 79,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1773,
+            "line": 79,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:96eb405b669714ff86a6a1ae67bf4dd38c9696098fe95ef43bbcb89f09f1206f"
+    },
+    {
+      "id": "lend.app#component~port/reminders",
+      "kind": "component",
+      "name": "reminders",
+      "stereotypes": [
+        "interface"
+      ],
+      "hash": "sha256:45e8905604d8fba2cc977386570ecb8c4736728ae5f9bc85cb83982338afc708"
+    },
+    {
+      "id": "lend.app#/wiring/1",
+      "kind": "interface",
+      "name": "reminders",
+      "title": "Reminders",
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/wiring/1",
+        "span": {
+          "start": {
+            "byte": 1988,
+            "line": 89,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2173,
+            "line": 98,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1992,
+            "line": 89,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2007,
+            "line": 89,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:9d17627b447b62763045b37f1eae24ac740a5c300ecb3f1eefd0d9132ab76800"
+    },
+    {
+      "id": "lend.app#component~port/clock",
+      "kind": "component",
+      "name": "clock",
+      "stereotypes": [
+        "interface"
+      ],
+      "hash": "sha256:912985ffd37802f5aeb9187a646f2a90cb40f7e5f125a3c2d4f00925de680a1e"
+    },
+    {
+      "id": "lend.app#/wiring/2",
+      "kind": "interface",
+      "name": "clock",
+      "title": "Clock",
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/wiring/2",
+        "span": {
+          "start": {
+            "byte": 2175,
+            "line": 98,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2345,
+            "line": 107,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2179,
+            "line": 98,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2191,
+            "line": 98,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:116f69104559a063e9e70c082575b7fdb0467b5a944a465c01c0b60cacff0dd5"
+    },
+    {
+      "id": "lend.app#component~port/contacts",
+      "kind": "component",
+      "name": "contacts",
+      "stereotypes": [
+        "interface"
+      ],
+      "hash": "sha256:e03fb264b3b66fcd0d50cc1992b810afe2234355f5042a4157d142c34b2de690"
+    },
+    {
+      "id": "lend.app#/wiring/3",
+      "kind": "interface",
+      "name": "contacts",
+      "title": "Contact picker",
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/wiring/3",
+        "span": {
+          "start": {
+            "byte": 2347,
+            "line": 107,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2545,
+            "line": 116,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2351,
+            "line": 107,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2364,
+            "line": 107,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:04fe4be14774773a2bccc1b2d882651babaf3ff284d0064b05a6609b67f4c797"
+    },
+    {
+      "id": "lend.app#component~entry",
+      "kind": "entry-point",
+      "name": "start",
+      "title": "Start",
+      "hash": "sha256:c20201e319028b36c834bd37dc594d97736a7e857344f7c371e9e738d1a616db"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.app#component~port/store->lend.app#/wiring/0:provides:provides",
+      "kind": "provides",
+      "from": {
+        "node": "lend.app#component~port/store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#/wiring/0",
+        "navigable": true
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/wiring/0",
+        "span": {
+          "start": {
+            "byte": 1761,
+            "line": 79,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1986,
+            "line": 89,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1765,
+            "line": 79,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1773,
+            "line": 79,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:f6268990246043919186c5d406f37d3f60ae8ed39f2c917ce64b895efbf6284f"
+    },
+    {
+      "id": "lend.app#/wiring/0/consumers/0",
+      "kind": "assembly",
+      "from": {
+        "node": "lend.app#/features/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#/wiring/0",
+        "navigable": true
+      },
+      "tags": [
+        {
+          "name": "scope",
+          "value": "app"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/wiring/0/consumers/0",
+        "span": {
+          "start": {
+            "byte": 1947,
+            "line": 86,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1952,
+            "line": 86,
+            "column": 14,
+            "utf16": 14
+          }
+        }
+      },
+      "hash": "sha256:bfdb5ba93f7d46c1234989e1abe72ed30cf803e6dbcb4c2eccf011e1a4c2f6e2"
+    },
+    {
+      "id": "lend.app#/wiring/0/consumers/1",
+      "kind": "assembly",
+      "from": {
+        "node": "lend.app#/features/1",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#/wiring/0",
+        "navigable": true
+      },
+      "tags": [
+        {
+          "name": "scope",
+          "value": "app"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/wiring/0/consumers/1",
+        "span": {
+          "start": {
+            "byte": 1961,
+            "line": 87,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1968,
+            "line": 87,
+            "column": 16,
+            "utf16": 16
+          }
+        }
+      },
+      "hash": "sha256:2f1931a9ed0afa13fa50f403a471e422ac2219ec8b2c8e27a203a2244d9b0f5b"
+    },
+    {
+      "id": "lend.app#component~port/reminders->lend.app#/wiring/1:provides:provides",
+      "kind": "provides",
+      "from": {
+        "node": "lend.app#component~port/reminders",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#/wiring/1",
+        "navigable": true
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/wiring/1",
+        "span": {
+          "start": {
+            "byte": 1988,
+            "line": 89,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2173,
+            "line": 98,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1992,
+            "line": 89,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2007,
+            "line": 89,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:8f186e61e2035839005284a83942beb02f1ae8e431b30593e0b75b2b53172290"
+    },
+    {
+      "id": "lend.app#/wiring/1/consumers/0",
+      "kind": "assembly",
+      "from": {
+        "node": "lend.app#/features/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#/wiring/1",
+        "navigable": true
+      },
+      "tags": [
+        {
+          "name": "scope",
+          "value": "app"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/wiring/1/consumers/0",
+        "span": {
+          "start": {
+            "byte": 2150,
+            "line": 96,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2155,
+            "line": 96,
+            "column": 14,
+            "utf16": 14
+          }
+        }
+      },
+      "hash": "sha256:73a54388eb0cc64391fe38ecc29bcd85884a57660d03d786a1a81dbede2a9454"
+    },
+    {
+      "id": "lend.app#component~port/clock->lend.app#/wiring/2:provides:provides",
+      "kind": "provides",
+      "from": {
+        "node": "lend.app#component~port/clock",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#/wiring/2",
+        "navigable": true
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/wiring/2",
+        "span": {
+          "start": {
+            "byte": 2175,
+            "line": 98,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2345,
+            "line": 107,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2179,
+            "line": 98,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2191,
+            "line": 98,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:802924a7d3535a8c7920b05c3066d6a1eeabac16dd6f1adde2390f56bcb9aca0"
+    },
+    {
+      "id": "lend.app#/wiring/2/consumers/0",
+      "kind": "assembly",
+      "from": {
+        "node": "lend.app#/features/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#/wiring/2",
+        "navigable": true
+      },
+      "tags": [
+        {
+          "name": "scope",
+          "value": "app"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/wiring/2/consumers/0",
+        "span": {
+          "start": {
+            "byte": 2322,
+            "line": 105,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2327,
+            "line": 105,
+            "column": 14,
+            "utf16": 14
+          }
+        }
+      },
+      "hash": "sha256:bbd308b3915bc0d133e4782a0b01e8714c6a9636033a60c7fd6672c54189d9f2"
+    },
+    {
+      "id": "lend.app#component~port/contacts->lend.app#/wiring/3:provides:provides",
+      "kind": "provides",
+      "from": {
+        "node": "lend.app#component~port/contacts",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#/wiring/3",
+        "navigable": true
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/wiring/3",
+        "span": {
+          "start": {
+            "byte": 2347,
+            "line": 107,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2545,
+            "line": 116,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2351,
+            "line": 107,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2364,
+            "line": 107,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:9d47b5187bc0679c000e4b1f777f48979ebf47378c7fadab71940884f06d40bb"
+    },
+    {
+      "id": "lend.app#/wiring/3/consumers/0",
+      "kind": "assembly",
+      "from": {
+        "node": "lend.app#/features/1",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#/wiring/3",
+        "navigable": true
+      },
+      "tags": [
+        {
+          "name": "scope",
+          "value": "feature"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/wiring/3/consumers/0",
+        "span": {
+          "start": {
+            "byte": 2518,
+            "line": 114,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2525,
+            "line": 114,
+            "column": 16,
+            "utf16": 16
+          }
+        }
+      },
+      "hash": "sha256:ff1b419071e406e7606e68585ee4dc998631da6359a82115b42429ebdc7e5ff4"
+    },
+    {
+      "id": "lend.app#/entry",
+      "kind": "delegation",
+      "from": {
+        "node": "lend.app#component~entry",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#/features/0",
+        "navigable": true
+      },
+      "label": {
+        "text": "loans.main"
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/entry",
+        "span": {
+          "start": {
+            "byte": 1628,
+            "line": 72,
+            "column": 3,
+            "utf16": 3
+          },
+          "end": {
+            "byte": 1749,
+            "line": 78,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1632,
+            "line": 72,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 1637,
+            "line": 72,
+            "column": 12,
+            "utf16": 12
+          }
+        }
+      },
+      "hash": "sha256:98b491b2f4062face2021c8df9d259f0773ebad7c76ef96c215ecf8b9880ebe4"
+    },
+    {
+      "id": "lend.app#/navigation/0",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.app#/features/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#/features/1",
+        "navigable": true
+      },
+      "label": {
+        "text": "loans.openFriends → friends.main"
+      },
+      "stereotypes": [
+        "navigates"
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/navigation/0",
+        "span": {
+          "start": {
+            "byte": 2561,
+            "line": 117,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2722,
+            "line": 124,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2565,
+            "line": 117,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2574,
+            "line": 117,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:100062ec09abe15f6cff3b32aee809b3926191a36c38f8a5a51b2beb99d4ded5"
+    }
+  ],
+  "groups": [
+    {
+      "id": "lend.app#component~subsystem",
+      "name": "Lend",
+      "stereotypes": [
+        "subsystem"
+      ]
+    }
+  ],
+  "diagnostics": [],
+  "hash": "sha256:e465fd0de211f6312edcee2b552bbd5ce75511cf9aa918969f52f465a7db98cb"
+}

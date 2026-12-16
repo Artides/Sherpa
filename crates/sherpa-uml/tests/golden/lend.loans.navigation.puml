@@ -1,0 +1,14 @@
+@startuml
+title Loans: navigation
+state "LoanList" as n0 <<navigation>>
+state "LoanDetail" as n1 <<navigation>>
+state "AddLoan" as n2 <<navigation>>
+state "main" as n3 <<entryPoint>>
+state "openFriends" as n4 <<exitPoint>>
+n3 --> n0
+n0 --> n1 : openLoan (push)
+n0 --> n2 : openNew (modal)
+n1 --> n0 : refreshed backToList (back)
+n2 --> n0 : refreshed closeNew (back)
+n0 --> n4
+@enduml

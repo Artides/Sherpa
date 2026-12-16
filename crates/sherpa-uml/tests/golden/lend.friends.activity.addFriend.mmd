@@ -1,0 +1,30 @@
+---
+title: Friends: Add a friend
+---
+flowchart TB
+  subgraph g0["addFriend"]
+  n0["initial"]
+  n2["«error» SaveFailed"]
+  n3["nameIsNew"]
+  n4["«error» DuplicateName"]
+  n5["makeFriend"]
+  n6["validFriend"]
+  n7["«error» InvalidName"]
+  n9["giveSaved"]
+  n10["final"]
+  end
+  subgraph g1["store"]
+  n1["«call» readExisting"]
+  n8["«call» storeFriend"]
+  end
+  n0 --> n1
+  n1 -.->|"[Unavailable]"| n2
+  n1 --> n3
+  n3 -->|"[else]"| n4
+  n3 --> n5
+  n5 --> n6
+  n6 -->|"[else]"| n7
+  n6 --> n8
+  n8 -.->|"[Unavailable]"| n2
+  n8 --> n9
+  n9 --> n10

@@ -1,0 +1,18 @@
+@startuml
+title Friends: Pick a contact
+package "pickContact" {
+circle "initial" as n0
+circle "PickCancelled" as n2
+circle "ContactsDenied" as n3
+card "givePicked" as n4
+circle "final" as n5
+}
+package "contacts" {
+card "showPicker" as n1 <<call>>
+}
+n0 --> n1
+n1 -[dashed]-> n2 : [Cancelled]
+n1 -[dashed]-> n3 : [Denied]
+n1 --> n4
+n4 --> n5
+@enduml

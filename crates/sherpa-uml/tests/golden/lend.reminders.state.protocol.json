@@ -1,0 +1,211 @@
+{
+  "id": "lend.reminders#state/protocol",
+  "kind": "state-machine",
+  "title": "Reminders: protocol",
+  "subject": {
+    "ir": "lend.reminders",
+    "version": "0.1.0",
+    "element": "protocol"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.reminders.yaml",
+      "hash": "sha256:2d2c22de2a8e02c5632336308d0e9a2244a0bdeaf935c529fea01e1d61d53280"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.reminders#/protocol/states/0",
+      "kind": "state",
+      "name": "ready",
+      "title": "Ready",
+      "source": {
+        "file": ".sherpa/ir/lend.reminders.yaml",
+        "ir": "lend.reminders",
+        "element": "/protocol/states/0",
+        "span": {
+          "start": {
+            "byte": 2316,
+            "line": 101,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 2420,
+            "line": 104,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2320,
+            "line": 101,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2325,
+            "line": 101,
+            "column": 16,
+            "utf16": 16
+          }
+        }
+      },
+      "hash": "sha256:dfd6fb51e601c2fc4e0e7b77aac9bcacb972cc0db826481a93c2f63c0d8b1b57"
+    },
+    {
+      "id": "lend.reminders#state/protocol~initial",
+      "kind": "initial",
+      "name": "initial",
+      "hash": "sha256:60c4e0c9b28857e5179a2d52457e76f3ec571367fc6c597e925d50ad8531465e"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.reminders#state/protocol~initial->lend.reminders#/protocol/states/0:transition:initial",
+      "kind": "transition",
+      "from": {
+        "node": "lend.reminders#state/protocol~initial",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.reminders#/protocol/states/0",
+        "navigable": true
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.reminders.yaml",
+        "ir": "lend.reminders",
+        "element": "/protocol/initial",
+        "span": {
+          "start": {
+            "byte": 2294,
+            "line": 99,
+            "column": 12,
+            "utf16": 12
+          },
+          "end": {
+            "byte": 2299,
+            "line": 99,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:b2587d1931bbba99c8e880295c5a1fa748d7f31b95e0e1df72b0de8a66ea0625"
+    },
+    {
+      "id": "lend.reminders#/protocol/transitions/0",
+      "kind": "transition",
+      "from": {
+        "node": "lend.reminders#/protocol/states/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.reminders#/protocol/states/0",
+        "navigable": true
+      },
+      "label": {
+        "event": "schedule"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "scheduleAnyTime"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.reminders.yaml",
+        "ir": "lend.reminders",
+        "element": "/protocol/transitions/0",
+        "span": {
+          "start": {
+            "byte": 2439,
+            "line": 105,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 2621,
+            "line": 112,
+            "column": 5,
+            "utf16": 5
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2443,
+            "line": 105,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2458,
+            "line": 105,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:25c1157709f6918dcf6e251b761838ea03304d9e6e424bdd39d52ac46a9600c9"
+    },
+    {
+      "id": "lend.reminders#/protocol/transitions/1",
+      "kind": "transition",
+      "from": {
+        "node": "lend.reminders#/protocol/states/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.reminders#/protocol/states/0",
+        "navigable": true
+      },
+      "label": {
+        "event": "cancel"
+      },
+      "tags": [
+        {
+          "name": "transition",
+          "value": "cancelAnyTime"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.reminders.yaml",
+        "ir": "lend.reminders",
+        "element": "/protocol/transitions/1",
+        "span": {
+          "start": {
+            "byte": 2623,
+            "line": 112,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 2795,
+            "line": 119,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2627,
+            "line": 112,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2640,
+            "line": 112,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:7c2f4757c7c1aa4bfb93dee24e2fcf951e47e1b198edf6734fab3d12448510d2"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:337e5a8d120a28102e1b17098e07d7633b478bf18ae6a212d328952fa356e1ab"
+}

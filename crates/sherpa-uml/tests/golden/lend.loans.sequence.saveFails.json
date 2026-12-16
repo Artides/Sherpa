@@ -1,0 +1,1178 @@
+{
+  "id": "lend.loans#sequence/saveFails",
+  "kind": "sequence",
+  "title": "Loans: A failed save keeps what was typed",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "saveFails"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:8beefa9f1c4f7ad30f57a14be44ea05c6e10de1f1ca5176291ea44dbbb326c0c"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#sequence/saveFails~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:658f73d34fc77cbd7ec02ac9917aba176d934c0804e8ec3709fab0bc4afc9e4a"
+    },
+    {
+      "id": "lend.loans#sequence/saveFails~screen:AddLoan",
+      "kind": "lifeline",
+      "name": "screen:AddLoan",
+      "hash": "sha256:9da8d56dda316bcdd8126a497838c1899a8debaff4312db61542a2c98e3337fb"
+    },
+    {
+      "id": "lend.loans#sequence/saveFails~useCase:loadFriends",
+      "kind": "lifeline",
+      "name": "useCase:loadFriends",
+      "hash": "sha256:26503a8ad73a05cf46a45ce02ea1d7442308f5033be4b046db604a3c02061e93"
+    },
+    {
+      "id": "lend.loans#sequence/saveFails~port:store",
+      "kind": "lifeline",
+      "name": "port:store",
+      "hash": "sha256:0a7aa3dbcb7eab4adb99d0ec82819e601157d55689c547e2ec6bf2187246eb5b"
+    },
+    {
+      "id": "lend.loans#sequence/saveFails~useCase:lendThing",
+      "kind": "lifeline",
+      "name": "useCase:lendThing",
+      "hash": "sha256:01bc5b0189b3321e3f979ba814d1b9abc2776312e812cb8ffaf2c4da079299a0"
+    },
+    {
+      "id": "lend.loans#sequence/saveFails~port:clock",
+      "kind": "lifeline",
+      "name": "port:clock",
+      "hash": "sha256:7701dd18e6f066b0831af105e6ad6057e319ca221fa9ab75db9e2033f86edf2a"
+    }
+  ],
+  "edges": [
+    {
+      "id": "saveFails#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: AddLoan, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/2/start",
+        "span": {
+          "start": {
+            "byte": 43677,
+            "line": 1521,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 43709,
+            "line": 1523,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:a8b1a05cae00668e77cd513b8c98850f1cf44c758da098f8f9d8a7a3bec7cdd0"
+    },
+    {
+      "id": "saveFails#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loadFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 24844,
+            "line": 876,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 24976,
+            "line": 880,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:500627c9585d5054aa7b3fa60c6b962b31bac3e82f80e911448c7fd89544b4e4"
+    },
+    {
+      "id": "saveFails#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listFriends, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/1/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2769,
+            "line": 106,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3009,
+            "line": 114,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2773,
+            "line": 106,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2784,
+            "line": 106,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:9634d82a9ed8ff9cd299dcc569f2c2e2a6cac66081fd7bf6e3fce495a8feb44a"
+    },
+    {
+      "id": "saveFails#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~useCase:loadFriends",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: [{\"id\":\"f1\",\"name\":\"Ada\"}]"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/1/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2769,
+            "line": 106,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 3009,
+            "line": 114,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2773,
+            "line": 106,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2784,
+            "line": 106,
+            "column": 26,
+            "utf16": 26
+          }
+        }
+      },
+      "hash": "sha256:9066c5729324037d08bcf5f10835ac5d06000cb5e94d80a8e9774ff6cff16579"
+    },
+    {
+      "id": "saveFails#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~useCase:loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: friendsLoaded, result: [{\"id\":\"f1\",\"name\":\"Ada\"}]"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/1",
+        "span": {
+          "start": {
+            "byte": 2495,
+            "line": 94,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 3153,
+            "line": 119,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2499,
+            "line": 94,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2510,
+            "line": 94,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:808518c0812e86bdc99bd10aa906c9caeb81e0e5bbdbacf6296088705882e5f8"
+    },
+    {
+      "id": "saveFails#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: gotFriends, event: friendsLoaded, from: loading, to: editing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 27382,
+            "line": 955,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 27614,
+            "line": 964,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 27386,
+            "line": 955,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 27396,
+            "line": 955,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:288d7218dab30e9a16845e557b790c366c9004039b55f6f9ae728605fc9f48cb"
+    },
+    {
+      "id": "saveFails#7",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "event": "thingChanged",
+        "text": "send event: thingChanged, with: {\"value\":\"Ladder\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 7,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/2/steps/0",
+        "span": {
+          "start": {
+            "byte": 44029,
+            "line": 1534,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 44119,
+            "line": 1538,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:c3be5f8b427f757814513ddfa0f5ef9d7b2a1408850886ba1be84c5c042bb18f"
+    },
+    {
+      "id": "saveFails#8",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: edit, event: thingChanged, from: editing, to: editing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 8,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/2",
+        "span": {
+          "start": {
+            "byte": 27875,
+            "line": 973,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 28091,
+            "line": 982,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 27879,
+            "line": 973,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 27883,
+            "line": 973,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:c6d5224e533ec676f39be8b12903277a8eff1ba5039d73cb9275c60e5df3f76f"
+    },
+    {
+      "id": "saveFails#9",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "event": "friendPicked",
+        "text": "send event: friendPicked, with: {\"picked\":{\"id\":\"f1\",\"name\":\"Ada\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 9,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/2/steps/1",
+        "span": {
+          "start": {
+            "byte": 44121,
+            "line": 1538,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 44242,
+            "line": 1542,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:d4083b8a735634a1e2eb5feaebf0d128bb2ea65442c2a09f02731c8e9282f4eb"
+    },
+    {
+      "id": "saveFails#10",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: pick, event: friendPicked, from: editing, to: editing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "2"
+        }
+      ],
+      "order": 10,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/3",
+        "span": {
+          "start": {
+            "byte": 28093,
+            "line": 982,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 28315,
+            "line": 991,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 28097,
+            "line": 982,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 28101,
+            "line": 982,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:414e0deb6c27dce950c40643e8f69916ba4b5147ec827249c4eb774ddb52ba68"
+    },
+    {
+      "id": "saveFails#11",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "event": "saveTapped",
+        "text": "send event: saveTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 11,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/2/steps/2",
+        "span": {
+          "start": {
+            "byte": 44244,
+            "line": 1542,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 44284,
+            "line": 1544,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:93a52638070fb9ca29292476ebfbe1647d5c24f00972711d17f31091238f7b1c"
+    },
+    {
+      "id": "saveFails#12",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: save, event: saveTapped, guard: canSave, from: editing, to: saving"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 12,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/8",
+        "span": {
+          "start": {
+            "byte": 29310,
+            "line": 1025,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 29838,
+            "line": 1044,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 29314,
+            "line": 1025,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 29318,
+            "line": 1025,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:ebdc0104d61472e2801f3671fca89f30bb15a48cb68b55f7a9bf8bce938a68e1"
+    },
+    {
+      "id": "saveFails#13",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~useCase:lendThing",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: lendThing, with: {\"dueDays\":14,\"friend\":{\"id\":\"f1\",\"name\":\"Ada\"},\"thing\":\"Ladder\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 13,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/8/effects/0",
+        "span": {
+          "start": {
+            "byte": 29598,
+            "line": 1036,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 29838,
+            "line": 1044,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:dda95322707dded34c46c255af6a414d093248440882c890947aa0ca6e17b017"
+    },
+    {
+      "id": "saveFails#14",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~useCase:lendThing",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~port:clock",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: clock.now, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 14,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 3830,
+            "line": 146,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4067,
+            "line": 154,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3834,
+            "line": 146,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 3843,
+            "line": 146,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:e865fb498790acfe684b37f633b9f454441e8ade687462478696098c7d1e24b8"
+    },
+    {
+      "id": "saveFails#15",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~port:clock",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~useCase:lendThing",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: 2027-01-04T10:00:00Z"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 15,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 3830,
+            "line": 146,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4067,
+            "line": 154,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3834,
+            "line": 146,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 3843,
+            "line": 146,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:b797e0dd4a9d2b90f21b3170417727b405420a25ca673567fa74f37059e5157d"
+    },
+    {
+      "id": "saveFails#16",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~useCase:lendThing",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~useCase:lendThing",
+        "navigable": true
+      },
+      "label": {
+        "text": "check step: validDraft, outcome: passed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "check"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 16,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/2/check",
+        "span": {
+          "start": {
+            "byte": 4436,
+            "line": 162,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4655,
+            "line": 168,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4440,
+            "line": 162,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 4450,
+            "line": 162,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:1ad33d0598e0576392d5f456cf3d11ef2e97690a548fff7312cab6acc9b983f9"
+    },
+    {
+      "id": "saveFails#17",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~useCase:lendThing",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.saveLoan, with: {\"loan\":{\"id\":\"\",\"thing\":\"Ladder\",\"friend\":{\"id\":\"f1\",\"name\":\"Ada\"},\"lentOn\":\"2027-01-04T10:00:00Z\",\"dueOn\":\"2027-01-18T10:00:00Z\",\"status\":\"lent\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 17,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/3/call",
+        "span": {
+          "start": {
+            "byte": 4673,
+            "line": 169,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4952,
+            "line": 179,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4677,
+            "line": 169,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 4684,
+            "line": 169,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:f64ac3858b018e6f8543674289f16bddf39fd4bba50944e499fd88fab62fca9a"
+    },
+    {
+      "id": "saveFails#18",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~useCase:lendThing",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply error: Unavailable"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 18,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/3/call",
+        "span": {
+          "start": {
+            "byte": 4673,
+            "line": 169,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4952,
+            "line": 179,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4677,
+            "line": 169,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 4684,
+            "line": 169,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:6d5ab8fbf410580a4f51de8fec2787a5e3399a82c9c08510d636b942d9105785"
+    },
+    {
+      "id": "saveFails#19",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~useCase:lendThing",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: saveFailed, error: SaveFailed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 19,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2",
+        "span": {
+          "start": {
+            "byte": 3155,
+            "line": 119,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 5397,
+            "line": 194,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3159,
+            "line": 119,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 3168,
+            "line": 119,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:393b11d26082267ecc12fd62bb57068f3a05f9dd30b5c38804308eee600a25e9"
+    },
+    {
+      "id": "saveFails#20",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/saveFails~screen:AddLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: retryable, event: saveFailed, guard: error == \"SaveFailed\" || error == \"InvalidLoan\", from: saving, to: editing"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 20,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2/machine/transitions/11",
+        "span": {
+          "start": {
+            "byte": 30262,
+            "line": 1060,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 30583,
+            "line": 1070,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 30266,
+            "line": 1060,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 30275,
+            "line": 1060,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:c9c6806c781d79fb22c79d111870df6a56d29eff5448dbf2edda83057b1dcf40"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:2b4726d77fa028c2c6df2b2274a2db72d5c8c993a377f27e31684b5c05092f83"
+}

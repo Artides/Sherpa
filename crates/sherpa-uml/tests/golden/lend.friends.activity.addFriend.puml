@@ -1,0 +1,29 @@
+@startuml
+title Friends: Add a friend
+package "addFriend" {
+circle "initial" as n0
+circle "SaveFailed" as n2
+hexagon "nameIsNew" as n3
+circle "DuplicateName" as n4
+card "makeFriend" as n5
+hexagon "validFriend" as n6
+circle "InvalidName" as n7
+card "giveSaved" as n9
+circle "final" as n10
+}
+package "store" {
+card "readExisting" as n1 <<call>>
+card "storeFriend" as n8 <<call>>
+}
+n0 --> n1
+n1 -[dashed]-> n2 : [Unavailable]
+n1 --> n3
+n3 --> n4 : [else]
+n3 --> n5
+n5 --> n6
+n6 --> n7 : [else]
+n6 --> n8
+n8 -[dashed]-> n2 : [Unavailable]
+n8 --> n9
+n9 --> n10
+@enduml

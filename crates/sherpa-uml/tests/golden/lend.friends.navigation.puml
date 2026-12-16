@@ -1,0 +1,9 @@
+@startuml
+title Friends: navigation
+state "FriendList" as n0 <<navigation>>
+state "AddFriend" as n1 <<navigation>>
+state "main" as n2 <<entryPoint>>
+n2 --> n0
+n0 --> n1 : openAdd (push)
+n1 --> n0 : refreshed closeAdd (back)
+@enduml

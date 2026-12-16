@@ -1,0 +1,13 @@
+@startuml
+title Friends: With contacts refused the name is typed
+participant "person" as n0
+participant "screen:AddFriend" as n1
+participant "useCase:pickContact" as n2
+participant "port:contacts" as n3
+n0 -> n1 : open screen: AddFriend, with: {}
+n1 -> n2 : run useCase: pickContact, with: {}
+n2 -> n3 : call operation: contacts.pick, with: {}
+n3 -> n2 : reply error: Denied
+n2 -> n1 : return event: pickFailed, error: ContactsDenied
+n1 -> n1 : transition transition: typeInstead, event: pickFailed, from: picking, to: typing
+@enduml

@@ -1,0 +1,15 @@
+---
+title: Loans: navigation
+---
+stateDiagram-v2
+  state "LoanList" as n0
+  state "LoanDetail" as n1
+  state "AddLoan" as n2
+  state "main" as n3
+  state "openFriends" as n4
+  n3 --> n0
+  n0 --> n1 : openLoan (push)
+  n0 --> n2 : openNew (modal)
+  n1 --> n0 : refreshed backToList (back)
+  n2 --> n0 : refreshed closeNew (back)
+  n0 --> n4

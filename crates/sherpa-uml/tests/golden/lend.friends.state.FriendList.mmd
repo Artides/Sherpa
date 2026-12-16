@@ -1,0 +1,24 @@
+---
+title: Friends: Friend list
+---
+stateDiagram-v2
+  state "loading" as n0
+  n0 : entry / run loadFriends
+  n0 : addTapped / ignored#colon; The list waits for the store.
+  n0 : refreshed / ignored#colon; The list waits for the store.
+  n0 : retryTapped / ignored#colon; The list waits for the store.
+  state "ready" as n1
+  n1 : loaded / ignored#colon; Nothing is being read.
+  n1 : loadFailed / ignored#colon; Nothing is being read.
+  n1 : retryTapped / ignored#colon; Nothing is being read.
+  state "failed" as n2
+  n2 : loaded / ignored#colon; Only a retry is offered.
+  n2 : loadFailed / ignored#colon; Only a retry is offered.
+  n2 : addTapped / ignored#colon; Only a retry is offered.
+  [*] --> n0
+  n0 --> n1 : loaded / friends #colon;= result
+  n0 --> n2 : loadFailed
+  n1 --> n1 : addTapped / navigate openAdd
+  n1 --> n0 : refreshed
+  n2 --> n0 : refreshed
+  n2 --> n0 : retryTapped

@@ -1,0 +1,1543 @@
+{
+  "id": "lend.loans#sequence/returnOne",
+  "kind": "sequence",
+  "title": "Loans: Returning a loan takes it off the list",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "returnOne"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:8beefa9f1c4f7ad30f57a14be44ea05c6e10de1f1ca5176291ea44dbbb326c0c"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#sequence/returnOne~person",
+      "kind": "lifeline",
+      "name": "person",
+      "hash": "sha256:a17dead41e578b4feb8a690ab3f6de4bf6537d2ce9d3873962460009a5d93fcf"
+    },
+    {
+      "id": "lend.loans#sequence/returnOne~screen:LoanList",
+      "kind": "lifeline",
+      "name": "screen:LoanList",
+      "hash": "sha256:3cc46d0df10c241b9907311e2999223227655b5b00c10fde5a86213661f421ea"
+    },
+    {
+      "id": "lend.loans#sequence/returnOne~useCase:loadLoans",
+      "kind": "lifeline",
+      "name": "useCase:loadLoans",
+      "hash": "sha256:75832626ab1c3ed68b883ed309ba1f015542d599c3f748b904336535b5761b21"
+    },
+    {
+      "id": "lend.loans#sequence/returnOne~port:store",
+      "kind": "lifeline",
+      "name": "port:store",
+      "hash": "sha256:010b06f461cf04fff74d36c4be5db1a4517d546c1f162d2a5b881df80ce0d922"
+    },
+    {
+      "id": "lend.loans#sequence/returnOne~screen:LoanDetail",
+      "kind": "lifeline",
+      "name": "screen:LoanDetail",
+      "hash": "sha256:2039f2df0a08277cdf71357442f994ebc4310915a58c79837132dae4536be373"
+    },
+    {
+      "id": "lend.loans#sequence/returnOne~useCase:returnLoan",
+      "kind": "lifeline",
+      "name": "useCase:returnLoan",
+      "hash": "sha256:310636bb929c6791571043fcfd49a8f9e9510af3af8e5b658e9481f5caba599a"
+    },
+    {
+      "id": "lend.loans#sequence/returnOne~port:reminders",
+      "kind": "lifeline",
+      "name": "port:reminders",
+      "hash": "sha256:37d0387810b1450667d6f246ad3fe88aeb113292e53bba16afa5fbf04b6d392b"
+    }
+  ],
+  "edges": [
+    {
+      "id": "returnOne#1",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: LoanList, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 1,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/6/start",
+        "span": {
+          "start": {
+            "byte": 46555,
+            "line": 1631,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 46571,
+            "line": 1632,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:2b982e2d27ddcee82dde6f503d8c601d19de6eaa8fb176c6966d46880f1d102c"
+    },
+    {
+      "id": "returnOne#2",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~useCase:loadLoans",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loadLoans, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 2,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 10181,
+            "line": 375,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 10301,
+            "line": 379,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:138197ae3997347ee243ec14364fd0ebd73ca944425f88e0063bf0afa71c7592"
+    },
+    {
+      "id": "returnOne#3",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~useCase:loadLoans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listLoans, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 3,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2061,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2289,
+            "line": 89,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2065,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2074,
+            "line": 81,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:7a55266a6f93b9ed208c88f267a39f3eef7cfc96872c041b27558ff383d98cad"
+    },
+    {
+      "id": "returnOne#4",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~useCase:loadLoans",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: [{\"id\":\"l1\",\"thing\":\"Ladder\",\"friend\":{\"id\":\"f1\",\"name\":\"Ada\"},\"lentOn\":\"2027-01-04T10:00:00Z\",\"dueOn\":\"2027-01-18T10:00:00Z\",\"status\":\"lent\"}]"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 4,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2061,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2289,
+            "line": 89,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2065,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2074,
+            "line": 81,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:c71122e8d9ce1ec070955efdc3c20f3279d74708a4fc5a460972ca1a2e858f57"
+    },
+    {
+      "id": "returnOne#5",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~useCase:loadLoans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: loaded, result: [{\"id\":\"l1\",\"thing\":\"Ladder\",\"friend\":{\"id\":\"f1\",\"name\":\"Ada\"},\"lentOn\":\"2027-01-04T10:00:00Z\",\"dueOn\":\"2027-01-18T10:00:00Z\",\"status\":\"lent\"}]"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 5,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0",
+        "span": {
+          "start": {
+            "byte": 1820,
+            "line": 70,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2493,
+            "line": 94,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1824,
+            "line": 70,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1833,
+            "line": 70,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:dc84b481d2b3499ce59c769325df7c463ce3c70c4b8cdd0d3c9365758c450c7c"
+    },
+    {
+      "id": "returnOne#6",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: gotLoans, event: loaded, from: loading, to: ready"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "0"
+        }
+      ],
+      "order": 6,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 11592,
+            "line": 420,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 11815,
+            "line": 429,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 11596,
+            "line": 420,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 11604,
+            "line": 420,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:3ba854380e2695db9e4a9a75fe3871ae227ba14718a166b85f6d6c6cf5121bbe"
+    },
+    {
+      "id": "returnOne#7",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "event": "openTapped",
+        "text": "send event: openTapped, with: {\"loan\":{\"id\":\"l1\",\"thing\":\"Ladder\",\"friend\":{\"id\":\"f1\",\"name\":\"Ada\"},\"lentOn\":\"2027-01-04T10:00:00Z\",\"dueOn\":\"2027-01-18T10:00:00Z\",\"status\":\"lent\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 7,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/6/steps/0",
+        "span": {
+          "start": {
+            "byte": 47396,
+            "line": 1650,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 47672,
+            "line": 1654,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:619fab88f9be8fb1e28d8c8aec0e6f64dd39b879a628c162a5bf4813f979d813"
+    },
+    {
+      "id": "returnOne#8",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: openOne, event: openTapped, from: ready, to: ready"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 8,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/transitions/2",
+        "span": {
+          "start": {
+            "byte": 12065,
+            "line": 438,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 12295,
+            "line": 447,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 12069,
+            "line": 438,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 12076,
+            "line": 438,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:322dd94b1a24d41fa0c4f072d4bf38f7769ebac968615e9226f5e3be7c3a0a0d"
+    },
+    {
+      "id": "returnOne#9",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "open screen: LoanDetail, route: openLoan, with: {\"loan\":{\"id\":\"l1\",\"thing\":\"Ladder\",\"friend\":{\"id\":\"f1\",\"name\":\"Ada\"},\"lentOn\":\"2027-01-04T10:00:00Z\",\"dueOn\":\"2027-01-18T10:00:00Z\",\"status\":\"lent\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "open"
+        },
+        {
+          "name": "step",
+          "value": "1"
+        }
+      ],
+      "order": 9,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/navigation/routes/0",
+        "span": {
+          "start": {
+            "byte": 36786,
+            "line": 1281,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 37124,
+            "line": 1295,
+            "column": 5,
+            "utf16": 5
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 36790,
+            "line": 1281,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 36798,
+            "line": 1281,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:06d6bf927e3648ab11e2634c0e13535d12068768e0c2dc4ffbf740d84ec0ab16"
+    },
+    {
+      "id": "returnOne#10",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "event": "returnTapped",
+        "text": "send event: returnTapped, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "send"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 10,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/scenarios/6/steps/2",
+        "span": {
+          "start": {
+            "byte": 47744,
+            "line": 1657,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 47786,
+            "line": 1659,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:54dc359bd539615e7a23b3e888818b689747bc3f6a6b6eca3d8956738a44523b"
+    },
+    {
+      "id": "returnOne#11",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanDetail",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: markReturned, event: returnTapped, from: viewing, to: saving"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 11,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 17788,
+            "line": 635,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 18231,
+            "line": 651,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 17792,
+            "line": 635,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 17804,
+            "line": 635,
+            "column": 27,
+            "utf16": 27
+          }
+        }
+      },
+      "hash": "sha256:64b56efa8ea3addf7c995cff27df5606648fe868cbf8587b42b70310b96832ee"
+    },
+    {
+      "id": "returnOne#12",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanDetail",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~useCase:returnLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: returnLoan, with: {\"loan\":{\"id\":\"l1\",\"thing\":\"Ladder\",\"friend\":{\"id\":\"f1\",\"name\":\"Ada\"},\"lentOn\":\"2027-01-04T10:00:00Z\",\"dueOn\":\"2027-01-18T10:00:00Z\",\"status\":\"lent\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 12,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/0/effects/0",
+        "span": {
+          "start": {
+            "byte": 18056,
+            "line": 645,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 18231,
+            "line": 651,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:b92ea1e09b48725c2d53f2604f3ae1bff15aa1d97f157918dd56e0e33836f1b5"
+    },
+    {
+      "id": "returnOne#13",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~useCase:returnLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~useCase:returnLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "apply step: giveBack, outcome: passed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "apply"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 13,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/3/steps/0/apply",
+        "span": {
+          "start": {
+            "byte": 5823,
+            "line": 212,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 6060,
+            "line": 220,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 5827,
+            "line": 212,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 5835,
+            "line": 212,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:28f30c994c26d30478731d9073e00ddfa0913dc8e86a1293a3047676b983c1f0"
+    },
+    {
+      "id": "returnOne#14",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~useCase:returnLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.saveLoan, with: {\"loan\":{\"id\":\"l1\",\"thing\":\"Ladder\",\"friend\":{\"id\":\"f1\",\"name\":\"Ada\"},\"lentOn\":\"2027-01-04T10:00:00Z\",\"dueOn\":\"2027-01-18T10:00:00Z\",\"status\":\"returned\"}}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 14,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/3/steps/1/call",
+        "span": {
+          "start": {
+            "byte": 6078,
+            "line": 221,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 6383,
+            "line": 231,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 6082,
+            "line": 221,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 6095,
+            "line": 221,
+            "column": 28,
+            "utf16": 28
+          }
+        }
+      },
+      "hash": "sha256:d6e100aee40ceda3cc227d5e8f5f369872c3e7b4b32a098494a3567b331e660f"
+    },
+    {
+      "id": "returnOne#15",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~useCase:returnLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: {\"id\":\"l1\",\"thing\":\"Ladder\",\"friend\":{\"id\":\"f1\",\"name\":\"Ada\"},\"lentOn\":\"2027-01-04T10:00:00Z\",\"dueOn\":\"2027-01-18T10:00:00Z\",\"status\":\"returned\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 15,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/3/steps/1/call",
+        "span": {
+          "start": {
+            "byte": 6078,
+            "line": 221,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 6383,
+            "line": 231,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 6082,
+            "line": 221,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 6095,
+            "line": 221,
+            "column": 28,
+            "utf16": 28
+          }
+        }
+      },
+      "hash": "sha256:33d280dd8b133da2c0e4e65a7f53ff1fecd82c4bbaaf2abe59beb22a2f4b1cce"
+    },
+    {
+      "id": "returnOne#16",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~useCase:returnLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~port:reminders",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: reminders.cancel, with: {\"loanId\":\"l1\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 16,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/3/steps/2/call",
+        "span": {
+          "start": {
+            "byte": 6401,
+            "line": 232,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 6660,
+            "line": 240,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 6405,
+            "line": 232,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 6419,
+            "line": 232,
+            "column": 29,
+            "utf16": 29
+          }
+        }
+      },
+      "hash": "sha256:11adff80d312084604e8af13180af9fe52f85a15bd200a33f30ff6ea30d288a2"
+    },
+    {
+      "id": "returnOne#17",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~port:reminders",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~useCase:returnLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: null"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 17,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/3/steps/2/call",
+        "span": {
+          "start": {
+            "byte": 6401,
+            "line": 232,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 6660,
+            "line": 240,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 6405,
+            "line": 232,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 6419,
+            "line": 232,
+            "column": 29,
+            "utf16": 29
+          }
+        }
+      },
+      "hash": "sha256:22cefcfaf7d40c8c10a77e84fec2f22c1e15ab9ba387b07a68772d6f4cb1adbc"
+    },
+    {
+      "id": "returnOne#18",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~useCase:returnLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: done, result: {\"id\":\"l1\",\"thing\":\"Ladder\",\"friend\":{\"id\":\"f1\",\"name\":\"Ada\"},\"lentOn\":\"2027-01-04T10:00:00Z\",\"dueOn\":\"2027-01-18T10:00:00Z\",\"status\":\"returned\"}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 18,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/3",
+        "span": {
+          "start": {
+            "byte": 5399,
+            "line": 194,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 6811,
+            "line": 245,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 5403,
+            "line": 194,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 5413,
+            "line": 194,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:b43169bf232c5d82bfe928ca95e0be65b1cb7a945f17b1359f6666f9b448a601"
+    },
+    {
+      "id": "returnOne#19",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanDetail",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanDetail",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: finished, event: done, from: saving, to: closed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 19,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1/machine/transitions/2",
+        "span": {
+          "start": {
+            "byte": 18662,
+            "line": 667,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 18904,
+            "line": 676,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 18666,
+            "line": 667,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 18674,
+            "line": 667,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:be1be941f2789d2243cf1ccd0fe9fa12c648941b51584819ccc542bd6be737ef"
+    },
+    {
+      "id": "returnOne#20",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanDetail",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "back route: backToList, onArrive: refreshed"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "back"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 20,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/navigation/routes/2",
+        "span": {
+          "start": {
+            "byte": 37325,
+            "line": 1303,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 37565,
+            "line": 1313,
+            "column": 5,
+            "utf16": 5
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 37329,
+            "line": 1303,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 37339,
+            "line": 1303,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:94bb9e3764c51654509c95062a51aea7ce0224a8d4bee6529c9d8d03590bd152"
+    },
+    {
+      "id": "returnOne#21",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: reload, event: refreshed, from: ready, to: loading"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 21,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/transitions/4",
+        "span": {
+          "start": {
+            "byte": 12521,
+            "line": 456,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 12742,
+            "line": 464,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 12525,
+            "line": 456,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 12531,
+            "line": 456,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:331c39fb9632163a9a49da6d092a1cb5429a41c81bbc7f72b71059d50796e222"
+    },
+    {
+      "id": "returnOne#22",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~useCase:loadLoans",
+        "navigable": true
+      },
+      "label": {
+        "text": "run useCase: loadLoans, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "run"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 22,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/states/0/entry/0",
+        "span": {
+          "start": {
+            "byte": 10181,
+            "line": 375,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 10301,
+            "line": 379,
+            "column": 9,
+            "utf16": 9
+          }
+        }
+      },
+      "hash": "sha256:ad5b05ddfb84058aa7e2a3ba2d4591bcdcf9034fa2249a7cb1b577c619508d3c"
+    },
+    {
+      "id": "returnOne#23",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~useCase:loadLoans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~port:store",
+        "navigable": true
+      },
+      "label": {
+        "text": "call operation: store.listLoans, with: {}"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "call"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 23,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2061,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2289,
+            "line": 89,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2065,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2074,
+            "line": 81,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:16275d2fc3011656135ce793a468b83a1896b1c01bcbc0fd2c02a4167a78ff2f"
+    },
+    {
+      "id": "returnOne#24",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~port:store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~useCase:loadLoans",
+        "navigable": true
+      },
+      "label": {
+        "text": "reply returns: []"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "reply"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 24,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2061,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2289,
+            "line": 89,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2065,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2074,
+            "line": 81,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:0bf84201c5ebab4f2c5e511fb889a7d4bb7fcf5774afe396a5492a48f7d118e6"
+    },
+    {
+      "id": "returnOne#25",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~useCase:loadLoans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "return event: loaded, result: []"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "return"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 25,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0",
+        "span": {
+          "start": {
+            "byte": 1820,
+            "line": 70,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2493,
+            "line": 94,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1824,
+            "line": 70,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1833,
+            "line": 70,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:d0ea7b7e97f93320f7e8ff2a56249c192a6402ed9be89ea9f35c5213aa093261"
+    },
+    {
+      "id": "returnOne#26",
+      "kind": "message",
+      "from": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanList",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#sequence/returnOne~screen:LoanList",
+        "navigable": true
+      },
+      "label": {
+        "text": "transition transition: gotLoans, event: loaded, from: loading, to: ready"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "transition"
+        },
+        {
+          "name": "step",
+          "value": "3"
+        }
+      ],
+      "order": 26,
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0/machine/transitions/0",
+        "span": {
+          "start": {
+            "byte": 11592,
+            "line": 420,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 11815,
+            "line": 429,
+            "column": 9,
+            "utf16": 9
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 11596,
+            "line": 420,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 11604,
+            "line": 420,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:f753523bc337ee2c4903d462197cfb9911f4f9aeb370becf9db919798c107817"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:f66c7e7c779e9682252dba0984c8ba33ffb50f30dbd1f4880467de911b47fde2"
+}

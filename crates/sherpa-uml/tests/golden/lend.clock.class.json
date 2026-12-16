@@ -1,0 +1,201 @@
+{
+  "id": "lend.clock#class",
+  "kind": "class",
+  "title": "Clock: interface",
+  "subject": {
+    "ir": "lend.clock",
+    "version": "0.1.0"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.clock.yaml",
+      "hash": "sha256:55bb2c9204797b97b74203d058b8c5393fef36bcc5444ee4b950f06737c10890"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.clock#",
+      "kind": "class",
+      "name": "lend.clock",
+      "title": "Clock",
+      "stereotypes": [
+        "interface"
+      ],
+      "compartments": [
+        {
+          "kind": "operations",
+          "members": [
+            {
+              "id": "lend.clock#/operations/0",
+              "name": "now",
+              "type": "timestamp",
+              "source": {
+                "file": ".sherpa/ir/lend.clock.yaml",
+                "ir": "lend.clock",
+                "element": "/operations/0",
+                "span": {
+                  "start": {
+                    "byte": 839,
+                    "line": 41,
+                    "column": 5,
+                    "utf16": 5
+                  },
+                  "end": {
+                    "byte": 1178,
+                    "line": 58,
+                    "column": 1,
+                    "utf16": 1
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 843,
+                    "line": 41,
+                    "column": 9,
+                    "utf16": 9
+                  },
+                  "end": {
+                    "byte": 846,
+                    "line": 41,
+                    "column": 12,
+                    "utf16": 12
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "tags": [
+        {
+          "name": "owner",
+          "value": "platform: The phone's clock"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.clock.yaml",
+        "ir": "lend.clock",
+        "element": "",
+        "span": {
+          "start": {
+            "byte": 0,
+            "line": 1,
+            "column": 1,
+            "utf16": 1
+          },
+          "end": {
+            "byte": 1607,
+            "line": 78,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 29,
+            "line": 3,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 39,
+            "line": 3,
+            "column": 15,
+            "utf16": 15
+          }
+        }
+      },
+      "hash": "sha256:19c921dfb7e0b7eb5557029f2e5fa95cb590508cc0abf4d92d8962f6e3c9e214"
+    },
+    {
+      "id": "lend.clock#/errors/0",
+      "kind": "class",
+      "name": "Unavailable",
+      "title": "Unavailable",
+      "stereotypes": [
+        "error"
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.clock.yaml",
+        "ir": "lend.clock",
+        "element": "/errors/0",
+        "span": {
+          "start": {
+            "byte": 1190,
+            "line": 59,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1305,
+            "line": 64,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1194,
+            "line": 59,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1205,
+            "line": 59,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:ba89b5b8e0ccf60a9d5c4bb2cd118fcbe9a75a742ce9d7e90083817ad29fc92c"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.clock#/operations/0/raises/0",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.clock#",
+        "member": "lend.clock#/operations/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.clock#/errors/0",
+        "navigable": true
+      },
+      "stereotypes": [
+        "raises"
+      ],
+      "tags": [
+        {
+          "name": "effect",
+          "value": "none"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.clock.yaml",
+        "ir": "lend.clock",
+        "element": "/operations/0/raises/0",
+        "span": {
+          "start": {
+            "byte": 997,
+            "line": 49,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1041,
+            "line": 51,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:c114825ad5d9ed571b55ff975dcdbced4cff52e7123d24af056f5486732d4337"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:5a10eb2c143c13dd56d7cdad38b9ecc68c993259e950a4531a7f2a017d92fe4c"
+}

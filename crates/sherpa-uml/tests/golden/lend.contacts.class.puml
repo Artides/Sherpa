@@ -1,0 +1,19 @@
+@startuml
+title Contacts: interface
+interface "lend.contacts" as n0 <<interface>> {
+  pick() : Picked
+  --
+  contacts To add a friend from your contacts. Only the name is kept.
+  name
+}
+class "Picked" as n1 <<value>> {
+  name : string
+  reference : string
+}
+class "Denied" as n2 <<error>> {
+}
+class "Cancelled" as n3 <<error>> {
+}
+n0 ..> n2 : <<raises>>
+n0 ..> n3 : <<raises>>
+@enduml

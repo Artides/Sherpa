@@ -1,0 +1,567 @@
+{
+  "id": "lend.app#deployment",
+  "kind": "deployment",
+  "title": "Lend: deployment",
+  "subject": {
+    "ir": "lend.app",
+    "version": "0.1.0"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.app.yaml",
+      "hash": "sha256:f12b93a743dd35967bb7361be84f9d52a2d5da980e64436763e86167e02b5957"
+    },
+    {
+      "file": ".sherpa/ir/lend.clock.yaml",
+      "hash": "sha256:55bb2c9204797b97b74203d058b8c5393fef36bcc5444ee4b950f06737c10890"
+    },
+    {
+      "file": ".sherpa/ir/lend.contacts.yaml",
+      "hash": "sha256:72e81a7be48afa02fd8a448add989f064096090e32e2b2268c2ffd25379d022a"
+    },
+    {
+      "file": ".sherpa/ir/lend.loan-store.yaml",
+      "hash": "sha256:d26f5994e7762b32b875b26d3475517bfe6a52324d11608e181b9083c85c5669"
+    },
+    {
+      "file": ".sherpa/ir/lend.reminders.yaml",
+      "hash": "sha256:2d2c22de2a8e02c5632336308d0e9a2244a0bdeaf935c529fea01e1d61d53280"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.app#deployment~target/ios",
+      "kind": "deployment-node",
+      "name": "ios",
+      "tags": [
+        {
+          "name": "target",
+          "value": "ios"
+        }
+      ],
+      "hash": "sha256:80a5ffa8f138a5aec15ef945c5fcc13a98cdc8e1fa0e9adb038ce5549b4ac0cf"
+    },
+    {
+      "id": "lend.app#deployment~artifact/ios/loans",
+      "kind": "artifact",
+      "name": "loans",
+      "tags": [
+        {
+          "name": "kind",
+          "value": "generated"
+        }
+      ],
+      "group": "lend.app#deployment~target/ios",
+      "hash": "sha256:fedba56bc8b60360ef6bdea6476e98629e6cce07aac15e75392d19958b9f3ab0"
+    },
+    {
+      "id": "lend.app#deployment~artifact/ios/friends",
+      "kind": "artifact",
+      "name": "friends",
+      "tags": [
+        {
+          "name": "kind",
+          "value": "generated"
+        }
+      ],
+      "group": "lend.app#deployment~target/ios",
+      "hash": "sha256:adb228fef703b720da5a3a673e8ebd20850d226d0571b36f84e4124a028bc854"
+    },
+    {
+      "id": "lend.app#deployment~artifact/ios/store",
+      "kind": "artifact",
+      "name": "native/ios/LoanStore",
+      "tags": [
+        {
+          "name": "kind",
+          "value": "native"
+        },
+        {
+          "name": "port",
+          "value": "store"
+        }
+      ],
+      "group": "lend.app#deployment~target/ios",
+      "source": {
+        "file": ".sherpa/ir/lend.loan-store.yaml",
+        "ir": "lend.loan-store",
+        "element": "/implementations/ios",
+        "span": {
+          "start": {
+            "byte": 1046,
+            "line": 49,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1075,
+            "line": 50,
+            "column": 1,
+            "utf16": 1
+          }
+        }
+      },
+      "hash": "sha256:0277496f4682de62b8ee817df8a339500982b69d662ffb8148345234f2d8b20f"
+    },
+    {
+      "id": "lend.app#deployment~artifact/ios/reminders",
+      "kind": "artifact",
+      "name": "native/ios/Reminders",
+      "tags": [
+        {
+          "name": "kind",
+          "value": "native"
+        },
+        {
+          "name": "port",
+          "value": "reminders"
+        }
+      ],
+      "group": "lend.app#deployment~target/ios",
+      "source": {
+        "file": ".sherpa/ir/lend.reminders.yaml",
+        "ir": "lend.reminders",
+        "element": "/implementations/ios",
+        "span": {
+          "start": {
+            "byte": 1031,
+            "line": 46,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1060,
+            "line": 47,
+            "column": 1,
+            "utf16": 1
+          }
+        }
+      },
+      "hash": "sha256:4ce52a6ec7b1d07cc8ec59c2f4780323fba7bb5d62ca496ed3d8b493f292ba0c"
+    },
+    {
+      "id": "lend.app#deployment~artifact/ios/clock",
+      "kind": "artifact",
+      "name": "native/ios/Clock",
+      "tags": [
+        {
+          "name": "kind",
+          "value": "native"
+        },
+        {
+          "name": "port",
+          "value": "clock"
+        }
+      ],
+      "group": "lend.app#deployment~target/ios",
+      "source": {
+        "file": ".sherpa/ir/lend.clock.yaml",
+        "ir": "lend.clock",
+        "element": "/implementations/ios",
+        "span": {
+          "start": {
+            "byte": 798,
+            "line": 39,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 823,
+            "line": 40,
+            "column": 1,
+            "utf16": 1
+          }
+        }
+      },
+      "hash": "sha256:a148adae62611d170898297bfbf62a9f8bc6be86b8e0f290b758e062865c4751"
+    },
+    {
+      "id": "lend.app#deployment~artifact/ios/contacts",
+      "kind": "artifact",
+      "name": "native/ios/Contacts",
+      "tags": [
+        {
+          "name": "kind",
+          "value": "native"
+        },
+        {
+          "name": "port",
+          "value": "contacts"
+        }
+      ],
+      "group": "lend.app#deployment~target/ios",
+      "source": {
+        "file": ".sherpa/ir/lend.contacts.yaml",
+        "ir": "lend.contacts",
+        "element": "/implementations/ios",
+        "span": {
+          "start": {
+            "byte": 868,
+            "line": 42,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 896,
+            "line": 43,
+            "column": 1,
+            "utf16": 1
+          }
+        }
+      },
+      "hash": "sha256:1073c955e64a36587a0295a20739e6861e6f388c229aa53905604a29f2e0dadb"
+    },
+    {
+      "id": "lend.app#deployment~target/android",
+      "kind": "deployment-node",
+      "name": "android",
+      "tags": [
+        {
+          "name": "target",
+          "value": "android"
+        }
+      ],
+      "hash": "sha256:ebb9d896a2842118b5da4390d944cafa7494b123ebf9e282979e66867b030314"
+    },
+    {
+      "id": "lend.app#deployment~artifact/android/loans",
+      "kind": "artifact",
+      "name": "loans",
+      "tags": [
+        {
+          "name": "kind",
+          "value": "generated"
+        }
+      ],
+      "group": "lend.app#deployment~target/android",
+      "hash": "sha256:24d3e7f042c4a93e72d8983ca85a96cee2b33a88fb809aa3d3ec37d2050ad9eb"
+    },
+    {
+      "id": "lend.app#deployment~artifact/android/friends",
+      "kind": "artifact",
+      "name": "friends",
+      "tags": [
+        {
+          "name": "kind",
+          "value": "generated"
+        }
+      ],
+      "group": "lend.app#deployment~target/android",
+      "hash": "sha256:5ccf7dbaed2bf83ea742d5a09eac38a554d3d1a141d8b09b11b6096c50853cf3"
+    },
+    {
+      "id": "lend.app#deployment~artifact/android/store",
+      "kind": "artifact",
+      "name": "native/android/loanstore",
+      "tags": [
+        {
+          "name": "kind",
+          "value": "native"
+        },
+        {
+          "name": "port",
+          "value": "store"
+        }
+      ],
+      "group": "lend.app#deployment~target/android",
+      "source": {
+        "file": ".sherpa/ir/lend.loan-store.yaml",
+        "ir": "lend.loan-store",
+        "element": "/implementations/android",
+        "span": {
+          "start": {
+            "byte": 1002,
+            "line": 47,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1037,
+            "line": 48,
+            "column": 3,
+            "utf16": 3
+          }
+        }
+      },
+      "hash": "sha256:fad64c17974947866d5c88fa270e9c6b6c0e32e447d5c6a61992502ce88e54ae"
+    },
+    {
+      "id": "lend.app#deployment~artifact/android/reminders",
+      "kind": "artifact",
+      "name": "native/android/reminders",
+      "tags": [
+        {
+          "name": "kind",
+          "value": "native"
+        },
+        {
+          "name": "port",
+          "value": "reminders"
+        }
+      ],
+      "group": "lend.app#deployment~target/android",
+      "source": {
+        "file": ".sherpa/ir/lend.reminders.yaml",
+        "ir": "lend.reminders",
+        "element": "/implementations/android",
+        "span": {
+          "start": {
+            "byte": 987,
+            "line": 44,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1022,
+            "line": 45,
+            "column": 3,
+            "utf16": 3
+          }
+        }
+      },
+      "hash": "sha256:09f54fe0f0c57bce57309fc8371b5c272f3241655a80b37bfbb37a6ac9ce64d7"
+    },
+    {
+      "id": "lend.app#deployment~artifact/android/clock",
+      "kind": "artifact",
+      "name": "native/android/clock",
+      "tags": [
+        {
+          "name": "kind",
+          "value": "native"
+        },
+        {
+          "name": "port",
+          "value": "clock"
+        }
+      ],
+      "group": "lend.app#deployment~target/android",
+      "source": {
+        "file": ".sherpa/ir/lend.clock.yaml",
+        "ir": "lend.clock",
+        "element": "/implementations/android",
+        "span": {
+          "start": {
+            "byte": 758,
+            "line": 37,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 789,
+            "line": 38,
+            "column": 3,
+            "utf16": 3
+          }
+        }
+      },
+      "hash": "sha256:4488c9edcb047c590202969da7fa3cbe79fc9ea01eb58f40e31fe3a0f6192633"
+    },
+    {
+      "id": "lend.app#deployment~artifact/android/contacts",
+      "kind": "artifact",
+      "name": "native/android/contacts",
+      "tags": [
+        {
+          "name": "kind",
+          "value": "native"
+        },
+        {
+          "name": "port",
+          "value": "contacts"
+        }
+      ],
+      "group": "lend.app#deployment~target/android",
+      "source": {
+        "file": ".sherpa/ir/lend.contacts.yaml",
+        "ir": "lend.contacts",
+        "element": "/implementations/android",
+        "span": {
+          "start": {
+            "byte": 825,
+            "line": 40,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 859,
+            "line": 41,
+            "column": 3,
+            "utf16": 3
+          }
+        }
+      },
+      "hash": "sha256:43ea0b8ec7eb014747fcb63e1321acb6127e1013335482bfaa08954fc9418cf4"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.app#deployment~artifact/ios/loans->lend.app#deployment~target/ios:deployment:generated",
+      "kind": "deployment",
+      "from": {
+        "node": "lend.app#deployment~artifact/ios/loans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#deployment~target/ios",
+        "navigable": true
+      },
+      "hash": "sha256:c5131b5ab4faabd8479d321e6780ad5f4a61260929734b6cffc7825069a9dae3"
+    },
+    {
+      "id": "lend.app#deployment~artifact/ios/friends->lend.app#deployment~target/ios:deployment:generated",
+      "kind": "deployment",
+      "from": {
+        "node": "lend.app#deployment~artifact/ios/friends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#deployment~target/ios",
+        "navigable": true
+      },
+      "hash": "sha256:000dcf5845326c9b06f5b4f21b908f8adb61c4818900a6eb250f9696c274291d"
+    },
+    {
+      "id": "lend.app#deployment~artifact/ios/store->lend.app#deployment~target/ios:deployment:native",
+      "kind": "deployment",
+      "from": {
+        "node": "lend.app#deployment~artifact/ios/store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#deployment~target/ios",
+        "navigable": true
+      },
+      "hash": "sha256:9eeea667bd01ff0ea1320d76a2abc589eacc959a65e7885387e731df976b2602"
+    },
+    {
+      "id": "lend.app#deployment~artifact/ios/reminders->lend.app#deployment~target/ios:deployment:native",
+      "kind": "deployment",
+      "from": {
+        "node": "lend.app#deployment~artifact/ios/reminders",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#deployment~target/ios",
+        "navigable": true
+      },
+      "hash": "sha256:17362ae532633c269c9eecbc2642eec55d0ea278225239d5a8a02a5962ebe34f"
+    },
+    {
+      "id": "lend.app#deployment~artifact/ios/clock->lend.app#deployment~target/ios:deployment:native",
+      "kind": "deployment",
+      "from": {
+        "node": "lend.app#deployment~artifact/ios/clock",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#deployment~target/ios",
+        "navigable": true
+      },
+      "hash": "sha256:f0f69085cfada8096bd547051b0e793e3b73c5c385ce6853ff47658918622d4b"
+    },
+    {
+      "id": "lend.app#deployment~artifact/ios/contacts->lend.app#deployment~target/ios:deployment:native",
+      "kind": "deployment",
+      "from": {
+        "node": "lend.app#deployment~artifact/ios/contacts",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#deployment~target/ios",
+        "navigable": true
+      },
+      "hash": "sha256:6e17377b4a32ebde0725b8559abae21e43fca560ee0340edea1527d3cc0b5954"
+    },
+    {
+      "id": "lend.app#deployment~artifact/android/loans->lend.app#deployment~target/android:deployment:generated",
+      "kind": "deployment",
+      "from": {
+        "node": "lend.app#deployment~artifact/android/loans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#deployment~target/android",
+        "navigable": true
+      },
+      "hash": "sha256:a75f489e4b07da0d4fb4b8dd54c027e39728f62441d9fd54a1931b66c5391359"
+    },
+    {
+      "id": "lend.app#deployment~artifact/android/friends->lend.app#deployment~target/android:deployment:generated",
+      "kind": "deployment",
+      "from": {
+        "node": "lend.app#deployment~artifact/android/friends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#deployment~target/android",
+        "navigable": true
+      },
+      "hash": "sha256:1f67bde822486ea215f3a5bb64f1d7f7410cbd6daed333686b2aeea8915b67ba"
+    },
+    {
+      "id": "lend.app#deployment~artifact/android/store->lend.app#deployment~target/android:deployment:native",
+      "kind": "deployment",
+      "from": {
+        "node": "lend.app#deployment~artifact/android/store",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#deployment~target/android",
+        "navigable": true
+      },
+      "hash": "sha256:fd8f34c7a8254dd632823298ebf1062feaf18be75cfe5f87c09ee1cc68a0455c"
+    },
+    {
+      "id": "lend.app#deployment~artifact/android/reminders->lend.app#deployment~target/android:deployment:native",
+      "kind": "deployment",
+      "from": {
+        "node": "lend.app#deployment~artifact/android/reminders",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#deployment~target/android",
+        "navigable": true
+      },
+      "hash": "sha256:72137f4f00ad93b95679210a61505c173692a2d85457772129734946a863eb05"
+    },
+    {
+      "id": "lend.app#deployment~artifact/android/clock->lend.app#deployment~target/android:deployment:native",
+      "kind": "deployment",
+      "from": {
+        "node": "lend.app#deployment~artifact/android/clock",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#deployment~target/android",
+        "navigable": true
+      },
+      "hash": "sha256:20401515ce7a813042667c58bd576a56d0813aa950fc0e5326ac8ae725226a85"
+    },
+    {
+      "id": "lend.app#deployment~artifact/android/contacts->lend.app#deployment~target/android:deployment:native",
+      "kind": "deployment",
+      "from": {
+        "node": "lend.app#deployment~artifact/android/contacts",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.app#deployment~target/android",
+        "navigable": true
+      },
+      "hash": "sha256:526435a3e3094ef2e978d633315e5ee47bc2b33315f634db9c38d2a716a90e3b"
+    }
+  ],
+  "groups": [
+    {
+      "id": "lend.app#deployment~target/ios",
+      "name": "ios"
+    },
+    {
+      "id": "lend.app#deployment~target/android",
+      "name": "android"
+    }
+  ],
+  "diagnostics": [],
+  "hash": "sha256:1c4324d8fac4380b1efd6ba10420eefc7a16b2cfcc2440f8cb6c8f4d5c907318"
+}

@@ -1,0 +1,31 @@
+@startuml
+title Lend: deployment
+node "ios" as n0 {
+artifact "loans" as n1
+artifact "friends" as n2
+artifact "native/ios/LoanStore" as n3
+artifact "native/ios/Reminders" as n4
+artifact "native/ios/Clock" as n5
+artifact "native/ios/Contacts" as n6
+}
+node "android" as n7 {
+artifact "loans" as n8
+artifact "friends" as n9
+artifact "native/android/loanstore" as n10
+artifact "native/android/reminders" as n11
+artifact "native/android/clock" as n12
+artifact "native/android/contacts" as n13
+}
+n1 --> n0
+n2 --> n0
+n3 --> n0
+n4 --> n0
+n5 --> n0
+n6 --> n0
+n8 --> n7
+n9 --> n7
+n10 --> n7
+n11 --> n7
+n12 --> n7
+n13 --> n7
+@enduml

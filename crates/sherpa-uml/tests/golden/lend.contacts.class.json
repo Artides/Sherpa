@@ -1,0 +1,464 @@
+{
+  "id": "lend.contacts#class",
+  "kind": "class",
+  "title": "Contacts: interface",
+  "subject": {
+    "ir": "lend.contacts",
+    "version": "0.1.0"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.contacts.yaml",
+      "hash": "sha256:72e81a7be48afa02fd8a448add989f064096090e32e2b2268c2ffd25379d022a"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.contacts#",
+      "kind": "class",
+      "name": "lend.contacts",
+      "title": "Contacts",
+      "stereotypes": [
+        "interface"
+      ],
+      "compartments": [
+        {
+          "kind": "operations",
+          "members": [
+            {
+              "id": "lend.contacts#/operations/0",
+              "name": "pick",
+              "type": "Picked",
+              "source": {
+                "file": ".sherpa/ir/lend.contacts.yaml",
+                "ir": "lend.contacts",
+                "element": "/operations/0",
+                "span": {
+                  "start": {
+                    "byte": 1358,
+                    "line": 60,
+                    "column": 5,
+                    "utf16": 5
+                  },
+                  "end": {
+                    "byte": 1775,
+                    "line": 79,
+                    "column": 1,
+                    "utf16": 1
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 1362,
+                    "line": 60,
+                    "column": 9,
+                    "utf16": 9
+                  },
+                  "end": {
+                    "byte": 1366,
+                    "line": 60,
+                    "column": 13,
+                    "utf16": 13
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "kind": "notes",
+          "members": [
+            {
+              "id": "lend.contacts#/capabilities/0",
+              "name": "contacts",
+              "text": "To add a friend from your contacts. Only the name is kept.",
+              "source": {
+                "file": ".sherpa/ir/lend.contacts.yaml",
+                "ir": "lend.contacts",
+                "element": "/capabilities/0",
+                "span": {
+                  "start": {
+                    "byte": 2356,
+                    "line": 105,
+                    "column": 5,
+                    "utf16": 5
+                  },
+                  "end": {
+                    "byte": 2559,
+                    "line": 110,
+                    "column": 1,
+                    "utf16": 1
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.contacts#/data/0",
+              "name": "name",
+              "source": {
+                "file": ".sherpa/ir/lend.contacts.yaml",
+                "ir": "lend.contacts",
+                "element": "/data/0",
+                "span": {
+                  "start": {
+                    "byte": 2569,
+                    "line": 111,
+                    "column": 5,
+                    "utf16": 5
+                  },
+                  "end": {
+                    "byte": 2636,
+                    "line": 115,
+                    "column": 1,
+                    "utf16": 1
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "tags": [
+        {
+          "name": "owner",
+          "value": "platform: The phone's contact picker"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.contacts.yaml",
+        "ir": "lend.contacts",
+        "element": "",
+        "span": {
+          "start": {
+            "byte": 0,
+            "line": 1,
+            "column": 1,
+            "utf16": 1
+          },
+          "end": {
+            "byte": 2636,
+            "line": 115,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 29,
+            "line": 3,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 42,
+            "line": 3,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:75c6687265020154f69973aee6d135d04e8393ec42444bfaf4844fd2feb18d21"
+    },
+    {
+      "id": "lend.contacts#/types/0/value",
+      "kind": "class",
+      "name": "Picked",
+      "title": "Picked contact",
+      "stereotypes": [
+        "value"
+      ],
+      "compartments": [
+        {
+          "kind": "attributes",
+          "members": [
+            {
+              "id": "lend.contacts#/types/0/value/types/0/value/fields/0",
+              "name": "name",
+              "type": "string",
+              "source": {
+                "file": ".sherpa/ir/lend.contacts.yaml",
+                "ir": "lend.contacts",
+                "element": "/types/0/value/fields/0",
+                "span": {
+                  "start": {
+                    "byte": 1070,
+                    "line": 51,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 1183,
+                    "line": 55,
+                    "column": 9,
+                    "utf16": 9
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 1074,
+                    "line": 51,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 1078,
+                    "line": 51,
+                    "column": 19,
+                    "utf16": 19
+                  }
+                }
+              }
+            },
+            {
+              "id": "lend.contacts#/types/0/value/types/0/value/fields/1",
+              "name": "reference",
+              "type": "string",
+              "source": {
+                "file": ".sherpa/ir/lend.contacts.yaml",
+                "ir": "lend.contacts",
+                "element": "/types/0/value/fields/1",
+                "span": {
+                  "start": {
+                    "byte": 1185,
+                    "line": 55,
+                    "column": 11,
+                    "utf16": 11
+                  },
+                  "end": {
+                    "byte": 1342,
+                    "line": 59,
+                    "column": 1,
+                    "utf16": 1
+                  }
+                },
+                "nameSpan": {
+                  "start": {
+                    "byte": 1189,
+                    "line": 55,
+                    "column": 15,
+                    "utf16": 15
+                  },
+                  "end": {
+                    "byte": 1198,
+                    "line": 55,
+                    "column": 24,
+                    "utf16": 24
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.contacts.yaml",
+        "ir": "lend.contacts",
+        "element": "/types/0/value",
+        "span": {
+          "start": {
+            "byte": 920,
+            "line": 45,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 1342,
+            "line": 59,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 924,
+            "line": 45,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 930,
+            "line": 45,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:d5fd717bea8ce74c83c2322cf47798ede84abece2bc3fc93c85f5d2cebb5e66c"
+    },
+    {
+      "id": "lend.contacts#/errors/0",
+      "kind": "class",
+      "name": "Denied",
+      "title": "Access refused",
+      "stereotypes": [
+        "error"
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.contacts.yaml",
+        "ir": "lend.contacts",
+        "element": "/errors/0",
+        "span": {
+          "start": {
+            "byte": 1787,
+            "line": 80,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1911,
+            "line": 85,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1791,
+            "line": 80,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1797,
+            "line": 80,
+            "column": 15,
+            "utf16": 15
+          }
+        }
+      },
+      "hash": "sha256:bfa404b3b71fd12ee7857f024ac46ef5ce531bd8a55d1325e3a053a0c514bb7b"
+    },
+    {
+      "id": "lend.contacts#/errors/1",
+      "kind": "class",
+      "name": "Cancelled",
+      "title": "Cancelled",
+      "stereotypes": [
+        "error"
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.contacts.yaml",
+        "ir": "lend.contacts",
+        "element": "/errors/1",
+        "span": {
+          "start": {
+            "byte": 1913,
+            "line": 85,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2041,
+            "line": 90,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1917,
+            "line": 85,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1926,
+            "line": 85,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:6304c978d742c6789cfb2f0aa24c5e5cee87d97b8dee38dacd3ac53b22dd7e34"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.contacts#/operations/0/raises/0",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.contacts#",
+        "member": "lend.contacts#/operations/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.contacts#/errors/0",
+        "navigable": true
+      },
+      "stereotypes": [
+        "raises"
+      ],
+      "tags": [
+        {
+          "name": "effect",
+          "value": "none"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.contacts.yaml",
+        "ir": "lend.contacts",
+        "element": "/operations/0/raises/0",
+        "span": {
+          "start": {
+            "byte": 1553,
+            "line": 68,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1594,
+            "line": 70,
+            "column": 7,
+            "utf16": 7
+          }
+        }
+      },
+      "hash": "sha256:71c017f451dd05b84453c55b47f97645ee68def0382ac0432c6a1f57eb9efc8d"
+    },
+    {
+      "id": "lend.contacts#/operations/0/raises/1",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.contacts#",
+        "member": "lend.contacts#/operations/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.contacts#/errors/1",
+        "navigable": true
+      },
+      "stereotypes": [
+        "raises"
+      ],
+      "tags": [
+        {
+          "name": "effect",
+          "value": "none"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.contacts.yaml",
+        "ir": "lend.contacts",
+        "element": "/operations/0/raises/1",
+        "span": {
+          "start": {
+            "byte": 1596,
+            "line": 70,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1638,
+            "line": 72,
+            "column": 5,
+            "utf16": 5
+          }
+        }
+      },
+      "hash": "sha256:2dde97fb9700746d5d40a5f0488777473c601c8a09d3d1fec1c59f6b711f992d"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:577d6beeb9c0d62c67ae4b1256c132eeca00c01090eae417f7de51e9a5b4705f"
+}

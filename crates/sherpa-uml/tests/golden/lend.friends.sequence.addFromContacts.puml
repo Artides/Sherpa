@@ -1,0 +1,43 @@
+@startuml
+title Friends: A friend added from contacts keeps only the name
+participant "person" as n0
+participant "screen:FriendList" as n1
+participant "useCase:loadFriends" as n2
+participant "port:store" as n3
+participant "screen:AddFriend" as n4
+participant "useCase:pickContact" as n5
+participant "port:contacts" as n6
+participant "useCase:addFriend" as n7
+n0 -> n1 : open screen: FriendList, with: {}
+n1 -> n2 : run useCase: loadFriends, with: {}
+n2 -> n3 : call operation: store.listFriends, with: {}
+n3 -> n2 : reply returns: []
+n2 -> n1 : return event: loaded, result: []
+n1 -> n1 : transition transition: gotFriends, event: loaded, from: loading, to: ready
+n0 -> n1 : addTapped send event: addTapped, with: {}
+n1 -> n1 : transition transition: addOne, event: addTapped, from: ready, to: ready
+n1 -> n4 : open screen: AddFriend, route: openAdd, with: {}
+n4 -> n5 : run useCase: pickContact, with: {}
+n5 -> n6 : call operation: contacts.pick, with: {}
+n6 -> n5 : reply returns: {"name":"Ada","reference":"c1"}
+n5 -> n4 : return event: picked, result: {"name":"Ada","reference":"c1"}
+n4 -> n4 : transition transition: gotContact, event: picked, from: picking, to: typing
+n0 -> n4 : saveTapped send event: saveTapped, with: {}
+n4 -> n4 : transition transition: save, event: saveTapped, guard: canSave, from: typing, to: saving
+n4 -> n7 : run useCase: addFriend, with: {"contact":"c1","name":"Ada"}
+n7 -> n3 : call operation: store.listFriends, with: {}
+n3 -> n7 : reply returns: []
+n7 -> n7 : check step: nameIsNew, outcome: passed
+n7 -> n7 : check step: validFriend, outcome: passed
+n7 -> n3 : call operation: store.saveFriend, with: {"friend":{"id":"","name":"Ada","contact":"c1"}}
+n3 -> n7 : reply returns: {"id":"f1","name":"Ada","contact":"c1"}
+n7 -> n4 : return event: saved, result: {"id":"f1","name":"Ada","contact":"c1"}
+n4 -> n4 : transition transition: finish, event: saved, from: saving, to: closed
+n4 -> n1 : back route: closeAdd, onArrive: refreshed
+n1 -> n1 : transition transition: reload, event: refreshed, from: ready, to: loading
+n1 -> n2 : run useCase: loadFriends, with: {}
+n2 -> n3 : call operation: store.listFriends, with: {}
+n3 -> n2 : reply returns: [{"id":"f1","name":"Ada","contact":"c1"}]
+n2 -> n1 : return event: loaded, result: [{"id":"f1","name":"Ada","contact":"c1"}]
+n1 -> n1 : transition transition: gotFriends, event: loaded, from: loading, to: ready
+@enduml

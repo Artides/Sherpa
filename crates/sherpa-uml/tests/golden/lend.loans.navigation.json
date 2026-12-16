@@ -1,0 +1,545 @@
+{
+  "id": "lend.loans#navigation",
+  "kind": "navigation",
+  "title": "Loans: navigation",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:8beefa9f1c4f7ad30f57a14be44ea05c6e10de1f1ca5176291ea44dbbb326c0c"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#/screens/0",
+      "kind": "state",
+      "name": "LoanList",
+      "title": "Loan list",
+      "stereotypes": [
+        "navigation"
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/0",
+        "span": {
+          "start": {
+            "byte": 9581,
+            "line": 352,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 15877,
+            "line": 570,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 9585,
+            "line": 352,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 9593,
+            "line": 352,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:715073c47a9df77df2890f4b694a40197b4b2dde682276abec2e4bc9ce50a681"
+    },
+    {
+      "id": "lend.loans#/screens/1",
+      "kind": "state",
+      "name": "LoanDetail",
+      "title": "Loan detail",
+      "stereotypes": [
+        "navigation"
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/1",
+        "span": {
+          "start": {
+            "byte": 15879,
+            "line": 570,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 23540,
+            "line": 831,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 15883,
+            "line": 570,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 15893,
+            "line": 570,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:dd3645038c983940ac6791127e40e759295c29647cc34683a99e9c1063e84008"
+    },
+    {
+      "id": "lend.loans#/screens/2",
+      "kind": "state",
+      "name": "AddLoan",
+      "title": "Lend form",
+      "stereotypes": [
+        "navigation"
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/screens/2",
+        "span": {
+          "start": {
+            "byte": 23542,
+            "line": 831,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 36598,
+            "line": 1271,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 23546,
+            "line": 831,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 23553,
+            "line": 831,
+            "column": 16,
+            "utf16": 16
+          }
+        }
+      },
+      "hash": "sha256:7f7491d19c68ef6ddd3aeb9c0282a7bdfcf7148c9ac51df79723fe4087cc71c6"
+    },
+    {
+      "id": "lend.loans#/navigation/entries/0",
+      "kind": "entry-point",
+      "name": "main",
+      "title": "Loans",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/navigation/entries/0",
+        "span": {
+          "start": {
+            "byte": 36627,
+            "line": 1273,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 36772,
+            "line": 1280,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 36631,
+            "line": 1273,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 36635,
+            "line": 1273,
+            "column": 15,
+            "utf16": 15
+          }
+        }
+      },
+      "hash": "sha256:40f7ccefb1c1d10c9eadef4856c4ee058c75f7b9221095fe567851763b85e807"
+    },
+    {
+      "id": "lend.loans#/navigation/exits/0",
+      "kind": "exit-point",
+      "name": "openFriends",
+      "title": "Open friends",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/navigation/exits/0",
+        "span": {
+          "start": {
+            "byte": 37836,
+            "line": 1325,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 38005,
+            "line": 1332,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 37840,
+            "line": 1325,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 37851,
+            "line": 1325,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:dab7bfb428df318f80b4531eff470f413febeb105856b35e07005b70a174587c"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.loans#/navigation/entries/0->lend.loans#/screens/0:transition:entry",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loans#/navigation/entries/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/screens/0",
+        "navigable": true
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/navigation/entries/0",
+        "span": {
+          "start": {
+            "byte": 36627,
+            "line": 1273,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 36772,
+            "line": 1280,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 36631,
+            "line": 1273,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 36635,
+            "line": 1273,
+            "column": 15,
+            "utf16": 15
+          }
+        }
+      },
+      "hash": "sha256:0db3617cd933d97acc6bcef931bdcbbed5973038f4e6be8efed083c296a5759e"
+    },
+    {
+      "id": "lend.loans#/navigation/routes/0",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loans#/screens/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/screens/1",
+        "navigable": true
+      },
+      "label": {
+        "text": "openLoan (push)"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "push"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/navigation/routes/0",
+        "span": {
+          "start": {
+            "byte": 36786,
+            "line": 1281,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 37124,
+            "line": 1295,
+            "column": 5,
+            "utf16": 5
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 36790,
+            "line": 1281,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 36798,
+            "line": 1281,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:5f5f81338803fbf9eca7f8981d41834c38692e7ce7586bd9cde225deb64257df"
+    },
+    {
+      "id": "lend.loans#/navigation/routes/1",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loans#/screens/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/screens/2",
+        "navigable": true
+      },
+      "label": {
+        "text": "openNew (modal)"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "modal"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/navigation/routes/1",
+        "span": {
+          "start": {
+            "byte": 37126,
+            "line": 1295,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 37323,
+            "line": 1303,
+            "column": 5,
+            "utf16": 5
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 37130,
+            "line": 1295,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 37137,
+            "line": 1295,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:dc1308aa99c77e3eda12370047930be157edab4177483569ebf218b78602a1dd"
+    },
+    {
+      "id": "lend.loans#/navigation/routes/2",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loans#/screens/1",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/screens/0",
+        "navigable": true
+      },
+      "label": {
+        "event": "refreshed",
+        "text": "backToList (back)"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "back"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/navigation/routes/2",
+        "span": {
+          "start": {
+            "byte": 37325,
+            "line": 1303,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 37565,
+            "line": 1313,
+            "column": 5,
+            "utf16": 5
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 37329,
+            "line": 1303,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 37339,
+            "line": 1303,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:c9cf9e4ed3dd4e8f17ef85c5590811ab8a48b36e528b7ad848fa17b1b0393bd8"
+    },
+    {
+      "id": "lend.loans#/navigation/routes/3",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loans#/screens/2",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/screens/0",
+        "navigable": true
+      },
+      "label": {
+        "event": "refreshed",
+        "text": "closeNew (back)"
+      },
+      "tags": [
+        {
+          "name": "kind",
+          "value": "back"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/navigation/routes/3",
+        "span": {
+          "start": {
+            "byte": 37567,
+            "line": 1313,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 37823,
+            "line": 1324,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 37571,
+            "line": 1313,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 37579,
+            "line": 1313,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:8e013134c4b5fce068ac43fb317bae3aa470bc5d0e6472ef5957d38293e245ce"
+    },
+    {
+      "id": "lend.loans#/screens/0->lend.loans#/navigation/exits/0:transition:exit",
+      "kind": "transition",
+      "from": {
+        "node": "lend.loans#/screens/0",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/navigation/exits/0",
+        "navigable": true
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/navigation/exits/0",
+        "span": {
+          "start": {
+            "byte": 37836,
+            "line": 1325,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 38005,
+            "line": 1332,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 37840,
+            "line": 1325,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 37851,
+            "line": 1325,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:39bd8c2f37704f59205edadac9f4d7c2702f4173a87bffe4277c562dbb45e32d"
+    }
+  ],
+  "groups": [],
+  "diagnostics": [],
+  "hash": "sha256:a2848eb1800f3439892530c2a7b67ffc9c7e80638c50e4ebdb2c53f3503284a9"
+}

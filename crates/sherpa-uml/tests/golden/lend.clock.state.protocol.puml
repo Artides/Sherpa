@@ -1,0 +1,6 @@
+@startuml
+title Clock: protocol
+state "ready" as n0
+[*] --> n0
+n0 --> n0 : now
+@enduml

@@ -1,0 +1,35 @@
+@startuml
+title Loans: Lend a thing
+package "lendThing" {
+circle "initial" as n0
+circle "SaveFailed" as n2
+card "makeDraft" as n3
+hexagon "validDraft" as n4
+circle "InvalidLoan" as n5
+circle "SaveUncertain" as n7
+circle "ReminderFailed" as n9
+card "giveSaved" as n10
+circle "final" as n11
+}
+package "clock" {
+card "readClock" as n1 <<call>>
+}
+package "store" {
+card "storeIt" as n6 <<call>>
+}
+package "reminders" {
+card "remind" as n8 <<call>>
+}
+n0 --> n1
+n1 -[dashed]-> n2 : [Unavailable]
+n1 --> n3
+n3 --> n4
+n4 --> n5 : [else]
+n4 --> n6
+n6 -[dashed]-> n7 : [TimedOut]
+n6 -[dashed]-> n2 : [Unavailable]
+n6 --> n8
+n8 -[dashed]-> n9 : [Unavailable]
+n8 --> n10
+n10 --> n11
+@enduml

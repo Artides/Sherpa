@@ -1,0 +1,9 @@
+@startuml
+title Loan store: protocol
+state "ready" as n0
+[*] --> n0
+n0 --> n0 : listLoans
+n0 --> n0 : saveLoan
+n0 --> n0 : listFriends
+n0 --> n0 : saveFriend
+@enduml

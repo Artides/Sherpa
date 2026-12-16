@@ -1,0 +1,13 @@
+@startuml
+title Reminders: interface
+interface "lend.reminders" as n0 <<interface>> {
+  schedule(loan: domain.Loan) : bool
+  cancel(loanId: string) : unit
+  --
+  notifications To remind you when a loan is due.
+}
+class "Unavailable" as n1 <<error>> {
+}
+n0 ..> n1 : <<raises>>
+n0 ..> n1 : <<raises>>
+@enduml

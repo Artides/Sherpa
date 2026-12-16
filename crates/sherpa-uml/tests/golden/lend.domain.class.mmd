@@ -1,0 +1,33 @@
+---
+title: Loans and friends: types
+---
+classDiagram
+  class n0["Loan"]
+  <<entity>> n0
+  n0 : id : string {id}
+  n0 : thing : string
+  n0 : friend : Friend
+  n0 : lentOn : timestamp
+  n0 : dueOn : timestamp
+  n0 : status : LoanStatus
+  n0 : note : optional~string~
+  n0 : thingNamed loan.thing.trim() != "" && size(loan.thing) ~= 80
+  n0 : noteShort size(loan.note.orValue("")) ~= 280
+  n0 : dueAfterLent loan.dueOn ~= loan.lentOn && loan.dueOn - loan.lentOn ~= duration("8760h")
+  class n1["Friend"]
+  <<entity>> n1
+  n1 : id : string {id}
+  n1 : name : string
+  n1 : contact : optional~string~
+  n1 : nameShort friend.name.trim() != "" && size(friend.name) ~= 60
+  class n2["LoanStatus"]
+  <<enumeration>> n2
+  n2 : lent
+  n2 : due
+  n2 : returned
+  n2 : lost
+  class n3["InvalidLoan"]
+  <<error>> n3
+  n3 : invariant : string
+  n0 --> "1" n1 : friend
+  n0 ..> "1" n2 : status

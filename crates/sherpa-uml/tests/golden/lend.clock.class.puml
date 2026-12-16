@@ -1,0 +1,9 @@
+@startuml
+title Clock: interface
+interface "lend.clock" as n0 <<interface>> {
+  now() : timestamp
+}
+class "Unavailable" as n1 <<error>> {
+}
+n0 ..> n1 : <<raises>>
+@enduml

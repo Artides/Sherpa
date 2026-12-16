@@ -1,0 +1,55 @@
+@startuml
+title Loans: Lend form
+state "loading" as n0
+n0 : entry / run loadFriends
+n0 : thingChanged / ignored: The form waits for the friends.
+n0 : friendPicked / ignored: The form waits for the friends.
+n0 : soonerTapped / ignored: The form waits for the friends.
+n0 : laterTapped / ignored: The form waits for the friends.
+n0 : saveTapped / ignored: The form waits for the friends.
+n0 : saved / ignored: The form waits for the friends.
+n0 : saveFailed / ignored: The form waits for the friends.
+n0 : closeTapped / ignored: The form waits for the friends.
+state "editing" as n1
+n1 : friendsLoaded / ignored: Nothing is being read or stored.
+n1 : friendsFailed / ignored: Nothing is being read or stored.
+n1 : saved / ignored: Nothing is being read or stored.
+n1 : saveFailed / ignored: Nothing is being read or stored.
+state "saving" as n2
+n2 : friendsLoaded / ignored: The form waits for the store.
+n2 : friendsFailed / ignored: The form waits for the store.
+n2 : thingChanged / ignored: The form waits for the store.
+n2 : friendPicked / ignored: The form waits for the store.
+n2 : soonerTapped / ignored: The form waits for the store.
+n2 : laterTapped / ignored: The form waits for the store.
+n2 : saveTapped / ignored: The form waits for the store.
+n2 : closeTapped / ignored: The form waits for the store.
+state "settled" as n3
+n3 : friendsLoaded / ignored: Only closing is left.
+n3 : friendsFailed / ignored: Only closing is left.
+n3 : thingChanged / ignored: Only closing is left.
+n3 : friendPicked / ignored: Only closing is left.
+n3 : soonerTapped / ignored: Only closing is left.
+n3 : laterTapped / ignored: Only closing is left.
+n3 : saveTapped / ignored: Only closing is left.
+n3 : saved / ignored: Only closing is left.
+n3 : saveFailed / ignored: Only closing is left.
+state "closed" as n4
+[*] --> n0
+n0 --> n1 : friendsLoaded / friends := result
+n0 --> n3 : friendsFailed / failure := error
+n1 --> n1 : thingChanged / thing := value
+n1 --> n1 : friendPicked / friend := picked
+n1 --> n1 : soonerTapped [dueDays > 7] / dueDays := dueDays - 7
+n1 --> n1 : soonerTapped
+n1 --> n1 : laterTapped [dueDays <= 358] / dueDays := dueDays + 7
+n1 --> n1 : laterTapped
+n1 --> n2 : saveTapped [canSave] / failure := ""; run lendThing
+n1 --> n1 : saveTapped
+n2 --> n4 : saved / navigate closeNew
+n2 --> n1 : saveFailed [error == "SaveFailed" || error == "InvalidLoan"] / failure := error
+n2 --> n3 : saveFailed / failure := error
+n1 --> n4 : closeTapped / navigate closeNew
+n3 --> n4 : closeTapped / navigate closeNew
+n4 --> [*]
+@enduml

@@ -1,0 +1,17 @@
+---
+title: Loans: Load the friends
+---
+flowchart TB
+  subgraph g0["loadFriends"]
+  n0["initial"]
+  n2["«error» LoadFailed"]
+  n3["giveFriends"]
+  n4["final"]
+  end
+  subgraph g1["store"]
+  n1["«call» readFriends"]
+  end
+  n0 --> n1
+  n1 -.->|"[Unavailable]"| n2
+  n1 --> n3
+  n3 --> n4

@@ -1,0 +1,26 @@
+@startuml
+title Loans: Loan list
+state "loading" as n0
+n0 : entry / run loadLoans
+n0 : refreshed / ignored: The list waits for the store.
+n0 : openTapped / ignored: The list waits for the store.
+n0 : newTapped / ignored: The list waits for the store.
+n0 : retryTapped / ignored: The list waits for the store.
+state "ready" as n1
+n1 : loaded / ignored: Nothing is being read.
+n1 : loadFailed / ignored: Nothing is being read.
+n1 : retryTapped / ignored: Nothing is being read.
+state "failed" as n2
+n2 : loaded / ignored: Only a retry is offered.
+n2 : loadFailed / ignored: Only a retry is offered.
+n2 : openTapped / ignored: Only a retry is offered.
+n2 : newTapped / ignored: Only a retry is offered.
+[*] --> n0
+n0 --> n1 : loaded / loans := result
+n0 --> n2 : loadFailed / failure := error
+n1 --> n1 : openTapped / navigate openLoan
+n1 --> n1 : newTapped / navigate openNew
+n1 --> n0 : refreshed
+n2 --> n0 : refreshed
+n2 --> n0 : retryTapped
+@enduml

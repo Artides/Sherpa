@@ -1,0 +1,592 @@
+{
+  "id": "lend.loans#activity/lendThing",
+  "kind": "activity",
+  "title": "Loans: Lend a thing",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "lendThing"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:8beefa9f1c4f7ad30f57a14be44ea05c6e10de1f1ca5176291ea44dbbb326c0c"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#activity/lendThing~initial",
+      "kind": "initial",
+      "name": "initial",
+      "group": "lend.loans#activity/lendThing~partition/lendThing",
+      "hash": "sha256:671a10c9e31f9ad40e54eeb6ca3afbbe248addc340fc4defb0db2cc0b6e87303"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/0/call",
+      "kind": "action",
+      "name": "readClock",
+      "title": "Read the time",
+      "stereotypes": [
+        "call"
+      ],
+      "compartments": [
+        {
+          "kind": "notes",
+          "members": [
+            {
+              "id": "lend.loans#/useCases/2/steps/0/call",
+              "name": "call",
+              "text": "clock.now"
+            }
+          ]
+        }
+      ],
+      "group": "lend.loans#activity/lendThing~partition/clock",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 3830,
+            "line": 146,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4067,
+            "line": 154,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3834,
+            "line": 146,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 3843,
+            "line": 146,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:90fb26e0776e66fbb8f07259d3d14d6732ce72a6f7044d4933c4fdbbff7f9a9e"
+    },
+    {
+      "id": "lend.loans#activity/lendThing~error/SaveFailed",
+      "kind": "flow-final",
+      "name": "SaveFailed",
+      "stereotypes": [
+        "error"
+      ],
+      "group": "lend.loans#activity/lendThing~partition/lendThing",
+      "hash": "sha256:269b603d4c53024a93bc4683c2402793a01e5b84886d105214e86d6a2e51fb6f"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/1/let",
+      "kind": "action",
+      "name": "makeDraft",
+      "title": "Make the loan",
+      "compartments": [
+        {
+          "kind": "notes",
+          "members": [
+            {
+              "id": "lend.loans#/useCases/2/steps/1/let",
+              "name": "let",
+              "text": "draft := domain.Loan{id: \"\", thing: thing, friend: friend, lentOn: now, dueOn: now + duration(string(dueDays * 24) + \"h\"), status: \"lent\"}"
+            }
+          ]
+        }
+      ],
+      "group": "lend.loans#activity/lendThing~partition/lendThing",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/1/let",
+        "span": {
+          "start": {
+            "byte": 4084,
+            "line": 155,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4417,
+            "line": 161,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4088,
+            "line": 155,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 4097,
+            "line": 155,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:6c718f79db0a37cee51fb9e359ff61dd803a3aee309b4f9fbf2f40a8a589a64a"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/2/check",
+      "kind": "decision",
+      "name": "validDraft",
+      "title": "The loan keeps its rules",
+      "compartments": [
+        {
+          "kind": "notes",
+          "members": [
+            {
+              "id": "lend.loans#/useCases/2/steps/2/check",
+              "name": "check",
+              "text": "draft is domain.Loan"
+            }
+          ]
+        }
+      ],
+      "group": "lend.loans#activity/lendThing~partition/lendThing",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/2/check",
+        "span": {
+          "start": {
+            "byte": 4436,
+            "line": 162,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4655,
+            "line": 168,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4440,
+            "line": 162,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 4450,
+            "line": 162,
+            "column": 25,
+            "utf16": 25
+          }
+        }
+      },
+      "hash": "sha256:ddab173d718f307100f7846f96f312751689b3dbe35c712628907fa643aaf3f7"
+    },
+    {
+      "id": "lend.loans#activity/lendThing~error/InvalidLoan",
+      "kind": "flow-final",
+      "name": "InvalidLoan",
+      "stereotypes": [
+        "error"
+      ],
+      "group": "lend.loans#activity/lendThing~partition/lendThing",
+      "hash": "sha256:fe102eb60c051d4b2f978462d445d1e2333af6bcd1ac699083cf3da5096545be"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/3/call",
+      "kind": "action",
+      "name": "storeIt",
+      "title": "Store the loan",
+      "stereotypes": [
+        "call"
+      ],
+      "compartments": [
+        {
+          "kind": "notes",
+          "members": [
+            {
+              "id": "lend.loans#/useCases/2/steps/3/call",
+              "name": "call",
+              "text": "store.saveLoan"
+            }
+          ]
+        }
+      ],
+      "group": "lend.loans#activity/lendThing~partition/store",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/3/call",
+        "span": {
+          "start": {
+            "byte": 4673,
+            "line": 169,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 4952,
+            "line": 179,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4677,
+            "line": 169,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 4684,
+            "line": 169,
+            "column": 22,
+            "utf16": 22
+          }
+        }
+      },
+      "hash": "sha256:91a2591cc9da10ed8db5736d7896c0b924fa0bd46878a46f501bf1b815653641"
+    },
+    {
+      "id": "lend.loans#activity/lendThing~error/SaveUncertain",
+      "kind": "flow-final",
+      "name": "SaveUncertain",
+      "stereotypes": [
+        "error"
+      ],
+      "group": "lend.loans#activity/lendThing~partition/lendThing",
+      "hash": "sha256:e8c59ad98d29fc8609e1bf8dcf75f23b09590501b142079e0318dd8ab4ff297c"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/4/call",
+      "kind": "action",
+      "name": "remind",
+      "title": "Ask for the reminder",
+      "stereotypes": [
+        "call"
+      ],
+      "compartments": [
+        {
+          "kind": "notes",
+          "members": [
+            {
+              "id": "lend.loans#/useCases/2/steps/4/call",
+              "name": "call",
+              "text": "reminders.schedule"
+            }
+          ]
+        }
+      ],
+      "group": "lend.loans#activity/lendThing~partition/reminders",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/4/call",
+        "span": {
+          "start": {
+            "byte": 4970,
+            "line": 180,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 5251,
+            "line": 189,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 4974,
+            "line": 180,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 4980,
+            "line": 180,
+            "column": 21,
+            "utf16": 21
+          }
+        }
+      },
+      "hash": "sha256:3f66b6d753bf6ce398e2b5a2535578840608a62fc1d73b176e3afdabb7a0bc2c"
+    },
+    {
+      "id": "lend.loans#activity/lendThing~error/ReminderFailed",
+      "kind": "flow-final",
+      "name": "ReminderFailed",
+      "stereotypes": [
+        "error"
+      ],
+      "group": "lend.loans#activity/lendThing~partition/lendThing",
+      "hash": "sha256:0877b38f39d94cf6256717d2625277d9d5a35e8eb3a37551f4c4cb26b557c456"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/5/return",
+      "kind": "action",
+      "name": "giveSaved",
+      "title": "Give the stored loan",
+      "compartments": [
+        {
+          "kind": "notes",
+          "members": [
+            {
+              "id": "lend.loans#/useCases/2/steps/5/return",
+              "name": "return",
+              "text": "saved"
+            }
+          ]
+        }
+      ],
+      "group": "lend.loans#activity/lendThing~partition/lendThing",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2/steps/5/return",
+        "span": {
+          "start": {
+            "byte": 5271,
+            "line": 190,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 5397,
+            "line": 194,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 5275,
+            "line": 190,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 5284,
+            "line": 190,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:d0dfa68c82476759a1fae98c39d7e76cf5a58bda5906eda7ab954ca7c9edddd8"
+    },
+    {
+      "id": "lend.loans#activity/lendThing~final",
+      "kind": "activity-final",
+      "name": "final",
+      "group": "lend.loans#activity/lendThing~partition/lendThing",
+      "hash": "sha256:1f1124607de4456914696a7755ebe410536d0676f5ea7481ee8146ae212db3b7"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.loans#activity/lendThing~initial->lend.loans#/useCases/2/steps/0/call:flow:next",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#activity/lendThing~initial",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/2/steps/0/call",
+        "navigable": true
+      },
+      "hash": "sha256:f7a9314b8c350326c0c9a9fe946bd879d9d46bda31bc2ac2ead648e6c1866515"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/0/call->lend.loans#activity/lendThing~error/SaveFailed:exception:Unavailable",
+      "kind": "exception-flow",
+      "from": {
+        "node": "lend.loans#/useCases/2/steps/0/call",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#activity/lendThing~error/SaveFailed",
+        "navigable": true
+      },
+      "label": {
+        "text": "[Unavailable]"
+      },
+      "hash": "sha256:faa2370be581858b1319a04e2a0d68458a70784d24081774eb4ec3f3ef9c5ee5"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/0/call->lend.loans#/useCases/2/steps/1/let:flow:next",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#/useCases/2/steps/0/call",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/2/steps/1/let",
+        "navigable": true
+      },
+      "hash": "sha256:913ccf84a74a0d07c93e41fc7a0dbd1aec61107b9f88f8db92e458b32dad2250"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/1/let->lend.loans#/useCases/2/steps/2/check:flow:next",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#/useCases/2/steps/1/let",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/2/steps/2/check",
+        "navigable": true
+      },
+      "hash": "sha256:64facf68b43217d30441286ddf7b60a30eba49a47d4713397e2dbe3cc0f00d93"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/2/check->lend.loans#activity/lendThing~error/InvalidLoan:flow:else",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#/useCases/2/steps/2/check",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#activity/lendThing~error/InvalidLoan",
+        "navigable": true
+      },
+      "label": {
+        "text": "[else]"
+      },
+      "hash": "sha256:9ddc8762e81b3aa9a857c2e0c35da051424957602b1a76f52166bddd7173f3e5"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/2/check->lend.loans#/useCases/2/steps/3/call:flow:next",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#/useCases/2/steps/2/check",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/2/steps/3/call",
+        "navigable": true
+      },
+      "hash": "sha256:f89e561a8af5994fff45b9e8cabe36eb24365f9fc1a52e5fa4bf706323b5c5e8"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/3/call->lend.loans#activity/lendThing~error/SaveUncertain:exception:TimedOut",
+      "kind": "exception-flow",
+      "from": {
+        "node": "lend.loans#/useCases/2/steps/3/call",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#activity/lendThing~error/SaveUncertain",
+        "navigable": true
+      },
+      "label": {
+        "text": "[TimedOut]"
+      },
+      "hash": "sha256:13b12aba970dbb99fa55ae868fd2d3c4d7fd731056c93d068ab523bf9a6eb286"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/3/call->lend.loans#activity/lendThing~error/SaveFailed:exception:Unavailable",
+      "kind": "exception-flow",
+      "from": {
+        "node": "lend.loans#/useCases/2/steps/3/call",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#activity/lendThing~error/SaveFailed",
+        "navigable": true
+      },
+      "label": {
+        "text": "[Unavailable]"
+      },
+      "hash": "sha256:617d84ac8ce554bf155e8ac6c0321f409153e7ac7066f5de2fedd8f4e677d2be"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/3/call->lend.loans#/useCases/2/steps/4/call:flow:next",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#/useCases/2/steps/3/call",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/2/steps/4/call",
+        "navigable": true
+      },
+      "hash": "sha256:cd2ee9128be3430f279296fbe8af92acf92ddddd864d7be535a1f2286269f287"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/4/call->lend.loans#activity/lendThing~error/ReminderFailed:exception:Unavailable",
+      "kind": "exception-flow",
+      "from": {
+        "node": "lend.loans#/useCases/2/steps/4/call",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#activity/lendThing~error/ReminderFailed",
+        "navigable": true
+      },
+      "label": {
+        "text": "[Unavailable]"
+      },
+      "hash": "sha256:65f8c45632a445f5dc00a0d64006b86e61b5908511a094d945a064a4fa1bcbce"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/4/call->lend.loans#/useCases/2/steps/5/return:flow:next",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#/useCases/2/steps/4/call",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/2/steps/5/return",
+        "navigable": true
+      },
+      "hash": "sha256:d8edd4a4d75a0d49ffd0995de4e6aa1237e2c9ef39df696b2ffcaa97a488b773"
+    },
+    {
+      "id": "lend.loans#/useCases/2/steps/5/return->lend.loans#activity/lendThing~final:flow:return",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#/useCases/2/steps/5/return",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#activity/lendThing~final",
+        "navigable": true
+      },
+      "hash": "sha256:c62041c0d7c2be11bc43a2370e20ee5d2bc2572f2110a6533a31c7333f0be7f5"
+    }
+  ],
+  "groups": [
+    {
+      "id": "lend.loans#activity/lendThing~partition/lendThing",
+      "name": "lendThing"
+    },
+    {
+      "id": "lend.loans#activity/lendThing~partition/clock",
+      "name": "clock"
+    },
+    {
+      "id": "lend.loans#activity/lendThing~partition/store",
+      "name": "store"
+    },
+    {
+      "id": "lend.loans#activity/lendThing~partition/reminders",
+      "name": "reminders"
+    }
+  ],
+  "diagnostics": [],
+  "hash": "sha256:01549cfad87483d1768d3a0628e737351c910e9780ac9c64d0d4b31c60cc3dd0"
+}

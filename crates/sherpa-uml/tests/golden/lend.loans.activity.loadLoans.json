@@ -1,0 +1,220 @@
+{
+  "id": "lend.loans#activity/loadLoans",
+  "kind": "activity",
+  "title": "Loans: Load the open loans",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0",
+    "element": "loadLoans"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:8beefa9f1c4f7ad30f57a14be44ea05c6e10de1f1ca5176291ea44dbbb326c0c"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#activity/loadLoans~initial",
+      "kind": "initial",
+      "name": "initial",
+      "group": "lend.loans#activity/loadLoans~partition/loadLoans",
+      "hash": "sha256:52cbbf8cf51e74268c814078181f64e00b08f343c93847aedb13d6fb12a635c4"
+    },
+    {
+      "id": "lend.loans#/useCases/0/steps/0/call",
+      "kind": "action",
+      "name": "readLoans",
+      "title": "Read the loans",
+      "stereotypes": [
+        "call"
+      ],
+      "compartments": [
+        {
+          "kind": "notes",
+          "members": [
+            {
+              "id": "lend.loans#/useCases/0/steps/0/call",
+              "name": "call",
+              "text": "store.listLoans"
+            }
+          ]
+        }
+      ],
+      "group": "lend.loans#activity/loadLoans~partition/store",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0/steps/0/call",
+        "span": {
+          "start": {
+            "byte": 2061,
+            "line": 81,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2289,
+            "line": 89,
+            "column": 7,
+            "utf16": 7
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2065,
+            "line": 81,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2074,
+            "line": 81,
+            "column": 24,
+            "utf16": 24
+          }
+        }
+      },
+      "hash": "sha256:725613cb2e198977b90796dbfa27fd69403a6576dba96b1d8bbe7276d9d11cba"
+    },
+    {
+      "id": "lend.loans#activity/loadLoans~error/LoadFailed",
+      "kind": "flow-final",
+      "name": "LoadFailed",
+      "stereotypes": [
+        "error"
+      ],
+      "group": "lend.loans#activity/loadLoans~partition/loadLoans",
+      "hash": "sha256:6c394dea7cdf9e5076e3e991221b9c83c118d6c067ce49d731ff3be81b9764d9"
+    },
+    {
+      "id": "lend.loans#/useCases/0/steps/1/return",
+      "kind": "action",
+      "name": "giveOpen",
+      "title": "Give the open ones",
+      "compartments": [
+        {
+          "kind": "notes",
+          "members": [
+            {
+              "id": "lend.loans#/useCases/0/steps/1/return",
+              "name": "return",
+              "text": "all.filter(l, l.status == \"lent\" || l.status == \"due\")"
+            }
+          ]
+        }
+      ],
+      "group": "lend.loans#activity/loadLoans~partition/loadLoans",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0/steps/1/return",
+        "span": {
+          "start": {
+            "byte": 2309,
+            "line": 90,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2493,
+            "line": 94,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2313,
+            "line": 90,
+            "column": 15,
+            "utf16": 15
+          },
+          "end": {
+            "byte": 2321,
+            "line": 90,
+            "column": 23,
+            "utf16": 23
+          }
+        }
+      },
+      "hash": "sha256:88eb05fea2351451ff79287acfd40169ada59b9db44feb74588c0dc003bb3a7b"
+    },
+    {
+      "id": "lend.loans#activity/loadLoans~final",
+      "kind": "activity-final",
+      "name": "final",
+      "group": "lend.loans#activity/loadLoans~partition/loadLoans",
+      "hash": "sha256:cd647f63fc16967ee666a161aedeef7a45741bcfce5f5a34926b413f476256a4"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.loans#activity/loadLoans~initial->lend.loans#/useCases/0/steps/0/call:flow:next",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#activity/loadLoans~initial",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/0/steps/0/call",
+        "navigable": true
+      },
+      "hash": "sha256:f2ecbab561c267584ceee704331edd6587d165fcb1d5c325bb1cb1ae124a9d43"
+    },
+    {
+      "id": "lend.loans#/useCases/0/steps/0/call->lend.loans#activity/loadLoans~error/LoadFailed:exception:Unavailable",
+      "kind": "exception-flow",
+      "from": {
+        "node": "lend.loans#/useCases/0/steps/0/call",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#activity/loadLoans~error/LoadFailed",
+        "navigable": true
+      },
+      "label": {
+        "text": "[Unavailable]"
+      },
+      "hash": "sha256:df900d1cf767e2bff78e89f2c2e66758b94b26cb2547b22508a388ee0435d3c5"
+    },
+    {
+      "id": "lend.loans#/useCases/0/steps/0/call->lend.loans#/useCases/0/steps/1/return:flow:next",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#/useCases/0/steps/0/call",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/0/steps/1/return",
+        "navigable": true
+      },
+      "hash": "sha256:a3d8e5c6ec7627dbb68d12c52e4d67aafd5e183fa3be4a3a86a17a666556068f"
+    },
+    {
+      "id": "lend.loans#/useCases/0/steps/1/return->lend.loans#activity/loadLoans~final:flow:return",
+      "kind": "control-flow",
+      "from": {
+        "node": "lend.loans#/useCases/0/steps/1/return",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#activity/loadLoans~final",
+        "navigable": true
+      },
+      "hash": "sha256:0b24d105362e9cd045078d06afdea1bd43042bf0c78dd025039126016eac5cc4"
+    }
+  ],
+  "groups": [
+    {
+      "id": "lend.loans#activity/loadLoans~partition/loadLoans",
+      "name": "loadLoans"
+    },
+    {
+      "id": "lend.loans#activity/loadLoans~partition/store",
+      "name": "store"
+    }
+  ],
+  "diagnostics": [],
+  "hash": "sha256:4ed7654f96693fdfac014d10f166e6ff553672e8428bf6d0f48a5f4ea5d5bf95"
+}

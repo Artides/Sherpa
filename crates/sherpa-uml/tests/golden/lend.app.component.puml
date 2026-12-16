@@ -1,0 +1,27 @@
+@startuml
+title Lend: components
+package "Lend" <<subsystem>> {
+component "loans" as n0 <<component>>
+component "friends" as n1 <<component>>
+}
+component "store" as n2 <<interface>>
+interface "store" as n3
+component "reminders" as n4 <<interface>>
+interface "reminders" as n5
+component "clock" as n6 <<interface>>
+interface "clock" as n7
+component "contacts" as n8 <<interface>>
+interface "contacts" as n9
+circle "start" as n10
+n2 - n3
+n0 --> n3
+n1 --> n3
+n4 - n5
+n0 --> n5
+n6 - n7
+n0 --> n7
+n8 - n9
+n1 --> n9
+n10 ..> n0 : loans.main
+n0 ..> n1 : <<navigates>> loans.openFriends → friends.main
+@enduml

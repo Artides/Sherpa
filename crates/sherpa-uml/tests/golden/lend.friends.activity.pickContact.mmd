@@ -1,0 +1,19 @@
+---
+title: Friends: Pick a contact
+---
+flowchart TB
+  subgraph g0["pickContact"]
+  n0["initial"]
+  n2["«error» PickCancelled"]
+  n3["«error» ContactsDenied"]
+  n4["givePicked"]
+  n5["final"]
+  end
+  subgraph g1["contacts"]
+  n1["«call» showPicker"]
+  end
+  n0 --> n1
+  n1 -.->|"[Cancelled]"| n2
+  n1 -.->|"[Denied]"| n3
+  n1 --> n4
+  n4 --> n5

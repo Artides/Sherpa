@@ -1,0 +1,34 @@
+---
+title: Lend: deployment
+---
+flowchart TB
+  subgraph g0["ios"]
+  n1["loans"]
+  n2["friends"]
+  n3["native/ios/LoanStore"]
+  n4["native/ios/Reminders"]
+  n5["native/ios/Clock"]
+  n6["native/ios/Contacts"]
+  end
+  subgraph g1["android"]
+  n8["loans"]
+  n9["friends"]
+  n10["native/android/loanstore"]
+  n11["native/android/reminders"]
+  n12["native/android/clock"]
+  n13["native/android/contacts"]
+  end
+  n0["ios"]
+  n7["android"]
+  n1 --> n0
+  n2 --> n0
+  n3 --> n0
+  n4 --> n0
+  n5 --> n0
+  n6 --> n0
+  n8 --> n7
+  n9 --> n7
+  n10 --> n7
+  n11 --> n7
+  n12 --> n7
+  n13 --> n7

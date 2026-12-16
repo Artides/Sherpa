@@ -1,0 +1,36 @@
+---
+title: Loans: Lend a thing
+---
+flowchart TB
+  subgraph g0["lendThing"]
+  n0["initial"]
+  n2["«error» SaveFailed"]
+  n3["makeDraft"]
+  n4["validDraft"]
+  n5["«error» InvalidLoan"]
+  n7["«error» SaveUncertain"]
+  n9["«error» ReminderFailed"]
+  n10["giveSaved"]
+  n11["final"]
+  end
+  subgraph g1["clock"]
+  n1["«call» readClock"]
+  end
+  subgraph g2["store"]
+  n6["«call» storeIt"]
+  end
+  subgraph g3["reminders"]
+  n8["«call» remind"]
+  end
+  n0 --> n1
+  n1 -.->|"[Unavailable]"| n2
+  n1 --> n3
+  n3 --> n4
+  n4 -->|"[else]"| n5
+  n4 --> n6
+  n6 -.->|"[TimedOut]"| n7
+  n6 -.->|"[Unavailable]"| n2
+  n6 --> n8
+  n8 -.->|"[Unavailable]"| n9
+  n8 --> n10
+  n10 --> n11

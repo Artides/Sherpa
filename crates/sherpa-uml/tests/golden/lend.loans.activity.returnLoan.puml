@@ -1,0 +1,28 @@
+@startuml
+title Loans: Mark returned
+package "returnLoan" {
+circle "initial" as n0
+card "giveBack" as n1 <<send>>
+circle "NotOnLoan" as n2
+circle "SaveUncertain" as n4
+circle "SaveFailed" as n5
+circle "ReminderFailed" as n7
+card "giveReturned" as n8
+circle "final" as n9
+}
+package "store" {
+card "storeReturned" as n3 <<call>>
+}
+package "reminders" {
+card "cancelReturned" as n6 <<call>>
+}
+n0 --> n1
+n1 --> n2 : [else]
+n1 --> n3
+n3 -[dashed]-> n4 : [TimedOut]
+n3 -[dashed]-> n5 : [Unavailable]
+n3 --> n6
+n6 -[dashed]-> n7 : [Unavailable]
+n6 --> n8
+n8 --> n9
+@enduml
