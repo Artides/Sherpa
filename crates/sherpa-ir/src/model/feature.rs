@@ -78,6 +78,18 @@ pub enum Step {
 }
 
 impl Step {
+    /// The step's kind, as the file writes it.
+    #[must_use]
+    pub const fn tag(&self) -> &'static str {
+        match self {
+            Self::Check(_) => "check",
+            Self::Let(_) => "let",
+            Self::Call(_) => "call",
+            Self::Apply(_) => "apply",
+            Self::Return(_) => "return",
+        }
+    }
+
     /// The element keys of the step.
     #[must_use]
     pub const fn meta(&self) -> &Meta {
@@ -351,6 +363,34 @@ impl Node {
             Self::Group(n) => &n.meta,
             Self::Progress(n) => &n.meta,
             Self::Message(n) => &n.meta,
+        }
+    }
+
+    /// The node's kind, as the file writes it.
+    #[must_use]
+    pub const fn tag(&self) -> &'static str {
+        match self {
+            Self::Text(_) => "text",
+            Self::Input(_) => "input",
+            Self::Action(_) => "action",
+            Self::List(_) => "list",
+            Self::Group(_) => "group",
+            Self::Progress(_) => "progress",
+            Self::Message(_) => "message",
+        }
+    }
+
+    /// The node's conditions; a progress node has only a visibility condition and its accessibility.
+    #[must_use]
+    pub const fn when(&self) -> Option<&Conditions> {
+        match self {
+            Self::Text(n) => Some(&n.when),
+            Self::Input(n) => Some(&n.when),
+            Self::Action(n) => Some(&n.when),
+            Self::List(n) => Some(&n.when),
+            Self::Group(n) => Some(&n.when),
+            Self::Message(n) => Some(&n.when),
+            Self::Progress(_) => None,
         }
     }
 

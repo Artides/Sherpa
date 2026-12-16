@@ -5,7 +5,9 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use sherpa_base::Span;
-use sherpa_expr::{Expected, ExprEnv, Record, Schema, Scope, Ty, TypeExpr, TypeName, TypePlace};
+use sherpa_expr::{
+    Checked, Expected, ExprEnv, Record, Schema, Scope, Ty, TypeExpr, TypeName, TypePlace,
+};
 use sherpa_text::LineIndex;
 
 use super::Checker;
@@ -13,7 +15,7 @@ use crate::link::Links;
 use crate::model::IrFile;
 use crate::model::common::{Args, Condition, Field};
 use crate::model::composition::CompositionBody;
-use crate::model::domain::{DomainBody, TypeDef};
+use crate::model::domain::{DomainBody, Lifecycle, TypeDef};
 use crate::model::feature::{
     Accessibility, Conditions, Effect, FeatureBody, Node, Scenario, ScenarioStep, Screen, Start,
     Step, UseCase,
@@ -25,9 +27,17 @@ use crate::report::join;
 
 /// Checks every expression of the checker's file.
 pub(super) fn check(c: &mut Checker<'_>) {
+    walk(c);
+}
+
+/// Checks every expression of the checker's file and returns the file's environment, its typing and
+/// each well-typed expression by the JSON Pointer of its scalar (the first compilation of a place that
+/// is checked in several scopes).
+pub(super) fn walk<'s>(c: &mut Checker<'s>) -> (ExprEnv, Typing<'s>, BTreeMap<String, Checked>) {
     let root = c.entry;
-    let resolver = Resolver {
+    let resolver = Typing {
         links: c.links,
+        root,
         prefixes: prefixes(c.links, root),
     };
     let mut schema = resolver.schema(root);
@@ -62,6 +72,7 @@ pub(super) fn check(c: &mut Checker<'_>) {
             reserved,
         },
         opaque,
+        compiled: BTreeMap::new(),
         c,
     };
     match &root.ir {
@@ -70,14 +81,19 @@ pub(super) fn check(c: &mut Checker<'_>) {
         IrFile::Feature(f) => places.feature(&f.body),
         IrFile::Composition(k) => places.composition(&k.body),
     }
+    (places.env, places.resolver, places.compiled)
 }
 
-fn state_enum(screen: &str) -> String {
+/// The enum of a screen's states, as a feature's expressions name it (FS-EXPR-30).
+#[must_use]
+pub fn state_enum(screen: &str) -> String {
     format!("{screen}.state")
 }
 
-/// `Loan` → `loan`; `domain.Loan` → `loan`.
-fn lower_first(name: &str) -> String {
+/// The variable an invariant or a lifecycle guard names its value by (FS-EXPR-28): `Loan` → `loan`;
+/// `domain.Loan` → `loan`.
+#[must_use]
+pub fn lower_first(name: &str) -> String {
     let name = name.rsplit('.').next().unwrap_or(name);
     let mut chars = name.chars();
     chars
@@ -116,20 +132,86 @@ fn prefixes(links: &Links<'_>, root: &Entry) -> BTreeMap<String, String> {
     out
 }
 
-/// Resolves type texts written in a file (the owner) to types as the checked file names them.
+/// Resolves type texts written in a file (the owner) to types as one file (the root) names them, and
+/// finds the provider elements the root names (`alias.Element`).
 #[derive(Clone)]
-struct Resolver<'s> {
+pub struct Typing<'s> {
     links: &'s Links<'s>,
+    root: &'s Entry,
     prefixes: BTreeMap<String, String>,
 }
 
-impl<'s> Resolver<'s> {
+impl<'s> Typing<'s> {
     fn prefix(&self, owner: &Entry) -> Option<&str> {
         self.prefixes.get(&owner.ir.header().id).map(String::as_str)
     }
 
-    fn ty(&self, owner: &'s Entry, text: &str, place: TypePlace) -> Option<Ty> {
+    /// The root: the file whose names these are.
+    #[must_use]
+    pub const fn root(&self) -> &'s Entry {
+        self.root
+    }
+
+    /// The type `text`, written in `owner` at a place of kind `place`, as the root names it.
+    #[must_use]
+    pub fn ty(&self, owner: &'s Entry, text: &str, place: TypePlace) -> Option<Ty> {
         self.of(owner, &TypeExpr::parse(text, place).ok()?)
+    }
+
+    /// The type `text`, written in the root.
+    #[must_use]
+    pub fn local(&self, text: &str, place: TypePlace) -> Option<Ty> {
+        self.ty(self.root, text, place)
+    }
+
+    /// The provider file the root requires under `alias`.
+    #[must_use]
+    pub fn provider(&self, alias: &str) -> Option<&'s Entry> {
+        Some(self.links.get(&self.root.ir.header().id, alias)?.provider)
+    }
+
+    /// The operation `alias.op` of a provider port, with the port's entry.
+    #[must_use]
+    pub fn operation(&self, text: &str) -> Option<(&'s Operation, &'s Entry)> {
+        let (alias, name) = text.split_once('.')?;
+        let provider = self.provider(alias)?;
+        let IrFile::Port(port) = &provider.ir else {
+            return None;
+        };
+        let op = port.body.operations.iter().find(|o| o.meta.id == name)?;
+        Some((op, provider))
+    }
+
+    /// The lifecycle `alias.Lifecycle` of a provider domain, with its index and the domain's entry.
+    #[must_use]
+    pub fn lifecycle(&self, text: &str) -> Option<(usize, &'s Lifecycle, &'s Entry)> {
+        let (alias, name) = text.split_once('.')?;
+        let provider = self.provider(alias)?;
+        let IrFile::Domain(domain) = &provider.ir else {
+            return None;
+        };
+        let (i, lifecycle) = domain
+            .body
+            .lifecycles
+            .iter()
+            .enumerate()
+            .find(|(_, l)| l.meta.id == name)?;
+        Some((i, lifecycle, provider))
+    }
+
+    /// The declaration of the named type `text` written in the root (`Loan`, `domain.Loan`): its
+    /// index among its file's types, the declaration and the declaring file's entry.
+    #[must_use]
+    pub fn declaration(&self, text: &str) -> Option<(usize, &'s TypeDef, &'s Entry)> {
+        let (owner, name) = match text.split_once('.') {
+            Some((alias, name)) => (self.provider(alias)?, name),
+            None => (self.root, text),
+        };
+        let (i, def) = types_of(&owner.ir)
+            .iter()
+            .enumerate()
+            .find(|(_, d)| d.meta().id == name)?;
+        Some((i, def, owner))
     }
 
     fn of(&self, owner: &'s Entry, t: &TypeExpr) -> Option<Ty> {
@@ -164,7 +246,8 @@ impl<'s> Resolver<'s> {
     }
 
     /// The records and enums of `root` and of every provider it reaches, by the names `root` uses.
-    fn schema(&self, root: &'s Entry) -> Schema {
+    #[must_use]
+    pub fn schema(&self, root: &'s Entry) -> Schema {
         let mut schema = Schema::default();
         let mut queue = VecDeque::from([root]);
         let mut seen = BTreeSet::new();
@@ -224,13 +307,15 @@ struct ScreenScopes {
 struct Places<'a, 's> {
     c: &'a mut Checker<'s>,
     env: ExprEnv,
-    resolver: Resolver<'s>,
+    resolver: Typing<'s>,
     root: &'s Entry,
     lines: LineIndex<'s>,
     base: Scope,
     /// Names whose type cannot be known: aliases that failed to link and bindings of their results.
     /// An expression that reads one is not checked (FS-IR-05).
     opaque: BTreeSet<String>,
+    /// Every well-typed expression, by pointer: the first compilation of each place.
+    compiled: BTreeMap<String, Checked>,
 }
 
 /// The identifiers an expression mentions, outside its string literals.
@@ -296,25 +381,7 @@ impl<'s> Places<'_, 's> {
 
     /// The location of `range` of `source`, the text of the scalar at `pointer` (FS-EXPR-37).
     fn span(&self, pointer: &str, source: &str, range: &std::ops::Range<usize>) -> Option<Span> {
-        let node = self.root.tree.as_ref()?.at_pointer(pointer)?;
-        let raw = self
-            .root
-            .text
-            .get(node.span.start.byte..node.span.end.byte)?;
-        let quoted = raw.len() >= 2
-            && ((raw.starts_with('"') && raw.ends_with('"'))
-                || (raw.starts_with('\'') && raw.ends_with('\'')));
-        let base = if raw == source {
-            node.span.start.byte
-        } else if quoted && raw.get(1..raw.len() - 1) == Some(source) {
-            node.span.start.byte + 1
-        } else {
-            return Some(node.span);
-        };
-        Some(Span {
-            start: self.lines.at(base + range.start),
-            end: self.lines.at(base + range.end),
-        })
+        locate_in(self.root, &self.lines, pointer, source, range)
     }
 
     /// Checks the expression at `pointer`; returns its type when it is well typed.
@@ -332,7 +399,11 @@ impl<'s> Places<'_, 's> {
             return None;
         }
         match self.env.check(source, scope, expected) {
-            Ok(checked) => Some(checked.ty),
+            Ok(checked) => {
+                let ty = checked.ty.clone();
+                self.compiled.entry(pointer.to_owned()).or_insert(checked);
+                Some(ty)
+            }
             Err(errors) => {
                 for e in errors {
                     let rule = if e.wrong_type {
@@ -456,33 +527,13 @@ impl<'s> Places<'_, 's> {
         }
     }
 
-    /// The operation `alias.op` of a provider port, with the port's entry.
     fn operation(&self, text: &str) -> Option<(&'s Operation, &'s Entry)> {
-        let (alias, name) = text.split_once('.')?;
-        let provider = self
-            .resolver
-            .links
-            .get(&self.root.ir.header().id, alias)?
-            .provider;
-        let IrFile::Port(port) = &provider.ir else {
-            return None;
-        };
-        let op = port.body.operations.iter().find(|o| o.meta.id == name)?;
-        Some((op, provider))
+        self.resolver.operation(text)
     }
 
     /// The subject type of the lifecycle `alias.Lifecycle` of a provider domain.
     fn subject(&self, text: &str) -> Option<Ty> {
-        let (alias, name) = text.split_once('.')?;
-        let provider = self
-            .resolver
-            .links
-            .get(&self.root.ir.header().id, alias)?
-            .provider;
-        let IrFile::Domain(domain) = &provider.ir else {
-            return None;
-        };
-        let lifecycle = domain.body.lifecycles.iter().find(|l| l.meta.id == name)?;
+        let (_, lifecycle, provider) = self.resolver.lifecycle(text)?;
         self.resolver
             .ty(provider, &lifecycle.subject.ty, TypePlace::Value)
     }
@@ -914,7 +965,7 @@ impl<'s> Places<'_, 's> {
                         && let Some(scopes) = self.screen_scopes(s)
                     {
                         self.expr(
-                            &join(&join(&sp, "expect"), "condition"),
+                            &join(&join(&sp, "expect"), "where"),
                             cond,
                             &scopes.expect,
                             &bool_(),
@@ -978,4 +1029,41 @@ impl<'s> Places<'_, 's> {
             );
         }
     }
+}
+
+/// The location of `range` of `source`, the text of the scalar at `pointer` of `entry` (FS-EXPR-37):
+/// exact in a plain or simply quoted scalar, the whole scalar otherwise; `None` without a tree.
+#[must_use]
+pub fn locate(
+    entry: &Entry,
+    pointer: &str,
+    source: &str,
+    range: &std::ops::Range<usize>,
+) -> Option<Span> {
+    locate_in(entry, &LineIndex::new(&entry.text), pointer, source, range)
+}
+
+fn locate_in(
+    entry: &Entry,
+    lines: &LineIndex<'_>,
+    pointer: &str,
+    source: &str,
+    range: &std::ops::Range<usize>,
+) -> Option<Span> {
+    let node = entry.tree.as_ref()?.at_pointer(pointer)?;
+    let raw = entry.text.get(node.span.start.byte..node.span.end.byte)?;
+    let quoted = raw.len() >= 2
+        && ((raw.starts_with('"') && raw.ends_with('"'))
+            || (raw.starts_with('\'') && raw.ends_with('\'')));
+    let base = if raw == source {
+        node.span.start.byte
+    } else if quoted && raw.get(1..raw.len() - 1) == Some(source) {
+        node.span.start.byte + 1
+    } else {
+        return Some(node.span);
+    };
+    Some(Span {
+        start: lines.at(base + range.start),
+        end: lines.at(base + range.end),
+    })
 }

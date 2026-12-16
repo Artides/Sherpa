@@ -358,15 +358,7 @@ fn collect_nodes<'n>(
 }
 
 pub(super) const fn node_tag(n: &Node) -> &'static str {
-    match n {
-        Node::Text(_) => "text",
-        Node::Input(_) => "input",
-        Node::Action(_) => "action",
-        Node::List(_) => "list",
-        Node::Group(_) => "group",
-        Node::Progress(_) => "progress",
-        Node::Message(_) => "message",
-    }
+    n.tag()
 }
 
 /// FS-IR-46: a node's `send` names an event of the machine with the right params.

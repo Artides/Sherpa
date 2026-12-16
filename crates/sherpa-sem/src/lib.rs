@@ -1,1 +1,13 @@
-//! The reference interpreter: scenarios, vectors, walks, mutants, view trees and stored oracles.
+//! The reference interpreter (`docs/rewrite/spec/04-semantics.md`): scenarios, vectors, walks,
+//! mutants, view trees, stored oracles, storyboards, sequence data and the Markdown view. Every output
+//! is a pure function of the project snapshot (FS-SEM-01).
+
+pub mod program;
+pub mod record;
+pub mod run;
+pub mod scenarios;
+pub mod values;
+
+pub use program::Program;
+pub use record::{Action, Call, Failure, Message, Record, ViewEntry};
+pub use run::{Drive, DriveStart, DriveStep, RunResult, ScriptAnswer, ValueSource};

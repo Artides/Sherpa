@@ -1662,17 +1662,17 @@ scenarios:
           where: size(loans) == 0
   - id: loseOne
     title: Losing a loan takes it off the list
-    description: The user marks a loan lost; the detail closes.
+    description: The user marks a loan lost; the detail closes and the list reloads without it.
     origin:
       - brief: R-5
     covers:
       - loseLoan
     start:
-      screen:
-        id: LoanDetail
-        with:
-          loan: "domain.Loan{id: \"l1\", thing: \"Ladder\", friend: domain.Friend{id: \"f1\", name: \"Ada\"}, lentOn: timestamp(\"2027-01-04T10:00:00Z\"), dueOn: timestamp(\"2027-01-18T10:00:00Z\"), status: \"due\"}"
+      entry: main
     ports:
+      - operation: store.listLoans
+        answer:
+          returns: "[domain.Loan{id: \"l1\", thing: \"Ladder\", friend: domain.Friend{id: \"f1\", name: \"Ada\"}, lentOn: timestamp(\"2027-01-04T10:00:00Z\"), dueOn: timestamp(\"2027-01-18T10:00:00Z\"), status: \"due\"}]"
       - operation: store.saveLoan
         expect:
           - loan.status == "lost"
@@ -1681,12 +1681,20 @@ scenarios:
       - operation: reminders.cancel
         answer:
           returns: "null"
+      - operation: store.listLoans
+        answer:
+          returns: "[]"
     steps:
+      - send:
+          event: openTapped
+          with:
+            loan: "domain.Loan{id: \"l1\", thing: \"Ladder\", friend: domain.Friend{id: \"f1\", name: \"Ada\"}, lentOn: timestamp(\"2027-01-04T10:00:00Z\"), dueOn: timestamp(\"2027-01-18T10:00:00Z\"), status: \"due\"}"
       - send:
           event: lostTapped
       - expect:
-          screen: LoanDetail
-          state: closed
+          screen: LoanList
+          state: ready
+          where: size(loans) == 0
   - id: closedTwice
     title: A loan closed elsewhere says so
     description: Marking returned a loan already lost is refused.

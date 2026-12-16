@@ -17,6 +17,7 @@ use sherpa_base::Diagnostic;
 use sherpa_expr::{TypeExpr, TypePlace};
 
 pub use cache::{CACHE_DIR, Cached, check_cached};
+pub use exprs::{Typing, locate, lower_first, state_enum};
 
 use crate::link::{Links, link};
 use crate::model::IrFile;
@@ -57,6 +58,44 @@ pub fn check(snapshot: &Snapshot, context: &Context) -> Vec<Diagnostic> {
     }
     sort(&mut out);
     out
+}
+
+/// The expressions of one file, compiled in the scopes the checker gives their places.
+pub struct Compiled<'s> {
+    /// The file's expression environment: its records and enums and those of every provider it
+    /// reaches, by the names the file uses.
+    pub env: sherpa_expr::ExprEnv,
+    /// How the file names types and provider elements.
+    pub typing: exprs::Typing<'s>,
+    /// Each well-typed expression, by the JSON Pointer of its scalar.
+    pub exprs: BTreeMap<String, sherpa_expr::Checked>,
+    /// The expression errors of the file (`ir/expr/type`, `ir/expr/invalid`, `ir/ids/shadow`).
+    pub errors: Vec<Diagnostic>,
+}
+
+impl std::fmt::Debug for Compiled<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Compiled")
+            .field("exprs", &self.exprs.keys().collect::<Vec<_>>())
+            .field("errors", &self.errors)
+            .finish_non_exhaustive()
+    }
+}
+
+static NO_CONTEXT: std::sync::LazyLock<Context> = std::sync::LazyLock::new(Context::default);
+
+/// Compiles every expression of `entry`, whose requirements `links` resolves. `entry` need not be a
+/// file of `snapshot` (a mutated copy of one is compiled the same way, under its ID).
+#[must_use]
+pub fn compile<'s>(snapshot: &'s Snapshot, links: &'s Links<'s>, entry: &'s Entry) -> Compiled<'s> {
+    let mut checker = Checker::new(snapshot, links, entry, &NO_CONTEXT);
+    let (env, typing, exprs) = exprs::walk(&mut checker);
+    Compiled {
+        env,
+        typing,
+        exprs,
+        errors: checker.finish(),
+    }
 }
 
 /// FS-IR-06: by file (its IR ID), then span start, then rule; duplicates removed.

@@ -454,7 +454,7 @@ fn catalogue(
     keys: &BTreeMap<String, BTreeSet<String>>,
     source: &str,
 ) {
-    let rows = parse_csv(text);
+    let rows = crate::catalogue::rows(text);
     let Some((head, body)) = rows.split_first() else {
         c.error("ir/strings/missing", at, &[("reason", "empty catalogue")]);
         return;
@@ -487,7 +487,7 @@ fn catalogue(
                     &[("key", key), ("language", lang)],
                 ),
                 Some(text) => {
-                    if placeholders(text) != *args {
+                    if crate::catalogue::placeholders(text) != *args {
                         c.error(
                             "ir/strings/placeholders",
                             at,
@@ -498,49 +498,6 @@ fn catalogue(
             }
         }
     }
-}
-
-fn placeholders(text: &str) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
-    let mut rest = text;
-    while let Some(open) = rest.find('{') {
-        let after = &rest[open + 1..];
-        let Some(close) = after.find('}') else { break };
-        out.insert(after[..close].to_owned());
-        rest = &after[close + 1..];
-    }
-    out
-}
-
-/// RFC 4180 rows: commas, double-quoted fields with `""` escapes, LF or CRLF line ends.
-fn parse_csv(text: &str) -> Vec<Vec<String>> {
-    let mut rows = Vec::new();
-    let mut row = Vec::new();
-    let mut field = String::new();
-    let mut quoted = false;
-    let mut chars = text.chars().peekable();
-    while let Some(ch) = chars.next() {
-        match (quoted, ch) {
-            (true, '"') if chars.peek() == Some(&'"') => {
-                chars.next();
-                field.push('"');
-            }
-            (true, '"') => quoted = false,
-            (false, '"') if field.is_empty() => quoted = true,
-            (false, ',') => row.push(std::mem::take(&mut field)),
-            (false, '\r') => {}
-            (false, '\n') => {
-                row.push(std::mem::take(&mut field));
-                rows.push(std::mem::take(&mut row));
-            }
-            (_, _) => field.push(ch),
-        }
-    }
-    if !field.is_empty() || !row.is_empty() {
-        row.push(field);
-        rows.push(row);
-    }
-    rows
 }
 
 /// FS-IR-81: no platform word in IDs, titles, descriptions, rationales, reasons or purposes, outside
