@@ -2,6 +2,8 @@
 
 **Status:** owner decisions recorded 2026-12-14 (§9, all 19 answered). **Amended 2026-12-14:** Wave S7, the rewrite of the engine in Rust with the same behaviour and the removal of Node, added to Stream S (§5.4), with Stream I re-aimed at the Rust binary (§6); its decisions OD-20…OD-28 are answered (§9). **Re-ordered 2026-12-14 (OD-29):** S0 → S1 → S2 → S7 (R0 … R9) → S3 → S4 → S5 → S6 → Stream I. S0–S2 and S7's pre-wave R0 are written in TypeScript; S7 ports that engine to Rust; S3–S6 are written in Rust only. **OD-30 (2026-12-14): no versioning and no backward compatibility.** The app is being created: the protocol and the file formats change as items need them; there are no deprecated aliases, no old IDs, no legacy packs, no migration of existing projects or data, and no byte-identity across the TypeScript→Rust cutover. The IDE is re-aligned once, **last**, in Stream I. **Owner:** William (mobliam). **Written against:** repository `Artides/Sherpa`, branch `develop` @ `e4fdcfd`, protocol 1.1.0, decisions up to 0172.
 
+**Amended 2026-12-16 (owner, OD-32 and OD-33):** from S7-R4 the Rust port is compared on valid behaviour, the protocol, exit codes, rule IDs and records, not on JavaScript's error wording for malformed input, and R4–R8 may be designed as idiomatic Rust (OD-32); S3–S6 are split into a **build** part before Stream I and a **measure** part after it (OD-33). New order: **S0 → S1 → S2 → S7 (R0 … R9) → S3–S6 build → Stream I → S3–S6 measure (with S5-08) → CR-1 → Stream I-2.**
+
 **Where this lives in the repository** (the first commit of the session puts it there, §0.3):
 - this plan: `docs/followup/plan.md`;
 - the three audit reports: `docs/followup/audit/correctness.md` (C-1…C-16), `docs/followup/audit/scalability-sdd.md` (S-1…S-17), `docs/followup/audit/judges-gates.md` (J-0…J-22, experiments E0–E9);
@@ -48,6 +50,8 @@ No model was called to write this plan and nothing was pushed. Held-out cases of
 | OD-29 | **Order changed (2026-12-14): S0 → S1 → S2 → S7 (R0 … R9) → S3 → S4 → S5 → S6 → Stream I.** S0, S1, S2 and R0 in TypeScript, tag `ts-oracle`; S7 R1–R9 port that engine to Rust; S3, S4, S5, S6 written only in Rust; Stream I after S6 | Reasons: the oracle carries no audit bugs, and the flow design is stable before it is ported; S3–S6 are written once. Costs: the judge experiments (E1–E10) and `pack-tool` wait for the rewrite, and Node stays as a runtime need for the pack scripts until S5-08. §0, §5.0, §5.4 moved after S2, S3–S6 restated for Rust, the Node removal split into R9 (engine) and S5-08 (pack scripts), §7, §8, §11, §12, Appendix A |
 | OD-30 | **No versioning, no backward compatibility (2026-12-14):** "The app is being created and has no backward compatibility to keep. The only thing that matters is that the IDE is aligned as the LAST step, after the rewrite and after the gaps are closed." | Removes: the protocol 2.0.0 major, deprecated aliases, capability flags and version-skew handling (§2.1-15, §2.3, S0-01 dropped); old `CH-n`/`D-nnn` IDs (S6-08 re-IDs the sample and fixtures); legacy `{node}` pack refusal and re-copy advice; the operation-log epoch (OD-26); reading projects written by older engines; byte-identity across the cutover (S7's proof compares behaviour, with YAML/JSON compared as parsed data; no eemeli-compatible emitter, no Document-model port, no JS number or ICU parity); compatibility-only version bumps. Keeps: the order of OD-29 and the IDE-last rule; version numbers only where engine logic uses them (the pack version inside unit keys). S7 effort re-estimated at ≈ 47–60 session-days |
 | OD-31 | **Canonical hashes identical across the cutover; no IDE builds in Stream S (2026-12-14)** | Rust's `hashOf` equals the oracle's (unit keys, lock, packet and approval hashes; N11 by value; R1/R4/R5/R9 and go/no-go 7); the sample stays valid at R9 with no model call and no re-lock (SR-19 removed). §2.2 questions 7–9 removed: the IDE-impact check records queue entries from the engine's diffs only, and Stream I does all IDE building |
+| OD-32 | **The port's equivalence from S7-R4 (2026-12-16):** "keeping the same functionality", R4–R8 need not reproduce JavaScript artefacts on input nobody can reach | Strict, as before: CLI and JSON-RPC results and events (the IDE's contract), exit codes, rule IDs, every record and hash compared as data (OD-31 unchanged), stored oracles, behaviour on valid projects, the bug-for-bug ledger for valid behaviour. Allowed to differ, each recorded as a catalogued difference: the wording of errors on malformed input (JavaScript's `TypeError` texts, the order in which two errors on one broken file are found). R4–R8 may be structured as idiomatic Rust; the TypeScript tests stay the spec. R1–R3 keep the strict proof they already have |
+| OD-33 | **S3–S6 split around Stream I (2026-12-16):** the items that change what the IDE sees are built (scripted tests only) before Stream I; the measurement items and every real-model run come after it | Build: S3-05, S4-01…S4-09 (S4-07's and S4-01/S4-02's prompts with scripted tests), S4-11, S4-12, S5-04, S5-05, S5-07 (the `budgets` removal), S6-01, S6-02, S6-04, S6-05, S6-07, S6-08, S6-09, S6-10. Measure: S3-01, S3-02, S4-10, S5-01, S5-02, S5-03, S5-06, S5-07 (the cost runs), S6-03, S6-06, S5-08, and one batched set of real-model runs (the G0 re-accepts of every changed prompt, S4-08's stability canary, the full crash-recovery harness). Until the measure part the changed prompts are not accepted for real use |
 | T9 | **The user never edits the IR** (14 December): an IR change is only the result of one of the two flows. The IDE shows the IR read-only and hides the element edit (IDE plan 0.4 point 9). Engine side to decide in Stream S: remove or restrict `ir.edit` and flow A's direct-edit entry (`ir.bump` + `ir.edit` → `flow.start {ir}`). Rename and quick-fixes become spec flows (owner, 14 December): the preview stays, the act starts a spec flow, and the engine applies the refactoring deterministically inside it (no model), then gates and the single green light | S1-18 |
 
 ---
@@ -165,7 +169,7 @@ When this plan is done:
 - Spend caps by default (OD-11): only visibility now; caps are decided after S5-07 measures real costs.
 - Hardware-backed keys (Secure Enclave): optional under P-D, deferred (§5.9).
 - The real freeze of `examples/notes` before S5-08.
-- Any behaviour change during S7: the rewrite reproduces the oracle bug for bug; fixes come after the cutover (S7-H), as ordinary items of S3–S6 or later.
+- Any behaviour change during S7: the rewrite reproduces the oracle bug for bug; fixes come after the cutover (S7-H), as ordinary items of S3–S6 or later. From R4, error wording on malformed input is exempt (OD-32).
 - Writing any S3–S6 item in TypeScript (OD-29).
 - **Compatibility of any kind (OD-30):** protocol versions and deprecated aliases, capability flags, old record IDs, legacy packs, reading or migrating projects and data written by older engines, byte-identical files across the TypeScript→Rust cutover. A Rust-only engine for Windows/Linux stays deferred (§5.9).
 
@@ -235,7 +239,7 @@ The earlier design added `capabilities.fixes` to `rpc.hello` so a re-aligned IDE
 - **Target (the owner's decisions):** the same two flows and record, but **one** recorded human act per flow, the green light at the spec→code boundary (P-A), preceded by iteration in which every unsettled judge finding is a question; no roles (P-C); optional signatures (P-D); an independent evaluator decides when to propose the green light (P-E); everything resumable (P-B).
 - **Gates** G0–G5 are programs with layers that stop at the first failure; judges (verifier, probe, high-risk reviewer) advise or block by rules in `src/core/gates/findings.ts` and `g2.ts`.
 - **What the audits found, in one line each:** the Result is signed before its roles are checked and can half-apply (C-1); in-place hand edits are not held (C-2, C-6); `flow.status` writes during writes (C-4); the facade dead-ends (C-3, C-5, C-9, C-7, C-8); one signature covers an unbounded, count-only fan-out (C-10, S-5, J-13, J-14); "seen but not blocked" is advisory by construction (J-1); no blocking judge compares behaviour with intent (J-2…J-9); the suite is too small for the decisions made on it (J-12); reads are O(n²) and block the server (S-1, S-2); CRLF/Windows and env leaks break determinism (S-9, S-10).
-- **Order (OD-29): S0 → S1 → S2 → S7 → S3 → S4 → S5 → S6 → Stream I.** After S2 and R0, the engine is rewritten in Rust with the same behaviour, proven by a differential harness against the TypeScript engine tagged `ts-oracle`, and the Node engine is removed (S7). S3–S6 are built in Rust, and the pack scripts lose Node in S5-08. Stream I then aligns the IDE with the native binary (§5.4, §6).
+- **Order (OD-29, amended by OD-33): S0 → S1 → S2 → S7 → S3–S6 build → Stream I → S3–S6 measure.** After S2 and R0, the engine is rewritten in Rust with the same behaviour, proven by a differential harness against the TypeScript engine tagged `ts-oracle`, and the Node engine is removed (S7). S3–S6 are built in Rust, and the pack scripts lose Node in S5-08. Stream I then aligns the IDE with the native binary (§5.4, §6).
 - **What was verified for this plan:** all 11 audit tests were re-run on 2026-12-14 against `e4fdcfd` with the scripted provider: **11 failed of 11**, each on the behaviour the engine should have (229 s). Every High/Critical finding labelled READ or INFERRED was spot-checked at its file:line (Appendix B).
 
 ---
@@ -299,7 +303,7 @@ Severity is the highest any audit gave, corrected by the verification pass (Appe
 
 ### 5.0 Waves and how each item is written
 
-**Order (owner decision OD-29, 2026-12-14): S0 → S1 → S2 → S7 (R0 … R9) → S3 → S4 → S5 → S6 → Stream I.** Wave IDs are unchanged; the sections below are in execution order.
+**Order (owner decision OD-29, 2026-12-14; amended by OD-33, 2026-12-16): S0 → S1 → S2 → S7 (R0 … R9) → S3–S6 build → Stream I → S3–S6 measure (§5.4a).** Wave IDs are unchanged; the sections below are in execution order.
 - S0, S1 and S2 are written in **TypeScript**, so that the oracle of the port carries no audit bugs and the flow design (one green light) is stable before it is ported.
 - S7 starts with the TypeScript pre-wave R0 and the tag `ts-oracle`, ports that engine to Rust (R1–R8), and deletes the Node engine (R9).
 - S3, S4, S5 and S6 are written **only in Rust**, on the new engine.
@@ -705,7 +709,8 @@ Old S2-02 (per-item acknowledgements), old S2-03 (sub-signatures for exception I
 
 #### S7 position and order (read this first)
 
-- **Order (OD-29): S0 → S1 → S2 → S7 (R0 … R9) → S3 → S4 → S5 → S6 → Stream I.**
+- **Order (OD-29): S0 → S1 → S2 → S7 (R0 … R9) → S3 → S4 → S5 → S6 → Stream I.** **Amended (OD-33):** S7 → S3–S6 build → Stream I → S3–S6 measure.
+- **Equivalence from R4 (OD-32):** see S7-H, "Equivalence from R4".
 - **The port starts from a tagged commit.** Its oracle is the engine at **S2 exit plus R0**, tagged **`ts-oracle`** on `sherpa/followup`. It is not today's `develop`, and not an S6 engine. By then the oracle already has:
   - the S0 hygiene;
   - the S1 correctness fixes (all 11 audit tests green, roles removed, signatures optional, transactional apply, process lock, kill-mid-step tests);
@@ -940,6 +945,7 @@ R0 follows the Stream S template. Every item is test-driven, has an IDE impact c
   - **Oracle self-check:** each case runs twice on the oracle. A difference after normalisation is hidden nondeterminism, fixed in R0 (new tag `ts-oracle-2` by decision) or catalogued with the owner's review; it is never ignored.
   - **Owner shadow mode:** `cargo xtask diff --shadow` on the owner's Mac runs G3, G4 and a G5 dry run with **real Xcode and Gradle**, the sample's recording (no model) and twin copies. It runs at R5 and at R8.
   - **Bug-for-bug:** a defect found in the oracle after the tag becomes `BUG-nn` in `diff/bugs.md` (what, where, a failing case) and is reproduced in Rust. It is fixed after the cutover, in Rust, as an ordinary item. The exceptions are security, data-loss and oracle-nondeterminism defects: those are fixed in both engines with a new tag, by decision.
+  - **Equivalence from R4 (OD-32, 2026-12-16):** from S7-R4 on, a difference counts only if it is in a CLI or RPC result or event, an exit code, a rule ID, a record or hash (as data), a stored oracle, or behaviour on a valid project. The wording of an error on malformed input, and which of two errors on one broken file is reported first, may differ: each such case is catalogued (`diff/normalise.toml` or the slice report) instead of reproduced. A generated corpus whose worlds mostly fail `ir check` is judged on rule IDs and exit codes, not on JavaScript's error texts. R4–R8 may be structured as idiomatic Rust; the TypeScript tests stay the spec. R1–R3 keep their strict proof.
   - **Workspace skeleton and CI jobs** (S7 CI) are created here.
 - **Acceptance:** the oracle against itself gives **zero** diffs on C1–C4 after parsing and normalisation; the empty Rust binary gives the expected diffs; the catalogue reviewed in decision NNNN-differential-harness; probe throughput measured.
 - **IDE impact:** none (dev tooling). It runs the §2.2 check anyway (all "no").
@@ -1269,6 +1275,19 @@ The contingency, not included in the total, is +1–2 session-days for the `cel-
 
 From here on, S3–S6 are written in Rust only. The owner's merge (OD-17) comes after S6.
 
+### 5.4a S3–S6: build before Stream I, measure after it (OD-33)
+
+S3–S6 keep their items, numbers and acceptance; OD-33 only moves when each runs.
+
+| Part | Items | Runs | Model use |
+|---|---|---|---|
+| **Build** (before Stream I) | S3-05, S4-01, S4-02, S4-03, S4-04, S4-05, S4-06, S4-07, S4-08 (the verdict record and flake rate; not its canary), S4-09, S4-11, S4-12, S5-04, S5-05, S5-07 (removing `budgets`), S6-01, S6-02, S6-04, S6-05, S6-07, S6-08, S6-09, S6-10 | after S7-R9, in dependency order | none: scripted tests only; a changed prompt is tested with stand-ins and is not accepted for real use yet |
+| **Measure** (after Stream I) | S3-01, S3-02, S4-10, S5-01, S5-02, S5-03, S5-06, S5-07 (the cost runs), S6-03, S6-06, S4-08's stability canary, S5-08 | after Stream I's final report | one batched set: the G0 re-accepts of every prompt changed since `ts-oracle` (S3-01's included), E1–E10, the cost runs, the canary, the full crash-recovery harness (`SHERPA_RESUME=1`) |
+
+- **Branches:** the build part ends with its report and the owner's merge of `sherpa/followup` (as S6 did before); the measure part runs on `sherpa/measure`, cut from `develop` after Stream I.
+- **What may still reach the IDE after Stream I:** an experiment that changes a threshold, a model or the policy's mode changes configuration the IDE shows generically. If one shows that a judge's output must change, the change is an ordinary item queued for Stream I-2 (§6.3).
+- **Dependencies kept:** S4-08 after S3-05; S4-11 after S4-12; S5-06 after S5-03, which follows S5-01; S5-08 after S4-06 and S4-09. CR-1 (§6.3) comes after the measure part: it builds on S5-01 and S6-06.
+
 ### 5.5 Wave S3: judge measurement and routing
 
 Goal: stored, replicated data on the chain, on a **copy** of the sample with the approved freeze (0165) applied (OD-4), then the offline analysis that tunes S2-02's routing. **Written and run on the Rust engine** (OD-29): the harness is `cargo xtask judges` (ported in S7-R7), and the copy is prepared with `cargo xtask clarify-copy` and `cargo xtask prepare-copy`. Model use on the subscription (OD-1): E1 ≈ $23 notional plus one G0 re-accept (≈ $2.4–3.1). Continue after the report.
@@ -1561,7 +1580,7 @@ Recorded so nothing is lost; each needs a new owner go-ahead.
 ---
 ## 6. Stream I: the IDE
 
-Starts **immediately after Stream S is closed** (S6 exit, the last wave in the order of OD-29; the owner's merge of `sherpa/followup`; his go-ahead). The position of Stream I is unchanged. Branch `ide/followup` (§0.3). **The engine Stream I aligns with is the Rust `sherpa` binary**: S7 proved it equal to the TypeScript engine at `ts-oracle`, and S3–S6 then extended it in Rust. It is a native binary built by `cargo` from the repository's root workspace, and needs no Node anywhere: the pack scripts left with S5-08. By then the IDE has also done **I10 "Design alignment"** on `ide/main` (`docs/ide/design-alignment.md`: presentation only, `ide-ui` and read-only view-model fields; its report `docs/ide/reports/I10.md` and captures in `docs/ide/reports/I10/`); Stream I builds on that interface and must not undo it. The IDE plan's rules (`docs/ide/plan.md` §0.2, §3, §10) still hold, with one change: "IDE only, do not change the engine" now means "do not change the engine **in Stream I**"; an engine gap found in Stream I becomes a new `docs/ide/followups.md` entry and a Stream S item for a later round.
+Starts **immediately after Stream S is closed** (S6 exit, the last wave in the order of OD-29; the owner's merge of `sherpa/followup`; his go-ahead). **Amended (OD-33):** Stream S closes for Stream I at the end of the S3–S6 **build** part (§5.4a); the measure part follows Stream I. The position of Stream I is unchanged. Branch `ide/followup` (§0.3). **The engine Stream I aligns with is the Rust `sherpa` binary**: S7 proved it equal to the TypeScript engine at `ts-oracle`, and S3–S6 then extended it in Rust. It is a native binary built by `cargo` from the repository's root workspace, and needs no Node anywhere: the pack scripts left with S5-08. By then the IDE has also done **I10 "Design alignment"** on `ide/main` (`docs/ide/design-alignment.md`: presentation only, `ide-ui` and read-only view-model fields; its report `docs/ide/reports/I10.md` and captures in `docs/ide/reports/I10/`); Stream I builds on that interface and must not undo it. The IDE plan's rules (`docs/ide/plan.md` §0.2, §3, §10) still hold, with one change: "IDE only, do not change the engine" now means "do not change the engine **in Stream I**"; an engine gap found in Stream I becomes a new `docs/ide/followups.md` entry and a Stream S item for a later round.
 
 ### 6.1 Meanwhile: the IDE is not used before Stream I (OD-16)
 
@@ -1640,7 +1659,7 @@ A fresh, adversarial pass over the IDE, in the spirit of the three engine audits
 
 ### 6.3 After Stream I: CR-1 and Stream I-2 (queued, owner 2026-12-16)
 
-The interview change request `docs/followup/proposals/CR-1-interview-phases.md` (CR1-01…CR1-10, ≈ 29.5 session-days after the reconciliation of its §11.1) runs as a wave **after Stream I** (OQ-1), written in Rust. A short **Stream I-2** follows it and aligns the IDE once more (RQ-52…RQ-56, ≈ 3–5 IDE session-days). CR-1 builds on S4-08 (sampled G1 verdicts), S4-12 (tiers), S5-04 (the trace matrix) and S6-06 (transcript trimming); its blind interview cases are commissioned with S5-01.
+The interview change request `docs/followup/proposals/CR-1-interview-phases.md` (CR1-01…CR1-10, ≈ 29.5 session-days after the reconciliation of its §11.1) runs as a wave **after Stream I** (OQ-1) and after the S3–S6 measure part (OD-33: it builds on S5-01 and S6-06), written in Rust. A short **Stream I-2** follows it and aligns the IDE once more (RQ-52…RQ-56, ≈ 3–5 IDE session-days). CR-1 builds on S4-08 (sampled G1 verdicts), S4-12 (tiers), S5-04 (the trace matrix) and S6-06 (transcript trimming); its blind interview cases are commissioned with S5-01.
 
 ---
 
@@ -1961,7 +1980,7 @@ The follow-up is done when: every Stream S item is done or waived by the owner i
 
 ## 11. Order and model use at a glance
 
-**Order (OD-29): S0 → S1 → S2 → S7 (R0 … R9) → S3 → S4 → S5 → S6 → Stream I.** Then CR-1 and Stream I-2 (owner, 2026-12-16; §6.3).
+**Order (OD-29, amended by OD-33): S0 → S1 → S2 → S7 (R0 … R9) → S3–S6 build → Stream I → S3–S6 measure.** Then CR-1 and Stream I-2 (owner, 2026-12-16; §6.3).
 
 | Step | Language | Waits for | Model use (subscription, notional $) |
 |---|---|---|---|
@@ -1974,12 +1993,10 @@ The follow-up is done when: every Stream S item is done or waived by the owner i
 | S7-R3…S7-R5 | Rust | R2 go | none; **stop** after R5 |
 | S7-R6…S7-R8 | Rust | R5 go | none; **stop** after R8 (go/no-go to delete the Node engine) |
 | S7-R9 (cutover, step (a) of the Node removal, S7 report) | Rust | R8 go | none; **stop** (go-ahead for S3) |
-| S3 | Rust | S7 report + owner go-ahead; suite access (OD-2) | ≈ $26 (E1 + G0) |
-| S4 | Rust | S3 | ≈ $80–170 (E3–E8, E10) + G0 accepts |
-| S5 (S5-08: `pack-tool`, step (b) of the Node removal) | Rust | S4 | ≈ $20–30 writing + E9 $35–130 + S5-07 cost runs + the packs' G0 re-accept ≈ $2.4–3.1 |
-| S6 (with S6-10's engine version) | Rust | S5 | none; **stop** (Stream S final report) |
-| Owner merges `sherpa/followup` | — | S6 final report | — |
+| S3–S6 build (§5.4a, OD-33; with S6-10's engine version) | Rust | S7 report + owner go-ahead | none; **stop** (build report) |
+| Owner merges `sherpa/followup` | — | build report | — |
 | Stream I | Rust (IDE) | the merge + owner go-ahead | none |
+| S3–S6 measure (§5.4a; S5-08: `pack-tool`, step (b) of the Node removal) | Rust | Stream I report + owner go-ahead; suite access (OD-2) | the batched set: ≈ $26 (E1 + G0) + $80–170 (E3–E8, E10, G0 accepts) + $20–30 writing + E9 $35–130 + S5-07 cost runs + the packs' G0 re-accept ≈ $2.4–3.1; **stop** (Stream S final report) |
 
 If the subscription limit is reached at any point: stop, report, wait (OD-1). S7's cost is session time, not model spend: ≈ 47–60 Opus session-days (§8.5, OD-27, OD-30). A session-day is a unit of agent work, not a calendar day. The model spend of S3–S5 is unchanged in amount and comes after S7.
 
