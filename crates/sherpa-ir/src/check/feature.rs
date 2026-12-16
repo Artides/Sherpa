@@ -140,10 +140,25 @@ fn use_case(c: &mut Checker<'_>, at: &str, u: &UseCase, feature_errors: &BTreeSe
                 &ep,
                 &[("name", e), ("expected", "error")],
             );
-        } else if !reached.contains(e.as_str()) {
+        } else if !reached.contains(e.as_str()) && !through_failed(c, u) {
             c.error("ir/usecase/unused-error", &ep, &[("error", e)]);
         }
     }
+}
+
+/// Whether a step of the use case reaches a provider whose requirement failed to link: what it can
+/// raise is unknown, so no error is reported unused (FS-IR-05).
+fn through_failed(c: &Checker<'_>, u: &UseCase) -> bool {
+    u.steps.iter().any(|s| {
+        let target = match s {
+            Step::Call(call) => &call.operation,
+            Step::Apply(apply) => &apply.machine,
+            _ => return false,
+        };
+        target
+            .split_once('.')
+            .is_some_and(|(alias, _)| c.failed(alias))
+    })
 }
 
 fn canonical(text: &str, place: TypePlace) -> Option<String> {

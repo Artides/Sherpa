@@ -43,13 +43,15 @@ pub(super) fn check(c: &mut Checker<'_>) {
             schema.enums.insert(state_enum(&s.meta.id), states);
         }
     }
-    let reserved = root
+    let reserved: Vec<String> = root
         .ir
         .header()
         .requires
         .iter()
         .map(|r| r.alias.clone())
         .collect();
+    // FS-IR-05: nothing is reported through a requirement that failed to link.
+    let opaque = reserved.iter().filter(|a| c.failed(a)).cloned().collect();
     let mut places = Places {
         env: ExprEnv::new(schema),
         resolver,
@@ -59,6 +61,7 @@ pub(super) fn check(c: &mut Checker<'_>) {
             vars: Vec::new(),
             reserved,
         },
+        opaque,
         c,
     };
     match &root.ir {
@@ -225,6 +228,45 @@ struct Places<'a, 's> {
     root: &'s Entry,
     lines: LineIndex<'s>,
     base: Scope,
+    /// Names whose type cannot be known: aliases that failed to link and bindings of their results.
+    /// An expression that reads one is not checked (FS-IR-05).
+    opaque: BTreeSet<String>,
+}
+
+/// The identifiers an expression mentions, outside its string literals.
+fn idents(source: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut quote: Option<char> = None;
+    let mut start: Option<usize> = None;
+    let mut escaped = false;
+    for (i, ch) in source.char_indices() {
+        if let Some(q) = quote {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == q {
+                quote = None;
+            }
+            continue;
+        }
+        let word = ch.is_ascii_alphanumeric() || ch == '_';
+        match (start, word) {
+            (None, true) if !ch.is_ascii_digit() => start = Some(i),
+            (Some(s), false) => {
+                out.push(&source[s..i]);
+                start = None;
+            }
+            _ => {}
+        }
+        if ch == '"' || ch == '\'' {
+            quote = Some(ch);
+        }
+    }
+    if let Some(s) = start {
+        out.push(&source[s..]);
+    }
+    out
 }
 
 impl<'s> Places<'_, 's> {
@@ -283,6 +325,12 @@ impl<'s> Places<'_, 's> {
         scope: &Scope,
         expected: &Expected,
     ) -> Option<Ty> {
+        if idents(source)
+            .iter()
+            .any(|name| self.opaque.contains(*name))
+        {
+            return None;
+        }
         match self.env.check(source, scope, expected) {
             Ok(checked) => Some(checked.ty),
             Err(errors) => {
@@ -440,6 +488,12 @@ impl<'s> Places<'_, 's> {
     }
 
     fn use_case(&mut self, at: &str, u: &UseCase) {
+        let outer = self.opaque.clone();
+        self.use_case_steps(at, u);
+        self.opaque = outer;
+    }
+
+    fn use_case_steps(&mut self, at: &str, u: &UseCase) {
         let Some(inputs) = self.vars(self.root, &u.input) else {
             return;
         };
@@ -526,6 +580,8 @@ impl<'s> Places<'_, 's> {
                     self.c.error("ir/ids/shadow", &sp, &[("name", name)]);
                 } else if let Some(ty) = ty {
                     scope = scope.with(name, ty);
+                } else {
+                    self.opaque.insert(name.to_owned());
                 }
             }
         }

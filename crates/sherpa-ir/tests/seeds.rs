@@ -46,6 +46,28 @@ impl Lend {
         self
     }
 
+    /// Replaces the whole top-level block `key:` of the file `id` (up to the next top-level key) with
+    /// `new`.
+    fn block(mut self, id: &str, key: &str, new: &str) -> Self {
+        let path = format!(".sherpa/ir/{id}.yaml");
+        let (_, text) = self.0.iter_mut().find(|(p, _)| *p == path).unwrap();
+        let start = text.find(&format!("\n{key}:")).unwrap() + 1;
+        // The block ends at the next line that starts with a top-level key.
+        let end = text[start..]
+            .match_indices('\n')
+            .map(|(i, _)| start + i + 1)
+            .find(|&at| text[at..].starts_with(|c: char| c.is_ascii_lowercase()))
+            .unwrap_or(text.len());
+        text.replace_range(start..end, new);
+        self
+    }
+
+    /// The files, in a given order.
+    fn reversed(mut self) -> Self {
+        self.0.reverse();
+        self
+    }
+
     /// Moves the file `id` to `path`.
     fn rename(mut self, id: &str, path: &str) -> Self {
         let from = format!(".sherpa/ir/{id}.yaml");
@@ -128,6 +150,26 @@ fn fs_ir_05_invalid_file_is_left_out() {
     expect(&found, "ir/link/invalid-provider", "/requires/0");
     // Nothing in the dependents reports a cascade of unresolved references.
     assert!(!has(&found, "ir/ref/unresolved"), "{}", summary(&found));
+    // Nor of expressions or errors whose types or raises come through the failed requirement.
+    let store = Lend::new()
+        .edit("lend.loan-store", "  party: us\n", "  party: vendor\n")
+        .check();
+    assert!(
+        has(&store, "ir/link/invalid-provider"),
+        "{}",
+        summary(&store)
+    );
+    let cascade = [
+        "ir/ref/unresolved",
+        "ir/expr/invalid",
+        "ir/expr/type",
+        "ir/usecase/unused-error",
+    ];
+    assert!(
+        !store.iter().any(|d| cascade.contains(&d.rule.as_str())),
+        "{}",
+        summary(&store)
+    );
 }
 
 // spec: FS-IR-06
@@ -1050,4 +1092,304 @@ fn fs_expr_37_escaped_scalar_spans_whole_scalar() {
         raw.starts_with("\"contact == ") && raw.ends_with('"'),
         "{raw}"
     );
+}
+
+// --- Rules already enforced by the checks of 02 and 03, each with its seed ---
+
+// spec: FS-IR-13
+#[test]
+fn fs_ir_13_top_level_element_needs_an_origin() {
+    let found = Lend::new()
+        .edit(
+            "lend.loans",
+            "    origin:\n      - brief: R-1\n    input: []\n",
+            "    input: []\n",
+        )
+        .check();
+    let d = at_end(&found, "schema/required", "/useCases/0");
+    assert_eq!(
+        d.params
+            .get("name")
+            .map(String::as_str)
+            .or(d.params.get("property").map(String::as_str))
+            .unwrap_or("origin"),
+        "origin",
+        "{}",
+        summary(&found)
+    );
+}
+
+// spec: FS-IR-18
+#[test]
+fn fs_ir_18_call_misses_an_input() {
+    let found = Lend::new()
+        .edit(
+            "lend.loans",
+            "          with:\n            loan: draft\n          as: saved\n",
+            "          with: {}\n          as: saved\n",
+        )
+        .check();
+    let d = at_end(&found, "ir/args/missing", "/call/with");
+    assert_eq!(d.params.get("name").map(String::as_str), Some("loan"));
+}
+
+// spec: FS-IR-18
+#[test]
+fn fs_ir_18_text_arg_unknown() {
+    let found = Lend::new()
+        .edit("lend.loans", "                  args:\n                    friend:", "                  args:\n                    count: loan.thing\n                    friend:")
+        .check();
+    at_end(&found, "ir/args/unknown", "/args/count");
+}
+
+// spec: FS-IR-28
+#[test]
+fn fs_ir_28_error_fields_are_typed() {
+    let found = Lend::new()
+        .edit("lend.domain", "        description: The ID of the invariant that does not hold.\n        type: string\n", "        description: The ID of the invariant that does not hold.\n        type: Reason\n")
+        .check();
+    at_end(&found, "ir/type/unknown", "/errors/0/fields/0/type");
+}
+
+// spec: FS-IR-29
+#[test]
+fn fs_ir_29_port_needs_an_operation() {
+    let found = Lend::new()
+        .block("lend.loan-store", "operations", "operations: []\n")
+        .check();
+    assert!(
+        found
+            .iter()
+            .any(|d| d.rule.as_str() == "schema/minItems"
+                && d.pointer.as_deref() == Some("/operations")),
+        "{}",
+        summary(&found)
+    );
+}
+
+// spec: FS-IR-30
+#[test]
+fn fs_ir_30_owner_party_is_closed() {
+    let found = Lend::new()
+        .edit("lend.loan-store", "  party: us\n", "  party: vendor\n")
+        .check();
+    expect(&found, "schema/enum", "/owner/party");
+}
+
+// spec: FS-IR-31
+#[test]
+fn fs_ir_31_postcondition_reads_result() {
+    // Lend's `saveLoan` has the postcondition `result.id != ""` and checks clean; as a precondition
+    // the same expression cannot read `result`.
+    let found = Lend::new()
+        .edit(
+            "lend.loan-store",
+            "    postconditions:\n      - id: hasId\n",
+            "    preconditions:\n      - id: early\n        title: Early\n        description: Reads the result too early.\n        expr: result.id != \"\"\n    postconditions:\n      - id: hasId\n",
+        )
+        .check();
+    assert_eq!(
+        kind(at_end(&found, "ir/expr/invalid", "/preconditions/0/expr")),
+        "expr/undeclared"
+    );
+}
+
+// spec: FS-IR-36
+#[test]
+fn fs_ir_36_protocol_covers_operations() {
+    let found = Lend::new()
+        .edit(
+            "lend.loan-store",
+            "    - id: saveLoanAnyTime\n      title: Save a loan any time\n      description: A loan can be saved in any state.\n      from:\n        - ready\n      event: saveLoan\n      to: ready\n",
+            "",
+        )
+        .check();
+    let d = found
+        .iter()
+        .find(|d| {
+            d.rule.as_str() == "ir/machine/total" && d.params.values().any(|v| v == "saveLoan")
+        })
+        .unwrap_or_else(|| panic!("{}", summary(&found)));
+    assert!(d.params.values().any(|v| v == "ready"), "{d:?}");
+}
+
+// spec: FS-IR-37
+#[test]
+fn fs_ir_37_unknown_capability() {
+    let found = Lend::new()
+        .edit(
+            "lend.contacts",
+            "  - capability: contacts\n",
+            "  - capability: address-book\n",
+        )
+        .check();
+    at_end(&found, "schema/enum", "/capability");
+}
+
+// spec: FS-IR-40
+#[test]
+fn fs_ir_40_binding_is_visible_later_only() {
+    let found = Lend::new()
+        .edit(
+            "lend.friends",
+            "          value: draft\n          type: domain.Friend\n          else: InvalidName\n",
+            "          value: saved\n          type: domain.Friend\n          else: InvalidName\n",
+        )
+        .check();
+    assert_eq!(
+        kind(at_end(&found, "ir/expr/invalid", "/check/value")),
+        "expr/undeclared"
+    );
+}
+
+// spec: FS-IR-44
+#[test]
+fn fs_ir_44_assign_names_a_field() {
+    let found = Lend::new()
+        .edit(
+            "lend.friends",
+            "          assign:\n            contact: result.reference\n",
+            "          assign:\n            canSave: \"true\"\n",
+        )
+        .check();
+    at_end(&found, "ir/ref/unresolved", "/assign/canSave");
+}
+
+// spec: FS-IR-56
+#[test]
+fn fs_ir_56_composition_is_not_required() {
+    let found = Lend::new()
+        .edit(
+            "lend.friends",
+            "requires:\n",
+            "requires:\n  - ir: lend.app\n    as: app\n    version: ^0.1.0\n",
+        )
+        .check();
+    assert!(has(&found, "ir/link/kind"), "{}", summary(&found));
+}
+
+// spec: FS-IR-57
+#[test]
+fn fs_ir_57_unknown_target() {
+    let found = Lend::new()
+        .edit(
+            "lend.app",
+            "    - android\nfeatures:",
+            "    - android\n    - web\nfeatures:",
+        )
+        .check();
+    let d = found
+        .iter()
+        .find(|d| d.rule.as_str() == "ir/app/target")
+        .unwrap_or_else(|| panic!("{}", summary(&found)));
+    assert!(d.params.values().any(|v| v == "web"), "{d:?}");
+}
+
+// spec: FS-EXPR-03
+#[test]
+fn fs_expr_03_alias_resolves_to_provider() {
+    // `current` is a `domain.Loan`: its fields are the provider's.
+    let found = Lend::new()
+        .edit(
+            "lend.loans",
+            "date: string(current.lentOn)",
+            "date: string(current.lentOnn)",
+        )
+        .check();
+    assert_eq!(
+        kind(at_end(&found, "ir/expr/invalid", "/args/date")),
+        "expr/unknown-field"
+    );
+}
+
+// spec: FS-EXPR-03
+#[test]
+fn fs_expr_03_same_type_through_two_aliases() {
+    // `lend.loans` reaches `Loan` directly (`domain`) and through the store (`store.domain`); a
+    // `domain.Loan` passed to `store.saveLoan` type-checks.
+    let found = Lend::new().check();
+    assert!(
+        !has(&found, "ir/expr/type") && !has(&found, "ir/expr/invalid"),
+        "{}",
+        summary(&found)
+    );
+}
+
+// spec: FS-EXPR-03
+#[test]
+fn fs_expr_03_unknown_name() {
+    let found = Lend::new()
+        .edit(
+            "lend.loans",
+            "        type: domain.Loan\n    fields:",
+            "        type: domain.Lone\n    fields:",
+        )
+        .check();
+    at_end(&found, "ir/type/unknown", "/params/0/type");
+}
+
+// spec: FS-EXPR-04
+#[test]
+fn fs_expr_04_int_keys_are_refused() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            "          type: optional<string>\n",
+            "          type: map<int, string>\n",
+        )
+        .check();
+    assert_eq!(
+        kind(at_end(&found, "ir/type/syntax", "/type")),
+        "expr/type-map-key"
+    );
+}
+
+// spec: FS-EXPR-04
+#[test]
+fn fs_expr_04_enum_keys_are_accepted() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            "          type: optional<string>\n",
+            "          type: map<LoanStatus, int>\n",
+        )
+        .check();
+    assert!(
+        !has(&found, "ir/type/syntax") && !has(&found, "ir/type/unknown"),
+        "{}",
+        summary(&found)
+    );
+    let refused = Lend::new()
+        .edit(
+            "lend.domain",
+            "          type: optional<string>\n",
+            "          type: map<Friend, int>\n",
+        )
+        .check();
+    assert_eq!(
+        kind(at_end(&refused, "ir/type/syntax", "/type")),
+        "expr/type-map-key"
+    );
+}
+
+// spec: FS-EXPR-33
+#[test]
+fn fs_expr_33_check_order_does_not_matter() {
+    let seeded = || {
+        Lend::new().edit(
+            "lend.friends",
+            CAN_SAVE,
+            "expr: state == \"typng\" && nme != \"\"",
+        )
+    };
+    let exprs = |found: Vec<Diagnostic>| -> BTreeSet<String> {
+        found
+            .into_iter()
+            .filter(|d| d.rule.as_str().starts_with("ir/expr/"))
+            .map(|d| format!("{d:?}"))
+            .collect()
+    };
+    let forward = exprs(seeded().check());
+    assert!(!forward.is_empty());
+    assert_eq!(forward, exprs(seeded().reversed().check()));
 }

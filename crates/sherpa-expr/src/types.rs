@@ -98,6 +98,9 @@ pub enum TypeError {
     /// `unit` where a value is needed (`expr/type-unit-place`).
     #[error("unit can only be a whole output")]
     UnitPlace,
+    /// A map key that is neither `string` nor a named (enum) type (`expr/type-map-key`).
+    #[error("a map key is a string or an enum")]
+    MapKey,
 }
 
 impl TypeError {
@@ -108,6 +111,7 @@ impl TypeError {
             Self::Syntax(_) => "expr/type-syntax",
             Self::OptionalNested => "expr/type-optional-nested",
             Self::UnitPlace => "expr/type-unit-place",
+            Self::MapKey => "expr/type-map-key",
         }
     }
 }
@@ -141,10 +145,31 @@ impl TypeExpr {
             },
             Self::List(item) => item.check_place(place, false),
             Self::Map(k, v) => {
+                // FS-EXPR-04: a key is a string or a named type, which must then be an enum.
+                if !matches!(**k, Self::Primitive(Primitive::String) | Self::Named(_)) {
+                    return Err(TypeError::MapKey);
+                }
                 k.check_place(place, false)?;
                 v.check_place(place, false)
             }
             _ => Ok(()),
+        }
+    }
+
+    /// The named types used as map keys: each must resolve to an enum (FS-EXPR-04).
+    #[must_use]
+    pub fn named_keys(&self) -> Vec<&TypeName> {
+        match self {
+            Self::Map(k, v) => {
+                let mut out = match &**k {
+                    Self::Named(n) => vec![n],
+                    _ => Vec::new(),
+                };
+                out.extend(v.named_keys());
+                out
+            }
+            Self::List(t) | Self::Optional(t) => t.named_keys(),
+            _ => Vec::new(),
         }
     }
 

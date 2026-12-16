@@ -255,7 +255,32 @@ impl<'s> Checker<'s> {
                 }
             }
         }
+        for key in parsed.named_keys() {
+            if !self.is_enum(key) {
+                self.error(
+                    "ir/type/syntax",
+                    pointer,
+                    &[("kind", "expr/type-map-key"), ("type", text)],
+                );
+            }
+        }
         Some(parsed)
+    }
+
+    /// Whether a named type is an enum, of this file or of a provider. An unresolved name counts as
+    /// one: it is reported as unknown already.
+    fn is_enum(&self, name: &sherpa_expr::TypeName) -> bool {
+        let defs = match &name.alias {
+            None => self.own_types(),
+            Some(alias) => match self.provider(alias) {
+                Some(IrFile::Domain(d)) => &d.body.types,
+                Some(IrFile::Port(p)) => &p.body.types,
+                _ => return true,
+            },
+        };
+        defs.iter()
+            .find(|d| d.meta().id == name.name)
+            .is_none_or(|d| matches!(d, TypeDef::Enum(_)))
     }
 
     /// Checks the types of a list of fields at `pointer`, and their IDs' uniqueness.

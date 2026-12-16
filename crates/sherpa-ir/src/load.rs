@@ -193,7 +193,15 @@ fn collect(error: &jsonschema::ValidationError<'_>, out: &mut Vec<Failure>) {
                 }
                 return;
             }
-            out.push((pointer, "oneOf".into(), Vec::new()));
+            // A documented closed set is generated as `oneOf` of constants: it is an enum.
+            let constants = !context.is_empty()
+                && context.iter().all(|branch| {
+                    branch
+                        .iter()
+                        .all(|e| matches!(e.kind(), K::Constant { .. }))
+                });
+            let keyword = if constants { "enum" } else { "oneOf" };
+            out.push((pointer, keyword.into(), Vec::new()));
         }
         K::Required { property } => {
             let name = property
