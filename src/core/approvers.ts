@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parse, stringify } from "yaml";
 import { Paths, listFiles, writeText } from "./store.js";
@@ -129,8 +129,4 @@ export function personOfKey(approvers: Approvers, key: string): Person | undefin
   const publicKey = readFileSync(key.endsWith(".pub") ? key : `${key}.pub`, "utf8");
   const mine = fingerprintOf(publicKey);
   return approvers.people.find((p) => fingerprintOf(p.key) === mine);
-}
-
-export function existsApprovers(root: string): boolean {
-  return existsSync(join(approversDir(root), "0001.yaml"));
 }

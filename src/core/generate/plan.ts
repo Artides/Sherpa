@@ -401,15 +401,6 @@ export function sliceText(unit: Unit): string {
   return stringify(unit.slice, { lineWidth: 0 });
 }
 
-/**
- * The units an IR's G3 approval is bound to (0145): its own, and the units of the project whose `gates` name its kind (all of
- * them when a unit names none). A `release` unit is in no hash: who the app belongs to and which release it is are approved at
- * G5, and a team change or a release cut reopens no G3 (0142).
- */
-export function gateUnits(plan: Plan, file: IrFile): Unit[] {
-  return [...plan.units.filter((u) => !u.ir && (!u.gates || u.gates.includes(file.kind))), ...plan.units.filter((u) => u.ir === file.id)].filter((u) => u.data !== "release");
-}
-
 /** The placeholder identity of an app with no release record (study §3.3): nobody's team is guessed. */
 export function placeholderIdentity(facts: Pick<AppFacts, "slug">): { appId: { debug: string; release: string }; version: string; build: number } {
   const id = `local.sherpa.${facts.slug.replace(/[^a-z0-9]/g, "")}`;

@@ -36,12 +36,6 @@ export function loadLogs(root: string): DecisionLog[] {
   return listFiles(`${new Paths(root).dir}/decisions`, ".yaml").map((path) => loadLog(root, basename(path, ".yaml"))!);
 }
 
-/** The entries in force: the ones no later entry supersedes. */
-export function inForce(log: DecisionLog): Obj[] {
-  const superseded = new Set(log.entries.map((e) => e["supersedes"]).filter(Boolean));
-  return log.entries.filter((e) => !superseded.has(e["id"]));
-}
-
 /**
  * The entries the authors of the IR read (the writer, the reviser, from M7 the scenario writer): the spec side, and the code
  * side only where an entry says which elements it touches. A code entry with no `touches` is a platform's own choice.

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { DATA_RULE, quoted } from "../model/quote.js";
 import type { ModelRunner } from "../model/runner.js";
 import { prompt } from "../prompts.js";
@@ -308,8 +308,4 @@ export async function interview(
   }
   if (answers.length > 0) throw new Error(`the interview ended with ${answers.length} answer(s) unused`);
   return { transcript, brief: await writeBrief(runner, root, id, limits.attempts) };
-}
-
-export function interviewExists(root: string, id: string): boolean {
-  return existsSync(new Paths(root).interview(id));
 }

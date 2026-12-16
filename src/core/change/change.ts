@@ -366,12 +366,6 @@ export async function readyChange(session: ChangeSession, open: Opener, id: stri
   return { change: latest, g4, count };
 }
 
-/** Where a Change's record lives: a worktree's Change lives in the worktree. */
-export function changeRoot(root: string, id: string): string {
-  const change = loadChange(root, id);
-  return change.worktree && existsSync(join(change.worktree, ".sherpa", "changes", `${id}.yaml`)) ? change.worktree : root;
-}
-
 /** What `metrics --run CH-n` adds for a Change: its id, decisions and interactions, and human minutes. */
 export function changeMetrics(root: string, run: string): Obj | undefined {
   if (!/^CH-\d+$/.test(run) || !existsSync(join(new Paths(root).dir, "changes", `${run}.yaml`))) return undefined;

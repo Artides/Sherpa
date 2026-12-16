@@ -704,11 +704,6 @@ function wroteScenarios(root: string, ws: Workspace, ir: string, run: string): b
   return !!path && !!last && last.role === "scenarioWriter" && last.run === run && existsSync(path) && last.to === sha256(readFileSync(path, "utf8"));
 }
 
-/** Whether a flow's interview transcript exists: for the IDE's tree. */
-export function hasTranscript(root: string, c: ChangeRecord): boolean {
-  return c.brief !== undefined && existsSync(new Paths(root).interview(transcriptOf(c)));
-}
-
 /** Resumes a parked flow (S1-14, OD-15): it goes back to the decision it parked at, with its drafts and files as they are. */
 export function flowResume(root: string, id: string, now = clockNow()): FlowStatus {
   const c = loadChange(root, id);

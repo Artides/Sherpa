@@ -231,11 +231,6 @@ export function buildWalks(ws: Workspace, file: IrFile): WalksFile {
   return { oracle: ORACLE_VERSION, ir: file.id, version: file.version, irHash: irHash(file.data), seed, tried, dropped, walks };
 }
 
-/** The walks of a file as the vectors carry them: the records under the walk's ID, beside the written scenarios. */
-export function walkVectors(walks: WalksFile): { id: string; records: StepRecord[] }[] {
-  return walks.walks.map((w) => ({ id: w.id, records: w.records }));
-}
-
 export interface WalkSelfTest {
   /** Mutants that are not invalid: the changed IR still runs its written scenarios. */
   counted: number;

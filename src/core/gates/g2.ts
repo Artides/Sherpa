@@ -539,19 +539,6 @@ export async function layerFlags(ctx: GateContext, irId: string, layer: "verifie
   return layer === "verifier" ? verify(ctx, s, []) : (await probe(ctx, s)).flags;
 }
 
-export function diffOf(ws: Workspace, file: IrFile): Obj {
-  const previous = ws.previousFrozen(file.id, file.version);
-  if (!previous) return { since: null, note: "first version: everything is new" };
-  const index = (of: IrFile) => new Map(sourcedElements(of).filter((e) => e.path.length > 0).map((e) => [keyOf(of, e.path), hashOf(e.element)]));
-  const [before, after] = [index(previous), index(file)];
-  return {
-    since: previous.version,
-    added: [...after.keys()].filter((k) => !before.has(k)),
-    removed: [...before.keys()].filter((k) => !after.has(k)),
-    changed: [...after.keys()].filter((k) => before.has(k) && before.get(k) !== after.get(k)),
-  };
-}
-
 function statusOf(findings: readonly Finding[]): "pass" | "fail" | "needs-human" {
   return blocking(findings).length > 0 ? "fail" : waitingOnPerson(findings).length > 0 ? "needs-human" : "pass";
 }

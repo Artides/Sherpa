@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Diagnostic } from "../diagnostics.js";
 import { Paths, readYaml, type Loaded } from "../store.js";
@@ -154,8 +154,4 @@ export function transcriptText(turns: readonly Obj[], numbers?: readonly number[
     // A read-back is marked, and an answer that picked an option says which (0081).
     .map((t) => `[${t["n"]}] ${t["by"]}${t["kind"] === "readback" ? " (read-back)" : ""}: ${t["text"]}${t["chose"] ? ` (chose: ${t["chose"]})` : ""}`)
     .join("\n");
-}
-
-export function briefExists(root: string, id: string): boolean {
-  return existsSync(new Paths(root).brief(id));
 }

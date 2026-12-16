@@ -52,27 +52,3 @@ export function unifiedDiff(path: string, before: string, after: string, context
   }
   return `${out.join("\n")}\n`;
 }
-
-/** The lines a diff adds or removes, by file and by line of the file after the change (a removed line: the line after it). */
-export function changedLines(diff: string): { path: string; line: number }[] {
-  const out: { path: string; line: number }[] = [];
-  let path = "";
-  let line = 0;
-  for (const text of diff.split("\n")) {
-    const file = /^\+\+\+ (?:b\/)?(.+?)\s*$/.exec(text);
-    if (file) {
-      path = file[1]!;
-      continue;
-    }
-    if (text.startsWith("--- ")) continue;
-    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(text);
-    if (hunk) {
-      line = Number(hunk[1]);
-      continue;
-    }
-    if (text.startsWith("+")) out.push({ path, line: line++ });
-    else if (text.startsWith("-")) out.push({ path, line });
-    else if (text.startsWith(" ")) line++;
-  }
-  return out;
-}

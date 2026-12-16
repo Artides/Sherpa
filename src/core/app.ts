@@ -15,7 +15,6 @@ import type { IrFile, Pack, Workspace } from "./workspace.js";
 
 /** The delivery forms the engine knows: an app to publish (M16), or a library for an app someone already has (M17). */
 export type Delivery = "app" | "library";
-export const DELIVERIES: readonly Delivery[] = ["app", "library"];
 
 /** Where a target's delivery comes from: the config, the brief the developer approved at G1, or the default, an app. */
 export interface DeliveryChoice {
