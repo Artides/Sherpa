@@ -1,5 +1,6 @@
-import { readFileSync } from "node:fs";
-import { parse } from "yaml";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parse, stringify } from "yaml";
 import { ProviderUnavailable, type Block, type Capabilities, type Provider, type ProviderCall, type ProviderResult, type StopReason, type Usage } from "./types.js";
 
 export interface ScriptedAnswer {
@@ -61,6 +62,7 @@ export class ScriptedProvider implements Provider {
     }
     if (index >= 0 && !answer.repeat) this.pending.splice(index, 1);
     this.served.push({ label: call.label, ...(answer.output !== undefined ? { output: answer.output } : {}), ...(answer.text !== undefined ? { text: answer.text } : {}), ...(answer.toolCalls ? { toolCalls: answer.toolCalls } : {}) });
+    recordServed(this.served.at(-1)!);
     const blocks: Block[] = [];
     const text = answer.output !== undefined ? JSON.stringify(answer.output) : answer.text;
     if (text !== undefined) blocks.push({ type: "text", text });
@@ -73,4 +75,15 @@ export class ScriptedProvider implements Provider {
       usage: { input: Math.ceil(prompt / 4), output: Math.ceil((text ?? "").length / 4), cacheRead: 0, cacheWrite: 0, ...answer.usage },
     };
   }
+}
+
+/** With `SHERPA_RECORD_SERVED=<folder>`, appends an answer served to `<folder>/recording.yaml` (S7-R0-03, 0190). */
+function recordServed(answer: ScriptedAnswer): void {
+  const dir = process.env["SHERPA_RECORD_SERVED"];
+  if (!dir) return;
+  mkdirSync(dir, { recursive: true });
+  const path = join(dir, "recording.yaml");
+  const data = (existsSync(path) ? (parse(readFileSync(path, "utf8")) as { answers: ScriptedAnswer[] }) : undefined) ?? { answers: [] };
+  data.answers.push(answer);
+  writeFileSync(path, stringify(data, { lineWidth: 0 }));
 }

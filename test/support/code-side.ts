@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Exec } from "../../src/core/generate/adapter.js";
+import { recordServedTool, setToolsRoot } from "../../src/core/generate/scripted-tools.js";
 import type { ScriptedAnswer } from "../../src/core/model/scripted.js";
 import type { ProviderCall } from "../../src/core/model/types.js";
 import * as api from "../../src/core/api.js";
@@ -203,6 +204,16 @@ export function fakeTools(given: string): FakeTools {
       }
       return { code: 0, output: "", timedOut: false };
     },
+  };
+  // What the stand-ins serve can be exported as a tools file (S7-R0-03), for a spawned engine to replay.
+  const inner = tools.exec;
+  tools.exec = async (program, args, options) => {
+    const result = await inner(program, args, options);
+    if (process.env["SHERPA_RECORD_SERVED"]) {
+      setToolsRoot(given);
+      recordServedTool({ program, args, cwd: options.cwd, timeoutMs: options.timeoutMs, ...(options.env ? { env: options.env } : {}) }, result);
+    }
+    return result;
   };
   return tools;
 }

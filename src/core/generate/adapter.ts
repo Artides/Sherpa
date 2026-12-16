@@ -1,7 +1,8 @@
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
+import { logExec, scriptedAnswer } from "./scripted-tools.js";
 import { redactKnown } from "../model/redact.js";
 import { howToSet, packSecretProblems, resolveSetting, settingOf, settingsOf, settingsProblems, type Environment, type SecretReader } from "../settings.js";
 import { asArray, type Obj } from "../util.js";
@@ -18,7 +19,16 @@ export interface CommandResult {
 /** Runs a program with its arguments, with no shell. Replaced in tests. */
 export type Exec = (program: string, args: string[], options: { cwd: string; timeoutMs: number; env?: Record<string, string> }) => Promise<{ code: number | null; output: string; timedOut: boolean }>;
 
-export const realExec: Exec = (program, args, options) =>
+export const realExec: Exec = (program, args, options) => {
+  const call = { program, args, cwd: options.cwd, timeoutMs: options.timeoutMs, ...(options.env ? { env: options.env } : {}) };
+  logExec(call);
+  // A test run answers every program from a file (S7-R0-02): nothing real runs.
+  const tools = process.env["SHERPA_TOOLS"];
+  if (tools) return Promise.resolve(scriptedAnswer(isAbsolute(tools) ? tools : resolve(tools), call));
+  return spawned(program, args, options);
+};
+
+const spawned: Exec = (program, args, options) =>
   new Promise((done) => {
     let output = "";
     let timedOut = false;
