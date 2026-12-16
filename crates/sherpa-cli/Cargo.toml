@@ -7,6 +7,10 @@ license.workspace = true
 publish.workspace = true
 rust-version.workspace = true
 
+[dependencies]
+serde_json.workspace = true
+sherpa-js = { path = "../sherpa-js" }
+
 [[bin]]
 name = "sherpa"
 path = "src/main.rs"

@@ -39,7 +39,9 @@ fn run() -> Result<ExitCode> {
     };
     let repo = repo()?;
     // The oracle's tag (0193, 0194): ts-oracle, or a later ts-oracle-<n> a decision made.
-    let tag = std::fs::read_to_string(repo.join("diff/oracle-tag")).map(|t| t.trim().to_string()).unwrap_or_else(|_| "ts-oracle".into());
+    let tag = std::fs::read_to_string(repo.join("diff/oracle-tag"))
+        .map(|t| t.trim().to_string())
+        .unwrap_or_else(|_| "ts-oracle".into());
     match args.first().map(String::as_str) {
         Some("oracle") => {
             let oracle = build_oracle(&repo, &tag)?;
@@ -126,11 +128,146 @@ fn run() -> Result<ExitCode> {
                 ExitCode::from(1)
             })
         }
+        Some("probe") => probe_suite(&repo, &tag, &args, &value),
         _ => {
             eprintln!(
-                "cargo xtask oracle | diff [--self] [--corpus C1,…] [--case <id>] [--release] [--quiet] [--all]"
+                "cargo xtask oracle | probe <verb> [--n] [--seed] | diff [--self] [--corpus C1,…] [--case <id>] [--release] [--quiet] [--all]"
             );
             Ok(ExitCode::from(2))
         }
     }
+}
+
+/// A property suite (C7): the same seeded requests to both engines' probes, the answers compared line by line.
+fn probe_suite(
+    repo: &std::path::Path,
+    tag: &str,
+    args: &[String],
+    value: &dyn Fn(&str) -> Option<String>,
+) -> Result<ExitCode> {
+    let verb = args
+        .get(1)
+        .context("cargo xtask probe <verb> [--n <count>] [--seed <seed>]")?;
+    let n: usize = value("--n")
+        .map(|v| v.replace('_', "").parse())
+        .transpose()?
+        .unwrap_or(10_000);
+    let seed: u64 = value("--seed").map(|v| v.parse()).transpose()?.unwrap_or(1);
+    let requests = sherpa_diff::generate::requests(verb, n, seed)
+        .with_context(|| format!("no generator for {verb}"))?;
+    let oracle = build_oracle(repo, tag)?;
+    let mut build = Command::new(env!("CARGO"));
+    build
+        .current_dir(repo)
+        .args(["build", "--quiet", "--release", "--package", "sherpa-cli"]);
+    if !build.status()?.success() {
+        bail!("the candidate does not build");
+    }
+    let candidate = Candidate {
+        binary: repo.join("target/release/sherpa"),
+    };
+    // U+2028 and U+2029 are written escaped: Node's readline ends a line at them too, and the request would arrive cut in two.
+    let input: String = requests
+        .iter()
+        .map(|r| {
+            format!(
+                "{}\n",
+                r.to_string()
+                    .replace('\u{2028}', "\\u2028")
+                    .replace('\u{2029}', "\\u2029")
+            )
+        })
+        .collect();
+    // The requests are kept, to replay one line alone.
+    std::fs::create_dir_all(repo.join("target/probe"))?;
+    std::fs::write(
+        repo.join(format!("target/probe/{verb}-{seed}.jsonl")),
+        &input,
+    )?;
+    let answers = |engine: &dyn Engine| -> Result<Vec<String>> {
+        let (program, prefix) = engine.command();
+        let mut child = Command::new(program)
+            .args(prefix)
+            .arg("__probe")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()?;
+        let mut stdin = child.stdin.take().context("no stdin")?;
+        let text = input.clone();
+        let writer =
+            std::thread::spawn(move || std::io::Write::write_all(&mut stdin, text.as_bytes()));
+        let out = child.wait_with_output()?;
+        writer
+            .join()
+            .map_err(|_| anyhow::anyhow!("the writer failed"))??;
+        Ok(String::from_utf8(out.stdout)?
+            .lines()
+            .map(String::from)
+            .collect())
+    };
+    let started = std::time::Instant::now();
+    let left = answers(&oracle)?;
+    let oracle_time = started.elapsed();
+    let started = std::time::Instant::now();
+    let right = answers(&candidate)?;
+    let candidate_time = started.elapsed();
+    let mut different = 0usize;
+    let mut runtime = 0usize;
+    // Answers by their request's id: a line lost on one side shows as one difference, not as every line after it.
+    let by_id = |lines: &[String]| -> std::collections::HashMap<String, serde_json::Value> {
+        lines
+            .iter()
+            .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+            .map(|v| (v.get("id").map(|i| i.to_string()).unwrap_or_default(), v))
+            .collect()
+    };
+    let (left, right) = (by_id(&left), by_id(&right));
+    for request in &requests {
+        let id = request.get("id").map(|i| i.to_string()).unwrap_or_default();
+        let l = left.get(&id).cloned().unwrap_or_default();
+        let r = right.get(&id).cloned().unwrap_or_default();
+        if l != r {
+            // ENV-01 (diff/bugs.md): V8's JSON.parse in Node 26.0.0 can return a wrong key after certain earlier parses. A
+            // request the oracle answers as the candidate when asked alone is that defect of the runtime, counted apart.
+            let line = format!(
+                "{}\n",
+                request
+                    .to_string()
+                    .replace('\u{2028}', "\\u2028")
+                    .replace('\u{2029}', "\\u2029")
+            );
+            let (program, prefix) = oracle.command();
+            let mut child = Command::new(program)
+                .args(prefix)
+                .arg("__probe")
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped())
+                .spawn()?;
+            std::io::Write::write_all(
+                &mut child.stdin.take().context("no stdin")?,
+                line.as_bytes(),
+            )?;
+            let alone: serde_json::Value =
+                serde_json::from_slice(&child.wait_with_output()?.stdout).unwrap_or_default();
+            if alone == r {
+                runtime += 1;
+                continue;
+            }
+            different += 1;
+            if different <= 5 {
+                println!("DIFF  {request}\n    oracle:    {l}\n    candidate: {r}");
+            }
+        }
+    }
+    println!(
+        "{verb}: {n} requests (seed {seed}), {} the same, {different} different, {runtime} the oracle's runtime (ENV-01); oracle {:.1} s, candidate {:.1} s",
+        n - different - runtime,
+        oracle_time.as_secs_f64(),
+        candidate_time.as_secs_f64()
+    );
+    Ok(if different == 0 {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(1)
+    })
 }
