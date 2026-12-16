@@ -64,4 +64,4 @@ Generated documents, each guarded by a test that fails when stale:
 ## Project conventions
 
 - Code, comments, docs and commit messages are in English. `docs/sherpa.md` is the exception: it is in Italian.
-- Architectural decisions are numbered files in `docs/decisions/NNNN-<slug>.md` (currently up to 0199), cited by number in code comments and commits (e.g. "0165: …"). Milestone reports are in `docs/m<N>/`. Follow-ups left open on purpose are in `docs/followups.md`.
+- Architectural decisions are numbered files in `docs/decisions/NNNN-<slug>.md` (currently up to 0200), cited by number in code comments and commits (e.g. "0165: …"). Milestone reports are in `docs/m<N>/`. Follow-ups left open on purpose are in `docs/followups.md`.
