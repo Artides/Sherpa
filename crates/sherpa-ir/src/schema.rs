@@ -106,6 +106,19 @@ fn no_null(value: &mut Value) {
     }
 }
 
+/// The draft 2020-12 schema of `T` with every object closed and no `null`, as the IR's own schemas
+/// are made (FS-IR-08): for other typed files the engine reads strictly, such as pack manifests.
+#[must_use]
+pub fn closed_schema<T: JsonSchema>() -> Value {
+    let mut value = SchemaSettings::draft2020_12()
+        .into_generator()
+        .into_root_schema_for::<T>()
+        .to_value();
+    close_objects(&mut value);
+    no_null(&mut value);
+    value
+}
+
 /// The schema of a type alone, for tests.
 #[must_use]
 pub fn schema_of<T: JsonSchema>() -> Value {

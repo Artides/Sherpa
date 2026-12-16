@@ -679,6 +679,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a86d3146ed3995b5913c414f6664344b9617457320782e64f0bb44afd49d74"
 
 [[package]]
+name = "minijinja"
+version = "3.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "509eeb2603a84eccabb4d75f6ec8ba23b46bbf441aaeb863d6b83a5887fd51e4"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "num-bigint"
 version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1177,6 +1186,22 @@ version = "0.1.0"
 [[package]]
 name = "sherpa-pack"
 version = "0.1.0"
+dependencies = [
+ "hex",
+ "jsonschema",
+ "minijinja",
+ "regex",
+ "schemars",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sherpa-base",
+ "sherpa-expr",
+ "sherpa-ir",
+ "sherpa-text",
+ "tempfile",
+ "thiserror",
+]
 
 [[package]]
 name = "sherpa-protocol"

@@ -129,8 +129,9 @@ pub fn load(text: &str, path: &str) -> Loaded {
     }
 }
 
-/// The YAML reader's rules under `ir/yaml/…` (FS-IR-03).
-fn yaml_rule(mut d: Diagnostic) -> Diagnostic {
+/// The IR's rule for a diagnostic of the strict YAML reader: `ir/yaml/…` (FS-IR-03).
+#[must_use]
+pub fn yaml_rule(mut d: Diagnostic) -> Diagnostic {
     let rule = match d.rule.as_str() {
         "yaml/duplicate-key" => "ir/yaml/duplicate-key",
         "yaml/anchor" | "yaml/alias" => "ir/yaml/anchor",
@@ -142,8 +143,8 @@ fn yaml_rule(mut d: Diagnostic) -> Diagnostic {
     d
 }
 
-/// A schema failure: the instance pointer, the keyword and its parameters.
-type Failure = (String, String, Vec<(String, String)>);
+/// A schema failure: the instance's JSON Pointer, the keyword and its parameters.
+pub type Failure = (String, String, Vec<(String, String)>);
 
 fn validator(kind: Kind) -> Option<&'static jsonschema::Validator> {
     static VALIDATORS: OnceLock<Vec<Option<jsonschema::Validator>>> = OnceLock::new();
@@ -173,6 +174,12 @@ pub fn validate(kind: Kind, data: &Value) -> Vec<Failure> {
             vec![("reason".into(), "the schema does not compile".into())],
         )];
     };
+    validate_with(validator, data)
+}
+
+/// Validates `data` with `validator`, reporting failures as [`validate`] does.
+#[must_use]
+pub fn validate_with(validator: &jsonschema::Validator, data: &Value) -> Vec<Failure> {
     let mut out = Vec::new();
     for error in validator.iter_errors(data) {
         collect(&error, &mut out);
