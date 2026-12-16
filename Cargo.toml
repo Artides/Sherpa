@@ -20,6 +20,7 @@ serde_jcs = "0.4"
 serde_json = { version = "1", features = ["preserve_order"] }
 saphyr-parser = "0.4"
 proptest = "1"
+rustix = { version = "1", features = ["process"] }
 sha2 = "0.11"
 tempfile = "3"
 thiserror = "2"

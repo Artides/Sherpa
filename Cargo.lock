@@ -664,6 +664,15 @@ dependencies = [
 [[package]]
 name = "sherpa-tools"
 version = "0.1.0"
+dependencies = [
+ "rustix",
+ "serde",
+ "serde_json",
+ "sherpa-base",
+ "sherpa-store",
+ "tempfile",
+ "thiserror",
+]
 
 [[package]]
 name = "sherpa-uml"

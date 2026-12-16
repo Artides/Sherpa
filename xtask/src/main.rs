@@ -6,24 +6,26 @@ use std::process::Command;
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
 
-/// The layer of each crate (plan §3.1). A crate may depend only on crates of a lower layer.
-/// `sherpa-testkit` and `xtask` are development crates and may depend on anything.
+/// The rank of each crate: plan §3.1's layers refined into a strict order, so that crates of one layer
+/// that build on each other (the semantics on the IR, the diagrams on both) have distinct ranks.
+/// A crate may depend only on crates of a lower rank. `sherpa-testkit` and `xtask` are development
+/// crates and may depend on anything.
 const LAYERS: &[(&str, u8)] = &[
     ("sherpa-base", 0),
     ("sherpa-text", 1),
     ("sherpa-expr", 1),
     ("sherpa-store", 1),
-    ("sherpa-tools", 1),
-    ("sherpa-ir", 2),
-    ("sherpa-sem", 2),
-    ("sherpa-uml", 2),
-    ("sherpa-pack", 2),
-    ("sherpa-model", 2),
+    ("sherpa-tools", 2),
     ("sherpa-sign", 2),
-    ("sherpa-engine", 3),
-    ("sherpa-protocol", 4),
-    ("sherpa-server", 5),
-    ("sherpa-cli", 5),
+    ("sherpa-ir", 3),
+    ("sherpa-model", 3),
+    ("sherpa-sem", 4),
+    ("sherpa-pack", 4),
+    ("sherpa-uml", 5),
+    ("sherpa-engine", 6),
+    ("sherpa-protocol", 7),
+    ("sherpa-server", 8),
+    ("sherpa-cli", 8),
 ];
 
 /// Crates that are not part of the layered engine.
@@ -105,7 +107,7 @@ fn layers() -> Result<()> {
         }
     }
     if problems.is_empty() {
-        println!("layers: every edge points down");
+        println!("layers: every edge points to a lower rank");
         Ok(())
     } else {
         bail!("layers:\n  {}", problems.join("\n  "))
