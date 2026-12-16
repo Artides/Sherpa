@@ -48,6 +48,21 @@ impl<'a> Sink<'a> {
         self.out.push(d);
     }
 
+    /// An error under `rule` at `pointer`, located at `span` when given (a part of the node).
+    pub fn error_in(
+        &mut self,
+        rule: &'static str,
+        pointer: &str,
+        span: Option<sherpa_base::Span>,
+        params: &[(&str, &str)],
+    ) {
+        let mut d = self.make(Diagnostic::error(RuleId::new(rule)), pointer, params);
+        if span.is_some() {
+            d.span = span;
+        }
+        self.out.push(d);
+    }
+
     /// A warning under `rule` at `pointer`.
     pub fn warning(&mut self, rule: &'static str, pointer: &str, params: &[(&str, &str)]) {
         let d = self.make(Diagnostic::warning(RuleId::new(rule)), pointer, params);

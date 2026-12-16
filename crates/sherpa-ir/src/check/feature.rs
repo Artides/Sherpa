@@ -342,7 +342,7 @@ fn collect_nodes<'n>(
     }
 }
 
-const fn node_tag(n: &Node) -> &'static str {
+pub(super) const fn node_tag(n: &Node) -> &'static str {
     match n {
         Node::Text(_) => "text",
         Node::Input(_) => "input",

@@ -3,6 +3,7 @@
 
 mod composition;
 mod domain;
+mod exprs;
 mod feature;
 mod header;
 mod machine;
@@ -134,6 +135,7 @@ impl<'s> Checker<'s> {
             IrFile::Feature(d) => feature::check(self, d),
             IrFile::Composition(d) => composition::check(self, d),
         }
+        exprs::check(self);
         header::check_usage(self);
     }
 

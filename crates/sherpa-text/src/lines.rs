@@ -47,6 +47,24 @@ impl<'t> LineIndex<'t> {
         }
     }
 
+    /// The position of byte offset `byte` (clamped to the text, moved back to a character boundary).
+    #[must_use]
+    pub fn at(&self, byte: usize) -> Pos {
+        let mut byte = byte.min(self.text.len());
+        while !self.text.is_char_boundary(byte) {
+            byte -= 1;
+        }
+        let line = self.starts.partition_point(|&s| s <= byte);
+        let start = self.starts[line - 1];
+        let before = &self.text[start..byte];
+        Pos {
+            byte,
+            line,
+            column: before.chars().count() + 1,
+            utf16: before.encode_utf16().count() + 1,
+        }
+    }
+
     /// The position just after the last character.
     #[must_use]
     pub fn end(&self) -> Pos {

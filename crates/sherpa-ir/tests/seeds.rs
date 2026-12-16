@@ -2,6 +2,7 @@
 //! breaks (M2 exit criterion: each seeded defect raises its rule).
 #![expect(
     clippy::unwrap_used,
+    clippy::panic,
     reason = "integration-test helpers fail the test by panicking"
 )]
 
@@ -813,4 +814,240 @@ fn fs_ir_82_variance_element_resolves() {
     let variance = "variances:\n  - id: archiveDiffers\n    title: Archive differs\n    description: The archive differs.\n    origin:\n      - brief: R-1\n    element: Archive\n    targets:\n      ios: drawn as a sheet\n    reason: each platform draws it its own way\nrisk:\n";
     let found = Lend::new().edit("lend.loans", "risk:\n", variance).check();
     expect(&found, "ir/ref/unresolved", "/variances/0/element");
+}
+
+// --- Expression places (FS-IR-15, FS-IR-17; FS-EXPR-28…37) ---
+
+/// The diagnostic under `rule` whose pointer ends with `suffix`.
+#[track_caller]
+fn at_end<'d>(found: &'d [Diagnostic], rule: &str, suffix: &str) -> &'d Diagnostic {
+    found
+        .iter()
+        .find(|d| {
+            d.rule.as_str() == rule && d.pointer.as_deref().is_some_and(|p| p.ends_with(suffix))
+        })
+        .unwrap_or_else(|| panic!("expected {rule} at …{suffix}; found\n{}", summary(found)))
+}
+
+fn kind(d: &Diagnostic) -> &str {
+    d.params.get("kind").map_or("", String::as_str)
+}
+
+const CAN_SAVE: &str = "expr: state == \"typing\" && name.trim() != \"\"";
+
+// spec: FS-IR-15
+#[test]
+fn fs_ir_15_guard_must_be_bool() {
+    let found = Lend::new()
+        .edit("lend.friends", "guard: canSave", "guard: failure")
+        .check();
+    at_end(&found, "ir/expr/type", "/guard");
+}
+
+// spec: FS-IR-15
+#[test]
+fn fs_ir_15_derived_cannot_read_event_params() {
+    let found = Lend::new()
+        .edit(
+            "lend.friends",
+            CAN_SAVE,
+            "expr: state == \"typing\" && value != \"\"",
+        )
+        .check();
+    assert_eq!(
+        kind(at_end(&found, "ir/expr/invalid", "/derived/0/expr")),
+        "expr/undeclared"
+    );
+}
+
+// spec: FS-IR-15, FS-EXPR-28
+#[test]
+fn fs_ir_15_default_reads_no_input() {
+    let found = Lend::new()
+        .edit(
+            "lend.reminders",
+            "returns: \"false\"",
+            "returns: size(loan.thing) > 0",
+        )
+        .check();
+    assert_eq!(
+        kind(at_end(&found, "ir/expr/invalid", "/default/returns")),
+        "expr/undeclared"
+    );
+}
+
+// spec: FS-IR-17
+#[test]
+fn fs_ir_17_field_and_param_collide() {
+    let found = Lend::new()
+        .edit(
+            "lend.loans",
+            "      - id: current\n        title: Current\n",
+            "      - id: loan\n        title: Current\n",
+        )
+        .check();
+    let d = found
+        .iter()
+        .find(|d| d.rule.as_str() == "ir/ids/shadow")
+        .unwrap_or_else(|| panic!("{}", summary(&found)));
+    assert!(
+        d.pointer
+            .as_deref()
+            .is_some_and(|p| p.starts_with("/screens/") && p.matches('/').count() == 2)
+    );
+}
+
+// spec: FS-IR-17
+#[test]
+fn fs_ir_17_binding_shadows_input() {
+    let found = Lend::new()
+        .edit("lend.friends", "name: draft\n", "name: name\n")
+        .check();
+    let d = at_end(&found, "ir/ids/shadow", "/steps/2");
+    assert_eq!(d.params.get("name").map(String::as_str), Some("name"));
+}
+
+// spec: FS-EXPR-29
+#[test]
+fn fs_expr_29_later_steps_see_bindings() {
+    let found = Lend::new()
+        .edit(
+            "lend.friends",
+            "expr: \"!existing.exists(f, f.name.lowerAscii() == name.trim().lowerAscii())\"",
+            "expr: draft.name != \"\"",
+        )
+        .check();
+    assert_eq!(
+        kind(at_end(&found, "ir/expr/invalid", "/check/expr")),
+        "expr/undeclared"
+    );
+}
+
+// spec: FS-EXPR-30
+#[test]
+fn fs_expr_30_derived_does_not_see_derived() {
+    let found = Lend::new()
+        .edit("lend.friends", CAN_SAVE, "expr: canSave")
+        .check();
+    assert_eq!(
+        kind(at_end(&found, "ir/expr/invalid", "/derived/0/expr")),
+        "expr/undeclared"
+    );
+}
+
+// spec: FS-EXPR-30
+#[test]
+fn fs_expr_30_item_variable_is_typed() {
+    let found = Lend::new()
+        .edit("lend.friends", "value: friend.name", "value: friend.nme")
+        .check();
+    assert_eq!(
+        kind(at_end(&found, "ir/expr/invalid", "/value")),
+        "expr/unknown-field"
+    );
+}
+
+// spec: FS-EXPR-30
+#[test]
+fn fs_expr_30_state_is_an_enum() {
+    let found = Lend::new()
+        .edit(
+            "lend.friends",
+            CAN_SAVE,
+            "expr: state == \"typng\" && name.trim() != \"\"",
+        )
+        .check();
+    assert_eq!(
+        kind(at_end(&found, "ir/expr/invalid", "/derived/0/expr")),
+        "expr/enum-value"
+    );
+}
+
+// spec: FS-EXPR-32
+#[test]
+fn fs_expr_32_answer_is_a_constant() {
+    let found = Lend::new()
+        .edit(
+            "lend.loans",
+            "returns: timestamp(\"2027-01-04T10:00:00Z\")",
+            "returns: title",
+        )
+        .check();
+    assert_eq!(
+        kind(at_end(&found, "ir/expr/invalid", "/answer/returns")),
+        "expr/undeclared"
+    );
+}
+
+// spec: FS-EXPR-32
+#[test]
+fn fs_expr_32_answer_conditions_see_inputs() {
+    let found = Lend::new()
+        .edit(
+            "lend.loans",
+            "- loan.thing == \"Ladder\"",
+            "- loan.thng == \"Ladder\"",
+        )
+        .check();
+    assert_eq!(
+        kind(at_end(&found, "ir/expr/invalid", "/expect/0")),
+        "expr/unknown-field"
+    );
+}
+
+// spec: FS-EXPR-34
+#[test]
+fn fs_expr_34_empty_list_fits_any_list() {
+    // Lend's list fields start at `[]`; giving a number instead is the wrong type.
+    let found = Lend::new()
+        .edit("lend.friends", "initial: \"[]\"", "initial: \"0\"")
+        .check();
+    at_end(&found, "ir/expr/type", "/initial");
+}
+
+// spec: FS-EXPR-37
+#[test]
+fn fs_expr_37_span_of_unknown_field() {
+    let seeded = "expr: loan.thing.trim() != \"\" && size(loan.thng) <= 80";
+    let lend = Lend::new().edit(
+        "lend.domain",
+        "expr: loan.thing.trim() != \"\" && size(loan.thing) <= 80",
+        seeded,
+    );
+    let text = lend
+        .0
+        .iter()
+        .find(|(p, _)| p.ends_with("lend.domain.yaml"))
+        .map(|(_, t)| t.clone())
+        .unwrap();
+    let found = lend.check();
+    let d = at_end(&found, "ir/expr/invalid", "/invariants/0/expr");
+    let span = d.span.unwrap();
+    assert_eq!(&text[span.start.byte..span.end.byte], "loan.thng");
+    let line = text[..span.start.byte].matches('\n').count() + 1;
+    assert_eq!((span.start.line, span.end.line), (line, line));
+}
+
+// spec: FS-EXPR-37
+#[test]
+fn fs_expr_37_escaped_scalar_spans_whole_scalar() {
+    let lend = Lend::new().edit(
+        "lend.friends",
+        "name: name.trim()} : domain",
+        "name: nme.trim()} : domain",
+    );
+    let text = lend
+        .0
+        .iter()
+        .find(|(p, _)| p.ends_with("lend.friends.yaml"))
+        .map(|(_, t)| t.clone())
+        .unwrap();
+    let found = lend.check();
+    let d = at_end(&found, "ir/expr/invalid", "/let/value");
+    let span = d.span.unwrap();
+    let raw = &text[span.start.byte..span.end.byte];
+    assert!(
+        raw.starts_with("\"contact == ") && raw.ends_with('"'),
+        "{raw}"
+    );
 }

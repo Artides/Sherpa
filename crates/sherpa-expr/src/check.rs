@@ -39,6 +39,8 @@ pub struct ExprError {
     pub span: Range<usize>,
     /// Named values for the message.
     pub params: Vec<(&'static str, String)>,
+    /// A well-typed expression whose type is not the one its place expects (FS-EXPR-34).
+    pub wrong_type: bool,
 }
 
 impl ExprError {
@@ -47,7 +49,13 @@ impl ExprError {
             rule,
             span,
             params: Vec::new(),
+            wrong_type: false,
         }
+    }
+
+    const fn place(mut self) -> Self {
+        self.wrong_type = true;
+        self
     }
 
     fn with(mut self, key: &'static str, value: impl Into<String>) -> Self {
@@ -889,6 +897,7 @@ fn expected_type(walk: &Walk<'_>, e: &SpannedExpr, expected: &Expected) -> Resul
         ExprError::new("expr/type-mismatch", e.span.clone())
             .with("expected", want)
             .with("found", shown.clone())
+            .place()
     };
     match expected {
         Expected::Is(want) => {
