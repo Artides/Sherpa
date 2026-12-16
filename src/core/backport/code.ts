@@ -61,7 +61,7 @@ function actionOf(record: StepRecord): string {
 
 /** Runs the IR's tests on the code of a target as it is on disk, with the IR's records; the IR may be a draft. */
 export async function runOnCode(root: string, target: string, irId: string, exec?: Exec, now: () => Date = () => clockNow()): Promise<CodeRun> {
-  const started = Date.now();
+  const started = performance.now();
   const copy = tempFolder(join(tmpdir(), "sherpa-backport-"));
   try {
     cpSync(root, copy, { recursive: true, filter: (from) => !/\/(\.git|\.sherpa\/cache|\.sherpa\/runs|\.swiftpm|\.build|build|\.gradle|DerivedData)$/.test(from) });
@@ -101,7 +101,7 @@ export async function runOnCode(root: string, target: string, irId: string, exec
       });
     }
     const { output: _output, ...kept } = check;
-    return { check: kept, steps, scenarios: asArray<Obj>(vectors["scenarios"]).map((s) => s["id"] as string), walks: walks.map((w) => w["id"] as string), machineMs: Date.now() - started };
+    return { check: kept, steps, scenarios: asArray<Obj>(vectors["scenarios"]).map((s) => s["id"] as string), walks: walks.map((w) => w["id"] as string), machineMs: Math.round(performance.now() - started) };
   } finally {
     rmSync(copy, { recursive: true, force: true });
   }
