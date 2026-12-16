@@ -22,6 +22,70 @@ pub fn to_canonical_bytes<T: Serialize + ?Sized>(value: &T) -> Result<Vec<u8>, C
     serde_jcs::to_vec(value).map_err(|e| CanonicalError::NotIJson(e.to_string()))
 }
 
+/// The text of a committed JSON file: the RFC 8785 form of `value` laid out with two-space indentation,
+/// one member or element per line, `": "` after a key, and a final newline. Tokens (keys, strings,
+/// numbers) are exactly those of the canonical bytes, so parsing the text gives the canonical value.
+///
+/// # Errors
+///
+/// [`CanonicalError::NotIJson`] as for [`to_canonical_bytes`].
+pub fn to_canonical_file<T: Serialize + ?Sized>(value: &T) -> Result<String, CanonicalError> {
+    let bytes = to_canonical_bytes(value)?;
+    let compact = String::from_utf8(bytes).map_err(|e| CanonicalError::NotIJson(e.to_string()))?;
+    let mut out = String::with_capacity(compact.len() * 2);
+    let mut depth = 0_usize;
+    let mut in_string = false;
+    let mut escaped = false;
+    let mut chars = compact.chars().peekable();
+    let newline = |out: &mut String, depth: usize| {
+        out.push('\n');
+        out.extend(std::iter::repeat_n("  ", depth));
+    };
+    while let Some(c) = chars.next() {
+        if in_string {
+            out.push(c);
+            if escaped {
+                escaped = false;
+            } else if c == '\\' {
+                escaped = true;
+            } else if c == '"' {
+                in_string = false;
+            }
+            continue;
+        }
+        match c {
+            '"' => {
+                in_string = true;
+                out.push(c);
+            }
+            '{' | '[' => {
+                out.push(c);
+                if chars.peek().is_some_and(|n| *n == '}' || *n == ']') {
+                    if let Some(close) = chars.next() {
+                        out.push(close);
+                    }
+                } else {
+                    depth += 1;
+                    newline(&mut out, depth);
+                }
+            }
+            '}' | ']' => {
+                depth = depth.saturating_sub(1);
+                newline(&mut out, depth);
+                out.push(c);
+            }
+            ',' => {
+                out.push(',');
+                newline(&mut out, depth);
+            }
+            ':' => out.push_str(": "),
+            other => out.push(other),
+        }
+    }
+    out.push('\n');
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,5 +143,18 @@ mod tests {
             to_canonical_bytes(&a).unwrap(),
             to_canonical_bytes(&b).unwrap()
         );
+    }
+
+    // spec: FS-REC-08
+    #[test]
+    fn fs_rec_08_json_layout_is_fixed() {
+        let value =
+            json!({"b": [1, 2.5, 1e30, {}, []], "a": {"z": "x,y:{}\\\"", "y": null}, "c": true});
+        let text = to_canonical_file(&value).unwrap();
+        let expected = "{\n  \"a\": {\n    \"y\": null,\n    \"z\": \"x,y:{}\\\\\\\"\"\n  },\n  \"b\": [\n    1,\n    2.5,\n    1e+30,\n    {},\n    []\n  ],\n  \"c\": true\n}\n";
+        assert_eq!(text, expected);
+        let back: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(back, value);
+        assert_eq!(to_canonical_file(&json!([])).unwrap(), "[]\n");
     }
 }

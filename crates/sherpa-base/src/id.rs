@@ -23,10 +23,18 @@ impl IdSource for SystemIds {
 }
 
 /// UUIDv7 whose time part comes from a [`Clock`] and whose random part comes from a seed and a
-/// counter, so the same seed and clock give the same IDs in the same order.
+/// counter, so the same seed and clock give the same IDs in the same order. The counter occupies the
+/// leading random bits (RFC 9562 §6.2, method 1), so IDs sort in the order they were drawn even under a
+/// standing clock; the time part never goes back.
 pub struct SeededIds<C> {
     clock: C,
-    state: Mutex<(u64, u64)>,
+    state: Mutex<Seeded>,
+}
+
+struct Seeded {
+    seed: u64,
+    counter: u64,
+    millis: u64,
 }
 
 impl<C: Clock> SeededIds<C> {
@@ -34,25 +42,43 @@ impl<C: Clock> SeededIds<C> {
     pub const fn new(clock: C, seed: u64) -> Self {
         Self {
             clock,
-            state: Mutex::new((seed, 0)),
+            state: Mutex::new(Seeded {
+                seed,
+                counter: 0,
+                millis: 0,
+            }),
         }
     }
 }
 
 impl<C: Clock> IdSource for SeededIds<C> {
     fn next(&self) -> Uuid {
-        let (seed, counter) = {
+        let now = u64::try_from(self.clock.now().millis()).unwrap_or(0);
+        let (seed, counter, millis) = {
             let mut state = self
                 .state
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            state.1 += 1;
-            *state
+            state.counter += 1;
+            state.millis = state.millis.max(now);
+            (state.seed, state.counter, state.millis)
         };
-        let millis = u64::try_from(self.clock.now().millis()).unwrap_or(0);
-        let mut random = [0_u8; 10];
-        random[..8].copy_from_slice(&splitmix(seed ^ counter.rotate_left(17)).to_be_bytes());
-        random[8..].copy_from_slice(&u16::try_from(counter & 0xffff).unwrap_or(0).to_be_bytes());
+        // The version nibble and the variant bits of a UUIDv7 overwrite the high nibble of byte 0 and
+        // the two high bits of byte 2, so the 34-bit counter goes around them: 4 + 8 + 6 + 16 bits.
+        let c = counter & ((1 << 34) - 1);
+        let mix = splitmix(seed ^ counter.rotate_left(17)).to_be_bytes();
+        let random = [
+            ((c >> 30) & 0x0f) as u8,
+            ((c >> 22) & 0xff) as u8,
+            ((c >> 16) & 0x3f) as u8,
+            ((c >> 8) & 0xff) as u8,
+            (c & 0xff) as u8,
+            mix[0],
+            mix[1],
+            mix[2],
+            mix[3],
+            mix[4],
+        ];
         Builder::from_unix_timestamp_millis(millis, &random).into_uuid()
     }
 }
@@ -92,5 +118,18 @@ mod tests {
         assert!(first.iter().all(|u| u.get_version_num() == 7));
         let other = SeededIds::new(clock, 43);
         assert_ne!(other.next(), first[0]);
+    }
+
+    // spec: FS-REC-11
+    #[test]
+    fn fs_rec_11_ids_sort_in_draw_order() {
+        let clock = FixedClock::new("2026-12-16T10:00:00Z".parse::<Timestamp>().unwrap());
+        let ids = SeededIds::new(clock, 7);
+        let drawn: Vec<Uuid> = (0..1000).map(|_| ids.next()).collect();
+        let mut sorted = drawn.clone();
+        sorted.sort();
+        assert_eq!(drawn, sorted);
+        let system: Vec<Uuid> = (0..1000).map(|_| SystemIds.next()).collect();
+        assert!(system.windows(2).all(|w| w[0] < w[1]));
     }
 }
