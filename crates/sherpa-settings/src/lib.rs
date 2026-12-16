@@ -514,3 +514,74 @@ pub fn write_project_setting(
         .map_err(|e| e.to_string())?;
     Ok(path)
 }
+
+/// `packSecretProblems` (pack/secret-in-argv): a command that names a secret in its arguments or its folder, where any
+/// program on the machine can read it.
+pub fn pack_secret_problems(target: &str, manifest: &Value) -> Vec<String> {
+    let secrets: Vec<String> = settings_of(manifest)
+        .into_iter()
+        .filter(|d| d.scope == "secret" || d.ty == "secret")
+        .map(|d| d.field)
+        .collect();
+    let entries = |v: Option<&Value>| -> Vec<(String, Value)> {
+        v.and_then(Value::as_object)
+            .map(|o| {
+                sherpa_js::js_entries(o)
+                    .into_iter()
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let checks = |v: Option<&Value>| -> Vec<(String, Value)> {
+        v.and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .map(|c| {
+                        let id = match c.get("id") {
+                            Some(Value::String(s)) => s.clone(),
+                            Some(Value::Number(n)) => {
+                                sherpa_js::js_number(n.as_f64().unwrap_or(f64::NAN))
+                            }
+                            Some(Value::Bool(b)) => b.to_string(),
+                            Some(Value::Null) => "null".into(),
+                            None => "undefined".into(),
+                            Some(_) => "[object Object]".into(),
+                        };
+                        (format!("check {id}"), c.clone())
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let mut commands = entries(manifest.get("adapter"));
+    commands.extend(entries(manifest.pointer("/deliver/app/adapter")));
+    commands.extend(entries(manifest.pointer("/deliver/library/adapter")));
+    commands.extend(checks(manifest.pointer("/deliver/library/checks")));
+    commands.extend(checks(manifest.pointer("/release/checks")));
+    let named = regex::Regex::new(r"\{secret:([A-Za-z0-9_]+)\}").expect("a fixed pattern");
+    let mut out = Vec::new();
+    for (name, command) in commands {
+        let run = command.get("run").cloned().unwrap_or(Value::Null);
+        let cwd = match command.get("cwd") {
+            None | Some(Value::Null) => Value::String(String::new()),
+            Some(v) => v.clone(),
+        };
+        let visible = sherpa_js::stringify(&Value::Array(vec![run, cwd]));
+        for m in named.captures_iter(&visible) {
+            out.push(format!(
+                "the {name} command of the pack {target} names the secret {} in its arguments; a secret reaches a program only through env",
+                &m[1]
+            ));
+        }
+        for field in &secrets {
+            // `new RegExp(`\\{${field}\\}`)`: a field is a key of the manifest; one that is no pattern finds nothing here.
+            if regex::Regex::new(&format!(r"\{{{field}\}}")).is_ok_and(|re| re.is_match(&visible)) {
+                out.push(format!(
+                    "the {name} command of the pack {target} puts the secret {field} in its arguments; a secret reaches a program only through env, as {{secret:{field}}}"
+                ));
+            }
+        }
+    }
+    out
+}

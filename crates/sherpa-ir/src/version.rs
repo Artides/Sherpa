@@ -98,6 +98,19 @@ fn parts(v: &str) -> Vec<f64> {
         .collect()
 }
 
+/// `bumped`: the next version at a level (`undefined + 1` is NaN, and `${undefined}` is "undefined", as JavaScript has them).
+pub fn bumped(version: &str, level: &str) -> String {
+    let p = parts(version);
+    let at = |n: usize| p.get(n).copied();
+    let text = |v: Option<f64>| v.map_or_else(|| "undefined".to_string(), sherpa_js::js_number);
+    let next = |v: Option<f64>| sherpa_js::js_number(v.map_or(f64::NAN, |x| x + 1.0));
+    match level {
+        "major" => format!("{}.0.0", next(at(0))),
+        "minor" => format!("{}.{}.0", text(at(0)), next(at(1))),
+        _ => format!("{}.{}.{}", text(at(0)), text(at(1)), next(at(2))),
+    }
+}
+
 /// `levelBetween`.
 pub fn level_between(from: &str, to: &str) -> &'static str {
     let (a, b) = (parts(from), parts(to));

@@ -40,26 +40,6 @@ fn word<'a>(words: &'a [String], index: usize, what: &str) -> Result<&'a str, En
         .ok_or_else(|| End::Usage(format!("{what} is missing")))
 }
 
-/// `irReplay`: the drafts, or one IR, replayed.
-fn ir_replay(root: &Path, id: Option<&str>) -> Result<Value, String> {
-    let files = match id {
-        Some(id) => {
-            let ws = sherpa_ir::load(root)?;
-            match ws.file(id) {
-                Some(f) => vec![f.path.clone()],
-                None => return Err(format!("there is no IR {id}")),
-            }
-        }
-        None => sherpa_ir::operations::drafts(root),
-    };
-    let replayed = files
-        .iter()
-        .map(|f| sherpa_ir::operations::replay(root, f))
-        .collect::<Result<Vec<_>, _>>()?;
-    let ok = replayed.iter().all(|r| r["ok"] == json!(true));
-    Ok(json!({"ok": ok, "files": replayed}))
-}
-
 /// The commands of this module, or None for any other command line.
 pub fn command(words: &[String], flags: &HashMap<String, String>, root: &str) -> Option<End> {
     if words.first().map(String::as_str) != Some("ir") {
@@ -90,7 +70,7 @@ pub fn command(words: &[String], flags: &HashMap<String, String>, root: &str) ->
             u8::from(result["ok"] != json!(true))
         })),
         Some("replay") => ended(
-            ir_replay(root, words.get(2).map(String::as_str)).map(|result| {
+            sherpa_ir::ir_replay(root, words.get(2).map(String::as_str)).map(|result| {
                 out(json_out, &result, || {
                     let files = result["files"].as_array().cloned().unwrap_or_default();
                     for f in &files {

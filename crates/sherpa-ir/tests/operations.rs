@@ -173,3 +173,145 @@ fn a_recorded_chain_replays_to_its_own_hashes() {
     }
     assert!(operations > 1000, "{operations}");
 }
+
+// test/operations.test.ts, moved (S7-R2): the parts the IR crate reaches. The writer's chain, G2's `ir/hand-edited` and the
+// freeze and bump come with the gates (R4) and are ported there.
+
+#[path = "support/mod.rs"]
+mod support;
+
+const DOMAIN: &str = support::DOMAIN;
+
+fn hand_edit(root: &Path, path: &str, change: impl FnOnce(&mut Value)) {
+    let full = root.join(path);
+    let mut data =
+        sherpa_yaml::document::SourceDocument::parse(&std::fs::read_to_string(&full).unwrap())
+            .unwrap()
+            .value;
+    change(&mut data);
+    std::fs::write(&full, sherpa_yaml::write::stringify(&data)).unwrap();
+}
+
+// ts: "operations.test.ts > … > records what the writer returned and what the links set, and the replay gives the same bytes with no model" (the links' half)
+#[test]
+fn the_links_are_a_program_operation_recorded_by_what_they_set() {
+    let copy = support::sample_copy(true, false);
+    let root = copy.root();
+    assert_eq!(sherpa_ir::ir_replay(root, None).unwrap()["ok"], json!(true));
+    support::edit(root, support::FEATURE, |f| {
+        f["requires"][0].as_object_mut().unwrap().remove("snapshot");
+    });
+    sherpa_ir::link_write::write_links(root).unwrap();
+    let last = read_log(root, support::FEATURE)
+        .unwrap()
+        .last()
+        .cloned()
+        .unwrap();
+    assert_eq!(last["op"]["kind"], "set");
+    assert_eq!(last["op"]["by"], "link");
+    assert_eq!(
+        last["op"]["set"][0]["path"],
+        json!(["requires", 0, "snapshot"])
+    );
+    let replayed = sherpa_ir::ir_replay(root, Some("notes.feature")).unwrap();
+    assert_eq!(replayed["ok"], json!(true));
+    assert_eq!(replayed["files"][0]["operations"], json!(3));
+}
+
+// ts: "operations.test.ts > … > a draft edited outside the engine fails G2 with ir/hand-edited, and the replay says where" (the replay's half)
+#[test]
+fn a_draft_edited_outside_the_engine_the_replay_says_where() {
+    let copy = support::sample_copy(true, false);
+    let root = copy.root();
+    hand_edit(root, DOMAIN, |d| {
+        d["description"] = json!("Changed by hand.")
+    });
+    let text = std::fs::read_to_string(root.join(DOMAIN)).unwrap();
+    assert!(
+        sherpa_ir::operations::hand_edited(root, DOMAIN, &text)
+            .unwrap()
+            .is_some()
+    );
+    let replayed = sherpa_ir::ir_replay(root, Some("notes.domain")).unwrap();
+    assert_eq!(replayed["ok"], json!(false));
+    assert_eq!(replayed["files"][0]["file"], DOMAIN);
+    assert_eq!(
+        replayed["files"][0]["problem"],
+        "the operations give other bytes than the file"
+    );
+    let other = support::sample_copy(true, false);
+    support::edit(other.root(), DOMAIN, |d| {
+        d["description"] = json!("Changed by an operation.")
+    });
+    assert_eq!(
+        sherpa_ir::ir_replay(other.root(), Some("notes.domain")).unwrap()["ok"],
+        json!(true)
+    );
+}
+
+// ts: "operations.test.ts > … > a log edited to match a hand edit is caught by the replay: the operation does not give the bytes it claims"
+#[test]
+fn a_log_edited_to_match_a_hand_edit_is_caught_by_the_replay() {
+    let copy = support::sample_copy(true, false);
+    let root = copy.root();
+    support::edit(root, DOMAIN, |d| {
+        d["title"] = json!("A step recorded by the engine.")
+    });
+    hand_edit(root, DOMAIN, |d| {
+        d["description"] = json!("Changed by hand.")
+    });
+    let path = sherpa_ir::operations::log_path(root, DOMAIN);
+    let mut lines = read_log(root, DOMAIN).unwrap();
+    let disk = std::fs::read_to_string(root.join(DOMAIN)).unwrap();
+    let n = lines.len();
+    lines[n - 1]["to"] = json!(sherpa_ir::js::sha256(disk.as_bytes()));
+    let write = |lines: &[Value]| {
+        std::fs::write(
+            &path,
+            lines
+                .iter()
+                .map(|l| format!("{}\n", sherpa_js::stringify(l)))
+                .collect::<String>(),
+        )
+        .unwrap()
+    };
+    write(&lines);
+    assert!(
+        sherpa_ir::operations::hand_edited(root, DOMAIN, &disk)
+            .unwrap()
+            .is_none()
+    );
+    let replayed = sherpa_ir::ir_replay(root, Some("notes.domain")).unwrap();
+    assert_eq!(replayed["ok"], json!(false));
+    let problem = replayed["files"][0]["problem"].as_str().unwrap();
+    assert!(
+        problem.starts_with(&format!("operation {n} gives sha256:"))
+            && problem.contains(", and the log says sha256:"),
+        "{problem}"
+    );
+    // The limit the decision states: a forged whole-file write of the bytes is not caught.
+    lines[n - 1]["op"] = json!({"kind": "write", "text": disk});
+    write(&lines);
+    assert_eq!(
+        sherpa_ir::ir_replay(root, Some("notes.domain")).unwrap()["ok"],
+        json!(true)
+    );
+}
+
+// ts: "operations.test.ts > … > a draft with no log at all is hand-edited"
+#[test]
+fn a_draft_with_no_log_at_all_is_hand_edited() {
+    let copy = support::sample_copy(true, false);
+    let root = copy.root();
+    std::fs::write(sherpa_ir::operations::log_path(root, DOMAIN), "").unwrap();
+    let text = std::fs::read_to_string(root.join(DOMAIN)).unwrap();
+    assert!(
+        sherpa_ir::operations::hand_edited(root, DOMAIN, &text)
+            .unwrap()
+            .is_some()
+    );
+    assert_eq!(
+        sherpa_ir::ir_replay(root, Some("notes.domain")).unwrap()["files"][0]["problem"],
+        "no operation is recorded for this file"
+    );
+}

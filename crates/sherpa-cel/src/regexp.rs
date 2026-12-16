@@ -110,8 +110,15 @@ pub fn compile(pattern: &str, unicode: bool) -> Option<fancy_regex::Regex> {
     } else {
         pattern.to_string()
     };
-    fancy_regex::Regex::new(&translate(&p)).ok()
+    // JavaScript sets no limit on backtracking; `\b` written as lookarounds backtracks at every position of a long text.
+    fancy_regex::RegexBuilder::new(&translate(&p))
+        .backtrack_limit(BACKTRACK_LIMIT)
+        .build()
+        .ok()
 }
+
+/// High enough that a text of a few megabytes is read whole, as JavaScript reads it.
+const BACKTRACK_LIMIT: usize = 1 << 32;
 
 /// What JavaScript refuses in a pattern read with the `u` flag, and `fancy-regex` would accept: inline flags and other
 /// groups that are not JavaScript's, escapes of letters JavaScript gives no meaning, lone braces and brackets.

@@ -47,3 +47,23 @@ pub fn ir_check(root: &Path) -> Result<Json, String> {
         "ok": ok,
     }))
 }
+
+/// `irReplay`: the drafts, or one IR, replayed: `{ok, files}`.
+pub fn ir_replay(root: &Path, id: Option<&str>) -> Result<Json, String> {
+    let files = match id {
+        Some(id) => {
+            let ws = load(root)?;
+            match ws.file(id) {
+                Some(f) => vec![f.path.clone()],
+                None => return Err(format!("there is no IR {id}")),
+            }
+        }
+        None => operations::drafts(root),
+    };
+    let replayed = files
+        .iter()
+        .map(|f| operations::replay(root, f))
+        .collect::<Result<Vec<_>, _>>()?;
+    let ok = replayed.iter().all(|r| r["ok"] == json!(true));
+    Ok(json!({"ok": ok, "files": replayed}))
+}

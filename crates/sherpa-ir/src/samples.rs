@@ -50,10 +50,13 @@ fn dedupe(list: Vec<Json>) -> Vec<Json> {
     out
 }
 
-/// The whole numbers written in a list of expressions.
+/// JavaScript's `\s`.
+const JS_SPACE: &str = r"[\t\n\x0B\x0C\r \x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]";
+
+/// The whole numbers written in a list of expressions (JavaScript's `\b` is ASCII).
 fn boundaries(exprs: &[String]) -> Vec<f64> {
     let strings = regex::Regex::new(r#""(?:[^"\\]|\\.)*""#).expect("a fixed pattern");
-    let digits = regex::Regex::new(r"\b[0-9]+\b").expect("a fixed pattern");
+    let digits = regex::Regex::new(r"(?-u:\b)[0-9]+(?-u:\b)").expect("a fixed pattern");
     let mut found: Vec<f64> = Vec::new();
     for e in exprs {
         let cleaned = strings.replace_all(e, "");
@@ -90,8 +93,10 @@ fn duration_near(literal: &str, ms: f64) -> R<String> {
 
 fn moments(exprs: &[String]) -> R<(Vec<String>, Vec<String>)> {
     let found = |name: &str| -> Vec<String> {
-        let re =
-            regex::Regex::new(&format!(r#"\b{name}\(\s*"([^"]+)"\s*\)"#)).expect("a fixed pattern");
+        let re = regex::Regex::new(&format!(
+            r#"(?-u:\b){name}\({JS_SPACE}*"([^"]+)"{JS_SPACE}*\)"#
+        ))
+        .expect("a fixed pattern");
         exprs
             .iter()
             .flat_map(|e| {

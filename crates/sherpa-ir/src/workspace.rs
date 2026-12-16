@@ -613,3 +613,38 @@ pub fn rule_conflicts(rules: &[Rule]) -> Vec<Diagnostic> {
 
 /// A map of everything by key, for callers that look things up often.
 pub type ById<T> = HashMap<String, T>;
+
+/// `rulesFor`: the rules that reach one side of one IR (and target): of two on one topic, a mandatory one, or the more
+/// specific of two of the same weight.
+pub fn rules_for<'a>(
+    rules: &'a [Rule],
+    side: &str,
+    ir: &str,
+    target: Option<&str>,
+) -> Vec<&'a Rule> {
+    let applicable: Vec<&Rule> = rules
+        .iter()
+        .filter(|r| {
+            r.side == side
+                && r.irs.as_ref().is_none_or(|irs| irs.iter().any(|i| i == ir))
+                && (r.targets.is_none()
+                    || target.is_none()
+                    || r.targets
+                        .as_ref()
+                        .is_some_and(|t| t.iter().any(|x| Some(x.as_str()) == target)))
+        })
+        .collect();
+    applicable
+        .iter()
+        .copied()
+        .filter(|rule| {
+            !applicable.iter().any(|other| {
+                !std::ptr::eq(*other, *rule)
+                    && other.topic == rule.topic
+                    && ((other.mandatory && !rule.mandatory)
+                        || (other.mandatory == rule.mandatory
+                            && specificity(other) > specificity(rule)))
+            })
+        })
+        .collect()
+}
