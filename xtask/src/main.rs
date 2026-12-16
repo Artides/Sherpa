@@ -4,6 +4,8 @@
 //! - `diff [--self] [--corpus C1,C2] [--case <id>] [--release] [--quiet]`: runs the cases of `diff/cases`, on the oracle and the
 //!   Rust candidate, or with `--self` on the oracle twice (its self-check), and reports the differences.
 
+mod second;
+
 use anyhow::{Context, Result, bail};
 use sherpa_diff::engine::{Candidate, Engine, build_oracle};
 use sherpa_diff::{case, compare, run_case};
@@ -155,6 +157,43 @@ fn probe_suite(
     let seed: u64 = value("--seed").map(|v| v.parse()).transpose()?.unwrap_or(1);
     if verb == "settings.resolve" {
         return settings_suite(repo, tag, n, seed);
+    }
+    // The second oracle of CEL (0201): the oracle's answers to the evaluation suite, compared with `cel` 0.16.
+    if verb == "cel.second" {
+        let requests = sherpa_diff::cel::requests("cel.eval", n, seed);
+        let oracle = build_oracle(repo, tag)?;
+        let input: String = requests
+            .iter()
+            .map(|r| {
+                format!(
+                    "{}\n",
+                    r.to_string()
+                        .replace('\u{2028}', "\\u2028")
+                        .replace('\u{2029}', "\\u2029")
+                )
+            })
+            .collect();
+        let (program, prefix) = oracle.command();
+        let mut child = Command::new(program)
+            .args(prefix)
+            .arg("__probe")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()?;
+        let mut stdin = child.stdin.take().context("no stdin")?;
+        let writer =
+            std::thread::spawn(move || std::io::Write::write_all(&mut stdin, input.as_bytes()));
+        let out = child.wait_with_output()?;
+        writer
+            .join()
+            .map_err(|_| anyhow::anyhow!("the writer failed"))??;
+        let answers = String::from_utf8(out.stdout)?
+            .lines()
+            .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+            .map(|v| (v["id"].to_string(), v))
+            .collect();
+        second::compare(&requests, &answers);
+        return Ok(ExitCode::SUCCESS);
     }
     let requests = if args.iter().any(|a| a == "--corpus") {
         sherpa_diff::generate::corpus_value_requests(repo, verb)

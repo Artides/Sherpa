@@ -9,6 +9,9 @@ rust-version.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+base64.workspace = true
+cel = "0.16"
+chrono = "0.4"
 serde_json.workspace = true
 sherpa-diff = { path = "../crates/sherpa-diff" }
 sherpa-settings = { path = "../crates/sherpa-settings" }
