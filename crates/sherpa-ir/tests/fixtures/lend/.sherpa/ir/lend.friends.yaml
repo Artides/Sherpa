@@ -12,12 +12,21 @@ requires:
   - ir: lend.domain
     as: domain
     version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:f6f909ea4b9c0d35285e6ca76c5ae63f21c38164eed8a62f5018db577ed8ee8c
   - ir: lend.loan-store
     as: store
     version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:f342abe2ad026e2730460e4638bcc58982f439a0af7ac5a3f4ae0a4cf5339fb7
   - ir: lend.contacts
     as: contacts
     version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:d088bf469f35dcd597a8e8b7bf85a4ac74df0a2483837adb98831cbafb854f0c
 provides:
   - main
 assets:

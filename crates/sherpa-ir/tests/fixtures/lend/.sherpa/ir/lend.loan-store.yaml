@@ -11,6 +11,9 @@ requires:
   - ir: lend.domain
     as: domain
     version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:bfd0de886226e69800cb85ef0ae72bbbaa66b32ac491fa36e8cb48574e1f287e
 provides:
   - listLoans
   - saveLoan

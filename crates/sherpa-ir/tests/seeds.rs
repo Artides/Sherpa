@@ -1,0 +1,816 @@
+//! Seeded defects: each test edits Lend's clean files in memory and expects the rule the defect
+//! breaks (M2 exit criterion: each seeded defect raises its rule).
+#![expect(
+    clippy::unwrap_used,
+    reason = "integration-test helpers fail the test by panicking"
+)]
+
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+
+use sherpa_base::{Diagnostic, Severity};
+use sherpa_ir::check::{Context, check};
+use sherpa_ir::project::Snapshot;
+
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/lend")
+}
+
+struct Lend(Vec<(String, String)>);
+
+impl Lend {
+    fn new() -> Self {
+        let dir = root().join(".sherpa/ir");
+        let mut files: Vec<(String, String)> = std::fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap())
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".yaml"))
+            .map(|e| {
+                (
+                    format!(".sherpa/ir/{}", e.file_name().to_string_lossy()),
+                    std::fs::read_to_string(e.path()).unwrap(),
+                )
+            })
+            .collect();
+        files.sort();
+        Self(files)
+    }
+
+    /// Replaces the first `old` in the file `id` with `new`; the seed must apply.
+    fn edit(mut self, id: &str, old: &str, new: &str) -> Self {
+        let path = format!(".sherpa/ir/{id}.yaml");
+        let (_, text) = self.0.iter_mut().find(|(p, _)| *p == path).unwrap();
+        assert!(text.contains(old), "seed does not apply to {id}: {old:?}");
+        *text = text.replacen(old, new, 1);
+        self
+    }
+
+    /// Moves the file `id` to `path`.
+    fn rename(mut self, id: &str, path: &str) -> Self {
+        let from = format!(".sherpa/ir/{id}.yaml");
+        let entry = self.0.iter_mut().find(|(p, _)| *p == from).unwrap();
+        path.clone_into(&mut entry.0);
+        self
+    }
+
+    fn check(self) -> Vec<Diagnostic> {
+        let brief: BTreeSet<String> = (1..=40)
+            .map(|i| format!("R-{i}"))
+            .chain((1..=20).map(|i| format!("A-{i}")))
+            .collect();
+        let context = Context {
+            root: Some(root()),
+            brief: Some(brief),
+            decisions: None,
+            rules: None,
+            targets: Some(["ios", "android"].map(str::to_owned).into()),
+        };
+        check(&Snapshot::from_texts(self.0), &context)
+    }
+}
+
+fn summary(found: &[Diagnostic]) -> String {
+    found
+        .iter()
+        .map(|d| {
+            format!(
+                "{} {} {} {:?}",
+                d.rule.as_str(),
+                d.file.as_deref().unwrap_or(""),
+                d.pointer.as_deref().unwrap_or(""),
+                d.params
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn has(found: &[Diagnostic], rule: &str) -> bool {
+    found.iter().any(|d| d.rule.as_str() == rule)
+}
+
+#[track_caller]
+fn expect(found: &[Diagnostic], rule: &str, pointer: &str) {
+    let hit = found
+        .iter()
+        .any(|d| d.rule.as_str() == rule && d.pointer.as_deref() == Some(pointer));
+    let seen: Vec<String> = found
+        .iter()
+        .map(|d| format!("{} {}", d.rule.as_str(), d.pointer.as_deref().unwrap_or("")))
+        .collect();
+    assert!(hit, "expected {rule} at {pointer}; found {seen:#?}");
+}
+
+const IGNORED: &str = "    ignored:\n      - states:\n          - due\n        events:\n          - reachDue\n        rationale: A due loan stays due.\n";
+const FALLS_DUE: &str = "        event: reachDue\n        to: due\n";
+
+// spec: FS-IR-02
+#[test]
+fn fs_ir_02_id_must_match_the_path() {
+    let found = Lend::new()
+        .rename("lend.domain", ".sherpa/ir/domain.yaml")
+        .check();
+    expect(&found, "ir/path", "/id");
+}
+
+// spec: FS-IR-05
+#[test]
+fn fs_ir_05_invalid_file_is_left_out() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            "title: Loans and friends\n",
+            "title: [Loans\n",
+        )
+        .check();
+    assert!(has(&found, "ir/yaml/syntax"));
+    expect(&found, "ir/link/invalid-provider", "/requires/0");
+    // Nothing in the dependents reports a cascade of unresolved references.
+    assert!(!has(&found, "ir/ref/unresolved"), "{}", summary(&found));
+}
+
+// spec: FS-IR-06
+#[test]
+fn fs_ir_06_failures_do_not_hide_others() {
+    let found = Lend::new()
+        .edit("lend.domain", "title: Loans and friends\n", "title: [Loans\n")
+        .edit("lend.friends", "        - id: typing\n", "        - id: idle\n          title: Idle\n          description: Waits.\n        - id: typing\n")
+        .check();
+    assert!(has(&found, "ir/yaml/syntax"), "{}", summary(&found));
+    assert!(has(&found, "ir/machine/unreachable"), "{}", summary(&found));
+}
+
+// spec: FS-IR-06
+#[test]
+fn fs_ir_06_diagnostic_order_is_stable() {
+    let seeded = || {
+        Lend::new()
+            .edit("lend.domain", "  - InvalidLoan\n", "  - InvalidLoans\n")
+            .edit(
+                "lend.friends",
+                "            text: addFriend\n",
+                "            text: addFriends\n",
+            )
+            .edit("lend.loan-store", "  level: high\n", "  level: low\n")
+            .check()
+    };
+    let first = seeded();
+    assert!(first.len() >= 3);
+    assert_eq!(first, seeded());
+    let keys: Vec<_> = first
+        .iter()
+        .map(|d| {
+            (
+                d.file.clone(),
+                d.span.map(|s| s.start.byte),
+                d.rule.as_str().to_owned(),
+            )
+        })
+        .collect();
+    let mut sorted = keys.clone();
+    sorted.sort();
+    assert_eq!(keys, sorted);
+}
+
+// spec: FS-IR-12
+#[test]
+fn fs_ir_12_nameable_ids_share_a_namespace() {
+    let found = Lend::new()
+        .edit("lend.domain", "  - id: InvalidLoan\n", "  - id: Loan\n")
+        .check();
+    expect(&found, "ir/ids/unique", "/errors/0/id");
+}
+
+// spec: FS-IR-12
+#[test]
+fn fs_ir_12_field_ids_are_unique() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            "        - id: thing\n",
+            "        - id: lentOn\n",
+        )
+        .check();
+    expect(&found, "ir/ids/unique", "/types/0/entity/fields/3/id");
+}
+
+// spec: FS-IR-14
+#[test]
+fn fs_ir_14_unknown_brief_entry() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            "origin:\n  - brief: R-1\n",
+            "origin:\n  - brief: R-99\n",
+        )
+        .check();
+    expect(&found, "ir/origin/unknown", "/origin/0");
+}
+
+// spec: FS-IR-14
+#[test]
+fn fs_ir_14_frozen_files_keep_their_origins() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            "origin:\n  - brief: R-1\n",
+            "origin:\n  - brief: R-99\n",
+        )
+        .edit("lend.domain", "status: draft\n", "status: frozen\n")
+        .check();
+    assert!(!has(&found, "ir/origin/unknown"), "{}", summary(&found));
+}
+
+// spec: FS-IR-16
+#[test]
+fn fs_ir_16_unknown_type() {
+    let found = Lend::new()
+        .edit("lend.loans", "domain.Friend", "domain.Borrower")
+        .check();
+    assert!(has(&found, "ir/type/unknown"), "{}", summary(&found));
+}
+
+// spec: FS-IR-20
+#[test]
+fn fs_ir_20_transition_leaves_terminal() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            "        from:\n          - lent\n        event: reachDue\n",
+            "        from:\n          - returned\n        event: reachDue\n",
+        )
+        .check();
+    expect(
+        &found,
+        "ir/machine/terminal",
+        "/lifecycles/0/transitions/0/from/0",
+    );
+}
+
+// spec: FS-IR-20
+#[test]
+fn fs_ir_20_unknown_state() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            FALLS_DUE,
+            "        event: reachDue\n        to: dew\n",
+        )
+        .check();
+    expect(
+        &found,
+        "ir/machine/unknown-state",
+        "/lifecycles/0/transitions/0/to",
+    );
+}
+
+// spec: FS-IR-21
+#[test]
+fn fs_ir_21_unhandled_pair() {
+    let found = Lend::new().edit("lend.domain", IGNORED, "").check();
+    expect(&found, "ir/machine/total", "/lifecycles/0");
+}
+
+// spec: FS-IR-21
+#[test]
+fn fs_ir_21_handled_and_ignored() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            "      - states:\n          - due\n",
+            "      - states:\n          - due\n          - lent\n",
+        )
+        .check();
+    let both = found.iter().any(|d| {
+        d.rule.as_str() == "ir/machine/total"
+            && d.params.get("found").map(String::as_str) == Some("both")
+    });
+    assert!(both, "{}", summary(&found));
+}
+
+// spec: FS-IR-22
+#[test]
+fn fs_ir_22_last_has_a_guard() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            FALLS_DUE,
+            "        event: reachDue\n        to: due\n        guard: \"true\"\n",
+        )
+        .check();
+    expect(
+        &found,
+        "ir/machine/guard-group",
+        "/lifecycles/0/transitions/0",
+    );
+}
+
+// spec: FS-IR-23
+#[test]
+fn fs_ir_23_unreachable_state() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            FALLS_DUE,
+            "        event: reachDue\n        to: lent\n",
+        )
+        .check();
+    expect(&found, "ir/machine/unreachable", "/lifecycles/0/states/1");
+}
+
+// spec: FS-IR-24
+#[test]
+fn fs_ir_24_lifecycle_cannot_assign() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            FALLS_DUE,
+            "        event: reachDue\n        to: due\n        assign:\n          status: \"1\"\n",
+        )
+        .check();
+    expect(&found, "ir/machine/pure", "/lifecycles/0/transitions/0");
+}
+
+// spec: FS-IR-26
+#[test]
+fn fs_ir_26_identity_is_a_field() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            "      identity: id\n",
+            "      identity: loanId\n",
+        )
+        .check();
+    expect(&found, "ir/ref/unresolved", "/types/0/entity/identity");
+}
+
+// spec: FS-IR-27
+#[test]
+fn fs_ir_27_states_are_the_enum_values() {
+    let found = Lend::new()
+        .edit("lend.domain", "        - id: lost\n          title: Lost\n          description: The thing is not coming back.\n", "")
+        .check();
+    expect(&found, "ir/machine/subject", "/lifecycles/0/subject");
+}
+
+// spec: FS-IR-32
+#[test]
+fn fs_ir_32_unused_port_error() {
+    let found = Lend::new()
+        .edit("lend.clock", "errors:\n", "errors:\n  - id: Busy\n    title: Busy\n    description: The clock is busy.\n    origin:\n      - brief: R-2\n")
+        .check();
+    assert!(has(&found, "ir/error/unused"), "{}", summary(&found));
+}
+
+// spec: FS-IR-33
+#[test]
+fn fs_ir_33_timeout_error_is_raised() {
+    let found = Lend::new()
+        .edit("lend.loan-store", "onTimeout: TimedOut", "onTimeout: Gone")
+        .check();
+    assert!(has(&found, "ir/port/timeout-error"), "{}", summary(&found));
+}
+
+// spec: FS-IR-34
+#[test]
+fn fs_ir_34_module_under_native() {
+    let found = Lend::new()
+        .edit(
+            "lend.loan-store",
+            "module: native/ios/LoanStore",
+            "module: src/LoanStore",
+        )
+        .check();
+    expect(&found, "ir/port/implementation", "/implementations/ios");
+}
+
+// spec: FS-IR-34
+#[test]
+fn fs_ir_34_missing_module() {
+    let found = Lend::new()
+        .edit(
+            "lend.loan-store",
+            "  android:\n    module: native/android/loanstore\n",
+            "",
+        )
+        .check();
+    assert!(has(&found, "ir/port/implementation"), "{}", summary(&found));
+}
+
+// spec: FS-IR-35
+#[test]
+fn fs_ir_35_default_only_when_optional() {
+    let found = Lend::new()
+        .edit("lend.reminders", "optional: true", "optional: false")
+        .check();
+    assert!(
+        has(&found, "ir/port/optional-default"),
+        "{}",
+        summary(&found)
+    );
+}
+
+// spec: FS-IR-35
+#[test]
+fn fs_ir_35_optional_needs_no_module() {
+    let found = Lend::new()
+        .edit(
+            "lend.reminders",
+            "  android:\n    module: native/android/reminders\n",
+            "",
+        )
+        .check();
+    assert!(
+        !has(&found, "ir/port/implementation"),
+        "{}",
+        summary(&found)
+    );
+}
+
+// spec: FS-IR-38
+#[test]
+fn fs_ir_38_port_is_high_risk() {
+    let found = Lend::new()
+        .edit("lend.loan-store", "  level: high\n", "  level: medium\n")
+        .check();
+    expect(&found, "ir/risk/port", "/risk/level");
+}
+
+// spec: FS-IR-39
+#[test]
+fn fs_ir_39_feature_cannot_require_a_composition() {
+    let found = Lend::new()
+        .edit(
+            "lend.friends",
+            "requires:\n",
+            "requires:\n  - ir: lend.app\n    as: app\n    version: ^0.1.0\n",
+        )
+        .check();
+    expect(&found, "ir/link/kind", "/requires/0/ir");
+}
+
+// spec: FS-IR-41
+#[test]
+fn fs_ir_41_apply_names_a_lifecycle_event() {
+    let found = Lend::new()
+        .edit("lend.loans", "event: markLost", "event: lose")
+        .check();
+    assert!(
+        has(&found, "ir/machine/unknown-event"),
+        "{}",
+        summary(&found)
+    );
+}
+
+// spec: FS-IR-42
+#[test]
+fn fs_ir_42_timeout_must_be_mapped() {
+    let found = Lend::new()
+        .edit("lend.loans", "            TimedOut: SaveUncertain\n", "")
+        .check();
+    assert!(
+        has(&found, "ir/usecase/unmapped-error"),
+        "{}",
+        summary(&found)
+    );
+}
+
+// spec: FS-IR-43
+#[test]
+fn fs_ir_43_unused_feature_error() {
+    let found = Lend::new()
+        .edit("lend.friends", "errors:\n  - id: LoadFailed\n", "errors:\n  - id: Offline\n    title: Offline\n    description: No network.\n    origin:\n      - brief: R-7\n    handling: retry\n    outcome:\n      surface: notice\n      message: loadFailed\n  - id: LoadFailed\n")
+        .check();
+    expect(&found, "ir/error/unused", "/errors/0");
+}
+
+// spec: FS-IR-45
+#[test]
+fn fs_ir_45_failure_must_be_handled() {
+    let found = Lend::new()
+        .edit(
+            "lend.friends",
+            "                onFailure: loadFailed\n",
+            "",
+        )
+        .check();
+    assert!(has(&found, "ir/effect/unhandled"), "{}", summary(&found));
+}
+
+// spec: FS-IR-46
+#[test]
+fn fs_ir_46_send_names_an_event() {
+    let found = Lend::new()
+        .edit(
+            "lend.friends",
+            "              event: addTapped\n",
+            "              event: addTaped\n",
+        )
+        .check();
+    assert!(
+        has(&found, "ir/machine/unknown-event"),
+        "{}",
+        summary(&found)
+    );
+}
+
+// spec: FS-IR-47
+#[test]
+fn fs_ir_47_back_takes_no_params() {
+    let found = Lend::new()
+        .edit(
+            "lend.friends",
+            "      kind: back\n",
+            "      kind: back\n      params:\n        x: \"1\"\n",
+        )
+        .check();
+    assert!(has(&found, "ir/route/params"), "{}", summary(&found));
+}
+
+// spec: FS-IR-48
+#[test]
+fn fs_ir_48_unused_route() {
+    let found = Lend::new()
+        .edit(
+            "lend.friends",
+            "          effects:\n            - navigate: openAdd\n",
+            "",
+        )
+        .check();
+    expect(&found, "ir/route/unused", "/navigation/routes/0");
+}
+
+// spec: FS-IR-49
+#[test]
+fn fs_ir_49_text_key_is_declared() {
+    let found = Lend::new()
+        .edit(
+            "lend.friends",
+            "            text: addFriend\n",
+            "            text: addFriends\n",
+        )
+        .check();
+    assert!(has(&found, "ir/ref/unresolved"), "{}", summary(&found));
+}
+
+// spec: FS-IR-50
+#[test]
+fn fs_ir_50_reserved_id() {
+    let found = Lend::new()
+        .edit("lend.loans", "  - id: saveTimesOut\n", "  - id: walk07\n")
+        .check();
+    assert!(
+        has(&found, "ir/scenario/reserved-id"),
+        "{}",
+        summary(&found)
+    );
+}
+
+// spec: FS-IR-51
+#[test]
+fn fs_ir_51_uncovered_error() {
+    let found = Lend::new()
+        .edit(
+            "lend.loans",
+            "      - SaveUncertain\n    start",
+            "      - lendThing\n    start",
+        )
+        .check();
+    let hit = found.iter().any(|d| {
+        d.rule.as_str() == "ir/scenario/coverage"
+            && d.params.get("uncovered").map(String::as_str) == Some("SaveUncertain")
+    });
+    assert!(hit, "{}", summary(&found));
+}
+
+// spec: FS-IR-53
+#[test]
+fn fs_ir_53_discretion_scope_resolves() {
+    let found = Lend::new()
+        .edit(
+            "lend.loans",
+            "    scope:\n      - LoanList\n",
+            "    scope:\n      - Archive\n",
+        )
+        .check();
+    expect(&found, "ir/ref/unresolved", "/discretion/0/scope/0");
+}
+
+// spec: FS-IR-54
+#[test]
+fn fs_ir_54_platform_word_in_hook_id() {
+    let found = Lend::new()
+        .edit(
+            "lend.loans",
+            "  - id: dueBadgeStyle\n",
+            "  - id: swiftuiBadgeStyle\n",
+        )
+        .check();
+    assert!(
+        has(&found, "ir/ladder/platform-name"),
+        "{}",
+        summary(&found)
+    );
+}
+
+// spec: FS-IR-58
+#[test]
+fn fs_ir_58_feature_unreachable() {
+    let app = Lend::new();
+    let text = app
+        .0
+        .iter()
+        .find(|(p, _)| p.ends_with("lend.app.yaml"))
+        .unwrap()
+        .1
+        .clone();
+    let tail = &text[text.find("navigation:\n").unwrap()..];
+    let found = Lend::new()
+        .edit("lend.app", tail, "navigation: []\n")
+        .check();
+    expect(&found, "ir/composition/unreachable-feature", "/features/1");
+}
+
+// spec: FS-IR-58
+#[test]
+fn fs_ir_58_open_exit_warns() {
+    let app = Lend::new();
+    let text = app
+        .0
+        .iter()
+        .find(|(p, _)| p.ends_with("lend.app.yaml"))
+        .unwrap()
+        .1
+        .clone();
+    let tail = &text[text.find("navigation:\n").unwrap()..];
+    let found = Lend::new()
+        .edit("lend.app", tail, "navigation: []\n")
+        .check();
+    let warned = found
+        .iter()
+        .any(|d| d.rule.as_str() == "ir/composition/open-exit" && d.severity == Severity::Warning);
+    assert!(warned, "{}", summary(&found));
+}
+
+// spec: FS-IR-59
+#[test]
+fn fs_ir_59_unwired_port() {
+    let found = Lend::new()
+        .edit(
+            "lend.app",
+            "    port: reminders\n    consumers:\n      - loans\n",
+            "    port: reminders\n    consumers:\n      - friends\n",
+        )
+        .check();
+    expect(&found, "ir/composition/unwired", "/features/0");
+    expect(
+        &found,
+        "ir/composition/not-required",
+        "/wiring/1/consumers/0",
+    );
+}
+
+// spec: FS-IR-59
+#[test]
+fn fs_ir_59_double_wired() {
+    let found = Lend::new()
+        .edit(
+            "lend.app",
+            "    port: clock\n    consumers:\n      - loans\n",
+            "    port: store\n    consumers:\n      - loans\n",
+        )
+        .check();
+    expect(&found, "ir/composition/double-wired", "/features/0");
+}
+
+// spec: FS-IR-61
+#[test]
+fn fs_ir_61_alias_twice() {
+    let found = Lend::new()
+        .edit("lend.friends", "    as: contacts\n", "    as: store\n")
+        .check();
+    expect(&found, "ir/link/alias", "/requires/2/as");
+}
+
+// spec: FS-IR-62
+#[test]
+fn fs_ir_62_domain_cannot_require_a_port() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            "requires: []\n",
+            "requires:\n  - ir: lend.loan-store\n    as: store\n    version: ^0.1.0\n",
+        )
+        .check();
+    expect(&found, "ir/link/kind", "/requires/0/ir");
+}
+
+// spec: FS-IR-64
+#[test]
+fn fs_ir_64_provided_element_exists() {
+    let found = Lend::new()
+        .edit("lend.domain", "  - InvalidLoan\n", "  - Borrower\n")
+        .check();
+    expect(&found, "ir/link/provides", "/provides/4");
+}
+
+// spec: FS-IR-65
+#[test]
+fn fs_ir_65_out_of_range() {
+    let found = Lend::new()
+        .edit(
+            "lend.friends",
+            "    as: contacts\n    version: ^0.1.0\n",
+            "    as: contacts\n    version: ^0.2.0\n",
+        )
+        .check();
+    expect(&found, "ir/link/version", "/requires/2");
+}
+
+// spec: FS-IR-65
+#[test]
+fn fs_ir_65_unknown_ir() {
+    let found = Lend::new()
+        .edit(
+            "lend.friends",
+            "  - ir: lend.contacts\n",
+            "  - ir: lend.contact\n",
+        )
+        .check();
+    expect(&found, "ir/link/unknown-ir", "/requires/2");
+}
+
+// spec: FS-IR-65
+#[test]
+fn fs_ir_65_cycle() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            "requires: []\n",
+            "requires:\n  - ir: lend.domain\n    as: self\n    version: ^0.1.0\n",
+        )
+        .check();
+    expect(&found, "ir/link/cycle", "/requires");
+}
+
+// spec: FS-IR-66
+#[test]
+fn fs_ir_66_stale_pin() {
+    let found = Lend::new()
+        .edit("lend.friends", "interface: sha256:d", "interface: sha256:e")
+        .check();
+    expect(&found, "ir/link/pin", "/requires/2/pinned");
+}
+
+// spec: FS-IR-67
+#[test]
+fn fs_ir_67_not_provided() {
+    let found = Lend::new().edit("lend.domain", "  - Friend\n", "").check();
+    assert!(has(&found, "ir/link/not-provided"), "{}", summary(&found));
+}
+
+// spec: FS-IR-67
+#[test]
+fn fs_ir_67_unused_requirement_warns() {
+    let found = Lend::new()
+        .edit(
+            "lend.friends",
+            "requires:\n",
+            "requires:\n  - ir: lend.clock\n    as: clock\n    version: ^0.1.0\n",
+        )
+        .check();
+    let warned = found
+        .iter()
+        .any(|d| d.rule.as_str() == "ir/link/unused" && d.severity == Severity::Warning);
+    assert!(warned, "{}", summary(&found));
+}
+
+// spec: FS-IR-80
+#[test]
+fn fs_ir_80_asset_hash() {
+    let found = Lend::new()
+        .edit("lend.friends", "hash: sha256:8", "hash: sha256:0")
+        .check();
+    expect(&found, "ir/asset/hash", "/assets/0/hash");
+}
+
+// spec: FS-IR-81
+#[test]
+fn fs_ir_81_platform_word_in_description() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            "description: What a loan is",
+            "description: Uses a SwiftUI sheet for what a loan is",
+        )
+        .check();
+    expect(&found, "ir/ladder/platform-name", "/description");
+}
+
+// spec: FS-IR-82
+#[test]
+fn fs_ir_82_variance_element_resolves() {
+    let variance = "variances:\n  - id: archiveDiffers\n    title: Archive differs\n    description: The archive differs.\n    origin:\n      - brief: R-1\n    element: Archive\n    targets:\n      ios: drawn as a sheet\n    reason: each platform draws it its own way\nrisk:\n";
+    let found = Lend::new().edit("lend.loans", "risk:\n", variance).check();
+    expect(&found, "ir/ref/unresolved", "/variances/0/element");
+}

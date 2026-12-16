@@ -4,7 +4,7 @@ id: lend.app
 version: 0.1.0
 status: draft
 title: Lend
-description: The Lend app on iOS and Android.
+description: The Lend app.
 origin:
   - brief: R-1
   - brief: A-7
@@ -12,21 +12,39 @@ requires:
   - ir: lend.loans
     as: loans
     version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:0c2afa2e2a13cd244999e6c67e86fff8f59d7a5251bf88888b111fbf849f3c5b
   - ir: lend.friends
     as: friends
     version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:8fac14c2b7ab98a973977e61b1b3eb29682455163b5a3d4870158d48817d86d4
   - ir: lend.loan-store
     as: store
     version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:aa65e683ac9035b2a31c3e9dabd15d3878c7a83f4caa678eb0bdedbab2a01c39
   - ir: lend.reminders
     as: reminders
     version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:aa65e683ac9035b2a31c3e9dabd15d3878c7a83f4caa678eb0bdedbab2a01c39
   - ir: lend.contacts
     as: contacts
     version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:aa65e683ac9035b2a31c3e9dabd15d3878c7a83f4caa678eb0bdedbab2a01c39
   - ir: lend.clock
     as: clock
     version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:aa65e683ac9035b2a31c3e9dabd15d3878c7a83f4caa678eb0bdedbab2a01c39
 provides: []
 risk:
   level: medium

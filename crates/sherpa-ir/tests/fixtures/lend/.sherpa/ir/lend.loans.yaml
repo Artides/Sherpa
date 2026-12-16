@@ -12,15 +12,27 @@ requires:
   - ir: lend.domain
     as: domain
     version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:6bd121e99a961a75643d09be234e7a90cd7309add8ee7f9cbd8fdf759fcf9417
   - ir: lend.loan-store
     as: store
     version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:24ad628cc298cb50bb54961462d5c4fbf228ad351ab93f46edbb64d4acef3b4e
   - ir: lend.reminders
     as: reminders
     version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:48483a4294d0a4d8c457a489654931429c3da25530f35b9e14d9ac89e3c2d13f
   - ir: lend.clock
     as: clock
     version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:f51eee1accc5a9ea6f3101e2aece2b0403a69afcbd7a958d9471b1629b8e9d10
 provides:
   - main
   - openFriends

@@ -12,6 +12,9 @@ requires:
   - ir: lend.domain
     as: domain
     version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:bfc15305fcecd825d0b8bbabfe6b5620a7500752539313cff1d5f691b56d93fa
 provides:
   - schedule
   - cancel
