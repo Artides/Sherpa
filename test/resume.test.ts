@@ -156,6 +156,24 @@ async function advance(s: S, id: string, faults?: Faults, person: Person = {}, s
     await flowGreenLight(session, id, st.waiting.packet!, { key: OWNER });
     return "green-light";
   }
+  // What the evaluator could not confirm (S2-06): the person says it is intended, one question at a time.
+  if (st.waiting?.what === "answer" && st.waiting.act === "flow.answer" && st.waiting.questions?.[0]?.by === "evaluator") {
+    const q = st.waiting.questions[0]!;
+    flowAnswer(s.root, id, "yes: the harness means it", q.id, NOW());
+    return `answer ${q.id}`;
+  }
+  // A question of the brief (S2-04): the person takes its default.
+  if (st.waiting?.act === "question.close") {
+    const q = st.waiting.questions![0]!;
+    api.questionClose(s.root, st.waiting.subject!, q.id, { key: OWNER }, NOW());
+    return `close ${q.id}`;
+  }
+  // A judge's question (S2-02): the person keeps the IR, with what answers it.
+  if (st.waiting?.act === "finding.decide") {
+    const q = st.waiting.questions![0]!;
+    api.findingDecide(s.root, q.gate!, q.artifact!, q.id, "dismiss", "answered by the harness: the IR says what it means", OWNER, NOW());
+    return `decide ${q.id}`;
+  }
   if (st.waiting?.what === "answer" && st.waiting.act === "flow.answer" && person.answers) {
     const answer = person.answers[said.n];
     if (answer === undefined) throw new Error(`${id} asks more than the ${person.answers.length} answers given`);
@@ -351,7 +369,7 @@ describe("everything resumes (S1-00, P-B): a step stopped at a model call or a w
     const checked = await everyStepResumes((s) => flowStart(s.root, { mode: "create", brief: "notes", request: fixture.request! }, NOW()).id, origin, { answers: fixture.answers! });
     tell(`[S1-00] creation, ${checked.length} stops: ${checked.join("; ")}`);
     expect(checked.length).toBeGreaterThan(0);
-  }, LONG);
+  }, 3 * LONG); // 91 stops, each replaying the green light twice on both targets (S2-06): over an hour on the reference Mac
 
   it.runIf(FULL)("a spec flow: the scenario writer, Behavior, the reviser, Verify, the Result packet, the Result, G4", async () => {
     script = {
