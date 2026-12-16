@@ -73,3 +73,29 @@ fn lend_walks_replay() {
         }
     }
 }
+
+#[test]
+fn lend_mutation_report() {
+    let snapshot = Snapshot::read(&root()).expect("the fixture reads");
+    let mut out = Vec::new();
+    let links = link(&snapshot, &mut out);
+    let dump = std::env::var_os("SHERPA_DUMP_VECTORS").map(PathBuf::from);
+    for id in ["lend.loans", "lend.friends"] {
+        let entry = &snapshot.working[id];
+        let prepared = Prepared::new(&snapshot, &links, entry, Some(&root()));
+        let prog = prepared.program();
+        let mutator = sherpa_sem::mutants::Mutator::new(
+            &snapshot,
+            &links,
+            entry,
+            &prepared.files,
+            prepared.catalogue.as_ref(),
+        );
+        let (report, diagnostics) =
+            mutator.report(&prog, None, &[], sherpa_sem::mutants::DEFAULT_THRESHOLD);
+        if let Some(dir) = &dump {
+            let text = serde_json::to_string_pretty(&(report, diagnostics)).expect("serialise");
+            std::fs::write(dir.join(format!("{id}.mutants.json")), text).expect("the dump writes");
+        }
+    }
+}

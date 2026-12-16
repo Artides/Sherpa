@@ -2,6 +2,7 @@
 //! mutants, view trees, stored oracles, storyboards, sequence data and the Markdown view. Every output
 //! is a pure function of the project snapshot (FS-SEM-01).
 
+pub mod mutants;
 pub mod program;
 pub mod record;
 pub mod run;

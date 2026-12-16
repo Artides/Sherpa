@@ -404,6 +404,55 @@ impl Node {
             _ => &[],
         }
     }
+    /// Its children, to change them.
+    pub fn children_mut(&mut self) -> &mut [Self] {
+        match self {
+            Self::List(n) => &mut n.children,
+            Self::Group(n) => &mut n.children,
+            Self::Message(n) => &mut n.children,
+            _ => &mut [],
+        }
+    }
+
+    /// Its visibility condition, whatever its kind.
+    #[must_use]
+    pub const fn visible_when(&self) -> Option<&String> {
+        match self {
+            Self::Progress(n) => n.visible_when.as_ref(),
+            Self::Text(n) => n.when.visible_when.as_ref(),
+            Self::Input(n) => n.when.visible_when.as_ref(),
+            Self::Action(n) => n.when.visible_when.as_ref(),
+            Self::List(n) => n.when.visible_when.as_ref(),
+            Self::Group(n) => n.when.visible_when.as_ref(),
+            Self::Message(n) => n.when.visible_when.as_ref(),
+        }
+    }
+
+    /// Its visibility condition, to change it.
+    pub const fn visible_when_mut(&mut self) -> &mut Option<String> {
+        match self {
+            Self::Progress(n) => &mut n.visible_when,
+            Self::Text(n) => &mut n.when.visible_when,
+            Self::Input(n) => &mut n.when.visible_when,
+            Self::Action(n) => &mut n.when.visible_when,
+            Self::List(n) => &mut n.when.visible_when,
+            Self::Group(n) => &mut n.when.visible_when,
+            Self::Message(n) => &mut n.when.visible_when,
+        }
+    }
+
+    /// Its enablement condition, to change it; `None` for a node that has none.
+    pub const fn enabled_when_mut(&mut self) -> Option<&mut Option<String>> {
+        match self {
+            Self::Progress(_) => None,
+            Self::Text(n) => Some(&mut n.when.enabled_when),
+            Self::Input(n) => Some(&mut n.when.enabled_when),
+            Self::Action(n) => Some(&mut n.when.enabled_when),
+            Self::List(n) => Some(&mut n.when.enabled_when),
+            Self::Group(n) => Some(&mut n.when.enabled_when),
+            Self::Message(n) => Some(&mut n.when.enabled_when),
+        }
+    }
 }
 
 /// What every node may say about being seen and used.
