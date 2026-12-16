@@ -4,6 +4,7 @@
 //! Readers never take the lock and never write. A process killed at any point leaves every file either
 //! as it was or as it was meant to become, never half written.
 
+pub mod apply;
 mod atomic;
 mod jsonl;
 mod lock;
@@ -11,6 +12,7 @@ mod lock;
 use std::io;
 use std::path::PathBuf;
 
+pub use apply::{Change, apply};
 pub use atomic::write_atomic;
 pub use jsonl::{append_line, read_lines};
 pub use lock::{Holder, WriterLock};
