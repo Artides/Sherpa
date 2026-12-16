@@ -27,3 +27,6 @@ node_modules/
 
 # The Rust workspace's build.
 /target/
+
+# Spike builds (M0).
+spikes/**/target/
