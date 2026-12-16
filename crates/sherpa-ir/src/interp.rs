@@ -83,7 +83,46 @@ enum Outcome {
 
 const MAX_DISPATCHES: usize = 1000;
 
+/// A port call with no scripted answer, offered to whoever draws answers (the random walks).
+pub struct DrawCall<'a> {
+    pub r: &'a str,
+    pub port: Rc<IrFile>,
+    pub operation: &'a Json,
+    pub args: &'a Obj,
+    cel: &'a Cel,
+    scope: &'a Scope,
+}
+
+impl DrawCall<'_> {
+    /// Whether a result has the output's type and holds the postconditions; an error is a no, a known gap goes through.
+    pub fn valid(&self, result: &Json) -> Result<bool, String> {
+        let output = text(at(self.operation, "output"));
+        if self.cel.conforms(result, &output).is_some() {
+            return Ok(false);
+        }
+        let mut scope = self.scope.clone();
+        scope.set("result", &output);
+        let mut values = self.args.clone();
+        values.insert("result".into(), result.clone());
+        for post in arr(at(self.operation, "postconditions")) {
+            match self
+                .cel
+                .evaluate(&text(at(post, "expr")), &scope.0, &values)
+            {
+                Ok(Json::Bool(true)) => {}
+                Err(m) if m.starts_with("gap(") => return Err(m),
+                _ => return Ok(false),
+            }
+        }
+        Ok(true)
+    }
+}
+
+/// Gives the answer to append to the scenario's script, or nothing.
+pub type Draw = Box<dyn FnMut(&DrawCall) -> Result<Option<Json>, String>>;
+
 pub struct Interpreter {
+    draw: Option<Draw>,
     ws: Rc<Workspace>,
     file: Rc<IrFile>,
     cel: Cel,
@@ -97,6 +136,7 @@ pub struct Interpreter {
 impl Interpreter {
     pub fn new(ws: &Rc<Workspace>, file: &Rc<IrFile>) -> Interpreter {
         Interpreter {
+            draw: None,
             ws: ws.clone(),
             file: file.clone(),
             cel: Cel::new(ws.resolver(file)),
@@ -106,6 +146,13 @@ impl Interpreter {
             calls: Vec::new(),
             dispatches: 0,
         }
+    }
+
+    /// An interpreter that asks `draw` for an answer when the scenario has none left.
+    pub fn with_draw(ws: &Rc<Workspace>, file: &Rc<IrFile>, draw: Draw) -> Interpreter {
+        let mut it = Interpreter::new(ws, file);
+        it.draw = Some(draw);
+        it
     }
 
     fn feature(&self) -> &Json {
@@ -514,7 +561,23 @@ impl Interpreter {
                 return fail(format!("{r} is called against its precondition {pid}"));
             }
         }
-        let Some(answer) = self.answers.pop_front() else {
+        let mut answer = self.answers.pop_front();
+        if answer.is_none()
+            && let Some(mut draw) = self.draw.take()
+        {
+            let call = DrawCall {
+                r,
+                port: port.clone(),
+                operation: &operation,
+                args: &args,
+                cel: &cel,
+                scope: &scope,
+            };
+            let drawn = draw(&call);
+            self.draw = Some(draw);
+            answer = drawn.map_err(hard)?;
+        }
+        let Some(answer) = answer else {
             return fail(format!("{r} is called and the scenario has no answer left"));
         };
         if !is(at(&answer, "operation"), r) {

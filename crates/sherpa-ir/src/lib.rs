@@ -3,12 +3,18 @@
 
 pub mod app;
 pub mod checks;
+pub mod graph;
 pub mod interp;
 pub mod js;
 pub mod link;
+pub mod link_write;
+pub mod operations;
 pub mod provenance;
+pub mod refs;
+pub mod samples;
 pub mod scopes;
 pub mod version;
+pub mod walks;
 pub mod workspace;
 
 use serde_json::{Value as Json, json};

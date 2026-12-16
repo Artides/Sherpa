@@ -6,6 +6,7 @@ pub mod case;
 pub mod cel;
 pub mod compare;
 pub mod drive;
+pub mod edit;
 pub mod engine;
 pub mod generate;
 pub mod ircheck;

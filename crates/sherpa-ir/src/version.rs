@@ -1,9 +1,9 @@
-//! `ir/version.ts` (`checkVersion`) and `interpreter/vectors.ts` as far as a feature's vectors go. A domain's invariant
-//! vectors and a port's contract cases come with the rest of the interpreter in R3: until then they are a known gap (0203).
+//! `ir/version.ts` (`checkVersion`) and `interpreter/vectors.ts`.
 
 use crate::interp::run_scenarios;
 use crate::js::*;
 use crate::link::{ir_hash, snapshot_of};
+use crate::samples::{contract_cases, invariant_vectors};
 use crate::scopes::{is_ignored, is_terminal, leaves};
 use crate::workspace::{IrFile, Workspace};
 use serde_json::{Value as Json, json};
@@ -44,11 +44,8 @@ fn machine_vectors(machine: &Json) -> Vec<Json> {
     out
 }
 
-/// `buildVectors`: the vectors of an IR, or why they cannot be computed (`Ok(Err)`), or an error the engine throws through.
-pub fn build_vectors(
-    ws: &Rc<Workspace>,
-    file: &Rc<IrFile>,
-) -> Result<Result<Json, String>, String> {
+/// `buildVectors`: the vectors of an IR, or the message of what the engine throws while computing them.
+pub fn build_vectors(ws: &Rc<Workspace>, file: &Rc<IrFile>) -> Result<Json, String> {
     let mut machines: Vec<Json> = arr(file.get("stateMachines")).to_vec();
     if truthy(file.get("stateMachine")) {
         machines.push(file.get("stateMachine").cloned().unwrap_or(Json::Null));
@@ -57,29 +54,32 @@ pub fn build_vectors(
     if file.kind == "feature" {
         for result in run_scenarios(ws, file)? {
             if at(&result, "ok") != Some(&Json::Bool(true)) {
-                return Ok(Err(format!(
+                return Err(format!(
                     "the scenario {} fails: {}",
                     text(at(&result, "id")),
                     text(get(at(&result, "failure"), "message"))
-                )));
+                ));
             }
             scenarios.push(json!({"id": at(&result, "id"), "records": at(&result, "records")}));
         }
     }
-    if file.kind == "domain" || file.kind == "port" {
-        return Err(format!(
-            "gap(0203): the vectors of a {} come with the interpreter's samples (R3)",
-            file.kind
-        ));
-    }
-    Ok(Ok(json!({
+    let mut out = json!({
         "oracle": ORACLE_VERSION,
         "ir": file.id,
         "version": file.version,
         "irHash": ir_hash(file.data()),
         "scenarios": scenarios,
         "machines": machines.iter().flat_map(machine_vectors).collect::<Vec<_>>(),
-    })))
+    });
+    if file.kind == "domain" {
+        let (samples, invariants) = invariant_vectors(ws, file)?;
+        out["samples"] = Json::Object(samples);
+        out["invariants"] = Json::Array(invariants);
+    }
+    if file.kind == "port" {
+        out["cases"] = Json::Array(contract_cases(ws, file)?);
+    }
+    Ok(out)
 }
 
 /// `vectorOutputs`.
@@ -196,8 +196,9 @@ pub fn check_version(ws: &Rc<Workspace>, file: &Rc<IrFile>) -> Result<Vec<Diagno
         );
         return Ok(out);
     }
-    let now = match build_vectors(ws, file)? {
+    let now = match build_vectors(ws, file) {
         Ok(v) => vector_outputs(&v),
+        Err(m) if m.starts_with("gap(") => return Err(m),
         Err(m) => {
             add(
                 &mut out,

@@ -33,6 +33,30 @@ fn verb(name: &str, r: &Value) -> Option<Result<Value, String>> {
             cel_of(r).evaluate(expr_of(r), &scope_of(r), values)
         }
         "schema.validate" => schema_validate(r),
+        "yaml.document.set" => {
+            let path = r
+                .get("path")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            sherpa_yaml::edit::set_in(
+                str_of(r, "text"),
+                &path,
+                r.get("value").unwrap_or(&Value::Null),
+            )
+            .map(Value::String)
+            .map_err(edit_message)
+        }
+        "yaml.document.delete" => {
+            let path = r
+                .get("path")
+                .and_then(Value::as_array)
+                .cloned()
+                .unwrap_or_default();
+            sherpa_yaml::edit::delete_in(str_of(r, "text"), &path)
+                .map(Value::String)
+                .map_err(edit_message)
+        }
         "ir.check" => sherpa_ir::ir_check(std::path::Path::new(str_of(r, "root"))),
         "link" => ir_of(r).map(|(ws, file)| {
             Value::Array(
@@ -42,6 +66,9 @@ fn verb(name: &str, r: &Value) -> Option<Result<Value, String>> {
                     .collect(),
             )
         }),
+        "walks" => ir_of(r).and_then(|(ws, file)| sherpa_ir::walks::build_walks(&ws, &file)),
+        // Not a verb of the oracle: the R3 spike compares it with the stored vectors.json (0203).
+        "vectors" => ir_of(r).and_then(|(ws, file)| sherpa_ir::version::build_vectors(&ws, &file)),
         "interpreter.run" => ir_of(r)
             .and_then(|(ws, file)| sherpa_ir::interp::run_scenarios(&ws, &file).map(Value::Array)),
         "tokens.estimate" => {
@@ -73,6 +100,15 @@ fn schema_validate(r: &Value) -> Result<Value, String> {
         let ajv = slot.as_mut().expect("made above");
         sherpa_schema::validate_against(ajv, &doc, schema).map(Value::Array)
     })
+}
+
+/// `engineMessage` of an editor's error: a path through a scalar in the engine's words (the replay keeps the editor's).
+fn edit_message(m: String) -> String {
+    if m.starts_with("Expected YAML collection at") || m.contains("Remaining path") {
+        "the path does not lead into a map or a list".into()
+    } else {
+        m
+    }
 }
 
 fn str_of<'a>(r: &'a Value, key: &str) -> &'a str {

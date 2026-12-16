@@ -35,3 +35,16 @@ JavaScript's `\b` and `\B` are ASCII word boundaries. `fancy-regex` refuses `(?-
   files turn draft at another version, some change the project around them (config, catalog, decisions, stored vectors).
   1,000 worlds, 6,000 requests (seed 2): 0 different, 79 known gaps (0203). 52 distinct rules were reported.
 - CEL after the change of `\b`: `cel.eval` 30,000 requests (seed 4), 0 different; `cel.check` 30,000, 0 different.
+
+## Addendum, same day: the gaps closed, the R3 spike
+
+The two gaps are closed: `interpreter/samples.ts` and `interpreter/defaults.ts` are ported whole (`sherpa_ir::samples`), so
+the vectors of a domain (samples, invariants) and of a port (contract cases) and the default of an optional port are the
+TypeScript engine's. `ir check` has no known gap left. The walks are ported too (`sherpa_ir::walks`: mulberry32 seeded from
+sha256, the drawer that answers a port when the scripted answers run out, through a `Draw` hook of the interpreter).
+
+- C2 again, 1,000 worlds (seed 2): 6,000 requests, 0 different, 0 gaps. With richer edits (hooks, optional ports with
+  defaults, platform words), 400 worlds (seed 3): 2,400 requests, 0 different, 0 gaps; 4 more rules reached
+  (`app/purpose`, `l0/platform-name`, `port/optional-default`, `walks/reserved`).
+- **R3 spike:** the Rust engine's vectors of the sample's four IRs are equal as data to the stored `vectors.json`, and the
+  walks of `notes.feature` to the stored `walks.json` (30 of 30).

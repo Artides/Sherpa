@@ -229,6 +229,42 @@ pub fn stringify_str(s: &str) -> String {
     out
 }
 
+/// `JSON.stringify(v, null, 2)`.
+pub fn stringify_pretty(v: &Value) -> String {
+    fn go(v: &Value, indent: &str, out: &mut String) {
+        let inner = format!("{indent}  ");
+        match v {
+            Value::Array(a) if !a.is_empty() => {
+                out.push_str("[\n");
+                for (i, x) in a.iter().enumerate() {
+                    out.push_str(&inner);
+                    go(x, &inner, out);
+                    out.push_str(if i + 1 < a.len() { ",\n" } else { "\n" });
+                }
+                out.push_str(indent);
+                out.push(']');
+            }
+            Value::Object(o) if !o.is_empty() => {
+                let entries = js_entries(o);
+                out.push_str("{\n");
+                for (i, (k, x)) in entries.iter().enumerate() {
+                    out.push_str(&inner);
+                    out.push_str(&stringify_str(k));
+                    out.push_str(": ");
+                    go(x, &inner, out);
+                    out.push_str(if i + 1 < entries.len() { ",\n" } else { "\n" });
+                }
+                out.push_str(indent);
+                out.push('}');
+            }
+            other => out.push_str(&stringify(other)),
+        }
+    }
+    let mut out = String::new();
+    go(v, "", &mut out);
+    out
+}
+
 /// `JSON.stringify` of a value: JavaScript's numbers and key order, no spaces.
 pub fn stringify(v: &Value) -> String {
     match v {

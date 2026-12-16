@@ -12,6 +12,7 @@ pub mod compose;
 pub mod cst;
 pub mod data;
 pub mod document;
+pub mod edit;
 pub mod key;
 pub mod lexer;
 pub mod scalars;

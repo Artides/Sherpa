@@ -486,3 +486,31 @@ pub fn resolve(
     }
     Ok(Resolved::default())
 }
+
+/// `writeProjectSetting`: a project value into `.sherpa/config.yaml`, by the IR editor (0204), so its comments stay.
+/// `None` removes the value. Gives the path written.
+pub fn write_project_setting(
+    root: &str,
+    target: &str,
+    field: &str,
+    value: Option<&str>,
+    env: Option<&str>,
+) -> Result<String, String> {
+    let path = join(&[root, ".sherpa", "config.yaml"]);
+    let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let mut at = vec![
+        serde_json::json!("settings"),
+        serde_json::json!(target),
+        serde_json::json!(field),
+    ];
+    if let Some(e) = env {
+        at.push(serde_json::json!(e));
+    }
+    let out = match value {
+        None => sherpa_yaml::edit::delete_in(&text, &at)?,
+        Some(v) => sherpa_yaml::edit::set_in(&text, &at, &serde_json::json!(v))?,
+    };
+    sherpa_store::store::write_text(std::path::Path::new(&path), out.as_bytes())
+        .map_err(|e| e.to_string())?;
+    Ok(path)
+}

@@ -12,10 +12,16 @@ base64.workspace = true
 regex.workspace = true
 fancy-regex = "0.16"
 serde_json.workspace = true
+sha2.workspace = true
 sherpa-cel = { path = "../sherpa-cel" }
 sherpa-js = { path = "../sherpa-js" }
 sherpa-schema = { path = "../sherpa-schema" }
+sherpa-settings = { path = "../sherpa-settings" }
+sherpa-store = { path = "../sherpa-store" }
 sherpa-yaml = { path = "../sherpa-yaml" }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

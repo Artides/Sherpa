@@ -248,6 +248,124 @@ fn edit(rng: &mut Rng, data: &mut Value, pools: &Pools) {
     }
 }
 
+/// Words the platform-name rule looks for, and some it must not take for one.
+const PLATFORM: &[&str] = &[
+    "SwiftUI",
+    "UIViewController",
+    "Jetpack Compose",
+    "androidx.core",
+    "Kotlin",
+    "Room",
+    "Rooms",
+    "iOS",
+    "NSObject",
+    "Composable",
+    "StateFlow",
+    "UIButton",
+    "swiftui",
+    "Swifty",
+    "Android",
+    "Xcode",
+];
+
+/// What the sample's IR does not hold and the checks have rules for: hooks, an optional port and its defaults, the
+/// capabilities a port asks for, a platform's name in a text, a scenario named as a random walk.
+fn enrich(rng: &mut Rng, data: &mut Value) {
+    let Value::Object(o) = data else { return };
+    match o.get("kind").and_then(Value::as_str).unwrap_or_default() {
+        "feature" => match rng.below(3) {
+            0 | 1 => {
+                let words = [
+                    "saveBounce",
+                    "listWarmUp",
+                    "swiftuiSaveBounce",
+                    "composeListWarmUp",
+                    "androidBounce",
+                    "iosGlow",
+                    "save2Bounce",
+                ];
+                let hooks = json!([
+                    {"id": rng.pick(&words), "title": "Save bounce", "description": "The save action springs when it is pressed.",
+                     "at": {"screen": "NoteEdit", "node": "save"}, "purpose": "animation",
+                     "reason": "How an action answers a press is each platform's own motion; the IR says only that it is pressed."},
+                    {"id": rng.pick(&words), "title": "List warm-up", "description": "Prepares the rows before the list is shown.",
+                     "at": {"screen": "NoteList", "on": "appear"}, "purpose": "performance",
+                     "reason": "Preparing rows ahead is a measure of one platform's renderer; it changes nothing the user can observe."}
+                ]);
+                o.insert("hooks".into(), hooks);
+            }
+            _ => {
+                if let Some(Value::Array(list)) = o.get_mut("scenarios")
+                    && let Some(Value::Object(first)) = list.first_mut()
+                {
+                    first.insert("id".into(), json!(format!("walk{}", rng.below(20))));
+                }
+            }
+        },
+        "port" => {
+            if rng.below(3) != 0 {
+                o.insert("optional".into(), json!(true));
+                let returns = ["[]", "[1]", "null", "x", "size([]) == 0", "\"a\""];
+                let fails = ["Unavailable", "Nope", "NotFound"];
+                if let Some(Value::Array(ops)) = o.get_mut("operations") {
+                    for op in ops.iter_mut() {
+                        if let Value::Object(op) = op {
+                            match rng.below(4) {
+                                0 => {}
+                                1 => {
+                                    op.insert("default".into(), json!({"fails": rng.pick(&fails)}));
+                                }
+                                _ => {
+                                    op.insert(
+                                        "default".into(),
+                                        json!({"returns": rng.pick(&returns)}),
+                                    );
+                                }
+                            }
+                        }
+                    }
+                }
+                if rng.below(2) == 0
+                    && let Some(Value::Object(i)) = o.get_mut("implementations")
+                {
+                    i.shift_remove("android");
+                }
+            } else {
+                let caps = [
+                    "motion",
+                    "camera",
+                    "location.when-in-use",
+                    "background.after-restart",
+                    "contacts",
+                ];
+                o.insert(
+                    "capabilities".into(),
+                    json!([{"capability": rng.pick(&caps), "purpose": {"en": "Counts the steps you take each day."}},
+                           {"capability": rng.pick(&caps), "purpose": {"en": " "}}]),
+                );
+            }
+        }
+        _ => {}
+    }
+    // A platform's name in a text.
+    if rng.below(3) == 0 {
+        let mut all = Vec::new();
+        paths(data, "", &mut Vec::new(), &mut all);
+        let strings: Vec<Vec<Value>> = all
+            .into_iter()
+            .map(|(p, _)| p)
+            .filter(|p| p.len() > 1)
+            .collect();
+        if !strings.is_empty() {
+            let path = rng.pick(&strings).clone();
+            let word = *rng.pick(PLATFORM);
+            if let Some(Value::String(s)) = at(data, &path) {
+                *s = format!("{s} {word}");
+            }
+        }
+    }
+}
+
 fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
     if from.is_file() {
         std::fs::copy(from, to)?;
@@ -302,6 +420,9 @@ pub fn world(
     for &b in chosen.iter().take(edited as usize) {
         let base = &bases[b];
         let mut data = base.data.clone();
+        if rng.below(10) < 4 {
+            enrich(rng, &mut data);
+        }
         for _ in 0..1 + rng.below(4) {
             edit(rng, &mut data, pools);
         }

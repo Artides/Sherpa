@@ -202,6 +202,9 @@ fn probe_suite(
         sherpa_diff::generate::corpus_value_requests(repo, verb)
     } else if verb == "schema.validate" {
         sherpa_diff::schema::requests(repo, n, seed)
+    } else if verb == "yaml.document" {
+        // `--n` per IR file.
+        sherpa_diff::edit::requests(repo, n, seed)
     } else if verb == "yaml.parse" {
         sherpa_diff::generate::yaml_requests(&sherpa_diff::generate::yaml_corpus(repo), n, seed)
     } else {
@@ -211,15 +214,27 @@ fn probe_suite(
     // The count asked, or, for the corpus, the count of its requests.
     let n = requests.len();
     let oracle = build_oracle(repo, tag)?;
-    let mut build = Command::new(env!("CARGO"));
-    build
-        .current_dir(repo)
-        .args(["build", "--quiet", "--release", "--package", "sherpa-cli"]);
-    if !build.status()?.success() {
-        bail!("the candidate does not build");
-    }
-    let candidate = Candidate {
-        binary: repo.join("target/release/sherpa"),
+    // SHERPA_PROBE_CANDIDATE names a binary built elsewhere, so that a long run on the release binary is left alone.
+    let candidate = match std::env::var_os("SHERPA_PROBE_CANDIDATE") {
+        Some(path) => Candidate {
+            binary: std::path::PathBuf::from(path),
+        },
+        None => {
+            let mut build = Command::new(env!("CARGO"));
+            build.current_dir(repo).args([
+                "build",
+                "--quiet",
+                "--release",
+                "--package",
+                "sherpa-cli",
+            ]);
+            if !build.status()?.success() {
+                bail!("the candidate does not build");
+            }
+            Candidate {
+                binary: repo.join("target/release/sherpa"),
+            }
+        }
     };
     // U+2028 and U+2029 are written escaped: Node's readline ends a line at them too, and the request would arrive cut in two.
     let input: String = requests
@@ -280,6 +295,39 @@ fn probe_suite(
     let (left, right) = (by_id(&left), by_id(&right));
     if verb == "yaml.stringify" {
         return yaml_round_trip(&oracle, &requests, &right, n, seed);
+    }
+    if verb == "yaml.document" {
+        let mut by_reason: std::collections::BTreeMap<String, usize> = Default::default();
+        let mut different = 0usize;
+        for request in &requests {
+            let id = request.get("id").map(|i| i.to_string()).unwrap_or_default();
+            let l = left.get(&id).cloned().unwrap_or_default();
+            let r = right.get(&id).cloned().unwrap_or_default();
+            if let Err(why) = sherpa_diff::edit::same(&l, &r) {
+                different += 1;
+                *by_reason.entry(why.clone()).or_default() += 1;
+                if different <= 5 {
+                    let mut short = request.clone();
+                    short["text"] = serde_json::json!("…");
+                    println!(
+                        "DIFF  {why}: {short}\n    oracle:    {}\n    candidate: {}",
+                        l.to_string().chars().take(1500).collect::<String>(),
+                        r.to_string().chars().take(1500).collect::<String>()
+                    );
+                }
+            }
+        }
+        println!(
+            "yaml.document: {n} requests (seed {seed}), {} the same, {different} different {by_reason:?}; oracle {:.1} s, candidate {:.1} s",
+            n - different,
+            oracle_time.as_secs_f64(),
+            candidate_time.as_secs_f64()
+        );
+        return Ok(if different == 0 {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::from(1)
+        });
     }
     for request in &requests {
         let id = request.get("id").map(|i| i.to_string()).unwrap_or_default();

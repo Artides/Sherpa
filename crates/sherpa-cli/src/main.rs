@@ -3,6 +3,7 @@
 //! Commands are ported slice by slice (R2…R8); one not ported yet is refused with exit 2, which the differential harness sees
 //! as a difference.
 
+mod ir;
 mod probe;
 
 use serde_json::json;
@@ -123,6 +124,8 @@ fn parse_args(argv: &[String]) -> Args {
 /// How a command ends, as the TypeScript engine's `main` reports it.
 enum End {
     Code(u8),
+    /// An error the engine throws: exit 1, its message on stderr, or `{status: "error"}` with `--json`.
+    Error(String),
     Usage(String),
     Refused(String),
     Locked(String, serde_json::Value),
@@ -137,6 +140,17 @@ fn main() -> ExitCode {
     let end = run(&argv);
     let code = match end {
         End::Code(c) => c,
+        End::Error(message) => {
+            if json_out {
+                println!(
+                    "{}",
+                    sherpa_js::stringify_pretty(&json!({"status": "error", "message": message}))
+                );
+            } else {
+                eprintln!("{message}");
+            }
+            1
+        }
         End::Usage(message) => {
             if message.is_empty() {
                 eprintln!("{USAGE}");
@@ -187,11 +201,103 @@ fn resolve(p: Option<&String>) -> String {
     }
 }
 
+/// The command-line forms of the methods the server answers as reads (`reads: true` in src/server/rpc.ts).
+const READS: &[&str] = &[
+    "app facts <composition> --target <target>",
+    "approvers list",
+    "delivery show [<app>]",
+    "drift [--target <target>]",
+    "eval --blocked",
+    "eval --check",
+    "expect check <IR> <file>",
+    "file read <path>",
+    "finding list <G1|G2|G3> <artifact>",
+    "flow cost <CH-n>",
+    "flow count <CH-n>",
+    "flow packet <CH-n>",
+    "flow packet-text <CH-n> <hash>",
+    "flow preview --ir <IR> --rename <element>=<new> [--derived <a>=<b>,...]",
+    "flow show [<CH-n>]",
+    "flow status <CH-n>",
+    "generate --target <target> --plan",
+    "hand list",
+    "inbox list",
+    "ir check",
+    "ir graph [<IR>]",
+    "ir read <IR> [--view yaml|markdown]",
+    "ir refs <IR> <element>",
+    "ir replay [<IR>]",
+    "ir vectors <IR>",
+    "ir views <IR>",
+    "library surface <app> --target <t>",
+    "metrics [--run <run>]",
+    "policy show <IR> --gate G3 [--target <target>]",
+    "policy show <IR> [--version <v>]",
+    "release propose [<app>]",
+    "release show [<app>]",
+    "replay",
+    "status",
+    "target show [<target>] [--app <composition>] [--env <env>] [--group <g>]",
+    "workspace",
+];
+const GLOBAL_FLAGS: &[&str] = &["root", "json", "now", "allow-env", "run"];
+
+/// `readsOnly` (S1-04): a read method's command-line form, with every flag it requires and no flag it does not name.
+fn reads_only(words: &[String], flags: &HashMap<String, String>) -> bool {
+    let flag_names = |text: &str| -> Vec<String> {
+        let b = text.as_bytes();
+        let mut out = Vec::new();
+        let mut i = 0;
+        while i + 2 < b.len() {
+            if &b[i..i + 2] == b"--" && b[i + 2].is_ascii_lowercase() {
+                let mut j = i + 2;
+                while j < b.len() && (b[j].is_ascii_lowercase() || b[j] == b'-') {
+                    j += 1;
+                }
+                out.push(text[i + 2..j].to_string());
+                i = j;
+            } else {
+                i += 1;
+            }
+        }
+        out
+    };
+    READS.iter().any(|cli| {
+        let prefix: Vec<&str> = cli
+            .split(' ')
+            .take_while(|t| !t.starts_with(['<', '[', '-']))
+            .collect();
+        if prefix.is_empty()
+            || prefix
+                .iter()
+                .enumerate()
+                .any(|(i, w)| words.get(i).map(String::as_str) != Some(*w))
+        {
+            return false;
+        }
+        let named = flag_names(cli);
+        let mut bare = String::new();
+        let mut depth = 0;
+        for c in cli.chars() {
+            match c {
+                '[' => depth += 1,
+                ']' if depth > 0 => depth -= 1,
+                _ if depth == 0 => bare.push(c),
+                _ => {}
+            }
+        }
+        flag_names(&bare).iter().all(|f| flags.contains_key(f))
+            && flags
+                .keys()
+                .all(|f| named.contains(f) || GLOBAL_FLAGS.contains(&f.as_str()))
+    })
+}
+
 fn run(argv: &[String]) -> End {
     let Args { words, flags } = parse_args(argv);
     let root = resolve(flags.get("root"));
     // One writer at a time across processes (S1-04). A command not ported yet counts as one that writes, as an unknown one does.
-    let _lock = if words.is_empty() || words[0] == "serve" {
+    let _lock = if words.is_empty() || words[0] == "serve" || reads_only(&words, &flags) {
         None
     } else {
         match sherpa_store::lock::take(std::path::Path::new(&root), &words.join(" ")) {
@@ -244,6 +350,9 @@ fn commands(words: &[String], flags: &HashMap<String, String>, root: &str) -> En
         if !seed.bytes().all(|b| b.is_ascii_digit()) {
             return End::Usage(format!("SHERPA_SEED takes a whole number, not \"{seed}\""));
         }
+    }
+    if let Some(end) = ir::command(words, flags, root) {
+        return end;
     }
     let command = words.iter().take(2).cloned().collect::<Vec<_>>().join(" ");
     let known = words

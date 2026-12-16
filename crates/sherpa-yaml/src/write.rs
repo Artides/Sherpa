@@ -19,7 +19,7 @@ pub fn stringify(value: &Value) -> String {
 }
 
 /// A value that fits after `key: ` or `- `, or None for a non-empty collection.
-fn inline(value: &Value, indent: &str) -> String {
+pub(crate) fn inline(value: &Value, indent: &str) -> String {
     match value {
         Value::Null => "null".into(),
         Value::Bool(b) => b.to_string(),
@@ -30,12 +30,12 @@ fn inline(value: &Value, indent: &str) -> String {
     }
 }
 
-fn is_block(value: &Value) -> bool {
+pub(crate) fn is_block(value: &Value) -> bool {
     matches!(value, Value::Array(a) if !a.is_empty())
         || matches!(value, Value::Object(m) if !m.is_empty())
 }
 
-fn write_map(map: &serde_json::Map<String, Value>, indent: &str, out: &mut String) {
+pub(crate) fn write_map(map: &serde_json::Map<String, Value>, indent: &str, out: &mut String) {
     let mut first = true;
     for (key, value) in map {
         // The first entry of a map that is a sequence item follows its `- `.
@@ -70,7 +70,7 @@ fn write_map(map: &serde_json::Map<String, Value>, indent: &str, out: &mut Strin
     }
 }
 
-fn write_seq(items: &[Value], indent: &str, out: &mut String) {
+pub(crate) fn write_seq(items: &[Value], indent: &str, out: &mut String) {
     for item in items {
         out.push_str(indent);
         out.push_str("- ");
@@ -93,7 +93,7 @@ fn write_seq(items: &[Value], indent: &str, out: &mut String) {
 }
 
 /// A key: plain when nothing could read it otherwise, else double-quoted.
-fn key_text(key: &str) -> String {
+pub(crate) fn key_text(key: &str) -> String {
     if plain_ok(key) {
         key.into()
     } else {
@@ -102,7 +102,7 @@ fn key_text(key: &str) -> String {
 }
 
 /// Whether a string can be written plain and read back as the same string, wherever it stands (at the start of a line too).
-fn plain_ok(s: &str) -> bool {
+pub(crate) fn plain_ok(s: &str) -> bool {
     let Some(first) = s.chars().next() else {
         return false;
     };
@@ -124,7 +124,7 @@ fn plain_ok(s: &str) -> bool {
 }
 
 /// A string value: plain, a literal block for text of several lines, or double-quoted.
-fn string(s: &str, indent: &str) -> String {
+pub(crate) fn string(s: &str, indent: &str) -> String {
     if plain_ok(s) {
         return s.into();
     }
@@ -184,7 +184,7 @@ fn literal_block(s: &str, indent: &str) -> Option<String> {
 }
 
 /// A double-quoted string: every character outside printable ASCII and the printable rest of Unicode is escaped.
-fn double_quoted(s: &str) -> String {
+pub(crate) fn double_quoted(s: &str) -> String {
     let mut out = String::from("\"");
     for c in s.chars() {
         match c {

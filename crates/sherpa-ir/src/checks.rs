@@ -724,7 +724,16 @@ fn check_port(c: &mut Check) -> R<()> {
             }
         }
         if !has_errors(&c.out) {
-            return Err("gap(0203): the default of an optional port is checked with the interpreter's contract cases (R3)".into());
+            for (operation, message) in crate::samples::default_problems(&c.ws, &c.file)? {
+                let found = arr(d.get("operations")).iter().position(|o| {
+                    is(at(o, "id"), &operation) && at(o, "id").is_some_and(Json::is_string)
+                });
+                let path = match found {
+                    Some(n) => vec![k("operations"), i(n)],
+                    None => vec![k("optional")],
+                };
+                c.add(&path, "port/optional-default", message);
+            }
         }
     }
     let reasons: Vec<String> = arr(get(at(&d, "risk"), "reasons"))

@@ -729,3 +729,9 @@ impl Cel {
         }
     }
 }
+
+/// `new Date(text).getTime()`: NaN for a date JavaScript cannot read, or a known gap (0201) for a text V8 reads with its
+/// older rules.
+pub fn date_ms(text: &str) -> Result<f64, String> {
+    builtins::js_date(text).map_err(|e| e.message)
+}
