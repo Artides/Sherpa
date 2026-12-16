@@ -74,6 +74,9 @@ pub struct Checked {
     pub ty: Ty,
     /// The checked tree, ready to run.
     pub ast: Ast,
+    /// Whether the value's kind is known only when it is evaluated: an expression of the recipe
+    /// place that reads a `json` value (FS-PACK-32). `ty` is then what the place expects.
+    pub dynamic: bool,
 }
 
 /// The expression environment of one file: the profile's functions and the file's records. Built once per
@@ -82,6 +85,9 @@ pub struct Checked {
 pub struct ExprEnv {
     env: Env,
     schema: Arc<Schema>,
+    /// The recipe place (FS-PACK-32): `json` values, `expr/map-order` lifted, kind mismatches
+    /// reported as `expr/eval-type`.
+    recipe: bool,
 }
 
 impl std::fmt::Debug for ExprEnv {
@@ -104,6 +110,18 @@ impl ExprEnv {
         Self {
             env,
             schema: Arc::new(schema),
+            recipe: false,
+        }
+    }
+
+    /// The environment of the recipe place of a pack's steps (FS-PACK-32, [03-expressions.md]):
+    /// the profile with a `json` type, whose variables a scope declares with
+    /// [`Scope::with_json`], and without the refusal of `expr/map-order`.
+    #[must_use]
+    pub fn recipe(schema: Schema) -> Self {
+        Self {
+            recipe: true,
+            ..Self::new(schema)
         }
     }
 
@@ -123,7 +141,15 @@ impl ExprEnv {
         checked: &Checked,
         vars: impl IntoIterator<Item = (String, crate::value::Val)>,
     ) -> Result<crate::value::Val, crate::eval::EvalError> {
-        crate::eval::Evaluator::new(&self.schema, vars).eval(checked.ast.expr())
+        let out = crate::eval::Evaluator::new(&self.schema, vars).eval(checked.ast.expr());
+        match out {
+            // A `json` value of another kind than its use: the value's fault, not the engine's.
+            Err(mut e) if self.recipe && e.kind == crate::eval::EvalKind::Internal => {
+                e.kind = crate::eval::EvalKind::Type;
+                Err(e)
+            }
+            other => other,
+        }
     }
 
     /// Checks `source` in `scope` against `expected`.
@@ -145,6 +171,9 @@ impl ExprEnv {
         for (name, ty) in &scope.vars {
             env.add_variable(name.clone(), ty.to_cel());
         }
+        for name in &scope.dynamic {
+            env.add_variable(name.clone(), CelType::Dyn);
+        }
         let parsed = env.parse(source);
         if let Some(first) = parsed.errors.first() {
             return Err(vec![
@@ -163,6 +192,7 @@ impl ExprEnv {
             types: &result.type_map,
             bound: Vec::new(),
             errors: Vec::new(),
+            recipe: self.recipe,
         };
         walk.walk(
             &expr,
@@ -198,12 +228,15 @@ impl ExprEnv {
                 types: &result.type_map,
                 bound: Vec::new(),
                 errors: Vec::new(),
+                recipe: self.recipe,
             };
+            let dynamic = self.recipe && walk.cel(&expr).is_some_and(has_dyn);
             match expected_type(&walk, &expr, expected) {
                 Ok(ty) => {
                     return Ok(Checked {
                         ty,
                         ast: Ast::new_checked(expr, source, result),
+                        dynamic,
                     });
                 }
                 Err(e) => errors.push(e),
@@ -468,6 +501,8 @@ struct Walk<'a> {
     /// Macro variables in scope, innermost last.
     bound: Vec<(String, Option<Ty>)>,
     errors: Vec<ExprError>,
+    /// The recipe place.
+    recipe: bool,
 }
 
 /// The namespaces of CEL's libraries and extensions. A call `ns.f(…)` whose `ns` is one of them and
@@ -948,7 +983,7 @@ impl Walk<'_> {
         }
         let Some(receiver) = receiver else { return };
         let ranges_over_map = matches!(self.cel(receiver), Some(CelType::Map(..)));
-        if matches!(name, "map" | "filter") && ranges_over_map && !ctx.order_free {
+        if matches!(name, "map" | "filter") && ranges_over_map && !ctx.order_free && !self.recipe {
             self.error("expr/map-order", &e.span)
                 .params
                 .push(("macro", name.to_owned()));
@@ -1054,6 +1089,14 @@ fn literals(e: &SpannedExpr) -> Option<Vec<&SpannedExpr>> {
 /// FS-EXPR-34: the type found must be the expected one, with its allowances.
 fn expected_type(walk: &Walk<'_>, e: &SpannedExpr, expected: &Expected) -> Result<Ty, ExprError> {
     let found = walk.ir(e);
+    if walk.recipe && walk.cel(e).is_some_and(has_dyn) {
+        // A `json` value: its kind is checked when it is evaluated (FS-PACK-32).
+        return Ok(match (expected, found) {
+            (Expected::Is(want), _) => want.clone(),
+            (_, Some(t)) => t,
+            (_, None) => Ty::Unit,
+        });
+    }
     let shown = found
         .as_ref()
         .map_or_else(|| "dyn".to_owned(), ToString::to_string);

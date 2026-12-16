@@ -39,6 +39,8 @@ pub enum EvalKind {
     Unrepresentable,
     /// The tree is not one the checker accepts: a fault of the engine, never of the expression.
     Internal,
+    /// A `json` value of another kind than its use (the recipe place only, FS-PACK-32).
+    Type,
 }
 
 impl EvalKind {
@@ -57,6 +59,7 @@ impl EvalKind {
             Self::Precision => "expr/eval-precision",
             Self::Unrepresentable => "expr/eval-unrepresentable",
             Self::Internal => "expr/eval-internal",
+            Self::Type => "expr/eval-type",
         }
     }
 }

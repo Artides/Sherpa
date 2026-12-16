@@ -377,7 +377,7 @@ A secret setting may appear in a pack in exactly one place: as the value of an e
 - **Source:** decision 0141 (`{secret:<field>}` in `env`; `pack/secret-in-argv`); old docs `docs/packs.md` (The adapter); FS-PRIN-16; new (every place other than `env` is refused).
 - **Acceptance:**
   - `fs_pack_27_secret_in_an_argument_is_refused`: *Given* a step whose argument is `{{ settings.keystorePassword }}`, *when* the pack is loaded, *then* it reports `pack/secret-out-of-env`.
-  - `fs_pack_27_secret_only_in_the_environment`: *Given* a recipe whose step has `env: {STORE_PASSWORD: {secret: keystorePassword}}` and a secret reference whose value is a known string, *when* it runs against a recording, *then* the program's recorded environment holds the string, and its arguments, the run log and every event do not.
+  - `fs_pack_27_secret_only_in_the_environment`: *Given* a recipe whose step has `env: {STORE_PASSWORD: {secret: keystorePassword}}` and a secret reference whose value is a known string, *when* it runs against a recording, *then* the recorded call and the run log show `<secret>` for the variable and never the string, and output that echoes the string is kept as `****`; *and when* the same step runs a real `sh` that prints the variable, *then* the program received the string (its kept output is `****`). (Amended in M4, 2026-12-16: a recording is a kept file, so FS-PRIN-16 keeps the value out of it.)
 
 #### FS-PACK-28 Pinned tools are fetched once and checked
 
@@ -417,7 +417,7 @@ A gate that needs a role the pack has no recipe for reports the gate's own rule 
 
 #### FS-PACK-30 A run step starts a program with no shell
 
-A `run` step has `program` (a name looked up on the `PATH` of the engine's process, or a path), `args` (a list whose items are text templates, one argument each, or `{spread: <CEL list<string>>}`, zero or more arguments), and optionally `cwd` (a text template; `root` when absent), `env` (variables whose values are text templates or `{secret: <field>}`), `timeoutSeconds` (900 when absent), `ok` (the exit codes that count as success; `[0]` when absent) and `capture` (FS-PACK-31). The program is started directly with that argument list: no shell reads it, and no text is split into arguments. Text templates are rendered with the recipe's scope (FS-PACK-32) under the rules of FS-PACK-07. A program that cannot start, exits with a code not in `ok`, or outlives its timeout (it is then killed) ends the recipe as failed (`recipe/exit`, `recipe/start`, `recipe/timeout`) with the step's ID. A cancel stops the running program and ends the recipe as cancelled (exit 4). Every run is written to the run log ([11-models.md](11-models.md)) with its program, arguments, folder, exit and duration, secrets redacted.
+A `run` step has `program` (a name looked up on the `PATH` of the engine's process, or a path), `args` (a list whose items are text templates, one argument each, or `{spread: <CEL list<string>>}`, zero or more arguments), and optionally `cwd` (a text template; `root` when absent), `env` (variables whose values are text templates or `{secret: <field>}`), `timeoutSeconds` (900 when absent), `ok` (the exit codes that count as success; `[0]` when absent) and `capture` (FS-PACK-31). The program is started directly with that argument list: no shell reads it, and no text is split into arguments. Text templates are rendered with the recipe's scope (FS-PACK-32) under the rules of FS-PACK-07. A program that cannot start, exits with a code not in `ok`, or outlives its timeout (it is then killed) ends the recipe as failed (`recipe/exit`, `recipe/start`, `recipe/timeout`) with the step's ID; a `{secret: <field>}` with no resolved value is `recipe/secret`, and the program does not start. A cancel stops the running program and ends the recipe as cancelled (exit 4). Every run is written to the run log ([11-models.md](11-models.md)) with its program, arguments, folder, exit and duration, secrets redacted.
 
 - **Source:** old docs `docs/packs.md` (The adapter: "a program and its arguments, no shell"; `{files}` one argument each); old docs `docs/sherpa.md` §7.6 (default timeout 900 s); decision 0196 (every run answered from recordings and logged; cancel names the program); observed behaviour (ts-oracle-2 `src/core/generate/adapter.ts`: `cwd` defaults to the root; `{files}` alone becomes one argument per file); plan §3.9.
 - **Acceptance:**
@@ -437,9 +437,9 @@ A `capture` on a `run` step (from `stdout`, `stderr` or `both`), or a `read` ste
 | `json` | `json` (FS-PACK-32) |
 | `jsonl` | `list<json>`, one value per non-empty line |
 | `plist` | `json`: the XML or binary property-list format, dates as RFC 3339 strings, data as base64 strings |
-| `xml` | `json`: each element as `{name, attributes, children, text}`; with `elements: <name>`, the list of every element of that name at any depth in document order |
+| `xml` | `json`: each element as `{name, attributes, children, text}`, where names keep the prefix the document gives their namespace (`android:name`) and `text` is the element's own text, its direct text children joined and trimmed; with `elements: <name>`, the list of every element of that name at any depth in document order; a document type declaration is refused (`recipe/parse`) |
 
-Input that the parser cannot read (not UTF-8 for a text parser, invalid JSON, a malformed property list or XML) fails the recipe with `recipe/parse` naming the step. A read of a missing file fails with `recipe/missing-file` unless the step says `optional: true`, which then binds nothing and makes `has()` false for the name.
+Input that the parser cannot read (not UTF-8 for a text parser, invalid JSON, a malformed property list or XML) fails the recipe with `recipe/parse` naming the step. A read of a missing file fails with `recipe/missing-file` unless the step says `optional: true`, which then binds the name to an empty map, so `has(name.field)` is false for every field and `size(name) == 0` (an optional read is always of type `json`; amended in M4, 2026-12-16, because CEL's `has()` takes a field, not a bare name).
 
 - **Source:** plan §3.9 ("capture and parse (`json`, `plist`, `xml`, `lines`, `regex`)"); the old scripts (`docs/rewrite/inputs/packs/*/scripts/`): what they read from property lists, manifests, tool output and `release.properties`; new (`text`, `jsonl`, the XML mapping).
 - **Acceptance:**
@@ -464,6 +464,9 @@ Names are bound once in a recipe (`pack/expr` on a second binding). An evaluatio
   - `fs_pack_32_require_fails_with_the_pack_message`: *Given* `require: {that: 'size(found) > 0', message: "no built product"}` and an empty `found`, *when* the recipe runs, *then* it fails with `recipe/require` and the message `no built product`.
   - `fs_pack_32_json_kind_mismatch_is_an_evaluation_error`: *Given* a captured plist whose `UIBackgroundModes` is a string and `each: {in: info.UIBackgroundModes, …}`, *when* the recipe runs, *then* it fails with `recipe/eval` of kind `expr/eval-type`.
   - `fs_pack_32_secret_is_not_in_scope`: *Given* a `let` whose value reads `settings.keystorePassword`, a secret, *when* the pack is loaded, *then* it reports `pack/secret-out-of-env`.
+  - `fs_pack_32_a_name_is_bound_once`: *Given* two `let` steps binding `x`, *when* the recipe runs, *then* it is refused with `pack/expr` naming `x` before any step runs.
+
+The whole recipe, the recipes it calls included, is checked before its first step runs: an expression that does not check, a name bound twice or an `emit` of the wrong shape refuses it with no step run (M4).
 
 #### FS-PACK-33 File steps read the project and write only the work folder
 
@@ -477,7 +480,7 @@ Besides `run`, `read` and the logic steps, a recipe has these file steps; each p
 | `remove: {path}` | removes a file or a folder | — | work |
 | `write: {path, text}` | writes a text (a template, or a pack file through `file`) | — | work |
 
-A path outside its allowed roots is `recipe/outside` and the recipe fails before touching it; the same check is made when the pack is loaded wherever the path is constant (`pack/path-outside`). Lists are sorted by Unicode scalar value. A recipe never writes under `generated/`, `native/`, `.sherpa/` outside the work folder, or the pack; a program a step runs writes where its own arguments say, and a recipe that gives a program a path to write outside the work folder is the pack's error that review catches ([FS-PRIN-04](00-principles.md) still makes any change under `generated/` drift).
+The work folder is `.sherpa/cache/build/<target>/` ([01-records.md](01-records.md)); the pack is the installed copy `.sherpa/packs/<target>/`. A relative path is resolved from the root, and `.` and `..` are resolved before the check, without reading the disk; `files`, `scan` and `copy` never follow a symbolic link. A path outside its allowed roots is `recipe/outside` and the recipe fails before touching it; the same check is made when the pack is loaded wherever the path is constant (`pack/path-outside`). Lists are sorted by Unicode scalar value; `files` binds absolute paths, and `files` or `scan` of a folder that does not exist binds `[]`. A file operation the system refuses is `recipe/io` (a missing source `recipe/missing-file`). A recipe never writes under `generated/`, `native/`, `.sherpa/` outside the work folder, or the pack; a program a step runs writes where its own arguments say, and a recipe that gives a program a path to write outside the work folder is the pack's error that review catches ([FS-PRIN-04](00-principles.md) still makes any change under `generated/` drift).
 
 - **Source:** the old scripts: the library scripts stage modules into the build folder, copy the consumer app, find a merged manifest at any depth and remove earlier staging; the declared script scans every file of a product for host-only names (decision 0109); new (the write boundary).
 - **Acceptance:**
@@ -493,6 +496,7 @@ A `call: <recipe id>` step runs another recipe of the same pack with the same sc
 - **Acceptance:**
   - `fs_pack_34_call_cycle_is_refused`: *Given* recipes `a` calling `b` and `b` calling `a`, *when* the pack is loaded, *then* it reports `pack/recipe-cycle`.
   - `fs_pack_34_failure_stops_the_recipe`: *Given* a recipe whose second of four steps fails, *when* it runs, *then* steps three and four do not run and the failure names step two.
+  - `fs_pack_34_a_call_shares_its_bindings`: *Given* `consumer` calling `stage`, which binds `staged`, *when* `consumer` runs, *then* its next step reads `staged`.
 
 #### FS-PACK-35 A recipe's result is typed by its role
 
@@ -501,6 +505,7 @@ A `call: <recipe id>` step runs another recipe of the same pack with the same sc
 - **Source:** plan §3.9 (`emit`); old docs `docs/sherpa.md` §7.6 (the lines `SHERPA-DECLARED`, `SHERPA-CHECK`, `SHERPA-ARTIFACT` and who read them); the old scripts' outputs; new (typed results instead of printed lines).
 - **Acceptance:**
   - `fs_pack_35_check_without_ok_fails`: *Given* a `check` recipe that emits only `message`, *when* it runs, *then* its result is `recipe/result`.
+  - `fs_pack_35_emit_in_an_output_role_is_refused`: *Given* a `build` recipe with an `emit`, *when* it runs, *then* it is refused with `recipe/result` and no program runs.
   - `fs_pack_35_facts_are_a_set`: *Given* two runs of a `declared` recipe that emit the same facts in different orders, *when* G4 compares each with the expected facts, *then* both give the same findings.
 
 #### FS-PACK-36 Real code is a POSIX shell script run as a program
@@ -514,7 +519,7 @@ When a step needs code that steps cannot express, the pack ships a POSIX shell s
 
 #### FS-PACK-37 In tests, every program of a recipe is answered from a recording
 
-Under a tool recording ([FS-PRIN-19](00-principles.md)), each `run` step is answered by the recording: its exit, its output and the files it wrote (paths relative to the work folder or the root, written by the engine before the step's capture reads them). A step the recording does not answer fails with `tool/unrecorded`, and no real program starts. File and logic steps run for real on the test's copy. In a recording and in the run log, the project's root, the work folder and the person's cache are written as `{root}`, `{work}` and `{cache}`, so one recording answers in any copy of a project. Answers match on program, arguments and folder exactly.
+Under a tool recording ([FS-PRIN-19](00-principles.md)), each `run` step is answered by the recording: its exit, its output and the files it wrote (paths relative to the work folder or the root, written by the engine before the step's capture reads them). A step the recording does not answer fails with `tool/unrecorded`, and no real program starts. File and logic steps run for real on the test's copy. In a recording and in the run log, the project's root, the work folder and the person's cache are written as `{root}`, `{work}` and `{cache}`, so one recording answers in any copy of a project. Answers match on program, arguments, folder, environment and time limit exactly; a secret's variable is recorded as `<secret>` and its value is never written to a recording or the run log, nor compared. A recording's files are base64 (decision 0209); a recorded file whose path does not start with `{root}`, `{work}` or `{cache}`, or that resolves outside them, is `recipe/outside`. Every secret's value is replaced by `****` in the output and captures the engine keeps (FS-PACK-27).
 
 - **Source:** decision 0190 and observed behaviour (ts-oracle-2 `src/core/generate/scripted-tools.ts`: a program with no answer fails, nothing real runs; answers carry files; the root written `{root}`); decision 0196; plan §5 M4 ("recipes run against tool recordings").
 - **Acceptance:**

@@ -5,10 +5,12 @@
 //! trait, so tests replay recorded outcomes and a shadow run records real ones.
 
 mod call;
+mod places;
 mod process;
 mod recorded;
 
-pub use call::{Exit, ToolCall, ToolOutcome};
+pub use call::{Exit, SECRET, Secrets, ToolCall, ToolOutcome};
+pub use places::Places;
 pub use process::ProcessRunner;
 pub use recorded::{Recorder, Recording, Replay};
 

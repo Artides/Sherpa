@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use sherpa_base::Cancel;
 
-use crate::{Exit, ToolCall, ToolError, ToolOutcome, ToolRunner};
+use crate::{Exit, Places, ToolCall, ToolError, ToolOutcome, ToolRunner};
 
 /// How often a running program is checked for its end, its time limit and a cancel.
 const POLL: Duration = Duration::from_millis(20);
@@ -19,17 +19,30 @@ const GRACE: Duration = Duration::from_secs(5);
 #[derive(Debug, Clone)]
 pub struct ProcessRunner {
     root: PathBuf,
+    places: Places,
 }
 
 impl ProcessRunner {
     /// A runner whose calls' folders are relative to `root`.
     pub fn new(root: impl Into<PathBuf>) -> Self {
-        Self { root: root.into() }
+        Self {
+            root: root.into(),
+            places: Places::default(),
+        }
+    }
+
+    /// The same runner, which writes the placeholders of `places` in a call as their paths before
+    /// starting it (FS-PACK-37).
+    #[must_use]
+    pub fn with_places(mut self, places: Places) -> Self {
+        self.places = places;
+        self
     }
 }
 
 impl ToolRunner for ProcessRunner {
     fn run(&self, call: &ToolCall, cancel: &Cancel) -> Result<ToolOutcome, ToolError> {
+        let call = &self.places.expand_call(call);
         let io = |source| ToolError::Io {
             program: call.program.clone(),
             source,
@@ -39,6 +52,7 @@ impl ToolRunner for ProcessRunner {
             .args(&call.args)
             .current_dir(self.root.join(&call.cwd))
             .envs(&call.env)
+            .envs(call.secrets.values())
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -69,6 +83,7 @@ impl ToolRunner for ProcessRunner {
             exit,
             stdout: collect(stdout),
             stderr: collect(stderr),
+            files: std::collections::BTreeMap::new(),
         })
     }
 }

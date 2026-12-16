@@ -52,6 +52,9 @@ pub struct Scope {
     pub vars: Vec<(String, Ty)>,
     /// Names no variable may take: the aliases of the file's requirements (FS-EXPR-36).
     pub reserved: Vec<String>,
+    /// Variables of the recipe place's `json` type: CEL `dyn`, whose kind is checked when an
+    /// expression is evaluated (FS-PACK-32). No IR place has one.
+    pub dynamic: Vec<String>,
 }
 
 impl Scope {
@@ -65,6 +68,13 @@ impl Scope {
     #[must_use]
     pub fn with(mut self, name: impl Into<String>, ty: Ty) -> Self {
         self.vars.push((name.into(), ty));
+        self
+    }
+
+    /// This scope with `name` of the recipe place's `json` type added.
+    #[must_use]
+    pub fn with_json(mut self, name: impl Into<String>) -> Self {
+        self.dynamic.push(name.into());
         self
     }
 

@@ -68,8 +68,8 @@ pub(super) fn walk<'s>(c: &mut Checker<'s>) -> (ExprEnv, Typing<'s>, BTreeMap<St
         root,
         lines: LineIndex::new(&root.text),
         base: Scope {
-            vars: Vec::new(),
             reserved,
+            ..Scope::default()
         },
         opaque,
         compiled: BTreeMap::new(),

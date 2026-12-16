@@ -42,6 +42,57 @@ pub struct RecordVal {
     pub fields: BTreeMap<String, Val>,
 }
 
+impl Val {
+    /// The value of a parsed JSON document, as the recipe place's `json` type reads it
+    /// (FS-PACK-32): an object is a map from string keys, an array a list, `null` is `unit`, an
+    /// integer that fits 64 bits an `int` and any other number a `double`.
+    #[must_use]
+    pub fn from_json(v: &serde_json::Value) -> Self {
+        match v {
+            serde_json::Value::Null => Self::Unit,
+            serde_json::Value::Bool(b) => Self::Bool(*b),
+            serde_json::Value::Number(n) => n
+                .as_i64()
+                .map_or_else(|| Self::Double(n.as_f64().unwrap_or(f64::NAN)), Self::Int),
+            serde_json::Value::String(s) => Self::String(s.clone()),
+            serde_json::Value::Array(a) => Self::List(a.iter().map(Self::from_json).collect()),
+            serde_json::Value::Object(m) => Self::Map(
+                m.iter()
+                    .map(|(k, v)| (Key::String(k.clone()), Self::from_json(v)))
+                    .collect(),
+            ),
+        }
+    }
+
+    /// The JSON of a value, where it has one: `None` for bytes, times, records and optionals.
+    #[must_use]
+    pub fn to_json(&self) -> Option<serde_json::Value> {
+        Some(match self {
+            Self::Unit => serde_json::Value::Null,
+            Self::Bool(b) => serde_json::Value::Bool(*b),
+            Self::Int(i) => serde_json::Value::from(*i),
+            Self::Double(d) => serde_json::Number::from_f64(*d).map(serde_json::Value::Number)?,
+            Self::String(s) => serde_json::Value::String(s.clone()),
+            Self::List(items) => {
+                serde_json::Value::Array(items.iter().map(Self::to_json).collect::<Option<_>>()?)
+            }
+            Self::Map(m) => serde_json::Value::Object(
+                m.iter()
+                    .map(|(k, v)| {
+                        let key = match k {
+                            Key::String(s) => s.clone(),
+                            Key::Int(i) => i.to_string(),
+                            Key::Bool(b) => b.to_string(),
+                        };
+                        Some((key, v.to_json()?))
+                    })
+                    .collect::<Option<_>>()?,
+            ),
+            _ => return None,
+        })
+    }
+}
+
 /// A map key. Keys of one map have one type, so the derived order is the order within a type: strings
 /// by Unicode scalar value (their UTF-8 bytes), integers by value, `false` before `true`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
