@@ -29,14 +29,7 @@
       "description": "An asset (FS-IR-80).",
       "properties": {
         "annotations": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Annotations"
-            },
-            {
-              "type": "null"
-            }
-          ],
+          "$ref": "#/$defs/Annotations",
           "description": "L1 profile annotations, L2 asset bindings and L3 marks."
         },
         "description": {
@@ -65,10 +58,7 @@
         },
         "manifest": {
           "description": "The path of its manifest.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "origin": {
           "description": "Where it comes from; nested elements inherit their container's.",
@@ -83,10 +73,7 @@
         },
         "rationale": {
           "description": "Why the element is so.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "title": {
           "description": "One line a person reads.",
@@ -211,10 +198,7 @@
         },
         "required": {
           "description": "Whether the app cannot work without it.",
-          "type": [
-            "boolean",
-            "null"
-          ]
+          "type": "boolean"
         }
       },
       "required": [
@@ -241,10 +225,7 @@
         },
         "snapshot": {
           "description": "The path of a stored copy.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "url": {
           "description": "Where it was read.",
@@ -284,14 +265,7 @@
       "description": "A named boolean expression: an invariant, a precondition, a postcondition.",
       "properties": {
         "annotations": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Annotations"
-            },
-            {
-              "type": "null"
-            }
-          ],
+          "$ref": "#/$defs/Annotations",
           "description": "L1 profile annotations, L2 asset bindings and L3 marks."
         },
         "description": {
@@ -318,10 +292,7 @@
         },
         "rationale": {
           "description": "Why the element is so.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "title": {
           "description": "One line a person reads.",
@@ -429,14 +400,7 @@
       "description": "An entity.",
       "properties": {
         "annotations": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Annotations"
-            },
-            {
-              "type": "null"
-            }
-          ],
+          "$ref": "#/$defs/Annotations",
           "description": "L1 profile annotations, L2 asset bindings and L3 marks."
         },
         "description": {
@@ -478,10 +442,7 @@
         },
         "rationale": {
           "description": "Why the element is so.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "title": {
           "description": "One line a person reads.",
@@ -503,14 +464,7 @@
       "description": "An enum type.",
       "properties": {
         "annotations": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Annotations"
-            },
-            {
-              "type": "null"
-            }
-          ],
+          "$ref": "#/$defs/Annotations",
           "description": "L1 profile annotations, L2 asset bindings and L3 marks."
         },
         "description": {
@@ -533,10 +487,7 @@
         },
         "rationale": {
           "description": "Why the element is so.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "title": {
           "description": "One line a person reads.",
@@ -585,14 +536,7 @@
       "description": "A typed field: a record field, an input, a param.",
       "properties": {
         "annotations": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Annotations"
-            },
-            {
-              "type": "null"
-            }
-          ],
+          "$ref": "#/$defs/Annotations",
           "description": "L1 profile annotations, L2 asset bindings and L3 marks."
         },
         "description": {
@@ -615,10 +559,7 @@
         },
         "rationale": {
           "description": "Why the element is so.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "title": {
           "description": "One line a person reads.",
@@ -643,14 +584,7 @@
       "description": "A domain or port error, or a domain or port event: an element with optional fields.",
       "properties": {
         "annotations": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Annotations"
-            },
-            {
-              "type": "null"
-            }
-          ],
+          "$ref": "#/$defs/Annotations",
           "description": "L1 profile annotations, L2 asset bindings and L3 marks."
         },
         "description": {
@@ -680,10 +614,7 @@
         },
         "rationale": {
           "description": "Why the element is so.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "title": {
           "description": "One line a person reads.",
@@ -800,10 +731,7 @@
       "properties": {
         "element": {
           "description": "The element; absent for a port itself.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "origin": {
           "description": "Why.",
@@ -837,14 +765,7 @@
       "description": "The keys every element has, in canonical order (FS-IR-11).",
       "properties": {
         "annotations": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Annotations"
-            },
-            {
-              "type": "null"
-            }
-          ],
+          "$ref": "#/$defs/Annotations",
           "description": "L1 profile annotations, L2 asset bindings and L3 marks."
         },
         "description": {
@@ -867,10 +788,7 @@
         },
         "rationale": {
           "description": "Why the element is so.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "title": {
           "description": "One line a person reads.",
@@ -890,25 +808,11 @@
       "description": "An operation (FS-IR-31).",
       "properties": {
         "annotations": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Annotations"
-            },
-            {
-              "type": "null"
-            }
-          ],
+          "$ref": "#/$defs/Annotations",
           "description": "L1 profile annotations, L2 asset bindings and L3 marks."
         },
         "default": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/PortDefault"
-            },
-            {
-              "type": "null"
-            }
-          ],
+          "$ref": "#/$defs/PortDefault",
           "description": "The answer of an optional port without a module."
         },
         "description": {
@@ -963,10 +867,7 @@
         },
         "rationale": {
           "description": "Why the element is so.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "threading": {
           "$ref": "#/$defs/Threading",
@@ -1252,7 +1153,7 @@
       "type": "object"
     },
     "Range": {
-      "pattern": "^[\\^~]?(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "pattern": "^[\\^~]?(0|[1-9][0-9]{0,18})\\.(0|[1-9][0-9]{0,18})\\.(0|[1-9][0-9]{0,18})$",
       "type": "string"
     },
     "Record": {
@@ -1260,14 +1161,7 @@
       "description": "A value type.",
       "properties": {
         "annotations": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Annotations"
-            },
-            {
-              "type": "null"
-            }
-          ],
+          "$ref": "#/$defs/Annotations",
           "description": "L1 profile annotations, L2 asset bindings and L3 marks."
         },
         "description": {
@@ -1305,10 +1199,7 @@
         },
         "rationale": {
           "description": "Why the element is so.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "title": {
           "description": "One line a person reads.",
@@ -1358,14 +1249,7 @@
           "type": "string"
         },
         "pinned": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Pin"
-            },
-            {
-              "type": "null"
-            }
-          ],
+          "$ref": "#/$defs/Pin",
           "description": "The version and interface checked against, written by the engine."
         },
         "version": {
@@ -1417,17 +1301,11 @@
       "properties": {
         "onFailure": {
           "description": "The event its error is sent as.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "onSuccess": {
           "description": "The event its result is sent as.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "useCase": {
           "description": "A use case of the feature.",
@@ -1462,14 +1340,7 @@
       "description": "A state.",
       "properties": {
         "annotations": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Annotations"
-            },
-            {
-              "type": "null"
-            }
-          ],
+          "$ref": "#/$defs/Annotations",
           "description": "L1 profile annotations, L2 asset bindings and L3 marks."
         },
         "description": {
@@ -1499,10 +1370,7 @@
         },
         "rationale": {
           "description": "Why the element is so.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "terminal": {
           "description": "No transition leaves it.",
@@ -1601,14 +1469,7 @@
       "description": "A transition.",
       "properties": {
         "annotations": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Annotations"
-            },
-            {
-              "type": "null"
-            }
-          ],
+          "$ref": "#/$defs/Annotations",
           "description": "L1 profile annotations, L2 asset bindings and L3 marks."
         },
         "assign": {
@@ -1645,10 +1506,7 @@
         },
         "guard": {
           "description": "A `bool` expression; the last transition of a group has none.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "id": {
           "description": "The element's ID, unique in its collection.",
@@ -1664,10 +1522,7 @@
         },
         "rationale": {
           "description": "Why the element is so.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "title": {
           "description": "One line a person reads.",
@@ -1738,14 +1593,7 @@
       "description": "A declared difference between targets (FS-IR-82).",
       "properties": {
         "annotations": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Annotations"
-            },
-            {
-              "type": "null"
-            }
-          ],
+          "$ref": "#/$defs/Annotations",
           "description": "L1 profile annotations, L2 asset bindings and L3 marks."
         },
         "description": {
@@ -1772,10 +1620,7 @@
         },
         "rationale": {
           "description": "Why the element is so.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "reason": {
           "description": "Why.",
@@ -1805,7 +1650,7 @@
       "type": "object"
     },
     "Version": {
-      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$",
+      "pattern": "^(0|[1-9][0-9]{0,18})\\.(0|[1-9][0-9]{0,18})\\.(0|[1-9][0-9]{0,18})$",
       "type": "string"
     }
   },
@@ -1871,14 +1716,7 @@
       "type": "array"
     },
     "frozen": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/Frozen"
-        },
-        {
-          "type": "null"
-        }
-      ],
+      "$ref": "#/$defs/Frozen",
       "description": "Written by the freeze."
     },
     "id": {
@@ -1948,10 +1786,7 @@
     },
     "rationale": {
       "description": "Why the file is so.",
-      "type": [
-        "string",
-        "null"
-      ]
+      "type": "string"
     },
     "requires": {
       "description": "The files it requires.",

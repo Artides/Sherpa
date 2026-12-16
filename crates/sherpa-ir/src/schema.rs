@@ -21,6 +21,7 @@ pub fn schema(kind: Kind) -> Value {
     };
     let mut value = schema.to_value();
     close_objects(&mut value);
+    no_null(&mut value);
     if let Value::Object(root) = &mut value {
         root.insert(
             "$id".into(),
@@ -59,6 +60,48 @@ fn close_objects(value: &mut Value) {
             }
         }
         Value::Array(items) => items.iter_mut().for_each(close_objects),
+        _ => {}
+    }
+}
+
+/// An optional key may be absent but is never `null`: the engine never writes one, and a `null`
+/// would satisfy a `required` that a variant rule relies on (FS-IR-07). Strips the `null` that
+/// schemars adds to every `Option`.
+fn no_null(value: &mut Value) {
+    match value {
+        Value::Object(map) => {
+            if let Some(Value::Array(types)) = map.get_mut("type") {
+                types.retain(|t| t != "null");
+                if let [only] = types.as_slice() {
+                    let only = only.clone();
+                    map.insert("type".into(), only);
+                }
+            }
+            for key in ["anyOf", "oneOf"] {
+                if let Some(Value::Array(branches)) = map.get_mut(key) {
+                    branches.retain(|b| b.get("type").and_then(Value::as_str) != Some("null"));
+                    if let [only] = branches.as_slice() {
+                        let only = only.clone();
+                        map.remove(key);
+                        if let Value::Object(inner) = only {
+                            for (k, v) in inner {
+                                map.entry(k).or_insert(v);
+                            }
+                        }
+                    }
+                }
+            }
+            if let Some(Value::Array(options)) = map.get_mut("enum") {
+                options.retain(|o| !o.is_null());
+            }
+            for (key, child) in map.iter_mut() {
+                if key == "profiles" || key == "marks" || key == "bindings" {
+                    continue;
+                }
+                no_null(child);
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(no_null),
         _ => {}
     }
 }

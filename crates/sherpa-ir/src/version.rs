@@ -50,8 +50,10 @@ impl Version {
     }
 }
 
-const VERSION_PATTERN: &str = r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$";
-const RANGE_PATTERN: &str = r"^[\^~]?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$";
+// A component has at most 19 digits, so every text the schema accepts fits a `u64` (FS-IR-07).
+const VERSION_PATTERN: &str = r"^(0|[1-9][0-9]{0,18})\.(0|[1-9][0-9]{0,18})\.(0|[1-9][0-9]{0,18})$";
+const RANGE_PATTERN: &str =
+    r"^[\^~]?(0|[1-9][0-9]{0,18})\.(0|[1-9][0-9]{0,18})\.(0|[1-9][0-9]{0,18})$";
 
 /// Text that is not a version or a range.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
