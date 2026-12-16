@@ -96,6 +96,11 @@ fn occurrences(text: &str, name: &str) -> Vec<usize> {
     out
 }
 
+/// An element has an ID and a title (FS-IR-11); other objects with an `id` key refer to one.
+fn is_element(map: &serde_json::Map<String, Value>) -> bool {
+    map.get("id").is_some_and(Value::is_string) && map.get("title").is_some_and(Value::is_string)
+}
+
 fn whole_word(text: &str, word: &str) -> bool {
     text.match_indices(word).any(|(i, _)| {
         text[..i].chars().next_back().is_none_or(|b| !is_word(b))
@@ -138,12 +143,22 @@ impl Scan<'_> {
     fn walk(&mut self, value: &Value, pointer: &str, key: &str) {
         match value {
             Value::Object(map) => {
+                let element = is_element(map);
                 for (k, v) in map {
                     if k == "annotations" {
                         continue;
                     }
                     if k == "origin" {
                         self.origin(v, &join(pointer, k));
+                        continue;
+                    }
+                    // An element's own ID is not a reference to this one; an `id` key of an
+                    // object that is no element (such as `start.screen.id`) is.
+                    if k == "id" && element {
+                        let at = join(pointer, k);
+                        if self.declaration.as_deref() == Some(at.as_str()) {
+                            self.push(&at, RefKind::Declaration);
+                        }
                         continue;
                     }
                     self.walk(v, &join(pointer, k), k);
@@ -179,14 +194,6 @@ impl Scan<'_> {
             if whole_word(text, self.id) {
                 self.push(pointer, RefKind::Prose);
             }
-            return;
-        }
-        if self.declaration.as_deref() == Some(pointer) {
-            self.push(pointer, RefKind::Declaration);
-            return;
-        }
-        // Another element's own ID is not a reference to this one.
-        if key == "id" {
             return;
         }
         if key == "provides" {
@@ -447,6 +454,7 @@ fn collect_ids(value: &Value, pointer: &str, out: &mut Vec<(String, String)>) {
             for (k, v) in map {
                 let at = join(pointer, k);
                 if k == "id"
+                    && is_element(map)
                     && let Value::String(id) = v
                 {
                     out.push((at.clone(), id.clone()));

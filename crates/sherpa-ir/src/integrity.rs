@@ -4,13 +4,14 @@
 
 use std::collections::BTreeSet;
 
+use json_patch::PatchOperation;
 use serde_json::Value;
 use sherpa_base::{Diagnostic, RuleId};
 
 use crate::hash::{content_hash, data_hash, interface_of};
 use crate::model::Status;
 use crate::names::find;
-use crate::ops::{Log, in_model_order};
+use crate::ops::{By, Log, in_model_order};
 use crate::project::{Entry, Snapshot};
 use crate::version::{Level, Version};
 
@@ -59,6 +60,7 @@ pub fn check(snapshot: &Snapshot) -> Vec<Diagnostic> {
             out.push(at(entry, "ir/version/order", "/version").with("frozen", later.to_string()));
         } else if let Some(previous) = copies.and_then(|c| c.values().next_back()) {
             level(previous, entry, &mut out);
+            locked(snapshot, previous, entry, &mut out);
         }
         if let Some(reason) = chain_break(entry, snapshot.logs.get(id)) {
             out.push(at(entry, "ir/hand-edited", "").with("reason", reason));
@@ -106,6 +108,138 @@ fn level(previous: &Entry, next: &Entry, out: &mut Vec<Diagnostic>) {
     if rule == "ir/version/patch" {
         for name in new.difference(&old) {
             out.push(at(next, rule, "/provides").with("element", name.as_str()));
+        }
+    }
+}
+
+/// The IDs renamed by the open refactor: each `by: rename` operation of a current chain, as
+/// `(old, new)` pairs of the element IDs it replaced.
+fn renames(snapshot: &Snapshot) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for log in snapshot.logs.values() {
+        let mut data: Option<Value> = None;
+        let start = log.lines.len() - log.current().len();
+        for (i, line) in log.lines.iter().enumerate() {
+            let Ok(op) = line else { break };
+            if i >= start && op.by == By::Rename {
+                for step in &op.patch.0 {
+                    if let PatchOperation::Replace(r) = step {
+                        let path = r.path.to_string();
+                        let old = data.as_ref().and_then(|d| d.pointer(&path));
+                        if let (true, Some(Value::String(old)), Value::String(new)) =
+                            (path.ends_with("/id"), old, &r.value)
+                        {
+                            out.push((old.clone(), new.clone()));
+                        }
+                    }
+                }
+            }
+            match op.apply(data.as_ref()) {
+                Ok(next) => data = Some(next),
+                Err(_) => break,
+            }
+        }
+    }
+    out
+}
+
+fn is_word(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_'
+}
+
+/// `text` with every whole-token `old` written `new`.
+fn rename_tokens(text: &str, old: &str, new: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(i) = rest.find(old) {
+        let before = rest[..i].chars().next_back();
+        let after = rest[i + old.len()..].chars().next();
+        out.push_str(&rest[..i]);
+        if before.is_none_or(|b| !is_word(b)) && after.is_none_or(|a| !is_word(a)) {
+            out.push_str(new);
+        } else {
+            out.push_str(old);
+        }
+        rest = &rest[i + old.len()..];
+    }
+    out.push_str(rest);
+    out
+}
+
+fn renamed(value: &Value, pairs: &[(String, String)]) -> Value {
+    match value {
+        Value::String(text) => Value::String(
+            pairs
+                .iter()
+                .fold(text.clone(), |t, (old, new)| rename_tokens(&t, old, new)),
+        ),
+        Value::Array(items) => Value::Array(items.iter().map(|v| renamed(v, pairs)).collect()),
+        Value::Object(map) => Value::Object(
+            map.iter()
+                .map(|(k, v)| (k.clone(), renamed(v, pairs)))
+                .collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
+fn ids(value: &Value, out: &mut BTreeSet<String>) {
+    match value {
+        Value::Object(map) => {
+            if let Some(Value::String(id)) = map.get("id") {
+                out.insert(id.clone());
+            }
+            map.values().for_each(|v| ids(v, out));
+        }
+        Value::Array(items) => items.iter().for_each(|v| ids(v, out)),
+        _ => {}
+    }
+}
+
+/// FS-IR-52: every scenario of the latest frozen version stays, with the same interface, up to the
+/// open refactor's renames. A major version may drop one only when it removes an element the
+/// scenario covers (Q-IR-1).
+fn locked(snapshot: &Snapshot, previous: &Entry, next: &Entry, out: &mut Vec<Diagnostic>) {
+    let scenarios = |e: &Entry| -> Vec<Value> {
+        e.data
+            .get("scenarios")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default()
+    };
+    let now = scenarios(next);
+    if scenarios(previous).is_empty() {
+        return;
+    }
+    let pairs = renames(snapshot);
+    let major = level_of(previous.ir.header().version, next.ir.header().version) == Level::Major;
+    let mut present = BTreeSet::new();
+    ids(&next.data, &mut present);
+    for old in scenarios(previous) {
+        let Some(id) = old.get("id").and_then(Value::as_str) else {
+            continue;
+        };
+        let Some(i) = now
+            .iter()
+            .position(|s| s.get("id").and_then(Value::as_str) == Some(id))
+        else {
+            let covers_removed = old
+                .get("covers")
+                .and_then(Value::as_array)
+                .is_some_and(|c| {
+                    c.iter()
+                        .filter_map(Value::as_str)
+                        .any(|e| !present.contains(e))
+                });
+            if !(major && covers_removed) {
+                out.push(at(next, "ir/scenario/locked", "/scenarios").with("scenario", id));
+            }
+            continue;
+        };
+        if interface_of(&now[i]) != renamed(&interface_of(&old), &pairs) {
+            out.push(
+                at(next, "ir/scenario/locked", &format!("/scenarios/{i}")).with("scenario", id),
+            );
         }
     }
 }

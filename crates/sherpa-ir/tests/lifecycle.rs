@@ -626,3 +626,73 @@ fn fs_ir_83_cache_follows_providers() {
     }
     assert_eq!(after.diagnostics, check(&snapshot, &p.context()));
 }
+
+/// Freezes `lend.loans` 0.1.0 and its providers, then opens 0.2.0 as a draft.
+fn loans_after_freeze() -> Project {
+    let p = Project::new();
+    for id in [
+        "lend.domain",
+        "lend.loan-store",
+        "lend.reminders",
+        "lend.clock",
+        "lend.loans",
+    ] {
+        p.freeze(id).unwrap_or_else(|e| panic!("{id}: {e}"));
+    }
+    bump(p.root(), &p.snapshot(), "lend.loans", Level::Minor, prov()).unwrap();
+    p
+}
+
+fn scenario(d: &mut Value, id: &str) -> usize {
+    d["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|s| s["id"] == id)
+        .unwrap()
+}
+
+// spec: FS-IR-52
+#[test]
+fn fs_ir_52_changed_locked_scenario() {
+    let p = loans_after_freeze();
+    p.revise("lend.loans", |d| {
+        let i = scenario(d, "saveTimesOut");
+        let steps = d["scenarios"][i]["steps"].as_array_mut().unwrap();
+        let expect = steps
+            .iter_mut()
+            .rev()
+            .find(|s| s.get("expect").is_some())
+            .unwrap();
+        expect["expect"]["state"] = json!("editing");
+    });
+    let found = integrity::check(&p.snapshot());
+    let d = find(&found, "ir/scenario/locked");
+    assert_eq!(
+        d.params.get("scenario").map(String::as_str),
+        Some("saveTimesOut")
+    );
+}
+
+// spec: FS-IR-52
+#[test]
+fn fs_ir_52_rename_keeps_the_lock() {
+    // Lend's form screen is `AddLoan` (the spec's example calls it `NewLoan`).
+    let p = loans_after_freeze();
+    sherpa_ir::refs::rename(
+        p.root(),
+        &p.snapshot(),
+        &p.context(),
+        "lend.loans",
+        "AddLoan",
+        "LendScreen",
+        &prov(),
+    )
+    .unwrap();
+    assert!(
+        p.text(&working_path("lend.loans"))
+            .contains("screen: LendScreen\n")
+    );
+    let found = integrity::check(&p.snapshot());
+    assert_eq!(found, Vec::new());
+}
