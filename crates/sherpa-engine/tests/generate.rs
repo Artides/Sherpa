@@ -16,9 +16,13 @@ use sherpa_engine::generate::lock::{self as lockfile, Lock};
 use sherpa_ir::version::Level;
 
 use sherpa_engine::generate::drift::drift;
+use sherpa_engine::generate::hook;
 use sherpa_engine::generate::key::Process;
 use sherpa_engine::generate::lock::Provenance;
 use sherpa_engine::generate::plan::{Plan, Settings, State, plan};
+use sherpa_engine::generate::replay::replay;
+use sherpa_engine::generate::restore::restore;
+use sherpa_engine::generate::reuse::reuse;
 use sherpa_engine::generate::write::{Written, commit};
 use sherpa_ir::project::Snapshot;
 use sherpa_pack::load::Pack;
@@ -804,4 +808,317 @@ fn fs_gen_08_rewritten_oracle_regenerates_test_data() {
         };
         assert_eq!(*state, expected, "{id}");
     }
+}
+
+// spec: FS-GEN-18
+#[test]
+fn fs_gen_18_template_file_is_restored() {
+    let g = Gen::new();
+    let p = g.generate();
+    let rel = Gen::path_of(&p, "lend.domain/type/Loan");
+    let before = std::fs::read(g.file(&rel)).expect("reads");
+    std::fs::write(g.file(&rel), "edited\n").expect("writes");
+    let lock0 = std::fs::read(g.file(lockfile::LOCK)).expect("reads");
+    let r = restore(g.root(), &g.plan(), &g.pack, None).expect("restores");
+    assert_eq!(r.restored, vec![rel.clone()]);
+    assert!(!r.blocking);
+    assert_eq!(std::fs::read(g.file(&rel)).expect("reads"), before);
+    assert_eq!(std::fs::read(g.file(lockfile::LOCK)).expect("reads"), lock0);
+    assert!(!drift(&g.plan()).blocking);
+}
+
+// spec: FS-GEN-18
+// spec: FS-GEN-23
+#[test]
+fn fs_gen_18_uncached_model_unit_is_left() {
+    let g = Gen::new();
+    let p = g.generate();
+    let rel = Gen::path_of(&p, "lend.loans/useCase/lendThing");
+    let path = g.file(&rel);
+    let text = std::fs::read_to_string(&path).expect("reads");
+    std::fs::write(&path, text.clone() + "// edited\n").expect("writes");
+    let r = restore(g.root(), &g.plan(), &g.pack, None).expect("restores");
+    assert!(r.blocking);
+    assert!(r.left.iter().any(|d| d.params.get("path") == Some(&rel)));
+    assert_ne!(std::fs::read_to_string(&path).expect("reads"), text);
+    // With the body in the unit cache, the same restore puts it back with no model.
+    let entry = g.lock().files[&rel].clone();
+    let (_, original) = text.split_once('\n').expect("a header");
+    sherpa_engine::generate::cache::store(
+        g.root(),
+        entry.validated_under,
+        original,
+        entry.provenance.as_ref().expect("provenance"),
+    )
+    .expect("caches");
+    let r = restore(g.root(), &g.plan(), &g.pack, None).expect("restores");
+    assert!(!r.blocking, "{:#?}", r.left);
+    assert_eq!(std::fs::read_to_string(&path).expect("reads"), text);
+}
+
+// spec: FS-GEN-18
+#[test]
+fn fs_gen_18_unknown_file_is_never_removed() {
+    let g = Gen::new();
+    g.generate();
+    std::fs::write(g.file("Sources/Stray.swift"), "x").expect("writes");
+    let r = restore(g.root(), &g.plan(), &g.pack, None).expect("restores");
+    assert!(g.file("Sources/Stray.swift").exists());
+    assert!(r.blocking);
+    assert!(
+        r.left
+            .iter()
+            .any(|d| d.params.get("path").map(String::as_str) == Some("Sources/Stray.swift"))
+    );
+}
+
+// spec: FS-GEN-19
+#[test]
+fn fs_gen_19_foreign_hook_is_kept() {
+    let g = Gen::new();
+    let hooks = g.root().join(".git/hooks");
+    std::fs::create_dir_all(&hooks).expect("mkdir");
+    std::fs::write(hooks.join("pre-commit"), "#!/bin/sh\necho mine\n").expect("writes");
+    let err = hook::install(g.root()).expect_err("refused");
+    assert_eq!(err.rule.as_str(), "hook/exists");
+    assert_eq!(
+        std::fs::read_to_string(hooks.join("pre-commit")).expect("reads"),
+        "#!/bin/sh\necho mine\n"
+    );
+}
+
+// spec: FS-GEN-19
+#[test]
+fn fs_gen_19_own_hook_is_rewritten_and_names_no_machine_path() {
+    let repo = tempfile::tempdir().expect("tmp");
+    std::fs::create_dir_all(repo.path().join(".git/hooks")).expect("mkdir");
+    let project = repo.path().join("apps/lend");
+    std::fs::create_dir_all(&project).expect("mkdir");
+    let path = hook::install(&project).expect("installs");
+    let text = std::fs::read_to_string(&path).expect("reads");
+    assert!(text.lines().any(|l| l == hook::MARK));
+    assert!(text.contains("cd 'apps/lend'") && text.contains("sherpa drift"));
+    assert!(!text.contains(&repo.path().display().to_string()));
+    hook::install(&project).expect("rewrites its own hook");
+    let outside = tempfile::tempdir().expect("tmp");
+    let err = hook::install(outside.path()).expect_err("refused");
+    assert_eq!(err.rule.as_str(), "hook/no-repository");
+}
+
+// spec: FS-GEN-21
+#[test]
+fn fs_gen_21_order_follows_requirements() {
+    let g = Gen::new();
+    let snapshot = Snapshot::read(g.root()).expect("reads");
+    let view = sherpa_engine::generate::view::frozen_view(&snapshot);
+    let order = view.order();
+    assert_eq!(order.len(), 8, "{order:?}");
+    let at = |id: &str| order.iter().position(|x| x == id).expect("listed");
+    for (id, e) in &view.snapshot.working {
+        for r in &e.ir.header().requires {
+            assert!(at(&r.ir) < at(id), "{} before {id}", r.ir);
+        }
+    }
+    // Ties go by ID: the first file is the smallest ID among those requiring nothing.
+    let free: BTreeSet<&String> = view
+        .snapshot
+        .working
+        .iter()
+        .filter(|(_, e)| e.ir.header().requires.is_empty())
+        .map(|(id, _)| id)
+        .collect();
+    assert_eq!(Some(&order[0]), free.first().copied());
+}
+
+// spec: FS-GEN-22
+#[test]
+fn fs_gen_22_restamp_writes_only_headers() {
+    let g = Gen::new();
+    let first = g.generate();
+    let t0 = tree(&g.root().join("generated/ios"));
+    let lock0 = g.lock();
+    g.new_version("lend.domain", Level::Patch, |_| {});
+    g.generate();
+    let t1 = tree(&g.root().join("generated/ios"));
+    let lock1 = g.lock();
+    for (path, bytes) in &t1 {
+        if path == lockfile::LOCK {
+            continue;
+        }
+        let old = &t0[path];
+        let is_domain = first
+            .units
+            .iter()
+            .any(|u| &u.unit.path == path && u.unit.id.starts_with("lend.domain/"));
+        let body = |b: &[u8]| {
+            sherpa_engine::generate::plan::body(
+                b,
+                Path::new(path).extension().is_none_or(|e| e != "json"),
+            )
+            .to_vec()
+        };
+        assert_eq!(body(bytes), body(old), "{path}");
+        if !is_domain {
+            assert_eq!(bytes, old, "{path}");
+        }
+    }
+    for (path, e) in &lock1.files {
+        let old = &lock0.files[path];
+        if e.ir.as_deref() == Some("lend.domain") {
+            assert_eq!(e.version.as_deref(), Some("0.1.1"));
+            assert_eq!((e.key, e.content), (old.key, old.content));
+        } else {
+            assert_eq!(e, old);
+        }
+    }
+}
+
+// spec: FS-GEN-24
+#[test]
+fn fs_gen_24_reuse_fills_the_cache() {
+    let a = Gen::new();
+    a.generate();
+    let b = Gen::new();
+    let reused = reuse(b.root(), "ios", a.root(), &b.pack).expect("reuses");
+    assert!(reused.skipped.is_empty(), "{:?}", reused.skipped);
+    let models: Vec<_> = b
+        .plan()
+        .units
+        .into_iter()
+        .filter(|u| u.stub.is_some())
+        .collect();
+    assert!(!models.is_empty());
+    for u in models {
+        assert!(
+            sherpa_engine::generate::cache::lookup(b.root(), &u.key).is_some(),
+            "{}",
+            u.unit.id
+        );
+    }
+}
+
+// spec: FS-GEN-24
+#[test]
+fn fs_gen_24_person_units_are_skipped() {
+    let a = Gen::new();
+    let p = a.generate();
+    let rel = Gen::path_of(&p, "lend.loans/useCase/lendThing");
+    let mut lock = a.lock();
+    lock.files.get_mut(&rel).expect("entry").origin = lockfile::Origin::Person;
+    std::fs::write(
+        a.file(lockfile::LOCK),
+        lockfile::bytes(&lock).expect("canonical"),
+    )
+    .expect("writes");
+    let b = Gen::new();
+    let reused = reuse(b.root(), "ios", a.root(), &b.pack).expect("reuses");
+    assert!(reused.skipped.contains(&rel));
+    let key = lock.files[&rel].validated_under;
+    assert!(sherpa_engine::generate::cache::lookup(b.root(), &key).is_none());
+}
+
+// spec: FS-GEN-26
+#[test]
+fn fs_gen_26_removed_declaration_removes_its_files() {
+    let mut g = Gen::new();
+    let first = g.generate();
+    let gone: Vec<String> = first
+        .units
+        .iter()
+        .filter(|u| u.unit.decl.id == "screenContract")
+        .map(|u| u.unit.path.clone())
+        .collect();
+    assert_ne!(gone.len(), 0);
+    let units: String = pack::UNITS
+        .lines()
+        .filter(|l| !l.contains("id: screenContract"))
+        .fold(String::new(), |acc, l| acc + l + "\n");
+    g.pack = pack::load_files(pack::files(&units, "", pack::TEMPLATES)).expect("loads");
+    let p = g.plan();
+    let listed: BTreeSet<&str> = p.removals.iter().map(|r| r.path.as_str()).collect();
+    assert_eq!(listed, gone.iter().map(String::as_str).collect());
+    commit(g.root(), &p, &g.pack, &BTreeMap::new()).expect("writes");
+    let lock = g.lock();
+    for path in &gone {
+        assert!(!g.file(path).exists(), "{path}");
+        assert!(!lock.files.contains_key(path), "{path}");
+    }
+}
+
+// spec: FS-GEN-42
+#[test]
+fn fs_gen_42_quiet_after_generate() {
+    let g = Gen::new();
+    g.generate();
+    let t0 = tree(g.root());
+    let snapshot = Snapshot::read(g.root()).expect("reads");
+    let out = replay(g.root(), &snapshot, &g.plan(), &g.pack);
+    assert_eq!(out, vec![]);
+    assert_eq!(t0, tree(g.root()));
+}
+
+// spec: FS-GEN-42
+#[test]
+fn fs_gen_42_one_byte_off_is_a_write() {
+    let g = Gen::new();
+    let p = g.generate();
+    let rel = Gen::path_of(&p, "lend.domain/type/Loan");
+    let path = g.file(&rel);
+    let mut bytes = std::fs::read(&path).expect("reads");
+    let last = bytes.len() - 2;
+    bytes[last] = b'X';
+    std::fs::write(&path, bytes).expect("writes");
+    let snapshot = Snapshot::read(g.root()).expect("reads");
+    let out = replay(g.root(), &snapshot, &g.plan(), &g.pack);
+    let kinds: BTreeSet<(String, String)> = out
+        .iter()
+        .filter(|d| d.params.get("path") == Some(&rel))
+        .map(|d| {
+            (
+                d.rule.as_str().to_owned(),
+                d.params
+                    .get("kind")
+                    .or(d.params.get("state"))
+                    .cloned()
+                    .unwrap_or_default(),
+            )
+        })
+        .collect();
+    assert!(
+        kinds.contains(&("replay/difference".to_owned(), "write".to_owned())),
+        "{kinds:?}"
+    );
+    assert!(
+        kinds.contains(&("gen/drift".to_owned(), "edited".to_owned())),
+        "{kinds:?}"
+    );
+}
+
+// spec: FS-GEN-42
+#[test]
+fn fs_gen_42_changed_stub_is_a_call() {
+    let mut g = Gen::new();
+    let first = g.generate();
+    let mut templates: Vec<(&str, &str)> = pack::TEMPLATES.to_vec();
+    for t in &mut templates {
+        if t.0 == "templates/Stub.tpl" {
+            t.1 =
+                "public func {{ element.id }}() { fatalError(\"sherpa: not generated\") } // v2\n";
+        }
+    }
+    g.pack = pack::load_files(pack::files(pack::UNITS, "", &templates)).expect("loads");
+    let snapshot = Snapshot::read(g.root()).expect("reads");
+    let out = replay(g.root(), &snapshot, &g.plan(), &g.pack);
+    let calls: BTreeSet<String> = out
+        .iter()
+        .filter(|d| d.params.get("kind").map(String::as_str) == Some("call"))
+        .filter_map(|d| d.params.get("path").cloned())
+        .collect();
+    let models: BTreeSet<String> = first
+        .units
+        .iter()
+        .filter(|u| u.stub.is_some())
+        .map(|u| u.unit.path.clone())
+        .collect();
+    assert_eq!(calls, models);
 }

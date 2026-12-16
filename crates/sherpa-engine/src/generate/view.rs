@@ -36,6 +36,39 @@ impl FrozenView {
     }
 }
 
+impl FrozenView {
+    /// The order IR files are generated in (FS-GEN-21): each after every file it requires; files
+    /// with no order between them by ID. Waiting files are left out.
+    #[must_use]
+    pub fn order(&self) -> Vec<String> {
+        let mut done: Vec<String> = Vec::new();
+        let mut left: BTreeSet<&String> = self
+            .snapshot
+            .working
+            .keys()
+            .filter(|id| !self.waiting.contains_key(*id))
+            .collect();
+        while let Some(next) = left
+            .iter()
+            .find(|id| {
+                self.snapshot.working[**id]
+                    .ir
+                    .header()
+                    .requires
+                    .iter()
+                    .all(|r| !left.contains(&r.ir))
+            })
+            .copied()
+        {
+            left.remove(next);
+            done.push(next.clone());
+        }
+        // A cycle never reaches here: the linker refuses it before a freeze.
+        done.extend(left.into_iter().cloned());
+        done
+    }
+}
+
 /// The frozen view of `snapshot`.
 #[must_use]
 pub fn frozen_view(snapshot: &Snapshot) -> FrozenView {

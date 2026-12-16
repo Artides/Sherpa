@@ -110,7 +110,9 @@ pub fn commit(
                     changes.push(Change::write(format!("{prefix}{}", p.unit.path), restamped));
                 }
             }
-            files.insert(p.unit.path.clone(), old.clone());
+            let mut kept = old.clone();
+            kept.version = p.unit.ir.as_ref().map(|(_, v)| v.clone());
+            files.insert(p.unit.path.clone(), kept);
             continue;
         }
         let (bytes, provenance) = match p.unit.decl.writer {
