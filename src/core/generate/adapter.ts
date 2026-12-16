@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { logExec, scriptedAnswer } from "./scripted-tools.js";
+import { engineCommand } from "../engine.js";
 import { redactKnown } from "../model/redact.js";
 import { howToSet, packSecretProblems, resolveSetting, settingOf, settingsOf, settingsProblems, type Environment, type SecretReader } from "../settings.js";
 import { asArray, type Obj } from "../util.js";
@@ -149,7 +150,8 @@ export class Adapter {
         }
         return values[key] ?? whole;
       });
-    const [program, ...args] = asArray<string>(command["run"]).flatMap((arg) => (arg === "{files}" ? files : [fill(arg)]));
+    // `{files}` is the files, one argument each; `{sherpa}` is the running engine's command line (S7-R0-11).
+    const [program, ...args] = asArray<string>(command["run"]).flatMap((arg) => (arg === "{files}" ? files : arg === "{sherpa}" ? engineCommand() : [fill(arg)]));
     const cwd = fill((command["cwd"] as string | undefined) ?? "{root}");
     // The command's environment: settings by name, and secrets, read now, only here.
     const env: Record<string, string> = {};

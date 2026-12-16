@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { engineShell } from "./engine.js";
 import { tempFolder } from "./random.js";
 import { chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -640,7 +641,7 @@ export function hookInstall(root: string, command?: string): { path: string } {
   }
   const path = join(dir, ".git", "hooks", "pre-commit");
   if (existsSync(path) && !readFileSync(path, "utf8").includes(HOOK_MARK)) throw new Error(`${path} exists and sherpa did not write it; add "sherpa drift" to it by hand`);
-  const run = command ?? `"${process.execPath}" ${process.execArgv.map((a) => `"${a}"`).join(" ")} "${process.argv[1]}"`.replace(/ +/g, " ");
+  const run = command ?? engineShell();
   const project = relative(dir, resolve(root)) || ".";
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `#!/bin/sh\n${HOOK_MARK}\n# Written by "sherpa hook install". A change to generated code goes through the IR.\ncd "$(git rev-parse --show-toplevel)" || exit 1\nif command -v sherpa >/dev/null 2>&1; then\n  exec sherpa drift --root "${project}"\nfi\nexec ${run} drift --root "${project}"\n`);
