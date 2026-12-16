@@ -38,14 +38,16 @@ fn run() -> Result<ExitCode> {
             .cloned()
     };
     let repo = repo()?;
+    // The oracle's tag (0193, 0194): ts-oracle, or a later ts-oracle-<n> a decision made.
+    let tag = std::fs::read_to_string(repo.join("diff/oracle-tag")).map(|t| t.trim().to_string()).unwrap_or_else(|_| "ts-oracle".into());
     match args.first().map(String::as_str) {
         Some("oracle") => {
-            let oracle = build_oracle(&repo, "ts-oracle")?;
+            let oracle = build_oracle(&repo, &tag)?;
             println!("the oracle is built in {}", oracle.dir.display());
             Ok(ExitCode::SUCCESS)
         }
         Some("diff") => {
-            let oracle = build_oracle(&repo, "ts-oracle")?;
+            let oracle = build_oracle(&repo, &tag)?;
             let profile = if flag("--release") {
                 "release"
             } else {

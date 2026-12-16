@@ -284,7 +284,8 @@ async function lifted(start: (s: S) => string, origin: Origin, person: Person, l
     overlay: `diff/projects/${lift.overlay}.tar.gz`,
     env: { SHERPA_RECORDING: `${here}/recording.yaml`, SHERPA_TOOLS: "{logs}/tools.yaml", SHERPA_NOW: NOW().toISOString(), SHERPA_SEED: "1" },
     unpack: [{ from: `diff/cases/c4/${lift.name}/tools.yaml.gz`, to: "{logs}/tools.yaml" }],
-    files: lift.files ?? [],
+    // The stand-in machine of the tests (a simulator, a Gradle and an SDK that only the stand-in tools read).
+    files: [{ to: "{home}/machine.yaml", text: readFileSync(join(process.env["SHERPA_HOME"]!, "machine.yaml"), "utf8") }, ...(lift.files ?? [])],
     steps: [
       { cli: [...lift.entry, "--json"], capture: { id: "/id" } },
       ...(lift.then ?? []).map((cli) => ({ cli: [...cli, "--json"] })),
