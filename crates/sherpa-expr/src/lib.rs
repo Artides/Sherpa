@@ -10,7 +10,7 @@ pub mod types;
 pub mod value;
 pub mod wire;
 
-pub use check::{Checked, Expected, ExprEnv, ExprError};
+pub use check::{Checked, Expected, ExprEnv, ExprError, Literals};
 pub use eval::{EvalError, EvalKind};
 pub use schema::{Record, RecordValue, Schema, Scope};
 pub use ty::Ty;

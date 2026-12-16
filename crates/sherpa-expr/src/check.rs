@@ -264,6 +264,59 @@ fn depth(source: &str) -> usize {
     max.max(ast)
 }
 
+/// The literals an expression writes: what the candidate values of `04-semantics.md` (FS-SEM-23) take
+/// as bounds. Literals inside strings are not literals.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Literals {
+    /// The integer literals, by magnitude, in the order written.
+    pub ints: Vec<u64>,
+    /// The string arguments of `timestamp(…)` calls, in the order written.
+    pub instants: Vec<String>,
+    /// The string arguments of `duration(…)` calls, in the order written.
+    pub durations: Vec<String>,
+}
+
+impl Literals {
+    /// Adds the literals of `other`.
+    pub fn extend(&mut self, other: Self) {
+        self.ints.extend(other.ints);
+        self.instants.extend(other.instants);
+        self.durations.extend(other.durations);
+    }
+}
+
+impl Checked {
+    /// The literals this expression writes.
+    #[must_use]
+    pub fn literals(&self) -> Literals {
+        let mut out = Literals::default();
+        collect_literals(self.ast.expr(), &mut out);
+        out
+    }
+}
+
+fn collect_literals(e: &SpannedExpr, out: &mut Literals) {
+    match &e.node {
+        Expr::Int(i) => out.ints.push(i.unsigned_abs()),
+        Expr::UInt(u) => out.ints.push(*u),
+        Expr::Call { expr, args } => {
+            if let (Expr::Ident(name), [arg]) = (&expr.node, args.as_slice())
+                && let Expr::String(text) = &arg.node
+            {
+                match name.as_str() {
+                    "timestamp" => out.instants.push(text.clone()),
+                    "duration" => out.durations.push(text.clone()),
+                    _ => {}
+                }
+            }
+        }
+        _ => {}
+    }
+    for child in children(e) {
+        collect_literals(child, out);
+    }
+}
+
 fn tree_depth(e: &SpannedExpr) -> usize {
     1 + children(e).iter().map(|c| tree_depth(c)).max().unwrap_or(0)
 }

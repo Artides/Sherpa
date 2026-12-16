@@ -5,8 +5,10 @@
 pub mod program;
 pub mod record;
 pub mod run;
+pub mod samples;
 pub mod scenarios;
 pub mod values;
+pub mod vectors;
 
 pub use program::Program;
 pub use record::{Action, Call, Failure, Message, Record, ViewEntry};

@@ -32,3 +32,20 @@ fn lend_scenarios_pass() {
         assert!(failed.is_empty(), "{failed:#?}");
     }
 }
+
+#[test]
+fn lend_vectors_have_no_findings() {
+    let snapshot = Snapshot::read(&root()).expect("the fixture reads");
+    let mut out = Vec::new();
+    let links = link(&snapshot, &mut out);
+    let dump = std::env::var_os("SHERPA_DUMP_VECTORS").map(PathBuf::from);
+    for (id, entry) in &snapshot.working {
+        let prepared = Prepared::new(&snapshot, &links, entry, Some(&root()));
+        let (vectors, diagnostics) = sherpa_sem::vectors::vectors(&prepared.program());
+        assert!(diagnostics.is_empty(), "{id}: {diagnostics:#?}");
+        if let Some(dir) = &dump {
+            let text = serde_json::to_string_pretty(&vectors).expect("vectors serialise");
+            std::fs::write(dir.join(format!("{id}.json")), text).expect("the dump writes");
+        }
+    }
+}
