@@ -25,3 +25,6 @@ dist/
 *.sherpa-tmp
 # A Result being swapped into the project (S1-02): finished or removed by the next writer.
 **/.sherpa/changes/*/apply/
+
+# The Rust engine's build (S7): the root workspace's target, including the oracle's worktree (target/oracle).
+/target/

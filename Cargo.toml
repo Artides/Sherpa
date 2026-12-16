@@ -1,0 +1,30 @@
+# The Rust engine (S7, OD-20): one workspace at the repository root. The IDE's workspace under ide/ is not a member and is not
+# touched in Stream S; Stream I decides whether to join them (RQ-48).
+[workspace]
+resolver = "3"
+members = ["crates/*", "xtask"]
+exclude = ["ide"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+rust-version = "1.100"
+
+[workspace.dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde-saphyr = "1.3"
+regex = "1"
+sha2 = "0.10"
+tempfile = "3"
+toml = "0.8"
+walkdir = "2"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }

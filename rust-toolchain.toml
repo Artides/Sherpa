@@ -1,0 +1,5 @@
+# The engine's toolchain (S7, OD-20): the same pin as the IDE's (ide/rust-toolchain.toml). Both move together.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

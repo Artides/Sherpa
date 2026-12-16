@@ -1,0 +1,144 @@
+# Corpus C1 (S7-H): every read on the sample. Written by diff/gen-c1.py; do not edit by hand.
+- {"id": "c1/status", "about": "a read on the sample", "steps": [{"cli": ["status"]}]}
+- {"id": "c1/status-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["status", "--json"]}]}
+- {"id": "c1/workspace", "about": "a read on the sample", "steps": [{"cli": ["workspace"]}]}
+- {"id": "c1/workspace-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["workspace", "--json"]}]}
+- {"id": "c1/ir-check", "about": "a read on the sample", "steps": [{"cli": ["ir", "check"]}]}
+- {"id": "c1/ir-check-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "check", "--json"]}]}
+- {"id": "c1/ir-graph", "about": "a read on the sample", "steps": [{"cli": ["ir", "graph"]}]}
+- {"id": "c1/ir-graph-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "graph", "--json"]}]}
+- {"id": "c1/drift", "about": "a read on the sample", "steps": [{"cli": ["drift"]}]}
+- {"id": "c1/drift-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["drift", "--json"]}]}
+- {"id": "c1/drift-ios", "about": "a read on the sample", "steps": [{"cli": ["drift", "--target", "ios"]}]}
+- {"id": "c1/drift-ios-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["drift", "--target", "ios", "--json"]}]}
+- {"id": "c1/ir-replay", "about": "a read on the sample", "steps": [{"cli": ["ir", "replay"]}]}
+- {"id": "c1/ir-replay-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "replay", "--json"]}]}
+- {"id": "c1/replay", "about": "a read on the sample", "steps": [{"cli": ["replay"]}]}
+- {"id": "c1/replay-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["replay", "--json"]}]}
+- {"id": "c1/inbox", "about": "a read on the sample", "steps": [{"cli": ["inbox", "list"]}]}
+- {"id": "c1/inbox-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["inbox", "list", "--json"]}]}
+- {"id": "c1/approvers", "about": "a read on the sample", "steps": [{"cli": ["approvers", "list"]}]}
+- {"id": "c1/approvers-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["approvers", "list", "--json"]}]}
+- {"id": "c1/hand", "about": "a read on the sample", "steps": [{"cli": ["hand", "list"]}]}
+- {"id": "c1/hand-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["hand", "list", "--json"]}]}
+- {"id": "c1/release-show", "about": "a read on the sample", "steps": [{"cli": ["release", "show"]}]}
+- {"id": "c1/release-show-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["release", "show", "--json"]}]}
+- {"id": "c1/release-propose", "about": "a read on the sample", "steps": [{"cli": ["release", "propose"]}]}
+- {"id": "c1/release-propose-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["release", "propose", "--json"]}]}
+- {"id": "c1/delivery", "about": "a read on the sample", "steps": [{"cli": ["delivery", "show"]}]}
+- {"id": "c1/delivery-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["delivery", "show", "--json"]}]}
+- {"id": "c1/metrics", "about": "a read on the sample", "steps": [{"cli": ["metrics"]}]}
+- {"id": "c1/metrics-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["metrics", "--json"]}]}
+- {"id": "c1/eval-check", "about": "a read on the sample", "steps": [{"cli": ["eval", "--check"]}]}
+- {"id": "c1/eval-check-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["eval", "--check", "--json"]}]}
+- {"id": "c1/eval-blocked", "about": "a read on the sample", "steps": [{"cli": ["eval", "--blocked"]}]}
+- {"id": "c1/eval-blocked-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["eval", "--blocked", "--json"]}]}
+- {"id": "c1/flow-show", "about": "a read on the sample", "steps": [{"cli": ["flow", "show"]}]}
+- {"id": "c1/flow-show-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["flow", "show", "--json"]}]}
+- {"id": "c1/plan-ios", "about": "a read on the sample", "steps": [{"cli": ["generate", "--target", "ios", "--plan"]}]}
+- {"id": "c1/plan-ios-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["generate", "--target", "ios", "--plan", "--json"]}]}
+- {"id": "c1/target-show-ios", "about": "a read on the sample", "steps": [{"cli": ["target", "show", "ios"]}]}
+- {"id": "c1/target-show-ios-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["target", "show", "ios", "--json"]}]}
+- {"id": "c1/target-check-ios", "about": "a read on the sample", "steps": [{"cli": ["target", "check", "ios"]}]}
+- {"id": "c1/target-check-ios-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["target", "check", "ios", "--json"]}]}
+- {"id": "c1/app-facts-ios", "about": "a read on the sample", "steps": [{"cli": ["app", "facts", "notes.app", "--target", "ios"]}]}
+- {"id": "c1/app-facts-ios-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["app", "facts", "notes.app", "--target", "ios", "--json"]}]}
+- {"id": "c1/library-surface-ios", "about": "a read on the sample", "steps": [{"cli": ["library", "surface", "notes.app", "--target", "ios"]}]}
+- {"id": "c1/library-surface-ios-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["library", "surface", "notes.app", "--target", "ios", "--json"]}]}
+- {"id": "c1/policy-g3-ios", "about": "a read on the sample", "steps": [{"cli": ["policy", "show", "notes.feature", "--gate", "G3", "--target", "ios"]}]}
+- {"id": "c1/policy-g3-ios-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["policy", "show", "notes.feature", "--gate", "G3", "--target", "ios", "--json"]}]}
+- {"id": "c1/plan-android", "about": "a read on the sample", "steps": [{"cli": ["generate", "--target", "android", "--plan"]}]}
+- {"id": "c1/plan-android-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["generate", "--target", "android", "--plan", "--json"]}]}
+- {"id": "c1/target-show-android", "about": "a read on the sample", "steps": [{"cli": ["target", "show", "android"]}]}
+- {"id": "c1/target-show-android-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["target", "show", "android", "--json"]}]}
+- {"id": "c1/target-check-android", "about": "a read on the sample", "steps": [{"cli": ["target", "check", "android"]}]}
+- {"id": "c1/target-check-android-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["target", "check", "android", "--json"]}]}
+- {"id": "c1/app-facts-android", "about": "a read on the sample", "steps": [{"cli": ["app", "facts", "notes.app", "--target", "android"]}]}
+- {"id": "c1/app-facts-android-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["app", "facts", "notes.app", "--target", "android", "--json"]}]}
+- {"id": "c1/library-surface-android", "about": "a read on the sample", "steps": [{"cli": ["library", "surface", "notes.app", "--target", "android"]}]}
+- {"id": "c1/library-surface-android-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["library", "surface", "notes.app", "--target", "android", "--json"]}]}
+- {"id": "c1/policy-g3-android", "about": "a read on the sample", "steps": [{"cli": ["policy", "show", "notes.feature", "--gate", "G3", "--target", "android"]}]}
+- {"id": "c1/policy-g3-android-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["policy", "show", "notes.feature", "--gate", "G3", "--target", "android", "--json"]}]}
+- {"id": "c1/graph-domain", "about": "a read on the sample", "steps": [{"cli": ["ir", "graph", "notes.domain"]}]}
+- {"id": "c1/graph-domain-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "graph", "notes.domain", "--json"]}]}
+- {"id": "c1/read-domain", "about": "a read on the sample", "steps": [{"cli": ["ir", "read", "notes.domain"]}]}
+- {"id": "c1/read-domain-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "read", "notes.domain", "--json"]}]}
+- {"id": "c1/read-md-domain", "about": "a read on the sample", "steps": [{"cli": ["ir", "read", "notes.domain", "--view", "markdown"]}]}
+- {"id": "c1/read-md-domain-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "read", "notes.domain", "--view", "markdown", "--json"]}]}
+- {"id": "c1/replay-domain", "about": "a read on the sample", "steps": [{"cli": ["ir", "replay", "notes.domain"]}]}
+- {"id": "c1/replay-domain-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "replay", "notes.domain", "--json"]}]}
+- {"id": "c1/policy-domain", "about": "a read on the sample", "steps": [{"cli": ["policy", "show", "notes.domain"]}]}
+- {"id": "c1/policy-domain-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["policy", "show", "notes.domain", "--json"]}]}
+- {"id": "c1/findings-g2-domain", "about": "a read on the sample", "steps": [{"cli": ["finding", "list", "G2", "notes.domain"]}]}
+- {"id": "c1/findings-g2-domain-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["finding", "list", "G2", "notes.domain", "--json"]}]}
+- {"id": "c1/graph-note-store", "about": "a read on the sample", "steps": [{"cli": ["ir", "graph", "notes.note-store"]}]}
+- {"id": "c1/graph-note-store-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "graph", "notes.note-store", "--json"]}]}
+- {"id": "c1/read-note-store", "about": "a read on the sample", "steps": [{"cli": ["ir", "read", "notes.note-store"]}]}
+- {"id": "c1/read-note-store-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "read", "notes.note-store", "--json"]}]}
+- {"id": "c1/read-md-note-store", "about": "a read on the sample", "steps": [{"cli": ["ir", "read", "notes.note-store", "--view", "markdown"]}]}
+- {"id": "c1/read-md-note-store-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "read", "notes.note-store", "--view", "markdown", "--json"]}]}
+- {"id": "c1/replay-note-store", "about": "a read on the sample", "steps": [{"cli": ["ir", "replay", "notes.note-store"]}]}
+- {"id": "c1/replay-note-store-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "replay", "notes.note-store", "--json"]}]}
+- {"id": "c1/policy-note-store", "about": "a read on the sample", "steps": [{"cli": ["policy", "show", "notes.note-store"]}]}
+- {"id": "c1/policy-note-store-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["policy", "show", "notes.note-store", "--json"]}]}
+- {"id": "c1/findings-g2-note-store", "about": "a read on the sample", "steps": [{"cli": ["finding", "list", "G2", "notes.note-store"]}]}
+- {"id": "c1/findings-g2-note-store-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["finding", "list", "G2", "notes.note-store", "--json"]}]}
+- {"id": "c1/graph-feature", "about": "a read on the sample", "steps": [{"cli": ["ir", "graph", "notes.feature"]}]}
+- {"id": "c1/graph-feature-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "graph", "notes.feature", "--json"]}]}
+- {"id": "c1/read-feature", "about": "a read on the sample", "steps": [{"cli": ["ir", "read", "notes.feature"]}]}
+- {"id": "c1/read-feature-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "read", "notes.feature", "--json"]}]}
+- {"id": "c1/read-md-feature", "about": "a read on the sample", "steps": [{"cli": ["ir", "read", "notes.feature", "--view", "markdown"]}]}
+- {"id": "c1/read-md-feature-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "read", "notes.feature", "--view", "markdown", "--json"]}]}
+- {"id": "c1/replay-feature", "about": "a read on the sample", "steps": [{"cli": ["ir", "replay", "notes.feature"]}]}
+- {"id": "c1/replay-feature-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "replay", "notes.feature", "--json"]}]}
+- {"id": "c1/policy-feature", "about": "a read on the sample", "steps": [{"cli": ["policy", "show", "notes.feature"]}]}
+- {"id": "c1/policy-feature-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["policy", "show", "notes.feature", "--json"]}]}
+- {"id": "c1/findings-g2-feature", "about": "a read on the sample", "steps": [{"cli": ["finding", "list", "G2", "notes.feature"]}]}
+- {"id": "c1/findings-g2-feature-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["finding", "list", "G2", "notes.feature", "--json"]}]}
+- {"id": "c1/graph-app", "about": "a read on the sample", "steps": [{"cli": ["ir", "graph", "notes.app"]}]}
+- {"id": "c1/graph-app-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "graph", "notes.app", "--json"]}]}
+- {"id": "c1/read-app", "about": "a read on the sample", "steps": [{"cli": ["ir", "read", "notes.app"]}]}
+- {"id": "c1/read-app-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "read", "notes.app", "--json"]}]}
+- {"id": "c1/read-md-app", "about": "a read on the sample", "steps": [{"cli": ["ir", "read", "notes.app", "--view", "markdown"]}]}
+- {"id": "c1/read-md-app-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "read", "notes.app", "--view", "markdown", "--json"]}]}
+- {"id": "c1/replay-app", "about": "a read on the sample", "steps": [{"cli": ["ir", "replay", "notes.app"]}]}
+- {"id": "c1/replay-app-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "replay", "notes.app", "--json"]}]}
+- {"id": "c1/policy-app", "about": "a read on the sample", "steps": [{"cli": ["policy", "show", "notes.app"]}]}
+- {"id": "c1/policy-app-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["policy", "show", "notes.app", "--json"]}]}
+- {"id": "c1/findings-g2-app", "about": "a read on the sample", "steps": [{"cli": ["finding", "list", "G2", "notes.app"]}]}
+- {"id": "c1/findings-g2-app-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["finding", "list", "G2", "notes.app", "--json"]}]}
+- {"id": "c1/vectors-feature", "about": "a read on the sample", "steps": [{"cli": ["ir", "vectors", "notes.feature"]}]}
+- {"id": "c1/vectors-feature-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "vectors", "notes.feature", "--json"]}]}
+- {"id": "c1/vectors-store", "about": "a read on the sample", "steps": [{"cli": ["ir", "vectors", "notes.note-store"]}]}
+- {"id": "c1/vectors-store-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "vectors", "notes.note-store", "--json"]}]}
+- {"id": "c1/views-feature", "about": "a read on the sample", "steps": [{"cli": ["ir", "views", "notes.feature"]}]}
+- {"id": "c1/views-feature-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "views", "notes.feature", "--json"]}]}
+- {"id": "c1/refs-note", "about": "a read on the sample", "steps": [{"cli": ["ir", "refs", "notes.domain", "Note"]}]}
+- {"id": "c1/refs-note-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "refs", "notes.domain", "Note", "--json"]}]}
+- {"id": "c1/refs-status", "about": "a read on the sample", "steps": [{"cli": ["ir", "refs", "notes.domain", "NoteStatus"]}]}
+- {"id": "c1/refs-status-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "refs", "notes.domain", "NoteStatus", "--json"]}]}
+- {"id": "c1/refs-savenew", "about": "a read on the sample", "steps": [{"cli": ["ir", "refs", "notes.feature", "saveNew"]}]}
+- {"id": "c1/refs-savenew-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "refs", "notes.feature", "saveNew", "--json"]}]}
+- {"id": "c1/refs-noteedit", "about": "a read on the sample", "steps": [{"cli": ["ir", "refs", "notes.feature", "NoteEdit"]}]}
+- {"id": "c1/refs-noteedit-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "refs", "notes.feature", "NoteEdit", "--json"]}]}
+- {"id": "c1/refs-list", "about": "a read on the sample", "steps": [{"cli": ["ir", "refs", "notes.note-store", "list"]}]}
+- {"id": "c1/refs-list-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "refs", "notes.note-store", "list", "--json"]}]}
+- {"id": "c1/refs-missing", "about": "a read on the sample", "steps": [{"cli": ["ir", "refs", "notes.feature", "NoSuchThing"]}]}
+- {"id": "c1/refs-missing-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["ir", "refs", "notes.feature", "NoSuchThing", "--json"]}]}
+- {"id": "c1/file-read-config", "about": "a read on the sample", "steps": [{"cli": ["file", "read", ".sherpa/config.yaml"]}]}
+- {"id": "c1/file-read-config-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["file", "read", ".sherpa/config.yaml", "--json"]}]}
+- {"id": "c1/file-read-ir", "about": "a read on the sample", "steps": [{"cli": ["file", "read", ".sherpa/ir/notes.feature.yaml"]}]}
+- {"id": "c1/file-read-ir-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["file", "read", ".sherpa/ir/notes.feature.yaml", "--json"]}]}
+- {"id": "c1/file-read-missing", "about": "a read on the sample", "steps": [{"cli": ["file", "read", "no/such.file"]}]}
+- {"id": "c1/file-read-missing-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["file", "read", "no/such.file", "--json"]}]}
+- {"id": "c1/file-read-outside", "about": "a read on the sample", "steps": [{"cli": ["file", "read", "../outside"]}]}
+- {"id": "c1/file-read-outside-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["file", "read", "../outside", "--json"]}]}
+- {"id": "c1/flow-preview-rename", "about": "a read on the sample", "steps": [{"cli": ["flow", "preview", "--ir", "notes.feature", "--rename", "NotEditable=ReadOnly"]}]}
+- {"id": "c1/flow-preview-rename-json", "about": "a read on the sample, as JSON", "steps": [{"cli": ["flow", "preview", "--ir", "notes.feature", "--rename", "NotEditable=ReadOnly", "--json"]}]}
+- {"id": "c1/help", "about": "what a person reads when the command is not right", "steps": [{"cli": ["--help"]}]}
+- {"id": "c1/no-command", "about": "what a person reads when the command is not right", "steps": [{"cli": []}]}
+- {"id": "c1/unknown-command", "about": "what a person reads when the command is not right", "steps": [{"cli": ["frobnicate"]}]}
+- {"id": "c1/missing-argument", "about": "what a person reads when the command is not right", "steps": [{"cli": ["ir", "refs"]}]}
+- {"id": "c1/unknown-ir", "about": "what a person reads when the command is not right", "steps": [{"cli": ["ir", "read", "notes.nothing"]}]}
+- {"id": "c1/bad-target", "about": "what a person reads when the command is not right", "steps": [{"cli": ["generate", "--target", "windows", "--plan"]}]}
+- {"id": "c1/now-refused-without-recording", "about": "what a person reads when the command is not right", "steps": [{"cli": ["status", "--now", "2026-12-10"]}]}

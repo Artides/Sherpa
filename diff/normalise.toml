@@ -1,0 +1,36 @@
+# The normalisation catalogue N1–N13 of the differential harness (plan §5.4, S7-H; decision 0192).
+# Each rule applies only to the observations it names. Anything not listed must match exactly, after parsing for YAML and
+# JSON. A new rule needs the owner's review in a stop report.
+
+# N1: absolute paths, in text observations and JSON lines; never inside hashed content (a `sha256:` value is never rewritten).
+[n1]
+placeholders = ["<ROOT>", "<HOME>", "<TMP>", "<REPO>", "<SHERPA>", "<NODE>"]
+
+# N2: wall-clock durations: the value becomes 0, for these keys only, in run logs, `progress` events and named metrics fields.
+[n2]
+keys = ["latencyMs", "ms", "durationMs", "machineMs", "elapsedMs", "waitMs"]
+
+# N3: dates. None: every clock is injected (--now); a real-clock read is a bug (R0-13).
+
+# N4: the process lock of one writer at a time.
+[n4]
+file = ".sherpa/.lock"
+fields = { pid = "<PID>", host = "<HOST>", startedAt = "<T>" }
+
+# N5: the engine's identity, in hello, describe and --version.
+[n5]
+keys = ["engine", "engineVersion"]
+
+# N6: call IDs c<n>: none, they are deterministic per connection.
+
+# N7: host error texts R0-05 cannot own: the system's code of a program that could not start, after the engine's prefix.
+[n7]
+pattern = "could not start \\(([^)]*)\\)"
+replacement = "could not start (<HOST-ERROR>)"
+
+# N8: concurrent calls are compared per call (concurrency scripts only).
+# N9: mtimes, inodes, listing order and the formatting of YAML and JSON are not observed: files are a sorted tree, read as data.
+# N10: GUIDs and random values: none with SHERPA_SEED (R0-04).
+# N11: ssh-keygen key material and signatures: the signature verifies in both and binds the same hash; key bytes are not compared.
+# N12: the WebSocket token is given with --token.
+# N13: YAML and JSON embedded in prompts and texts: parsed and compared as data inside the call log (written with R6).

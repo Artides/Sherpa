@@ -1,0 +1,15 @@
+[package]
+name = "sherpa-cli"
+description = "The sherpa command (the Rust engine). Empty until the slices port the commands (S7-R1…R8)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "sherpa"
+path = "src/main.rs"
+
+[lints]
+workspace = true
