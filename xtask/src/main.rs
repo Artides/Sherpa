@@ -197,6 +197,8 @@ fn probe_suite(
     }
     let requests = if args.iter().any(|a| a == "--corpus") {
         sherpa_diff::generate::corpus_value_requests(repo, verb)
+    } else if verb == "schema.validate" {
+        sherpa_diff::schema::requests(repo, n, seed)
     } else if verb == "yaml.parse" {
         sherpa_diff::generate::yaml_requests(&sherpa_diff::generate::yaml_corpus(repo), n, seed)
     } else {
@@ -282,9 +284,11 @@ fn probe_suite(
         let r = right.get(&id).cloned().unwrap_or_default();
         // A candidate that refuses a request as a known gap of the YAML port (decision 0198) is counted apart.
         if l != r
-            && r.get("error")
-                .and_then(|e| e.as_str())
-                .is_some_and(|e| e.starts_with("gap(0198)") || e.starts_with("gap(0201)"))
+            && r.get("error").and_then(|e| e.as_str()).is_some_and(|e| {
+                e.starts_with("gap(0198)")
+                    || e.starts_with("gap(0201)")
+                    || e.starts_with("gap(0202)")
+            })
         {
             gaps += 1;
             continue;
@@ -323,7 +327,7 @@ fn probe_suite(
         }
     }
     println!(
-        "{verb}: {n} requests (seed {seed}), {} the same, {different} different, {runtime} the oracle's runtime (ENV-01), {gaps} known gaps (0198, 0201); oracle {:.1} s, candidate {:.1} s",
+        "{verb}: {n} requests (seed {seed}), {} the same, {different} different, {runtime} the oracle's runtime (ENV-01), {gaps} known gaps (0198, 0201, 0202); oracle {:.1} s, candidate {:.1} s",
         n - different - runtime - gaps,
         oracle_time.as_secs_f64(),
         candidate_time.as_secs_f64()

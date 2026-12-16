@@ -10,6 +10,7 @@ pub mod engine;
 pub mod generate;
 pub mod normalise;
 pub mod observe;
+pub mod schema;
 
 use anyhow::Result;
 use case::Case;

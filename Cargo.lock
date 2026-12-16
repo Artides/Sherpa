@@ -827,6 +827,7 @@ dependencies = [
  "serde_json",
  "sherpa-cel",
  "sherpa-js",
+ "sherpa-schema",
  "sherpa-settings",
  "sherpa-store",
  "sherpa-yaml",
@@ -883,6 +884,17 @@ dependencies = [
  "serde_json",
  "sherpa-js",
  "tempfile",
+]
+
+[[package]]
+name = "sherpa-schema"
+version = "0.0.0"
+dependencies = [
+ "fancy-regex",
+ "serde_json",
+ "sherpa-cel",
+ "sherpa-js",
+ "sherpa-yaml",
 ]
 
 [[package]]

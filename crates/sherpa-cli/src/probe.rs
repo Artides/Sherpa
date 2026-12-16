@@ -32,6 +32,7 @@ fn verb(name: &str, r: &Value) -> Option<Result<Value, String>> {
             let values = r.get("values").and_then(Value::as_object).unwrap_or(&empty);
             cel_of(r).evaluate(expr_of(r), &scope_of(r), values)
         }
+        "schema.validate" => schema_validate(r),
         "tokens.estimate" => {
             let texts: Vec<&str> = r
                 .get("texts")
@@ -41,6 +42,25 @@ fn verb(name: &str, r: &Value) -> Option<Result<Value, String>> {
             Ok(Value::from(sherpa_js::tokens_estimate(&texts)))
         }
         _ => return None,
+    })
+}
+
+thread_local! {
+    /// The engine's ajv instance: compiled once per schema, kept for the process (0202).
+    static AJV: std::cell::RefCell<Option<sherpa_schema::Ajv>> = const { std::cell::RefCell::new(None) };
+}
+
+fn schema_validate(r: &Value) -> Result<Value, String> {
+    let text = r.get("text").and_then(Value::as_str).unwrap_or_default();
+    let schema = r.get("schema").and_then(Value::as_str).unwrap_or_default();
+    let doc = sherpa_yaml::document::SourceDocument::parse(text)?;
+    AJV.with(|cell| {
+        let mut slot = cell.borrow_mut();
+        if slot.is_none() {
+            *slot = Some(sherpa_schema::Ajv::engine()?);
+        }
+        let ajv = slot.as_mut().expect("made above");
+        sherpa_schema::validate_against(ajv, &doc, schema).map(Value::Array)
     })
 }
 
