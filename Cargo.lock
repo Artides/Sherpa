@@ -826,6 +826,7 @@ version = "0.0.0"
 dependencies = [
  "serde_json",
  "sherpa-cel",
+ "sherpa-engine",
  "sherpa-ir",
  "sherpa-js",
  "sherpa-schema",
@@ -854,7 +855,11 @@ dependencies = [
 name = "sherpa-engine"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
  "serde_json",
+ "sherpa-ir",
+ "sherpa-js",
+ "sherpa-store",
 ]
 
 [[package]]

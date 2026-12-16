@@ -86,6 +86,32 @@ fn verb(name: &str, r: &Value) -> Option<Result<Value, String>> {
             let walks = sherpa_ir::walks::build_walks(&ws, &file)?;
             sherpa_ir::walks::walk_self_test(&ws, &file, &walks)
         }),
+        "file.read" => sherpa_engine::ide::read_project_file(
+            std::path::Path::new(str_of(r, "root")),
+            str_of(r, "path"),
+        ),
+        "artifact.file" => sherpa_engine::ide::artifact_file(
+            std::path::Path::new(str_of(r, "root")),
+            str_of(r, "artifact"),
+        )
+        .map(|f| f.map_or(Value::Null, Value::String)),
+        "artifact.version" => sherpa_engine::ide::artifact_version(
+            std::path::Path::new(str_of(r, "root")),
+            str_of(r, "artifact"),
+        )
+        .map(|f| f.map_or(Value::Null, Value::String)),
+        "gates.last" => sherpa_engine::ide::last_gates(std::path::Path::new(str_of(r, "root")))
+            .map(Value::Array),
+        "findings.all" => Ok(Value::Array(sherpa_engine::ide::all_findings(
+            std::path::Path::new(str_of(r, "root")),
+        ))),
+        "stamps.changed" => {
+            let after = sherpa_engine::ide::stamps_of(std::path::Path::new(str_of(r, "root")));
+            Ok(serde_json::json!(sherpa_engine::ide::changed_stamps(
+                &Default::default(),
+                &after
+            )))
+        }
         "markdown" => ir_of(r)
             .and_then(|(_ws, file)| sherpa_ir::markdown::to_markdown(&file).map(Value::String)),
         "oracle.problems" => ir_of(r).and_then(|(ws, file)| {
