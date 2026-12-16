@@ -70,6 +70,7 @@ mod tests {
     use super::*;
     use crate::time::{FixedClock, Timestamp};
 
+    // spec: FS-REC-10, FS-REC-11
     #[test]
     fn system_ids_are_v7_and_ordered() {
         let a = SystemIds.next();
@@ -78,6 +79,7 @@ mod tests {
         assert!(a < b);
     }
 
+    // spec: FS-REC-22
     #[test]
     fn seeded_ids_repeat_for_the_same_seed() {
         let clock = FixedClock::new("2026-12-16T10:00:00Z".parse::<Timestamp>().unwrap());

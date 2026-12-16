@@ -218,6 +218,7 @@ mod tests {
         source.root.map_or(Value::Null, |n| n.to_json())
     }
 
+    // spec: FS-REC-05
     #[test]
     fn writes_a_fixed_style() {
         let value = json!({
@@ -239,6 +240,7 @@ mod tests {
         assert_eq!(round_trip(&value), value);
     }
 
+    // spec: FS-REC-05
     #[test]
     fn literal_block_chomping() {
         for s in ["a\nb", "a\nb\n", "a\nb\n\n", "a\n\nb\n", "tab\there\nx"] {
@@ -277,11 +279,13 @@ mod tests {
     proptest! {
         #![proptest_config(ProptestConfig::with_cases(2000))]
 
+        // spec: FS-REC-06
         #[test]
         fn read_of_write_is_identity(value in arb_json()) {
             prop_assert_eq!(round_trip(&value), value);
         }
 
+        // spec: FS-REC-05
         #[test]
         fn writing_is_deterministic(value in arb_json()) {
             prop_assert_eq!(to_yaml(&value).unwrap(), to_yaml(&value).unwrap());

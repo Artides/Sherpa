@@ -120,6 +120,7 @@ mod tests {
         }
     }
 
+    // spec: FS-REC-16, FS-PRIN-15
     #[test]
     fn a_second_writer_is_refused_with_the_holder_named() {
         let dir = tempfile::tempdir().unwrap();
@@ -135,6 +136,7 @@ mod tests {
     }
 
     #[cfg(unix)]
+    // spec: FS-REC-16
     #[test]
     fn a_killed_holder_never_blocks() {
         use std::io::{BufRead, BufReader};

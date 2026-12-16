@@ -118,6 +118,7 @@ mod tests {
         }
     }
 
+    // spec: FS-REC-21
     #[test]
     fn fixed_clock_stands_still() {
         let t: Timestamp = "2026-12-16T10:00:00Z".parse().unwrap();

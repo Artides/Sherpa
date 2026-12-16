@@ -344,6 +344,7 @@ mod tests {
         );
     }
 
+    // spec: FS-REC-06
     #[test]
     fn refuses_what_sherpa_does_not_accept() {
         assert_eq!(rules("a: 1\na: 2\n"), ["yaml/duplicate-key"]);

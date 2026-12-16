@@ -28,6 +28,7 @@ mod tests {
     use serde_json::json;
 
     /// RFC 8785 §3.2.2 and appendix B.
+    // spec: FS-REC-13
     #[test]
     fn rfc_8785_example() {
         let input = r#"{"numbers":[333333333.33333329,1E30,4.50,2e-3,0.000000000000000000000000001],"string":"\u20ac$\u000F\u000aA'\u0042\u0022\u005c\\\"\/","literals":[null,true,false]}"#;
@@ -40,6 +41,7 @@ mod tests {
     }
 
     /// RFC 8785 §3.2.3: properties sort by their UTF-16 code units, not by scalar value.
+    // spec: FS-REC-13
     #[test]
     fn keys_sort_by_utf16_code_units() {
         let value = json!({"\u{20ac}": "Euro Sign", "\r": "Carriage Return", "\u{fb33}": "Hebrew Letter Dalet With Dagesh", "1": "One", "\u{1f600}": "Emoji: Grinning Face", "\u{80}": "Control", "\u{f6}": "Latin Small Letter O With Diaeresis"});
@@ -61,12 +63,14 @@ mod tests {
         assert!(positions.windows(2).all(|w| w[0] < w[1]), "{out}");
     }
 
+    // spec: FS-REC-14
     #[test]
     fn unsafe_integers_are_refused() {
         assert!(to_canonical_bytes(&json!(9_007_199_254_740_993_u64)).is_err());
         assert!(to_canonical_bytes(&json!(9_007_199_254_740_992_u64)).is_ok());
     }
 
+    // spec: FS-REC-13
     #[test]
     fn key_order_of_the_input_does_not_matter() {
         let a = json!({"b": 1, "a": [true, {"y": 2, "x": 1}]});

@@ -153,6 +153,7 @@ mod tests {
         }
     }
 
+    // spec: FS-REC-13
     #[test]
     fn purpose_separates_equal_values() {
         assert_ne!(hash_of(&A { x: 1 }).unwrap(), hash_of(&B { x: 1 }).unwrap());

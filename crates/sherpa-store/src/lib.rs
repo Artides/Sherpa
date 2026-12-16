@@ -40,6 +40,15 @@ pub enum StoreError {
         #[source]
         source: serde_json::Error,
     },
+    /// A value has no canonical JSON form (RFC 8785), so it cannot be logged.
+    #[error("cannot log a value to {path}: {source}")]
+    NotCanonical {
+        /// The log concerned.
+        path: PathBuf,
+        /// Why.
+        #[source]
+        source: sherpa_base::CanonicalError,
+    },
     /// Another process is writing to the project.
     #[error("the project is being changed by another process ({0})")]
     Locked(Holder),

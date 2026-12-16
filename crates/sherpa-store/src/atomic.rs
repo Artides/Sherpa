@@ -56,6 +56,7 @@ fn sync_folder(_: &Path) -> Result<(), StoreError> {
 mod tests {
     use super::*;
 
+    // spec: FS-REC-15
     #[test]
     fn replaces_whole_and_leaves_no_temporary_file() {
         let dir = tempfile::tempdir().unwrap();
@@ -70,6 +71,7 @@ mod tests {
         assert_eq!(names, vec![std::ffi::OsString::from("record.yaml")]);
     }
 
+    // spec: FS-REC-15
     #[test]
     fn a_failed_write_leaves_the_target_unchanged() {
         let dir = tempfile::tempdir().unwrap();

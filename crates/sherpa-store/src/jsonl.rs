@@ -1,4 +1,4 @@
-//! Append-only logs, one JSON value per line. A line torn by a crash is cut before the next append and
+//! Append-only logs, one canonical JSON value (RFC 8785) per line. A line torn by a crash is cut before the next append and
 //! ignored by readers.
 
 use std::fs::{self, File, OpenOptions};
@@ -16,14 +16,14 @@ use crate::StoreError;
 ///
 /// # Errors
 ///
-/// [`StoreError::Json`] when the value cannot be encoded; [`StoreError::Io`] when the file cannot be
+/// [`StoreError::NotCanonical`] when the value has no canonical JSON form; [`StoreError::Io`] when the file cannot be
 /// opened, cut, written or flushed.
 pub fn append_line<T: Serialize>(path: &Path, value: &T) -> Result<(), StoreError> {
-    let mut line = serde_json::to_vec(value).map_err(|source| StoreError::Json {
-        path: path.to_owned(),
-        line: 0,
-        source,
-    })?;
+    let mut line =
+        sherpa_base::to_canonical_bytes(value).map_err(|source| StoreError::NotCanonical {
+            path: path.to_owned(),
+            source,
+        })?;
     line.push(b'\n');
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
         fs::create_dir_all(parent).map_err(StoreError::io("create folder", parent))?;
@@ -97,6 +97,7 @@ mod tests {
         n: u32,
     }
 
+    // spec: FS-REC-09
     #[test]
     fn appends_and_reads_back() {
         let dir = tempfile::tempdir().unwrap();
@@ -111,6 +112,7 @@ mod tests {
         );
     }
 
+    // spec: FS-REC-09
     #[test]
     fn a_torn_line_is_ignored_then_cut() {
         let dir = tempfile::tempdir().unwrap();
