@@ -642,8 +642,15 @@ impl<'p> Runner<'_, 'p, '_> {
             if let Some(event) = event {
                 label.insert("event".into(), Json::String(event.to_owned()));
             }
-            if let ("error", Val::String(e)) = (outcome.0, &outcome.1) {
-                label.insert("error".into(), Json::String(e.clone()));
+            match (outcome.0, &outcome.1) {
+                ("error", Val::String(e)) => {
+                    label.insert("error".into(), Json::String(e.clone()));
+                }
+                ("result", v) if u.output != "unit" => {
+                    let ty = self.local(&u.output, TypePlace::Output, &at)?;
+                    label.insert("result".into(), self.wire(v, &ty, &at)?);
+                }
+                _ => {}
             }
             self.message(
                 use_case_line(&u.meta.id),

@@ -99,3 +99,36 @@ fn lend_mutation_report() {
         }
     }
 }
+
+fn leaves(v: &serde_json::Value, out: &mut Vec<String>) {
+    match v {
+        serde_json::Value::String(s) => out.push(s.clone()),
+        serde_json::Value::Array(items) => items.iter().for_each(|i| leaves(i, out)),
+        serde_json::Value::Object(map) => map.values().for_each(|i| leaves(i, out)),
+        other => out.push(other.to_string()),
+    }
+}
+
+// spec: FS-SEM-45
+#[test]
+fn fs_sem_45_every_leaf_of_lend_appears() {
+    let snapshot = Snapshot::read(&root()).expect("the fixture reads");
+    let dump = std::env::var_os("SHERPA_DUMP_VECTORS").map(PathBuf::from);
+    for (id, entry) in &snapshot.working {
+        let view = sherpa_sem::markdown::markdown(&entry.ir);
+        if let Some(dir) = &dump {
+            std::fs::write(dir.join(format!("{id}.md")), &view).expect("the dump writes");
+        }
+        let mut all = Vec::new();
+        leaves(&entry.data, &mut all);
+        for leaf in all {
+            for line in leaf.lines().map(str::trim).filter(|l| !l.is_empty()) {
+                let escaped = line.replace('|', "\\|");
+                assert!(
+                    view.contains(line) || view.contains(&escaped),
+                    "{id}: {line:?} is missing from the view"
+                );
+            }
+        }
+    }
+}
