@@ -39,7 +39,8 @@ fn main() -> Result<()> {
         Some("ci") => ci(),
         Some("layers") => layers(),
         Some("trace") => trace::run(std::env::args().any(|a| a == "--list")),
-        _ => bail!("usage: cargo xtask <ci|layers|trace [--list]>"),
+        Some("cel-conformance") => cel_conformance(std::env::args().any(|a| a == "--bless")),
+        _ => bail!("usage: cargo xtask <ci|layers|trace [--list]|cel-conformance [--bless]>"),
     }
 }
 
@@ -58,6 +59,30 @@ fn ci() -> Result<()> {
     layers()?;
     trace::run(false)?;
     println!("ci: all checks passed");
+    Ok(())
+}
+
+/// Runs the cel-conformance suites over the CEL profile (FS-EXPR-40); `--bless` rewrites the
+/// exclusion list from the run. `ci` runs the same test as part of the workspace's tests.
+fn cel_conformance(bless: bool) -> Result<()> {
+    let args = [
+        "test",
+        "-p",
+        "sherpa-expr",
+        "--test",
+        "conformance",
+        "--quiet",
+    ];
+    println!("cel-conformance: cargo {}", args.join(" "));
+    let mut command = Command::new("cargo");
+    command.args(args);
+    if bless {
+        command.env("SHERPA_BLESS", "1");
+    }
+    let status = command.status().context("could not run cargo test")?;
+    if !status.success() {
+        bail!("the conformance run failed");
+    }
     Ok(())
 }
 

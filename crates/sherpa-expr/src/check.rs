@@ -28,6 +28,9 @@ pub enum Expected {
     Text,
     /// A list node's key: `string`, `int` or an enum.
     Key,
+    /// Any value of an IR type: a place that only evaluates, such as a conformance test or a
+    /// person's trial expression.
+    Any,
 }
 
 /// A located problem in one expression. `span` is a byte range of the expression's source.
@@ -170,10 +173,21 @@ impl ExprEnv {
             },
         );
         let mut errors = walk.errors;
+        // What the library reports inside a construct the profile refuses follows from it.
+        let refused: Vec<Range<usize>> = errors
+            .iter()
+            .filter(|e| e.rule == "expr/not-in-profile")
+            .map(|e| e.span.clone())
+            .collect();
         errors.extend(
             result
                 .errors
                 .iter()
+                .filter(|e| {
+                    !refused
+                        .iter()
+                        .any(|r| r.start <= e.span.start && e.span.end <= r.end)
+                })
                 .map(|e| from_check_error(&e.kind, e.span.clone())),
         );
         if errors.is_empty() {
@@ -403,6 +417,14 @@ struct Walk<'a> {
     errors: Vec<ExprError>,
 }
 
+/// The namespaces of CEL's libraries and extensions. A call `ns.f(…)` whose `ns` is one of them and
+/// not a name in scope is the function `ns.f`, as CEL resolves it; only `math` and `optional`
+/// functions are in the profile (FS-EXPR-15, FS-EXPR-20).
+const LIBRARY_NAMESPACES: [&str; 14] = [
+    "base64", "cel", "cidr", "encoders", "ip", "lists", "math", "net", "optional", "proto",
+    "regex", "sets", "strings", "time",
+];
+
 impl Walk<'_> {
     fn error(&mut self, rule: &'static str, span: &Range<usize>) -> &mut ExprError {
         self.errors.push(ExprError::new(rule, span.clone()));
@@ -448,6 +470,11 @@ impl Walk<'_> {
             _ => None,
         };
         known.or_else(|| self.cel(e).and_then(Ty::from_cel))
+    }
+
+    fn is_optional(&self, e: &SpannedExpr) -> bool {
+        matches!(self.ir(e), Some(Ty::Optional(_)))
+            || matches!(self.cel(e), Some(CelType::Optional(_)))
     }
 
     fn taken(&self, name: &str) -> bool {
@@ -503,6 +530,11 @@ impl Walk<'_> {
                     self.error("expr/not-in-profile", &e.span)
                         .params
                         .push(("what", "optional selection".into()));
+                } else if self.is_optional(expr) {
+                    // FS-EXPR-23: an optional is read only through its functions.
+                    self.error("expr/no-overload", &e.span)
+                        .params
+                        .push(("function", "selection of an optional".into()));
                 }
                 self.walk(expr, Ctx::INNER);
                 if let Expr::Index { index, .. } = &e.node {
@@ -512,7 +544,14 @@ impl Walk<'_> {
             Expr::Call { expr, args } => self.call(e, expr, args, ctx),
             Expr::Struct { type_name, fields } => self.construction(e, type_name, fields),
             Expr::Comprehension(_) => self.comprehension(e, ctx),
-            Expr::MemberTestOnly { expr, field } => self.has(e, expr, field),
+            Expr::MemberTestOnly { expr, field } => {
+                if self.is_optional(expr) {
+                    self.error("expr/no-overload", &e.span)
+                        .params
+                        .push(("function", "has on an optional".into()));
+                }
+                self.has(e, expr, field);
+            }
             _ => {}
         }
     }
@@ -617,6 +656,7 @@ impl Walk<'_> {
                         .params
                         .push(("what", name.clone()));
                 }
+                self.conversion(whole, name, args);
                 let order_free = name == "size";
                 for a in args {
                     self.walk(
@@ -639,7 +679,7 @@ impl Walk<'_> {
                     _ => None,
                 };
                 if let Some(ns) = namespace
-                    && (ns == "math" || ns == "optional")
+                    && LIBRARY_NAMESPACES.contains(&ns)
                 {
                     if !NAMESPACED.contains(&(ns, name.as_str())) {
                         self.error("expr/not-in-profile", &whole.span)
@@ -671,6 +711,41 @@ impl Walk<'_> {
                     .params
                     .push(("what", "call".into()));
             }
+        }
+    }
+
+    /// FS-EXPR-21: a conversion takes only the argument types its table lists.
+    fn conversion(&mut self, whole: &SpannedExpr, name: &str, args: &[SpannedExpr]) {
+        use Primitive as P;
+        let accepted: &[P] = match name {
+            "int" => &[P::Int, P::Double, P::String, P::Timestamp],
+            "double" => &[P::Int, P::Double, P::String],
+            "string" => &[
+                P::String,
+                P::Int,
+                P::Double,
+                P::Bool,
+                P::Bytes,
+                P::Timestamp,
+                P::Duration,
+            ],
+            "bytes" => &[P::String, P::Bytes],
+            "bool" => &[P::Bool, P::String],
+            "timestamp" => &[P::String, P::Timestamp],
+            "duration" => &[P::String, P::Duration],
+            _ => return,
+        };
+        let [arg] = args else { return };
+        let found = match self.ir(arg) {
+            Some(Ty::Primitive(p)) => Some(p),
+            Some(Ty::Enum(_)) => Some(P::String),
+            Some(_) => None,
+            None => return,
+        };
+        if !found.is_some_and(|p| accepted.contains(&p)) {
+            self.error("expr/no-overload", &whole.span)
+                .params
+                .push(("function", name.to_owned()));
         }
     }
 
@@ -736,6 +811,17 @@ impl Walk<'_> {
             self.walk(&f.value, Ctx::INNER);
         }
         let Some(record) = name.as_deref().and_then(|n| self.schema.records.get(n)) else {
+            let shown = name.unwrap_or_default();
+            if shown.starts_with("google.protobuf.") {
+                self.error("expr/not-in-profile", &type_name.span)
+                    .params
+                    .push(("what", shown));
+            } else {
+                // FS-EXPR-17: only a record type of the file is constructed.
+                self.error("expr/undeclared", &type_name.span)
+                    .params
+                    .push(("name", shown));
+            }
             return;
         };
         // FS-EXPR-35: a literal given to an enum field names one of its values.
@@ -793,6 +879,18 @@ impl Walk<'_> {
             self.error("expr/not-in-profile", &e.span)
                 .params
                 .push(("what", name.to_owned()));
+            return;
+        }
+        // FS-EXPR-22: the one-variable forms only; `map` may take a filter.
+        let arity_ok = match name {
+            "map" => matches!(args.len(), 2 | 3),
+            "has" => true,
+            _ => args.len() == 2,
+        };
+        if !arity_ok {
+            self.error("expr/not-in-profile", &e.span)
+                .params
+                .push(("what", format!("{name} with {} arguments", args.len())));
             return;
         }
         let Some(receiver) = receiver else { return };
@@ -956,5 +1054,6 @@ fn expected_type(walk: &Walk<'_>, e: &SpannedExpr, expected: &Expected) -> Resul
             Some(t @ (Ty::Primitive(Primitive::String | Primitive::Int) | Ty::Enum(_))) => Ok(t),
             _ => Err(mismatch("string, int or enum")),
         },
+        Expected::Any => found.ok_or_else(|| mismatch("a value of an IR type")),
     }
 }

@@ -499,3 +499,89 @@ fn fs_expr_38_long_expression_is_refused() {
     let source = format!("\"{}\" == title", "a".repeat(5000));
     refused(&source, &bool_(), "expr/too-complex", &source);
 }
+
+// spec: FS-EXPR-15
+#[test]
+fn fs_expr_15_library_namespaces_are_refused() {
+    // CEL resolves `sets.contains(…)` as the function `sets.contains`, not a method of a variable.
+    let found = errors("sets.contains(tags, [title])", &bool_());
+    assert_eq!(
+        found,
+        vec![(
+            "expr/not-in-profile",
+            "sets.contains(tags, [title])".to_owned()
+        )]
+    );
+    refused(
+        r#"base64.encode(b"a") == "YQ==""#,
+        &bool_(),
+        "expr/not-in-profile",
+        r#"base64.encode(b"a")"#,
+    );
+}
+
+// spec: FS-EXPR-15
+#[test]
+fn fs_expr_15_messages_are_refused() {
+    refused(
+        "google.protobuf.Int64Value{value: 1}",
+        &Expected::Is(Ty::INT),
+        "expr/not-in-profile",
+        "google.protobuf.Int64Value",
+    );
+}
+
+// spec: FS-EXPR-17
+#[test]
+fn fs_expr_17_only_records_are_constructed() {
+    refused(
+        r#"Lone{id: "", title: ""}"#,
+        &Expected::Is(loan()),
+        "expr/undeclared",
+        "Lone",
+    );
+}
+
+// spec: FS-EXPR-21
+#[test]
+fn fs_expr_21_unlisted_conversion_is_refused() {
+    refused(
+        "timestamp(count)",
+        &Expected::Is(Ty::Primitive(Primitive::Timestamp)),
+        "expr/no-overload",
+        "timestamp(count)",
+    );
+    ok("int(loan.dueAt) > 0", &bool_());
+}
+
+// spec: FS-EXPR-22
+#[test]
+fn fs_expr_22_two_variable_forms_are_refused() {
+    refused(
+        "tags.exists(i, t, i > 0 && t == title)",
+        &bool_(),
+        "expr/not-in-profile",
+        "tags.exists(i, t, i > 0 && t == title)",
+    );
+    ok(
+        "tags.map(t, t != title, t)",
+        &Expected::Is(Ty::list(Ty::STRING)),
+    );
+}
+
+// spec: FS-EXPR-23
+#[test]
+fn fs_expr_23_selection_of_an_optional_is_refused() {
+    refused(
+        r#"optional.of({"a": 1}).a == optional.of(1)"#,
+        &bool_(),
+        "expr/no-overload",
+        r#"optional.of({"a": 1}).a"#,
+    );
+    refused(
+        r#"has(optional.of({"a": 1}).a)"#,
+        &bool_(),
+        "expr/no-overload",
+        r#"has(optional.of({"a": 1}).a)"#,
+    );
+}

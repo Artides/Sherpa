@@ -545,3 +545,25 @@ fn fs_expr_39_leftmost_error_wins() {
         "1 / zero",
     );
 }
+
+// spec: FS-EXPR-25
+#[test]
+fn fs_expr_25_duration_getters() {
+    // cel-spec: hours, minutes and seconds count the whole span; milliseconds are those of its
+    // last second.
+    assert!(b(r#"duration("123.321s").getMilliseconds() == 321"#));
+    assert!(b(r#"duration("123.321s").getSeconds() == 123"#));
+    assert!(b(r#"duration("2h30m").getMinutes() == 150"#));
+}
+
+// spec: FS-EXPR-25
+#[test]
+fn fs_expr_25_the_whole_range() {
+    assert!(b(
+        r#"timestamp("9999-12-31T23:59:59Z") - timestamp("0001-01-01T00:00:00Z") == duration("315537897599s")"#
+    ));
+    assert!(b(
+        r#"timestamp("9999-12-31T23:59:59.999Z").getFullYear("UTC") == 9999"#
+    ));
+    assert!(b(r#"int(timestamp("2009-02-13T23:31:30Z")) == 1234567890"#));
+}
