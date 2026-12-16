@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 0e4633d83c7f607d6d5fd937ea0902247760398f2133ca47c7daf9de3f1f87f0 # shrinks to value = String("\t\n")
