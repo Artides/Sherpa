@@ -30,6 +30,47 @@ export const realExec: Exec = (program, args, options) => {
   return spawned(program, args, options);
 };
 
+/**
+ * The same runner, stopped by a signal (0196): a step that can be cancelled runs its programs here, so that a cancellable run
+ * is answered from `SHERPA_TOOLS`, logged, given its command's `env`, and worded by the engine like any other. `cancelled`
+ * makes the error a cancel fails with.
+ */
+export function stoppableExec(signal: AbortSignal, cancelled: (message: string) => Error): Exec {
+  return (program, args, options) => {
+    if (signal.aborted) return Promise.reject(cancelled(`cancelled before ${program} ran`));
+    const call = { program, args, cwd: options.cwd, timeoutMs: options.timeoutMs, ...(options.env ? { env: options.env } : {}) };
+    logExec(call);
+    const tools = process.env["SHERPA_TOOLS"];
+    if (tools) return Promise.resolve(scriptedAnswer(isAbsolute(tools) ? tools : resolve(tools), call));
+    return new Promise((done, fail) => {
+      let output = "";
+      let timedOut = false;
+      const child = spawn(program, args, { cwd: options.cwd, stdio: ["ignore", "pipe", "pipe"], ...(options.env ? { env: { ...process.env, ...options.env } } : {}) });
+      const stop = () => {
+        child.kill("SIGTERM");
+        fail(cancelled(`cancelled while ${program} ran`));
+      };
+      signal.addEventListener("abort", stop, { once: true });
+      const timer = setTimeout(() => {
+        timedOut = true;
+        child.kill("SIGKILL");
+      }, options.timeoutMs);
+      child.stdout.on("data", (d) => (output += d));
+      child.stderr.on("data", (d) => (output += d));
+      child.on("error", (error) => {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", stop);
+        done({ code: null, output: spawnText(program, error), timedOut });
+      });
+      child.on("close", (code) => {
+        clearTimeout(timer);
+        signal.removeEventListener("abort", stop);
+        done({ code, output, timedOut });
+      });
+    });
+  };
+}
+
 const spawned: Exec = (program, args, options) =>
   new Promise((done) => {
     let output = "";

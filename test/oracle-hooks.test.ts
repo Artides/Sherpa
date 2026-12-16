@@ -98,3 +98,26 @@ describe("tool recordings for a spawned engine (S7-R0-02, S7-R0-03)", () => {
     expect(JSON.parse(sample.out).message).toMatch(/SHERPA_TOOLS is refused on the engine's own sample/);
   }, 120_000);
 });
+
+describe("a cancellable run is a run like any other (0196)", () => {
+  it("is answered from SHERPA_TOOLS and logged, in a change session and on the server", async () => {
+    const { cancellable } = await import("../src/core/change/session.js");
+    const dir = mkdtempSync(join(tmpdir(), "sherpa-stoppable-"));
+    writeFileSync(join(dir, "tools.yaml"), "answers:\n  - program: xcodebuild\n    exit: 0\n    output: answered\n");
+    process.env["SHERPA_TOOLS"] = join(dir, "tools.yaml");
+    process.env["SHERPA_EXEC_LOG"] = join(dir, "exec.jsonl");
+    try {
+      const exec = cancellable(undefined, new AbortController().signal)!;
+      const out = await exec("xcodebuild", ["-version"], { cwd: dir, timeoutMs: 1000 });
+      expect(out).toEqual({ code: 0, output: "answered", timedOut: false });
+      const stopped = new AbortController();
+      stopped.abort();
+      await expect(cancellable(undefined, stopped.signal)!("xcodebuild", [], { cwd: dir, timeoutMs: 1000 })).rejects.toThrow(/cancelled before xcodebuild ran/);
+    } finally {
+      delete process.env["SHERPA_TOOLS"];
+      delete process.env["SHERPA_EXEC_LOG"];
+    }
+    const logged = readFileSync(join(dir, "exec.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    expect(logged.map((l) => [l.program, l.args])).toEqual([["xcodebuild", ["-version"]]]);
+  });
+});

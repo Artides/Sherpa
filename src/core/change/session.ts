@@ -1,6 +1,5 @@
 import { runCostUsd } from "../metrics.js";
-import { spawn } from "node:child_process";
-import type { Exec } from "../generate/adapter.js";
+import { stoppableExec, type Exec } from "../generate/adapter.js";
 import type { GateContext } from "../gates/gate.js";
 import type { Provider } from "../model/types.js";
 import type { Obj } from "../util.js";
@@ -96,29 +95,8 @@ export function cancellable(exec: Exec | undefined, signal: AbortSignal | undefi
       return exec(program, args, options);
     };
   }
-  return (program, args, options) =>
-    new Promise((done, fail) => {
-      if (signal.aborted) return fail(new ChangeCancelled(`cancelled before ${program} ran`));
-      let output = "";
-      let timedOut = false;
-      const child = spawn(program, args, { cwd: options.cwd, stdio: ["ignore", "pipe", "pipe"], signal });
-      const timer = setTimeout(() => {
-        timedOut = true;
-        child.kill("SIGKILL");
-      }, options.timeoutMs);
-      child.stdout.on("data", (d) => (output += d));
-      child.stderr.on("data", (d) => (output += d));
-      child.on("error", (error) => {
-        clearTimeout(timer);
-        if (signal.aborted) fail(new ChangeCancelled(`${program} was cancelled`));
-        else done({ code: null, output: `${program} could not start: ${error.message}`, timedOut });
-      });
-      child.on("close", (code) => {
-        clearTimeout(timer);
-        if (signal.aborted) fail(new ChangeCancelled(`${program} was cancelled`));
-        else done({ code, output, timedOut });
-      });
-    });
+  // The adapter's runner, stopped by the signal (0196): answered from SHERPA_TOOLS in a test run, logged, with its env.
+  return stoppableExec(signal, (message) => new ChangeCancelled(message));
 }
 
 /** The cost caps of a Change (6.2): the high-risk pair when its IR is high risk and the configuration has them. */
