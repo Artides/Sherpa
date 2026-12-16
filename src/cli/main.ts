@@ -24,6 +24,7 @@ import { clockNow, clockRefusal, setClock } from "../core/clock.js";
 import { setToolsRoot, toolsRefusal } from "../core/generate/scripted-tools.js";
 import { setSeed } from "../core/random.js";
 import { engineMessage } from "../core/messages.js";
+import { probe } from "./probe.js";
 import { setAllowEnv } from "../core/settings.js";
 import type { Refactor } from "../core/change/refactor.js";
 
@@ -240,6 +241,8 @@ function readsOnly(words: string[], flags: Map<string, string>): boolean {
 }
 
 async function main(argv: string[]): Promise<number> {
+  // The probe (S7-R0-06): hidden, for the differential harness; it reads stdin and writes nothing to a project.
+  if (argv[0] === "__probe") return probe();
   const { words, flags } = parseArgs(argv);
   // One writer at a time across processes (S1-04): a command that writes holds the project's lock while it runs; `serve`
   // takes it for each call it queues, so that a command can run between two of them.

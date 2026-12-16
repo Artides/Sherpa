@@ -58,7 +58,7 @@ export type ToolHandler = (input: unknown) => ToolAnswer | Promise<ToolAnswer>;
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 
-function tokensOf(texts: readonly string[]): number {
+export function tokensOf(texts: readonly string[]): number {
   return Math.ceil(texts.reduce((sum, t) => sum + t.length, 0) / 4);
 }
 
