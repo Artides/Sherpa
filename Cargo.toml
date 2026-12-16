@@ -2,7 +2,7 @@
 # touched in Stream S; Stream I decides whether to join them (RQ-48).
 [workspace]
 resolver = "3"
-members = ["crates/*", "xtask"]
+members = ["crates/sherpa-*", "crates/vendor/cel-core", "xtask"]
 exclude = ["ide"]
 
 [workspace.package]
