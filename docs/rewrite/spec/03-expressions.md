@@ -337,7 +337,7 @@ Matching runs in time linear in the length of the text.
 
 #### FS-EXPR-25 Time: instants, spans and explicit zones
 
-The time operations are cel-spec's: `timestamp + duration`, `duration + timestamp`, `timestamp - duration`, `timestamp - timestamp` (a duration), `duration ± duration`, comparisons within each type, and a result outside cel-spec's range is `expr/eval-range`. The calendar getters of a timestamp (`getFullYear`, `getMonth`, `getDate`, `getDayOfMonth`, `getDayOfWeek`, `getDayOfYear`, `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`) must be called with a zone argument that is a string literal, either `"UTC"` or a fixed offset `"+HH:MM"`/`"-HH:MM"`; without a zone, with a computed zone, or with any other zone (an IANA name included) they are `expr/zone`. The getters of a duration (`getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`) take no zone.
+The time operations are cel-spec's: `timestamp + duration`, `duration + timestamp`, `timestamp - duration`, `timestamp - timestamp` (a duration), `duration ± duration`, comparisons within each type, and a result outside cel-spec's range is `expr/eval-range`. The calendar getters of a timestamp (`getFullYear`, `getMonth`, `getDate`, `getDayOfMonth`, `getDayOfWeek`, `getDayOfYear`, `getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`) must be called with a zone argument that is a string literal, either `"UTC"` or a fixed offset `"+HH:MM"`/`"-HH:MM"`; without a zone, with a computed zone, or with any other zone (an IANA name included) they are `expr/zone`. The getters of a duration (`getHours`, `getMinutes`, `getSeconds`, `getMilliseconds`) take no zone; as in cel-spec, the first three give the whole span in their unit, truncated, and `getMilliseconds` the milliseconds of its last second (`duration("123.321s").getMilliseconds()` is `321`).
 
 - **Source:** plan §3.7 (Time: "no local-time getter without an explicit zone"); decision 0042 ("Time zones do not exist: an instant is UTC"); decision 0201 (the old engine's `Date` local-time getters, observed); Q-EXPR-2.
 - **Acceptance:**
@@ -540,7 +540,7 @@ Evaluating a checked expression gives either a value of its type or an evaluatio
 
 #### FS-EXPR-40 The cel-spec conformance tests of the profile pass in CI
 
-CI runs the cel-spec conformance test data, at a pinned cel-spec version, over every test that uses only the profile's syntax, functions and types; every such test must pass (parse, check and evaluation result). The tests left out are listed in the repository with the profile rule that excludes each; a test that the profile covers cannot be listed. A change of the pinned version or of the library is accepted only with this run green.
+CI runs the CEL conformance test data (the simple suites of `cel-expr/cel-conformance`, where cel-spec moved them; pinned at v0.1.0 in `crates/sherpa-expr/tests/cel-conformance/README.md`) over every test that uses only the profile's syntax, functions and types; every such test must pass (parse, check and evaluation result). The tests left out are listed in the repository with the profile rule that excludes each; a test that the profile covers cannot be listed. A change of the pinned version or of the library is accepted only with this run green.
 
 - **Source:** plan §3.7 ("A conformance run of the cel-spec test data for the profile's subset is part of CI (`cargo xtask cel-conformance`)"); plan §4.1 (Conformance layer); decision 0005 (the conformance harness runs on every upgrade).
 - **Acceptance:**
