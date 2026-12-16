@@ -16,7 +16,8 @@ use crate::report::join;
 use crate::version::Version;
 
 /// How a place names the element.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum RefKind {
     /// Its own declaration (the `id` of the element).
     Declaration,
@@ -35,7 +36,7 @@ pub enum RefKind {
 }
 
 /// One place that names the element.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Ref {
     /// The file's IR ID.
     pub ir: String,

@@ -1127,6 +1127,13 @@ dependencies = [
 [[package]]
 name = "sherpa-cli"
 version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "serde_json",
+ "sherpa-base",
+ "sherpa-ir",
+ "tempfile",
+]
 
 [[package]]
 name = "sherpa-engine"
