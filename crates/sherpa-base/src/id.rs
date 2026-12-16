@@ -83,6 +83,39 @@ impl<C: Clock> IdSource for SeededIds<C> {
     }
 }
 
+/// The engine's one random generator (decision 0190): `SplitMix64`, integer draws only.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SplitMix64 {
+    state: u64,
+}
+
+impl SplitMix64 {
+    /// A generator whose state starts at `seed`.
+    #[must_use]
+    pub const fn new(seed: u64) -> Self {
+        Self { state: seed }
+    }
+
+    /// The next value.
+    pub const fn next_u64(&mut self) -> u64 {
+        let out = splitmix(self.state);
+        self.state = self.state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        out
+    }
+
+    /// The next value modulo `n`; 0 when `n` is 0.
+    pub const fn below(&mut self, n: u64) -> u64 {
+        let v = self.next_u64();
+        if n == 0 { 0 } else { v % n }
+    }
+
+    /// An index into a list of `len` items, drawn as `below(len)`.
+    pub fn pick(&mut self, len: usize) -> usize {
+        let n = u64::try_from(len).unwrap_or(u64::MAX);
+        usize::try_from(self.below(n)).unwrap_or(0)
+    }
+}
+
 /// A fixed, well-mixed function of a 64-bit seed (`SplitMix64`).
 const fn splitmix(mut x: u64) -> u64 {
     x = x.wrapping_add(0x9e37_79b9_7f4a_7c15);
@@ -94,6 +127,20 @@ const fn splitmix(mut x: u64) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: FS-SEM-28
+    #[test]
+    fn fs_sem_28_reference_values() {
+        let mut g = SplitMix64::new(1_234_567);
+        assert_eq!(
+            [g.next_u64(), g.next_u64(), g.next_u64()],
+            [
+                6_457_827_717_110_365_317,
+                3_203_168_211_198_807_973,
+                9_817_491_932_198_370_423
+            ]
+        );
+    }
     use crate::time::{FixedClock, Timestamp};
 
     // spec: FS-REC-10, FS-REC-11

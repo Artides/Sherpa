@@ -49,3 +49,27 @@ fn lend_vectors_have_no_findings() {
         }
     }
 }
+
+#[test]
+fn lend_walks_replay() {
+    let snapshot = Snapshot::read(&root()).expect("the fixture reads");
+    let mut out = Vec::new();
+    let links = link(&snapshot, &mut out);
+    let dump = std::env::var_os("SHERPA_DUMP_VECTORS").map(PathBuf::from);
+    for id in ["lend.loans", "lend.friends"] {
+        let entry = &snapshot.working[id];
+        let prepared = Prepared::new(&snapshot, &links, entry, Some(&root()));
+        let prog = prepared.program();
+        let walks = sherpa_sem::walks::walks(&prog).expect("a feature has walks");
+        if let Some(dir) = &dump {
+            let text = serde_json::to_string_pretty(&walks).expect("walks serialise");
+            std::fs::write(dir.join(format!("{id}.walks.json")), text).expect("the dump writes");
+        }
+        for w in &walks.walks {
+            let drive = sherpa_sem::walks::drive(&prog, w).expect("a stored walk reads back");
+            let result = sherpa_sem::run::run(&prog, &drive, None, false);
+            assert!(result.passed(), "{id} {}: {:?}", w.id, result.failure);
+            assert_eq!(result.records, w.records, "{id} {}", w.id);
+        }
+    }
+}

@@ -16,7 +16,7 @@ pub use cancel::Cancel;
 pub use canonical::{CanonicalError, to_canonical_bytes, to_canonical_file};
 pub use diagnostic::{Diagnostic, Pos, RuleId, Severity, Span};
 pub use hash::{Hash, HashParseError, Hashed, hash_of};
-pub use id::{IdSource, SeededIds, SystemIds};
+pub use id::{IdSource, SeededIds, SplitMix64, SystemIds};
 pub use record_id::{IdParseError, Kind as RecordKind, RecordId};
 pub use time::{Clock, FixedClock, SystemClock, Timestamp};
 pub use tokens::estimate_tokens;

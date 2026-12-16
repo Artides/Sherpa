@@ -103,8 +103,14 @@ pub struct Drive<'p> {
 
 /// Draws an answer for a call the script has none left for (FS-SEM-30).
 pub trait Drawer {
-    /// An answer for a call of `operation`, or `None` when none can be drawn.
-    fn draw(&mut self, prog: &Program<'_>, operation: &str) -> Option<ScriptAnswer>;
+    /// An answer for a call of `operation` with `args` (named as the root names their types), or
+    /// `None` when none can be drawn.
+    fn draw(
+        &mut self,
+        prog: &Program<'_>,
+        operation: &str,
+        args: &[(String, Val)],
+    ) -> Option<ScriptAnswer>;
 }
 
 /// What a run gives.
@@ -998,7 +1004,12 @@ impl<'p> Runner<'_, 'p, '_> {
     }
 
     /// The next answer of the script for `operation`, or a drawn one (FS-SEM-09, FS-SEM-30).
-    fn answer(&mut self, operation: &str, sp: &str) -> Result<ScriptAnswer, Fault> {
+    fn answer(
+        &mut self,
+        operation: &str,
+        args: &[(String, Val)],
+        sp: &str,
+    ) -> Result<ScriptAnswer, Fault> {
         if self.used < self.answers.len() {
             let a = self.answers[self.used].clone();
             self.used += 1;
@@ -1008,7 +1019,10 @@ impl<'p> Runner<'_, 'p, '_> {
             return Ok(a);
         }
         let prog = self.prog;
-        let drawn = self.drawer.as_mut().and_then(|d| d.draw(prog, operation));
+        let drawn = self
+            .drawer
+            .as_mut()
+            .and_then(|d| d.draw(prog, operation, args));
         match drawn {
             Some(a) => {
                 self.answers.push(a.clone());
@@ -1147,7 +1161,7 @@ impl<'p> Runner<'_, 'p, '_> {
         let Some(target) = self.protocol_target(pc.alias, pc.protocol, &pc.op.meta.id) else {
             return Err(Fault::new("sem/port-protocol", self.el(sp)));
         };
-        let answer = self.answer(&s.operation, sp)?;
+        let answer = self.answer(&s.operation, &args, sp)?;
         for p in &answer.expect {
             if !self.holds(p, &args)? {
                 return Err(Fault::new("sem/answer-condition", self.el(p)));
