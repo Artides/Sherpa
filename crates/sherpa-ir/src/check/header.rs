@@ -234,6 +234,30 @@ fn ladder(c: &mut Checker<'_>, data: &Value) {
     }
 }
 
+/// FS-IR-84: the file and the interfaces of every file it resolves to fit the implementer's context.
+pub(super) fn size(c: &mut Checker<'_>) {
+    let Some(limit) = c.context.context_tokens else {
+        return;
+    };
+    let mut resolved = BTreeMap::new();
+    super::cache::providers(c.links, &c.entry.ir.header().id, &mut resolved);
+    let interfaces: u64 = resolved
+        .values()
+        .map(|e| sherpa_base::estimate_tokens(&interface_of(&e.data).to_string()))
+        .sum();
+    let estimate = sherpa_base::estimate_tokens(&c.entry.text) + interfaces;
+    if estimate > limit {
+        c.error(
+            "ir/size/context",
+            "",
+            &[
+                ("estimate", &estimate.to_string()),
+                ("limit", &limit.to_string()),
+            ],
+        );
+    }
+}
+
 /// FS-IR-79: the annotation is valid against its profile's schema, its inputs are present and its
 /// constraints hold.
 fn annotation_rules(

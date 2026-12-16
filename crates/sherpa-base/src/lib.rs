@@ -10,6 +10,7 @@ pub mod hash;
 pub mod id;
 pub mod record_id;
 pub mod time;
+pub mod tokens;
 
 pub use cancel::Cancel;
 pub use canonical::{CanonicalError, to_canonical_bytes, to_canonical_file};
@@ -18,3 +19,4 @@ pub use hash::{Hash, HashParseError, Hashed, hash_of};
 pub use id::{IdSource, SeededIds, SystemIds};
 pub use record_id::{IdParseError, Kind as RecordKind, RecordId};
 pub use time::{Clock, FixedClock, SystemClock, Timestamp};
+pub use tokens::estimate_tokens;

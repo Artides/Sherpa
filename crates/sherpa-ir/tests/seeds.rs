@@ -77,6 +77,10 @@ impl Lend {
     }
 
     fn check(self) -> Vec<Diagnostic> {
+        self.check_within(None)
+    }
+
+    fn check_within(self, context_tokens: Option<u64>) -> Vec<Diagnostic> {
         let brief: BTreeSet<String> = (1..=40)
             .map(|i| format!("R-{i}"))
             .chain((1..=20).map(|i| format!("A-{i}")))
@@ -87,6 +91,7 @@ impl Lend {
             decisions: None,
             rules: None,
             targets: Some(["ios", "android"].map(str::to_owned).into()),
+            context_tokens,
         };
         check(&Snapshot::from_texts(self.0), &context)
     }
@@ -1622,4 +1627,22 @@ fn fs_ir_78_project_profile_wins() {
         (other.version.to_string().as_str(), source),
         ("1.0.0", Source::Engine)
     );
+}
+
+// spec: FS-IR-84
+#[test]
+fn fs_ir_84_oversized_feature() {
+    let found = Lend::new().check_within(Some(1000));
+    let d = found
+        .iter()
+        .find(|d| {
+            d.rule.as_str() == "ir/size/context"
+                && d.file.as_deref() == Some(".sherpa/ir/lend.loans.yaml")
+        })
+        .unwrap_or_else(|| panic!("{}", summary(&found)));
+    let estimate: u64 = d.params["estimate"].parse().unwrap();
+    assert!(estimate > 1000, "{estimate}");
+    // With room for it, nothing is reported.
+    let roomy = Lend::new().check_within(Some(1_000_000));
+    assert!(!has(&roomy, "ir/size/context"), "{}", summary(&roomy));
 }

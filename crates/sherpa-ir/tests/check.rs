@@ -24,6 +24,7 @@ fn context() -> Context {
         decisions: None,
         rules: None,
         targets: Some(["ios", "android"].map(str::to_owned).into()),
+        context_tokens: None,
     }
 }
 

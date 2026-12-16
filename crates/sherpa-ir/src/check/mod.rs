@@ -41,6 +41,8 @@ pub struct Context {
     pub rules: Option<BTreeSet<String>>,
     /// The targets of the project's configuration.
     pub targets: Option<BTreeSet<String>>,
+    /// The implementer's context in estimated tokens (`limits.implementerContextTokens`, FS-IR-84).
+    pub context_tokens: Option<u64>,
 }
 
 /// Checks every working file of `snapshot`. The diagnostics are sorted by file, then pointer, then rule.
@@ -144,6 +146,7 @@ impl<'s> Checker<'s> {
         }
         exprs::check(self);
         header::check_usage(self);
+        header::size(self);
     }
 
     fn finish(self) -> Vec<Diagnostic> {

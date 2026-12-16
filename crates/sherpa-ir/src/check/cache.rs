@@ -34,6 +34,7 @@ struct Key<'a> {
     decisions: Option<&'a BTreeSet<String>>,
     rules: Option<&'a BTreeSet<String>>,
     targets: Option<&'a BTreeSet<String>>,
+    context_tokens: Option<u64>,
 }
 
 impl Hashed for Key<'_> {
@@ -41,7 +42,7 @@ impl Hashed for Key<'_> {
 }
 
 /// Every file `id` resolves to, directly or through its providers.
-fn providers<'s>(links: &Links<'s>, id: &str, out: &mut BTreeMap<String, &'s Entry>) {
+pub(crate) fn providers<'s>(links: &Links<'s>, id: &str, out: &mut BTreeMap<String, &'s Entry>) {
     for resolution in links.of(id).into_iter().flat_map(BTreeMap::values) {
         let provider = resolution.provider;
         let key = format!("{}@{}", provider.ir.header().id, resolution.version);
@@ -88,6 +89,7 @@ fn key(entry: &Entry, links: &Links<'_>, context: &Context) -> Option<Hash> {
         decisions: context.decisions.as_ref(),
         rules: context.rules.as_ref(),
         targets: context.targets.as_ref(),
+        context_tokens: context.context_tokens,
     })
     .ok()
 }
