@@ -89,9 +89,10 @@ describe("a step killed by a signal resumes (S1-00, real process)", () => {
       // Killed after the step's work and before its mark: the record still says it runs, and the flow's status counts it done;
       // the person's next act writes that (S1-00). The end is compared as that act leaves it.
       const record = `.sherpa/changes/${id}.yaml`;
-      const counted = (again["change"]["steps"] ?? []) as string[];
       const data = parse(state[record]!);
-      if (data.running === "refactor" && counted.includes("refactor")) {
+      // The status counts the step done when it no longer proposes to run it (the work is on disk); the record says so only
+      // after the next act.
+      if (data.running === "refactor" && again["next"] !== "refactor") {
         data.steps = [...(data.steps ?? []), data.running];
         delete data.running;
       }
