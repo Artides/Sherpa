@@ -1,0 +1,105 @@
+sherpa: "1.0"
+kind: composition
+id: lend.app
+version: 0.1.0
+status: draft
+title: Lend
+description: The Lend app on iOS and Android.
+origin:
+  - brief: R-1
+  - brief: A-7
+requires:
+  - ir: lend.loans
+    as: loans
+    version: ^0.1.0
+  - ir: lend.friends
+    as: friends
+    version: ^0.1.0
+  - ir: lend.loan-store
+    as: store
+    version: ^0.1.0
+  - ir: lend.reminders
+    as: reminders
+    version: ^0.1.0
+  - ir: lend.contacts
+    as: contacts
+    version: ^0.1.0
+  - ir: lend.clock
+    as: clock
+    version: ^0.1.0
+provides: []
+risk:
+  level: medium
+  reasons:
+    - personal-data
+app:
+  name: Lend
+  targets:
+    - ios
+    - android
+features:
+  - id: loansFeature
+    title: Loans
+    description: The loans feature.
+    origin:
+      - brief: A-7
+    feature: loans
+  - id: friendsFeature
+    title: Friends
+    description: The friends feature.
+    origin:
+      - brief: A-7
+    feature: friends
+entry:
+  id: start
+  title: Start
+  description: The app opens straight to the loans.
+  origin:
+    - brief: A-3
+  to: loans.main
+wiring:
+  - id: oneStore
+    title: One store
+    description: One loan store for the life of the app, shared by both features.
+    origin:
+      - brief: A-7
+    port: store
+    consumers:
+      - loans
+      - friends
+    scope: app
+  - id: reminderService
+    title: Reminders
+    description: The reminders, for the loans.
+    origin:
+      - brief: A-6
+    port: reminders
+    consumers:
+      - loans
+    scope: app
+  - id: clockService
+    title: Clock
+    description: The clock, for the loans.
+    origin:
+      - brief: A-6
+    port: clock
+    consumers:
+      - loans
+    scope: app
+  - id: contactPicker
+    title: Contact picker
+    description: The contact picker, for the friends.
+    origin:
+      - brief: A-2
+    port: contacts
+    consumers:
+      - friends
+    scope: feature
+navigation:
+  - id: toFriends
+    title: To friends
+    description: The loans open the friends.
+    origin:
+      - brief: R-7
+    from: loans.openFriends
+    to: friends.main

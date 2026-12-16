@@ -70,11 +70,11 @@ and exactly one ignored pair, (`due`, `reachDue`), with a rationale. The machine
 
 #### FS-APP-04 A port with failure and timeout that says what it left
 
-`lend.loan-store` (owner: us) offers listing and saving loans and friends. Every operation may fail with `Unavailable`. Saving a loan is suspending with a timeout of 5000 ms; on timeout it reports `Unavailable` together with its **effect**: the loan may or may not have been stored. The Loans feature maps that case to its own error (R-11, FS-APP-36): the user is told it may not have been saved, and the list reloads.
+`lend.loan-store` (owner: us) offers listing and saving loans and friends. Every operation may fail with `Unavailable` (effect `none`: nothing changed, R-10). Saving a loan is suspending with a timeout of 5000 ms; on timeout it reports `TimedOut`, whose **effect** is `unknown`: the loan may or may not have been stored (R-11). Two errors are needed because R-10 and R-11 tell the user different things. The Loans feature maps that case to its own error (R-11, FS-APP-36): the user is told it may not have been saved, and the list reloads.
 
 - **Source:** plan §4.4 (need 2); old eval case `notes-risk-port-timeout-stores`.
 - **Acceptance:**
-  - `fs_app_04_save_declares_timeout_and_effect`: *Given* the committed `lend.loan-store`, *when* it is read, *then* the loan-saving operation has a timeout of 5000 ms, `Unavailable` on timeout and an effect stating the loan may have been stored.
+  - `fs_app_04_save_declares_timeout_and_effect`: *Given* the committed `lend.loan-store`, *when* it is read, *then* the loan-saving operation has a timeout of 5000 ms, `TimedOut` on timeout and the effect `unknown`.
   - `fs_app_04_timeout_scenario_reloads_the_list`: *Given* `lend.loans`, *when* its scenario where the save times out runs in the reference interpreter, *then* the user sees the "may not have been saved" notice and the next port call is the list reload.
 
 #### FS-APP-05 An optional port

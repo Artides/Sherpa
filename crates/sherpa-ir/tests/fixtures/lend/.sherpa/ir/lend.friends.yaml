@@ -1,0 +1,901 @@
+sherpa: "1.0"
+kind: feature
+id: lend.friends
+version: 0.1.0
+status: draft
+title: Friends
+description: Lists the friends and adds one picked from contacts or typed.
+origin:
+  - brief: R-7
+  - brief: R-8
+requires:
+  - ir: lend.domain
+    as: domain
+    version: ^0.1.0
+  - ir: lend.loan-store
+    as: store
+    version: ^0.1.0
+  - ir: lend.contacts
+    as: contacts
+    version: ^0.1.0
+provides:
+  - main
+assets:
+  - id: friendsText
+    title: Friend texts
+    description: The words of the friends feature, in English and Italian.
+    path: strings/friends.csv
+    format: strings
+    formatVersion: "1"
+    hash: sha256:89d77b415a36244daf099e76b0a159f06c2aa577687d27832eef1c470e04e037
+risk:
+  level: medium
+  reasons:
+    - personal-data
+useCases:
+  - id: loadFriends
+    title: Load the friends
+    description: Gives every saved friend.
+    origin:
+      - brief: R-7
+    input: []
+    output: list<domain.Friend>
+    errors:
+      - LoadFailed
+    steps:
+      - call:
+          id: readFriends
+          title: Read the friends
+          description: Reads every stored friend.
+          operation: store.listFriends
+          with: {}
+          as: friends
+          errors:
+            Unavailable: LoadFailed
+      - return:
+          id: giveFriends
+          title: Give the friends
+          description: Gives the friends read.
+          value: friends
+  - id: pickContact
+    title: Pick a contact
+    description: Lets the user pick one contact and gives its name and reference.
+    origin:
+      - brief: R-8
+    input: []
+    output: contacts.Picked
+    errors:
+      - ContactsDenied
+      - PickCancelled
+    steps:
+      - call:
+          id: showPicker
+          title: Show the picker
+          description: Shows the phone's contact picker.
+          operation: contacts.pick
+          with: {}
+          as: picked
+          errors:
+            Cancelled: PickCancelled
+            Denied: ContactsDenied
+      - return:
+          id: givePicked
+          title: Give the contact
+          description: Gives the contact picked.
+          value: picked
+  - id: addFriend
+    title: Add a friend
+    description: Saves a friend whose name no other friend has, ignoring case.
+    origin:
+      - brief: R-8
+      - brief: R-14
+    input:
+      - id: name
+        title: Name
+        description: The friend's name.
+        type: string
+      - id: contact
+        title: Contact
+        description: The contact's reference, or empty when the name was typed.
+        type: string
+    output: domain.Friend
+    errors:
+      - InvalidName
+      - DuplicateName
+      - SaveFailed
+    steps:
+      - call:
+          id: readExisting
+          title: Read the friends
+          description: Reads the friends already saved.
+          operation: store.listFriends
+          with: {}
+          as: existing
+          errors:
+            Unavailable: SaveFailed
+      - check:
+          id: nameIsNew
+          title: The name is new
+          description: No saved friend has the same name, ignoring case.
+          expr: "!existing.exists(f, f.name.lowerAscii() == name.trim().lowerAscii())"
+          else: DuplicateName
+      - let:
+          id: makeFriend
+          title: Make the friend
+          description: The new friend, with the contact reference when there is one.
+          name: draft
+          type: domain.Friend
+          value: "contact == \"\" ? domain.Friend{id: \"\", name: name.trim()} : domain.Friend{id: \"\", name: name.trim(), contact: optional.of(contact)}"
+      - check:
+          id: validFriend
+          title: The friend keeps its rules
+          description: The name is not blank and at most 60 characters.
+          value: draft
+          type: domain.Friend
+          else: InvalidName
+      - call:
+          id: storeFriend
+          title: Store the friend
+          description: Saves the new friend.
+          operation: store.saveFriend
+          with:
+            friend: draft
+          as: saved
+          errors:
+            Unavailable: SaveFailed
+      - return:
+          id: giveSaved
+          title: Give the stored friend
+          description: Gives the friend as stored.
+          value: saved
+errors:
+  - id: LoadFailed
+    title: Could not load
+    description: The store could not be read.
+    origin:
+      - brief: R-10
+    handling: retry
+    outcome:
+      surface: blocking
+      message: loadFailed
+  - id: ContactsDenied
+    title: Contacts refused
+    description: The user refused access to contacts; the name is typed instead.
+    origin:
+      - brief: R-9
+    handling: correct
+    outcome:
+      surface: notice
+      message: typeInstead
+  - id: PickCancelled
+    title: Pick cancelled
+    description: The user closed the picker; the name can be typed instead.
+    origin:
+      - brief: R-8
+    handling: correct
+    outcome:
+      surface: notice
+      message: typeInstead
+  - id: InvalidName
+    title: Invalid name
+    description: The name is blank or longer than 60 characters.
+    origin:
+      - brief: R-8
+    handling: correct
+    outcome:
+      surface: field
+      message: nameInvalid
+  - id: DuplicateName
+    title: Name taken
+    description: Another friend has the same name, ignoring case.
+    origin:
+      - brief: R-14
+    handling: correct
+    outcome:
+      surface: field
+      message: nameTaken
+  - id: SaveFailed
+    title: Not saved
+    description: The store refused the save; nothing changed.
+    origin:
+      - brief: R-10
+    handling: retry
+    outcome:
+      surface: notice
+      message: saveFailed
+screens:
+  - id: FriendList
+    title: Friend list
+    description: The saved friends in alphabetical order.
+    origin:
+      - brief: R-7
+    fields:
+      - id: friends
+        title: Friends
+        description: The friends shown.
+        type: list<domain.Friend>
+        initial: "[]"
+    machine:
+      initial: loading
+      states:
+        - id: loading
+          title: Loading
+          description: The friends are being read.
+          entry:
+            - run:
+                useCase: loadFriends
+                onSuccess: loaded
+                onFailure: loadFailed
+        - id: ready
+          title: Ready
+          description: The friends are shown.
+        - id: failed
+          title: Failed
+          description: The friends could not be read.
+      events:
+        - id: loaded
+          title: Loaded
+          description: The friends were read.
+          params:
+            - id: result
+              title: Result
+              description: The friends.
+              type: list<domain.Friend>
+        - id: loadFailed
+          title: Load failed
+          description: The friends could not be read.
+          params:
+            - id: error
+              title: Error
+              description: The feature error.
+              type: string
+        - id: addTapped
+          title: Add tapped
+          description: The user adds a friend.
+        - id: refreshed
+          title: Refreshed
+          description: The list is shown again after the add screen closed.
+        - id: retryTapped
+          title: Retry tapped
+          description: The user tries the load again.
+      transitions:
+        - id: gotFriends
+          title: Got the friends
+          description: Shows the friends read.
+          from:
+            - loading
+          event: loaded
+          to: ready
+          assign:
+            friends: result
+        - id: noFriends
+          title: No friends read
+          description: Shows that the friends could not be read.
+          from:
+            - loading
+          event: loadFailed
+          to: failed
+        - id: addOne
+          title: Add one
+          description: Shows the add screen.
+          from:
+            - ready
+          event: addTapped
+          to: ready
+          effects:
+            - navigate: openAdd
+        - id: reload
+          title: Reload
+          description: Reads the friends again when the list shows again.
+          from:
+            - ready
+            - failed
+          event: refreshed
+          to: loading
+        - id: retry
+          title: Retry
+          description: Reads the friends again.
+          from:
+            - failed
+          event: retryTapped
+          to: loading
+      ignored:
+        - states:
+            - loading
+          events:
+            - addTapped
+            - refreshed
+            - retryTapped
+          rationale: The list waits for the store.
+        - states:
+            - ready
+          events:
+            - loaded
+            - loadFailed
+            - retryTapped
+          rationale: Nothing is being read.
+        - states:
+            - failed
+          events:
+            - loaded
+            - loadFailed
+            - addTapped
+          rationale: Only a retry is offered.
+    view:
+      title: friendsTitle
+      nodes:
+        - progress:
+            id: busy
+            title: Busy
+            description: Shown while the friends are read.
+            visibleWhen: state == "loading"
+            accessibility:
+              label: loading
+        - message:
+            id: loadError
+            title: Load error
+            description: Says the friends could not be read.
+            text: loadFailed
+            severity: error
+            children:
+              - action:
+                  id: retryButton
+                  title: Retry
+                  description: Reads the friends again.
+                  text: retry
+                  role: primary
+                  send:
+                    event: retryTapped
+            visibleWhen: state == "failed"
+        - list:
+            id: friendRows
+            title: Friend rows
+            description: One row per friend.
+            items:
+              in: friends
+              as: friend
+              key: friend.id
+            children:
+              - text:
+                  id: friendName
+                  title: Friend name
+                  description: The friend's name.
+                  value: friend.name
+        - action:
+            id: addFriendButton
+            title: Add friend
+            description: Adds a friend.
+            text: addFriend
+            role: primary
+            send:
+              event: addTapped
+            visibleWhen: state == "ready"
+  - id: AddFriend
+    title: Add friend
+    description: Picks a contact, or types the name, and saves the friend.
+    origin:
+      - brief: R-8
+      - brief: R-9
+    fields:
+      - id: name
+        title: Name
+        description: The name, picked or typed.
+        type: string
+        initial: "\"\""
+      - id: contact
+        title: Contact
+        description: The contact's reference, or empty when typed.
+        type: string
+        initial: "\"\""
+      - id: failure
+        title: Failure
+        description: The error of the last attempt, if any.
+        type: string
+        initial: "\"\""
+    derived:
+      - id: canSave
+        title: Can save
+        description: A name is given.
+        type: bool
+        expr: state == "typing" && name.trim() != ""
+    machine:
+      initial: picking
+      states:
+        - id: picking
+          title: Picking
+          description: The contact picker is shown.
+          entry:
+            - run:
+                useCase: pickContact
+                onSuccess: picked
+                onFailure: pickFailed
+        - id: typing
+          title: Typing
+          description: The user checks or types the name.
+        - id: saving
+          title: Saving
+          description: The friend is being stored.
+        - id: closed
+          title: Closed
+          description: The screen is closed.
+          terminal: true
+      events:
+        - id: picked
+          title: Picked
+          description: A contact was picked.
+          params:
+            - id: result
+              title: Result
+              description: The contact.
+              type: contacts.Picked
+        - id: pickFailed
+          title: Pick failed
+          description: No contact was picked.
+          params:
+            - id: error
+              title: Error
+              description: The feature error.
+              type: string
+        - id: nameChanged
+          title: Name changed
+          description: The user types the name.
+          params:
+            - id: value
+              title: Value
+              description: The text typed.
+              type: string
+        - id: saveTapped
+          title: Save tapped
+          description: The user saves the friend.
+        - id: saved
+          title: Saved
+          description: The friend was stored.
+          params:
+            - id: result
+              title: Result
+              description: The friend as stored.
+              type: domain.Friend
+        - id: saveFailed
+          title: Save failed
+          description: The save ended with an error.
+          params:
+            - id: error
+              title: Error
+              description: The feature error.
+              type: string
+        - id: closeTapped
+          title: Close tapped
+          description: The user closes the screen.
+      transitions:
+        - id: gotContact
+          title: Got a contact
+          description: Keeps only the contact's name and reference.
+          from:
+            - picking
+          event: picked
+          to: typing
+          assign:
+            contact: result.reference
+            name: result.name
+        - id: typeInstead
+          title: Type instead
+          description: No contact; the user types the name.
+          from:
+            - picking
+          event: pickFailed
+          to: typing
+          assign:
+            failure: error
+        - id: type
+          title: Type
+          description: Keeps what is typed; a typed name has no contact.
+          from:
+            - typing
+          event: nameChanged
+          to: typing
+          assign:
+            contact: "\"\""
+            name: value
+        - id: save
+          title: Save
+          description: Stores the friend when a name is given.
+          from:
+            - typing
+          event: saveTapped
+          to: saving
+          guard: canSave
+          assign:
+            failure: "\"\""
+          effects:
+            - run:
+                useCase: addFriend
+                with:
+                  contact: contact
+                  name: name
+                onSuccess: saved
+                onFailure: saveFailed
+        - id: notYet
+          title: Not yet
+          description: No name is given.
+          from:
+            - typing
+          event: saveTapped
+          to: typing
+        - id: finish
+          title: Finish
+          description: Goes back to the list, which reloads.
+          from:
+            - saving
+          event: saved
+          to: closed
+          effects:
+            - navigate: closeAdd
+        - id: failed
+          title: Failed
+          description: Shows the error; the user may correct or try again.
+          from:
+            - saving
+          event: saveFailed
+          to: typing
+          assign:
+            failure: error
+        - id: close
+          title: Close
+          description: Goes back to the list.
+          from:
+            - typing
+          event: closeTapped
+          to: closed
+          effects:
+            - navigate: closeAdd
+      ignored:
+        - states:
+            - picking
+          events:
+            - nameChanged
+            - saveTapped
+            - saved
+            - saveFailed
+            - closeTapped
+          rationale: The picker is shown.
+        - states:
+            - typing
+          events:
+            - picked
+            - pickFailed
+            - saved
+            - saveFailed
+          rationale: Nothing is being picked or stored.
+        - states:
+            - saving
+          events:
+            - picked
+            - pickFailed
+            - nameChanged
+            - saveTapped
+            - closeTapped
+          rationale: The screen waits for the store.
+    view:
+      title: addFriendTitle
+      nodes:
+        - message:
+            id: typeNote
+            title: Type instead
+            description: Says the name can be typed.
+            text: typeInstead
+            severity: info
+            visibleWhen: failure == "ContactsDenied" || failure == "PickCancelled"
+        - input:
+            id: nameInput
+            title: Name
+            description: The friend's name.
+            text: nameLabel
+            value: name
+            lines: single
+            send:
+              event: nameChanged
+            error:
+              when: failure == "InvalidName" || failure == "DuplicateName"
+              text: nameTaken
+        - action:
+            id: saveFriend
+            title: Save
+            description: Stores the friend.
+            text: save
+            role: primary
+            send:
+              event: saveTapped
+            enabledWhen: canSave
+        - progress:
+            id: savingBusy
+            title: Saving
+            description: Shown while the friend is stored.
+            visibleWhen: state == "saving"
+            accessibility:
+              label: saving
+        - message:
+            id: invalidNote
+            title: Invalid name
+            description: Says the name is blank or too long.
+            text: nameInvalid
+            severity: error
+            visibleWhen: failure == "InvalidName"
+        - message:
+            id: saveError
+            title: Save error
+            description: Says the friend was not saved.
+            text: saveFailed
+            severity: error
+            visibleWhen: failure == "SaveFailed"
+            accessibility:
+              announce: true
+        - action:
+            id: closeAdd
+            title: Close
+            description: Goes back to the list.
+            text: close
+            role: navigation
+            send:
+              event: closeTapped
+            visibleWhen: state == "typing"
+navigation:
+  entries:
+    - id: main
+      title: Friends
+      description: Opens the friend list.
+      origin:
+        - brief: R-7
+      screen: FriendList
+      params: []
+  routes:
+    - id: openAdd
+      title: Open the add screen
+      description: Pushes the add screen over the list.
+      origin:
+        - brief: R-8
+      from: FriendList
+      to: AddFriend
+      kind: push
+    - id: closeAdd
+      title: Close the add screen
+      description: Closes the add screen; the list reloads.
+      origin:
+        - brief: R-8
+      from: AddFriend
+      to: FriendList
+      kind: back
+      onArrive:
+        event: refreshed
+strings:
+  language: en
+  catalog: friendsText
+  keys:
+    - id: addFriend
+      description: Adds a friend.
+    - id: addFriendTitle
+      description: Title of the add-friend screen.
+    - id: close
+      description: Closes a screen.
+    - id: friendsTitle
+      description: Title of the friend list.
+    - id: loadFailed
+      description: Shown when the store could not be read.
+    - id: loading
+      description: Read aloud while something loads.
+    - id: nameInvalid
+      description: Shown when a name is blank or longer than 60 characters.
+    - id: nameLabel
+      description: Label of the field for a friend's name.
+    - id: nameTaken
+      description: Shown when another friend has the same name.
+    - id: retry
+      description: Tries again.
+    - id: save
+      description: Saves the friend.
+    - id: saveFailed
+      description: Shown when a save failed and nothing changed.
+    - id: saving
+      description: Read aloud while a friend is stored.
+    - id: typeInstead
+      description: Shown when no contact was picked; the name can be typed.
+scenarios:
+  - id: addFromContacts
+    title: A friend added from contacts keeps only the name
+    description: The user picks Ada from contacts and saves; the list reloads with her.
+    origin:
+      - brief: R-8
+    covers:
+      - loadFriends
+      - pickContact
+      - addFriend
+    start:
+      entry: main
+    ports:
+      - operation: store.listFriends
+        answer:
+          returns: "[]"
+      - operation: contacts.pick
+        answer:
+          returns: "contacts.Picked{name: \"Ada\", reference: \"c1\"}"
+      - operation: store.listFriends
+        answer:
+          returns: "[]"
+      - operation: store.saveFriend
+        expect:
+          - friend.name == "Ada"
+        answer:
+          returns: "domain.Friend{id: \"f1\", name: \"Ada\", contact: optional.of(\"c1\")}"
+      - operation: store.listFriends
+        answer:
+          returns: "[domain.Friend{id: \"f1\", name: \"Ada\", contact: optional.of(\"c1\")}]"
+    steps:
+      - send:
+          event: addTapped
+      - expect:
+          screen: AddFriend
+          state: typing
+          where: name == "Ada"
+      - send:
+          event: saveTapped
+      - expect:
+          screen: FriendList
+          state: ready
+          where: size(friends) == 1
+  - id: contactsRefused
+    title: With contacts refused the name is typed
+    description: The user refuses contacts access and types the name instead.
+    origin:
+      - brief: R-9
+    covers:
+      - ContactsDenied
+    start:
+      screen:
+        id: AddFriend
+    ports:
+      - operation: contacts.pick
+        answer:
+          fails: Denied
+    steps:
+      - expect:
+          screen: AddFriend
+          state: typing
+          visible:
+            - typeNote
+            - nameInput
+  - id: pickerClosed
+    title: Closing the picker lets the name be typed
+    description: The user closes the picker without choosing.
+    origin:
+      - brief: R-8
+    covers:
+      - PickCancelled
+    start:
+      screen:
+        id: AddFriend
+    ports:
+      - operation: contacts.pick
+        answer:
+          fails: Cancelled
+    steps:
+      - expect:
+          screen: AddFriend
+          state: typing
+          visible:
+            - typeNote
+  - id: sameNameTwice
+    title: Two friends cannot share a name
+    description: A name that differs only in case from a saved friend is refused.
+    origin:
+      - brief: R-14
+    covers:
+      - DuplicateName
+    start:
+      screen:
+        id: AddFriend
+    ports:
+      - operation: contacts.pick
+        answer:
+          fails: Cancelled
+      - operation: store.listFriends
+        answer:
+          returns: "[domain.Friend{id: \"f1\", name: \"Ada\"}]"
+    steps:
+      - send:
+          event: nameChanged
+          with:
+            value: "\"ada\""
+      - send:
+          event: saveTapped
+      - expect:
+          screen: AddFriend
+          state: typing
+          where: failure == "DuplicateName"
+  - id: nameTooLong
+    title: A name has at most 60 characters
+    description: A typed name of 61 characters is refused.
+    origin:
+      - brief: R-8
+    covers:
+      - InvalidName
+    start:
+      screen:
+        id: AddFriend
+    ports:
+      - operation: contacts.pick
+        answer:
+          fails: Cancelled
+      - operation: store.listFriends
+        answer:
+          returns: "[]"
+    steps:
+      - send:
+          event: nameChanged
+          with:
+            value: "\"Alessandra Margherita Beatrice Costanza Lucrezia di Montefelt\""
+      - send:
+          event: saveTapped
+      - expect:
+          screen: AddFriend
+          state: typing
+          visible:
+            - invalidNote
+  - id: friendNotSaved
+    title: A failed save keeps the name
+    description: The store refuses; the name stays to try again.
+    origin:
+      - brief: R-10
+    covers:
+      - SaveFailed
+    start:
+      screen:
+        id: AddFriend
+    ports:
+      - operation: contacts.pick
+        answer:
+          fails: Cancelled
+      - operation: store.listFriends
+        answer:
+          fails: Unavailable
+    steps:
+      - send:
+          event: nameChanged
+          with:
+            value: "\"Bea\""
+      - send:
+          event: saveTapped
+      - expect:
+          screen: AddFriend
+          state: typing
+          where: name == "Bea"
+          visible:
+            - saveError
+  - id: friendsNotRead
+    title: The list says when the friends cannot be read
+    description: The store fails; the list offers a retry.
+    origin:
+      - brief: R-10
+    covers:
+      - LoadFailed
+    start:
+      entry: main
+    ports:
+      - operation: store.listFriends
+        answer:
+          fails: Unavailable
+    steps:
+      - expect:
+          screen: FriendList
+          state: failed
+          visible:
+            - retryButton
+discretion:
+  - id: friendLayout
+    title: Screen layout
+    description: Each platform lays out the friend screens in its own way.
+    origin:
+      - brief: R-7
+    scope:
+      - FriendList
+      - AddFriend
+    bounds:
+      - pack rules

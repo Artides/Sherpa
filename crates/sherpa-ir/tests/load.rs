@@ -12,7 +12,7 @@ use sherpa_ir::{IrFile, Kind};
 
 fn fixture(name: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/lend")
+        .join("tests/fixtures/lend/.sherpa/ir")
         .join(name);
     std::fs::read_to_string(path).unwrap()
 }

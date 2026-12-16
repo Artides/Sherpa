@@ -1,0 +1,15 @@
+key,en,it
+addFriend,Add a friend,Aggiungi un amico
+addFriendTitle,New friend,Nuovo amico
+close,Close,Chiudi
+friendsTitle,Friends,Amici
+loadFailed,The friends could not be read.,Non è stato possibile leggere gli amici.
+loading,Loading,Caricamento
+nameInvalid,A name has 1 to 60 characters.,Un nome ha da 1 a 60 caratteri.
+nameLabel,Name,Nome
+nameTaken,Another friend has this name.,Un altro amico ha già questo nome.
+retry,Try again,Riprova
+save,Save,Salva
+saveFailed,Not saved. Try again.,Non salvato. Riprova.
+saving,Saving,Salvataggio
+typeInstead,No contact picked. Type the name instead.,Nessun contatto scelto. Scrivi il nome.

@@ -1,0 +1,77 @@
+sherpa: "1.0"
+kind: port
+id: lend.clock
+version: 0.1.0
+status: draft
+title: Clock
+description: Gives the current time, so the core never reads a clock itself.
+origin:
+  - brief: R-2
+  - brief: A-6
+requires: []
+provides:
+  - now
+  - Unavailable
+ladder:
+  - rung: L4
+    origin:
+      - brief: A-6
+    rejected:
+      - rung: L0
+        reason: The core IR is deterministic and cannot read the time.
+      - rung: L1
+        reason: No profile for time exists.
+      - rung: L2
+        reason: Time is not an asset made in a tool.
+      - rung: L3
+        reason: A mark chooses how a declared behaviour is done and cannot add one.
+risk:
+  level: high
+  reasons:
+    - l4-port
+owner:
+  party: platform
+  name: The phone's clock
+implementations:
+  android:
+    module: native/android/clock
+  ios:
+    module: native/ios/Clock
+operations:
+  - id: now
+    title: Now
+    description: Gives the current time in UTC.
+    origin:
+      - brief: R-2
+    input: []
+    output: timestamp
+    raises:
+      - error: Unavailable
+        effect: none
+    timing:
+      mode: immediate
+      timeoutMs: 1000
+      onTimeout: Unavailable
+    threading:
+      call: any
+      completion: caller
+errors:
+  - id: Unavailable
+    title: Unavailable
+    description: The time could not be read.
+    origin:
+      - brief: A-6
+protocol:
+  initial: ready
+  states:
+    - id: ready
+      title: Ready
+      description: The time can be read at any time.
+  transitions:
+    - id: nowAnyTime
+      title: Now any time
+      description: The time can be read in any state.
+      from:
+        - ready
+      event: now
+      to: ready

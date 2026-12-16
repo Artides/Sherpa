@@ -1,0 +1,121 @@
+sherpa: "1.0"
+kind: port
+id: lend.reminders
+version: 0.1.0
+status: draft
+title: Reminders
+description: Reminds the user on a loan's due date; may be off.
+origin:
+  - brief: R-6
+  - brief: R-12
+requires:
+  - ir: lend.domain
+    as: domain
+    version: ^0.1.0
+provides:
+  - schedule
+  - cancel
+ladder:
+  - rung: L4
+    origin:
+      - brief: A-6
+    rejected:
+      - rung: L0
+        reason: The core IR describes behaviour and cannot ask the phone to remind.
+      - rung: L1
+        reason: No profile for reminders exists.
+      - rung: L2
+        reason: A reminder is not an asset made in a tool.
+      - rung: L3
+        reason: A mark chooses how a declared behaviour is done and cannot add one.
+risk:
+  level: low
+  reasons:
+    - optional-port
+owner:
+  party: platform
+  name: The phone's notification service
+optional: true
+implementations:
+  android:
+    module: native/android/reminders
+  ios:
+    module: native/ios/Reminders
+operations:
+  - id: schedule
+    title: Schedule a reminder
+    description: Asks for one reminder at 09:00 on the loan's due date; answers whether it was scheduled.
+    origin:
+      - brief: R-6
+    input:
+      - id: loan
+        title: Loan
+        description: The loan to remind about.
+        type: domain.Loan
+    output: bool
+    raises:
+      - error: Unavailable
+        effect: none
+    timing:
+      mode: immediate
+      timeoutMs: 1000
+      onTimeout: Unavailable
+    threading:
+      call: any
+      completion: caller
+    default:
+      returns: "false"
+  - id: cancel
+    title: Cancel a reminder
+    description: Cancels the loan's reminder, if any.
+    origin:
+      - brief: R-6
+    input:
+      - id: loanId
+        title: Loan ID
+        description: The ID of the loan whose reminder is cancelled.
+        type: string
+    output: unit
+    raises:
+      - error: Unavailable
+        effect: none
+    timing:
+      mode: immediate
+      timeoutMs: 1000
+      onTimeout: Unavailable
+    threading:
+      call: any
+      completion: caller
+errors:
+  - id: Unavailable
+    title: Unavailable
+    description: The phone did not answer; no reminder was changed.
+    origin:
+      - brief: R-12
+protocol:
+  initial: ready
+  states:
+    - id: ready
+      title: Ready
+      description: Reminders can be scheduled and cancelled at any time.
+  transitions:
+    - id: scheduleAnyTime
+      title: Schedule any time
+      description: A reminder can be scheduled in any state.
+      from:
+        - ready
+      event: schedule
+      to: ready
+    - id: cancelAnyTime
+      title: Cancel any time
+      description: A reminder can be cancelled in any state.
+      from:
+        - ready
+      event: cancel
+      to: ready
+capabilities:
+  - capability: notifications
+    purpose:
+      en: To remind you when a loan is due.
+      it: Per ricordarti quando un prestito scade.
+    required: false

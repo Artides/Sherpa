@@ -63,7 +63,7 @@ types:
         - id: noteShort
           title: A note is short
           description: A note has at most 280 characters (G-3).
-          expr: "!has(loan.note) || size(loan.note) <= 280"
+          expr: size(loan.note.orValue("")) <= 280
         - id: dueAfterLent
           title: Due within a year of lending
           description: The due date is not before the lent date and at most 365 days after it (G-4).

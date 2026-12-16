@@ -1,0 +1,195 @@
+sherpa: "1.0"
+kind: port
+id: lend.loan-store
+version: 0.1.0
+status: draft
+title: Loan store
+description: Keeps the loans and the friends on this device.
+origin:
+  - brief: A-1
+requires:
+  - ir: lend.domain
+    as: domain
+    version: ^0.1.0
+provides:
+  - listLoans
+  - saveLoan
+  - listFriends
+  - saveFriend
+  - Unavailable
+  - TimedOut
+ladder:
+  - rung: L4
+    origin:
+      - brief: A-6
+    rejected:
+      - rung: L0
+        reason: The core IR describes behaviour and performs no input or output.
+      - rung: L1
+        reason: No profile for local storage exists.
+      - rung: L2
+        reason: Storage is not an asset made in a tool.
+      - rung: L3
+        reason: A mark chooses how a declared behaviour is done and cannot add one.
+risk:
+  level: high
+  reasons:
+    - l4-port
+    - personal-data
+owner:
+  party: us
+  name: Lend team
+implementations:
+  android:
+    module: native/android/loanstore
+  ios:
+    module: native/ios/LoanStore
+operations:
+  - id: listLoans
+    title: List loans
+    description: Gives every stored loan.
+    origin:
+      - brief: R-1
+    input: []
+    output: list<domain.Loan>
+    raises:
+      - error: Unavailable
+        effect: none
+    timing:
+      mode: suspending
+      timeoutMs: 5000
+      onTimeout: Unavailable
+    threading:
+      call: any
+      completion: caller
+  - id: saveLoan
+    title: Save a loan
+    description: Stores a loan; a loan with an empty ID is new and gets one.
+    origin:
+      - brief: R-2
+      - brief: R-11
+    input:
+      - id: loan
+        title: Loan
+        description: The loan to store.
+        type: domain.Loan
+    output: domain.Loan
+    raises:
+      - error: Unavailable
+        effect: none
+      - error: TimedOut
+        effect: unknown
+    postconditions:
+      - id: hasId
+        title: Has an ID
+        description: A stored loan has an ID.
+        expr: result.id != ""
+      - id: keepsId
+        title: Keeps its ID
+        description: A loan that had an ID keeps it.
+        expr: loan.id == "" || result.id == loan.id
+    timing:
+      mode: suspending
+      timeoutMs: 5000
+      onTimeout: TimedOut
+    threading:
+      call: any
+      completion: caller
+  - id: listFriends
+    title: List friends
+    description: Gives every stored friend.
+    origin:
+      - brief: R-7
+    input: []
+    output: list<domain.Friend>
+    raises:
+      - error: Unavailable
+        effect: none
+    timing:
+      mode: suspending
+      timeoutMs: 5000
+      onTimeout: Unavailable
+    threading:
+      call: any
+      completion: caller
+  - id: saveFriend
+    title: Save a friend
+    description: Stores a friend; a friend with an empty ID is new and gets one.
+    origin:
+      - brief: R-8
+    input:
+      - id: friend
+        title: Friend
+        description: The friend to store.
+        type: domain.Friend
+    output: domain.Friend
+    raises:
+      - error: Unavailable
+        effect: none
+    postconditions:
+      - id: friendHasId
+        title: Has an ID
+        description: A stored friend has an ID.
+        expr: result.id != ""
+    timing:
+      mode: suspending
+      timeoutMs: 5000
+      onTimeout: Unavailable
+    threading:
+      call: any
+      completion: caller
+errors:
+  - id: Unavailable
+    title: Unavailable
+    description: The store could not be read or written; nothing changed.
+    origin:
+      - brief: R-10
+  - id: TimedOut
+    title: Timed out
+    description: The store did not answer in time; the loan may or may not be stored.
+    origin:
+      - brief: R-11
+protocol:
+  initial: ready
+  states:
+    - id: ready
+      title: Ready
+      description: The store takes any call at any time.
+  transitions:
+    - id: listLoansAnyTime
+      title: List loans any time
+      description: Loans can be listed in any state.
+      from:
+        - ready
+      event: listLoans
+      to: ready
+    - id: saveLoanAnyTime
+      title: Save a loan any time
+      description: A loan can be saved in any state.
+      from:
+        - ready
+      event: saveLoan
+      to: ready
+    - id: listFriendsAnyTime
+      title: List friends any time
+      description: Friends can be listed in any state.
+      from:
+        - ready
+      event: listFriends
+      to: ready
+    - id: saveFriendAnyTime
+      title: Save a friend any time
+      description: A friend can be saved in any state.
+      from:
+        - ready
+      event: saveFriend
+      to: ready
+data:
+  - kind: user-content
+    leaves: false
+    linked: false
+    tracking: false
+  - kind: name
+    leaves: false
+    linked: false
+    tracking: false
