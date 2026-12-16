@@ -11,6 +11,8 @@ rust-version.workspace = true
 anyhow.workspace = true
 serde_json.workspace = true
 sherpa-diff = { path = "../crates/sherpa-diff" }
+sherpa-settings = { path = "../crates/sherpa-settings" }
+sherpa-yaml = { path = "../crates/sherpa-yaml" }
 
 [lints]
 workspace = true

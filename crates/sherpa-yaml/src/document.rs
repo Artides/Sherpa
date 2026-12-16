@@ -8,6 +8,8 @@ use serde_json::{Value as Json, json};
 pub struct SourceDocument {
     pub doc: Doc,
     pub data: Data,
+    /// The document's value as `toJS` gives it, whatever its kind (as `parse` gives it); `null` when there are errors.
+    pub value: serde_json::Value,
     pub syntax: Vec<YamlError>,
     line_starts: Vec<usize>,
 }
@@ -41,12 +43,18 @@ impl SourceDocument {
         } else {
             Data::Map(Vec::new())
         };
+        let value = if syntax.is_empty() {
+            data.to_json()
+        } else {
+            serde_json::Value::Null
+        };
         let data = if matches!(data, Data::Map(_)) {
             data
         } else {
             Data::Map(Vec::new())
         };
         Ok(SourceDocument {
+            value,
             doc,
             data,
             syntax,

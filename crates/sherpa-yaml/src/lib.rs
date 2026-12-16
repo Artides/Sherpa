@@ -15,3 +15,4 @@ pub mod document;
 pub mod key;
 pub mod lexer;
 pub mod scalars;
+pub mod write;

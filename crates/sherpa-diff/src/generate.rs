@@ -142,6 +142,14 @@ pub fn requests(verb: &str, n: usize, seed: u64) -> Option<Vec<Value>> {
     for i in 0..n {
         out.push(match verb {
             "json.canonical" => json!({"id": i, "verb": verb, "value": value(&mut rng, 4)}),
+            // A map at the top, as every file the engine writes.
+            "yaml.stringify" => {
+                let mut map = serde_json::Map::new();
+                for _ in 0..1 + rng.below(4) {
+                    map.insert(key(&mut rng), value(&mut rng, 4));
+                }
+                json!({"id": i, "verb": verb, "value": map})
+            }
             "hash" => {
                 if rng.below(3) == 0 {
                     json!({"id": i, "verb": verb, "text": text(&mut rng)})
@@ -231,4 +239,199 @@ pub fn yaml_requests(corpus: &[String], n: usize, seed: u64) -> Vec<Value> {
         out.push(json!({"id": i, "verb": "yaml.parse", "text": text}));
     }
     out
+}
+
+/// A world of the settings suite (S7-R1): a person's settings folder, a home folder, a few projects, the variables of the
+/// process, and a request for every field of every pack of every project.
+pub struct SettingsWorld {
+    pub env: Vec<(String, String)>,
+    pub requests: Vec<Value>,
+}
+
+const SETTING_TEXTS: &[&str] = &[
+    "ABCDE12345",
+    "abcde12345",
+    "ABCDE1234",
+    "com.example.notes",
+    "com.example",
+    "Notes",
+    "app.notes_x",
+    "automatic",
+    "manual",
+    "iphone",
+    "universal",
+    "spm",
+    "xcframework",
+    "keychain:asc/key",
+    "env:TOKEN",
+    "file:~/k.p8",
+    "secret-service:x",
+    "plain-secret",
+    "~/Library/Android/sdk",
+    "~/a//b/../c/",
+    "~",
+    "~/",
+    "/opt/sdk",
+    "platform=iOS Simulator,name=Phone",
+    "https://repo.example",
+    "https:// x",
+    "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "g:a",
+    "x",
+    "",
+    "é中😀",
+    "1.5",
+];
+
+fn setting_value(rng: &mut Rng) -> Value {
+    match rng.below(8) {
+        0 => json!({"debug": rng.pick(SETTING_TEXTS), "release": rng.pick(SETTING_TEXTS)}),
+        1 => json!({"debug": rng.pick(SETTING_TEXTS)}),
+        2 => json!(rng.below(100)),
+        3 => json!([rng.pick(SETTING_TEXTS)]),
+        _ => json!(rng.pick(SETTING_TEXTS)),
+    }
+}
+
+fn fields_of(rng: &mut Rng, fields: &[(String, String)], only_strings: bool) -> Value {
+    let mut by_target = serde_json::Map::new();
+    for (target, field) in fields {
+        if rng.below(4) != 0 {
+            continue;
+        }
+        let v = if only_strings {
+            json!(rng.pick(SETTING_TEXTS))
+        } else {
+            setting_value(rng)
+        };
+        by_target.entry(target.clone()).or_insert_with(|| json!({}))[field] = v;
+    }
+    Value::Object(by_target)
+}
+
+/// Writes world `w` under `dir` and returns its variables and requests. `fields` are the (target, field) pairs the packs declare.
+pub fn settings_world(
+    rng: &mut Rng,
+    repo: &std::path::Path,
+    dir: &std::path::Path,
+    fields: &[(String, String)],
+) -> std::io::Result<SettingsWorld> {
+    let _ = std::fs::remove_dir_all(dir);
+    let home = dir.join("settings");
+    let user = dir.join("user");
+    std::fs::create_dir_all(home.join("projects"))?;
+    std::fs::create_dir_all(&user)?;
+    let sample = repo.join("examples/notes/.sherpa");
+    let config = std::fs::read_to_string(sample.join("config.yaml"))?;
+    let mut requests = Vec::new();
+    for r in 0..3 {
+        let root = dir.join(format!("p{r}"));
+        let sherpa = root.join(".sherpa");
+        for target in ["ios", "android"] {
+            std::fs::create_dir_all(sherpa.join("packs").join(target))?;
+            std::fs::copy(
+                sample.join("packs").join(target).join("pack.yaml"),
+                sherpa.join("packs").join(target).join("pack.yaml"),
+            )?;
+        }
+        let mut extra = serde_json::Map::new();
+        // Project values: strings or {debug, release} maps of strings, as the config schema allows.
+        let settings = fields_of(rng, fields, false);
+        let settings: serde_json::Map<String, Value> = settings
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(t, f)| {
+                let kept = f
+                    .as_object()
+                    .unwrap()
+                    .iter()
+                    .filter(|(_, v)| {
+                        v.is_string()
+                            || v.as_object()
+                                .is_some_and(|m| m.values().all(Value::is_string))
+                    })
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect();
+                (t.clone(), Value::Object(kept))
+            })
+            .collect();
+        if rng.below(3) != 0 {
+            extra.insert("settings".into(), Value::Object(settings));
+        }
+        if rng.below(4) == 0 {
+            extra.insert("adapters".into(), fields_of(rng, fields, true));
+        }
+        let mut text = config.clone();
+        if !extra.is_empty() {
+            text.push_str(&sherpa_yaml::write::stringify(&Value::Object(extra)));
+        }
+        std::fs::write(sherpa.join("config.yaml"), text)?;
+        let root_text = root.display().to_string();
+        if rng.below(2) == 0 {
+            let hash = &sha256_hex(root_text.as_bytes())[..16];
+            std::fs::write(
+                home.join("projects").join(format!("{hash}.yaml")),
+                sherpa_yaml::write::stringify(&fields_of(rng, fields, false)),
+            )?;
+        }
+        for (target, field) in fields {
+            requests.push(json!({"verb": "settings.resolve", "root": root_text, "target": target, "field": field}));
+        }
+        requests.push(json!({"verb": "settings.resolve", "root": root_text, "target": "ios", "field": "nothing"}));
+        requests.push(json!({"verb": "settings.resolve", "root": root_text, "target": "web", "field": "team"}));
+    }
+    if rng.below(4) != 0 {
+        std::fs::write(
+            home.join("machine.yaml"),
+            sherpa_yaml::write::stringify(&fields_of(rng, fields, false)),
+        )?;
+    }
+    if rng.below(3) != 0 {
+        std::fs::write(
+            home.join("settings.yaml"),
+            sherpa_yaml::write::stringify(&json!({"targets": fields_of(rng, fields, false)})),
+        )?;
+    }
+    if rng.below(2) == 0 {
+        std::fs::create_dir_all(user.join("Library/Android/sdk"))?;
+    }
+    let mut env = vec![
+        ("HOME".to_string(), user.display().to_string()),
+        ("SHERPA_HOME".to_string(), home.display().to_string()),
+    ];
+    if rng.below(3) == 0 {
+        env.push(("SHERPA_IDENTITY_OVERRIDE".into(), "1".into()));
+    }
+    if rng.below(3) == 0 {
+        env.push(("ANDROID_HOME".into(), rng.pick(SETTING_TEXTS).to_string()));
+    }
+    for (target, field) in fields {
+        if rng.below(8) == 0 {
+            let snake: String = field
+                .chars()
+                .flat_map(|c| {
+                    if c.is_ascii_uppercase() {
+                        vec!['_', c]
+                    } else {
+                        vec![c.to_ascii_uppercase()]
+                    }
+                })
+                .collect();
+            let suffix = if rng.below(3) == 0 { "_RELEASE" } else { "" };
+            env.push((
+                format!("SHERPA_{}_{snake}{suffix}", target.to_uppercase()),
+                rng.pick(SETTING_TEXTS).to_string(),
+            ));
+        }
+    }
+    Ok(SettingsWorld { env, requests })
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::Digest;
+    sha2::Sha256::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }

@@ -17,6 +17,7 @@ sha2.workspace = true
 tempfile.workspace = true
 toml.workspace = true
 walkdir.workspace = true
+sherpa-yaml = { path = "../sherpa-yaml" }
 
 [lints]
 workspace = true

@@ -438,6 +438,7 @@ version = "0.0.0"
 dependencies = [
  "serde_json",
  "sherpa-js",
+ "sherpa-settings",
  "sherpa-yaml",
 ]
 
@@ -451,6 +452,7 @@ dependencies = [
  "serde-saphyr",
  "serde_json",
  "sha2",
+ "sherpa-yaml",
  "tempfile",
  "toml",
  "walkdir",
@@ -463,6 +465,16 @@ dependencies = [
  "ryu",
  "serde_json",
  "sha2",
+]
+
+[[package]]
+name = "sherpa-settings"
+version = "0.0.0"
+dependencies = [
+ "regex",
+ "serde_json",
+ "sherpa-js",
+ "sherpa-yaml",
 ]
 
 [[package]]
@@ -624,6 +636,8 @@ dependencies = [
  "anyhow",
  "serde_json",
  "sherpa-diff",
+ "sherpa-settings",
+ "sherpa-yaml",
 ]
 
 [[package]]

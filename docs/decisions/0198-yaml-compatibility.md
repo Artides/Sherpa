@@ -18,6 +18,15 @@ with: YAML 1.2, the core schema, `strict`, unique keys. The lexer, the token tre
 
 No other YAML library is used: a different parser would accept or refuse other files, and put errors elsewhere.
 
+## Writing YAML
+
+The Rust engine writes YAML with its own writer, not the library's bytes (OD-30): maps and lists in block style, a
+string plain only where nothing could read it as something else (a number, a boolean, `null`, a document marker), a
+literal block (`|`, `|-`, `|+`) for text of several lines, and double quotes with escapes otherwise. What counts is that the
+data reads back the same: `cargo xtask probe yaml.stringify --n 1000000 --seed 7` writes a million generated values (any
+characters, control and astral ones too, index-like keys, numbers at every boundary) and the oracle's parser reads every
+one back as the value written.
+
 ## Known gaps
 
 What the port does not cover is refused with an error that starts `gap(0198)`, never read differently. The probe counts

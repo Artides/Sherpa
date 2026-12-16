@@ -19,6 +19,10 @@ fn verb(name: &str, r: &Value) -> Option<Result<Value, String>> {
             sherpa_yaml::document::SourceDocument::parse(text)
                 .map(|d| json!({"data": d.data.to_json(), "diagnostics": d.diagnostics()}))
         }
+        "yaml.stringify" => Ok(json!(sherpa_yaml::write::stringify(
+            r.get("value").unwrap_or(&Value::Null)
+        ))),
+        "settings.resolve" => settings_resolve(r),
         "tokens.estimate" => {
             let texts: Vec<&str> = r
                 .get("texts")
@@ -73,4 +77,21 @@ pub fn probe() -> u8 {
         let _ = writeln!(out, "{}", answer(&line));
     }
     0
+}
+
+fn settings_resolve(r: &Value) -> Result<Value, String> {
+    let s = |k: &str| r.get(k).and_then(Value::as_str).unwrap_or_default();
+    let (root, target, field) = (s("root"), s("target"), s("field"));
+    let project = sherpa_settings::Project::load(root)?;
+    let pack = project
+        .pack(target)
+        .ok_or_else(|| format!("there is no pack for {target}"))?;
+    let def = sherpa_settings::setting_of(pack, field)
+        .ok_or_else(|| format!("the pack {target} declares no setting {field}"))?;
+    let found = sherpa_settings::resolve(&project, target, &def, None, false)?;
+    let mut out = json!({"value": found.value, "source": found.source});
+    if let Some(problem) = found.problem {
+        out["problem"] = json!(problem);
+    }
+    Ok(out)
 }

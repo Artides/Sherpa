@@ -153,6 +153,9 @@ fn probe_suite(
         .transpose()?
         .unwrap_or(10_000);
     let seed: u64 = value("--seed").map(|v| v.parse()).transpose()?.unwrap_or(1);
+    if verb == "settings.resolve" {
+        return settings_suite(repo, tag, n, seed);
+    }
     let requests = if verb == "yaml.parse" {
         sherpa_diff::generate::yaml_requests(&sherpa_diff::generate::yaml_corpus(repo), n, seed)
     } else {
@@ -227,6 +230,9 @@ fn probe_suite(
             .collect()
     };
     let (left, right) = (by_id(&left), by_id(&right));
+    if verb == "yaml.stringify" {
+        return yaml_round_trip(&oracle, &requests, &right, n, seed);
+    }
     for request in &requests {
         let id = request.get("id").map(|i| i.to_string()).unwrap_or_default();
         let l = left.get(&id).cloned().unwrap_or_default();
@@ -278,6 +284,198 @@ fn probe_suite(
         n - different - runtime - gaps,
         oracle_time.as_secs_f64(),
         candidate_time.as_secs_f64()
+    );
+    Ok(if different == 0 {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(1)
+    })
+}
+
+/// The writer's suite (S7-R1, 0198): the candidate writes each value as YAML, the oracle's parser reads the text back, and the
+/// data must be the value. The oracle's own text is not compared (OD-30).
+fn yaml_round_trip(
+    oracle: &dyn Engine,
+    requests: &[serde_json::Value],
+    written: &std::collections::HashMap<String, serde_json::Value>,
+    n: usize,
+    seed: u64,
+) -> Result<ExitCode> {
+    // Numbers as doubles, `-0` as `0`: JSON keeps no other difference between them.
+    fn normal(v: &serde_json::Value) -> serde_json::Value {
+        match v {
+            serde_json::Value::Number(x) => {
+                let f = x.as_f64().unwrap_or(0.0);
+                serde_json::Number::from_f64(if f == 0.0 { 0.0 } else { f })
+                    .map(serde_json::Value::Number)
+                    .unwrap_or(serde_json::Value::Null)
+            }
+            serde_json::Value::Array(a) => serde_json::Value::Array(a.iter().map(normal).collect()),
+            serde_json::Value::Object(m) => {
+                serde_json::Value::Object(m.iter().map(|(k, v)| (k.clone(), normal(v))).collect())
+            }
+            other => other.clone(),
+        }
+    }
+    let mut input = String::new();
+    for request in requests {
+        let id = request.get("id").map(|i| i.to_string()).unwrap_or_default();
+        let text = written
+            .get(&id)
+            .and_then(|a| a.get("result"))
+            .and_then(|r| r.as_str())
+            .unwrap_or_default();
+        let line = serde_json::json!({"id": request["id"], "verb": "yaml.parse", "text": text})
+            .to_string();
+        input.push_str(
+            &line
+                .replace('\u{2028}', "\\u2028")
+                .replace('\u{2029}', "\\u2029"),
+        );
+        input.push('\n');
+    }
+    let (program, prefix) = oracle.command();
+    let mut child = Command::new(program)
+        .args(prefix)
+        .arg("__probe")
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()?;
+    let mut stdin = child.stdin.take().context("no stdin")?;
+    let writer =
+        std::thread::spawn(move || std::io::Write::write_all(&mut stdin, input.as_bytes()));
+    let out = child.wait_with_output()?;
+    writer
+        .join()
+        .map_err(|_| anyhow::anyhow!("the writer failed"))??;
+    let read: std::collections::HashMap<String, serde_json::Value> = String::from_utf8(out.stdout)?
+        .lines()
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .map(|v| (v.get("id").map(|i| i.to_string()).unwrap_or_default(), v))
+        .collect();
+    let mut different = 0usize;
+    for request in requests {
+        let id = request.get("id").map(|i| i.to_string()).unwrap_or_default();
+        let back = read.get(&id);
+        let ok = back.and_then(|b| b.get("result")).is_some_and(|r| {
+            r["diagnostics"].as_array().is_some_and(|d| d.is_empty())
+                && normal(&r["data"]) == normal(&request["value"])
+        });
+        if !ok {
+            different += 1;
+            if different <= 5 {
+                println!(
+                    "DIFF  {request}\n    written:   {}\n    read back: {}",
+                    written.get(&id).map(|w| w.to_string()).unwrap_or_default(),
+                    back.map(|b| b.to_string()).unwrap_or_default()
+                );
+            }
+        }
+    }
+    println!(
+        "yaml.stringify: {n} values (seed {seed}), {} read back the same by the oracle's parser, {different} not",
+        n - different
+    );
+    Ok(if different == 0 {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::from(1)
+    })
+}
+
+/// The settings suite (S7-R1): `n` worlds, each with its own variables, settings folder and projects; both engines answer
+/// every field of every pack of every project in it, and the answers are compared.
+fn settings_suite(repo: &std::path::Path, tag: &str, n: usize, seed: u64) -> Result<ExitCode> {
+    let oracle = build_oracle(repo, tag)?;
+    let mut build = Command::new(env!("CARGO"));
+    build
+        .current_dir(repo)
+        .args(["build", "--quiet", "--release", "--package", "sherpa-cli"]);
+    if !build.status()?.success() {
+        bail!("the candidate does not build");
+    }
+    let candidate = Candidate {
+        binary: repo.join("target/release/sherpa"),
+    };
+    let mut fields: Vec<(String, String)> = Vec::new();
+    for target in ["ios", "android"] {
+        let text = std::fs::read_to_string(
+            repo.join(format!("examples/notes/.sherpa/packs/{target}/pack.yaml")),
+        )?;
+        let manifest = sherpa_yaml::document::SourceDocument::parse(&text)
+            .map_err(anyhow::Error::msg)?
+            .data
+            .to_json();
+        for def in sherpa_settings::settings_of(&manifest) {
+            fields.push((target.into(), def.field));
+        }
+    }
+    let mut rng = sherpa_diff::generate::Rng::new(seed);
+    let (mut total, mut different) = (0usize, 0usize);
+    let base = repo.join(format!("target/probe/settings-{seed}"));
+    for w in 0..n {
+        let dir = base.join(format!("w{w}"));
+        let world = sherpa_diff::generate::settings_world(&mut rng, repo, &dir, &fields)?;
+        let input: String = world
+            .requests
+            .iter()
+            .enumerate()
+            .map(|(i, r)| {
+                let mut r = r.clone();
+                r["id"] = serde_json::json!(i);
+                format!("{r}\n")
+            })
+            .collect();
+        let run = |engine: &dyn Engine| -> Result<Vec<String>> {
+            let (program, prefix) = engine.command();
+            let mut command = Command::new(program);
+            command
+                .args(prefix)
+                .arg("__probe")
+                .stdin(std::process::Stdio::piped())
+                .stdout(std::process::Stdio::piped());
+            for (k, _) in std::env::vars() {
+                if k.starts_with("SHERPA_") || k.starts_with("ANDROID_") {
+                    command.env_remove(k);
+                }
+            }
+            command.envs(world.env.iter().map(|(k, v)| (k.as_str(), v.as_str())));
+            let mut child = command.spawn()?;
+            let mut stdin = child.stdin.take().context("no stdin")?;
+            let text = input.clone();
+            let writer =
+                std::thread::spawn(move || std::io::Write::write_all(&mut stdin, text.as_bytes()));
+            let out = child.wait_with_output()?;
+            writer
+                .join()
+                .map_err(|_| anyhow::anyhow!("the writer failed"))??;
+            Ok(String::from_utf8(out.stdout)?
+                .lines()
+                .map(String::from)
+                .collect())
+        };
+        let (left, right) = (run(&oracle)?, run(&candidate)?);
+        for (i, request) in world.requests.iter().enumerate() {
+            total += 1;
+            let parse = |l: Option<&String>| {
+                l.and_then(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+                    .unwrap_or_default()
+            };
+            let (l, r) = (parse(left.get(i)), parse(right.get(i)));
+            if l != r {
+                different += 1;
+                if different <= 5 {
+                    println!(
+                        "DIFF  world {w} {request}\n    env:       {:?}\n    oracle:    {l}\n    candidate: {r}",
+                        world.env
+                    );
+                }
+            }
+        }
+    }
+    println!(
+        "settings.resolve: {n} worlds, {total} requests (seed {seed}), {} the same, {different} different",
+        total - different
     );
     Ok(if different == 0 {
         ExitCode::SUCCESS
