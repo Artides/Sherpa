@@ -38,6 +38,7 @@ This file is the map of a project on disk: every file and folder the engine read
 | `config.yaml` | the project's configuration (targets, tiers and models, prices, signing mode, repair bounds, risk classes, delivery) | H | [11-models.md](11-models.md), [13-targets-release.md](13-targets-release.md) |
 | `rules/<name>.yaml` | team rules (`TR-n`) | H | [06-ir-writing.md](06-ir-writing.md), [07-gates.md](07-gates.md) |
 | `profiles/<id>/` | the project's own IR profiles | H | [02-ir.md](02-ir.md) |
+| `packs/<target>/` | the project's installed copy of a pack, written once by `pack install` (Q-PACK-2) | H | [10-packs.md](10-packs.md) |
 
 ### `.sherpa/`: committed records
 
@@ -72,7 +73,6 @@ This file is the map of a project on disk: every file and folder the engine read
 | `reports/` | reports: G0 evaluation, generation, trace, parity, impact, cold proof, the trace matrix export | [07-gates.md](07-gates.md), [09-generation.md](09-generation.md), [12-eval.md](12-eval.md) |
 | `evals/` | the G0 baseline, the project's cases, canary results | [12-eval.md](12-eval.md) |
 | `release/<app>/<nnnn>.yaml` | the release record chain | [13-targets-release.md](13-targets-release.md) |
-| `packs/<target>/` | the project's installed copy of a pack | [10-packs.md](10-packs.md) |
 
 ### `.sherpa/`: machine files
 
@@ -119,7 +119,7 @@ Each path of the map is committed, machine or human, never two. The engine keeps
 
 #### FS-REC-03 Human files are read, never rewritten
 
-The engine never changes `.sherpa/config.yaml`, team rules, project profiles or anything under `native/`. It may create `config.yaml` once, when `init` makes a project that has none. It reads human files with the strict reader (FS-REC-06) and reports their problems as diagnostics with positions.
+The engine never changes `.sherpa/config.yaml`, team rules, project profiles, installed packs or anything under `native/`. It may create `config.yaml` once, when `init` makes a project that has none, and writes an installed pack only on `pack install` ([10-packs.md](10-packs.md) FS-PACK-02). It reads human files with the strict reader (FS-REC-06) and reports their problems as diagnostics with positions.
 
 - **Source:** plan §3.6 and Q7; decision 0180 (people's code is never overwritten); observed behaviour (tag `ts-oracle-2`, `src/core`): no core module writes a path under `native/`.
 - **Acceptance:**

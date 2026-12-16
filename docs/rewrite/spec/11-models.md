@@ -522,7 +522,9 @@ Where the engine needs a token count that no provider reported (a recorded answe
 - **The served-answer export is gone.** `SHERPA_RECORD_SERVED` was a device of the differential harness. Reason: 0190 called it "deleted at the cutover"; there is no second engine (0206).
 - **Token estimates count Unicode scalar values,** not UTF-16 code units (FS-MODEL-42). Reason: the engine counts text in scalar values everywhere (plan §3.6).
 
-## Open questions
+## Decided questions
+
+The owner accepted every recommendation below on 2026-12-16 (SP-B review); each is now part of the rules above.
 
 - **Q-MODEL-1** The default tiers of FS-MODEL-01 (writers and the architect `top`; evaluator, harmonise judge, intent and blind-scenario judges, escalation and diff reader `balanced`; verifier, probe and implementer `low`). Accept? **Recommendation:** accept; with the evaluator on `balanced` and the writers on `top`, a default configuration passes FS-MODEL-05 as soon as `top` and `balanced` map to different models. Blocks FS-MODEL-01's table only.
 - **Q-MODEL-2** May a hosted server's address (`baseUrl` of an `openai-compatible` provider used by the whole team) stay in the project's configuration, or is every connection value a machine setting as FS-MODEL-09 says? **Recommendation:** every connection value is a machine setting; a team shares the address in its own documentation. It keeps one rule with no exception. Blocks FS-MODEL-09.

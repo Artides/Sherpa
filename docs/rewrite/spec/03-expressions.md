@@ -457,6 +457,10 @@ Route parameters and `onArrive` arguments are effect arguments (FS-EXPR-30).
 
 ### Type checking
 
+#### Places outside the IR
+
+One place lives outside IR files: the **recipe place** of a pack's declarative steps ([10-packs.md](10-packs.md) FS-PACK-32, Q-PACK-1). It uses this profile with two differences that hold only there: a `json` type for values parsed from JSON, property lists and XML (an object read as `map<string, json>`, an array as `list<json>`, scalars as themselves; a use that does not fit the value's actual kind is `expr/eval-type`), and maps iterate in ascending key order without the refusal `expr/map-order`. Every place of an IR file keeps the closed profile unchanged.
+
 #### FS-EXPR-33 Every expression is checked once, against its place
 
 When a file is loaded and linked, every expression of the file is parsed and type-checked against its place's scope and expected type, and compiled once per project snapshot. A file whose expressions are all well typed has no `expr/…` diagnostic; the interpreter runs only expressions that passed. The result of checking one expression does not depend on the order in which files or expressions are checked.

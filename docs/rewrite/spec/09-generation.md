@@ -513,7 +513,9 @@ A generation stopped at any point (a model call, a tool run, a file write in the
 - **Signed person-unit records** become act-bound records, signed only when the project signs (FS-GEN-36). Reason: P-D, FS-PRIN-11.
 - **Replay also checks the stored oracles** (FS-GEN-42). Reason: a clean clone must show every derived file it trusts is what the engine computes; the old replay left oracles to G3 and G4.
 
-## Open questions
+## Decided questions
+
+The owner accepted every recommendation below on 2026-12-16 (SP-B review); each is now part of the rules above.
 
 - **Q-GEN-1** May `generate` outside a flow call the implementer? It writes code for versions a person already approved, but no green light covers that run, and what it needs from a person cannot be a flow question. **Recommendation:** yes, as FS-GEN-20 says: it runs in a staging copy and applies all or nothing; when a person is needed (a gap, a spent bound, an escalation) it applies nothing, exits 3 naming what stopped, and the person settles it by starting a flow ([08-flows.md](08-flows.md)). G3 verdicts bound to a code hash that moved are void until a flow runs G3 again ([07-gates.md](07-gates.md)). Cited by FS-GEN-20, FS-GEN-32, FS-GEN-33, FS-GEN-37.
 - **Q-GEN-2** One version per IR per target (the highest frozen), or one per composition that needs it? Two compositions pinned to different versions of one feature would need both. **Recommendation:** one per target; a composition out of range waits (`gen/waiting`) until a new version of it requires the newer provider. Cited by FS-GEN-02.

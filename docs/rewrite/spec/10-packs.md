@@ -624,7 +624,9 @@ recipes:
 18. **Pinned tools under tests come from recordings**, never from the network (FS-PACK-28).
 19. **`optional` and `named` type spellings** are new, for IR 1.0's `optional<T>` and for qualified named types (FS-PACK-12).
 
-## Open questions
+## Decided questions
+
+The owner accepted every recommendation below on 2026-12-16 (SP-B review); each is now part of the rules above.
 
 - **Q-PACK-1 A `json` type for the recipe place.** Recipes read property lists, manifests and tool JSON whose shape no IR type describes. This file gives the recipe place a `json` type (objects as maps, arrays as lists, kind mismatches as evaluation errors) and lifts `expr/map-order` there (FS-PACK-32). It extends the closed profile of [03-expressions.md](03-expressions.md) for one place. **Recommendation:** accept, and record the recipe place in 03's table of places as its own row with these two differences, so the IR's places keep the closed profile unchanged. Blocks FS-PACK-31, FS-PACK-32.
 - **Q-PACK-2 Is the installed pack a committed record or a human file?** [01-records.md](01-records.md) lists `.sherpa/packs/<target>/` as a committed record (the engine writes it); the old engine said that once installed "the project owns it", and teams may want to adjust a template. **Recommendation:** make it a human file after install, like project profiles: the engine writes it only on `pack install` (FS-PACK-02), people may edit it under git review, and the pack hash (FS-PACK-04) makes any edit visible in every key, header and G0 fingerprint; change the map's class to H with "written once by `pack install`". Blocks FS-PACK-02 and FS-PACK-04's `pack/modified`.
