@@ -366,8 +366,8 @@ fn fs_brief_08_link_numbering_and_kind() {
     edit(
         dir.path(),
         LINK_2,
-        "  - n: 54\n    by: developer\n",
-        "  - n: 55\n    by: interviewer\n",
+        "  - n: 56\n    by: developer\n",
+        "  - n: 57\n    by: interviewer\n",
     );
     let found = load_at(dir.path()).diagnostics;
     assert_eq!(rules(&found), ["link/numbering", "link/kind"], "{found:#?}");
@@ -554,19 +554,19 @@ fn fs_brief_02_append_keeps_earlier_turns() {
             flag: None,
         }),
     };
-    let numbering = append_turn(dir.path(), &mut open, question(57, By::IrWriter)).unwrap_err();
+    let numbering = append_turn(dir.path(), &mut open, question(59, By::IrWriter)).unwrap_err();
     assert!(
         matches!(&numbering, write::WriteError::Refused(d) if d.rule.as_str() == "link/numbering")
     );
-    let kind = append_turn(dir.path(), &mut open, question(55, By::Developer)).unwrap_err();
+    let kind = append_turn(dir.path(), &mut open, question(57, By::Developer)).unwrap_err();
     assert!(matches!(&kind, write::WriteError::Refused(d) if d.rule.as_str() == "link/kind"));
     assert_eq!(
         std::fs::read_to_string(dir.path().join(LINK_2)).unwrap(),
         before
     );
-    append_turn(dir.path(), &mut open, question(55, By::IrWriter)).unwrap();
+    append_turn(dir.path(), &mut open, question(57, By::IrWriter)).unwrap();
     let after = std::fs::read_to_string(dir.path().join(LINK_2)).unwrap();
     assert!(after.starts_with(&before), "earlier turns keep their bytes");
-    assert_eq!(open.last(), 55);
+    assert_eq!(open.last(), 57);
     assert_eq!(rules(&load_at(dir.path()).diagnostics), Vec::<&str>::new());
 }

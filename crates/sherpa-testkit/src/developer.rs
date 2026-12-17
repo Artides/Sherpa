@@ -1,0 +1,239 @@
+//! The scripted developer (16-reference-app.md FS-APP-16…24, FS-APP-28): its answers are a
+//! function of the script, the link before the question and the question's labels (`topic`,
+//! `options`, `about`) only; never of the question's wording or of anything else a model wrote.
+//! The script is data (`data/lend/script.yaml`).
+
+use std::collections::BTreeMap;
+
+use serde::Deserialize;
+use sherpa_brief::model::{By, Link, TurnBody};
+use sherpa_brief::{EntryId, Phase, Topic};
+
+/// The answer to a further question once a topic's fact and deep items are released (FS-APP-17).
+pub const NOTHING_MORE: &str = "Nothing more about that.";
+/// The answer on an unknown topic or a topic the script does not name (FS-APP-18).
+pub const DONT_KNOW: &str = "I don't know.";
+/// The answer to a read-back (FS-APP-21).
+pub const CONFIRM: &str = "Yes, that's right.";
+
+/// Lend's script, as committed.
+pub const LEND: &str = include_str!("../data/lend/script.yaml");
+
+/// What the script says about one topic.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TopicScript {
+    /// The fact, given to the first question on the topic.
+    #[serde(default)]
+    pub fact: Option<String>,
+    /// The deep items, released one per further question.
+    #[serde(default)]
+    pub deep: Vec<String>,
+    /// The developer does not know.
+    #[serde(default)]
+    pub unknown: bool,
+    /// On an unknown topic, the pattern of the option to pick when exactly one matches (FS-APP-20).
+    #[serde(default)]
+    pub choose: Option<String>,
+}
+
+impl TopicScript {
+    fn items(&self) -> usize {
+        usize::from(self.fact.is_some()) + self.deep.len()
+    }
+}
+
+/// An amendment the scenario plants (FS-APP-28).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Planted {
+    /// Where: `architectural-ready`.
+    pub after: String,
+    /// The correction.
+    pub text: String,
+    /// The entries it is about.
+    pub about: Vec<EntryId>,
+}
+
+/// What a functional ready names next, and what the developer does at a banner it takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Then {
+    /// Interview the architecture.
+    Interview,
+    /// Let the architect propose.
+    Propose,
+    /// The feature changes no architecture.
+    Unchanged,
+}
+
+/// What the developer does at a banner when the script has nothing left (FS-APP-22).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum OnBanner {
+    /// `flow.review` for the phase.
+    #[default]
+    Review,
+    /// `flow.propose` (E02's architecture, FS-APP-15).
+    Propose,
+}
+
+/// A scenario's plan.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Plan {
+    /// The `then` of the functional ready (FS-APP-23).
+    pub then: Then,
+    /// The act taken at an architecture banner with nothing left to say.
+    #[serde(default)]
+    pub architecture_banner: OnBanner,
+    /// The planted amendments.
+    #[serde(default)]
+    pub amendments: Vec<Planted>,
+}
+
+/// A script: per phase, per topic, what the developer knows; and the scenarios' plans.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Script {
+    /// The functional topics.
+    pub functional: BTreeMap<Topic, TopicScript>,
+    /// The architecture topics.
+    pub architecture: BTreeMap<Topic, TopicScript>,
+    /// The scenarios, by name.
+    #[serde(default)]
+    pub scenarios: BTreeMap<String, Plan>,
+}
+
+/// Why the developer cannot answer: the question should never have reached a person.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum Unscripted {
+    /// The script does not read.
+    #[error("the script does not read: {0}")]
+    Script(String),
+    /// The turn is not an interviewer question or read-back of the link.
+    #[error("turn {0} is not a question of the interviewer")]
+    NotAQuestion(u32),
+    /// The question's topic is off the phase's list (FS-APP-19): the program check was bypassed.
+    #[error("turn {0} has a topic off the phase's list")]
+    OffList(u32),
+}
+
+impl Script {
+    /// The script in YAML `text`.
+    ///
+    /// # Errors
+    ///
+    /// [`Unscripted::Script`] when it does not read.
+    pub fn parse(text: &str, file: &str) -> Result<Self, Unscripted> {
+        let source = sherpa_text::read(text, file);
+        if let Some(d) = source.diagnostics.first() {
+            return Err(Unscripted::Script(d.rule.to_string()));
+        }
+        let value = source.root.map_or(serde_json::Value::Null, |n| n.to_json());
+        serde_json::from_value(value).map_err(|e| Unscripted::Script(e.to_string()))
+    }
+
+    /// Lend's script.
+    ///
+    /// # Errors
+    ///
+    /// [`Unscripted::Script`] when it does not read.
+    pub fn lend() -> Result<Self, Unscripted> {
+        Self::parse(LEND, "data/lend/script.yaml")
+    }
+
+    fn phase(&self, phase: Phase) -> &BTreeMap<Topic, TopicScript> {
+        match phase {
+            Phase::Functional => &self.functional,
+            Phase::Architecture => &self.architecture,
+        }
+    }
+
+    /// The questions of the interviewer on `topic` in `link` before turn `n` (FS-APP-17: per phase
+    /// link and per topic; a read-back is not a question).
+    fn asked(link: &Link, topic: Topic, n: u32) -> usize {
+        link.turns
+            .iter()
+            .filter(|t| t.n < n && t.by == By::Interviewer)
+            .filter(|t| matches!(&t.body, TurnBody::Question(q) if q.topic == Some(topic)))
+            .count()
+    }
+
+    /// The developer's answer to the interviewer's turn `n` of `link`.
+    ///
+    /// # Errors
+    ///
+    /// [`Unscripted`] when the turn is no interviewer question, or its topic is off the list.
+    pub fn answer(&self, link: &Link, n: u32) -> Result<String, Unscripted> {
+        let turn = link
+            .turns
+            .iter()
+            .find(|t| t.n == n && t.by == By::Interviewer)
+            .ok_or(Unscripted::NotAQuestion(n))?;
+        let question = match &turn.body {
+            TurnBody::Readback(_) => return Ok(CONFIRM.to_owned()),
+            TurnBody::Question(q) => q,
+            _ => return Err(Unscripted::NotAQuestion(n)),
+        };
+        let phase = link.kind.phase().ok_or(Unscripted::NotAQuestion(n))?;
+        let topic = question
+            .topic
+            .filter(|t| t.phase() == phase)
+            .ok_or(Unscripted::OffList(n))?;
+        let Some(script) = self.phase(phase).get(&topic) else {
+            return Ok(DONT_KNOW.to_owned());
+        };
+        if script.unknown {
+            return Ok(Self::choose(script, &question.options));
+        }
+        let k = Self::asked(link, topic, n);
+        let item = if k == 0 {
+            script.fact.clone()
+        } else {
+            script.deep.get(k - 1).cloned()
+        };
+        Ok(item.unwrap_or_else(|| NOTHING_MORE.to_owned()))
+    }
+
+    /// The option picked by number on an unknown topic with a `choose` pattern (FS-APP-20).
+    fn choose(script: &TopicScript, options: &[String]) -> String {
+        let pattern = script.choose.as_deref().and_then(|c| {
+            regex::RegexBuilder::new(&regex::escape(c))
+                .case_insensitive(true)
+                .build()
+                .ok()
+        });
+        let Some(re) = pattern else {
+            return DONT_KNOW.to_owned();
+        };
+        let matching: Vec<usize> = options
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| re.is_match(o))
+            .map(|(i, _)| i + 1)
+            .collect();
+        match matching.as_slice() {
+            [one] => one.to_string(),
+            _ => DONT_KNOW.to_owned(),
+        }
+    }
+
+    /// Whether any fact or deep item of the link's phase is unreleased before turn `n`
+    /// (FS-APP-22).
+    #[must_use]
+    pub fn unreleased(&self, link: &Link, n: u32) -> bool {
+        let Some(phase) = link.kind.phase() else {
+            return false;
+        };
+        self.phase(phase)
+            .iter()
+            .any(|(topic, s)| !s.unknown && Self::asked(link, *topic, n) < s.items())
+    }
+
+    /// The plan of scenario `name`.
+    #[must_use]
+    pub fn plan(&self, name: &str) -> Option<&Plan> {
+        self.scenarios.get(name)
+    }
+}

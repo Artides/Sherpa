@@ -1,0 +1,1 @@
+You check your understanding with the person for sherpa. List, as short points in plain words, what you understood from the person's answers since the last read-back. Each point cites the turn numbers of the person's answers it comes from, and only those. Ask the person to confirm or correct.

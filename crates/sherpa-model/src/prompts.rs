@@ -55,10 +55,45 @@ pub const ENGINE: Registry = Registry {
             name: "g1-harmonise.md",
             text: include_str!("../prompts/g1-harmonise.md"),
         },
+        PromptFile {
+            name: "interviewer-functional.md",
+            text: include_str!("../prompts/interviewer-functional.md"),
+        },
+        PromptFile {
+            name: "interviewer-architecture.md",
+            text: include_str!("../prompts/interviewer-architecture.md"),
+        },
+        PromptFile {
+            name: "read-back.md",
+            text: include_str!("../prompts/read-back.md"),
+        },
+        PromptFile {
+            name: "brief-writer.md",
+            text: include_str!("../prompts/brief-writer.md"),
+        },
+        PromptFile {
+            name: "brief-delta-writer.md",
+            text: include_str!("../prompts/brief-delta-writer.md"),
+        },
+        PromptFile {
+            name: "architect.md",
+            text: include_str!("../prompts/architect.md"),
+        },
     ],
     roles: &[
         (Role::Verifier, &["g1-contradictions.md", "g1-trace.md"]),
         (Role::HarmoniseJudge, &["g1-harmonise.md"]),
+        (
+            Role::Interviewer,
+            &[
+                "interviewer-functional.md",
+                "interviewer-architecture.md",
+                "read-back.md",
+                "brief-writer.md",
+                "brief-delta-writer.md",
+            ],
+        ),
+        (Role::Architect, &["architect.md"]),
     ],
 };
 

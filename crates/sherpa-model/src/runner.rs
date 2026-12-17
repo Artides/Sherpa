@@ -222,7 +222,9 @@ impl Runner {
         }
     }
 
-    fn secrets(&self) -> Vec<String> {
+    /// The secrets resolved in this process, for leak checks outside a call (FS-MODEL-34).
+    #[must_use]
+    pub fn secrets(&self) -> Vec<String> {
         self.secrets
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)

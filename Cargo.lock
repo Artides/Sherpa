@@ -1614,6 +1614,7 @@ dependencies = [
  "sherpa-tools",
  "tempfile",
  "thiserror",
+ "uuid",
 ]
 
 [[package]]
@@ -1730,12 +1731,16 @@ dependencies = [
 name = "sherpa-testkit"
 version = "0.1.0"
 dependencies = [
+ "regex",
+ "serde",
  "serde_json",
  "sherpa-base",
+ "sherpa-brief",
  "sherpa-ir",
  "sherpa-pack",
  "sherpa-sem",
  "sherpa-store",
+ "sherpa-text",
  "tempfile",
  "thiserror",
 ]

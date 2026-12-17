@@ -1,0 +1,77 @@
+# Lend's script for the scripted developer (16-reference-app.md FS-APP-16…24, FS-APP-28, FS-APP-30,
+# FS-APP-31). Data only: the developer's answers are a function of this script, the transcript before a
+# question and the question's labels.
+functional:
+  terms:
+    fact: "A loan is one thing I lent to one friend: what it is, who has it, when I lent it and when it should come back. A friend is someone I lend to; I keep just their name."
+    deep:
+      - "A loan is lent until its due date arrives; then it's due. It ends returned when I get it back, or lost when I give up on it."
+      - "A loan can have a short note, like 'the blue cover'."
+  steps:
+    fact: "I open the app and see what's out and with whom, the due ones at the top. I tap + to lend something: I write what it is, pick the friend and pick when it should come back, two weeks from today unless I change it. I tap a loan to see it and mark it returned or lost."
+    deep:
+      - "From the loan list I open Friends. There I add a friend by picking them from my contacts, or by typing a name. Friends are in alphabetical order."
+      - "On the due date at nine in the morning the phone reminds me: '<thing> is due back from <friend>'."
+      - "If I get it back before then, no reminder. If I lend something due today and it's already past nine, no reminder either."
+  failures:
+    fact: "If saving fails, tell me it didn't save and keep what I typed so I can try again."
+    deep:
+      - "If saving takes more than five seconds, say you're not sure it was saved and reload the list, so I can see whether it's there."
+      - "If I don't let the app see my contacts, let me type the name. If I turn reminders off, everything else still works."
+      - "If I have no friends yet, the lend form tells me to add one first."
+  rules:
+    fact: "Returned and lost are final: once marked, a loan can't go back."
+    deep:
+      - "The due date can't be before the day I lent it."
+      - "I can't add the same friend twice: same name, ignoring capitals."
+      - "Loans due the same day are in alphabetical order of the thing."
+      - "Whether I can look at returned and lost loans later, and how long they're kept, I don't know yet. I'll decide before the release; until then keep them on the phone but don't show them."
+  limits:
+    fact: "What the thing is: at most 80 characters, and not blank. A friend's name: at most 60. The note: at most 280."
+    deep:
+      - "The due date is at most a year after the day I lent it: 365 days."
+  out-of-scope:
+    fact: "No accounts and no sharing: the friend never hears from the app. No money loans. No photos."
+    deep:
+      - "I never delete friends or loans in this version."
+  non-functional:
+    fact: "It must work in a basement with no signal. English and Italian, following the phone's language; English otherwise."
+    deep:
+      - "The list must appear within a second with 500 loans on the phone."
+      - "Everything must work with the screen reader, and the due badge has to be read out."
+      - "Opening a loan should feel quick: the slide takes at most 300 milliseconds."
+architecture:
+  data:
+    fact: "Only on my phone. If I lose the phone I lose the list; that's fine."
+  personal-data:
+    fact: "When I add a friend I pick one contact, and the app keeps just the name. It mustn't read my whole address book."
+  auth:
+    fact: "No accounts, no sign-in."
+  sync:
+    fact: "No. One phone."
+  port:
+    fact: "We write the store ourselves for each phone; reminders and contacts are the phone's own."
+    deep:
+      - "If reminders are off, nothing breaks; it just doesn't remind. Today's date is the phone's date."
+  modules:
+    fact: "Loans and Friends are two parts, and both use the same friends and loans."
+  delivery:
+    fact: "An app, in both stores."
+  team-rule:
+    fact: "No words written inside a screen: every text comes from the strings list."
+  offline:
+    unknown: true
+  dependency:
+    unknown: true
+    choose: "no third-party library"
+# The scenarios' plans (FS-APP-14, FS-APP-15, FS-APP-23, FS-APP-28).
+scenarios:
+  e01:
+    then: propose
+  e02:
+    then: interview
+    architectureBanner: propose
+    amendments:
+      - after: architectural-ready
+        text: "Remind me at eight in the morning, not nine."
+        about: [R-6]

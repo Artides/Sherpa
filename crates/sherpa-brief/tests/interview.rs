@@ -359,9 +359,9 @@ fn fs_brief_22_meter_counts_the_link() {
     let m = meter(&links[0], &calls, None);
     assert_eq!(
         (m.questions, m.answers, m.read_backs, m.turns),
-        (25, 24, 0, 52)
+        (26, 25, 0, 54)
     );
-    assert_eq!(m.minutes, 53);
+    assert_eq!(m.minutes, 54);
     assert_eq!(
         (m.input_tokens_last, m.input_tokens, m.output_tokens),
         (1200, 30_000, 4_000)

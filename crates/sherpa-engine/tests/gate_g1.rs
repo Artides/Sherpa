@@ -183,7 +183,7 @@ fn fs_gate_02_program_failure_skips_judges() {
     let path = dir.path().join(".sherpa/briefs/lend.brief.yaml");
     let text = std::fs::read_to_string(&path).unwrap();
     // A-3 cites a turn that does not exist.
-    let broken = text.replacen("    turns:\n      - 53\n", "    turns:\n      - 999\n", 1);
+    let broken = text.replacen("    turns:\n      - 55\n", "    turns:\n      - 999\n", 1);
     assert_ne!(broken, text);
     std::fs::write(&path, broken).unwrap();
     let machine = tempfile::tempdir().unwrap();

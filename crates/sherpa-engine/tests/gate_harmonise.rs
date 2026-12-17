@@ -233,7 +233,7 @@ fn fs_gate_26_unresolved_reference_goes_back() {
     let readied = e01_after_clarify(dir.path());
     let path = dir.path().join(".sherpa/briefs/lend.brief.yaml");
     let text = std::fs::read_to_string(&path).unwrap();
-    let broken = text.replacen("    turns:\n      - 58\n", "    turns:\n      - 77\n", 1);
+    let broken = text.replacen("    turns:\n      - 60\n", "    turns:\n      - 77\n", 1);
     assert_ne!(broken, text);
     std::fs::write(&path, broken).unwrap();
     let machine = tempfile::tempdir().unwrap();
@@ -424,7 +424,7 @@ fn harmonise_program_checks_ask_about_criteria_and_terms() {
     g6.statement = "The due date is at least 400 days after the lent date.".into();
     g6.criterion.operator = sherpa_brief::model::Operator::AtLeast;
     g6.criterion.value = serde_json::Number::from(400);
-    g6.turns = vec![58];
+    g6.turns = vec![60];
     g6.link = link_id(3);
     g6.added = link_id(3);
     brief.guardrails.push(g6);
@@ -436,7 +436,7 @@ fn harmonise_program_checks_ask_about_criteria_and_terms() {
         .unwrap();
     term.definition =
         "The day the friend should give the thing back, which the user may push later.".into();
-    term.turns.push(58);
+    term.turns.push(60);
     sherpa_brief::write::write_brief(dir.path(), &brief).unwrap();
     let machine = tempfile::tempdir().unwrap();
     let (runner, _) = scripted(machine.path(), config(""), Vec::new());

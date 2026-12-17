@@ -4,9 +4,9 @@ id: lend.2
 brief: lend
 kind: architecture
 flow: CH-0193a4f2-7c1e-7d3a-9b2f-4e6c8a1d2b3f
-from: 53
+from: 55
 turns:
-  - n: 53
+  - n: 55
     by: developer
     kind: accept
     text: |
@@ -20,7 +20,7 @@ turns:
       P-7 (modules): Two features, Loans and Friends, sharing one store created once for the app. A friend added is seen at once by Loans.
       P-8 (delivery): An app to publish, on iOS and Android. Lend goes to both stores.
       P-9 (dependency): No third-party library. Nothing outside the platforms to update.
-    packet: sha256:2222222222222222222222222222222222222222222222222222222222222222
+    packet: sha256:d30571687a29d762f51d9dc40f047a27a9817976b909981231fe83b9e78c2954
     accepts:
       - P-1
       - P-2
@@ -32,12 +32,12 @@ turns:
       - P-8
       - P-9
     author: Lend Developer <developer@lend.example>
-    at: 2027-01-04T10:10:00Z
-  - n: 54
+    at: 2027-01-04T09:55:00Z
+  - n: 56
     by: developer
     kind: ready
     text: The architecture phase is ready.
     phase: architecture
-    packet: sha256:3333333333333333333333333333333333333333333333333333333333333333
+    packet: sha256:71992a2fbeddedf4b6113bb3089e58e1491577b295503fdee93f92638e27ef77
     author: Lend Developer <developer@lend.example>
-    at: 2027-01-04T10:15:00Z
+    at: 2027-01-04T09:56:00Z

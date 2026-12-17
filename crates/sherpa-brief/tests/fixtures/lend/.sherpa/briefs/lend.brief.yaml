@@ -5,12 +5,12 @@ title: Lend
 chain:
   - link: lend.1
     kind: functional
-    last: 51
-    hash: sha256:64ec45a151ea88ac0ac9f93d0acc87a2a730805677919a15c439b837d7d556d2
+    last: 53
+    hash: sha256:c775427670612eab31a3fe59f1adda85cdbc5db04469999fb363494f7fea35c0
   - link: lend.2
     kind: architecture
-    last: 53
-    hash: sha256:db47929eeb4118d9dd1af2eba4494d9a798b959578cd6a7188d82416722e47fd
+    last: 55
+    hash: sha256:1fbc04eedeace98342ba457d7280b81a959f835e9b85fd3a10dfc2a8c3e2cadf
 domain:
   summary: "Lend keeps track of the things the user lends to friends: what was lent, to whom, and when it should come back, with a reminder on the due date."
   terms:
@@ -298,7 +298,7 @@ architecture:
     statement: Loans and friends are kept on this device only.
     consequence: If the phone is lost or reset, the loans are gone; nothing leaves the phone.
     turns:
-      - 53
+      - 55
     added: lend.2
     link: lend.2
     proposal:
@@ -309,7 +309,7 @@ architecture:
     statement: The app reads one contact at a time, when the user picks it, and keeps only the name.
     consequence: The app sees no contact beyond the one picked.
     turns:
-      - 53
+      - 55
     added: lend.2
     link: lend.2
     proposal:
@@ -320,7 +320,7 @@ architecture:
     statement: No sign-in.
     consequence: The app opens straight to the loans.
     turns:
-      - 53
+      - 55
     added: lend.2
     link: lend.2
     proposal:
@@ -331,7 +331,7 @@ architecture:
     statement: No sync between devices.
     consequence: A second device sees nothing.
     turns:
-      - 53
+      - 55
     added: lend.2
     link: lend.2
     proposal:
@@ -342,7 +342,7 @@ architecture:
     statement: Everything works without a network.
     consequence: Lend works in a basement.
     turns:
-      - 53
+      - 55
     added: lend.2
     link: lend.2
     proposal:
@@ -353,7 +353,7 @@ architecture:
     statement: The loan store is ours, one module per platform; reminders, contacts and today's date come from the phone; reminders may be off.
     consequence: There is no service of ours to run.
     turns:
-      - 53
+      - 55
     added: lend.2
     link: lend.2
     owner: us
@@ -365,7 +365,7 @@ architecture:
     statement: Two features, Loans and Friends, share one store created once for the app.
     consequence: A friend added is seen at once by Loans.
     turns:
-      - 53
+      - 55
     added: lend.2
     link: lend.2
     proposal:
@@ -376,7 +376,7 @@ architecture:
     statement: An app to publish, on iOS and Android.
     consequence: Lend goes to both stores.
     turns:
-      - 53
+      - 55
     added: lend.2
     link: lend.2
     forms:
@@ -390,7 +390,7 @@ architecture:
     statement: No third-party library.
     consequence: Nothing outside the platforms to update.
     turns:
-      - 53
+      - 55
     added: lend.2
     link: lend.2
     proposal:

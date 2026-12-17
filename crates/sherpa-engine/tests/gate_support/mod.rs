@@ -354,13 +354,13 @@ pub fn e01_after_clarify(root: &Path) -> Brief {
         brief: "lend".into(),
         kind: LinkKind::Clarify,
         flow: FLOW.parse().unwrap(),
-        from: 55,
+        from: 57,
         turns: vec![
-            ask_turn(55, &["R-3"], "Is a loan due on its due date itself?"),
-            answer_turn(56, "Yes: on the due date itself it's due."),
-            ask_turn(57, &["R-3", "G-4"], "Can the due date be pushed later?"),
+            ask_turn(57, &["R-3"], "Is a loan due on its due date itself?"),
+            answer_turn(58, "Yes: on the due date itself it's due."),
+            ask_turn(59, &["R-3", "G-4"], "Can the due date be pushed later?"),
             answer_turn(
-                58,
+                60,
                 "Yes, I can push it later on a lent or due loan, and it's lent again; still at most 365 days after the day I lent it.",
             ),
         ],
@@ -370,12 +370,12 @@ pub fn e01_after_clarify(root: &Path) -> Brief {
     let mut r3 = brief.results[2].clone();
     r3.statement =
         "A loan is lent until its due date; on the due date itself the loan is due.".into();
-    r3.turns = vec![5, 56];
+    r3.turns = vec![5, 58];
     let mut g4 = brief.guardrails[3].clone();
-    g4.turns = vec![27, 37, 58];
+    g4.turns = vec![27, 37, 60];
     let mut r15 = brief.results[2].clone();
     r15.statement = "The user can push the due date later on a lent or due loan, and the loan is then lent again.".into();
-    r15.turns = vec![58];
+    r15.turns = vec![60];
     let delta = Delta {
         new: vec![Entry::Result(r15)],
         changed: vec![Entry::Result(r3), Entry::Guardrail(g4)],

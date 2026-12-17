@@ -119,23 +119,23 @@ fn clarify() -> Link {
         3,
         LinkKind::Clarify,
         FLOW,
-        55,
+        57,
         vec![
             ask(
-                55,
+                57,
                 By::IrWriter,
                 &["R-3"],
                 "Is a loan due on its due date itself?",
             ),
-            answer(56, "Yes: on the due date itself it's due."),
+            answer(58, "Yes: on the due date itself it's due."),
             ask(
-                57,
+                59,
                 By::IrWriter,
                 &["R-3", "G-4"],
                 "Can the due date be pushed later?",
             ),
             answer(
-                58,
+                60,
                 "Yes, I can push it later on a lent or due loan, and it's lent again; still at most 365 days after the day I lent it.",
             ),
         ],
@@ -146,15 +146,15 @@ fn clarify_delta(brief: &Brief) -> Delta {
     let mut r3 = statement(brief, "R-3");
     r3.statement =
         "A loan is lent until its due date; on the due date itself the loan is due.".into();
-    r3.turns = vec![5, 56];
+    r3.turns = vec![5, 58];
     let mut g4 = brief.guardrails[3].clone();
     g4.statement =
         "The due date, also a new one, is not before the lent date and at most 365 days after it."
             .into();
-    g4.turns = vec![27, 37, 58];
+    g4.turns = vec![27, 37, 60];
     let mut r15 = statement(brief, "R-3");
     r15.statement = "The user can push the due date later on a lent or due loan, and the loan is then lent again.".into();
-    r15.turns = vec![58];
+    r15.turns = vec![60];
     Delta {
         new: vec![Entry::Result(r15)],
         changed: vec![Entry::Result(r3), Entry::Guardrail(g4)],
@@ -201,7 +201,7 @@ fn fs_brief_28_merge_replaces_in_place_and_appends_new() {
     let item = merged.chain.last().unwrap();
     assert_eq!(
         (item.link.n, item.kind, item.last),
-        (3, LinkKind::Clarify, 58)
+        (3, LinkKind::Clarify, 60)
     );
     assert_eq!(merged.domain, brief.domain);
 }
@@ -244,14 +244,14 @@ fn fs_brief_28_empty_merge_only_where_accepted() {
     assert_eq!(clarified.results, brief.results);
     // A review whose new turns answered a question must change something.
     let mut functional = links[0].clone();
-    functional.turns.truncate(51);
+    functional.turns.truncate(53);
     let mut open = brief.clone();
     open.chain.truncate(1);
     open.architecture.clear();
     functional
         .turns
-        .push(answer(52, "Also, loans have a colour."));
-    functional.turns.push(review(53));
+        .push(answer(54, "Also, loans have a colour."));
+    functional.turns.push(review(55));
     let refused = merge(
         &open,
         &[functional.clone()],
@@ -262,9 +262,9 @@ fn fs_brief_28_empty_merge_only_where_accepted() {
     .unwrap_err();
     assert_eq!(rules(&refused), ["merge/empty"]);
     // One whose new turns only confirmed a read-back may change nothing.
-    functional.turns.truncate(51);
+    functional.turns.truncate(53);
     functional.turns.push(Turn {
-        n: 52,
+        n: 54,
         by: By::Interviewer,
         body: TurnBody::Readback(Readback {
             text: "Here is what I understood.".into(),
@@ -275,8 +275,8 @@ fn fs_brief_28_empty_merge_only_where_accepted() {
             settled: BTreeMap::new(),
         }),
     });
-    functional.turns.push(answer(53, "Yes, that's right."));
-    functional.turns.push(review(54));
+    functional.turns.push(answer(55, "Yes, that's right."));
+    functional.turns.push(review(56));
     assert!(
         merge(
             &open,
@@ -294,7 +294,7 @@ fn fs_brief_28_empty_merge_only_where_accepted() {
 fn fs_brief_29_unnamed_earlier_entry_is_refused() {
     let (brief, links) = lend();
     let mut r2 = statement(&brief, "R-2");
-    r2.turns.push(53);
+    r2.turns.push(55);
     let delta = Delta {
         changed: vec![Entry::Result(r2)],
         ..Delta::default()
@@ -312,16 +312,16 @@ fn fs_brief_29_amendment_about_r6_changes_r6_after_ready() {
         3,
         LinkKind::Amendment,
         FLOW,
-        55,
+        57,
         vec![amend(
-            55,
+            57,
             &["R-6"],
             "Remind me at eight in the morning, not nine.",
         )],
     ));
     let mut r6 = statement(&brief, "R-6");
     r6.statement = r6.statement.replace("09:00", "08:00");
-    r6.turns = vec![13, 15, 55];
+    r6.turns = vec![13, 15, 57];
     let delta = Delta {
         changed: vec![Entry::Result(r6)],
         ..Delta::default()
@@ -329,7 +329,7 @@ fn fs_brief_29_amendment_about_r6_changes_r6_after_ready() {
     let merged = merge(&brief, &links, &LinkId::new("lend", 3), &delta, &context()).unwrap();
     let r6 = &merged.results[5];
     assert!(r6.statement.contains("08:00"));
-    assert!(r6.turns.contains(&55));
+    assert!(r6.turns.contains(&57));
     assert_eq!(r6.link, LinkId::new("lend", 3));
 }
 
@@ -341,13 +341,13 @@ fn fs_brief_29_earlier_flow_entry_is_never_withdrawn() {
         3,
         LinkKind::Functional,
         OTHER_FLOW,
-        55,
-        vec![amend(55, &["X-3"], "Money loans are fine now.")],
+        57,
+        vec![amend(57, &["X-3"], "Money loans are fine now.")],
     ));
     let delta = Delta {
         withdraw: vec![Withdrawal {
             id: id("X-3"),
-            turns: vec![55],
+            turns: vec![57],
         }],
         ..Delta::default()
     };
@@ -364,13 +364,13 @@ fn fs_brief_05_new_entry_skips_withdrawn_ids() {
         3,
         LinkKind::Amendment,
         FLOW,
-        55,
-        vec![amend(55, &["X-3"], "Money loans are fine after all.")],
+        57,
+        vec![amend(57, &["X-3"], "Money loans are fine after all.")],
     ));
     let withdraw = Delta {
         withdraw: vec![Withdrawal {
             id: id("X-3"),
-            turns: vec![55],
+            turns: vec![57],
         }],
         ..Delta::default()
     };
@@ -386,12 +386,12 @@ fn fs_brief_05_new_entry_skips_withdrawn_ids() {
         4,
         LinkKind::Amendment,
         FLOW,
-        56,
-        vec![amend(56, &[], "And no videos.")],
+        58,
+        vec![amend(58, &[], "And no videos.")],
     ));
     let mut x = statement(&brief, "X-4");
     x.statement = "No videos.".into();
-    x.turns = vec![56];
+    x.turns = vec![58];
     let add = Delta {
         new: vec![Entry::OutOfScope(x)],
         ..Delta::default()
@@ -401,7 +401,7 @@ fn fs_brief_05_new_entry_skips_withdrawn_ids() {
     let gone = &second.withdrawn[0];
     assert_eq!(
         (gone.id, gone.turns.as_slice(), &gone.link),
-        (id("X-3"), &[55][..], &LinkId::new("lend", 3))
+        (id("X-3"), &[57][..], &LinkId::new("lend", 3))
     );
     assert!(second.out_of_scope.iter().all(|e| e.id != id("X-3")));
 }
@@ -411,7 +411,7 @@ fn fs_brief_05_new_entry_skips_withdrawn_ids() {
 fn fs_brief_07_answer_merged_withdraws_question() {
     let (brief, links) = lend();
     let mut functional = links[0].clone();
-    functional.turns.truncate(51);
+    functional.turns.truncate(53);
     let mut open = brief.clone();
     open.chain.truncate(1);
     open.architecture.clear();
@@ -429,23 +429,23 @@ fn fs_brief_07_answer_merged_withdraws_question() {
         link: LinkId::new("lend", 1),
     });
     functional.turns.push(ask(
-        52,
+        54,
         By::G1,
         &["Q-2"],
         "May a loan be lent to two friends at once?",
     ));
     functional
         .turns
-        .push(answer(53, "No, one friend per loan."));
-    functional.turns.push(review(54));
+        .push(answer(55, "No, one friend per loan."));
+    functional.turns.push(review(56));
     let mut r15 = statement(&brief, "R-2");
     r15.statement = "A loan is lent to exactly one friend.".into();
-    r15.turns = vec![53];
+    r15.turns = vec![55];
     let delta = Delta {
         new: vec![Entry::Result(r15)],
         withdraw: vec![Withdrawal {
             id: id("Q-2"),
-            turns: vec![53],
+            turns: vec![55],
         }],
         ..Delta::default()
     };
@@ -458,8 +458,8 @@ fn fs_brief_07_answer_merged_withdraws_question() {
     )
     .unwrap();
     assert_eq!(merged.withdrawn[0].id, id("Q-2"));
-    assert_eq!(merged.withdrawn[0].turns, [53]);
-    assert_eq!(merged.results.last().unwrap().turns, [53]);
+    assert_eq!(merged.withdrawn[0].turns, [55]);
+    assert_eq!(merged.results.last().unwrap().turns, [55]);
     assert_eq!(merged.open_questions.len(), 1);
 }
 
@@ -490,7 +490,7 @@ fn fs_brief_41_clarify_diff_lists_three_entries() {
     assert_eq!(by_state(State::Unchanged).len(), entries.len() - 3);
     let r3 = entries.iter().find(|e| e.id == "R-3").unwrap();
     assert_eq!(r3.old.as_deref(), Some(brief.results[2].statement.as_str()));
-    assert_eq!(r3.turns, [5, 56]);
+    assert_eq!(r3.turns, [5, 58]);
     assert!(entries.iter().all(|e| e.flag.is_none()));
 }
 
@@ -502,23 +502,23 @@ fn fs_brief_41_changed_entry_cited_by_frozen_ir_is_flagged() {
         3,
         LinkKind::Clarify,
         OTHER_FLOW,
-        55,
+        57,
         vec![
             ask(
-                55,
+                57,
                 By::IrWriter,
                 &["A-6", "R-6"],
                 "Does the store also keep reminders?",
             ),
-            answer(56, "Yes, the store keeps the reminder times too."),
+            answer(58, "Yes, the store keeps the reminder times too."),
         ],
     ));
     let mut a6 = brief.architecture[5].clone();
     a6.statement
         .push_str(" The store also keeps the reminder times.");
-    a6.turns = vec![53, 56];
+    a6.turns = vec![55, 58];
     let mut r6 = statement(&brief, "R-6");
-    r6.turns.push(56);
+    r6.turns.push(58);
     let delta = Delta {
         changed: vec![Entry::Architecture(a6), Entry::Result(r6)],
         ..Delta::default()
@@ -560,9 +560,9 @@ fn update_chain_adds_then_moves_the_item() {
     update_chain(&mut brief, &more).unwrap();
     assert_eq!(brief.chain.len(), 3);
     more.turns
-        .push(ask(59, By::IrWriter, &["R-1"], "One more?"));
+        .push(ask(61, By::IrWriter, &["R-1"], "One more?"));
     update_chain(&mut brief, &more).unwrap();
-    assert_eq!((brief.chain.len(), brief.chain[2].last), (3, 59));
+    assert_eq!((brief.chain.len(), brief.chain[2].last), (3, 61));
     assert_eq!(links.len(), 2);
     assert!(brief.entry(EntryId::new(Section::Results, 1)).is_some());
 }

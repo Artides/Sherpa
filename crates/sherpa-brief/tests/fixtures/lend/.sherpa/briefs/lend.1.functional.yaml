@@ -344,17 +344,33 @@ turns:
       why: Every functional topic has been covered.
   - n: 51
     by: developer
+    kind: answer
+    text: Nothing more about that.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:51:00Z
+  - n: 52
+    by: interviewer
+    kind: question
+    text: Is there anything else the app must do that we have not talked about?
+    topic: steps
+    settled:
+      non-functional: none
+    flag:
+      propose: true
+      why: Every functional topic has been covered.
+  - n: 53
+    by: developer
     kind: review
     text: Review the functional phase.
     phase: functional
     author: Lend Developer <developer@lend.example>
-    at: 2027-01-04T09:51:00Z
-  - n: 52
+    at: 2027-01-04T09:53:00Z
+  - n: 54
     by: developer
     kind: ready
     text: The functional phase is ready; the architect proposes next.
     phase: functional
-    packet: sha256:1111111111111111111111111111111111111111111111111111111111111111
+    packet: sha256:7f27f8de97133fabbc89c9bf519e9783da06dc639f8bd95b9e96fa086f6f115b
     then: propose
     author: Lend Developer <developer@lend.example>
-    at: 2027-01-04T09:53:00Z
+    at: 2027-01-04T09:54:00Z
