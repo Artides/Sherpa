@@ -1,0 +1,1139 @@
+{
+  "$defs": {
+    "By": {
+      "description": "Who wrote a turn (FS-BRIEF-02).",
+      "oneOf": [
+        {
+          "const": "developer",
+          "description": "A person, through an act.",
+          "type": "string"
+        },
+        {
+          "const": "interviewer",
+          "description": "The interviewer role.",
+          "type": "string"
+        },
+        {
+          "const": "irWriter",
+          "description": "The IR writer.",
+          "type": "string"
+        },
+        {
+          "const": "g1",
+          "description": "The gate G1.",
+          "type": "string"
+        },
+        {
+          "const": "harmonise",
+          "description": "The harmonise pass.",
+          "type": "string"
+        },
+        {
+          "const": "reviser",
+          "description": "The reviser.",
+          "type": "string"
+        },
+        {
+          "const": "judge",
+          "description": "The judge.",
+          "type": "string"
+        },
+        {
+          "const": "engine",
+          "description": "A program of the engine.",
+          "type": "string"
+        }
+      ]
+    },
+    "EntryId": {
+      "description": "An entry of the brief: `R-n`, `G-n`, `X-n`, `N-n`, `A-n` or `Q-n`.",
+      "pattern": "^[RGXNAQ]-[1-9][0-9]*$",
+      "type": "string"
+    },
+    "Flag": {
+      "additionalProperties": false,
+      "description": "The model's flag that the phase looks covered (FS-BRIEF-12).",
+      "properties": {
+        "propose": {
+          "description": "Whether the model proposes moving on.",
+          "type": "boolean"
+        },
+        "why": {
+          "description": "Why.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "propose"
+      ],
+      "type": "object"
+    },
+    "Format": {
+      "const": "1.0",
+      "description": "The format of every record of this crate, written `sherpa: \"1.0\"`.",
+      "type": "string"
+    },
+    "LinkId": {
+      "description": "A link of the chain, `<brief>.<n>`.",
+      "pattern": "^[a-z][a-z0-9-]*\\.[1-9][0-9]*$",
+      "type": "string"
+    },
+    "LinkKind": {
+      "description": "The kind of a link (FS-BRIEF-01).",
+      "oneOf": [
+        {
+          "const": "functional",
+          "description": "The functional phase.",
+          "type": "string"
+        },
+        {
+          "const": "architecture",
+          "description": "The architecture phase.",
+          "type": "string"
+        },
+        {
+          "const": "clarify",
+          "description": "Questions of the IR writer.",
+          "type": "string"
+        },
+        {
+          "const": "amendment",
+          "description": "A correction after architectural ready.",
+          "type": "string"
+        }
+      ]
+    },
+    "LinkRecord": {
+      "const": "link",
+      "description": "The record kind `link`.",
+      "type": "string"
+    },
+    "OptionKind": {
+      "description": "The kind of an option of a proposal (FS-BRIEF-33). Each architecture topic has its own list.",
+      "oneOf": [
+        {
+          "const": "device",
+          "description": "Data on this device only.",
+          "type": "string"
+        },
+        {
+          "const": "device-backup",
+          "description": "This device and the platform's backup.",
+          "type": "string"
+        },
+        {
+          "const": "our-server",
+          "description": "Our own server.",
+          "type": "string"
+        },
+        {
+          "const": "third-party",
+          "description": "A third party.",
+          "type": "string"
+        },
+        {
+          "const": "pick-one",
+          "description": "Pick one item of personal data when needed.",
+          "type": "string"
+        },
+        {
+          "const": "read-all",
+          "description": "Read all of it.",
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "None at all.",
+          "type": "string"
+        },
+        {
+          "const": "platform-account",
+          "description": "The platform's own account service.",
+          "type": "string"
+        },
+        {
+          "const": "own-accounts",
+          "description": "Accounts of our own.",
+          "type": "string"
+        },
+        {
+          "const": "platform-cloud",
+          "description": "The platform's own cloud.",
+          "type": "string"
+        },
+        {
+          "const": "full",
+          "description": "Everything works offline.",
+          "type": "string"
+        },
+        {
+          "const": "read-only",
+          "description": "Reading works offline.",
+          "type": "string"
+        },
+        {
+          "const": "online",
+          "description": "Nothing works offline.",
+          "type": "string"
+        },
+        {
+          "const": "local",
+          "description": "Written by us for each platform.",
+          "type": "string"
+        },
+        {
+          "const": "shared-store",
+          "description": "One store shared by features.",
+          "type": "string"
+        },
+        {
+          "const": "one-feature",
+          "description": "One feature.",
+          "type": "string"
+        },
+        {
+          "const": "separate-stores",
+          "description": "A store per feature.",
+          "type": "string"
+        },
+        {
+          "const": "app",
+          "description": "An app to publish.",
+          "type": "string"
+        },
+        {
+          "const": "library",
+          "description": "A library.",
+          "type": "string"
+        }
+      ]
+    },
+    "Phase": {
+      "description": "A phase of an interview, each held in its own link.",
+      "oneOf": [
+        {
+          "const": "functional",
+          "description": "What the app does.",
+          "type": "string"
+        },
+        {
+          "const": "architecture",
+          "description": "How it is built, in terms a person decides.",
+          "type": "string"
+        }
+      ]
+    },
+    "Point": {
+      "additionalProperties": false,
+      "description": "One point of a read-back (FS-BRIEF-16).",
+      "properties": {
+        "text": {
+          "description": "What was understood.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "turns": {
+          "description": "The person's turns it rests on.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "text",
+        "turns"
+      ],
+      "type": "object"
+    },
+    "ProposalId": {
+      "description": "A proposal of the architect, `P-n`.",
+      "pattern": "^P-[1-9][0-9]*$",
+      "type": "string"
+    },
+    "Settled": {
+      "description": "What the person's last answer added to a topic, as the interviewer labels it (FS-BRIEF-12).",
+      "oneOf": [
+        {
+          "const": "new",
+          "description": "Something new.",
+          "type": "string"
+        },
+        {
+          "const": "refined",
+          "description": "A refinement of something said.",
+          "type": "string"
+        },
+        {
+          "const": "restated",
+          "description": "Something said again.",
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "Nothing for this topic.",
+          "type": "string"
+        },
+        {
+          "const": "empty",
+          "description": "The person said the topic has nothing.",
+          "type": "string"
+        },
+        {
+          "const": "unknown",
+          "description": "The person did not know.",
+          "type": "string"
+        }
+      ]
+    },
+    "Then": {
+      "description": "What a functional ready opens next (FS-BRIEF-25).",
+      "oneOf": [
+        {
+          "const": "interview",
+          "description": "Interview the architecture.",
+          "type": "string"
+        },
+        {
+          "const": "propose",
+          "description": "Let the architect propose.",
+          "type": "string"
+        },
+        {
+          "const": "unchanged",
+          "description": "The feature changes no architecture (new-feature flows only).",
+          "type": "string"
+        }
+      ]
+    },
+    "Topic": {
+      "description": "A topic of one of the two closed lists (FS-BRIEF-13).",
+      "oneOf": [
+        {
+          "const": "terms",
+          "description": "The words of the domain.",
+          "type": "string"
+        },
+        {
+          "const": "steps",
+          "description": "What the person does, step by step.",
+          "type": "string"
+        },
+        {
+          "const": "failures",
+          "description": "What happens when something fails.",
+          "type": "string"
+        },
+        {
+          "const": "rules",
+          "description": "Rules the app keeps.",
+          "type": "string"
+        },
+        {
+          "const": "limits",
+          "description": "Limits of values.",
+          "type": "string"
+        },
+        {
+          "const": "out-of-scope",
+          "description": "What the app does not do.",
+          "type": "string"
+        },
+        {
+          "const": "non-functional",
+          "description": "Qualities: speed, languages, accessibility.",
+          "type": "string"
+        },
+        {
+          "const": "data",
+          "description": "Where data is kept.",
+          "type": "string"
+        },
+        {
+          "const": "port",
+          "description": "Who provides each outside capability.",
+          "type": "string"
+        },
+        {
+          "const": "auth",
+          "description": "Sign-in.",
+          "type": "string"
+        },
+        {
+          "const": "personal-data",
+          "description": "Personal data the app reads.",
+          "type": "string"
+        },
+        {
+          "const": "offline",
+          "description": "What works without a network.",
+          "type": "string"
+        },
+        {
+          "const": "sync",
+          "description": "Sync between devices.",
+          "type": "string"
+        },
+        {
+          "const": "modules",
+          "description": "How the app is split into parts.",
+          "type": "string"
+        },
+        {
+          "const": "delivery",
+          "description": "What is delivered: an app or a library.",
+          "type": "string"
+        },
+        {
+          "const": "dependency",
+          "description": "Third-party code.",
+          "type": "string"
+        },
+        {
+          "const": "team-rule",
+          "description": "A rule of the team.",
+          "type": "string"
+        }
+      ]
+    },
+    "Turn": {
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "request"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "additionalProperties": false,
+            "description": "The request that starts a flow (FS-BRIEF-10).",
+            "properties": {
+              "at": {
+                "description": "When the act was given.",
+                "type": "string"
+              },
+              "author": {
+                "description": "The act's author (FS-PRIN-11).",
+                "minLength": 1,
+                "type": "string"
+              },
+              "by": {
+                "$ref": "#/$defs/By",
+                "description": "Who wrote it."
+              },
+              "kind": {
+                "const": "request"
+              },
+              "n": {
+                "description": "Its number, unique in the chain.",
+                "format": "uint32",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "text": {
+                "description": "The words.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "n",
+              "by",
+              "kind",
+              "text",
+              "author",
+              "at"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "question"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "additionalProperties": false,
+            "description": "A question (FS-BRIEF-12).",
+            "oneOf": [
+              {
+                "required": [
+                  "topic"
+                ]
+              },
+              {
+                "required": [
+                  "about"
+                ]
+              }
+            ],
+            "properties": {
+              "about": {
+                "description": "Brief entries or IR IDs it is about.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "by": {
+                "$ref": "#/$defs/By",
+                "description": "Who wrote it."
+              },
+              "flag": {
+                "$ref": "#/$defs/Flag",
+                "description": "The interviewer's flag that the phase looks covered."
+              },
+              "kind": {
+                "const": "question"
+              },
+              "n": {
+                "description": "Its number, unique in the chain.",
+                "format": "uint32",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "options": {
+                "description": "The options, at most four texts.",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 4,
+                "type": "array"
+              },
+              "proposed": {
+                "description": "The option sherpa proposes, word for word one of `options`.",
+                "type": "string"
+              },
+              "settled": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/Settled"
+                },
+                "description": "What the person's last answer added, per topic (the interviewer's label).",
+                "propertyNames": {
+                  "$ref": "#/$defs/Topic"
+                },
+                "type": "object"
+              },
+              "text": {
+                "description": "The question as written for the person, with its options numbered (FS-BRIEF-12).",
+                "minLength": 1,
+                "type": "string"
+              },
+              "topic": {
+                "$ref": "#/$defs/Topic",
+                "description": "The topic of the open phase it asks about."
+              }
+            },
+            "required": [
+              "n",
+              "by",
+              "kind",
+              "text"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "readback"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "additionalProperties": false,
+            "description": "A read-back (FS-BRIEF-16).",
+            "properties": {
+              "by": {
+                "$ref": "#/$defs/By",
+                "description": "Who wrote it."
+              },
+              "kind": {
+                "const": "readback"
+              },
+              "n": {
+                "description": "Its number, unique in the chain.",
+                "format": "uint32",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "points": {
+                "description": "Its points.",
+                "items": {
+                  "$ref": "#/$defs/Point"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "settled": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/Settled"
+                },
+                "description": "What the person's last answer added, per topic.",
+                "propertyNames": {
+                  "$ref": "#/$defs/Topic"
+                },
+                "type": "object"
+              },
+              "text": {
+                "description": "The read-back as written for the person.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "n",
+              "by",
+              "kind",
+              "text",
+              "points"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "answer"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "additionalProperties": false,
+            "description": "A person's answer (FS-BRIEF-14).",
+            "properties": {
+              "at": {
+                "description": "When it was given.",
+                "type": "string"
+              },
+              "author": {
+                "description": "The act's author.",
+                "minLength": 1,
+                "type": "string"
+              },
+              "by": {
+                "$ref": "#/$defs/By",
+                "description": "Who wrote it."
+              },
+              "chose": {
+                "description": "The option's text, when the answer picked one by number or as the proposed one.",
+                "type": "string"
+              },
+              "kind": {
+                "const": "answer"
+              },
+              "n": {
+                "description": "Its number, unique in the chain.",
+                "format": "uint32",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "text": {
+                "description": "The person's text, as given.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "n",
+              "by",
+              "kind",
+              "text",
+              "author",
+              "at"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "review"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "additionalProperties": false,
+            "description": "The review act (FS-BRIEF-23).",
+            "properties": {
+              "at": {
+                "description": "When it was given.",
+                "type": "string"
+              },
+              "author": {
+                "description": "The act's author.",
+                "minLength": 1,
+                "type": "string"
+              },
+              "by": {
+                "$ref": "#/$defs/By",
+                "description": "Who wrote it."
+              },
+              "kind": {
+                "const": "review"
+              },
+              "n": {
+                "description": "Its number, unique in the chain.",
+                "format": "uint32",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "phase": {
+                "$ref": "#/$defs/Phase",
+                "description": "The phase reviewed."
+              },
+              "text": {
+                "description": "The act's words.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "n",
+              "by",
+              "kind",
+              "text",
+              "phase",
+              "author",
+              "at"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "ready"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "additionalProperties": false,
+            "description": "The ready act (FS-BRIEF-25).",
+            "properties": {
+              "at": {
+                "description": "When it was given.",
+                "type": "string"
+              },
+              "author": {
+                "description": "The act's author.",
+                "minLength": 1,
+                "type": "string"
+              },
+              "by": {
+                "$ref": "#/$defs/By",
+                "description": "Who wrote it."
+              },
+              "kind": {
+                "const": "ready"
+              },
+              "n": {
+                "description": "Its number, unique in the chain.",
+                "format": "uint32",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "packet": {
+                "description": "The hash of the phase packet the person was shown.",
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              "phase": {
+                "$ref": "#/$defs/Phase",
+                "description": "The phase readied."
+              },
+              "text": {
+                "description": "The act's words.",
+                "minLength": 1,
+                "type": "string"
+              },
+              "then": {
+                "$ref": "#/$defs/Then",
+                "description": "What comes next, for a functional ready."
+              }
+            },
+            "required": [
+              "n",
+              "by",
+              "kind",
+              "text",
+              "phase",
+              "packet",
+              "author",
+              "at"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "propose"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "additionalProperties": false,
+            "description": "The propose act (FS-BRIEF-32).",
+            "properties": {
+              "at": {
+                "description": "When the act was given.",
+                "type": "string"
+              },
+              "author": {
+                "description": "The act's author (FS-PRIN-11).",
+                "minLength": 1,
+                "type": "string"
+              },
+              "by": {
+                "$ref": "#/$defs/By",
+                "description": "Who wrote it."
+              },
+              "kind": {
+                "const": "propose"
+              },
+              "n": {
+                "description": "Its number, unique in the chain.",
+                "format": "uint32",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "text": {
+                "description": "The words.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "n",
+              "by",
+              "kind",
+              "text",
+              "author",
+              "at"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "accept"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "additionalProperties": false,
+            "description": "The accept act (FS-BRIEF-36).",
+            "properties": {
+              "accepts": {
+                "description": "The proposals accepted.",
+                "items": {
+                  "$ref": "#/$defs/ProposalId"
+                },
+                "minItems": 1,
+                "type": "array"
+              },
+              "at": {
+                "description": "When it was given.",
+                "type": "string"
+              },
+              "author": {
+                "description": "The act's author.",
+                "minLength": 1,
+                "type": "string"
+              },
+              "by": {
+                "$ref": "#/$defs/By",
+                "description": "Who wrote it."
+              },
+              "kind": {
+                "const": "accept"
+              },
+              "n": {
+                "description": "Its number, unique in the chain.",
+                "format": "uint32",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "packet": {
+                "description": "The hash of the proposals packet.",
+                "pattern": "^sha256:[0-9a-f]{64}$",
+                "type": "string"
+              },
+              "text": {
+                "description": "For each accepted proposal: its topic, the proposed option's text and its consequence.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "n",
+              "by",
+              "kind",
+              "text",
+              "packet",
+              "accepts",
+              "author",
+              "at"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "change"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "additionalProperties": false,
+            "description": "One change of the accept act (FS-BRIEF-36).",
+            "properties": {
+              "at": {
+                "description": "When it was given.",
+                "type": "string"
+              },
+              "author": {
+                "description": "The act's author.",
+                "minLength": 1,
+                "type": "string"
+              },
+              "by": {
+                "$ref": "#/$defs/By",
+                "description": "Who wrote it."
+              },
+              "kind": {
+                "const": "change"
+              },
+              "n": {
+                "description": "Its number, unique in the chain.",
+                "format": "uint32",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "option": {
+                "$ref": "#/$defs/OptionKind",
+                "description": "The listed option picked by its number, when it was."
+              },
+              "proposal": {
+                "$ref": "#/$defs/ProposalId",
+                "description": "The proposal changed."
+              },
+              "text": {
+                "description": "The person's words, or the picked option quoted.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "n",
+              "by",
+              "kind",
+              "text",
+              "proposal",
+              "author",
+              "at"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "amendment"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "additionalProperties": false,
+            "description": "An amendment (FS-BRIEF-38).",
+            "properties": {
+              "about": {
+                "description": "The entries it corrects.",
+                "items": {
+                  "$ref": "#/$defs/EntryId"
+                },
+                "type": "array"
+              },
+              "at": {
+                "description": "When it was given.",
+                "type": "string"
+              },
+              "author": {
+                "description": "The act's author.",
+                "minLength": 1,
+                "type": "string"
+              },
+              "by": {
+                "$ref": "#/$defs/By",
+                "description": "Who wrote it."
+              },
+              "kind": {
+                "const": "amendment"
+              },
+              "n": {
+                "description": "Its number, unique in the chain.",
+                "format": "uint32",
+                "minimum": 1,
+                "type": "integer"
+              },
+              "text": {
+                "description": "The person's correction.",
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "n",
+              "by",
+              "kind",
+              "text",
+              "author",
+              "at"
+            ],
+            "type": "object"
+          }
+        }
+      ],
+      "description": "One numbered utterance of a link (FS-BRIEF-02). Its kind and the kind's fields are in `body`.",
+      "properties": {
+        "by": {
+          "$ref": "#/$defs/By",
+          "description": "Who wrote it."
+        },
+        "kind": {
+          "description": "The turn's kind.",
+          "enum": [
+            "request",
+            "question",
+            "readback",
+            "answer",
+            "review",
+            "ready",
+            "propose",
+            "accept",
+            "change",
+            "amendment"
+          ]
+        },
+        "n": {
+          "description": "Its number, unique in the chain.",
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "n",
+        "by",
+        "kind"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "sherpa://schemas/brief/1.0/link.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A link file, `.sherpa/briefs/<brief>.<n>.<kind>.yaml`.",
+  "properties": {
+    "brief": {
+      "description": "The brief's ID.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "flow": {
+      "description": "The flow that opened it.",
+      "pattern": "^CH-[0-9a-f-]{36}$",
+      "type": "string"
+    },
+    "from": {
+      "description": "Its first turn number: 1 for link 1, otherwise one more than the last turn of the link before.",
+      "format": "uint32",
+      "minimum": 1,
+      "type": "integer"
+    },
+    "id": {
+      "$ref": "#/$defs/LinkId",
+      "description": "The link ID, `<brief>.<n>`."
+    },
+    "kind": {
+      "$ref": "#/$defs/LinkKind",
+      "description": "The link's kind."
+    },
+    "record": {
+      "$ref": "#/$defs/LinkRecord",
+      "description": "The record kind, `link`."
+    },
+    "sherpa": {
+      "$ref": "#/$defs/Format",
+      "description": "The format version, `\"1.0\"`."
+    },
+    "turns": {
+      "description": "The turns, in order; only ever appended.",
+      "items": {
+        "$ref": "#/$defs/Turn"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "sherpa",
+    "record",
+    "id",
+    "brief",
+    "kind",
+    "flow",
+    "from",
+    "turns"
+  ],
+  "title": "Brief 1.0 link record",
+  "type": "object"
+}

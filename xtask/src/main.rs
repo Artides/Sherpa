@@ -21,6 +21,7 @@ const LAYERS: &[(&str, u8)] = &[
     ("sherpa-model", 3),
     ("sherpa-sem", 4),
     ("sherpa-pack", 4),
+    ("sherpa-brief", 4),
     ("sherpa-uml", 5),
     ("sherpa-engine", 6),
     ("sherpa-protocol", 7),

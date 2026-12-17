@@ -1,0 +1,116 @@
+[
+  {
+    "id": "P-1",
+    "topic": "data",
+    "drivenBy": ["R-1", "N-1"],
+    "options": [
+      {"kind": "device", "text": "On this device only", "consequence": "loans never leave the phone", "downside": "if the phone is lost or reset, every loan is gone"},
+      {"kind": "device-backup", "text": "This device and the platform's backup", "consequence": "a restored phone gets the loans back", "downside": "friends' names go into the platform's backup"},
+      {"kind": "our-server", "text": "Our server", "consequence": "loans follow the user to any device", "downside": "needs sign-in and a server, and friends' names leave the phone"},
+      {"kind": "third-party", "text": "A third party", "consequence": "a hosted service keeps and syncs loans", "downside": "a company we don't control receives friends' names"}
+    ],
+    "proposed": "device",
+    "why": "Nothing in the brief asks for the loans anywhere but on the phone.",
+    "highRisk": false
+  },
+  {
+    "id": "P-2",
+    "topic": "personal-data",
+    "drivenBy": ["R-8", "R-9"],
+    "options": [
+      {"kind": "pick-one", "text": "Pick one contact when adding a friend; keep only the name", "consequence": "the app sees only the contact you pick", "downside": "no phone number or photo of the friend"},
+      {"kind": "read-all", "text": "Read the whole address book to suggest friends", "consequence": "adding a friend is quicker, with suggestions", "downside": "the app can read every contact and asks for full access"},
+      {"kind": "none", "text": "No contacts; type every name", "consequence": "the app never touches your contacts", "downside": "every name is typed"}
+    ],
+    "proposed": "pick-one",
+    "why": "The user picks the friend from the contacts and only the name is kept.",
+    "highRisk": false
+  },
+  {
+    "id": "P-3",
+    "topic": "auth",
+    "drivenBy": ["X-1"],
+    "options": [
+      {"kind": "none", "text": "No sign-in", "consequence": "the app opens straight to the loans", "downside": "nothing ties the loans to a person beyond the phone"},
+      {"kind": "platform-account", "text": "Sign in with the phone's own account service", "consequence": "the user is known across devices", "downside": "a sign-in step and an account to manage"},
+      {"kind": "own-accounts", "text": "Our own accounts", "consequence": "full control of who the user is", "downside": "we store passwords and run a server"}
+    ],
+    "proposed": "none",
+    "why": "The brief has no accounts.",
+    "highRisk": false
+  },
+  {
+    "id": "P-4",
+    "topic": "sync",
+    "drivenBy": ["N-1"],
+    "options": [
+      {"kind": "none", "text": "No sync", "consequence": "one phone holds the whole list", "downside": "a second phone or tablet sees nothing"},
+      {"kind": "platform-cloud", "text": "Through the platform's own cloud", "consequence": "the list follows the user on that platform", "downside": "friends' names leave the phone; iPhone and Android do not share it"},
+      {"kind": "our-server", "text": "Through our server", "consequence": "every device of the user shares the list", "downside": "needs sign-in and a server"}
+    ],
+    "proposed": "none",
+    "why": "One phone is enough for the brief, and nothing needs a network.",
+    "highRisk": false
+  },
+  {
+    "id": "P-5",
+    "topic": "offline",
+    "drivenBy": ["N-1"],
+    "options": [
+      {"kind": "full", "text": "Everything works without a network", "consequence": "Lend works in a basement", "downside": "nothing is ever shared"},
+      {"kind": "online", "text": "Saving needs a network", "consequence": "data can live on a server", "downside": "nothing works offline", "excludedBy": ["N-1"]}
+    ],
+    "proposed": "full",
+    "why": "The brief asks for everything to work without a network.",
+    "highRisk": false
+  },
+  {
+    "id": "P-6",
+    "topic": "port",
+    "drivenBy": ["R-6", "R-8", "R-12"],
+    "options": [
+      {"kind": "local", "text": "We write the store for each phone; reminders, contacts and today's date come from the phone; reminders may be off", "consequence": "there is no service of ours to run", "downside": "we keep two store modules"},
+      {"kind": "our-server", "text": "Reminders sent from our server", "consequence": "reminders reach every device", "downside": "a server and a network are needed"}
+    ],
+    "proposed": "local",
+    "why": "Everything the app needs is on the phone.",
+    "highRisk": false
+  },
+  {
+    "id": "P-7",
+    "topic": "modules",
+    "drivenBy": ["R-7", "R-8"],
+    "options": [
+      {"kind": "shared-store", "text": "Two features, Loans and Friends, sharing one store created once for the app", "consequence": "a friend added is seen at once by Loans", "downside": "both parts depend on the one store"},
+      {"kind": "one-feature", "text": "One feature for loans and friends", "consequence": "fewer parts to build and to test", "downside": "Friends cannot be reused alone"},
+      {"kind": "separate-stores", "text": "Two features with a store each", "consequence": "each part can change on its own", "downside": "a friend added in Friends is not seen by Loans"}
+    ],
+    "proposed": "shared-store",
+    "why": "Loans and Friends use the same friends.",
+    "highRisk": false
+  },
+  {
+    "id": "P-8",
+    "topic": "delivery",
+    "drivenBy": ["R-1"],
+    "options": [
+      {"kind": "app", "text": "An app to publish, on iOS and Android", "consequence": "Lend goes to both stores", "downside": "two store listings to keep"},
+      {"kind": "library", "text": "A library for an app we already have", "consequence": "Lend lives inside another app", "downside": "that app must host and start it"}
+    ],
+    "proposed": "app",
+    "why": "The request is for an app on iPhone and Android.",
+    "highRisk": false
+  },
+  {
+    "id": "P-9",
+    "topic": "dependency",
+    "drivenBy": ["N-1"],
+    "options": [
+      {"kind": "none", "text": "No third-party library", "consequence": "nothing outside the platforms to update", "downside": "we write the store ourselves"},
+      {"kind": "library", "text": "A third-party library for storage", "consequence": "less code of ours to write and keep", "downside": "an outside project to trust and update"}
+    ],
+    "proposed": "none",
+    "why": "The store is small enough to write.",
+    "highRisk": false
+  }
+]

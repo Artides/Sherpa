@@ -1565,6 +1565,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "sherpa-brief"
+version = "0.1.0"
+dependencies = [
+ "jsonschema",
+ "regex",
+ "schemars",
+ "serde",
+ "serde_json",
+ "sherpa-base",
+ "sherpa-ir",
+ "sherpa-model",
+ "sherpa-store",
+ "sherpa-testkit",
+ "sherpa-text",
+ "tempfile",
+ "thiserror",
+]
+
+[[package]]
 name = "sherpa-cli"
 version = "0.1.0"
 dependencies = [

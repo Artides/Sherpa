@@ -1,0 +1,171 @@
+{
+  "$defs": {
+    "Decision": {
+      "additionalProperties": false,
+      "description": "One decision (FS-BRIEF-44).",
+      "properties": {
+        "at": {
+          "description": "When.",
+          "type": "string"
+        },
+        "author": {
+          "description": "The person who took it.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "closes": {
+          "description": "The open question (`Q-n`) or the question record (`Q-<uuid>`) it closes.",
+          "pattern": "^Q-([1-9][0-9]*|[0-9a-f-]{36})$",
+          "type": "string"
+        },
+        "decision": {
+          "description": "The decision, in the person's words.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "flow": {
+          "description": "The flow it was taken in.",
+          "pattern": "^CH-[0-9a-f-]{36}$",
+          "type": "string"
+        },
+        "id": {
+          "description": "Its record ID, `D-<uuid>`.",
+          "pattern": "^D-[0-9a-f-]{36}$",
+          "type": "string"
+        },
+        "requirements": {
+          "description": "The statements it serves.",
+          "items": {
+            "$ref": "#/$defs/EntryId"
+          },
+          "type": "array"
+        },
+        "side": {
+          "$ref": "#/$defs/Side",
+          "description": "Which readers it is for."
+        },
+        "source": {
+          "$ref": "#/$defs/DecisionSource",
+          "description": "Where it was taken."
+        },
+        "supersedes": {
+          "description": "The earlier decision it supersedes.",
+          "pattern": "^D-[0-9a-f-]{36}$",
+          "type": "string"
+        },
+        "title": {
+          "description": "What a person reads beside the ID.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "touches": {
+          "description": "The IR elements it touches, for the `code` side.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "decision",
+        "source",
+        "side",
+        "flow",
+        "author",
+        "at"
+      ],
+      "type": "object"
+    },
+    "DecisionSource": {
+      "description": "Where a decision was taken.",
+      "oneOf": [
+        {
+          "const": "brief",
+          "description": "Stated in the brief.",
+          "type": "string"
+        },
+        {
+          "const": "spec",
+          "description": "Taken while the IR was written.",
+          "type": "string"
+        },
+        {
+          "const": "gate",
+          "description": "Taken by a person at a gate.",
+          "type": "string"
+        },
+        {
+          "const": "code",
+          "description": "Taken about the code.",
+          "type": "string"
+        }
+      ]
+    },
+    "DecisionsRecord": {
+      "const": "decisions",
+      "description": "The record kind `decisions`.",
+      "type": "string"
+    },
+    "EntryId": {
+      "description": "An entry of the brief: `R-n`, `G-n`, `X-n`, `N-n`, `A-n` or `Q-n`.",
+      "pattern": "^[RGXNAQ]-[1-9][0-9]*$",
+      "type": "string"
+    },
+    "Format": {
+      "const": "1.0",
+      "description": "The format of every record of this crate, written `sherpa: \"1.0\"`.",
+      "type": "string"
+    },
+    "Side": {
+      "description": "Which readers a decision is for (decision 0052).",
+      "oneOf": [
+        {
+          "const": "spec",
+          "description": "The IR's writers read it.",
+          "type": "string"
+        },
+        {
+          "const": "code",
+          "description": "Read only by writers of the elements it touches.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$id": "sherpa://schemas/brief/1.0/decisions.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The decision log of a brief, `.sherpa/decisions/<brief>.yaml`.",
+  "properties": {
+    "brief": {
+      "description": "The brief whose log it is.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "entries": {
+      "description": "The decisions, oldest first.",
+      "items": {
+        "$ref": "#/$defs/Decision"
+      },
+      "type": "array"
+    },
+    "record": {
+      "$ref": "#/$defs/DecisionsRecord",
+      "description": "The record kind, `decisions`."
+    },
+    "sherpa": {
+      "$ref": "#/$defs/Format",
+      "description": "The format version, `\"1.0\"`."
+    }
+  },
+  "required": [
+    "sherpa",
+    "record",
+    "brief",
+    "entries"
+  ],
+  "title": "Brief 1.0 decisions record",
+  "type": "object"
+}

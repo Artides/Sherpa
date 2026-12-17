@@ -1,0 +1,43 @@
+sherpa: "1.0"
+record: link
+id: lend.2
+brief: lend
+kind: architecture
+flow: CH-0193a4f2-7c1e-7d3a-9b2f-4e6c8a1d2b3f
+from: 53
+turns:
+  - n: 53
+    by: developer
+    kind: accept
+    text: |
+      Accepted as proposed:
+      P-1 (data): On this device only. Loans never leave the phone.
+      P-2 (personal-data): Pick one contact when adding a friend; keep only the name. The app sees only the contact you pick.
+      P-3 (auth): No sign-in. The app opens straight to the loans.
+      P-4 (sync): No sync. One phone holds the whole list.
+      P-5 (offline): Everything works without a network. Lend works in a basement.
+      P-6 (port): We write the store for each phone; reminders, contacts and today's date come from the phone; reminders may be off. There is no service of ours to run.
+      P-7 (modules): Two features, Loans and Friends, sharing one store created once for the app. A friend added is seen at once by Loans.
+      P-8 (delivery): An app to publish, on iOS and Android. Lend goes to both stores.
+      P-9 (dependency): No third-party library. Nothing outside the platforms to update.
+    packet: sha256:2222222222222222222222222222222222222222222222222222222222222222
+    accepts:
+      - P-1
+      - P-2
+      - P-3
+      - P-4
+      - P-5
+      - P-6
+      - P-7
+      - P-8
+      - P-9
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T10:10:00Z
+  - n: 54
+    by: developer
+    kind: ready
+    text: The architecture phase is ready.
+    phase: architecture
+    packet: sha256:3333333333333333333333333333333333333333333333333333333333333333
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T10:15:00Z

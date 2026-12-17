@@ -1,0 +1,360 @@
+sherpa: "1.0"
+record: link
+id: lend.1
+brief: lend
+kind: functional
+flow: CH-0193a4f2-7c1e-7d3a-9b2f-4e6c8a1d2b3f
+from: 1
+turns:
+  - n: 1
+    by: developer
+    kind: request
+    text: "I want a small app to keep track of the things I lend to friends: what I lent, to whom, and when it should come back. Remind me when something is due, and let me pick the friend from my phone's contacts. It's for iPhone and Android."
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:00:00Z
+  - n: 2
+    by: interviewer
+    kind: question
+    text: What does the app keep track of, in your words?
+    topic: terms
+  - n: 3
+    by: developer
+    kind: answer
+    text: "A loan is one thing I lent to one friend: what it is, who has it, when I lent it and when it should come back. A friend is someone I lend to; I keep just their name."
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:03:00Z
+  - n: 4
+    by: interviewer
+    kind: question
+    text: How does a loan change over time?
+    topic: terms
+    settled:
+      terms: new
+  - n: 5
+    by: developer
+    kind: answer
+    text: A loan is lent until its due date arrives; then it's due. It ends returned when I get it back, or lost when I give up on it.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:05:00Z
+  - n: 6
+    by: interviewer
+    kind: question
+    text: Is there anything else you note about a loan?
+    topic: terms
+    settled:
+      terms: refined
+  - n: 7
+    by: developer
+    kind: answer
+    text: A loan can have a short note, like 'the blue cover'.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:07:00Z
+  - n: 8
+    by: interviewer
+    kind: question
+    text: Walk me through using the app, from opening it.
+    topic: steps
+    settled:
+      terms: new
+  - n: 9
+    by: developer
+    kind: answer
+    text: "I open the app and see what's out and with whom, the due ones at the top. I tap + to lend something: I write what it is, pick the friend and pick when it should come back, two weeks from today unless I change it. I tap a loan to see it and mark it returned or lost."
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:09:00Z
+  - n: 10
+    by: interviewer
+    kind: question
+    text: How do you add and find friends?
+    topic: steps
+    settled:
+      steps: new
+  - n: 11
+    by: developer
+    kind: answer
+    text: From the loan list I open Friends. There I add a friend by picking them from my contacts, or by typing a name. Friends are in alphabetical order.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:11:00Z
+  - n: 12
+    by: interviewer
+    kind: question
+    text: When and how should the phone remind you?
+    topic: steps
+    settled:
+      steps: new
+  - n: 13
+    by: developer
+    kind: answer
+    text: "On the due date at nine in the morning the phone reminds me: '<thing> is due back from <friend>'."
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:13:00Z
+  - n: 14
+    by: interviewer
+    kind: question
+    text: Are there times when no reminder should come?
+    topic: steps
+    settled:
+      steps: refined
+  - n: 15
+    by: developer
+    kind: answer
+    text: If I get it back before then, no reminder. If I lend something due today and it's already past nine, no reminder either.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:15:00Z
+  - n: 16
+    by: interviewer
+    kind: question
+    text: What should happen when saving a loan fails?
+    topic: failures
+    settled:
+      steps: refined
+  - n: 17
+    by: developer
+    kind: answer
+    text: If saving fails, tell me it didn't save and keep what I typed so I can try again.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:17:00Z
+  - n: 18
+    by: interviewer
+    kind: question
+    text: What if saving takes a long time?
+    topic: failures
+    settled:
+      failures: new
+  - n: 19
+    by: developer
+    kind: answer
+    text: If saving takes more than five seconds, say you're not sure it was saved and reload the list, so I can see whether it's there.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:19:00Z
+  - n: 20
+    by: interviewer
+    kind: question
+    text: What if you refuse access to contacts, or turn reminders off?
+    topic: failures
+    settled:
+      failures: refined
+  - n: 21
+    by: developer
+    kind: answer
+    text: If I don't let the app see my contacts, let me type the name. If I turn reminders off, everything else still works.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:21:00Z
+  - n: 22
+    by: interviewer
+    kind: question
+    text: What if you have no friends saved yet when you lend something?
+    topic: failures
+    settled:
+      failures: new
+  - n: 23
+    by: developer
+    kind: answer
+    text: If I have no friends yet, the lend form tells me to add one first.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:23:00Z
+  - n: 24
+    by: interviewer
+    kind: question
+    text: Can a returned or lost loan change again?
+    topic: rules
+    settled:
+      failures: new
+  - n: 25
+    by: developer
+    kind: answer
+    text: "Returned and lost are final: once marked, a loan can't go back."
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:25:00Z
+  - n: 26
+    by: interviewer
+    kind: question
+    text: Is there a rule about the dates of a loan?
+    topic: rules
+    settled:
+      rules: new
+  - n: 27
+    by: developer
+    kind: answer
+    text: The due date can't be before the day I lent it.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:27:00Z
+  - n: 28
+    by: interviewer
+    kind: question
+    text: Can two friends have the same name?
+    topic: rules
+    settled:
+      rules: new
+  - n: 29
+    by: developer
+    kind: answer
+    text: "I can't add the same friend twice: same name, ignoring capitals."
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:29:00Z
+  - n: 30
+    by: interviewer
+    kind: question
+    text: How are loans due on the same day ordered?
+    topic: rules
+    settled:
+      rules: new
+  - n: 31
+    by: developer
+    kind: answer
+    text: Loans due the same day are in alphabetical order of the thing.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:31:00Z
+  - n: 32
+    by: interviewer
+    kind: question
+    text: What happens to returned and lost loans later?
+    topic: rules
+    settled:
+      rules: new
+  - n: 33
+    by: developer
+    kind: answer
+    text: Whether I can look at returned and lost loans later, and how long they're kept, I don't know yet. I'll decide before the release; until then keep them on the phone but don't show them.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:33:00Z
+  - n: 34
+    by: interviewer
+    kind: question
+    text: How long can the texts of a loan and a friend be?
+    topic: limits
+    settled:
+      rules: unknown
+  - n: 35
+    by: developer
+    kind: answer
+    text: "What the thing is: at most 80 characters, and not blank. A friend's name: at most 60. The note: at most 280."
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:35:00Z
+  - n: 36
+    by: interviewer
+    kind: question
+    text: |-
+      How far ahead can the due date be?
+
+      1. At most a year after the day it was lent (proposed)
+      2. No limit
+
+      Answer in your own words, by an option's number, or with "proposed" to take the proposed option.
+    topic: limits
+    options:
+      - At most a year after the day it was lent
+      - No limit
+    proposed: At most a year after the day it was lent
+    settled:
+      limits: new
+  - n: 37
+    by: developer
+    kind: answer
+    text: "The due date is at most a year after the day I lent it: 365 days."
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:37:00Z
+  - n: 38
+    by: interviewer
+    kind: question
+    text: Is there anything the app should not do?
+    topic: out-of-scope
+    settled:
+      limits: refined
+  - n: 39
+    by: developer
+    kind: answer
+    text: "No accounts and no sharing: the friend never hears from the app. No money loans. No photos."
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:39:00Z
+  - n: 40
+    by: interviewer
+    kind: question
+    text: Can friends or loans be deleted?
+    topic: out-of-scope
+    settled:
+      out-of-scope: new
+  - n: 41
+    by: developer
+    kind: answer
+    text: I never delete friends or loans in this version.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:41:00Z
+  - n: 42
+    by: interviewer
+    kind: question
+    text: Where will the app be used, and in which languages?
+    topic: non-functional
+    settled:
+      out-of-scope: new
+  - n: 43
+    by: developer
+    kind: answer
+    text: It must work in a basement with no signal. English and Italian, following the phone's language; English otherwise.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:43:00Z
+  - n: 44
+    by: interviewer
+    kind: question
+    text: How quick must the list of loans be?
+    topic: non-functional
+    settled:
+      non-functional: new
+  - n: 45
+    by: developer
+    kind: answer
+    text: The list must appear within a second with 500 loans on the phone.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:45:00Z
+  - n: 46
+    by: interviewer
+    kind: question
+    text: Must the app work with the screen reader?
+    topic: non-functional
+    settled:
+      non-functional: new
+  - n: 47
+    by: developer
+    kind: answer
+    text: Everything must work with the screen reader, and the due badge has to be read out.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:47:00Z
+  - n: 48
+    by: interviewer
+    kind: question
+    text: How should opening a loan feel?
+    topic: non-functional
+    settled:
+      non-functional: new
+  - n: 49
+    by: developer
+    kind: answer
+    text: "Opening a loan should feel quick: the slide takes at most 300 milliseconds."
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:49:00Z
+  - n: 50
+    by: interviewer
+    kind: question
+    text: Is there anything else about how the app should behave?
+    topic: non-functional
+    settled:
+      non-functional: new
+    flag:
+      propose: true
+      why: Every functional topic has been covered.
+  - n: 51
+    by: developer
+    kind: review
+    text: Review the functional phase.
+    phase: functional
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:51:00Z
+  - n: 52
+    by: developer
+    kind: ready
+    text: The functional phase is ready; the architect proposes next.
+    phase: functional
+    packet: sha256:1111111111111111111111111111111111111111111111111111111111111111
+    then: propose
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:53:00Z

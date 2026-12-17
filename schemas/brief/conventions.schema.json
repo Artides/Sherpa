@@ -1,0 +1,82 @@
+{
+  "$defs": {
+    "Convention": {
+      "additionalProperties": false,
+      "description": "One convention.",
+      "properties": {
+        "at": {
+          "description": "When.",
+          "type": "string"
+        },
+        "from": {
+          "description": "The decision recording the answer it was born from.",
+          "pattern": "^D-[0-9a-f-]{36}$",
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/$defs/ConventionId",
+          "description": "Its ID, `C-n`."
+        },
+        "supersedes": {
+          "$ref": "#/$defs/ConventionId",
+          "description": "The convention it supersedes."
+        },
+        "text": {
+          "description": "The convention, in the person's words.",
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "from",
+        "at"
+      ],
+      "type": "object"
+    },
+    "ConventionId": {
+      "description": "A convention, `C-n`.",
+      "pattern": "^C-[1-9][0-9]*$",
+      "type": "string"
+    },
+    "ConventionsRecord": {
+      "const": "conventions",
+      "description": "The record kind `conventions`.",
+      "type": "string"
+    },
+    "Format": {
+      "const": "1.0",
+      "description": "The format of every record of this crate, written `sherpa: \"1.0\"`.",
+      "type": "string"
+    }
+  },
+  "$id": "sherpa://schemas/brief/1.0/conventions.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The conventions of a project, `.sherpa/conventions.yaml` (FS-BRIEF-45).",
+  "properties": {
+    "entries": {
+      "description": "The conventions, oldest first.",
+      "items": {
+        "$ref": "#/$defs/Convention"
+      },
+      "type": "array"
+    },
+    "record": {
+      "$ref": "#/$defs/ConventionsRecord",
+      "description": "The record kind, `conventions`."
+    },
+    "sherpa": {
+      "$ref": "#/$defs/Format",
+      "description": "The format version, `\"1.0\"`."
+    }
+  },
+  "required": [
+    "sherpa",
+    "record",
+    "entries"
+  ],
+  "title": "Brief 1.0 conventions record",
+  "type": "object"
+}

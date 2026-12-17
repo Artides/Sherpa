@@ -1,0 +1,847 @@
+{
+  "$defs": {
+    "ArchitectureEntry": {
+      "additionalProperties": false,
+      "description": "An architecture entry (FS-BRIEF-06).",
+      "properties": {
+        "added": {
+          "$ref": "#/$defs/LinkId",
+          "description": "The link that added it."
+        },
+        "consequence": {
+          "description": "What the choice means for the person who uses the app.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "forms": {
+          "additionalProperties": {
+            "$ref": "#/$defs/DeliveryForm"
+          },
+          "description": "Per target of the project, what is delivered: on a `delivery` entry.",
+          "type": "object"
+        },
+        "id": {
+          "$ref": "#/$defs/EntryId",
+          "description": "Its ID."
+        },
+        "link": {
+          "$ref": "#/$defs/LinkId",
+          "description": "The link whose merge last set it."
+        },
+        "owner": {
+          "$ref": "#/$defs/Owner",
+          "description": "Who provides the port: on every `port` entry and no other."
+        },
+        "proposal": {
+          "$ref": "#/$defs/ProposalRef",
+          "description": "The proposal it was accepted from (FS-BRIEF-37)."
+        },
+        "statement": {
+          "description": "The choice.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "topic": {
+          "$ref": "#/$defs/Topic",
+          "description": "Its architecture topic."
+        },
+        "turns": {
+          "description": "The turns it rests on.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "topic",
+        "statement",
+        "consequence",
+        "turns",
+        "added",
+        "link"
+      ],
+      "type": "object"
+    },
+    "BriefRecord": {
+      "const": "brief",
+      "description": "The record kind `brief`.",
+      "type": "string"
+    },
+    "ChainItem": {
+      "additionalProperties": false,
+      "description": "One item of the chain (FS-BRIEF-03).",
+      "properties": {
+        "hash": {
+          "description": "The value hash of the link's turns up to `last`.",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/LinkKind",
+          "description": "Its kind."
+        },
+        "last": {
+          "description": "The last turn read.",
+          "format": "uint32",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "link": {
+          "$ref": "#/$defs/LinkId",
+          "description": "The link."
+        },
+        "ready": {
+          "description": "Whether a person readied the link.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "link",
+        "kind",
+        "last",
+        "hash",
+        "ready"
+      ],
+      "type": "object"
+    },
+    "Criterion": {
+      "additionalProperties": false,
+      "description": "A measurable criterion.",
+      "properties": {
+        "metric": {
+          "description": "What is measured.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "operator": {
+          "$ref": "#/$defs/Operator",
+          "description": "How it compares."
+        },
+        "unit": {
+          "description": "The unit of `value`.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "value": {
+          "description": "The bound.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "metric",
+        "operator",
+        "value",
+        "unit"
+      ],
+      "type": "object"
+    },
+    "DeliveryForm": {
+      "description": "What is delivered for one target.",
+      "oneOf": [
+        {
+          "const": "app",
+          "description": "An app to publish.",
+          "type": "string"
+        },
+        {
+          "const": "library",
+          "description": "A library for another app.",
+          "type": "string"
+        }
+      ]
+    },
+    "Domain": {
+      "additionalProperties": false,
+      "description": "The domain section.",
+      "properties": {
+        "summary": {
+          "description": "What the app is about, in a few sentences.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "terms": {
+          "description": "The words of the domain, keyed by their term.",
+          "items": {
+            "$ref": "#/$defs/Term"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "summary",
+        "terms"
+      ],
+      "type": "object"
+    },
+    "EntryId": {
+      "description": "An entry of the brief: `R-n`, `G-n`, `X-n`, `N-n`, `A-n` or `Q-n`.",
+      "pattern": "^[RGXNAQ]-[1-9][0-9]*$",
+      "type": "string"
+    },
+    "Format": {
+      "const": "1.0",
+      "description": "The format of every record of this crate, written `sherpa: \"1.0\"`.",
+      "type": "string"
+    },
+    "Gate": {
+      "description": "The gate that does not pass while a question is open.",
+      "oneOf": [
+        {
+          "const": "G1",
+          "description": "G1.",
+          "type": "string"
+        },
+        {
+          "const": "G2",
+          "description": "G2.",
+          "type": "string"
+        },
+        {
+          "const": "G3",
+          "description": "G3.",
+          "type": "string"
+        },
+        {
+          "const": "G4",
+          "description": "G4.",
+          "type": "string"
+        },
+        {
+          "const": "G5",
+          "description": "G5.",
+          "type": "string"
+        }
+      ]
+    },
+    "LinkId": {
+      "description": "A link of the chain, `<brief>.<n>`.",
+      "pattern": "^[a-z][a-z0-9-]*\\.[1-9][0-9]*$",
+      "type": "string"
+    },
+    "LinkKind": {
+      "description": "The kind of a link (FS-BRIEF-01).",
+      "oneOf": [
+        {
+          "const": "functional",
+          "description": "The functional phase.",
+          "type": "string"
+        },
+        {
+          "const": "architecture",
+          "description": "The architecture phase.",
+          "type": "string"
+        },
+        {
+          "const": "clarify",
+          "description": "Questions of the IR writer.",
+          "type": "string"
+        },
+        {
+          "const": "amendment",
+          "description": "A correction after architectural ready.",
+          "type": "string"
+        }
+      ]
+    },
+    "Measured": {
+      "additionalProperties": false,
+      "description": "A guardrail or a non-functional entry: a statement with a criterion.",
+      "properties": {
+        "added": {
+          "$ref": "#/$defs/LinkId",
+          "description": "The link that added it."
+        },
+        "criterion": {
+          "$ref": "#/$defs/Criterion",
+          "description": "How it is measured."
+        },
+        "id": {
+          "$ref": "#/$defs/EntryId",
+          "description": "Its ID."
+        },
+        "link": {
+          "$ref": "#/$defs/LinkId",
+          "description": "The link whose merge last set it."
+        },
+        "statement": {
+          "description": "The statement.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "turns": {
+          "description": "The turns it rests on.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "statement",
+        "criterion",
+        "turns",
+        "added",
+        "link"
+      ],
+      "type": "object"
+    },
+    "OpenQuestion": {
+      "additionalProperties": false,
+      "description": "An open question (FS-BRIEF-07).",
+      "properties": {
+        "about": {
+          "description": "The statements it concerns.",
+          "items": {
+            "$ref": "#/$defs/EntryId"
+          },
+          "type": "array"
+        },
+        "added": {
+          "$ref": "#/$defs/LinkId",
+          "description": "The link that added it."
+        },
+        "closesAt": {
+          "$ref": "#/$defs/Gate",
+          "description": "The gate that does not pass while it is open."
+        },
+        "highRisk": {
+          "description": "Closed only by an answer in the person's own words.",
+          "type": "boolean"
+        },
+        "id": {
+          "$ref": "#/$defs/EntryId",
+          "description": "Its ID."
+        },
+        "link": {
+          "$ref": "#/$defs/LinkId",
+          "description": "The link whose merge last set it."
+        },
+        "owner": {
+          "description": "Who is expected to answer, in words.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "proposed": {
+          "description": "The answer sherpa would propose; it counts only when a person gives it.",
+          "type": "string"
+        },
+        "question": {
+          "description": "The question.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "topic": {
+          "$ref": "#/$defs/Topic",
+          "description": "The topic it leaves open."
+        },
+        "turns": {
+          "description": "The turns it rests on.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "question",
+        "owner",
+        "closesAt",
+        "highRisk",
+        "turns",
+        "added",
+        "link"
+      ],
+      "type": "object"
+    },
+    "Operator": {
+      "description": "A comparison of a criterion.",
+      "oneOf": [
+        {
+          "const": "<",
+          "description": "Less than.",
+          "type": "string"
+        },
+        {
+          "const": "<=",
+          "description": "At most.",
+          "type": "string"
+        },
+        {
+          "const": "==",
+          "description": "Equal.",
+          "type": "string"
+        },
+        {
+          "const": ">=",
+          "description": "At least.",
+          "type": "string"
+        },
+        {
+          "const": ">",
+          "description": "More than.",
+          "type": "string"
+        }
+      ]
+    },
+    "OptionKind": {
+      "description": "The kind of an option of a proposal (FS-BRIEF-33). Each architecture topic has its own list.",
+      "oneOf": [
+        {
+          "const": "device",
+          "description": "Data on this device only.",
+          "type": "string"
+        },
+        {
+          "const": "device-backup",
+          "description": "This device and the platform's backup.",
+          "type": "string"
+        },
+        {
+          "const": "our-server",
+          "description": "Our own server.",
+          "type": "string"
+        },
+        {
+          "const": "third-party",
+          "description": "A third party.",
+          "type": "string"
+        },
+        {
+          "const": "pick-one",
+          "description": "Pick one item of personal data when needed.",
+          "type": "string"
+        },
+        {
+          "const": "read-all",
+          "description": "Read all of it.",
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "None at all.",
+          "type": "string"
+        },
+        {
+          "const": "platform-account",
+          "description": "The platform's own account service.",
+          "type": "string"
+        },
+        {
+          "const": "own-accounts",
+          "description": "Accounts of our own.",
+          "type": "string"
+        },
+        {
+          "const": "platform-cloud",
+          "description": "The platform's own cloud.",
+          "type": "string"
+        },
+        {
+          "const": "full",
+          "description": "Everything works offline.",
+          "type": "string"
+        },
+        {
+          "const": "read-only",
+          "description": "Reading works offline.",
+          "type": "string"
+        },
+        {
+          "const": "online",
+          "description": "Nothing works offline.",
+          "type": "string"
+        },
+        {
+          "const": "local",
+          "description": "Written by us for each platform.",
+          "type": "string"
+        },
+        {
+          "const": "shared-store",
+          "description": "One store shared by features.",
+          "type": "string"
+        },
+        {
+          "const": "one-feature",
+          "description": "One feature.",
+          "type": "string"
+        },
+        {
+          "const": "separate-stores",
+          "description": "A store per feature.",
+          "type": "string"
+        },
+        {
+          "const": "app",
+          "description": "An app to publish.",
+          "type": "string"
+        },
+        {
+          "const": "library",
+          "description": "A library.",
+          "type": "string"
+        }
+      ]
+    },
+    "Owner": {
+      "description": "Who provides a port.",
+      "oneOf": [
+        {
+          "const": "us",
+          "description": "We write it.",
+          "type": "string"
+        },
+        {
+          "const": "third-party",
+          "description": "A third party.",
+          "type": "string"
+        },
+        {
+          "const": "platform",
+          "description": "The platform.",
+          "type": "string"
+        }
+      ]
+    },
+    "ProposalId": {
+      "description": "A proposal of the architect, `P-n`.",
+      "pattern": "^P-[1-9][0-9]*$",
+      "type": "string"
+    },
+    "ProposalRef": {
+      "additionalProperties": false,
+      "description": "The proposal an entry was accepted from, and the option kind accepted.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ProposalId",
+          "description": "The proposal."
+        },
+        "kind": {
+          "$ref": "#/$defs/OptionKind",
+          "description": "The option's kind."
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "Statement": {
+      "additionalProperties": false,
+      "description": "A result or an out-of-scope statement.",
+      "properties": {
+        "added": {
+          "$ref": "#/$defs/LinkId",
+          "description": "The link that added it."
+        },
+        "id": {
+          "$ref": "#/$defs/EntryId",
+          "description": "Its ID."
+        },
+        "link": {
+          "$ref": "#/$defs/LinkId",
+          "description": "The link whose merge last set it."
+        },
+        "statement": {
+          "description": "The statement.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "turns": {
+          "description": "The turns it rests on.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "statement",
+        "turns",
+        "added",
+        "link"
+      ],
+      "type": "object"
+    },
+    "Term": {
+      "additionalProperties": false,
+      "description": "A term of the domain.",
+      "properties": {
+        "definition": {
+          "description": "What it means.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "term": {
+          "description": "The term.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "turns": {
+          "description": "The turns it rests on.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "term",
+        "definition",
+        "turns"
+      ],
+      "type": "object"
+    },
+    "Topic": {
+      "description": "A topic of one of the two closed lists (FS-BRIEF-13).",
+      "oneOf": [
+        {
+          "const": "terms",
+          "description": "The words of the domain.",
+          "type": "string"
+        },
+        {
+          "const": "steps",
+          "description": "What the person does, step by step.",
+          "type": "string"
+        },
+        {
+          "const": "failures",
+          "description": "What happens when something fails.",
+          "type": "string"
+        },
+        {
+          "const": "rules",
+          "description": "Rules the app keeps.",
+          "type": "string"
+        },
+        {
+          "const": "limits",
+          "description": "Limits of values.",
+          "type": "string"
+        },
+        {
+          "const": "out-of-scope",
+          "description": "What the app does not do.",
+          "type": "string"
+        },
+        {
+          "const": "non-functional",
+          "description": "Qualities: speed, languages, accessibility.",
+          "type": "string"
+        },
+        {
+          "const": "data",
+          "description": "Where data is kept.",
+          "type": "string"
+        },
+        {
+          "const": "port",
+          "description": "Who provides each outside capability.",
+          "type": "string"
+        },
+        {
+          "const": "auth",
+          "description": "Sign-in.",
+          "type": "string"
+        },
+        {
+          "const": "personal-data",
+          "description": "Personal data the app reads.",
+          "type": "string"
+        },
+        {
+          "const": "offline",
+          "description": "What works without a network.",
+          "type": "string"
+        },
+        {
+          "const": "sync",
+          "description": "Sync between devices.",
+          "type": "string"
+        },
+        {
+          "const": "modules",
+          "description": "How the app is split into parts.",
+          "type": "string"
+        },
+        {
+          "const": "delivery",
+          "description": "What is delivered: an app or a library.",
+          "type": "string"
+        },
+        {
+          "const": "dependency",
+          "description": "Third-party code.",
+          "type": "string"
+        },
+        {
+          "const": "team-rule",
+          "description": "A rule of the team.",
+          "type": "string"
+        }
+      ]
+    },
+    "Withdrawn": {
+      "additionalProperties": false,
+      "description": "An entry withdrawn by the flow that added it (FS-BRIEF-05).",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/EntryId",
+          "description": "Its ID, never used again."
+        },
+        "link": {
+          "$ref": "#/$defs/LinkId",
+          "description": "The link whose merge withdrew it."
+        },
+        "statement": {
+          "description": "Its words when withdrawn.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "turns": {
+          "description": "The turns that withdrew it.",
+          "items": {
+            "format": "uint32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "statement",
+        "turns",
+        "link"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "sherpa://schemas/brief/1.0/brief.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The brief of one app, `.sherpa/briefs/<brief>.brief.yaml` (FS-BRIEF-03).",
+  "properties": {
+    "architecture": {
+      "description": "Architecture entries, `A-n`.",
+      "items": {
+        "$ref": "#/$defs/ArchitectureEntry"
+      },
+      "type": "array"
+    },
+    "chain": {
+      "description": "One item per link the brief was written from, in chain order.",
+      "items": {
+        "$ref": "#/$defs/ChainItem"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "domain": {
+      "$ref": "#/$defs/Domain",
+      "description": "The domain: a summary and the terms."
+    },
+    "guardrails": {
+      "description": "Guardrails, `G-n`, each with a criterion.",
+      "items": {
+        "$ref": "#/$defs/Measured"
+      },
+      "type": "array"
+    },
+    "id": {
+      "description": "The brief ID, lowercase; the file's name.",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "nonFunctional": {
+      "description": "Non-functional entries, `N-n`, each with a criterion.",
+      "items": {
+        "$ref": "#/$defs/Measured"
+      },
+      "type": "array"
+    },
+    "openQuestions": {
+      "description": "Open questions, `Q-n`.",
+      "items": {
+        "$ref": "#/$defs/OpenQuestion"
+      },
+      "type": "array"
+    },
+    "outOfScope": {
+      "description": "Out of scope, `X-n`.",
+      "items": {
+        "$ref": "#/$defs/Statement"
+      },
+      "type": "array"
+    },
+    "record": {
+      "$ref": "#/$defs/BriefRecord",
+      "description": "The record kind, `brief`."
+    },
+    "results": {
+      "description": "Results, `R-n`.",
+      "items": {
+        "$ref": "#/$defs/Statement"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "sherpa": {
+      "$ref": "#/$defs/Format",
+      "description": "The format version, `\"1.0\"`."
+    },
+    "title": {
+      "description": "The app's name as a person reads it.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "withdrawn": {
+      "description": "Entries withdrawn by the flow that added them.",
+      "items": {
+        "$ref": "#/$defs/Withdrawn"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "sherpa",
+    "record",
+    "id",
+    "title",
+    "chain",
+    "domain",
+    "results",
+    "guardrails",
+    "outOfScope",
+    "nonFunctional",
+    "architecture",
+    "openQuestions",
+    "withdrawn"
+  ],
+  "title": "Brief 1.0 brief record",
+  "type": "object"
+}
