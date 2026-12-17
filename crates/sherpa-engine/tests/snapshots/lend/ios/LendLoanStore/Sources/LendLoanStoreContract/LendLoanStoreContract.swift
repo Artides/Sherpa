@@ -1,4 +1,4 @@
-// sherpa: generated lend.loan-store/contract from lend.loan-store@0.1.0 key fade7c786088 by ios@1.0.0. Do not edit.
+// sherpa: generated lend.loan-store/contract from lend.loan-store@0.1.0 key 240508c8c732 by ios@1.0.0. Do not edit.
 import Foundation
 import SherpaRuntime
 import SherpaTesting

@@ -1,4 +1,4 @@
-// sherpa: generated lend.clock/contract from lend.clock@0.1.0 key bf99b7eb48cb by ios@1.0.0. Do not edit.
+// sherpa: generated lend.clock/contract from lend.clock@0.1.0 key 52307d06f51b by ios@1.0.0. Do not edit.
 import Foundation
 import SherpaRuntime
 import SherpaTesting

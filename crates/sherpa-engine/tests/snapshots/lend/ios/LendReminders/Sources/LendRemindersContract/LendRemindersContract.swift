@@ -1,4 +1,4 @@
-// sherpa: generated lend.reminders/contract from lend.reminders@0.1.0 key 95ce37e5e3c5 by ios@1.0.0. Do not edit.
+// sherpa: generated lend.reminders/contract from lend.reminders@0.1.0 key 278d9f282402 by ios@1.0.0. Do not edit.
 import Foundation
 import SherpaRuntime
 import SherpaTesting
@@ -46,7 +46,7 @@ public enum LendRemindersContract {
       }
     case "cancel":
       do {
-        let result: Void = try await port.cancel(loanId: Script.value(args["loanId"], as: String.self))
+        try await port.cancel(loanId: Script.value(args["loanId"], as: String.self))
         line(id, index, operation, args, ("result", .null))
       } catch {
         line(id, index, operation, args, ("error", .string(error.rawValue)))

@@ -1,4 +1,4 @@
-// sherpa: generated lend.contacts/contract from lend.contacts@0.1.0 key ceb65d5f6e40 by ios@1.0.0. Do not edit.
+// sherpa: generated lend.contacts/contract from lend.contacts@0.1.0 key 87de1eab8e37 by ios@1.0.0. Do not edit.
 import Foundation
 import SherpaRuntime
 import SherpaTesting

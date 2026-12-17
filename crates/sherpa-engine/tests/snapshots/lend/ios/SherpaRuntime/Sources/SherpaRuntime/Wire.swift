@@ -1,4 +1,4 @@
-// sherpa: generated workspace/runtimeWire from project key 531385a45d52 by ios@1.0.0. Do not edit.
+// sherpa: generated workspace/runtimeWire from project key dd2237a43fc0 by ios@1.0.0. Do not edit.
 import Foundation
 
 /// A value as the engine writes it in JSON: the vectors, the scripted answers and the observation
@@ -226,7 +226,7 @@ public func withTimeout<T: Sendable, E: Error>(
 ) async throws(E) -> T {
   let result: Result<T, E> = await withTaskGroup(of: Result<T, E>?.self) { group in
     group.addTask {
-      do { return .success(try await operation()) } catch { return .failure(error) }
+      do throws(E) { return .success(try await operation()) } catch { return .failure(error) }
     }
     group.addTask {
       try? await Task.sleep(for: .milliseconds(milliseconds))

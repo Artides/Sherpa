@@ -40,7 +40,7 @@ public enum {{ name }}Contract {
 {% for o in file.data.operations %}
     case {{ o.id | literal }}:
       do {
-        let result{% if o.output == "unit" %}: Void{% endif %} = try await port.{{ o.id | escape }}({% for p in o.input %}{{ p.id | escape }}: Script.value(args[{{ p.id | literal }}], as: {{ p.type | native }}.self){% if not loop.last %}, {% endif %}{% endfor %})
+        {{ "try await" if o.output == "unit" else "let result = try await" }} port.{{ o.id | escape }}({% for p in o.input %}{{ p.id | escape }}: Script.value(args[{{ p.id | literal }}], as: {{ p.type | native }}.self){% if not loop.last %}, {% endif %}{% endfor %})
         line(id, index, operation, args, ("result", {% if o.output == "unit" %}.null{% else %}Wire.json(result){% endif %}))
       } catch {
 {% if o.raises | default([]) %}

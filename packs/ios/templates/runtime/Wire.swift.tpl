@@ -225,7 +225,7 @@ public func withTimeout<T: Sendable, E: Error>(
 ) async throws(E) -> T {
   let result: Result<T, E> = await withTaskGroup(of: Result<T, E>?.self) { group in
     group.addTask {
-      do { return .success(try await operation()) } catch { return .failure(error) }
+      do throws(E) { return .success(try await operation()) } catch { return .failure(error) }
     }
     group.addTask {
       try? await Task.sleep(for: .milliseconds(milliseconds))
