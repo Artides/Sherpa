@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use sherpa_base::{Diagnostic, RuleId};
 
 use crate::id::{EntryId, Section};
-use crate::model::{Brief, Link, LinkKind, Turn};
+use crate::model::{Brief, Link, LinkKind, Turn, TurnBody};
 use crate::topic::{Phase, Topic};
 use crate::write::{LINK_KIND, LINK_NUMBERING, link_path};
 
@@ -135,7 +135,7 @@ pub fn brief(
     traces(brief, &turns, &unknown, &mut out);
     ids(brief, &mut out);
     about(brief, &mut out);
-    architecture(brief, context, &mut out);
+    architecture(brief, links, context, &mut out);
     out
 }
 
@@ -316,7 +316,7 @@ fn about(brief: &Brief, out: &mut Vec<Diagnostic>) {
     }
 }
 
-fn architecture(brief: &Brief, context: &Context, out: &mut Vec<Diagnostic>) {
+fn architecture(brief: &Brief, links: &[Link], context: &Context, out: &mut Vec<Diagnostic>) {
     let mut deliveries = 0;
     for (i, entry) in brief.architecture.iter().enumerate() {
         let at = format!("/architecture/{i}");
@@ -374,10 +374,12 @@ fn architecture(brief: &Brief, context: &Context, out: &mut Vec<Diagnostic>) {
             );
         }
     }
-    let ready_architecture = brief
-        .chain
-        .iter()
-        .any(|c| c.kind == LinkKind::Architecture && c.ready);
+    // Whether a link is ready is read from its ready turn, never stored in the brief: marking it
+    // there would change the very hash the ready confirms.
+    let ready_architecture = links.iter().any(|l| {
+        l.kind == LinkKind::Architecture
+            && l.turns.iter().any(|t| matches!(t.body, TurnBody::Ready(_)))
+    });
     if ready_architecture {
         for topic in Phase::Architecture.required() {
             let settled = brief.architecture.iter().any(|a| a.topic == topic)

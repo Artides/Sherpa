@@ -7,12 +7,10 @@ chain:
     kind: functional
     last: 51
     hash: sha256:64ec45a151ea88ac0ac9f93d0acc87a2a730805677919a15c439b837d7d556d2
-    ready: true
   - link: lend.2
     kind: architecture
     last: 53
     hash: sha256:db47929eeb4118d9dd1af2eba4494d9a798b959578cd6a7188d82416722e47fd
-    ready: true
 domain:
   summary: "Lend keeps track of the things the user lends to friends: what was lent, to whom, and when it should come back, with a reminder on the due date."
   terms:

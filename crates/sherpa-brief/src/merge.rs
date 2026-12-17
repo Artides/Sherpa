@@ -374,7 +374,6 @@ pub fn update_chain(brief: &mut Brief, link: &Link) -> Result<(), sherpa_base::C
             kind: link.kind,
             last,
             hash,
-            ready: false,
         }),
     }
     Ok(())

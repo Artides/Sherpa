@@ -200,8 +200,8 @@ fn fs_brief_28_merge_replaces_in_place_and_appends_new() {
     assert_eq!((r15.id, &r15.added), (id("R-15"), &LinkId::new("lend", 3)));
     let item = merged.chain.last().unwrap();
     assert_eq!(
-        (item.link.n, item.kind, item.last, item.ready),
-        (3, LinkKind::Clarify, 58, false)
+        (item.link.n, item.kind, item.last),
+        (3, LinkKind::Clarify, 58)
     );
     assert_eq!(merged.domain, brief.domain);
 }
@@ -247,7 +247,6 @@ fn fs_brief_28_empty_merge_only_where_accepted() {
     functional.turns.truncate(51);
     let mut open = brief.clone();
     open.chain.truncate(1);
-    open.chain[0].ready = false;
     open.architecture.clear();
     functional
         .turns
@@ -415,7 +414,6 @@ fn fs_brief_07_answer_merged_withdraws_question() {
     functional.turns.truncate(51);
     let mut open = brief.clone();
     open.chain.truncate(1);
-    open.chain[0].ready = false;
     open.architecture.clear();
     open.open_questions.push(OpenQuestion {
         id: id("Q-2"),

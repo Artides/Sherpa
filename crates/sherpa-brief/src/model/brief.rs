@@ -207,8 +207,6 @@ pub struct ChainItem {
     /// The value hash of the link's turns up to `last`.
     #[schemars(with = "String", regex(pattern = r"^sha256:[0-9a-f]{64}$"))]
     pub hash: Hash,
-    /// Whether a person readied the link.
-    pub ready: bool,
 }
 
 /// The domain section.

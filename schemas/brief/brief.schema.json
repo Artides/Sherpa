@@ -94,18 +94,13 @@
         "link": {
           "$ref": "#/$defs/LinkId",
           "description": "The link."
-        },
-        "ready": {
-          "description": "Whether a person readied the link.",
-          "type": "boolean"
         }
       },
       "required": [
         "link",
         "kind",
         "last",
-        "hash",
-        "ready"
+        "hash"
       ],
       "type": "object"
     },

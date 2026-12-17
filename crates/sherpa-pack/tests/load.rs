@@ -597,3 +597,26 @@ fn fs_pack_01_build_max_must_be_positive() {
     assert_eq!(d.pointer.as_deref(), Some("/release/buildMax"));
     assert!(l.pack.is_none());
 }
+
+// spec: FS-PACK-01
+#[test]
+fn fs_pack_01_hidden_files_are_not_part_of_the_pack() {
+    let write = |dir: &std::path::Path, hidden: bool| {
+        std::fs::create_dir_all(dir.join("templates")).expect("folders");
+        std::fs::write(dir.join("pack.yaml"), MANIFEST).expect("manifest");
+        std::fs::write(dir.join("templates/Port.tpl"), "x").expect("template");
+        if hidden {
+            std::fs::write(dir.join(".DS_Store"), [0u8, 1, 2]).expect("hidden");
+            std::fs::write(dir.join("templates/.DS_Store"), [3u8]).expect("hidden");
+        }
+    };
+    let plain = tempfile::tempdir().expect("a folder");
+    let finder = tempfile::tempdir().expect("a folder");
+    write(plain.path(), false);
+    write(finder.path(), true);
+    let (a, da) = sherpa_pack::read_folder(plain.path()).expect("reads");
+    let (b, db) = sherpa_pack::read_folder(finder.path()).expect("reads");
+    assert_eq!((da.len(), db.len()), (0, 0));
+    assert_eq!(a.keys().collect::<Vec<_>>(), b.keys().collect::<Vec<_>>());
+    assert_eq!(pack_hash(&a), pack_hash(&b));
+}

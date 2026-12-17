@@ -105,8 +105,10 @@ pub fn pack_hash(files: &Files) -> Option<Hash> {
     hash_of(&HashInput(items)).ok()
 }
 
-/// Reads the pack folder `dir`: every file under it, by pack path. A symbolic link that leaves the
-/// folder is `pack/path-outside`, and its target is not read.
+/// Reads the pack folder `dir`: every file under it, by pack path. A file or folder whose name
+/// starts with `.` (an operating system's metadata, such as `.DS_Store`) is not part of the pack:
+/// it is not read, hashed or reported. A symbolic link that leaves the folder is
+/// `pack/path-outside`, and its target is not read.
 ///
 /// # Errors
 ///
@@ -119,6 +121,9 @@ pub fn read_folder(dir: &Path) -> std::io::Result<(Files, Vec<Diagnostic>)> {
     while let Some(folder) = stack.pop() {
         for entry in std::fs::read_dir(&folder)? {
             let entry = entry?;
+            if entry.file_name().to_string_lossy().starts_with('.') {
+                continue;
+            }
             let path = entry.path();
             let rel = path.strip_prefix(&root).map_or_else(
                 |_| String::new(),
