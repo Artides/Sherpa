@@ -1,4 +1,4 @@
-// sherpa: generated lend.reminders/fake from lend.reminders@0.1.0 key 06e000ba7c83 by android@1.0.0. Do not edit.
+// sherpa: generated lend.reminders/fake from lend.reminders@0.1.0 key f429f0d610b4 by android@1.0.0. Do not edit.
 package lend.reminders
 
 import kotlinx.serialization.json.JsonElement

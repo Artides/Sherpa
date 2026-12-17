@@ -1,4 +1,4 @@
-// sherpa: generated lend.clock/conformanceTests from lend.clock@0.1.0 key 3cd745dc57e7 by android@1.0.0. Do not edit.
+// sherpa: generated lend.clock/conformanceTests from lend.clock@0.1.0 key 505db045aaf8 by android@1.0.0. Do not edit.
 package lend.clock.conformance
 
 import kotlinx.coroutines.test.runTest

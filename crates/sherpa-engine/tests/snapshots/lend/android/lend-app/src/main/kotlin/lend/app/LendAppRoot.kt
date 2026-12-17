@@ -1,4 +1,4 @@
-// sherpa: generated lend.app/root from lend.app@0.1.0 key 638bbee6cc08 by android@1.0.0. Do not edit.
+// sherpa: generated lend.app/root from lend.app@0.1.0 key 413bf5585e20 by android@1.0.0. Do not edit.
 package lend.app
 
 import androidx.compose.material3.CircularProgressIndicator

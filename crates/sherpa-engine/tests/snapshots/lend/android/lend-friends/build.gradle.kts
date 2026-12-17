@@ -1,4 +1,4 @@
-// sherpa: generated lend.friends/featureBuild from lend.friends@0.1.0 key 465ab80d3f39 by android@1.0.0. Do not edit.
+// sherpa: generated lend.friends/featureBuild from lend.friends@0.1.0 key 1dd4c9ea751d by android@1.0.0. Do not edit.
 // lend.friends: Friends
 plugins {
     id("com.android.library")

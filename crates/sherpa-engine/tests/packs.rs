@@ -9,7 +9,7 @@
     reason = "integration-test helpers fail the test by panicking"
 )]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -18,8 +18,10 @@ use sherpa_engine::generate::key::Process;
 use sherpa_engine::generate::plan::{Plan, Settings, plan};
 use sherpa_ir::project::Snapshot;
 use sherpa_pack::load::Pack;
-use sherpa_pack::model::Writer;
-use sherpa_pack::recipe::{self, Call, Ended, Environment, Inputs, Roots};
+use sherpa_pack::model::{Fact, Writer};
+use sherpa_pack::recipe::{
+    self, Call, CheckResult, Ended, Environment, Inputs, Outcome, RoleResult, Roots,
+};
 use sherpa_testkit::{lend, pack};
 use sherpa_tools::{Exit, Recording, Replay, ToolCall, ToolOutcome};
 
@@ -332,7 +334,12 @@ fn android_build_runs_the_task_of_the_module() {
     let sdk = "/opt/android-sdk";
     let mut build = answer(
         "gradle",
-        &["--console=plain", ":lend-loan-store:sherpaBuild"],
+        &[
+            "--console=plain",
+            "--project-cache-dir",
+            "{work}/gradle-project",
+            ":lend-loan-store:sherpaBuild",
+        ],
         "{root}/generated/android",
         30,
         "BUILD SUCCESSFUL in 1s\n",
@@ -357,4 +364,555 @@ fn android_build_runs_the_task_of_the_module() {
     let o = recipe::run(&call, id, &replay, &Cancel::new());
     assert_eq!(o.ended, Ended::Done, "{:?}", o.ended);
     assert_eq!(o.runs.len(), 1);
+}
+
+/// A delivery call of the iOS pack in a fresh project, with `settings`.
+struct Delivery {
+    dir: tempfile::TempDir,
+    pack: Pack,
+}
+
+impl Delivery {
+    fn new(target: &str) -> Self {
+        Self {
+            dir: tempfile::tempdir().expect("a folder"),
+            pack: engine_pack(target),
+        }
+    }
+
+    /// Writes `bytes` at `rel`, under the project's root.
+    fn file(&self, rel: &str, bytes: &[u8]) {
+        let path = self.dir.path().join(rel);
+        std::fs::create_dir_all(path.parent().expect("a parent")).expect("folders");
+        std::fs::write(path, bytes).expect("written");
+    }
+
+    fn run(
+        &self,
+        role: &str,
+        form: &str,
+        settings: &[(&str, &str)],
+        secrets: &[(&str, &str)],
+        host_only: Option<Vec<String>>,
+        tools: &Replay,
+    ) -> Outcome {
+        let target = self.pack.manifest.target.clone();
+        let roots = Roots::of(self.dir.path(), &target);
+        let call = Call {
+            pack: &self.pack,
+            roots: &roots,
+            environment: Environment::Release,
+            project: serde_json::json!({}),
+            settings: settings
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect(),
+            secrets: secrets
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect(),
+            inputs: Inputs {
+                subject: Some(
+                    serde_json::json!({"id": "lend.app", "kind": "composition", "version": "0.1.0"}),
+                ),
+                form: Some(form.to_owned()),
+                host_only,
+                ..Inputs::default()
+            },
+        };
+        let id = recipe::for_role(&self.pack, role, Some(form)).expect("a recipe of the role");
+        recipe::run(&call, id, tools, &Cancel::new())
+    }
+}
+
+fn plist_xml(body: &str) -> Vec<u8> {
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n{body}\n</plist>\n"
+    )
+    .into_bytes()
+}
+
+fn facts(o: &Outcome) -> BTreeSet<(String, String)> {
+    assert_eq!(o.ended, Ended::Done, "{:?}\n{}", o.ended, o.output);
+    match &o.result {
+        RoleResult::Facts { facts } => facts
+            .iter()
+            .map(|Fact { kind, value }| (kind.clone(), value.clone()))
+            .collect(),
+        other => panic!("not facts: {other:?}"),
+    }
+}
+
+fn check_result(o: &Outcome) -> CheckResult {
+    assert_eq!(o.ended, Ended::Done, "{:?}\n{}", o.ended, o.output);
+    match &o.result {
+        RoleResult::Check(c) => c.clone(),
+        other => panic!("not a check: {other:?}"),
+    }
+}
+
+fn pairs(list: &[(&str, &str)]) -> BTreeSet<(String, String)> {
+    list.iter()
+        .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+        .collect()
+}
+
+const IOS_APP: &str =
+    ".sherpa/cache/build/ios/release/LendApp.xcarchive/Products/Applications/LendApp.app";
+
+// spec: FS-PACK-38
+#[test]
+fn fs_pack_38_declared_recipes_give_the_old_facts() {
+    let d = Delivery::new("ios");
+    d.file(
+        &format!("{IOS_APP}/Info.plist"),
+        &plist_xml(
+            "<dict>\n<key>CFBundleDisplayName</key><string>Lend</string>\n<key>CFBundleName</key><string>LendApp</string>\n<key>CFBundleIdentifier</key><string>app.lend</string>\n<key>CFBundleShortVersionString</key><string>1.2.0</string>\n<key>CFBundleVersion</key><string>7</string>\n<key>NSContactsUsageDescription</key><string>To pick a friend.</string>\n<key>UIBackgroundModes</key><array><string>fetch</string></array>\n</dict>",
+        ),
+    );
+    d.file(
+        &format!("{IOS_APP}/PrivacyInfo.xcprivacy"),
+        &plist_xml(
+            "<dict>\n<key>NSPrivacyCollectedDataTypes</key><array><dict><key>NSPrivacyCollectedDataType</key><string>NSPrivacyCollectedDataTypeContacts</string></dict></array>\n<key>NSPrivacyAccessedAPITypes</key><array><dict><key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryUserDefaults</string><key>NSPrivacyAccessedAPITypeReasons</key><array><string>CA92.1</string></array></dict></array>\n</dict>",
+        ),
+    );
+    d.file(
+        &format!("{IOS_APP}/LendApp"),
+        b"\x00binary hostOnlyName\x00",
+    );
+    let o = d.run(
+        "app.declared",
+        "app",
+        &[],
+        &[],
+        Some(vec!["hostOnlyName".to_owned(), "absentName".to_owned()]),
+        &Replay::new(vec![]),
+    );
+    assert_eq!(
+        facts(&o),
+        pairs(&[
+            ("name", "Lend"),
+            ("id", "app.lend"),
+            ("version", "1.2.0"),
+            ("build", "7"),
+            ("usage", "NSContactsUsageDescription"),
+            ("background", "fetch"),
+            ("privacy-manifest", "present"),
+            ("privacy", "NSPrivacyCollectedDataTypeContacts"),
+            ("reason", "NSPrivacyAccessedAPICategoryUserDefaults:CA92.1"),
+            ("host-only", "hostOnlyName"),
+            ("icon", "placeholder"),
+        ])
+    );
+}
+
+const MERGED: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.lend" android:versionCode="7" android:versionName="1.2.0">
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
+  <uses-permission android:name="android.permission.READ_CONTACTS"/>
+  <uses-permission-sdk-23 android:name="android.permission.POST_NOTIFICATIONS"/>
+  <uses-permission android:name="app.lend.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"/>
+  <application android:label="Lend"/>
+</manifest>
+"#;
+
+// spec: FS-PACK-38
+#[test]
+fn fs_pack_38_android_declared_reads_the_merged_manifest() {
+    let d = Delivery::new("android");
+    d.file(
+        ".sherpa/cache/build/android/gradle/lend-app/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml",
+        MERGED.as_bytes(),
+    );
+    let o = d.run("app.declared", "app", &[], &[], None, &Replay::new(vec![]));
+    assert_eq!(
+        facts(&o),
+        pairs(&[
+            ("id", "app.lend"),
+            ("version", "1.2.0"),
+            ("build", "7"),
+            ("targetSdk", "37"),
+            ("permission", "android.permission.READ_CONTACTS"),
+            ("permission", "android.permission.POST_NOTIFICATIONS"),
+            (
+                "permission",
+                "app.lend.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+            ),
+        ])
+    );
+}
+
+fn keytool(stdout: &str) -> Recording {
+    let mut r = answer(
+        "keytool",
+        &[
+            "-J-Duser.language=en",
+            "-J-Duser.country=US",
+            "-list",
+            "-v",
+            "-keystore",
+            "/keys/upload.jks",
+            "-alias",
+            "upload",
+            "-storepass:env",
+            "SHERPA_STORE_PASSWORD",
+        ],
+        "",
+        15,
+        stdout,
+    );
+    r.call = r
+        .call
+        .with_env("SHERPA_STORE_PASSWORD", sherpa_tools::SECRET);
+    r
+}
+
+// spec: FS-PACK-38
+#[test]
+fn android_keystore_check_gives_the_digest_and_expiry() {
+    let d = Delivery::new("android");
+    let printed = "Alias name: upload\nCreation date: Jan 2, 2026\nEntry type: PrivateKeyEntry\nOwner: CN=Lend\nValid from: Fri Jan 02 10:00:00 UTC 2026 until: Tue Jun 2 10:00:00 UTC 2054\nCertificate fingerprints:\n\t SHA1: 00:11\n\t SHA256: AB:CD:EF:01\nSignature algorithm name: SHA256withRSA\n";
+    let settings = [("keystore", "/keys/upload.jks"), ("keyAlias", "upload")];
+    let secrets = [("storePassword", "pw")];
+    let c = check_result(&d.run(
+        "check",
+        "app",
+        &settings,
+        &secrets,
+        None,
+        &Replay::new(vec![keytool(printed)]),
+    ));
+    assert_eq!(c.ok, Some(true));
+    assert_eq!(c.fingerprint.as_deref(), Some("sha256:abcdef01"));
+    assert_eq!(c.expires.as_deref(), Some("2054-06-02"));
+    let unreadable = check_result(&d.run(
+        "check",
+        "app",
+        &settings,
+        &secrets,
+        None,
+        &Replay::new(vec![keytool(
+            "keytool error: java.io.IOException: keystore password was incorrect\n",
+        )]),
+    ));
+    assert_eq!(unreadable.ok, Some(false));
+}
+
+// spec: FS-PACK-38
+#[test]
+fn android_package_signs_the_release_bundle() {
+    let d = Delivery::new("android");
+    d.file(
+        ".sherpa/cache/build/android/gradle/lend-app/outputs/bundle/release/lend-app-release.aab",
+        b"PK",
+    );
+    let mut sign = answer(
+        "jarsigner",
+        &[
+            "-keystore",
+            "/keys/upload.jks",
+            "-storepass:env",
+            "SHERPA_STORE_PASSWORD",
+            "-keypass:env",
+            "SHERPA_KEY_PASSWORD",
+            "{work}/dist/app-release.aab",
+            "upload",
+        ],
+        "",
+        15,
+        "jar signed.\n",
+    );
+    sign.call = sign
+        .call
+        .with_env("SHERPA_STORE_PASSWORD", sherpa_tools::SECRET)
+        .with_env("SHERPA_KEY_PASSWORD", sherpa_tools::SECRET);
+    let o = d.run(
+        "app.package",
+        "app",
+        &[("keystore", "/keys/upload.jks"), ("keyAlias", "upload")],
+        &[("storePassword", "a"), ("keyPassword", "b")],
+        None,
+        &Replay::new(vec![sign]),
+    );
+    assert_eq!(o.ended, Ended::Done, "{:?}\n{}", o.ended, o.output);
+    assert!(
+        d.dir
+            .path()
+            .join(".sherpa/cache/build/android/dist/app-release.aab")
+            .is_file()
+    );
+    match &o.result {
+        RoleResult::Package { artifact: Some(a) } => assert_eq!(a.kind, "aab"),
+        other => panic!("no artifact: {other:?}"),
+    }
+}
+
+// spec: FS-PACK-38
+#[test]
+fn android_launch_installs_and_starts_the_debug_app() {
+    let d = Delivery::new("android");
+    d.file(
+        ".sherpa/cache/build/android/gradle/lend-app/outputs/apk/debug/output-metadata.json",
+        br#"{"version":3,"applicationId":"app.lend","elements":[{"outputFile":"lend-app-debug.apk"}]}"#,
+    );
+    let tools = Replay::new(vec![
+        answer(
+            "/sdk/platform-tools/adb",
+            &[
+                "install",
+                "-r",
+                "{work}/gradle/lend-app/outputs/apk/debug/lend-app-debug.apk",
+            ],
+            "",
+            15,
+            "Success\n",
+        ),
+        answer(
+            "/sdk/platform-tools/adb",
+            &[
+                "shell",
+                "monkey",
+                "-p",
+                "app.lend",
+                "-c",
+                "android.intent.category.LAUNCHER",
+                "1",
+            ],
+            "",
+            15,
+            "",
+        ),
+    ]);
+    let o = d.run("app.launch", "app", &[("sdk", "/sdk")], &[], None, &tools);
+    assert_eq!(o.ended, Ended::Done, "{:?}\n{}", o.ended, o.output);
+    assert_eq!(o.runs.len(), 2);
+}
+
+// spec: FS-PACK-38
+#[test]
+fn ios_signing_check_names_the_identity_of_the_team() {
+    let d = Delivery::new("ios");
+    let listing = "  1) 0123456789ABCDEF0123456789ABCDEF01234567 \"Apple Distribution: Lend Ltd (ABCDE12345)\"\n  2) FEDCBA9876543210FEDCBA9876543210FEDCBA98 \"Apple Development: Other (ZZZZZ99999)\"\n     2 valid identities found\n";
+    let tools = Replay::new(vec![answer(
+        "security",
+        &["find-identity", "-v", "-p", "codesigning"],
+        "",
+        15,
+        listing,
+    )]);
+    let c = check_result(&d.run(
+        "check",
+        "app",
+        &[("team", "ABCDE12345"), ("signing", "manual")],
+        &[],
+        None,
+        &tools,
+    ));
+    assert_eq!(c.ok, Some(true));
+    assert_eq!(
+        c.value.as_deref(),
+        Some("Apple Distribution: Lend Ltd (ABCDE12345)")
+    );
+    assert_eq!(
+        c.fingerprint.as_deref(),
+        Some("sha1:0123456789ABCDEF0123456789ABCDEF01234567")
+    );
+    let none = Replay::new(vec![answer(
+        "security",
+        &["find-identity", "-v", "-p", "codesigning"],
+        "",
+        15,
+        "     0 valid identities found\n",
+    )]);
+    let c = check_result(&d.run(
+        "check",
+        "app",
+        &[("team", "ABCDE12345"), ("signing", "manual")],
+        &[],
+        None,
+        &none,
+    ));
+    assert_eq!(c.ok, Some(false));
+    assert!(c.message.is_some_and(|m| m.contains("ABCDE12345")));
+}
+
+// spec: FS-PACK-38
+#[test]
+fn ios_launch_installs_and_starts_the_debug_app() {
+    let d = Delivery::new("ios");
+    let app =
+        ".sherpa/cache/build/ios/derived-app/Build/Products/Debug-iphonesimulator/LendApp.app";
+    d.file(
+        &format!("{app}/Info.plist"),
+        &plist_xml("<dict><key>CFBundleIdentifier</key><string>app.lend</string></dict>"),
+    );
+    let installed = "{work}/derived-app/Build/Products/Debug-iphonesimulator/LendApp.app";
+    let tools = Replay::new(vec![
+        answer("xcrun", &["simctl", "boot", "iPhone 16"], "", 15, ""),
+        answer(
+            "xcrun",
+            &["simctl", "install", "iPhone 16", installed],
+            "",
+            15,
+            "",
+        ),
+        answer(
+            "xcrun",
+            &["simctl", "launch", "iPhone 16", "app.lend"],
+            "",
+            15,
+            "",
+        ),
+    ]);
+    let o = d.run(
+        "app.launch",
+        "app",
+        &[("destination", "platform=iOS Simulator,name=iPhone 16")],
+        &[],
+        None,
+        &tools,
+    );
+    assert_eq!(o.ended, Ended::Done, "{:?}\n{}", o.ended, o.output);
+    assert_eq!(o.runs.len(), 3);
+}
+
+// spec: FS-PACK-38
+#[test]
+fn ios_package_exports_the_archive() {
+    let d = Delivery::new("ios");
+    d.file(
+        ".sherpa/cache/build/ios/release/LendApp.xcarchive/Info.plist",
+        &plist_xml("<dict/>"),
+    );
+    // The export's product, as xcodebuild leaves it.
+    d.file(".sherpa/cache/build/ios/dist/LendApp.ipa", b"PK");
+    let tools = Replay::new(vec![answer(
+        "xcodebuild",
+        &[
+            "-exportArchive",
+            "-archivePath",
+            "{work}/release/LendApp.xcarchive",
+            "-exportPath",
+            "{work}/dist",
+            "-exportOptionsPlist",
+            "{root}/generated/ios/App/ExportOptions.plist",
+            "-allowProvisioningUpdates",
+        ],
+        "",
+        30,
+        "** EXPORT SUCCEEDED **\n",
+    )]);
+    let o = d.run("app.package", "app", &[], &[], None, &tools);
+    assert_eq!(o.ended, Ended::Done, "{:?}\n{}", o.ended, o.output);
+    match &o.result {
+        RoleResult::Package { artifact: Some(a) } => {
+            assert!(a.path.ends_with("/dist/LendApp.ipa"), "{}", a.path);
+            assert_eq!(a.kind, "ipa");
+        }
+        other => panic!("no artifact: {other:?}"),
+    }
+}
+
+fn curl(target: &str, code: &str) -> Recording {
+    let mut r = answer(
+        "curl",
+        &[
+            "--silent",
+            "--head",
+            "--output",
+            "/dev/null",
+            "--write-out",
+            "%{http_code}",
+            "--max-time",
+            "30",
+            "--variable",
+            "%SHERPA_REGISTRY_TOKEN",
+            "--expand-header",
+            "Authorization: Bearer {{SHERPA_REGISTRY_TOKEN}}",
+            "https://registry.example/lend",
+        ],
+        "",
+        15,
+        code,
+    );
+    r.call = r
+        .call
+        .with_env("SHERPA_REGISTRY_TOKEN", sherpa_tools::SECRET);
+    let _ = target;
+    r
+}
+
+// spec: FS-PACK-38
+#[test]
+fn registry_check_reads_the_status_code() {
+    for target in ["ios", "android"] {
+        let d = Delivery::new(target);
+        let settings = [("registry", "https://registry.example/lend")];
+        let secrets = [("registryToken", "s3cret")];
+        let ok = check_result(&d.run(
+            "check",
+            "library",
+            &settings,
+            &secrets,
+            None,
+            &Replay::new(vec![curl(target, "200")]),
+        ));
+        assert_eq!(ok.ok, Some(true));
+        let refused = check_result(&d.run(
+            "check",
+            "library",
+            &settings,
+            &secrets,
+            None,
+            &Replay::new(vec![curl(target, "401")]),
+        ));
+        assert_eq!(refused.ok, Some(false));
+        assert!(refused.message.is_some_and(|m| m.contains("401")));
+    }
+}
+
+// spec: FS-PACK-38
+#[test]
+fn fs_pack_38_no_script_left() {
+    let packs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs");
+    let mut scripts = Vec::new();
+    let mut stack = vec![packs];
+    while let Some(dir) = stack.pop() {
+        for e in std::fs::read_dir(&dir).expect("the packs folder reads") {
+            let path = e.expect("an entry").path();
+            if path.is_dir() {
+                stack.push(path);
+            } else if path
+                .extension()
+                .and_then(|x| x.to_str())
+                .is_some_and(|x| ["mjs", "js", "cjs", "ts", "py", "rb", "sh", "pl"].contains(&x))
+            {
+                scripts.push(path.display().to_string());
+            }
+        }
+    }
+    assert_eq!(
+        scripts,
+        Vec::<String>::new(),
+        "no script is left in the packs"
+    );
+    for target in ["ios", "android"] {
+        let pack = engine_pack(target);
+        let text = String::from_utf8(
+            std::fs::read(
+                Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join(format!("../../packs/{target}/pack.yaml")),
+            )
+            .expect("the manifest reads"),
+        )
+        .expect("UTF-8");
+        for program in ["node", "sherpa", "{node}", "python", "ruby"] {
+            assert!(
+                !text.contains(&format!("program: {program}\n"))
+                    && !text.contains(&format!("program: {program},")),
+                "{target} runs {program}"
+            );
+        }
+        drop(pack);
+    }
 }

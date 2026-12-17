@@ -1,4 +1,4 @@
-// sherpa: generated lend.reminders/portBuild from lend.reminders@0.1.0 key 233514d3aedd by android@1.0.0. Do not edit.
+// sherpa: generated lend.reminders/portBuild from lend.reminders@0.1.0 key e3ac3c6178cc by android@1.0.0. Do not edit.
 // lend.reminders: Reminders. Its test fixtures hold the scripted fake the features'
 // tests use and the contract kit an implementation passes.
 plugins {

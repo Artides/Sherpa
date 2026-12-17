@@ -1,4 +1,4 @@
-// sherpa: generated lend.contacts/contract from lend.contacts@0.1.0 key 2edfc8889585 by android@1.0.0. Do not edit.
+// sherpa: generated lend.contacts/contract from lend.contacts@0.1.0 key 4f43ef334d61 by android@1.0.0. Do not edit.
 package lend.contacts
 
 import kotlinx.serialization.json.JsonElement

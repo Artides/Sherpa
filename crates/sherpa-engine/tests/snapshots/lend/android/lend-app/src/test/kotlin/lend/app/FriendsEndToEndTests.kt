@@ -1,4 +1,4 @@
-// sherpa: generated lend.app/endToEndTests/friendsFeature from lend.app@0.1.0 key 70c4ea767fbc by android@1.0.0. Do not edit.
+// sherpa: generated lend.app/endToEndTests/friendsFeature from lend.app@0.1.0 key c62e16176605 by android@1.0.0. Do not edit.
 package lend.app
 
 import kotlinx.coroutines.test.runTest

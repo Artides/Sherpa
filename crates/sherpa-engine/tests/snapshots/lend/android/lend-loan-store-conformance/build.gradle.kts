@@ -1,4 +1,4 @@
-// sherpa: generated lend.loan-store/conformanceBuild from lend.loan-store@0.1.0 key eb0639ee28e1 by android@1.0.0. Do not edit.
+// sherpa: generated lend.loan-store/conformanceBuild from lend.loan-store@0.1.0 key f30b6ebe64da by android@1.0.0. Do not edit.
 // The contract of lend.loan-store run against the module people wrote for it, native/android/loanstore.
 plugins {
     id("com.android.library")

@@ -1,4 +1,4 @@
-// sherpa: generated lend.loan-store/contract from lend.loan-store@0.1.0 key d2fa7c82c1f3 by android@1.0.0. Do not edit.
+// sherpa: generated lend.loan-store/contract from lend.loan-store@0.1.0 key 3213f4b04e40 by android@1.0.0. Do not edit.
 package lend.loanstore
 
 import kotlinx.serialization.json.JsonElement

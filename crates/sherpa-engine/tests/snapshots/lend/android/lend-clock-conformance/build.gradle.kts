@@ -1,4 +1,4 @@
-// sherpa: generated lend.clock/conformanceBuild from lend.clock@0.1.0 key dba8023e32b0 by android@1.0.0. Do not edit.
+// sherpa: generated lend.clock/conformanceBuild from lend.clock@0.1.0 key 8b3bdfe9d299 by android@1.0.0. Do not edit.
 // The contract of lend.clock run against the module people wrote for it, native/android/clock.
 plugins {
     id("com.android.library")

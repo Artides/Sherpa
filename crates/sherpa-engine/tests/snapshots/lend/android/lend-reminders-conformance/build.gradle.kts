@@ -1,4 +1,4 @@
-// sherpa: generated lend.reminders/conformanceBuild from lend.reminders@0.1.0 key 0505c094b0c8 by android@1.0.0. Do not edit.
+// sherpa: generated lend.reminders/conformanceBuild from lend.reminders@0.1.0 key d31fdbf342a4 by android@1.0.0. Do not edit.
 // The contract of lend.reminders run against the module people wrote for it, native/android/reminders.
 plugins {
     id("com.android.library")

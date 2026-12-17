@@ -1,4 +1,4 @@
-// sherpa: generated lend.clock/timed from lend.clock@0.1.0 key 0e313bb8c490 by android@1.0.0. Do not edit.
+// sherpa: generated lend.clock/timed from lend.clock@0.1.0 key 70f26689a294 by android@1.0.0. Do not edit.
 package lend.clock
 
 import sherpa.runtime.*

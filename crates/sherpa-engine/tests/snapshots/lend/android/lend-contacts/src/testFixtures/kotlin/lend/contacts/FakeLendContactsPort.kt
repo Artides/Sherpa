@@ -1,4 +1,4 @@
-// sherpa: generated lend.contacts/fake from lend.contacts@0.1.0 key 9659b21510eb by android@1.0.0. Do not edit.
+// sherpa: generated lend.contacts/fake from lend.contacts@0.1.0 key 9722f34e5ba4 by android@1.0.0. Do not edit.
 package lend.contacts
 
 import kotlinx.serialization.json.JsonElement

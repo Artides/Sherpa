@@ -1,4 +1,4 @@
-// sherpa: generated lend.contacts/port from lend.contacts@0.1.0 key 44bf79ef0d6e by android@1.0.0. Do not edit.
+// sherpa: generated lend.contacts/port from lend.contacts@0.1.0 key 2a8ace1cab83 by android@1.0.0. Do not edit.
 package lend.contacts
 
 import sherpa.runtime.*

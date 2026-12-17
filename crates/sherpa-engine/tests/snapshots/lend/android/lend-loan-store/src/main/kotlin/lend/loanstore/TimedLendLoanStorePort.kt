@@ -1,4 +1,4 @@
-// sherpa: generated lend.loan-store/timed from lend.loan-store@0.1.0 key a4b3ee098fa4 by android@1.0.0. Do not edit.
+// sherpa: generated lend.loan-store/timed from lend.loan-store@0.1.0 key 907618c9eb46 by android@1.0.0. Do not edit.
 package lend.loanstore
 
 import lend.domain.*

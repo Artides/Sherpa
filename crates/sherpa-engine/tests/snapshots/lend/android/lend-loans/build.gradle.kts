@@ -1,4 +1,4 @@
-// sherpa: generated lend.loans/featureBuild from lend.loans@0.1.0 key 6ac365100947 by android@1.0.0. Do not edit.
+// sherpa: generated lend.loans/featureBuild from lend.loans@0.1.0 key db874a7c172f by android@1.0.0. Do not edit.
 // lend.loans: Loans
 plugins {
     id("com.android.library")

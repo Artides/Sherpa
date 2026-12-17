@@ -1,4 +1,4 @@
-// sherpa: generated lend.clock/fake from lend.clock@0.1.0 key 78c5a64e753d by android@1.0.0. Do not edit.
+// sherpa: generated lend.clock/fake from lend.clock@0.1.0 key 61cb0748c29f by android@1.0.0. Do not edit.
 package lend.clock
 
 import kotlinx.serialization.json.JsonElement

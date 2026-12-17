@@ -1,4 +1,4 @@
-// sherpa: generated lend.loan-store/fake from lend.loan-store@0.1.0 key ad31b8d0345e by android@1.0.0. Do not edit.
+// sherpa: generated lend.loan-store/fake from lend.loan-store@0.1.0 key cc8ca8402f84 by android@1.0.0. Do not edit.
 package lend.loanstore
 
 import kotlinx.serialization.json.JsonElement

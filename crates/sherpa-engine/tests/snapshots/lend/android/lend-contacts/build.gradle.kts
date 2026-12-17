@@ -1,4 +1,4 @@
-// sherpa: generated lend.contacts/portBuild from lend.contacts@0.1.0 key e8d0be397e95 by android@1.0.0. Do not edit.
+// sherpa: generated lend.contacts/portBuild from lend.contacts@0.1.0 key 1458ed5f6b00 by android@1.0.0. Do not edit.
 // lend.contacts: Contacts. Its test fixtures hold the scripted fake the features'
 // tests use and the contract kit an implementation passes.
 plugins {

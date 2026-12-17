@@ -1,4 +1,4 @@
-// sherpa: generated lend.domain/type/Friend from lend.domain@0.1.0 key 121804feb28c by android@1.0.0. Do not edit.
+// sherpa: generated lend.domain/type/Friend from lend.domain@0.1.0 key c9d061514f36 by android@1.0.0. Do not edit.
 package lend.domain
 
 import kotlinx.serialization.Serializable

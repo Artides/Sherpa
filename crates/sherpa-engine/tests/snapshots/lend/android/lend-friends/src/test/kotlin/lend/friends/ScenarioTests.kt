@@ -1,4 +1,4 @@
-// sherpa: generated lend.friends/scenarioTests from lend.friends@0.1.0 key 5616206654e8 by android@1.0.0. Do not edit.
+// sherpa: generated lend.friends/scenarioTests from lend.friends@0.1.0 key ac70a2b74ca6 by android@1.0.0. Do not edit.
 package lend.friends
 
 import kotlinx.coroutines.test.runTest

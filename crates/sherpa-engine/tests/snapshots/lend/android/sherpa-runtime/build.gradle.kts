@@ -1,4 +1,4 @@
-// sherpa: generated workspace/runtimeBuild from project key 209892b17a7e by android@1.0.0. Do not edit.
+// sherpa: generated workspace/runtimeBuild from project key 3443f224fc4d by android@1.0.0. Do not edit.
 // The runtime of the generated modules: the wire format of the IR's values (main), and the
 // scripted ports and observation lines of the tests (test fixtures).
 plugins {

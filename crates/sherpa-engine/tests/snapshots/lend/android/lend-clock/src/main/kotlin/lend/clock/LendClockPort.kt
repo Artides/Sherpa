@@ -1,4 +1,4 @@
-// sherpa: generated lend.clock/port from lend.clock@0.1.0 key a91bdd5d1118 by android@1.0.0. Do not edit.
+// sherpa: generated lend.clock/port from lend.clock@0.1.0 key 9cc556700f65 by android@1.0.0. Do not edit.
 package lend.clock
 
 import sherpa.runtime.*

@@ -1,4 +1,4 @@
-// sherpa: generated lend.friends/flow from lend.friends@0.1.0 key 2d7219d2136d by android@1.0.0. Do not edit.
+// sherpa: generated lend.friends/flow from lend.friends@0.1.0 key f3aafb6b77ec by android@1.0.0. Do not edit.
 package lend.friends
 
 import androidx.compose.runtime.Composable

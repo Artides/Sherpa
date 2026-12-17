@@ -1,4 +1,4 @@
-// sherpa: generated lend.loan-store/port from lend.loan-store@0.1.0 key d4ba0d41df7c by android@1.0.0. Do not edit.
+// sherpa: generated lend.loan-store/port from lend.loan-store@0.1.0 key c2b53d707a3f by android@1.0.0. Do not edit.
 package lend.loanstore
 
 import lend.domain.*

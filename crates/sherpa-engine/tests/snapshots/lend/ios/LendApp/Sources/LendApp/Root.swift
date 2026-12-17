@@ -1,4 +1,4 @@
-// sherpa: generated lend.app/root from lend.app@0.1.0 key 5c2295b18077 by ios@1.0.0. Do not edit.
+// sherpa: generated lend.app/root from lend.app@0.1.0 key 08a355aba06d by ios@1.0.0. Do not edit.
 import Observation
 import SwiftUI
 import SherpaRuntime

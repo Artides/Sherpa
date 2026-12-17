@@ -1,4 +1,4 @@
-// sherpa: generated workspace/settings from project key 2b5b3b083f37 by android@1.0.0. Do not edit.
+// sherpa: generated workspace/settings from project key df455c17987e by android@1.0.0. Do not edit.
 // The generated build: the runtime, one module per IR file, a conformance module per port, and
 // the modules people own under native/android/.
 pluginManagement {

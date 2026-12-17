@@ -1,4 +1,4 @@
-// sherpa: generated lend.contacts/conformanceBuild from lend.contacts@0.1.0 key 4eb3cd85fb96 by android@1.0.0. Do not edit.
+// sherpa: generated lend.contacts/conformanceBuild from lend.contacts@0.1.0 key f88e76ecf1b7 by android@1.0.0. Do not edit.
 // The contract of lend.contacts run against the module people wrote for it, native/android/contacts.
 plugins {
     id("com.android.library")

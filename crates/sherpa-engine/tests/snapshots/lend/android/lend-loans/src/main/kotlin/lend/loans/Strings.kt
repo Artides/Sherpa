@@ -1,4 +1,4 @@
-// sherpa: generated lend.loans/strings from lend.loans@0.1.0 key 1a2a3426e3d5 by android@1.0.0. Do not edit.
+// sherpa: generated lend.loans/strings from lend.loans@0.1.0 key 29b5e7e6a23d by android@1.0.0. Do not edit.
 package lend.loans
 
 import androidx.compose.runtime.Composable

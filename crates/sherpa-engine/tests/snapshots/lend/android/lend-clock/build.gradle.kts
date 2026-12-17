@@ -1,4 +1,4 @@
-// sherpa: generated lend.clock/portBuild from lend.clock@0.1.0 key 477cbe0a519c by android@1.0.0. Do not edit.
+// sherpa: generated lend.clock/portBuild from lend.clock@0.1.0 key ac919000e7eb by android@1.0.0. Do not edit.
 // lend.clock: Clock. Its test fixtures hold the scripted fake the features'
 // tests use and the contract kit an implementation passes.
 plugins {

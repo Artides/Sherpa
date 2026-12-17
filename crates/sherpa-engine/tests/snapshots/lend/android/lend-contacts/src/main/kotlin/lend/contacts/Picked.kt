@@ -1,4 +1,4 @@
-// sherpa: generated lend.contacts/portType/Picked from lend.contacts@0.1.0 key d932a7721cb4 by android@1.0.0. Do not edit.
+// sherpa: generated lend.contacts/portType/Picked from lend.contacts@0.1.0 key 21d65024c601 by android@1.0.0. Do not edit.
 package lend.contacts
 
 import kotlinx.serialization.Serializable

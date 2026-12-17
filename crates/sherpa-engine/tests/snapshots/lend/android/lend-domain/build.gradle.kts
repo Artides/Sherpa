@@ -1,4 +1,4 @@
-// sherpa: generated lend.domain/domainBuild from lend.domain@0.1.0 key d19253b60dcb by android@1.0.0. Do not edit.
+// sherpa: generated lend.domain/domainBuild from lend.domain@0.1.0 key 11c6d1e8f15e by android@1.0.0. Do not edit.
 // lend.domain: Loans and friends
 plugins {
     id("org.jetbrains.kotlin.jvm")

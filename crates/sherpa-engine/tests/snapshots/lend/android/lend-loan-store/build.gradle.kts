@@ -1,4 +1,4 @@
-// sherpa: generated lend.loan-store/portBuild from lend.loan-store@0.1.0 key cfd9b38ef4ea by android@1.0.0. Do not edit.
+// sherpa: generated lend.loan-store/portBuild from lend.loan-store@0.1.0 key fa211668a727 by android@1.0.0. Do not edit.
 // lend.loan-store: Loan store. Its test fixtures hold the scripted fake the features'
 // tests use and the contract kit an implementation passes.
 plugins {

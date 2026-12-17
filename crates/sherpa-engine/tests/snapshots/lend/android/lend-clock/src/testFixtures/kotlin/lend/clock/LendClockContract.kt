@@ -1,4 +1,4 @@
-// sherpa: generated lend.clock/contract from lend.clock@0.1.0 key c87c8ad681b7 by android@1.0.0. Do not edit.
+// sherpa: generated lend.clock/contract from lend.clock@0.1.0 key f121e19bd9ee by android@1.0.0. Do not edit.
 package lend.clock
 
 import kotlinx.serialization.json.JsonElement

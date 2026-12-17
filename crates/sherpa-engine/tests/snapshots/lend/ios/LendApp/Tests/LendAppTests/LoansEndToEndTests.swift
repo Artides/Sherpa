@@ -1,4 +1,4 @@
-// sherpa: generated lend.app/endToEndTests/loansFeature from lend.app@0.1.0 key 1bc404ea6039 by ios@1.0.0. Do not edit.
+// sherpa: generated lend.app/endToEndTests/loansFeature from lend.app@0.1.0 key 81c88ebf7b19 by ios@1.0.0. Do not edit.
 import XCTest
 import SherpaRuntime
 import SherpaTesting

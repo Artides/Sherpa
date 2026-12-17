@@ -1,4 +1,4 @@
-// sherpa: generated lend.app/appBuild from lend.app@0.1.0 key be33cc845485 by android@1.0.0. Do not edit.
+// sherpa: generated lend.app/appBuild from lend.app@0.1.0 key babe2574d75f by android@1.0.0. Do not edit.
 // lend.app: Lend
 plugins {
     id("com.android.library")
