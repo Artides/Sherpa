@@ -300,6 +300,7 @@ pub(crate) fn ask_about(
         about: Vec::new(),
         attempt: None,
         answer: None,
+        asked: Some(env.clock.now()),
     });
     flow::write(env.root, &record)?;
     Ok(())

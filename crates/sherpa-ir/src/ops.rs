@@ -40,6 +40,10 @@ pub enum By {
     Rename,
     /// A backport from code.
     Backport,
+    /// A rebase moving a draft's requirements to new versions (08 FS-FLOW-57).
+    Rebase,
+    /// A closed flow's draft going back to its last frozen version (08 FS-FLOW-55).
+    Revert,
 }
 
 /// Who and when, where it applies.

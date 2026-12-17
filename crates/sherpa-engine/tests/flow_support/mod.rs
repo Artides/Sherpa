@@ -12,7 +12,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 
 use serde_json::{Value, json};
 use sherpa_base::{Cancel, Hash, RecordId};
@@ -100,20 +100,22 @@ impl Lab {
         if let Ok(dir) = std::fs::read_dir(self.root.join(flow::stage::STAGING)) {
             roots.extend(dir.filter_map(Result::ok).map(|e| e.path()));
         }
+        // The latest version's vectors, wherever they are: a staging copy holds the new one.
+        let mut found: Vec<(sherpa_ir::version::Version, PathBuf)> = Vec::new();
         for r in roots {
             let tests = r.join(".sherpa/tests").join(ir);
             let Ok(versions) = std::fs::read_dir(&tests) else {
                 continue;
             };
-            let mut found: Vec<PathBuf> = versions
-                .filter_map(Result::ok)
-                .map(|e| e.path().join("vectors.json"))
-                .filter(|p| p.exists())
-                .collect();
-            found.sort();
-            if let Some(p) = found.last() {
-                return serde_json::from_str(&std::fs::read_to_string(p).unwrap()).ok();
-            }
+            found.extend(versions.filter_map(Result::ok).filter_map(|e| {
+                let v = e.file_name().to_string_lossy().parse().ok()?;
+                let p = e.path().join("vectors.json");
+                p.exists().then_some((v, p))
+            }));
+        }
+        found.sort();
+        if let Some((_, p)) = found.last() {
+            return serde_json::from_str(&std::fs::read_to_string(p).unwrap()).ok();
         }
         None
     }
@@ -237,12 +239,58 @@ pub struct Flow {
     pub lab: Lab,
     pub writer: Writer,
     pub cancel: Cancel,
+    /// The flow the helpers drive, when not the world's one flow.
+    pub chosen: Mutex<Option<RecordId>>,
+}
+
+static DONE: OnceLock<crate::write_support::Stage> = OnceLock::new();
+
+/// Lend after E01: E01 run to `done`, kept once per test binary.
+pub fn done_stage() -> &'static crate::write_support::Stage {
+    DONE.get_or_init(|| {
+        let f = Flow::e01();
+        let packet = f.to_packet();
+        f.green_light(&packet);
+        let st = f.run();
+        assert_eq!(
+            st.phase,
+            sherpa_engine::interview::status::Phase::Done,
+            "{st:?}"
+        );
+        crate::write_support::Stage {
+            root: f.w.root,
+            machine: f.w.machine,
+        }
+    })
 }
 
 impl Flow {
     /// E01 at Verify, answering `over` first.
     pub fn new(over: Over) -> Self {
         let w = world(combine(over, e01_over()), Settings::default());
+        Self::from_world(w)
+    }
+
+    /// Lend after E01 (a copy of [`done_stage`]), answering `over` first, then E01's answers,
+    /// then "nothing found" for every judge; new IDs drawn from their own seed.
+    pub fn after_e01(over: Over) -> Self {
+        let base = crate::write_support::answerer(crate::write_support::e01_ir_answers());
+        let over = combine(over, e01_over());
+        let mut w = crate::write_support::from_stage_with(
+            done_stage(),
+            Box::new(move |r: &sherpa_model::Request| {
+                over(r)
+                    .or_else(|| base(r))
+                    .or_else(|| crate::g2_support::nothing(r.label.as_str()))
+            }),
+            Settings::default(),
+        );
+        w.reseed(8);
+        Self::from_world(w)
+    }
+
+    /// The helpers on a world.
+    pub fn from_world(w: World) -> Self {
         let lab = Lab::new(w.root());
         Self {
             packs: TARGETS
@@ -263,8 +311,20 @@ impl Flow {
                 written: Mutex::new(Vec::new()),
             },
             cancel: Cancel::new(),
+            chosen: Mutex::new(None),
             w,
         }
+    }
+
+    /// Starts a flow with `request` (the test's author) and drives it from then on.
+    pub fn start(&self, request: flow::start::Request) -> Result<RecordId, InterviewError> {
+        let r = flow::start::Request {
+            author: AUTHOR.to_owned(),
+            ..request
+        };
+        let id = self.with_env(|env| flow::start::start(env, &r))?;
+        *self.chosen.lock().unwrap() = Some(id);
+        Ok(id)
     }
 
     /// E01 at Verify with nothing of a test's own.
@@ -277,7 +337,7 @@ impl Flow {
     }
 
     pub fn id(&self) -> RecordId {
-        self.w.flow()
+        self.chosen.lock().unwrap().unwrap_or_else(|| self.w.flow())
     }
 
     pub fn code(&self) -> Code<'_> {
@@ -311,7 +371,8 @@ impl Flow {
     }
 
     pub fn status(&self) -> Status {
-        self.w.status()
+        let record = flow::read(self.root(), &self.id()).unwrap();
+        flow::drive::status(self.root(), &record, &self.w.settings).unwrap()
     }
 
     /// Runs `flow.next` until the flow waits or is done.
@@ -391,4 +452,199 @@ pub fn project_files(root: &Path) -> BTreeMap<String, Vec<u8>> {
         .into_iter()
         .map(|(rel, p)| (rel, std::fs::read(p).unwrap()))
         .collect()
+}
+
+/// E04's intent on `lend.loans`, in the person's words.
+pub const E04_INTENT: &str =
+    "Lending a drill to Bo should work just as lending a ladder to Ada does.";
+
+/// The working data of `ir` in Lend after E01.
+pub fn after_e01_data(ir: &str) -> Value {
+    let snapshot = sherpa_ir::project::Snapshot::read(done_stage().root.path()).unwrap();
+    snapshot.working[ir].data.clone()
+}
+
+/// The scenario E04's scenario writer proposes: E01's `lendOne`, with a drill lent to Bo.
+pub fn e04_scenario() -> Value {
+    let data = after_e01_data("lend.loans");
+    let one = data["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["id"] == "lendOne")
+        .unwrap()
+        .clone();
+    let text = serde_json::to_string(&one)
+        .unwrap()
+        .replace("Ladder", "Drill")
+        .replace("Ada", "Bo")
+        .replace("\\\"f1\\\"", "\\\"f2\\\"")
+        .replace("\\\"l1\\\"", "\\\"l2\\\"");
+    let mut s: Value = serde_json::from_str(&text).unwrap();
+    let o = s.as_object_mut().unwrap();
+    o.remove("locked");
+    o.insert("id".into(), json!("lendDrill"));
+    o.insert("title".into(), json!("Lending a drill adds it to the list"));
+    o.insert(
+        "description".into(),
+        json!("The user lends a drill to Bo; the form closes and the list reloads."),
+    );
+    s
+}
+
+/// E04's scenario writer: the one scenario of [`e04_scenario`].
+pub fn e04_over() -> Over {
+    let scenario = e04_scenario();
+    std::sync::Arc::new(move |r: &sherpa_model::Request| {
+        r.label
+            .as_str()
+            .starts_with("scenario.write:lend.loans:")
+            .then(|| json!({"scenarios": [scenario.clone()]}))
+    })
+}
+
+impl Flow {
+    /// Starts E04's intent flow on `lend.loans`.
+    pub fn start_e04(&self) -> RecordId {
+        self.start(flow::start::Request {
+            kind: Some(flow::Kind::Spec),
+            ir: Some("lend.loans".to_owned()),
+            intent: Some(E04_INTENT.to_owned()),
+            ..flow::start::Request::default()
+        })
+        .unwrap()
+    }
+
+    /// Confirms the scenarios packet the flow waits on.
+    pub fn confirm(&self) -> Hash {
+        let st = self.status();
+        let w = st.waiting.unwrap_or_else(|| panic!("no wait"));
+        assert!(w.acts.contains(&Act::Confirm), "{w:?}");
+        let packet = w.packet.unwrap();
+        let id = self.id();
+        self.with_env(|env| flow::spec::confirm(env, &id, &packet, AUTHOR))
+            .unwrap();
+        packet
+    }
+
+    /// Runs the flow from where it is to `done`: the packet, the one green light, the apply.
+    pub fn to_done(&self) -> Hash {
+        let packet = self.to_packet();
+        self.green_light(&packet);
+        let st = self.run();
+        assert_eq!(
+            st.phase,
+            sherpa_engine::interview::status::Phase::Done,
+            "{st:?}"
+        );
+        packet
+    }
+}
+
+impl Flow {
+    /// Starts E05's rename of `LoanLifecycle` to `LoanLife` in `lend.domain`.
+    pub fn start_e05(&self) -> Result<RecordId, InterviewError> {
+        self.start(flow::start::Request {
+            kind: Some(flow::Kind::Spec),
+            ir: Some("lend.domain".to_owned()),
+            element: Some("LoanLifecycle".to_owned()),
+            to: Some("LoanLife".to_owned()),
+            ..flow::start::Request::default()
+        })
+    }
+
+    /// `flow.decide` with `choice`.
+    pub fn decide_flow(
+        &self,
+        choice: &str,
+    ) -> Result<sherpa_engine::interview::acts::Acted, InterviewError> {
+        let id = self.id();
+        let choice: flow::life::Choice = choice.parse()?;
+        self.with_env(|env| flow::life::decide(env, &id, choice, None, AUTHOR))
+    }
+}
+
+impl Flow {
+    /// Starts a flow with `start` and drives it to `done` with every failpoint stopping once:
+    /// a stopped start is taken up from the record it wrote; each wait is answered as the
+    /// reference run answers it. Returns the failpoints stopped at.
+    pub fn drive_killed(
+        &self,
+        start: impl Fn(&Self) -> Result<RecordId, InterviewError>,
+    ) -> Vec<String> {
+        let known: Vec<RecordId> = flow::all(self.root()).iter().map(|r| r.id).collect();
+        self.w.kill.every_site();
+        loop {
+            match start(self) {
+                Ok(_) => break,
+                Err(InterviewError::Killed(_)) => {
+                    if let Some(r) = flow::all(self.root())
+                        .into_iter()
+                        .find(|r| !known.contains(&r.id))
+                    {
+                        *self.chosen.lock().unwrap() = Some(r.id);
+                        break;
+                    }
+                }
+                Err(e) => panic!("{e:?}"),
+            }
+        }
+        for _ in 0..3000 {
+            let st = self.status();
+            if st.phase == sherpa_engine::interview::status::Phase::Done {
+                break;
+            }
+            let id = self.id();
+            let r: Result<(), InterviewError> = match st.waiting {
+                Some(w) if w.acts.contains(&Act::GreenLight) => self
+                    .with_env(|env| flow::green::give(env, &id, &w.packet.unwrap(), AUTHOR))
+                    .map(|_| ()),
+                Some(w) if w.acts.contains(&Act::Confirm) => self
+                    .with_env(|env| flow::spec::confirm(env, &id, &w.packet.unwrap(), AUTHOR))
+                    .map(|_| ()),
+                Some(w) => {
+                    assert_eq!(w.acts, [Act::Decide], "{w:?}");
+                    let open = evaluator::open(self.root(), &id).unwrap();
+                    if open.iter().any(|e| Some(e.id) == w.finding) {
+                        self.decide(evaluator::YES, Some("It is intended."));
+                    } else {
+                        self.decide("change", Some(&keyed_judge_answer()));
+                    }
+                    Ok(())
+                }
+                None => self.next().map(|_| ()),
+            };
+            match r {
+                Ok(()) | Err(InterviewError::Killed(_)) => {}
+                Err(e) => panic!("{e:?}"),
+            }
+        }
+        self.w.kill.off();
+        assert_eq!(
+            self.status().phase,
+            sherpa_engine::interview::status::Phase::Done
+        );
+        self.w.kill.stopped().into_iter().map(|(p, _)| p).collect()
+    }
+}
+
+/// The files of two ends that must be equal: every path but the approvals', and the bytes of
+/// the generated trees (IDs a resumed step draws again may differ elsewhere).
+pub fn same_end(got: &Path, want: &Path) {
+    let a = project_files(got);
+    let b = project_files(want);
+    let names = |m: &BTreeMap<String, Vec<u8>>| {
+        m.keys()
+            .filter(|p| !p.starts_with(".sherpa/approvals/"))
+            .cloned()
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+    let (x, y) = (names(&a), names(&b));
+    assert_eq!(
+        x.symmetric_difference(&y).collect::<Vec<_>>(),
+        Vec::<&String>::new()
+    );
+    for (p, bytes) in a.iter().filter(|(p, _)| p.starts_with("generated/")) {
+        assert_eq!(Some(bytes), b.get(p), "{p}");
+    }
 }

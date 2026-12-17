@@ -173,7 +173,45 @@ fn decision_block(
     if log.entries.is_empty() {
         return Ok(None);
     }
-    Ok(Some(Block::data(path, sherpa_brief::write::to_text(&log)?)))
+    let text = prompt_text(&log)?;
+    Ok(Some(Block::data(path, text)))
+}
+
+/// The decision log as a prompt reads it: who decided is a person's identity, kept in the log and
+/// never in a prompt (11 FS-MODEL-34).
+///
+/// # Errors
+///
+/// [`InterviewError::Record`] when the log has no text form.
+pub(crate) fn prompt_text(
+    log: &sherpa_brief::model::DecisionLog,
+) -> Result<String, InterviewError> {
+    let unreadable = |reason: String| {
+        InterviewError::Record(Box::new(
+            Diagnostic::error(sherpa_brief::load::UNREADABLE).with("reason", reason),
+        ))
+    };
+    let mut value = serde_json::to_value(log).map_err(|e| unreadable(e.to_string()))?;
+    if let Some(entries) = value
+        .get_mut("entries")
+        .and_then(serde_json::Value::as_array_mut)
+    {
+        for e in entries {
+            if let Some(o) = e.as_object_mut() {
+                o.remove("author");
+            }
+        }
+    }
+    sherpa_text::to_yaml(&value).map_err(|e| unreadable(e.to_string()))
+}
+
+/// The decision log of `brief` as a prompt reads it, when it exists and reads.
+#[must_use]
+pub(crate) fn decisions_text(root: &Path, brief: &str) -> Option<String> {
+    let path = decisions_path(brief);
+    let text = std::fs::read_to_string(root.join(&path)).ok()?;
+    let log = sherpa_brief::load::read_decisions(&text, &path).value?;
+    prompt_text(&log).ok()
 }
 
 /// The project's asset files, `path (format)`, sorted.

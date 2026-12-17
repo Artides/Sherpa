@@ -75,8 +75,11 @@ pub fn records(root: &Path, snapshot: &Snapshot) -> Vec<Diagnostic> {
     let mut out = sherpa_ir::integrity::replay(snapshot);
     let mut sink = Vec::new();
     let links = link(snapshot, &mut sink);
+    // The highest frozen version of each file: the one generation reads (FS-SEM-38). An earlier
+    // version's oracles were checked while it was current; its providers may have moved since
+    // (a rename's major version), so it is not computed again.
     for versions in snapshot.frozen.values() {
-        for (version, entry) in versions {
+        if let Some((version, entry)) = versions.iter().next_back() {
             let id = &entry.ir.header().id;
             let prepared = Prepared::new(snapshot, &links, entry, Some(root));
             for oracle in Oracle::of(&entry.ir) {

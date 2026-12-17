@@ -121,6 +121,9 @@ impl View {
     }
 
     fn complete(&mut self) {
+        if !self.record.has_links() {
+            return;
+        }
         if self.flow_links().next().is_none() {
             // The request is the first turn of the flow's functional link (FS-BRIEF-10): link 1 of
             // a creation flow, the next link of the chain in a new-feature flow (FS-BRIEF-39).
@@ -263,7 +266,7 @@ fn read_packets(root: &Path, record: &FlowRecord) -> Result<Vec<Staged>, Intervi
         let value: serde_json::Value =
             serde_json::from_str(&text).map_err(|e| unreadable(e.to_string()))?;
         // A green-light packet is the flow's, not the brief's (08 FS-FLOW-29).
-        if value.get("freezes").is_some() {
+        if value.get("freezes").is_some() || value.get("link").is_none() {
             continue;
         }
         let head: Head = serde_json::from_value(value).map_err(|e| unreadable(e.to_string()))?;

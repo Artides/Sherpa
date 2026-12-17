@@ -165,10 +165,11 @@ pub(super) fn checks<'c>(
         },
         Block::data(format!("brief {}", ctx.brief.id), entries),
     ];
-    for path in [decisions_path(&ctx.brief.id), CONVENTIONS.to_owned()] {
-        if let Ok(text) = std::fs::read_to_string(root.join(&path)) {
-            blocks.push(Block::data(path, text));
-        }
+    if let Some(text) = crate::write::context::decisions_text(root, &ctx.brief.id) {
+        blocks.push(Block::data(decisions_path(&ctx.brief.id), text));
+    }
+    if let Ok(text) = std::fs::read_to_string(root.join(CONVENTIONS)) {
+        blocks.push(Block::data(CONVENTIONS, text));
     }
     let vocabulary = crate::write::scenarios::vocabulary(&ctx.entry.data);
     blocks.push(Block::Text {

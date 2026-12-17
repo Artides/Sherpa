@@ -237,6 +237,7 @@ fn fs_gate_30_unharmonised_brief_fails() {
         limits: Limits::default(),
         targets: vec!["android".into(), "ios".into()],
         keep: BTreeSet::new(),
+        judges: true,
     }
     .run(&Subject {
         ir: "lend.loans",

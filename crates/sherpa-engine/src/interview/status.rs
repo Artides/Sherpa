@@ -20,6 +20,10 @@ use crate::flow::FlowRecord;
 pub enum Phase {
     /// The interview: functional, then architecture.
     Interview,
+    /// A code flow reads the person's diff (FS-FLOW-40…42).
+    Diff,
+    /// A code flow's backport: scenarios, revision, checks on the person's code (FS-FLOW-43…45).
+    Backport,
     /// The IR phase, which starts with the pre-flight clarification (06).
     Ir,
     /// Verify on the flow's drafts (FS-FLOW-22).
@@ -58,6 +62,14 @@ pub enum Act {
     AcceptScenarios,
     /// `flow.greenLight` on the green-light packet (FS-FLOW-31).
     GreenLight,
+    /// `flow.intent`: a new round's intent (FS-FLOW-18, FS-FLOW-42).
+    Intent,
+    /// `flow.decide` with `continue`, `park` or `close` on an exception packet (FS-FLOW-48).
+    DecideFlow,
+    /// `flow.resume` on a parked flow (FS-FLOW-54).
+    Resume,
+    /// `flow.rebase` on a flow that is behind (FS-FLOW-57).
+    Rebase,
 }
 
 /// The machine step `flow next` runs (FS-FLOW-09).
@@ -120,6 +132,35 @@ pub enum Next {
     Stage,
     /// The apply after the green light (08 FS-FLOW-32).
     Apply,
+    /// Opens the next version of a held file (08 FS-FLOW-14).
+    Open {
+        /// The file.
+        ir: String,
+    },
+    /// The scenario writer on an intent's round (08 FS-FLOW-18, FS-FLOW-43).
+    Intent {
+        /// The feature.
+        ir: String,
+        /// The round.
+        round: u32,
+    },
+    /// Stages the scenarios packet of a round for its confirmation (08 FS-FLOW-19).
+    ScenariosPacket {
+        /// The feature.
+        ir: String,
+    },
+    /// The rename, with no model call (08 FS-FLOW-20).
+    Rename,
+    /// Records a changed asset's hash in a patch version of every file binding it (FS-FLOW-21).
+    Asset,
+    /// The diff reader on a code flow's diff (08 FS-FLOW-42).
+    Read,
+    /// The token rung (08 FS-FLOW-41).
+    Token,
+    /// The cross-platform proposal (08 FS-FLOW-46).
+    CrossPlatform,
+    /// The checks on the person's code (08 FS-FLOW-44).
+    Check,
 }
 
 impl Next {
@@ -140,6 +181,15 @@ impl Next {
             Self::Evaluate => "evaluate".to_owned(),
             Self::Stage => "stage".to_owned(),
             Self::Apply => "apply".to_owned(),
+            Self::Open { ir } => format!("open:{ir}"),
+            Self::Intent { ir, round } => format!("intent:{ir}:{round}"),
+            Self::ScenariosPacket { ir } => format!("scenarios-packet:{ir}"),
+            Self::Rename => "rename".to_owned(),
+            Self::Asset => "asset".to_owned(),
+            Self::Read => "read".to_owned(),
+            Self::Token => "token".to_owned(),
+            Self::CrossPlatform => "cross-platform".to_owned(),
+            Self::Check => "check".to_owned(),
         }
     }
 
@@ -152,7 +202,14 @@ impl Next {
             | Self::Merge { .. }
             | Self::Harmonise { .. }
             | Self::Write { .. }
-            | Self::Scenarios { .. } => Phase::Ir,
+            | Self::Scenarios { .. }
+            | Self::Open { .. }
+            | Self::Intent { .. }
+            | Self::ScenariosPacket { .. }
+            | Self::Rename
+            | Self::Asset => Phase::Ir,
+            Self::Read | Self::Token | Self::CrossPlatform => Phase::Diff,
+            Self::Check => Phase::Backport,
             Self::Verify { .. } | Self::Revise { .. } => Phase::G2,
             Self::Evaluate | Self::Stage => Phase::GreenLight,
             Self::Apply => Phase::Apply,
@@ -221,6 +278,9 @@ pub struct Status {
     /// The flow's state.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub state: Option<crate::flow::State>,
+    /// The frozen files of the base that moved (FS-FLOW-56): reported, never recorded.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub behind: Vec<String>,
 }
 
 #[expect(
@@ -298,6 +358,7 @@ pub fn of_view(root: &Path, view: &View, settings: &Settings) -> Result<Status, 
             topic_map: Vec::new(),
             attempt: 0,
             state: None,
+            behind: Vec::new(),
         });
     };
     let phase = phase_of(link);
@@ -314,6 +375,7 @@ pub fn of_view(root: &Path, view: &View, settings: &Settings) -> Result<Status, 
         topic_map: map,
         attempt: 0,
         state: None,
+        behind: Vec::new(),
     };
     if let Some(q) = view.record.open_questions().next() {
         status.waiting = Some(Waiting {

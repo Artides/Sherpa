@@ -261,6 +261,15 @@ impl World {
         }
     }
 
+    /// Draws further IDs from `seed`, with no fixed first ID: for a world copied from a stage
+    /// whose flows already drew theirs.
+    pub fn reseed(&mut self, seed: u64) {
+        self.ids = Ids {
+            first: Mutex::new(false),
+            seeded: SeededIds::new(FixedClock::new(at("2027-02-01T09:00:00Z")), seed),
+        };
+    }
+
     pub fn env(&self) -> Env<'_> {
         Env {
             root: self.root.path(),

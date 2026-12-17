@@ -51,6 +51,13 @@ pub fn drafts(record: &FlowRecord) -> Vec<String> {
             }
         }
     }
+    // A flow on frozen files holds the versions it opened, in the order they will freeze
+    // (08 FS-FLOW-03).
+    for h in &record.irs {
+        if !out.contains(&h.ir) {
+            out.push(h.ir.clone());
+        }
+    }
     out
 }
 
@@ -155,7 +162,9 @@ pub fn status(
     }
     let pending_change = records::read_findings(root, Gate::G2, &evaluator::subject(&record.id))?
         .is_some_and(|r| r.findings.iter().any(|e| e.state == State::ToChange));
-    if pending_change || !evaluator::ran(root, &record.id, &brief, &irs)? {
+    // A rename asks no model (08 FS-FLOW-20): no evaluator.
+    let evaluates = record.entry != crate::flow::Entry::Refactor;
+    if evaluates && (pending_change || !evaluator::ran(root, &record.id, &brief, &irs)?) {
         st.next = Some(Next::Evaluate);
         return Ok(());
     }
@@ -182,7 +191,7 @@ pub fn run(env: &Env<'_>, id: &RecordId, step: &Next) -> Result<(), InterviewErr
 }
 
 /// The G2 of `env` on the flow's draft `ir`.
-fn gate<'a>(env: &'a Env<'a>) -> G2<'a> {
+fn gate<'a>(env: &'a Env<'a>, judges: bool) -> G2<'a> {
     G2 {
         root: env.root,
         runner: env.runner,
@@ -194,6 +203,7 @@ fn gate<'a>(env: &'a Env<'a>) -> G2<'a> {
             .as_ref()
             .map_or_else(Vec::new, |t| t.iter().cloned().collect()),
         keep: BTreeSet::new(),
+        judges,
     }
 }
 
@@ -208,7 +218,8 @@ pub fn verify(env: &Env<'_>, id: &RecordId, ir: &str) -> Result<(), InterviewErr
     let brief = current_brief(env, &record)?;
     let confirmed = clarify::is_confirmed(env.root, &record, &brief)?;
     let drafts: BTreeSet<String> = drafts(&record).into_iter().collect();
-    let outcome = gate(env).run(&Subject {
+    let judges = record.entry != crate::flow::Entry::Refactor;
+    let outcome = gate(env, judges).run(&Subject {
         ir,
         brief: &brief,
         brief_confirmed: confirmed,
@@ -304,6 +315,14 @@ pub fn revise_step(env: &Env<'_>, id: &RecordId, ir: &str) -> Result<(), Intervi
     let handed = handed_entries(env.root, ir)?;
     if handed.is_empty() {
         return verify(env, id, ir);
+    }
+    // 08 FS-FLOW-14: a change that needs a higher level is the person's to allow.
+    if handed
+        .iter()
+        .any(|e| crate::flow::spec::level_finding(&e.finding.key.to_string()))
+        && crate::flow::spec::ask_version(env, id, ir)?
+    {
+        return Ok(());
     }
     let round = handed.iter().map(|e| e.rounds).max().unwrap_or(0) + 1;
     let given: Vec<Handed> = handed.iter().map(to_handed).collect();

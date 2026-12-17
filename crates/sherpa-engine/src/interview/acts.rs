@@ -226,6 +226,11 @@ pub fn start(env: &Env<'_>, start: &Start) -> Result<RecordId, InterviewError> {
         running: None,
         steps: Vec::new(),
         outcome: None,
+        intents: Vec::new(),
+        parked: None,
+        code: None,
+        worktree: None,
+        decided: Vec::new(),
     };
     flow::write(env.root, &record)?;
     env.fail("start.record")?;

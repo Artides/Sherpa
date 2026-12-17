@@ -112,7 +112,7 @@ pub(super) fn checks<'c>(
         Block::data(format!("brief {}", ctx.brief.id), entries),
     ];
     let decisions = decisions_path(&ctx.brief.id);
-    if let Ok(text) = std::fs::read_to_string(root.join(&decisions)) {
+    if let Some(text) = crate::write::context::decisions_text(root, &ctx.brief.id) {
         blocks.push(Block::data(decisions, text));
     }
     blocks.push(Block::data(

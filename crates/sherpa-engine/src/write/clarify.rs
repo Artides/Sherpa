@@ -112,6 +112,19 @@ pub fn confirmed_hashes(
     brief: &Brief,
 ) -> BTreeSet<Hash> {
     let mut out = BTreeSet::new();
+    if !record.has_links() {
+        // A flow on frozen files has no link of its own: the brief counts as confirmed at the
+        // hashes a done flow with links confirmed it (08 FS-FLOW-18, FS-FLOW-26).
+        for done in crate::flow::all(root) {
+            if done.state == crate::flow::State::Done
+                && done.has_links()
+                && done.brief == record.brief
+            {
+                out.extend(confirmed_hashes(root, &done, brief));
+            }
+        }
+        return out;
+    }
     let Some(confirmed) = &record.confirmed else {
         return out;
     };

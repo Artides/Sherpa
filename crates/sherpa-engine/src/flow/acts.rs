@@ -99,6 +99,14 @@ pub fn answer(env: &Env<'_>, id: &RecordId, act: &Answer) -> Result<Acted, Inter
         .find(|q| named.is_none_or(|n| q.id.to_string() == n))
         .cloned()
     else {
+        // FS-FLOW-19: an answer in words on a scenarios packet is a correction.
+        if named.is_none()
+            && super::drive::status(env.root, &record, env.settings)?
+                .waiting
+                .is_some_and(|w| w.acts.contains(&crate::interview::status::Act::Confirm))
+        {
+            return super::spec::correct(env, id, &act.text, &act.author);
+        }
         return Err(InterviewError::refused(Diagnostic::error(NOT_WAITING)));
     };
     if q.by == Source::Cap && q.options.is_empty() {
@@ -109,6 +117,8 @@ pub fn answer(env: &Env<'_>, id: &RecordId, act: &Answer) -> Result<Acted, Inter
         (_, Some(o)) => o,
         // FS-FLOW-34: a failure answered in words is a change of the specification.
         (Source::Failure, None) => SPEC.to_owned(),
+        // FS-FLOW-14: words on a `version` question return the draft to the reviser.
+        (Source::Version, None) => super::spec::NO.to_owned(),
         (_, None) => {
             return Err(InterviewError::Usage(Box::new(
                 Diagnostic::error(OPTION)
@@ -125,17 +135,17 @@ pub fn answer(env: &Env<'_>, id: &RecordId, act: &Answer) -> Result<Acted, Inter
         }
     };
     if q.by == Source::Failure && chose == SPEC {
-        let drafts = super::stage::held(env.root, &record)?;
-        let snapshot = sherpa_ir::project::Snapshot::read(env.root)?;
-        let Some(draft) = drafts.iter().find(|d| {
-            snapshot
-                .working
-                .get(*d)
-                .is_some_and(|e| e.ir.header().status != sherpa_ir::model::Status::Frozen)
-        }) else {
-            return Err(InterviewError::refused(Diagnostic::error(super::NO_DRAFT)));
-        };
-        upheld(env, id, draft, &q, &act.text, &act.author)?;
+        failure_spec(env, id, &record, &q, act)?;
+    }
+    if q.by == Source::Version {
+        super::spec::version_answered(
+            env,
+            id,
+            &q,
+            chose == super::spec::YES,
+            &act.text,
+            &act.author,
+        )?;
     }
     let mut record = env.record(id)?;
     if let Some(x) = record.questions.iter_mut().find(|x| x.id == q.id) {
@@ -155,9 +165,50 @@ pub fn answer(env: &Env<'_>, id: &RecordId, act: &Answer) -> Result<Acted, Inter
     Ok(Acted::Written)
 }
 
+/// A `failure` answered `spec` (FS-FLOW-34): a finding a person upheld on the draft the failure
+/// names, else on every draft of the flow.
+fn failure_spec(
+    env: &Env<'_>,
+    id: &RecordId,
+    record: &super::FlowRecord,
+    q: &Question,
+    act: &Answer,
+) -> Result<(), InterviewError> {
+    let drafts = super::stage::held(env.root, record)?;
+    let snapshot = sherpa_ir::project::Snapshot::read(env.root)?;
+    let is_draft = |d: &String| {
+        snapshot
+            .working
+            .get(d)
+            .is_some_and(|e| e.ir.header().status != sherpa_ir::model::Status::Frozen)
+    };
+    // The draft the failure names, else every draft of the flow (FS-FLOW-34).
+    let named: Vec<&String> = drafts
+        .iter()
+        .filter(|d| is_draft(d))
+        .filter(|d| {
+            q.about
+                .iter()
+                .any(|a| a == *d || a.split('@').next() == Some(d.as_str()))
+        })
+        .collect();
+    let chosen: Vec<&String> = if named.is_empty() {
+        drafts.iter().filter(|d| is_draft(d)).collect()
+    } else {
+        named
+    };
+    if chosen.is_empty() {
+        return Err(InterviewError::refused(Diagnostic::error(super::NO_DRAFT)));
+    }
+    for draft in chosen {
+        upheld_on(env, id, draft, q, &act.text, &act.author)?;
+    }
+    Ok(())
+}
+
 /// A `failure` answered `spec`: a finding a person upheld on the flow's draft (FS-FLOW-34), which
 /// the reviser makes before Verify runs again.
-fn upheld(
+pub(crate) fn upheld_on(
     env: &Env<'_>,
     id: &RecordId,
     draft: &str,

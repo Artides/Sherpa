@@ -17,10 +17,15 @@
 
 pub mod acts;
 pub mod apply;
+pub mod code;
 pub mod drive;
 pub mod green;
+pub mod inbox;
+pub mod life;
 pub mod packet;
+pub mod spec;
 pub mod stage;
+pub mod start;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -239,6 +244,14 @@ pub enum Source {
     PersonCode,
     /// A change that needs a higher version level (FS-FLOW-14).
     Version,
+    /// The diff reader (FS-FLOW-42).
+    Reader,
+    /// A group of scenarios where the person's code and the draft differ (FS-FLOW-45).
+    Divergence,
+    /// The cross-platform proposal (FS-FLOW-46).
+    CrossPlatform,
+    /// A person's edit that changed since the flow started (FS-FLOW-39).
+    Edit,
 }
 
 /// One option of a flow question, in the order the source gives.
@@ -336,6 +349,9 @@ pub struct Question {
     /// The person's answer, once given.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub answer: Option<Answered>,
+    /// When it was asked: the inbox shows its age (FS-FLOW-68).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asked: Option<Timestamp>,
 }
 
 #[expect(
@@ -374,6 +390,9 @@ pub struct Params {
     /// The files of a code flow's diff, or its person unit's path, relative to the target's root.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub files: Vec<String>,
+    /// The flow has its own branch `flow/<id>` (FS-FLOW-60).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub branch: bool,
 }
 
 /// The base of a flow (FS-FLOW-06): what was frozen, and the commit, when it started.
@@ -416,6 +435,45 @@ pub struct Confirmation {
     pub author: String,
     /// When.
     pub at: Timestamp,
+}
+
+/// A person's decision on a flow as a whole (FS-FLOW-48, FS-FLOW-53, FS-FLOW-55).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Decided {
+    /// `park`, `close` or `continue`.
+    pub choice: String,
+    /// The person.
+    pub author: String,
+    /// When.
+    pub at: Timestamp,
+}
+
+/// One intent of a flow (FS-FLOW-18, FS-FLOW-42): a recorded answer of the person, kept here and
+/// in the brief's decision log, that opens a round.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Intent {
+    /// The round it opens, from 1.
+    pub round: u32,
+    /// The person's words.
+    pub text: String,
+    /// The person means no change of behaviour (FS-FLOW-42).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub neutral: bool,
+    /// The person.
+    pub author: String,
+    /// When.
+    pub at: Timestamp,
+    /// Its entry in the brief's decision log.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decision: Option<RecordId>,
+    /// Whether the scenario writer ran on it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub written: bool,
+    /// The scenarios it added to the draft, by ID.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scenarios: Vec<String>,
 }
 
 /// One frozen version of an attempt (FS-FLOW-32).
@@ -543,6 +601,21 @@ pub struct FlowRecord {
     /// The outcome, in words, once done or closed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outcome: Option<String>,
+    /// The intents given, one per round (FS-FLOW-18, FS-FLOW-42).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub intents: Vec<Intent>,
+    /// Where a parked flow waited, in words (FS-FLOW-53).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parked: Option<String>,
+    /// A code flow's own state (FS-FLOW-38…52).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<code::CodeState>,
+    /// The worktree a flow lives in, when the record is a stub (FS-FLOW-61).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worktree: Option<String>,
+    /// The person's decisions on the flow as a whole: `park`, `close`, `continue` (FS-FLOW-70).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub decided: Vec<Decided>,
 }
 
 fn is_default<T: Default + PartialEq>(v: &T) -> bool {
@@ -641,6 +714,12 @@ impl FlowRecord {
             Some(a) if a.outcome == Some(Outcome::Failed) => a.n + 1,
             Some(a) => a.n,
         }
+    }
+
+    /// Whether the flow runs on links of its brief: a creation or a new feature.
+    #[must_use]
+    pub const fn has_links(&self) -> bool {
+        matches!(self.entry, Entry::Interview | Entry::Feature)
     }
 
     /// Whether the flow is `done` or `closed`: it takes no act and no step (FS-FLOW-59).

@@ -76,6 +76,10 @@ pub fn run(env: &Env<'_>, id: &RecordId, step: &Next) -> Result<(), InterviewErr
 /// [`InterviewError`] when a record does not read or cannot be written.
 pub fn settle(env: &Env<'_>, record: &FlowRecord) -> Result<(), InterviewError> {
     if record.confirmed.is_none() {
+        if record.has_links() {
+            return Ok(());
+        }
+        record::finish_dangling(env.root)?;
         return Ok(());
     }
     record::finish_dangling(env.root)?;

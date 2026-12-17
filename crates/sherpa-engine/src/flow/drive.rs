@@ -48,6 +48,10 @@ pub const fn source_name(source: Source) -> &'static str {
         Source::Failure => "failure",
         Source::PersonCode => "personCode",
         Source::Version => "version",
+        Source::Reader => "reader",
+        Source::Divergence => "divergence",
+        Source::CrossPlatform => "crossPlatform",
+        Source::Edit => "edit",
     }
 }
 
@@ -60,6 +64,7 @@ fn empty(phase: Phase) -> Status {
         topic_map: Vec::new(),
         attempt: 0,
         state: None,
+        behind: Vec::new(),
     }
 }
 
@@ -176,11 +181,34 @@ pub fn status(
         State::Done => empty(Phase::Done),
         State::Closed => empty(Phase::Closed),
         State::Parked => {
+            // FS-FLOW-53: the wait it was parked at, shown; only `flow.resume` (or a close) acts.
             let mut st = empty(Phase::Ir);
-            st.waiting = Some(wait(Vec::new(), "The flow is parked; resume it to go on."));
+            let why = record.parked.as_deref().map_or_else(
+                || "The flow is parked; resume it to go on.".to_owned(),
+                |w| format!("The flow is parked; resume it to go on. It waited for: {w}"),
+            );
+            st.waiting = Some(wait(vec![Act::Resume], why));
             st
         }
-        State::Open | State::Elsewhere => open_status(root, record, settings)?,
+        State::Open | State::Elsewhere => {
+            let behind = super::life::behind(root, record)?;
+            if behind.is_empty() {
+                open_status(root, record, settings)?
+            } else {
+                // FS-FLOW-56: reported, never recorded; the flow waits for `flow.rebase`.
+                let mut st = open_status(root, record, settings)?;
+                st.next = None;
+                st.waiting = Some(wait(
+                    vec![Act::Rebase],
+                    format!(
+                        "The flow is behind: {} moved since it started; rebase it to go on.",
+                        behind.join(", ")
+                    ),
+                ));
+                st.behind = behind;
+                st
+            }
+        }
     };
     st.attempt = record.attempt_number();
     st.state = Some(record.state);
@@ -211,7 +239,13 @@ fn open_status(
         st.next = Some(Next::Apply);
         return Ok(st);
     }
-    let mut st = spec_status(root, record, settings)?;
+    let mut st = match record.entry {
+        super::Entry::Interview | super::Entry::Feature => spec_status(root, record, settings)?,
+        super::Entry::Intent | super::Entry::Refactor | super::Entry::Asset => {
+            super::spec::status(root, record, settings)?
+        }
+        super::Entry::Diff | super::Entry::Unit => super::code::status(root, record, settings)?,
+    };
     if let Some(next) = &st.next
         && st.phase != Phase::Interview
     {
@@ -277,6 +311,12 @@ fn waiting_phase(
     }
     if w.reviser_question.is_some() || w.acts.contains(&Act::AcceptScenarios) {
         return Ok(Phase::G2);
+    }
+    if w.acts.contains(&Act::Confirm) && record.entry != super::Entry::Interview {
+        return Ok(Phase::Ir);
+    }
+    if w.acts.contains(&Act::Rebase) || w.acts.contains(&Act::Resume) {
+        return Ok(phase);
     }
     if let Some(q) = w.flow_question
         && record
@@ -427,7 +467,10 @@ pub fn next(env: &Env<'_>, id: &RecordId) -> Result<(Ran, Status), InterviewErro
     if record.finished() {
         return Ok((Ran::Waits, status(env.root, &record, env.settings)?));
     }
-    crate::interview::view::settle(env, &record)?;
+    if record.has_links() {
+        crate::interview::view::settle(env, &record)?;
+    }
+    super::spec::settle(env, id)?;
     crate::write::settle(env, &env.record(id)?)?;
     super::apply::settle(env, id)?;
     settle_running(env, id)?;
@@ -450,6 +493,14 @@ fn run(env: &Env<'_>, id: &RecordId, step: &Next) -> Result<(), InterviewError> 
     match step {
         Next::Stage => super::stage::run(env, id),
         Next::Apply => super::apply::run(env, id),
+        Next::Open { .. }
+        | Next::Intent { .. }
+        | Next::ScenariosPacket { .. }
+        | Next::Rename
+        | Next::Asset => super::spec::run(env, id, step),
+        Next::Read | Next::Token | Next::CrossPlatform | Next::Check => {
+            super::code::run(env, id, step)
+        }
         _ => crate::interview::run_spec_step(env, id, step),
     }
 }

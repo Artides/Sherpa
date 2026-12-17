@@ -217,6 +217,257 @@ fn make_copy(root: &Path, copy: &Path) -> Result<BTreeMap<String, Hash>, Intervi
     Ok(base)
 }
 
+/// Copies every file of the tree at `root` that a copy holds into `to`, which is made anew.
+///
+/// # Errors
+///
+/// An I/O error.
+pub fn copy_tree(root: &Path, to: &Path) -> Result<(), InterviewError> {
+    if to.exists() {
+        std::fs::remove_dir_all(to)?;
+    }
+    for (rel, path) in files(root)? {
+        let dest = to.join(&rel);
+        if let Some(parent) = dest.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::copy(&path, &dest)?;
+    }
+    Ok(())
+}
+
+/// The changes that make the files under `prefix` of the project at `root` those of the tree at
+/// `copy`: new or changed files written, files the copy no longer has removed.
+///
+/// # Errors
+///
+/// An I/O error.
+pub fn diff_trees(
+    root: &Path,
+    copy: &Path,
+    prefix: &str,
+) -> Result<Vec<sherpa_store::Change>, InterviewError> {
+    let under = |rel: &String| rel == prefix || rel.starts_with(&format!("{prefix}/"));
+    let mine: BTreeMap<String, PathBuf> =
+        files(root)?.into_iter().filter(|(r, _)| under(r)).collect();
+    let theirs: BTreeMap<String, PathBuf> =
+        files(copy)?.into_iter().filter(|(r, _)| under(r)).collect();
+    let mut out = Vec::new();
+    for (rel, path) in &theirs {
+        let bytes = std::fs::read(path)?;
+        if mine
+            .get(rel)
+            .is_none_or(|p| std::fs::read(p).ok().as_deref() != Some(bytes.as_slice()))
+        {
+            out.push(sherpa_store::Change::write(rel.clone(), bytes));
+        }
+    }
+    for rel in mine.keys() {
+        if !theirs.contains_key(rel) {
+            out.push(sherpa_store::Change::remove(rel.clone()));
+        }
+    }
+    Ok(out)
+}
+
+/// `data` of the working file `ir` with its requirements pinned as the snapshot, with it, links
+/// them (02 FS-IR-66).
+#[must_use]
+pub fn repin(
+    snapshot: &Snapshot,
+    ctx: &sherpa_ir::check::Context,
+    ir: &str,
+    mut data: serde_json::Value,
+) -> serde_json::Value {
+    let mut texts: BTreeMap<String, String> = BTreeMap::new();
+    for e in snapshot.working.values() {
+        texts.insert(e.path.clone(), e.text.clone());
+    }
+    for versions in snapshot.frozen.values() {
+        for e in versions.values() {
+            texts.insert(e.path.clone(), e.text.clone());
+        }
+    }
+    if let Ok(text) = sherpa_text::to_yaml(&data) {
+        texts.insert(sherpa_ir::ops::working_path(ir), text);
+    }
+    let with = Snapshot::from_texts(texts);
+    let pins = sherpa_ir::check::expected_pins(&with, ctx);
+    if let Some(by_alias) = pins.get(ir)
+        && let Some(reqs) = data
+            .get_mut("requires")
+            .and_then(serde_json::Value::as_array_mut)
+    {
+        for r in reqs.iter_mut() {
+            let alias = r
+                .get("as")
+                .and_then(serde_json::Value::as_str)
+                .map(str::to_owned);
+            if let (Some(alias), Some(o)) = (alias, r.as_object_mut())
+                && let Some(pin) = by_alias.get(&alias)
+                && let Ok(v) = serde_json::to_value(pin)
+            {
+                o.insert("pinned".into(), v);
+            }
+        }
+    }
+    data
+}
+
+/// Bumps, in the copy at `copy`, every frozen file outside the flow that the new versions take out
+/// of its range, at the same level as its provider's change, moves its range, pins it and freezes
+/// it naming `green_light` (FS-FLOW-28). Returns what it froze, in order.
+#[expect(
+    clippy::too_many_lines,
+    reason = "providers first, then per dependent: bump, range, pins, freeze"
+)]
+fn bump_dependents(
+    copy: &Path,
+    ctx: &sherpa_ir::check::Context,
+    held: &[String],
+    froze: &[super::Froze],
+    green_light: RecordId,
+    at: &str,
+) -> Result<Vec<super::Froze>, InterviewError> {
+    use sherpa_ir::version::{Level, Version};
+    let mut levels: BTreeMap<String, (Version, Level)> = BTreeMap::new();
+    let first = Snapshot::read(copy)?;
+    for f in froze {
+        let Ok(to) = f.version.parse::<Version>() else {
+            continue;
+        };
+        let from = first
+            .frozen
+            .get(&f.ir)
+            .and_then(|c| c.keys().rfind(|v| **v < to).copied());
+        let level = match from {
+            Some(v) if to.major > v.major => Level::Major,
+            Some(v) if to.minor > v.minor => Level::Minor,
+            Some(_) => Level::Patch,
+            None => continue,
+        };
+        levels.insert(f.ir.clone(), (to, level));
+    }
+    // Providers first, so that each dependent opens once.
+    let mut order: Vec<String> = Vec::new();
+    let mut left: Vec<String> = first.working.keys().cloned().collect();
+    while !left.is_empty() {
+        let pick = left
+            .iter()
+            .position(|id| {
+                first.working.get(id).is_none_or(|e| {
+                    e.ir.header()
+                        .requires
+                        .iter()
+                        .all(|r| !left.contains(&r.ir) || r.ir == *id)
+                })
+            })
+            .unwrap_or(0);
+        order.push(left.remove(pick));
+    }
+    let mut out = Vec::new();
+    for _ in 0..64 {
+        let snapshot = Snapshot::read(copy)?;
+        let mut due: Option<(String, Level)> = None;
+        for id in &order {
+            let Some(e) = snapshot.working.get(id) else {
+                continue;
+            };
+            if held.contains(id) || e.ir.header().status != sherpa_ir::model::Status::Frozen {
+                continue;
+            }
+            let level =
+                e.ir.header()
+                    .requires
+                    .iter()
+                    .filter_map(|r| {
+                        levels
+                            .get(&r.ir)
+                            .filter(|(v, _)| !r.version.contains(*v))
+                            .map(|(_, l)| *l)
+                    })
+                    .max_by_key(|l| match l {
+                        Level::Patch => 0,
+                        Level::Minor => 1,
+                        Level::Major => 2,
+                    });
+            if let Some(l) = level {
+                due = Some((id.clone(), l));
+                break;
+            }
+        }
+        let Some((id, level)) = due else {
+            return Ok(out);
+        };
+        let bumped = sherpa_ir::lifecycle::bump(
+            copy,
+            &snapshot,
+            &id,
+            level,
+            sherpa_ir::ops::Provenance {
+                at: Some(at.to_owned()),
+                ..sherpa_ir::ops::Provenance::default()
+            },
+        )?;
+        let snapshot = Snapshot::read(copy)?;
+        let Some(entry) = snapshot.working.get(&id) else {
+            continue;
+        };
+        let mut data = entry.data.clone();
+        if let Some(reqs) = data
+            .get_mut("requires")
+            .and_then(serde_json::Value::as_array_mut)
+        {
+            for r in reqs {
+                let target = r
+                    .get("ir")
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::to_owned);
+                if let Some(t) = target
+                    && let Some((v, _)) = levels.get(&t)
+                {
+                    r["version"] = serde_json::json!(format!("^{v}"));
+                }
+            }
+        }
+        let data = repin(&snapshot, ctx, &id, data);
+        if data != entry.data {
+            sherpa_ir::ops::record(
+                copy,
+                &id,
+                Some(&entry.data),
+                &data,
+                sherpa_ir::ops::By::Link,
+                sherpa_ir::ops::Provenance {
+                    at: Some(at.to_owned()),
+                    ..sherpa_ir::ops::Provenance::default()
+                },
+            )?;
+        }
+        let snapshot = Snapshot::read(copy)?;
+        let Some(entry) = snapshot.working.get(&id) else {
+            continue;
+        };
+        let shown = sherpa_ir::hash::content_hash(&entry.data)?;
+        sherpa_ir::lifecycle::freeze(
+            copy,
+            &snapshot,
+            ctx,
+            &id,
+            &green_light.to_string(),
+            at,
+            &shown,
+        )?;
+        levels.insert(id.clone(), (bumped.version, level));
+        out.push(super::Froze {
+            ir: id,
+            version: bumped.version.to_string(),
+            hash: shown,
+        });
+    }
+    Ok(out)
+}
+
 #[cfg(unix)]
 fn link_dir(from: &Path, to: &Path) -> std::io::Result<()> {
     std::os::unix::fs::symlink(from, to)
@@ -313,7 +564,7 @@ pub fn prepare(
     // 07 FS-GATE-36: a freeze needs the exact hash the green light names; nothing is frozen
     // otherwise.
     if let Some(a) = approved {
-        for (ir, named) in &a.irs {
+        for (ir, named) in a.irs.iter().filter(|(ir, _)| irs.contains(ir)) {
             let shown = snapshot
                 .working
                 .get(ir)
@@ -362,7 +613,12 @@ pub fn prepare(
             hash: shown,
         });
     }
-    write_oracles(&copy, &irs)?;
+    // FS-FLOW-28: the dependents the new versions take out of their range, at the same level.
+    let dependents = bump_dependents(&copy, &ctx, &irs, &froze, green_light, &at)?;
+    let mut all_irs = irs.clone();
+    all_irs.extend(dependents.iter().map(|f| f.ir.clone()));
+    froze.extend(dependents);
+    write_oracles(&copy, &all_irs)?;
     env.fail("stage.frozen")?;
     if let Err(stopped) = generate_all(code, &copy)? {
         return Ok(Err(stopped));
@@ -686,6 +942,7 @@ pub fn ask_failure(
         about: failure.about.clone(),
         attempt: Some(attempt),
         answer: None,
+        asked: Some(env.clock.now()),
     });
     super::write(env.root, &record)?;
     Ok(())
@@ -737,6 +994,7 @@ pub fn ask_person_code(
             about: vec![format!("{}:{}", e.target, e.path), e.kind.clone()],
             attempt: Some(attempt),
             answer: None,
+            asked: Some(env.clock.now()),
         });
     }
     super::write(env.root, &record)?;
@@ -951,11 +1209,13 @@ pub fn packet_of(
         let Some(entry) = snapshot.working.get(&f.ir) else {
             continue;
         };
+        let Ok(version) = f.version.parse::<sherpa_ir::version::Version>() else {
+            continue;
+        };
         let from = snapshot
             .frozen
             .get(&f.ir)
-            .and_then(|v| v.keys().next_back().copied());
-        let version = entry.ir.header().version;
+            .and_then(|v| v.keys().rfind(|x| **x < version).copied());
         let level = from.map(|v| {
             if version.major > v.major {
                 "major"

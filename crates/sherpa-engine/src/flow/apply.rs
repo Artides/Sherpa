@@ -103,7 +103,8 @@ pub fn run(env: &Env<'_>, id: &RecordId) -> Result<(), InterviewError> {
     if reusable(env, &record, gl) {
         // 07 FS-GATE-36: the drafts must still be what the green light names.
         let snapshot = sherpa_ir::project::Snapshot::read(env.root)?;
-        for (ir, named) in &approved.irs {
+        let held = stage::held(env.root, &record)?;
+        for (ir, named) in approved.irs.iter().filter(|(ir, _)| held.contains(ir)) {
             let shown = snapshot
                 .working
                 .get(ir)

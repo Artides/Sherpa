@@ -42,6 +42,7 @@ fn base() -> Status {
         topic_map: Vec::new(),
         attempt: 0,
         state: None,
+        behind: Vec::new(),
     }
 }
 

@@ -127,6 +127,9 @@ pub struct G2<'a> {
     pub targets: Vec<String>,
     /// Subject hashes whose verdict records are kept when a newer one is written (FS-GATE-22).
     pub keep: BTreeSet<Hash>,
+    /// Whether the judge layers run: not for a rename, which changes no meaning and makes no
+    /// model call (08 FS-FLOW-20).
+    pub judges: bool,
 }
 
 /// The draft G2 runs on, and what it rests on.
@@ -351,7 +354,7 @@ impl G2<'_> {
         let mut sink = Vec::new();
         let links = sherpa_ir::link::link(&snapshot, &mut sink);
         let applicable = layers_for(entry.ir.kind());
-        let has = |name: &str| applicable.iter().any(|(n, _)| *n == name);
+        let has = |name: &str| self.judges && applicable.iter().any(|(n, _)| *n == name);
         let mut layers = Layers::new();
         let mut entries: Vec<CheckEntry> = Vec::new();
         let mut dropped = Drops::new();
