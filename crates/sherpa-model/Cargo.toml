@@ -11,3 +11,15 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
+jsonschema.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sherpa-base = { path = "../sherpa-base" }
+sherpa-store = { path = "../sherpa-store" }
+sherpa-text = { path = "../sherpa-text" }
+thiserror.workspace = true
+ureq.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
