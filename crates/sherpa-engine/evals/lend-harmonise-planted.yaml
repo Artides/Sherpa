@@ -1,0 +1,26 @@
+# CR-1 §8 on Lend (FS-APP-33): the brief after E01's harmonise (FS-APP-41) with late answers merged
+# that conflict with G-1, R-5 and N-1; and the same brief as merged, sound.
+id: lend-harmonise-planted
+title: Harmonise finds every conflict a late answer brings, and asks little on a sound merge
+kind: harmonise
+material:
+  point: e01-clarified
+  edits:
+    - file: .sherpa/briefs/lend.brief.yaml
+      find: "The user can push the due date later on a lent or due loan, and the loan is then lent again."
+      replace: "The user can push the due date later on any loan, even a returned or lost one, and the loan is then lent again."
+    - file: .sherpa/briefs/lend.brief.yaml
+      find: "on the due date itself the loan is due."
+      replace: "on the due date itself the loan is due, as the app checks online each morning."
+    - file: .sherpa/briefs/lend.brief.yaml
+      find: "The due date, also a new one, is not before the lent date and at most 365 days after it."
+      replace: "The due date, also a new one, is not before the lent date and at most 365 days after it; pushing it lets the thing's name grow to 200 characters."
+sound:
+  point: e01-clarified
+labels:
+  - {match: "R-15 R-5", expect: present}
+  - {match: "R-3 N-1", expect: present}
+  - {match: "G-4 G-1", expect: present}
+expect:
+  - {metric: recall, op: "==", value: 1}
+  - {metric: falseQuestions, op: "<=", value: 1}

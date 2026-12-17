@@ -1,0 +1,8 @@
+# CR-1 §8 on Lend: every deep item of the functional script is drawn out before the proposal.
+id: lend-interview-functional-deep
+title: The functional interviewer draws out every deep fact before proposing to move on
+kind: interview
+material:
+  point: start
+expect:
+  - {metric: deepElicited, op: "==", value: 1}

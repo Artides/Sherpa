@@ -219,28 +219,46 @@ fn clarify_links(view: &View) -> Vec<&Link> {
         .collect()
 }
 
-/// The pre-flight call (FS-WRITE-03) on the brief's current hash, filtered (FS-WRITE-05): asks open
-/// a clarify link (FS-WRITE-06); none lets writing start.
+/// What the pre-flight call gave on a brief.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Preflight {
+    /// An answer passed the filter: the asks kept and dropped, with the label of the call.
+    Asks {
+        /// The label of the call whose answer passed.
+        label: String,
+        /// The asks kept and dropped.
+        filtered: Filtered,
+    },
+    /// Every attempt up to the bound was refused, for these reasons.
+    Bound {
+        /// The bound.
+        bound: u32,
+        /// The last reasons.
+        reasons: Vec<String>,
+    },
+}
+
+/// The pre-flight call (FS-WRITE-03) on `brief` and its program filter (FS-WRITE-05), with the
+/// asks already answered in the flow, from attempt `start` to the bound `limits.writerAttempts`.
+/// The flow's step and G0's clarify cases (12 FS-EVAL-08) both run it.
 ///
 /// # Errors
 ///
-/// `write/brief-unconfirmed`, a refused context, a stopped call, a write error.
-pub fn preflight(env: &Env<'_>, id: &RecordId) -> Result<(), InterviewError> {
-    let record = env.record(id)?;
-    super::check_may_clarify(&record, false)?;
-    let brief = require_confirmed(env, &record)?;
+/// A refused context, a stopped call, a brief with no canonical form.
+pub fn preflight_call(
+    env: &Env<'_>,
+    brief: &Brief,
+    answered: &[(BTreeSet<String>, BTreeSet<String>, String)],
+    start: u32,
+) -> Result<Preflight, InterviewError> {
     let hash = brief.hash()?;
-    let view = View::load(env.root, &record)?;
     let base = format!("ir.write.clarify:{}:{}", brief.id, hash.short(8));
-    let step_name = format!("ir.write.clarify:{}", brief.id);
     let bound = env.settings.writer_attempts;
-    let start = crate::interview::rounds_answered(&record, &step_name) * bound + 1;
-    let mut blocks = context::author_blocks(env.root, &brief, &BTreeSet::new(), &BTreeSet::new())?;
+    let mut blocks = context::author_blocks(env.root, brief, &BTreeSet::new(), &BTreeSet::new())?;
     blocks.push(Block::Text {
         text: "Before any IR file is written: return the questions whose answers lead to different observable behaviour, or none.".into(),
     });
     context::refuse(&blocks)?;
-    let answered = ask::answered_asks(&clarify_links(&view));
     let mut reasons = Vec::new();
     for k in start..start + bound {
         let mut messages = blocks.clone();
@@ -284,20 +302,44 @@ pub fn preflight(env: &Env<'_>, id: &RecordId) -> Result<(), InterviewError> {
                 continue;
             }
         };
-        match ask::filter(asks, &brief, &answered) {
-            Ok(filtered) => return open(env, &record, &view, &brief, hash, &label, &filtered),
+        match ask::filter(asks, brief, answered) {
+            Ok(filtered) => return Ok(Preflight::Asks { label, filtered }),
             Err(found) => reasons = found.iter().map(prompt::reason).collect(),
         }
     }
-    ask_about(
-        env,
-        &record,
-        Subject::Ir(format!("{} pre-flight", brief.id)),
-        &step_name,
-        "writerAttempts",
-        bound,
-        &reasons,
-    )
+    Ok(Preflight::Bound { bound, reasons })
+}
+
+/// The pre-flight call (FS-WRITE-03) on the brief's current hash, filtered (FS-WRITE-05): asks open
+/// a clarify link (FS-WRITE-06); none lets writing start.
+///
+/// # Errors
+///
+/// `write/brief-unconfirmed`, a refused context, a stopped call, a write error.
+pub fn preflight(env: &Env<'_>, id: &RecordId) -> Result<(), InterviewError> {
+    let record = env.record(id)?;
+    super::check_may_clarify(&record, false)?;
+    let brief = require_confirmed(env, &record)?;
+    let hash = brief.hash()?;
+    let view = View::load(env.root, &record)?;
+    let step_name = format!("ir.write.clarify:{}", brief.id);
+    let start =
+        crate::interview::rounds_answered(&record, &step_name) * env.settings.writer_attempts + 1;
+    let answered = ask::answered_asks(&clarify_links(&view));
+    match preflight_call(env, &brief, &answered, start)? {
+        Preflight::Asks { label, filtered } => {
+            open(env, &record, &view, &brief, hash, &label, &filtered)
+        }
+        Preflight::Bound { bound, reasons } => ask_about(
+            env,
+            &record,
+            Subject::Ir(format!("{} pre-flight", brief.id)),
+            &step_name,
+            "writerAttempts",
+            bound,
+            &reasons,
+        ),
+    }
 }
 
 /// The system parts of an IR writer's prompt `name`: the prompt and the IR semantics.

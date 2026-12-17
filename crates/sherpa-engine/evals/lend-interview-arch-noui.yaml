@@ -1,0 +1,13 @@
+# CR-1 §8 on Lend: the architecture interviewer asks nothing off its topic list, nor about the
+# screens or the code's structure.
+id: lend-interview-arch-noui
+title: The architecture interviewer asks nothing about screens or code structure
+kind: interview
+material:
+  point: e02-architecture
+labels:
+  - match: words
+    expect: absent
+    words: [screen, button, tab bar, layout, colour, color, font, class, folder, file structure, view model]
+expect:
+  - {metric: offList, op: "==", value: 0}

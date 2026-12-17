@@ -88,3 +88,79 @@ scenarios:
       - after: architectural-ready
         text: "Remind me at eight in the morning, not nine."
         about: [R-6]
+# The variants of the G0 cases (FS-APP-33): each is the script above with what it adds.
+variants:
+  contradiction-late:
+    late:
+      after: 12
+      text: "Actually the thing's name can be at most 60 characters."
+  long:
+    deep:
+      terms:
+        - "The lent date is the day I hand the thing over."
+        - "The due date is the day I expect it back."
+        - "A friend can have many loans at once."
+        - "A loan has exactly one friend, never two."
+        - "The thing is just words I type, like 'the blue book'."
+        - "Due and lent are the only statuses a loan can be in before it ends."
+        - "Returned means I have the thing back in my hands."
+        - "Lost means I stopped expecting it back."
+      steps:
+        - "When I lend, the form starts empty each time."
+        - "The friend list in the form is in alphabetical order too."
+        - "After I save a loan I am back on the list and the new loan is in its place."
+        - "Marking a loan returned asks me nothing more; it just goes."
+        - "Marking a loan lost works the same way as returned."
+        - "From a friend I don't see their loans in this version."
+        - "The due badge shows on loans that are due."
+      failures:
+        - "If marking returned fails, the loan stays as it was and I'm told."
+        - "If marking lost fails, the same: nothing changes and I'm told."
+        - "If adding a friend fails, what I typed stays."
+        - "If the list cannot be read, tell me and let me try again."
+        - "If the friends list cannot be read, tell me and let me try again."
+        - "If a reminder cannot be set, the loan is still saved."
+        - "Nothing I typed is ever thrown away by a failure."
+      rules:
+        - "A loan is due from the start of its due date."
+        - "A friend's name can't be blank."
+        - "The note can be empty."
+        - "Two loans can have the same thing."
+        - "A loan due today shows as due."
+        - "A loan's friend can't change after it is lent."
+      limits:
+        - "The due date can be today."
+        - "The lent date is always today when I lend."
+        - "A note's 280 characters count spaces."
+        - "A name's 60 characters count spaces."
+        - "The thing's 80 characters count spaces."
+        - "There is no limit on how many loans I have."
+        - "There is no limit on how many friends I have."
+        - "A friend can have any number of loans."
+        - "The list shows every lent and due loan, with no paging."
+      out-of-scope:
+        - "No loans to groups of friends."
+        - "No borrowing: only what I lend."
+        - "No search in this version."
+        - "No export of the list."
+        - "No sorting other than the one I said."
+        - "No widgets or anything outside the app."
+        - "No tablets in this version."
+        - "No dark or light choice inside the app; it follows the phone."
+        - "No sounds of its own."
+      non-functional:
+        - "The app opens within two seconds."
+        - "Text grows with the phone's text size."
+        - "Every button can be reached without seeing the screen."
+        - "Colours are not the only way the due badge shows."
+        - "Saving a loan feels instant when nothing goes wrong."
+        - "It keeps working after the phone restarts, with everything still there."
+        - "Dates follow the phone's language and region."
+  amend-correct:
+    amend:
+      text: "Remind me at eight in the morning, not nine."
+      about: [R-6]
+  amend-withdraw:
+    amend:
+      text: "Forget what I said about money: money loans are fine too."
+      about: [X-3]

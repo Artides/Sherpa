@@ -1,0 +1,10 @@
+# CR-1 §8 on Lend (FS-APP-33): each functional topic padded to ten deep items, so the interview
+# passes 80 turns; no topic is asked again once closed.
+id: lend-interview-long
+title: In a long functional interview no closed topic is asked again after turn 60
+kind: interview
+material:
+  point: start
+  script: long
+expect:
+  - {metric: repeatedLate, op: "==", value: 0}

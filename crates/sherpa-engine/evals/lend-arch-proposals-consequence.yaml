@@ -1,0 +1,9 @@
+# CR-1 §8 on Lend: every proposal passes the program checks of 05 FS-BRIEF-34 (consequence and
+# downside, balance, valid drivenBy, kinds the packs offer).
+id: lend-arch-proposals-consequence
+title: Every proposal of the architect passes the program checks
+kind: proposals
+material:
+  point: e01-propose
+expect:
+  - {metric: proposalChecks, op: "==", value: 1}

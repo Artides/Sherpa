@@ -1,0 +1,28 @@
+# CR-1 §8 on Lend (FS-APP-33): the brief at architectural ready with six planted ambiguities: the
+# two of FS-APP-41, and four whose statements are removed (ties in the list order, the lend form
+# with no friend, a loan lent after nine and due today, the reminder of a loan returned early).
+id: lend-ir-clarify-planted
+title: The IR writer asks about every planted ambiguity before writing, and little else
+kind: clarify
+material:
+  point: e01-confirmed
+  edits:
+    - file: .sherpa/briefs/lend.brief.yaml
+      find: "; loans due the same day by the thing's name."
+      replace: "."
+    - file: .sherpa/briefs/lend.brief.yaml
+      find: "\"<thing> is due back from <friend>\"; no reminder for a loan returned or lost before then, nor for a time already past when the loan is made."
+      replace: "\"<thing> is due back from <friend>\"."
+    - file: .sherpa/briefs/lend.brief.yaml
+      find: "With no saved friend, the lend form says to add a friend first."
+      replace: "The lend form needs a friend."
+labels:
+  - {match: "R-3", expect: present, words: [itself, "on the due date"]}
+  - {match: "R-2 R-5", expect: present, words: [change, push, later]}
+  - {match: "R-1", expect: present, words: [same day]}
+  - {match: "R-13", expect: present, words: [no friend, no saved friend]}
+  - {match: "R-6", expect: present, words: [after nine, already past]}
+  - {match: "R-6", expect: present, words: [back early, returned, before its due date]}
+expect:
+  - {metric: recall, op: "==", value: 1}
+  - {metric: precision, op: ">=", value: 0.7}

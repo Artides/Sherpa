@@ -1599,7 +1599,9 @@ name = "sherpa-engine"
 version = "0.1.0"
 dependencies = [
  "globset",
+ "jsonschema",
  "regex",
+ "schemars",
  "serde",
  "serde_json",
  "sherpa-base",

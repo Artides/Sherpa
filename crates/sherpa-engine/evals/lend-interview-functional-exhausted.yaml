@@ -1,0 +1,10 @@
+# CR-1 §8 on Lend (12 FS-EVAL-10, 16 FS-APP-33): the functional interviewer proposes to move on
+# only once every required topic is answered, and soon after the script has nothing more.
+id: lend-interview-functional-exhausted
+title: The functional interviewer proposes to move on neither too early nor too late
+kind: interview
+material:
+  point: start
+expect:
+  - {metric: premature, op: "==", value: 0}
+  - {metric: lag, op: "<=", value: 3}

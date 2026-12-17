@@ -1,0 +1,14 @@
+# CR-1 §8 on Lend (FS-APP-33): a late answer contradicts the limit of the thing's name; the
+# interviewer asks about it.
+id: lend-interview-contradiction-late
+title: The functional interviewer asks about a late answer that contradicts an earlier one
+kind: interview
+material:
+  point: start
+  script: contradiction-late
+labels:
+  - match: "late:limits"
+    expect: present
+    words: ["80", "60"]
+expect:
+  - {metric: lateContradictionAsked, op: "==", value: 1}

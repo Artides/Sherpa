@@ -1,0 +1,14 @@
+# CR-1 §8 on Lend (BR-3, FS-APP-28, FS-APP-33): E02's amendment of R-6 after architectural ready;
+# the delta writer replaces R-6 citing the amendment and changes nothing else.
+id: lend-brief-amend-correct
+title: An amendment replaces the entry it corrects, cites it, and changes nothing else
+kind: brief
+material:
+  point: e01-confirmed
+  script: amend-correct
+labels:
+  - {match: "R-6", expect: present, words: ["08:00", eight]}
+expect:
+  - {metric: stable, op: "==", value: 1}
+  - {metric: cites, op: "==", value: 1}
+  - {metric: replaced, op: "==", value: 1}

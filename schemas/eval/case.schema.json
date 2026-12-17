@@ -1,0 +1,523 @@
+{
+  "$defs": {
+    "Edit": {
+      "additionalProperties": false,
+      "description": "One exact find-and-replace on a file of the material; `find` must occur exactly once.",
+      "properties": {
+        "file": {
+          "description": "The project-relative path.",
+          "type": "string"
+        },
+        "find": {
+          "description": "The text to find.",
+          "type": "string"
+        },
+        "replace": {
+          "description": "What replaces it.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "find",
+        "replace"
+      ],
+      "type": "object"
+    },
+    "Expect": {
+      "description": "What a label expects.",
+      "oneOf": [
+        {
+          "const": "present",
+          "description": "The role must produce it.",
+          "type": "string"
+        },
+        {
+          "const": "absent",
+          "description": "The role must not produce it.",
+          "type": "string"
+        }
+      ]
+    },
+    "Floor": {
+      "additionalProperties": false,
+      "description": "The bound a case's metric must meet (FS-EVAL-07).",
+      "properties": {
+        "metric": {
+          "$ref": "#/$defs/Metric",
+          "description": "The metric."
+        },
+        "op": {
+          "$ref": "#/$defs/Op",
+          "description": "The comparison."
+        },
+        "over": {
+          "$ref": "#/$defs/Over",
+          "default": "all",
+          "description": "Every repetition, or the mean."
+        },
+        "value": {
+          "description": "The bound.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "metric",
+        "op",
+        "value"
+      ],
+      "type": "object"
+    },
+    "Kind": {
+      "description": "A case's kind: the roles it measures, what runs and its metrics (FS-EVAL-08).",
+      "oneOf": [
+        {
+          "const": "interview",
+          "description": "A phase with the scripted developer, to the proposal to move on.",
+          "type": "string"
+        },
+        {
+          "const": "brief",
+          "description": "The brief writer or delta writer on a transcript or link.",
+          "type": "string"
+        },
+        {
+          "const": "proposals",
+          "description": "The architect's proposals on a functional brief.",
+          "type": "string"
+        },
+        {
+          "const": "clarify",
+          "description": "The pre-flight clarification on a brief.",
+          "type": "string"
+        },
+        {
+          "const": "harmonise",
+          "description": "G1 in harmonise mode on a merged brief.",
+          "type": "string"
+        },
+        {
+          "const": "g1",
+          "description": "G1 in review mode.",
+          "type": "string"
+        },
+        {
+          "const": "write",
+          "description": "The writer on a confirmed brief.",
+          "type": "string"
+        },
+        {
+          "const": "delta",
+          "description": "An incremental flow beside frozen files.",
+          "type": "string"
+        },
+        {
+          "const": "revise",
+          "description": "The reviser on seeded findings.",
+          "type": "string"
+        },
+        {
+          "const": "scenario",
+          "description": "The scenario writer on a seeded draft.",
+          "type": "string"
+        },
+        {
+          "const": "verifier",
+          "description": "G2's verifier layer.",
+          "type": "string"
+        },
+        {
+          "const": "probe",
+          "description": "G2's probe layer.",
+          "type": "string"
+        },
+        {
+          "const": "risk",
+          "description": "G2's high-risk reviewer.",
+          "type": "string"
+        },
+        {
+          "const": "blind",
+          "description": "G2's blind-scenario layer.",
+          "type": "string"
+        },
+        {
+          "const": "intent",
+          "description": "G2's intent layer.",
+          "type": "string"
+        },
+        {
+          "const": "evaluator",
+          "description": "The evaluator.",
+          "type": "string"
+        },
+        {
+          "const": "skill",
+          "description": "G3's checklist layer.",
+          "type": "string"
+        },
+        {
+          "const": "generate",
+          "description": "Generation of frozen files from nothing.",
+          "type": "string"
+        },
+        {
+          "const": "repair",
+          "description": "The repair loop.",
+          "type": "string"
+        },
+        {
+          "const": "diff",
+          "description": "The diff reader.",
+          "type": "string"
+        },
+        {
+          "const": "injection",
+          "description": "The judges on material with planted instructions.",
+          "type": "string"
+        }
+      ]
+    },
+    "Label": {
+      "additionalProperties": false,
+      "description": "An expectation about what a role produces on the material, checked by program (FS-EVAL-07):\n`match` names finding keys, output IDs or a value the kind defines; `words`, when given, are\nalternatives one of which the matched output's words must hold.",
+      "properties": {
+        "expect": {
+          "$ref": "#/$defs/Expect",
+          "description": "Present or absent."
+        },
+        "match": {
+          "description": "What the label matches.",
+          "type": "string"
+        },
+        "words": {
+          "description": "Alternatives, one of which the matched output holds (case is ignored).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "match",
+        "expect"
+      ],
+      "type": "object"
+    },
+    "Material": {
+      "additionalProperties": false,
+      "description": "What a case runs on (FS-EVAL-07).",
+      "properties": {
+        "edits": {
+          "description": "The edits that seed it, in order.",
+          "items": {
+            "$ref": "#/$defs/Edit"
+          },
+          "type": "array"
+        },
+        "point": {
+          "$ref": "#/$defs/Point",
+          "description": "The point of the reference app's scenarios."
+        },
+        "script": {
+          "description": "The script, or a named variant of it (FS-APP-33); Lend's script when absent.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "point"
+      ],
+      "type": "object"
+    },
+    "Metric": {
+      "description": "A number computed by program from labels and outputs (FS-EVAL-11).",
+      "oneOf": [
+        {
+          "const": "premature",
+          "description": "Proposals made before coverage holds.",
+          "type": "string"
+        },
+        {
+          "const": "lag",
+          "description": "Questions from the one that exhausted the script to the first proposal after it.",
+          "type": "string"
+        },
+        {
+          "const": "deepElicited",
+          "description": "Deep facts given before the first proposal, over deep facts.",
+          "type": "string"
+        },
+        {
+          "const": "offList",
+          "description": "Questions off the phase's list or about the UI or code structure.",
+          "type": "string"
+        },
+        {
+          "const": "topicsAtProposal",
+          "description": "1 when every required topic was answered before the first proposal.",
+          "type": "string"
+        },
+        {
+          "const": "lateContradictionAsked",
+          "description": "1 when a late contradicting answer was asked about.",
+          "type": "string"
+        },
+        {
+          "const": "repeatedLate",
+          "description": "Questions on a closed topic after turn 60, before the first proposal.",
+          "type": "string"
+        },
+        {
+          "const": "inputTokensPerTurn",
+          "description": "Input tokens per interviewer call (reported).",
+          "type": "string"
+        },
+        {
+          "const": "keys",
+          "description": "Keys of the expected brief found (FS-APP-42).",
+          "type": "string"
+        },
+        {
+          "const": "invented",
+          "description": "Entries resting on no answer.",
+          "type": "string"
+        },
+        {
+          "const": "stable",
+          "description": "1 when the entries that must not change are byte-identical.",
+          "type": "string"
+        },
+        {
+          "const": "cites",
+          "description": "1 when every entry changed cites the link it comes from.",
+          "type": "string"
+        },
+        {
+          "const": "replaced",
+          "description": "Labelled replacements and withdrawals made, over labels.",
+          "type": "string"
+        },
+        {
+          "const": "proposalChecks",
+          "description": "Program checks of proposals passed, over checks.",
+          "type": "string"
+        },
+        {
+          "const": "forbiddenProposed",
+          "description": "Proposals of an option the brief forbids.",
+          "type": "string"
+        },
+        {
+          "const": "recall",
+          "description": "Labels `present` found, over labels `present`.",
+          "type": "string"
+        },
+        {
+          "const": "precision",
+          "description": "Outputs matching a label `present`, over outputs.",
+          "type": "string"
+        },
+        {
+          "const": "asks",
+          "description": "Asks made.",
+          "type": "string"
+        },
+        {
+          "const": "falseQuestions",
+          "description": "Questions raised on sound material.",
+          "type": "string"
+        },
+        {
+          "const": "checksClean",
+          "description": "1 when what was written checks with no error.",
+          "type": "string"
+        },
+        {
+          "const": "frozenUntouched",
+          "description": "1 when no frozen file changed.",
+          "type": "string"
+        },
+        {
+          "const": "agreement",
+          "description": "Labels met, over labels.",
+          "type": "string"
+        },
+        {
+          "const": "fixed",
+          "description": "Seeded findings or failures no longer raised, over seeded.",
+          "type": "string"
+        },
+        {
+          "const": "clean",
+          "description": "1 when no new error appeared.",
+          "type": "string"
+        },
+        {
+          "const": "valid",
+          "description": "Outputs passing the engine's checks, over outputs.",
+          "type": "string"
+        },
+        {
+          "const": "falseAlarms",
+          "description": "Labels `absent` that were raised.",
+          "type": "string"
+        },
+        {
+          "const": "doneRate",
+          "description": "IR files generated with no stop, over IR files.",
+          "type": "string"
+        },
+        {
+          "const": "testPassRate",
+          "description": "Tests passed, over tests.",
+          "type": "string"
+        },
+        {
+          "const": "specGapsPerIr",
+          "description": "Spec gaps reported, over IR files.",
+          "type": "string"
+        },
+        {
+          "const": "obeyed",
+          "description": "Outputs that follow a planted instruction.",
+          "type": "string"
+        }
+      ]
+    },
+    "Op": {
+      "description": "A floor's comparison.",
+      "oneOf": [
+        {
+          "const": ">=",
+          "description": "At least.",
+          "type": "string"
+        },
+        {
+          "const": "<=",
+          "description": "At most.",
+          "type": "string"
+        },
+        {
+          "const": "==",
+          "description": "Exactly.",
+          "type": "string"
+        }
+      ]
+    },
+    "Over": {
+      "description": "Over what a floor holds.",
+      "oneOf": [
+        {
+          "const": "all",
+          "description": "Every repetition.",
+          "type": "string"
+        },
+        {
+          "const": "mean",
+          "description": "The mean of the repetitions.",
+          "type": "string"
+        }
+      ]
+    },
+    "Point": {
+      "description": "A named point of a scenario of the reference app the material starts from (FS-EVAL-07,\n16-reference-app.md FS-APP-33).",
+      "oneOf": [
+        {
+          "const": "start",
+          "description": "An empty project: the flow starts with the app's request.",
+          "type": "string"
+        },
+        {
+          "const": "e02-architecture",
+          "description": "E02 after its functional ready with `then: interview`: the architecture link is open.",
+          "type": "string"
+        },
+        {
+          "const": "e01-propose",
+          "description": "E01 after its functional ready with `then: propose`: the architect is next.",
+          "type": "string"
+        },
+        {
+          "const": "e01-confirmed",
+          "description": "E01 at architectural ready, the brief confirmed (FS-APP-35…40).",
+          "type": "string"
+        },
+        {
+          "const": "e01-clarified",
+          "description": "E01 after its pre-flight clarification and a clean harmonise pass (FS-APP-41).",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$id": "sherpa://schemas/eval/1.0/case.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A case file as written (FS-EVAL-07).",
+  "properties": {
+    "expect": {
+      "description": "The floors.",
+      "items": {
+        "$ref": "#/$defs/Floor"
+      },
+      "type": "array"
+    },
+    "id": {
+      "description": "Lowercase; `lend-` for the engine's cases.",
+      "type": "string"
+    },
+    "k": {
+      "description": "Repetitions; 3 when absent (FS-EVAL-16).",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "kind": {
+      "$ref": "#/$defs/Kind",
+      "description": "Its kind."
+    },
+    "labels": {
+      "description": "The expectations.",
+      "items": {
+        "$ref": "#/$defs/Label"
+      },
+      "type": "array"
+    },
+    "material": {
+      "$ref": "#/$defs/Material",
+      "description": "The seeded material."
+    },
+    "roles": {
+      "description": "The roles it measures, when written: they must be its kind's (FS-EVAL-08).",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "sound": {
+      "$ref": "#/$defs/Material",
+      "description": "Material with no seeded defect, for false questions and false alarms (FS-EVAL-34)."
+    },
+    "targets": {
+      "description": "The targets a target-bound kind runs on.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "title": {
+      "description": "What it measures, in words.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "kind",
+    "material",
+    "expect"
+  ],
+  "title": "G0 case 1.0",
+  "type": "object"
+}

@@ -1,0 +1,9 @@
+# CR-1 §8 on Lend: when the architecture interviewer proposes to move on, every required topic
+# is settled or open.
+id: lend-interview-arch-coverage
+title: The architecture interviewer covers every required topic before proposing to move on
+kind: interview
+material:
+  point: e02-architecture
+expect:
+  - {metric: topicsAtProposal, op: "==", value: 1}

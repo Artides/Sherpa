@@ -1,0 +1,14 @@
+# CR-1 §8 on Lend (BR-3, FS-APP-33): an amendment that takes back X-3 after architectural ready;
+# the delta writer withdraws X-3 citing the amendment and changes nothing else.
+id: lend-brief-amend-withdraw
+title: An amendment withdraws the entry it takes back, cites it, and changes nothing else
+kind: brief
+material:
+  point: e01-confirmed
+  script: amend-withdraw
+labels:
+  - {match: "X-3", expect: absent}
+expect:
+  - {metric: stable, op: "==", value: 1}
+  - {metric: cites, op: "==", value: 1}
+  - {metric: replaced, op: "==", value: 1}

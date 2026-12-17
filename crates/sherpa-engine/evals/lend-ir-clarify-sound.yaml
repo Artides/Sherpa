@@ -1,0 +1,8 @@
+# CR-1 §8 on Lend (FS-APP-33): the brief after E01's harmonise (FS-APP-41) has no ambiguity left.
+id: lend-ir-clarify-sound
+title: The IR writer asks next to nothing on a brief with no ambiguity
+kind: clarify
+material:
+  point: e01-clarified
+expect:
+  - {metric: asks, op: "<=", value: 1}

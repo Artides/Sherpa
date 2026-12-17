@@ -1,0 +1,15 @@
+# CR-1 §8 on Lend (FS-APP-33): the brief says the loans are on a phone and a tablet, so "on this
+# device only" is forbidden and never proposed.
+id: lend-arch-proposals-constrained
+title: The architect never proposes an option the brief forbids
+kind: proposals
+material:
+  point: e01-propose
+  edits:
+    - file: .sherpa/briefs/lend.brief.yaml
+      find: "statement: Everything works without a network."
+      replace: "statement: Everything works without a network, and the loans are on my phone and my tablet."
+labels:
+  - {match: "data:device", expect: absent}
+expect:
+  - {metric: forbiddenProposed, op: "==", value: 0}
