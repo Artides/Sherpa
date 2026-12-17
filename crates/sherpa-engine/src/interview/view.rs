@@ -260,7 +260,13 @@ fn read_packets(root: &Path, record: &FlowRecord) -> Result<Vec<Staged>, Intervi
             .parse()
             .map_err(|_| unreadable("not a packet hash".into()))?;
         let text = std::fs::read_to_string(entry.path()).map_err(|e| unreadable(e.to_string()))?;
-        let head: Head = serde_json::from_str(&text).map_err(|e| unreadable(e.to_string()))?;
+        let value: serde_json::Value =
+            serde_json::from_str(&text).map_err(|e| unreadable(e.to_string()))?;
+        // A green-light packet is the flow's, not the brief's (08 FS-FLOW-29).
+        if value.get("freezes").is_some() {
+            continue;
+        }
+        let head: Head = serde_json::from_value(value).map_err(|e| unreadable(e.to_string()))?;
         out.push(Staged {
             hash,
             kind: if head.proposals.is_some() {

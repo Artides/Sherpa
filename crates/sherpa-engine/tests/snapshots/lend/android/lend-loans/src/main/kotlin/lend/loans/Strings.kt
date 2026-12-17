@@ -1,4 +1,4 @@
-// Generated lend.loans/strings from lend.loans@0.1.0 key 29b5e7e6a23d by android@1.0.0. Do not edit.
+// Generated lend.loans/strings from lend.loans@0.1.0 key 5c8ea0fdbd5b by android@1.0.0. Do not edit.
 package lend.loans
 
 import androidx.compose.runtime.Composable

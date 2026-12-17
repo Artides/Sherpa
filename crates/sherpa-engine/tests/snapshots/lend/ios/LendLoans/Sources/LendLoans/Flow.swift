@@ -1,4 +1,4 @@
-// Generated lend.loans/flow from lend.loans@0.1.0 key 07cad538a04f by ios@1.0.0. Do not edit.
+// Generated lend.loans/flow from lend.loans@0.1.0 key ddd6b543b1a3 by ios@1.0.0. Do not edit.
 import Observation
 import SwiftUI
 import AppRuntime

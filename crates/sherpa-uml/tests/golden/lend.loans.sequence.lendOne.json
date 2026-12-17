@@ -10,7 +10,7 @@
   "source": [
     {
       "file": ".sherpa/ir/lend.loans.yaml",
-      "hash": "sha256:a17c75ea266e42e7898e885cdea3cb9dd02c93e9c6b737e9b5fc500d3319a6e8"
+      "hash": "sha256:62cc70c90aa793af6bb673da111e421ba868a77231d6ad35ba9b8d1a670a8ea7"
     }
   ],
   "nodes": [
@@ -101,20 +101,20 @@
         "element": "/scenarios/0/start",
         "span": {
           "start": {
-            "byte": 41427,
+            "byte": 41468,
             "line": 1448,
             "column": 7,
             "utf16": 7
           },
           "end": {
-            "byte": 41443,
+            "byte": 41484,
             "line": 1449,
             "column": 5,
             "utf16": 5
           }
         }
       },
-      "hash": "sha256:29fe86e13f7cb761d45559a6b22dce679f40e725d0af9363ad04a51b42be994b"
+      "hash": "sha256:c25b3bcf0525fa03a670e9e8c6d26022a420f5d84e633a94e0572c5895843751"
     },
     {
       "id": "lendOne#2",
@@ -434,20 +434,20 @@
         "element": "/scenarios/0/steps/1",
         "span": {
           "start": {
-            "byte": 42602,
+            "byte": 42643,
             "line": 1477,
             "column": 9,
             "utf16": 9
           },
           "end": {
-            "byte": 42641,
+            "byte": 42682,
             "line": 1479,
             "column": 7,
             "utf16": 7
           }
         }
       },
-      "hash": "sha256:989cff59dd3fd79dc5b2fa312f62e30f88972720f623542af6dfaf8d9d5d0182"
+      "hash": "sha256:dc0aa943c5f176891180bffe83fd2afc6616213e91f97566b63b9899ac93fc49"
     },
     {
       "id": "lendOne#8",
@@ -540,13 +540,13 @@
         "element": "/navigation/routes/1",
         "span": {
           "start": {
-            "byte": 37827,
+            "byte": 37868,
             "line": 1319,
             "column": 7,
             "utf16": 7
           },
           "end": {
-            "byte": 38024,
+            "byte": 38065,
             "line": 1327,
             "column": 5,
             "utf16": 5
@@ -554,20 +554,20 @@
         },
         "nameSpan": {
           "start": {
-            "byte": 37831,
+            "byte": 37872,
             "line": 1319,
             "column": 11,
             "utf16": 11
           },
           "end": {
-            "byte": 37838,
+            "byte": 37879,
             "line": 1319,
             "column": 18,
             "utf16": 18
           }
         }
       },
-      "hash": "sha256:36df8231bb02aa00b3aabc0cea05caf1e9e01cd6dadc2cfb1e5dd8c196e3cdf3"
+      "hash": "sha256:001975a1037ca3b004432bc990129103a68885aa9915ae6d1470527ebaf97da1"
     },
     {
       "id": "lendOne#10",
@@ -600,20 +600,20 @@
         "element": "/screens/2/machine/states/0/entry/0",
         "span": {
           "start": {
-            "byte": 25545,
+            "byte": 25586,
             "line": 900,
             "column": 15,
             "utf16": 15
           },
           "end": {
-            "byte": 25677,
+            "byte": 25718,
             "line": 904,
             "column": 9,
             "utf16": 9
           }
         }
       },
-      "hash": "sha256:bd04e5a5a83312fad97a33faf4185800c38562ab80d694b2b4e9d5cc0e138f84"
+      "hash": "sha256:b3e32104f9a3952936b98956d15b1860cf3d9c117063275fb6dbc690e0351eb4"
     },
     {
       "id": "lendOne#11",
@@ -826,13 +826,13 @@
         "element": "/screens/2/machine/transitions/0",
         "span": {
           "start": {
-            "byte": 28083,
+            "byte": 28124,
             "line": 979,
             "column": 11,
             "utf16": 11
           },
           "end": {
-            "byte": 28315,
+            "byte": 28356,
             "line": 988,
             "column": 9,
             "utf16": 9
@@ -840,20 +840,20 @@
         },
         "nameSpan": {
           "start": {
-            "byte": 28087,
+            "byte": 28128,
             "line": 979,
             "column": 15,
             "utf16": 15
           },
           "end": {
-            "byte": 28097,
+            "byte": 28138,
             "line": 979,
             "column": 25,
             "utf16": 25
           }
         }
       },
-      "hash": "sha256:f92ddd57fbfdc2938ee7553e39eff5bfff8d497ec0972633a067ebfa6f0b2822"
+      "hash": "sha256:54359868c23809010b4a361ec861ccd6787340a9dc19e2d3d726f29f9579a865"
     },
     {
       "id": "lendOne#15",
@@ -887,20 +887,20 @@
         "element": "/scenarios/0/steps/3",
         "span": {
           "start": {
-            "byte": 42757,
+            "byte": 42798,
             "line": 1484,
             "column": 9,
             "utf16": 9
           },
           "end": {
-            "byte": 42847,
+            "byte": 42888,
             "line": 1488,
             "column": 7,
             "utf16": 7
           }
         }
       },
-      "hash": "sha256:07b97fb2cdd688cc5e3d832a420496d6ba12a4adc83d10067d06b8f6d09ff844"
+      "hash": "sha256:f16ce142f4dce30abc8539a2e2de7e3835c24d943bb07cbb146c2f7c779e6a1c"
     },
     {
       "id": "lendOne#16",
@@ -933,13 +933,13 @@
         "element": "/screens/2/machine/transitions/2",
         "span": {
           "start": {
-            "byte": 28576,
+            "byte": 28617,
             "line": 997,
             "column": 11,
             "utf16": 11
           },
           "end": {
-            "byte": 28792,
+            "byte": 28833,
             "line": 1006,
             "column": 9,
             "utf16": 9
@@ -947,20 +947,20 @@
         },
         "nameSpan": {
           "start": {
-            "byte": 28580,
+            "byte": 28621,
             "line": 997,
             "column": 15,
             "utf16": 15
           },
           "end": {
-            "byte": 28584,
+            "byte": 28625,
             "line": 997,
             "column": 19,
             "utf16": 19
           }
         }
       },
-      "hash": "sha256:e550743804f89d2f46ac95b19fd1bd72a3b2c62f2cf0cda79887a2fda628f8ef"
+      "hash": "sha256:9ba47a01c4a676d51d8cd7f2b6bec4a73868903775ad382f4ecaac3f6bda6e47"
     },
     {
       "id": "lendOne#17",
@@ -994,20 +994,20 @@
         "element": "/scenarios/0/steps/4",
         "span": {
           "start": {
-            "byte": 42849,
+            "byte": 42890,
             "line": 1488,
             "column": 9,
             "utf16": 9
           },
           "end": {
-            "byte": 42970,
+            "byte": 43011,
             "line": 1492,
             "column": 7,
             "utf16": 7
           }
         }
       },
-      "hash": "sha256:810f8f0621f5ffb92b21c700dd6c5d282b17b664c701ad44372831e9ac2e5177"
+      "hash": "sha256:73a07f8203e778040238a935796fdff8cb2959bfd46301fa7783d0aa5a258e1c"
     },
     {
       "id": "lendOne#18",
@@ -1040,13 +1040,13 @@
         "element": "/screens/2/machine/transitions/3",
         "span": {
           "start": {
-            "byte": 28794,
+            "byte": 28835,
             "line": 1006,
             "column": 11,
             "utf16": 11
           },
           "end": {
-            "byte": 29016,
+            "byte": 29057,
             "line": 1015,
             "column": 9,
             "utf16": 9
@@ -1054,20 +1054,20 @@
         },
         "nameSpan": {
           "start": {
-            "byte": 28798,
+            "byte": 28839,
             "line": 1006,
             "column": 15,
             "utf16": 15
           },
           "end": {
-            "byte": 28802,
+            "byte": 28843,
             "line": 1006,
             "column": 19,
             "utf16": 19
           }
         }
       },
-      "hash": "sha256:8cb4e56fbd05aaa6d705a335e883726ef73a2d49291b225fb523690c8fd34491"
+      "hash": "sha256:09b0be90df0142e3bf45a1149b06b72616b7401b20ccbb7f4ed5fe23280757f5"
     },
     {
       "id": "lendOne#19",
@@ -1101,20 +1101,20 @@
         "element": "/scenarios/0/steps/5",
         "span": {
           "start": {
-            "byte": 42972,
+            "byte": 43013,
             "line": 1492,
             "column": 9,
             "utf16": 9
           },
           "end": {
-            "byte": 43012,
+            "byte": 43053,
             "line": 1494,
             "column": 7,
             "utf16": 7
           }
         }
       },
-      "hash": "sha256:f8e2cc4e306b77a33049ee851034178c6786509bbf36d4ead427ca8b259424be"
+      "hash": "sha256:73ff481a9ce48084cfa5bbc853a31f8b5da6c91680288488225a89028a747e25"
     },
     {
       "id": "lendOne#20",
@@ -1147,13 +1147,13 @@
         "element": "/screens/2/machine/transitions/8",
         "span": {
           "start": {
-            "byte": 30011,
+            "byte": 30052,
             "line": 1049,
             "column": 11,
             "utf16": 11
           },
           "end": {
-            "byte": 30539,
+            "byte": 30580,
             "line": 1068,
             "column": 9,
             "utf16": 9
@@ -1161,20 +1161,20 @@
         },
         "nameSpan": {
           "start": {
-            "byte": 30015,
+            "byte": 30056,
             "line": 1049,
             "column": 15,
             "utf16": 15
           },
           "end": {
-            "byte": 30019,
+            "byte": 30060,
             "line": 1049,
             "column": 19,
             "utf16": 19
           }
         }
       },
-      "hash": "sha256:fd65d8853dfafc6774b0a459b8f19face96cbd0d2f3c42bb4e958046dddc02eb"
+      "hash": "sha256:3e15797b6885dc19d81a99bef7a55085b96b534ccff99ab16df421ea3d8261ac"
     },
     {
       "id": "lendOne#21",
@@ -1207,20 +1207,20 @@
         "element": "/screens/2/machine/transitions/8/effects/0",
         "span": {
           "start": {
-            "byte": 30299,
+            "byte": 30340,
             "line": 1060,
             "column": 15,
             "utf16": 15
           },
           "end": {
-            "byte": 30539,
+            "byte": 30580,
             "line": 1068,
             "column": 9,
             "utf16": 9
           }
         }
       },
-      "hash": "sha256:e1ba86f6c56b7eeb8db2a37baeaca49628ab800a77583e7dbec5ad562f1faf9f"
+      "hash": "sha256:856d0ed016e6658f056b97137934da6507eccc43bf4cf40b6f7e843367aeb193"
     },
     {
       "id": "lendOne#22",
@@ -1733,13 +1733,13 @@
         "element": "/screens/2/machine/transitions/10",
         "span": {
           "start": {
-            "byte": 30724,
+            "byte": 30765,
             "line": 1075,
             "column": 11,
             "utf16": 11
           },
           "end": {
-            "byte": 30961,
+            "byte": 31002,
             "line": 1084,
             "column": 9,
             "utf16": 9
@@ -1747,20 +1747,20 @@
         },
         "nameSpan": {
           "start": {
-            "byte": 30728,
+            "byte": 30769,
             "line": 1075,
             "column": 15,
             "utf16": 15
           },
           "end": {
-            "byte": 30734,
+            "byte": 30775,
             "line": 1075,
             "column": 21,
             "utf16": 21
           }
         }
       },
-      "hash": "sha256:6581d3acbd2f2a4ef949334a0a53dbe04fb7266509b1314391b2d7a9290275d0"
+      "hash": "sha256:56a2104848b922a2d3d71a339975e2999a552a4d8893b994997f814096a82082"
     },
     {
       "id": "lendOne#31",
@@ -1793,13 +1793,13 @@
         "element": "/navigation/routes/3",
         "span": {
           "start": {
-            "byte": 38268,
+            "byte": 38309,
             "line": 1337,
             "column": 7,
             "utf16": 7
           },
           "end": {
-            "byte": 38524,
+            "byte": 38565,
             "line": 1348,
             "column": 3,
             "utf16": 3
@@ -1807,20 +1807,20 @@
         },
         "nameSpan": {
           "start": {
-            "byte": 38272,
+            "byte": 38313,
             "line": 1337,
             "column": 11,
             "utf16": 11
           },
           "end": {
-            "byte": 38280,
+            "byte": 38321,
             "line": 1337,
             "column": 19,
             "utf16": 19
           }
         }
       },
-      "hash": "sha256:f6daae4e4ce38725bc6742cb3dcd08ceac3ad40f7e742e3755adf294552d2df1"
+      "hash": "sha256:c91cc76fdec507b26cca2129684ae04cc33d33e27b5777b64ed694753cb204cd"
     },
     {
       "id": "lendOne#32",
@@ -2171,5 +2171,5 @@
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:6718a25a8264b219251172cb9ab43b094853455fa61941b64517110a507a362c"
+  "hash": "sha256:585099dc26f88c29e4c27734a394f707b79fb2a8879c130d37770b74617d26b2"
 }

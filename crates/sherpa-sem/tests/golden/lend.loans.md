@@ -643,7 +643,7 @@ One loan, with actions to mark it returned or lost.
     - `viewing` — Viewing
       - **description**: The loan is shown.
     - `saving` — Saving
-      - **description**: The change is being stored.
+      - **description**: The change is being stored; while it's saving, both buttons are off.
     - `settled` — Settled
       - **description**: The change ended in a way the user must read before closing.
     - `closed` — Closed

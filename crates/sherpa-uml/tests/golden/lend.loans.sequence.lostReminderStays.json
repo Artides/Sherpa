@@ -10,7 +10,7 @@
   "source": [
     {
       "file": ".sherpa/ir/lend.loans.yaml",
-      "hash": "sha256:a17c75ea266e42e7898e885cdea3cb9dd02c93e9c6b737e9b5fc500d3319a6e8"
+      "hash": "sha256:62cc70c90aa793af6bb673da111e421ba868a77231d6ad35ba9b8d1a670a8ea7"
     }
   ],
   "nodes": [
@@ -77,20 +77,20 @@
         "element": "/scenarios/23/start",
         "span": {
           "start": {
-            "byte": 66829,
+            "byte": 66870,
             "line": 2320,
             "column": 7,
             "utf16": 7
           },
           "end": {
-            "byte": 67111,
+            "byte": 67152,
             "line": 2324,
             "column": 5,
             "utf16": 5
           }
         }
       },
-      "hash": "sha256:c4e1b4526bdffde54aa8fc68ec99f0baff4ba6602fc54f9dbfb053e0acba64f0"
+      "hash": "sha256:6a05962b3bac347d1536ad03d25c0310d87db9e722d9974dae9618f660f4f01a"
     },
     {
       "id": "lostReminderStays#2",
@@ -124,20 +124,20 @@
         "element": "/scenarios/23/steps/1",
         "span": {
           "start": {
-            "byte": 67570,
+            "byte": 67611,
             "line": 2335,
             "column": 9,
             "utf16": 9
           },
           "end": {
-            "byte": 67610,
+            "byte": 67651,
             "line": 2337,
             "column": 7,
             "utf16": 7
           }
         }
       },
-      "hash": "sha256:b0ab923c1c036d447ffb6a882fc6f6d353caf7459a982eb42069240e75d7e3ed"
+      "hash": "sha256:17e05b02c72f352ab5b7db75d020ddd681850978b3cdaabd5257076d88efeaa0"
     },
     {
       "id": "lostReminderStays#3",
@@ -170,13 +170,13 @@
         "element": "/screens/1/machine/transitions/1",
         "span": {
           "start": {
-            "byte": 18934,
+            "byte": 18975,
             "line": 675,
             "column": 11,
             "utf16": 11
           },
           "end": {
-            "byte": 19361,
+            "byte": 19402,
             "line": 691,
             "column": 9,
             "utf16": 9
@@ -184,20 +184,20 @@
         },
         "nameSpan": {
           "start": {
-            "byte": 18938,
+            "byte": 18979,
             "line": 675,
             "column": 15,
             "utf16": 15
           },
           "end": {
-            "byte": 18946,
+            "byte": 18987,
             "line": 675,
             "column": 23,
             "utf16": 23
           }
         }
       },
-      "hash": "sha256:e54dec62a00641c24e4a30021bf0138bfcca0da3cec7a66d8883d2f1288a5c11"
+      "hash": "sha256:c289ef198575c089d411b4acf1a45cbf368c0c061fbc3686d1545294021f2cf6"
     },
     {
       "id": "lostReminderStays#4",
@@ -230,20 +230,20 @@
         "element": "/screens/1/machine/transitions/1/effects/0",
         "span": {
           "start": {
-            "byte": 19188,
+            "byte": 19229,
             "line": 685,
             "column": 15,
             "utf16": 15
           },
           "end": {
-            "byte": 19361,
+            "byte": 19402,
             "line": 691,
             "column": 9,
             "utf16": 9
           }
         }
       },
-      "hash": "sha256:13d15104720d641141e58c4b955774eb61347dc5879e2fda4d8a889493456c15"
+      "hash": "sha256:037b5357df27035450814bffc675e074b898c9eb951f08bf841fa6fcd33daa19"
     },
     {
       "id": "lostReminderStays#5",
@@ -636,13 +636,13 @@
         "element": "/screens/1/machine/transitions/4",
         "span": {
           "start": {
-            "byte": 19918,
+            "byte": 19959,
             "line": 710,
             "column": 11,
             "utf16": 11
           },
           "end": {
-            "byte": 20166,
+            "byte": 20207,
             "line": 719,
             "column": 9,
             "utf16": 9
@@ -650,23 +650,23 @@
         },
         "nameSpan": {
           "start": {
-            "byte": 19922,
+            "byte": 19963,
             "line": 710,
             "column": 15,
             "utf16": 15
           },
           "end": {
-            "byte": 19930,
+            "byte": 19971,
             "line": 710,
             "column": 23,
             "utf16": 23
           }
         }
       },
-      "hash": "sha256:4e6d754e2a8815d40ef17be67c956934f6a2b7bc9fda8b333cecd9cd0ab7eab9"
+      "hash": "sha256:20096868b67e4770a86fc7f208b53ff6a9c9191c14bee2b09f156cde201de3d5"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:cbf6aed565ecd15621f9f34a9c208ece3eabd7ceeab0ac67ee6f7ac222554afb"
+  "hash": "sha256:2d9bfe85f1f22cc4019926f9b6b2a85ba54bf6d076ce0ebacc227d6153dc725f"
 }

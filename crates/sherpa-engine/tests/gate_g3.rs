@@ -310,6 +310,7 @@ impl World {
             ids: &self.ids,
             cancel: &self.cancel,
             keep: BTreeSet::new(),
+            rerun: false,
         }
     }
 
@@ -329,6 +330,7 @@ impl World {
             person_units: g4::PERSON_UNITS,
             caps: BTreeMap::new(),
             delivery: Vec::new(),
+            staged: BTreeMap::new(),
         }
     }
 

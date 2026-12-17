@@ -14,14 +14,24 @@ use super::view::{PacketKind, View};
 use super::{InterviewError, Settings};
 use crate::flow::FlowRecord;
 
-/// The phase of the flow (FS-FLOW-10), as far as this milestone drives it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
+/// The phase of the flow (FS-FLOW-10).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum Phase {
     /// The interview: functional, then architecture.
     Interview,
     /// The IR phase, which starts with the pre-flight clarification (06).
     Ir,
+    /// Verify on the flow's drafts (FS-FLOW-22).
+    G2,
+    /// The evaluator, the packet's staging and the green light (FS-FLOW-27…31).
+    GreenLight,
+    /// After the green light: only programs run (FS-FLOW-32).
+    Apply,
+    /// The apply is done.
+    Done,
+    /// Closed without applying.
+    Closed,
 }
 
 /// An act a person may give (FS-FLOW-11).
@@ -42,6 +52,12 @@ pub enum Act {
     Amend,
     /// `finding.decide` (07 FS-GATE-14).
     Decide,
+    /// `flow.confirm` on a scenarios packet (FS-FLOW-19).
+    Confirm,
+    /// `flow.acceptScenarios` on a file's proposals packet (FS-FLOW-24).
+    AcceptScenarios,
+    /// `flow.greenLight` on the green-light packet (FS-FLOW-31).
+    GreenLight,
 }
 
 /// The machine step `flow next` runs (FS-FLOW-09).
@@ -100,8 +116,48 @@ pub enum Next {
     },
     /// The evaluator on the flow's drafts (07 FS-GATE-37).
     Evaluate,
-    /// The green-light packet's staging, driven by a later milestone (08).
+    /// The green-light packet's staging in a copy (08 FS-FLOW-28).
     Stage,
+    /// The apply after the green light (08 FS-FLOW-32).
+    Apply,
+}
+
+impl Next {
+    /// The step's name with its subject, as the flow record lists it (FS-FLOW-09).
+    #[must_use]
+    pub fn name(&self) -> String {
+        match self {
+            Self::Ask { link, n } => format!("ask:{link}:{n}"),
+            Self::Review { link } => format!("review:{link}"),
+            Self::Propose { link } => format!("propose:{link}"),
+            Self::Clarify => "clarify".to_owned(),
+            Self::Merge { link } => format!("merge:{link}"),
+            Self::Harmonise { link } => format!("harmonise:{link}"),
+            Self::Write { kind } => format!("write:{}", kind.name()),
+            Self::Scenarios { ir } => format!("scenarios:{ir}"),
+            Self::Verify { ir } => format!("verify:{ir}"),
+            Self::Revise { ir } => format!("revise:{ir}"),
+            Self::Evaluate => "evaluate".to_owned(),
+            Self::Stage => "stage".to_owned(),
+            Self::Apply => "apply".to_owned(),
+        }
+    }
+
+    /// The phase the step belongs to (FS-FLOW-09).
+    #[must_use]
+    pub const fn phase(&self) -> Phase {
+        match self {
+            Self::Ask { .. } | Self::Review { .. } | Self::Propose { .. } => Phase::Interview,
+            Self::Clarify
+            | Self::Merge { .. }
+            | Self::Harmonise { .. }
+            | Self::Write { .. }
+            | Self::Scenarios { .. } => Phase::Ir,
+            Self::Verify { .. } | Self::Revise { .. } => Phase::G2,
+            Self::Evaluate | Self::Stage => Phase::GreenLight,
+            Self::Apply => Phase::Apply,
+        }
+    }
 }
 
 /// What a person must do (FS-FLOW-08).
@@ -135,6 +191,9 @@ pub struct Waiting {
     /// The banner beside the question: sherpa proposes moving on (FS-BRIEF-20).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub banner: Option<Banner>,
+    /// Every question waiting for a person, in the order of FS-FLOW-12.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub list: Vec<crate::flow::drive::Asked>,
     /// What the person is asked, in words.
     pub why: String,
 }
@@ -156,6 +215,20 @@ pub struct Status {
     pub waiting: Option<Waiting>,
     /// The topic map of the open phase (FS-BRIEF-19); shown, never in a prompt.
     pub topic_map: TopicMap,
+    /// The attempt (FS-FLOW-34), from 1.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub attempt: u32,
+    /// The flow's state.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub state: Option<crate::flow::State>,
+}
+
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's skip_serializing_if signature"
+)]
+const fn is_zero(n: &u32) -> bool {
+    *n == 0
 }
 
 impl Status {
@@ -174,12 +247,27 @@ pub fn phase_of(link: &Link) -> sherpa_brief::Phase {
         .unwrap_or(sherpa_brief::Phase::Architecture)
 }
 
-/// The status of `record`'s flow in the project at `root` (FS-FLOW-07); a pure read.
+/// The status of `record`'s flow in the project at `root` (FS-FLOW-07); a pure read. It is the
+/// flow's status ([`crate::flow::drive::status`]).
 ///
 /// # Errors
 ///
 /// [`InterviewError::Record`] when a link or a packet does not read.
 pub fn status(
+    root: &Path,
+    record: &FlowRecord,
+    settings: &Settings,
+) -> Result<Status, InterviewError> {
+    crate::flow::drive::status(root, record, settings)
+}
+
+/// The status of the specification phases only: the interview, the IR phase and Verify, up to
+/// the green-light packet's staging.
+///
+/// # Errors
+///
+/// [`InterviewError::Record`] when a link or a packet does not read.
+pub fn spec_status(
     root: &Path,
     record: &FlowRecord,
     settings: &Settings,
@@ -208,6 +296,8 @@ pub fn of_view(root: &Path, view: &View, settings: &Settings) -> Result<Status, 
             next: None,
             waiting: None,
             topic_map: Vec::new(),
+            attempt: 0,
+            state: None,
         });
     };
     let phase = phase_of(link);
@@ -222,6 +312,8 @@ pub fn of_view(root: &Path, view: &View, settings: &Settings) -> Result<Status, 
         next: None,
         waiting: None,
         topic_map: map,
+        attempt: 0,
+        state: None,
     };
     if let Some(q) = view.record.open_questions().next() {
         status.waiting = Some(Waiting {
@@ -234,6 +326,7 @@ pub fn of_view(root: &Path, view: &View, settings: &Settings) -> Result<Status, 
             finding: None,
             packet: None,
             banner: None,
+            list: Vec::new(),
             why: q.question.clone(),
         });
         return Ok(status);
@@ -358,6 +451,7 @@ pub(crate) fn wait(link: &Link, acts: Vec<Act>, why: &str) -> Waiting {
         finding: None,
         packet: None,
         banner: None,
+        list: Vec::new(),
         why: why.to_owned(),
     }
 }

@@ -48,9 +48,34 @@ pub fn fixture_data(id: &str) -> Value {
     yaml(&text)
 }
 
-/// The data a writer returns for file `id`: the fixture's, without what the engine sets.
-pub fn writer_data(id: &str) -> Value {
+/// What `LoanDetail`'s saving state says before E01's judge question: the reference Lend holds the
+/// reviser's answer to it (FS-APP-32), so the writer's authored answer is the text before.
+pub const SAVING_BEFORE_JUDGE: &str = "The change is being stored.";
+
+/// The fixture's data of `id` as the writer wrote it, before E01's judge exchange.
+pub fn written_data(id: &str) -> Value {
     let mut data = fixture_data(id);
+    if id == "lend.loans" {
+        let saving = data["screens"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|s| s["id"] == "LoanDetail")
+            .unwrap()["machine"]["states"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|s| s["id"] == "saving")
+            .unwrap();
+        saving["description"] = SAVING_BEFORE_JUDGE.into();
+    }
+    data
+}
+
+/// The data a writer returns for file `id`: the fixture's as written, without what the engine
+/// sets.
+pub fn writer_data(id: &str) -> Value {
+    let mut data = written_data(id);
     let o = data.as_object_mut().unwrap();
     for k in ["sherpa", "kind", "status", "frozen", "scenarios", "version"] {
         o.remove(k);
@@ -274,7 +299,7 @@ pub fn ir_step(world: &World, script: &Script) -> Result<bool, InterviewError> {
 /// Runs E01 to its brief confirmation, then the IR phase until `stop` holds or it ends.
 pub fn run_ir(world: &World, stop: impl Fn(&Status) -> bool) {
     if flow::all(world.root()).is_empty()
-        || world.status().phase != sherpa_engine::interview::status::Phase::Ir
+        || world.status().phase == sherpa_engine::interview::status::Phase::Interview
     {
         run(world, "e01", confirmed);
     }

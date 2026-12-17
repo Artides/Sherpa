@@ -171,7 +171,7 @@ fn leaks(env: &Env<'_>, text: &str) -> Result<(), InterviewError> {
     }
 }
 
-fn person_text(env: &Env<'_>, text: &str) -> Result<(), InterviewError> {
+pub(crate) fn person_text(env: &Env<'_>, text: &str) -> Result<(), InterviewError> {
     if text.trim().is_empty() {
         return Err(InterviewError::usage(EMPTY));
     }
@@ -206,6 +206,8 @@ pub fn start(env: &Env<'_>, start: &Start) -> Result<RecordId, InterviewError> {
         entry: match start.kind {
             Kind::Create => Entry::Interview,
             Kind::Spec => Entry::Feature,
+            // Code flows start from a diff or a person unit (08 FS-FLOW-38, FS-FLOW-51).
+            Kind::Code => return Err(InterviewError::usage(flow::ENTRY)),
         },
         opened: env.clock.now(),
         author: start.author.clone(),
@@ -215,6 +217,15 @@ pub fn start(env: &Env<'_>, start: &Start) -> Result<RecordId, InterviewError> {
         ir_started: false,
         questions: Vec::new(),
         writing: flow::Writing::default(),
+        params: flow::Params::default(),
+        base: flow::Base::default(),
+        irs: Vec::new(),
+        confirmations: Vec::new(),
+        staged: Vec::new(),
+        attempts: Vec::new(),
+        running: None,
+        steps: Vec::new(),
+        outcome: None,
     };
     flow::write(env.root, &record)?;
     env.fail("start.record")?;
@@ -286,6 +297,7 @@ pub fn answer(
         if let Some(question) = record.questions.iter_mut().find(|x| x.id == q) {
             question.answer = Some(Answered {
                 text: text.to_owned(),
+                rung: None,
                 author: author.to_owned(),
                 at: env.clock.now(),
             });
@@ -697,7 +709,7 @@ pub fn amend(env: &Env<'_>, id: &RecordId, act: &Amend) -> Result<Acted, Intervi
         author: act.author.clone(),
         at: env.clock.now(),
     });
-    if status.phase == status::Phase::Ir {
+    if status.phase != status::Phase::Interview {
         let opened = Link {
             sherpa: Format::V1,
             record: LinkRecord::Marker,

@@ -1,4 +1,4 @@
-// Generated lend.loans/hooks from lend.loans@0.1.0 key 2530737799f6 by ios@1.0.0. Do not edit.
+// Generated lend.loans/hooks from lend.loans@0.1.0 key af27b7f66691 by ios@1.0.0. Do not edit.
 import SwiftUI
 
 /// Where a neutral hook is called: the hook, its screen, and the node or moment it is attached to.

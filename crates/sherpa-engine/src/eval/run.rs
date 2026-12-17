@@ -255,6 +255,7 @@ impl Copy {
             platform: h.platform,
             vocabulary: h.vocabulary,
             failpoints: &NoFailpoints,
+            code: None,
         }
     }
 }

@@ -16,6 +16,7 @@ use sherpa_engine::gate::records::{self, FindingsRecord};
 use sherpa_engine::gate::{Gate, GateResult};
 use sherpa_engine::interview::{InterviewError, Next, Ran, Settings, Status, next};
 use sherpa_model::Request;
+use sherpa_testkit::developer::Script;
 
 use crate::interview_support::World;
 use crate::write_support::{Stage, answerer, at_verify, e01_ir_answers, from_stage_with, stage};
@@ -125,4 +126,55 @@ pub fn findings(world: &World, ir: &str) -> FindingsRecord {
 /// G2's result on `ir` at its current hash.
 pub fn result(world: &World, ir: &str) -> GateResult {
     sherpa_engine::gate::g2::results(world.root(), ir).unwrap()
+}
+
+/// The developer's keyed answer to E01's judge question (FS-APP-32).
+pub fn keyed_judge_answer() -> String {
+    Script::lend()
+        .unwrap()
+        .keyed
+        .into_iter()
+        .find(|k| k.about == ["LoanDetail"] && k.by == "judge")
+        .unwrap()
+        .answer
+}
+
+/// The probe's guess on `LoanDetail` while a mark is saving, until the draft says what happens.
+pub fn guess_until_said() -> Over {
+    Arc::new(|r: &Request| {
+        let l = r.label.as_str();
+        if l == "g2.probe:lend.loans:ios:yaml" && !text(r).contains("both buttons are off") {
+            return Some(json!({
+                "predictions": [],
+                "guesses": [{"element": "LoanDetail", "why": "Whether the other button works while a mark is saving.", "blocking": false}]
+            }));
+        }
+        None
+    })
+}
+
+/// The reviser's patch that says what happens while saving.
+pub fn saving_patch(key: &str) -> Value {
+    json!({
+        "operations": [{
+            "file": "lend.loans",
+            "op": "replace",
+            "at": "screens/LoanDetail/machine/states/saving/description",
+            "value": "The change is being stored; while it's saving, both buttons are off."
+        }],
+        "answers": [{"finding": key, "answer": "patch"}]
+    })
+}
+
+pub fn combine(a: Over, b: Over) -> Over {
+    Arc::new(move |r: &Request| a(r).or_else(|| b(r)))
+}
+
+pub fn by_prefix(answers: Vec<(&'static str, Value)>) -> Over {
+    Arc::new(move |r: &Request| {
+        answers
+            .iter()
+            .find(|(p, _)| r.label.as_str().starts_with(p))
+            .map(|(_, v)| v.clone())
+    })
 }

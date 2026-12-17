@@ -10,7 +10,7 @@
   "source": [
     {
       "file": ".sherpa/ir/lend.loans.yaml",
-      "hash": "sha256:a17c75ea266e42e7898e885cdea3cb9dd02c93e9c6b737e9b5fc500d3319a6e8"
+      "hash": "sha256:62cc70c90aa793af6bb673da111e421ba868a77231d6ad35ba9b8d1a670a8ea7"
     }
   ],
   "nodes": [
@@ -71,20 +71,20 @@
         "element": "/scenarios/24/start",
         "span": {
           "start": {
-            "byte": 68127,
+            "byte": 68168,
             "line": 2355,
             "column": 7,
             "utf16": 7
           },
           "end": {
-            "byte": 68143,
+            "byte": 68184,
             "line": 2356,
             "column": 5,
             "utf16": 5
           }
         }
       },
-      "hash": "sha256:cd487fcdd56ede3ced86f3d3ef17c0b6c6dcbdb536cf82fa24b726d4b0a6df2d"
+      "hash": "sha256:47ee74ce5651fac8d3295dfa1716258ff617c056351dc305bc730937e4ab50f9"
     },
     {
       "id": "friendsFromList#2",
@@ -404,20 +404,20 @@
         "element": "/scenarios/24/steps/0",
         "span": {
           "start": {
-            "byte": 68244,
+            "byte": 68285,
             "line": 2361,
             "column": 9,
             "utf16": 9
           },
           "end": {
-            "byte": 68287,
+            "byte": 68328,
             "line": 2363,
             "column": 7,
             "utf16": 7
           }
         }
       },
-      "hash": "sha256:c090e1d2def5a3d6ae9d49522b44b0dd58652d3779afe47dd3602cbfde63a178"
+      "hash": "sha256:b7a69a1f94bb636425f9f483a9ed9c2e9e3b05447b8ff47cf56ac1fbdd3a5cd1"
     },
     {
       "id": "friendsFromList#8",
@@ -482,5 +482,5 @@
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:7e9e972664045f455f8bdc85b7d1860c535f01f0d43fe12752e6f4709bb2cb43"
+  "hash": "sha256:0a1f5d46b87491c532d12b13b460be40546fd5ce158143c96c9e05f529dc97c0"
 }

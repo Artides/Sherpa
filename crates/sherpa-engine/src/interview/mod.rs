@@ -76,6 +76,9 @@ pub struct Env<'a> {
     pub vocabulary: &'a Vocabulary,
     /// Where a test stops a write.
     pub failpoints: &'a dyn Failpoints,
+    /// What the steps after Verify need: packs, tools, implementers (08 FS-FLOW-28). Without it
+    /// the flow stops before staging its green-light packet.
+    pub code: Option<&'a crate::flow::Code<'a>>,
 }
 
 impl Env<'_> {
@@ -141,11 +144,33 @@ pub enum InterviewError {
     /// A failpoint stopped the write here (tests only).
     #[error("stopped at the failpoint {0}")]
     Killed(&'static str),
+    /// A person cancelled the step (exit 4, 08 FS-FLOW-35, FS-FLOW-58).
+    #[error("cancelled")]
+    Cancelled,
 }
 
 impl From<sherpa_ir::ops::OpError> for InterviewError {
     fn from(e: sherpa_ir::ops::OpError) -> Self {
         Self::Ir(Box::new(e))
+    }
+}
+
+impl From<sherpa_ir::lifecycle::LifecycleError> for InterviewError {
+    fn from(e: sherpa_ir::lifecycle::LifecycleError) -> Self {
+        match e {
+            sherpa_ir::lifecycle::LifecycleError::Op(op) => Self::Ir(Box::new(op)),
+            sherpa_ir::lifecycle::LifecycleError::Stale => Self::Refused(Box::new(
+                Diagnostic::error(crate::gate::packet::PACKET_STALE),
+            )),
+            sherpa_ir::lifecycle::LifecycleError::Refused(ds) => Self::Refused(Box::new(
+                ds.into_iter()
+                    .next()
+                    .unwrap_or_else(|| Diagnostic::error(RuleId::new("ir/freeze"))),
+            )),
+            other => Self::Refused(Box::new(
+                Diagnostic::error(RuleId::new("ir/freeze")).with("reason", other.to_string()),
+            )),
+        }
     }
 }
 
@@ -170,6 +195,7 @@ impl InterviewError {
             | Self::Ir(_)
             | Self::Io(_)
             | Self::Killed(_) => 1,
+            Self::Cancelled => 4,
         }
     }
 
@@ -269,6 +295,10 @@ pub(crate) fn ask_about(
         limit: limit.to_owned(),
         bound,
         question,
+        options: Vec::new(),
+        proposed: None,
+        about: Vec::new(),
+        attempt: None,
         answer: None,
     });
     flow::write(env.root, &record)?;
@@ -295,52 +325,32 @@ pub enum Ran {
     Waits,
     /// The step ran; the status after it says what follows.
     Step(Next),
-    /// The next step belongs to a phase this milestone does not drive (the green light, 08).
+    /// The next step needs the code side, which the caller did not give (08 FS-FLOW-28).
     Elsewhere(Next),
 }
 
-/// Runs the one machine step the flow's status names, after completing what a stopped act left
-/// (FS-FLOW-09, FS-BRIEF-42). Returns what ran and the status after it.
+/// Runs the one machine step the flow's status names (FS-FLOW-09): the flow's driver,
+/// [`crate::flow::drive::next`].
 ///
 /// # Errors
 ///
 /// [`InterviewError`] from the step; a step that ends in a wait for a person returns normally.
 pub fn next(env: &Env<'_>, id: &RecordId) -> Result<(Ran, Status), InterviewError> {
-    let record = env.record(id)?;
-    view::settle(env, &record)?;
-    crate::write::settle(env, &env.record(id)?)?;
-    let before = status(env.root, &env.record(id)?, env.settings)?;
-    let Some(step) = before.next.clone() else {
-        return Ok((Ran::Waits, before));
-    };
-    let ran = match &step {
-        Next::Ask { .. } => {
-            ask::run(env, id)?;
-            Ran::Step(step)
-        }
-        Next::Review { .. } => {
-            review::run(env, id)?;
-            Ran::Step(step)
-        }
-        Next::Propose { .. } => {
-            propose::run(env, id)?;
-            Ran::Step(step)
-        }
-        Next::Clarify
-        | Next::Merge { .. }
-        | Next::Harmonise { .. }
-        | Next::Write { .. }
-        | Next::Scenarios { .. }
-        | Next::Verify { .. }
-        | Next::Revise { .. }
-        | Next::Evaluate => {
-            crate::write::run(env, id, &step)?;
-            Ran::Step(step)
-        }
-        Next::Stage => Ran::Elsewhere(step),
-    };
-    let after = status(env.root, &env.record(id)?, env.settings)?;
-    Ok((ran, after))
+    crate::flow::drive::next(env, id)
+}
+
+/// Runs the interview or IR step `step` of flow `id`.
+pub(crate) fn run_spec_step(
+    env: &Env<'_>,
+    id: &RecordId,
+    step: &Next,
+) -> Result<(), InterviewError> {
+    match step {
+        Next::Ask { .. } => ask::run(env, id),
+        Next::Review { .. } => review::run(env, id),
+        Next::Propose { .. } => propose::run(env, id),
+        _ => crate::write::run(env, id, step),
+    }
 }
 
 /// The exit of a `flow next` that returned `status` (FS-FLOW-09): 3 when a person must act, 0

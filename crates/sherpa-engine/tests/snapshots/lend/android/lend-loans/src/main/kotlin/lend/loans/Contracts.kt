@@ -1,4 +1,4 @@
-// Generated lend.loans/contracts from lend.loans@0.1.0 key f20ae621e225 by android@1.0.0. Do not edit.
+// Generated lend.loans/contracts from lend.loans@0.1.0 key 5c63bef50fd8 by android@1.0.0. Do not edit.
 package lend.loans
 
 import kotlinx.serialization.json.JsonElement
@@ -170,7 +170,7 @@ public interface LoanListModeling {
 public enum class LoanDetailPhase(public val id: String) {
     /** The loan is shown. */
     Viewing("viewing"),
-    /** The change is being stored. */
+    /** The change is being stored; while it's saving, both buttons are off. */
     Saving("saving"),
     /** The change ended in a way the user must read before closing. */
     Settled("settled"),

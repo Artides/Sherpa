@@ -92,6 +92,9 @@ pub struct G3<'a> {
     pub cancel: &'a Cancel,
     /// Code hashes whose verdict records are kept when a newer one is written (FS-GATE-22).
     pub keep: BTreeSet<Hash>,
+    /// At the apply, run the tool layer again on the bytes to be applied instead of replaying it
+    /// (08 FS-FLOW-32, Q-FLOW-3); the judges are still replayed.
+    pub rerun: bool,
 }
 
 /// What a run of G3 gave.
@@ -547,7 +550,7 @@ impl G3<'_> {
                 .and_then(|r| r.results.get(&mode_key(None)))
                 .and_then(|r| r.layer("check"))
                 .filter(|l| l.status == Status::Pass);
-            if recorded.is_some() {
+            if recorded.is_some() && !(apply && self.rerun) {
                 flakes = staged_record
                     .as_ref()
                     .and_then(|r| r.code.as_ref())
@@ -557,7 +560,7 @@ impl G3<'_> {
                     provenance: Provenance::Replayed,
                 });
             }
-            if apply {
+            if apply && !self.rerun {
                 findings.push(program_finding(
                     REPLAY,
                     &["check"],

@@ -1,4 +1,4 @@
-// Generated lend.loans/contracts from lend.loans@0.1.0 key 7e35c47da34b by ios@1.0.0. Do not edit.
+// Generated lend.loans/contracts from lend.loans@0.1.0 key 31c6d852e736 by ios@1.0.0. Do not edit.
 import Foundation
 import AppRuntime
 import LendDomain
@@ -149,7 +149,7 @@ extension LoanListModeling {
 public enum LoanDetailPhase: String, Codable, CaseIterable, Sendable {
   /// The loan is shown.
   case viewing = "viewing"
-  /// The change is being stored.
+  /// The change is being stored; while it's saving, both buttons are off.
   case saving = "saving"
   /// The change ended in a way the user must read before closing.
   case settled = "settled"

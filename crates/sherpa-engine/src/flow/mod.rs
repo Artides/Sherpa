@@ -1,9 +1,26 @@
-//! The flow record (08 FS-FLOW-01, FS-FLOW-03), with only the fields the interview phases need:
-//! what the flow was started for, by whom and when, the brief it writes, the brief confirmation
-//! (05 FS-BRIEF-26) and the flow's own questions (FS-FLOW-12). M8 extends it with the IR, gate and
-//! apply fields. Its packets are the files under `.sherpa/changes/CH-<uuid>/packets/`, the links it
-//! opened are the links of the chain whose `flow` names it: neither is copied here, so a stop
-//! between two writes never leaves the record behind what it would repeat.
+//! Flows (`docs/rewrite/spec/08-flows.md`): the flow record and the driver.
+//!
+//! The record (FS-FLOW-01, FS-FLOW-03) holds what the flow was started for, by whom and when, its
+//! parameters and base, the brief it writes and its confirmation (05 FS-BRIEF-26), the IR files it
+//! holds, its own questions (FS-FLOW-12), the confirmations given, the packets it staged, its
+//! attempts with their green lights, and the steps it ran. Its packets are the files under
+//! `.sherpa/changes/CH-<uuid>/packets/`, the links it opened are the links of the chain whose
+//! `flow` names it: neither is copied here, so a stop between two writes never leaves the record
+//! behind what it would repeat.
+//!
+//! The driver: [`start`] opens a flow, [`drive::status`] says where it stands (a pure read),
+//! [`drive::next`] runs exactly one machine step, and the acts ([`acts`]) are allowed only in the
+//! wait that names them. After the green light only programs run: the packet is staged in a copy
+//! ([`stage`]), the green light writes one approval record ([`green`]), and the apply runs the
+//! attempt's programs again and applies the copy ([`apply`]). Code people keep is adopted under
+//! the green light ([`keep`]).
+
+pub mod acts;
+pub mod apply;
+pub mod drive;
+pub mod green;
+pub mod packet;
+pub mod stage;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -18,8 +35,69 @@ use crate::gate::CHANGES_DIR;
 
 /// A well-formed flow ID that names no flow of the project (FS-FLOW-01, exit 2).
 pub const UNKNOWN: RuleId = RuleId::new("flow/unknown");
+/// A start whose parameters are another entry's, or none (FS-FLOW-02, exit 2).
+pub const ENTRY: RuleId = RuleId::new("flow/entry");
+/// A file another flow holds (FS-FLOW-05, exit 5).
+pub const HELD: RuleId = RuleId::new("flow/held");
+/// An IR file that does not exist or is not frozen when the entry needs it frozen (exit 5).
+pub const NOT_FROZEN: RuleId = RuleId::new("flow/not-frozen");
+/// A target the project does not have (exit 2).
+pub const TARGET: RuleId = RuleId::new("flow/target");
+/// A brief that does not exist for `feature`, or exists for `create` (exit 5).
+pub const BRIEF: RuleId = RuleId::new("flow/brief");
+/// An act or step on a flow that is `done` or `closed` (FS-FLOW-59, exit 5).
+pub const FINISHED: RuleId = RuleId::new("flow/finished");
+/// A step that needs the code side (packs, tools, implementer) where none was given (exit 2).
+pub const NO_CODE: RuleId = RuleId::new("flow/no-code");
+/// An act that accepts nothing, declares nothing and changes nothing (FS-FLOW-24, exit 2).
+pub const EMPTY_ACT: RuleId = RuleId::new("flow/empty-act");
+/// `spec` answered on a flow with no draft left (FS-FLOW-34, exit 5).
+pub const NO_DRAFT: RuleId = RuleId::new("failure/no-draft");
+/// A packet staged while a question is open (FS-FLOW-30, exit 5).
+pub const OPEN_QUESTION: RuleId = RuleId::new("packet/open-question");
+/// A freeze or verdict the approval does not name (FS-FLOW-33, exit 5).
+pub const APPROVAL_MISMATCH: RuleId = RuleId::new("approval/mismatch");
+/// A rung reason that is a backport (FS-FLOW-50, exit 5).
+pub const IR_GAP: RuleId = RuleId::new("hand/ir-gap");
+/// A unit that is not a model unit kept as a person unit (FS-FLOW-50, exit 5).
+pub const NOT_MODEL_UNIT: RuleId = RuleId::new("hand/not-model-unit");
+/// An answer that is not one of a question's options where the source cannot read words
+/// (exit 2).
+pub const OPTION: RuleId = RuleId::new("flow/option");
 /// A flow record that does not read (exit 1).
 pub const UNREADABLE: RuleId = RuleId::new("flow/unreadable");
+
+/// What the steps after the Verify of a flow need beyond the interview's [`crate::interview::Env`]:
+/// the installed packs, the tools and the implementers that generate, check and gate the code
+/// (FS-FLOW-28, FS-FLOW-32). Tests give tool recordings and scripted implementers.
+pub struct Code<'a> {
+    /// The installed pack of each target.
+    pub packs: &'a BTreeMap<String, sherpa_pack::load::Pack>,
+    /// What generation's plan needs.
+    pub plan: &'a crate::generate::plan::Settings,
+    /// The non-secret settings each target's recipes read.
+    pub recipe_settings: BTreeMap<String, BTreeMap<String, String>>,
+    /// The tools.
+    pub tools: &'a dyn sherpa_tools::ToolRunner,
+    /// The implementer.
+    pub implementer: &'a dyn crate::generate::implement::Implementer,
+    /// The escalation implementer.
+    pub escalation: &'a dyn crate::generate::implement::Implementer,
+    /// The repair bounds.
+    pub limits: crate::generate::run::Limits,
+    /// The cancel signal.
+    pub cancel: &'a sherpa_base::Cancel,
+    /// `limits.personUnits` (07 FS-GATE-46).
+    pub person_units: u32,
+}
+
+impl std::fmt::Debug for Code<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Code")
+            .field("targets", &self.packs.keys().collect::<Vec<_>>())
+            .finish_non_exhaustive()
+    }
+}
 
 /// The format of the flow record, written `sherpa: "1.0"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -47,9 +125,11 @@ pub enum Kind {
     Create,
     /// A change of an app's specification.
     Spec,
+    /// A change that starts from code (code→specification→code).
+    Code,
 }
 
-/// How a flow entered (FS-FLOW-02); only the interview's entries are built so far.
+/// How a flow entered (FS-FLOW-02).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Entry {
@@ -57,6 +137,28 @@ pub enum Entry {
     Interview,
     /// A new feature of an existing app.
     Feature,
+    /// A person's intent on a frozen feature.
+    Intent,
+    /// A rename of an element.
+    Refactor,
+    /// An asset a person changed.
+    Asset,
+    /// A diff of one target's generated code.
+    Diff,
+    /// A person unit that generation escalated.
+    Unit,
+}
+
+impl Entry {
+    /// The kind of a flow with this entry (FS-FLOW-02).
+    #[must_use]
+    pub const fn kind(self) -> Kind {
+        match self {
+            Self::Interview => Kind::Create,
+            Self::Feature | Self::Intent | Self::Refactor | Self::Asset => Kind::Spec,
+            Self::Diff | Self::Unit => Kind::Code,
+        }
+    }
 }
 
 /// The state of a flow (FS-FLOW-03).
@@ -121,12 +223,33 @@ pub struct Carried {
     pub changed: Vec<EntryId>,
 }
 
-/// Who asks one of the flow's own questions (FS-FLOW-12).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// Who asks one of the flow's own questions (FS-FLOW-12). The other sources (`interviewer`,
+/// `irWriter`, `harmonise`, `brief`, `reviser`, `judge`, `evaluator`) keep their questions where
+/// their own file says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Source {
-    /// A model-only loop reached its bound (11 FS-MODEL-32).
+    /// A model-only loop reached its bound (11 FS-MODEL-32), or the cap on person units
+    /// (FS-FLOW-52).
     Cap,
+    /// A program failed while the packet was staged or applied (FS-FLOW-34).
+    Failure,
+    /// Code people own that the new code would rewrite, or a file a person keeps (FS-FLOW-36,
+    /// FS-FLOW-50).
+    PersonCode,
+    /// A change that needs a higher version level (FS-FLOW-14).
+    Version,
+}
+
+/// One option of a flow question, in the order the source gives.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Choice {
+    /// Its text: what the person answers.
+    pub text: String,
+    /// What follows from it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub consequence: Option<String>,
 }
 
 /// A person's answer to one of the flow's questions.
@@ -135,10 +258,26 @@ pub enum Source {
 pub struct Answered {
     /// The words.
     pub text: String,
+    /// For a person unit kept at its rung `unit`: the reason and the owner (FS-FLOW-50).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rung: Option<RungAnswer>,
     /// The act's author.
     pub author: String,
     /// When it was given.
     pub at: Timestamp,
+}
+
+/// The rung a person keeps a file at (FS-FLOW-50, 09 FS-GEN-36).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RungAnswer {
+    /// `unit` or `seed`.
+    pub rung: crate::generate::lock::Rung,
+    /// For a unit: `pack-gap`, `model-capability`, `platform-quirk` or `neutral`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// The owner the person names.
+    pub owner: String,
 }
 
 /// What one of the flow's questions is about: the link or the IR kind whose step reached its
@@ -171,17 +310,171 @@ pub struct Question {
     pub by: Source,
     /// What it is about: the link or the kind whose step reached its bound.
     pub subject: Subject,
-    /// The step that asks, as its label's area and kind (`brief.merge`).
+    /// The step that asks, as its label's area and kind (`brief.merge`), for a bound.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub step: String,
     /// The bound's name in `limits`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub limit: String,
     /// The bound's value.
+    #[serde(default, skip_serializing_if = "is_zero")]
     pub bound: u32,
     /// The question in words.
     pub question: String,
+    /// The options, in the order the source gives.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<Choice>,
+    /// The proposed answer, by its text; it counts only when a person gives it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proposed: Option<String>,
+    /// The IDs it is about: IR files, units, paths, elements.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub about: Vec<String>,
+    /// The attempt it was asked in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attempt: Option<u32>,
     /// The person's answer, once given.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub answer: Option<Answered>,
+}
+
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's skip_serializing_if signature"
+)]
+const fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
+
+/// The parameters a flow started with (FS-FLOW-02), as the entry needs them.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Params {
+    /// The frozen IR file it starts on (intent, refactor).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ir: Option<String>,
+    /// The person's intent, in their words.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub intent: Option<String>,
+    /// The element a rename renames.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub element: Option<String>,
+    /// The element's new name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+    /// The derived names the person ticked.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub derived: Vec<String>,
+    /// The asset a person changed, by its path.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asset: Option<String>,
+    /// The target of a code flow.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    /// The files of a code flow's diff, or its person unit's path, relative to the target's root.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub files: Vec<String>,
+}
+
+/// The base of a flow (FS-FLOW-06): what was frozen, and the commit, when it started.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Base {
+    /// Every frozen version, `<ir>@<version>`, with its content hash.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub frozen: BTreeMap<String, Hash>,
+    /// The commit of `HEAD`, in a git repository.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commit: Option<String>,
+}
+
+/// An IR file the flow holds (FS-FLOW-03, FS-FLOW-05): the version it came from, if any, and the
+/// version it makes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Held {
+    /// The IR file.
+    pub ir: String,
+    /// The frozen version it was opened from.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+    /// The version the flow makes.
+    pub to: String,
+}
+
+/// A recorded answer bound to a packet: a scenarios confirmation (FS-FLOW-19). Never an approval.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Confirmation {
+    /// What was confirmed: `scenarios`.
+    pub what: String,
+    /// The IR file.
+    pub ir: String,
+    /// The packet's hash.
+    pub packet: Hash,
+    /// The person.
+    pub author: String,
+    /// When.
+    pub at: Timestamp,
+}
+
+/// One frozen version of an attempt (FS-FLOW-32).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Froze {
+    /// The IR file.
+    pub ir: String,
+    /// Its version.
+    pub version: String,
+    /// Its content hash.
+    pub hash: Hash,
+}
+
+/// How an attempt ended (FS-FLOW-32, FS-FLOW-34).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Outcome {
+    /// Its apply was done.
+    Applied,
+    /// A program failed while its packet was staged or applied after its green light.
+    Failed,
+}
+
+/// The part of a flow that ends in one green light (FS-FLOW-34).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Attempt {
+    /// Its number, from 1.
+    pub n: u32,
+    /// The green-light packet staged, by hash.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub packet: Option<Hash>,
+    /// The hash of what the packet was staged from: the held drafts and the brief.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inputs: Option<Hash>,
+    /// The ID the green light on the staged packet takes, drawn when it was staged: the staging
+    /// copy's freezes name it (07 FS-GATE-36).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approval: Option<RecordId>,
+    /// The green light given on it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub green_light: Option<RecordId>,
+    /// How it ended.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<Outcome>,
+    /// What it froze.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub froze: Vec<Froze>,
+}
+
+/// One machine step of the flow (FS-FLOW-09, FS-FLOW-64): its phase and its name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Step {
+    /// The phase it ran in.
+    pub phase: crate::interview::status::Phase,
+    /// The step, with its subject (`write:domain`, `verify:lend.loans`).
+    pub step: String,
 }
 
 /// The flow record `.sherpa/changes/CH-<uuid>.yaml`.
@@ -206,7 +499,13 @@ pub struct FlowRecord {
     pub author: String,
     /// Its state.
     pub state: State,
-    /// The brief it writes.
+    /// The parameters it started with.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub params: Params,
+    /// Its base.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub base: Base,
+    /// The brief it writes or reads.
     pub brief: String,
     /// The brief confirmation, once given.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -221,6 +520,33 @@ pub struct FlowRecord {
     /// Where the writing of the IR stands (06).
     #[serde(default, skip_serializing_if = "Writing::is_empty")]
     pub writing: Writing,
+    /// The IR files whose versions the flow opened (an intent, a rename, an asset, a change on
+    /// another file), in the order they were opened. The files a creation writes are
+    /// [`Writing::kinds`]'.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub irs: Vec<Held>,
+    /// The confirmations given.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub confirmations: Vec<Confirmation>,
+    /// Every green-light packet it staged, by hash, in order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub staged: Vec<Hash>,
+    /// The attempts, from the first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attempts: Vec<Attempt>,
+    /// The step running, marked before its work (FS-FLOW-64).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub running: Option<Step>,
+    /// The steps done, in order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub steps: Vec<Step>,
+    /// The outcome, in words, once done or closed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<String>,
+}
+
+fn is_default<T: Default + PartialEq>(v: &T) -> bool {
+    *v == T::default()
 }
 
 /// The progress of the IR phase that no other record shows (06 FS-WRITE-03, FS-WRITE-12,
@@ -299,6 +625,42 @@ impl FlowRecord {
     /// The flow's questions no person has answered.
     pub fn open_questions(&self) -> impl Iterator<Item = &Question> {
         self.questions.iter().filter(|q| q.answer.is_none())
+    }
+
+    /// The current attempt, if one began.
+    #[must_use]
+    pub fn attempt(&self) -> Option<&Attempt> {
+        self.attempts.last()
+    }
+
+    /// The number of the attempt in progress: the last one, or the next after a failed one.
+    #[must_use]
+    pub fn attempt_number(&self) -> u32 {
+        match self.attempts.last() {
+            None => 1,
+            Some(a) if a.outcome == Some(Outcome::Failed) => a.n + 1,
+            Some(a) => a.n,
+        }
+    }
+
+    /// Whether the flow is `done` or `closed`: it takes no act and no step (FS-FLOW-59).
+    #[must_use]
+    pub const fn finished(&self) -> bool {
+        matches!(self.state, State::Done | State::Closed)
+    }
+
+    /// Whether a green light was given in the current attempt and its apply is not done.
+    #[must_use]
+    pub fn applying(&self) -> bool {
+        self.attempts
+            .last()
+            .is_some_and(|a| a.green_light.is_some() && a.outcome.is_none())
+    }
+
+    /// Whether any green light was given (06 FS-WRITE-11).
+    #[must_use]
+    pub fn green_lit(&self) -> bool {
+        self.attempts.iter().any(|a| a.green_light.is_some())
     }
 }
 

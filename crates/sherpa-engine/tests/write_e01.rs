@@ -65,6 +65,15 @@ fn e01_writing_reproduces_lend() {
     let root = verify().root.path();
     for (_, ir) in FILES {
         let got = std::fs::read_to_string(root.join(format!(".sherpa/ir/{ir}.yaml"))).unwrap();
+        if ir == "lend.loans" {
+            // The reference holds the judge exchange of G2, which comes after writing (FS-APP-32).
+            assert_eq!(
+                interview_support::yaml(&got),
+                write_support::written_data(ir),
+                "{ir}"
+            );
+            continue;
+        }
         let want =
             std::fs::read_to_string(ir_fixture().join(format!(".sherpa/ir/{ir}.yaml"))).unwrap();
         assert_eq!(got, want, "{ir}");

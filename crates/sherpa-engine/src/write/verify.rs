@@ -100,6 +100,7 @@ fn decide_wait(e: &records::Entry) -> Waiting {
         finding: Some(e.id),
         packet: None,
         banner: None,
+        list: Vec::new(),
         why: e.question.clone().unwrap_or_else(|| e.title.clone()),
     }
 }

@@ -26,9 +26,11 @@ use sherpa_ir::ops::{By as OpBy, Provenance};
 use sherpa_ir::project::Snapshot;
 use sherpa_model::config::RoleSettings;
 use sherpa_model::{Request, Role, Tier};
-use sherpa_testkit::developer::Script;
 
-use g2_support::{Over, findings, result, run_until, text, world, world_with};
+use g2_support::{
+    by_prefix, combine, findings, guess_until_said, keyed_judge_answer, result, run_until,
+    saving_patch, text, world, world_with,
+};
 use interview_support::{AUTHOR, World, captured, config, runner_from};
 use write_support::{answerer, calls_to, e01_ir_answers};
 
@@ -86,57 +88,6 @@ fn with_rules(w: &World) {
 /// A rule finding of TR-1 on `LoanDetail`, its quote found in the file.
 fn rule_break() -> Value {
     json!({"findings": [{"element": "LoanDetail", "quote": "Loan detail", "why": "A word is written inside the screen."}]})
-}
-
-/// The developer's keyed answer to E01's judge question (FS-APP-32).
-fn keyed_judge_answer() -> String {
-    Script::lend()
-        .unwrap()
-        .keyed
-        .into_iter()
-        .find(|k| k.about == ["LoanDetail"] && k.by == "judge")
-        .unwrap()
-        .answer
-}
-
-/// The probe's guess on `LoanDetail` while a mark is saving, until the draft says what happens.
-fn guess_until_said() -> Over {
-    Arc::new(|r: &Request| {
-        let l = r.label.as_str();
-        if l == "g2.probe:lend.loans:ios:yaml" && !text(r).contains("both buttons are off") {
-            return Some(json!({
-                "predictions": [],
-                "guesses": [{"element": "LoanDetail", "why": "Whether the other button works while a mark is saving.", "blocking": false}]
-            }));
-        }
-        None
-    })
-}
-
-/// The reviser's patch that says what happens while saving.
-fn saving_patch(key: &str) -> Value {
-    json!({
-        "operations": [{
-            "file": "lend.loans",
-            "op": "replace",
-            "at": "screens/LoanDetail/machine/states/saving/description",
-            "value": "The change is being stored; while it's saving, both buttons are off."
-        }],
-        "answers": [{"finding": key, "answer": "patch"}]
-    })
-}
-
-fn combine(a: Over, b: Over) -> Over {
-    Arc::new(move |r: &Request| a(r).or_else(|| b(r)))
-}
-
-fn by_prefix(answers: Vec<(&'static str, Value)>) -> Over {
-    Arc::new(move |r: &Request| {
-        answers
-            .iter()
-            .find(|(p, _)| r.label.as_str().starts_with(p))
-            .map(|(_, v)| v.clone())
-    })
 }
 
 fn waiting_finding(w: &World) -> sherpa_engine::gate::records::Entry {

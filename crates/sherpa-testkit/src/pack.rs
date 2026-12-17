@@ -92,7 +92,25 @@ pub fn files(units: &str, more: &str, templates: &[(&str, &str)]) -> Files {
 ///
 /// Its error diagnostics, when it does not load.
 pub fn load_files(files: Files) -> Result<Pack, Vec<Diagnostic>> {
-    let loaded = load(files, Some("ios"));
+    load_for(files, "ios")
+}
+
+/// Loads `files` as the pack of `target`: the manifest's `target` is replaced, so one test pack
+/// stands for both platforms of an app.
+///
+/// # Errors
+///
+/// Its error diagnostics, when it does not load.
+pub fn load_for(mut files: Files, target: &str) -> Result<Pack, Vec<Diagnostic>> {
+    if let Some(manifest) = files.get_mut("pack.yaml") {
+        let text = String::from_utf8_lossy(manifest).replacen(
+            "\ntarget: ios\n",
+            &format!("\ntarget: {target}\n"),
+            1,
+        );
+        *manifest = text.into_bytes();
+    }
+    let loaded = load(files, Some(target));
     let errors: Vec<Diagnostic> = loaded
         .diagnostics
         .into_iter()

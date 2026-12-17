@@ -1,4 +1,4 @@
-// Generated lend.loans/featureBuild from lend.loans@0.1.0 key 05ae84687d93 by android@1.0.0. Do not edit.
+// Generated lend.loans/featureBuild from lend.loans@0.1.0 key 64ad6ee83c24 by android@1.0.0. Do not edit.
 // lend.loans: Loans
 plugins {
     id("com.android.library")

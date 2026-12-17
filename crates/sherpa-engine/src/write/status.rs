@@ -40,6 +40,8 @@ fn base() -> Status {
         next: None,
         waiting: None,
         topic_map: Vec::new(),
+        attempt: 0,
+        state: None,
     }
 }
 
@@ -66,6 +68,7 @@ pub fn of(root: &Path, view: &View, settings: &Settings) -> Result<Status, Inter
             finding: None,
             packet: None,
             banner: None,
+            list: Vec::new(),
             why: q.question.clone(),
         });
         return Ok(st);
@@ -132,6 +135,7 @@ pub fn of(root: &Path, view: &View, settings: &Settings) -> Result<Status, Inter
             finding: None,
             packet: None,
             banner: None,
+            list: Vec::new(),
             why: q.question,
         });
         return Ok(st);

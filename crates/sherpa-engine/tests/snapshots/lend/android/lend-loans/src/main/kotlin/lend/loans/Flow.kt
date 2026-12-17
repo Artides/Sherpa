@@ -1,4 +1,4 @@
-// Generated lend.loans/flow from lend.loans@0.1.0 key 47d9a48badcc by android@1.0.0. Do not edit.
+// Generated lend.loans/flow from lend.loans@0.1.0 key 8d885be6efd6 by android@1.0.0. Do not edit.
 package lend.loans
 
 import androidx.compose.runtime.Composable

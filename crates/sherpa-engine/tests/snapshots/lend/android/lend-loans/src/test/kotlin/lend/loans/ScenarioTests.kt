@@ -1,4 +1,4 @@
-// Generated lend.loans/scenarioTests from lend.loans@0.1.0 key 394233190871 by android@1.0.0. Do not edit.
+// Generated lend.loans/scenarioTests from lend.loans@0.1.0 key 8b3d963604ce by android@1.0.0. Do not edit.
 package lend.loans
 
 import kotlinx.coroutines.test.runTest

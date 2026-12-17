@@ -1,4 +1,4 @@
-// Generated lend.loans/strings from lend.loans@0.1.0 key c93588b4cce3 by ios@1.0.0. Do not edit.
+// Generated lend.loans/strings from lend.loans@0.1.0 key 142588cff60c by ios@1.0.0. Do not edit.
 import Foundation
 
 /// The texts of lend.loans, by key. The words are in the string table of each language.

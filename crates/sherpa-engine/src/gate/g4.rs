@@ -74,6 +74,10 @@ pub struct G4<'a> {
     pub caps: BTreeMap<String, u32>,
     /// The delivery problems of the composition, per target (13 FS-REL-29…31).
     pub delivery: Vec<Diagnostic>,
+    /// While a flow's packet is staged, the code hashes G3 passed on in its copy, by
+    /// `<ir>@<target>`: they count for the pipeline until the apply writes the verdicts that name
+    /// the green light (08 FS-FLOW-28, FS-FLOW-37).
+    pub staged: BTreeMap<String, Hash>,
 }
 
 /// One difference of the parity report.
@@ -551,7 +555,9 @@ impl G4<'_> {
                     let Some(code) = codes.get(&key) else {
                         continue;
                     };
-                    if g3::counting(self.root, ir, t, *code, &self.voided).is_none() {
+                    if g3::counting(self.root, ir, t, *code, &self.voided).is_none()
+                        && self.staged.get(&key) != Some(code)
+                    {
                         findings.push(program_finding(PIPELINE, &[&key], ir, String::new()));
                     }
                     let persons = plans.get(t).map_or(0, |p| {
