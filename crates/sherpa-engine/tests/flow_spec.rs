@@ -543,8 +543,11 @@ fn fs_flow_38_diff_finds_its_feature() {
             .join(format!(".sherpa/changes/{id}/diff.patch"))
             .exists()
     );
-    // FS-FLOW-08: the flow waits for a person.
-    assert!(f.status().waiting.is_some());
+    // FS-FLOW-40: the token rung is the first step.
+    assert_eq!(
+        f.status().next,
+        Some(sherpa_engine::interview::status::Next::Token)
+    );
 }
 
 // spec: FS-FLOW-38

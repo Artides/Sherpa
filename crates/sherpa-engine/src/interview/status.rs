@@ -70,6 +70,8 @@ pub enum Act {
     Resume,
     /// `flow.rebase` on a flow that is behind (FS-FLOW-57).
     Rebase,
+    /// Remove the cause the wait names, then `flow.next` (FS-FLOW-22, FS-FLOW-39, FS-FLOW-41).
+    Unblock,
 }
 
 /// The machine step `flow next` runs (FS-FLOW-09).
@@ -161,6 +163,21 @@ pub enum Next {
     CrossPlatform,
     /// The checks on the person's code (08 FS-FLOW-44).
     Check,
+    /// The scenario writer on a backport's round: only the scenarios that tell the intent apart
+    /// from the last frozen version are kept (08 FS-FLOW-43).
+    Backport {
+        /// The feature.
+        ir: String,
+        /// The round.
+        round: u32,
+    },
+    /// Stages the exception packet of a code flow (08 FS-FLOW-48).
+    Exception,
+    /// Asks whether to take a person's edit that changed since the flow started (08 FS-FLOW-39).
+    Edit,
+    /// Asks what becomes of the person's files and at which rung each kept one stays (08
+    /// FS-FLOW-47, FS-FLOW-50, FS-FLOW-51).
+    Fates,
 }
 
 impl Next {
@@ -190,6 +207,10 @@ impl Next {
             Self::Token => "token".to_owned(),
             Self::CrossPlatform => "cross-platform".to_owned(),
             Self::Check => "check".to_owned(),
+            Self::Backport { ir, round } => format!("backport:{ir}:{round}"),
+            Self::Exception => "exception".to_owned(),
+            Self::Edit => "edit".to_owned(),
+            Self::Fates => "fates".to_owned(),
         }
     }
 
@@ -208,10 +229,12 @@ impl Next {
             | Self::ScenariosPacket { .. }
             | Self::Rename
             | Self::Asset => Phase::Ir,
-            Self::Read | Self::Token | Self::CrossPlatform => Phase::Diff,
-            Self::Check => Phase::Backport,
+            Self::Read | Self::Token | Self::CrossPlatform | Self::Exception | Self::Edit => {
+                Phase::Diff
+            }
+            Self::Check | Self::Backport { .. } => Phase::Backport,
             Self::Verify { .. } | Self::Revise { .. } => Phase::G2,
-            Self::Evaluate | Self::Stage => Phase::GreenLight,
+            Self::Fates | Self::Evaluate | Self::Stage => Phase::GreenLight,
             Self::Apply => Phase::Apply,
         }
     }

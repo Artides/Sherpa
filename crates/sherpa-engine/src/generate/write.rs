@@ -81,6 +81,21 @@ pub fn commit(
     Ok(lock)
 }
 
+/// The changes [`commit`] applies and the lock they write, for a caller that applies them with
+/// more of its own.
+///
+/// # Errors
+///
+/// As [`commit`], short of the apply.
+pub fn changes_and_lock(
+    root: &Path,
+    plan: &Plan,
+    pack: &Pack,
+    bodies: &BTreeMap<String, Written>,
+) -> Result<(Vec<Change>, Lock), WriteError> {
+    prepare(root, plan, pack, bodies)
+}
+
 /// The changes [`commit`] applies, for a caller that applies them with more of its own.
 ///
 /// # Errors
@@ -126,8 +141,17 @@ fn prepare(
                 },
             )
         };
+        let old = previous.and_then(|f| f.get(&p.unit.path));
+        // A held edit keeps its bytes and its entry: the flow that holds it decides what becomes
+        // of it (08 FS-FLOW-39).
+        if p.state == State::InChange {
+            if let Some(old) = old {
+                files.insert(p.unit.path.clone(), old.clone());
+            }
+            continue;
+        }
         if p.state == State::Current
-            && let Some(old) = previous.and_then(|f| f.get(&p.unit.path))
+            && let Some(old) = old
         {
             if let Ok(bytes) = std::fs::read(dir.join(&p.unit.path)) {
                 let restamped = with_header(body(&bytes, header));
@@ -150,6 +174,22 @@ fn prepare(
             _ => (p.bytes.clone().unwrap_or_default(), None),
         };
         let content = Hash::of_bytes(body(&bytes, header));
+        // A person unit whose bytes the check passed on keeps them and its origin; its
+        // `validatedUnder` moves (FS-GEN-37). A seed written again is the engine's.
+        if let Some(old) = old.filter(|o| {
+            o.origin == Origin::Person
+                && o.content == content
+                && matches!(p.state, State::Person | State::NeedsRevalidation)
+        }) {
+            let mut kept = old.clone();
+            kept.validated_under = p.key;
+            kept.version = p.unit.ir.as_ref().map(|(_, v)| v.clone());
+            files.insert(p.unit.path.clone(), kept);
+            if std::fs::read(dir.join(&p.unit.path)).ok().as_deref() != Some(bytes.as_slice()) {
+                changes.push(Change::write(format!("{prefix}{}", p.unit.path), bytes));
+            }
+            continue;
+        }
         let mut e = entry(p, content, provenance);
         if p.state == State::Revalidate
             && let Some(old) = previous.and_then(|f| f.get(&p.unit.path))

@@ -32,7 +32,7 @@ use crate::write::status::KIND_ORDER;
 /// The folder of the flows' staging copies, a machine folder.
 pub const STAGING: &str = ".sherpa/cache/staging";
 /// The escalation of a person unit at generation (09 FS-GEN-37).
-pub const ESCALATION: &str = "gen/escalation";
+pub const ESCALATION: &str = crate::generate::run::ESCALATION;
 
 /// The project-relative folder of flow `flow`'s staging copy.
 #[must_use]
@@ -112,6 +112,8 @@ pub enum Built {
     Failed(Failure),
     /// Code people own would be rewritten.
     Escalated(Vec<Escalated>),
+    /// A question of the flow was asked before generation (08 FS-FLOW-52).
+    Asked,
 }
 
 /// The results of the programs in the copy.
@@ -578,15 +580,7 @@ pub fn prepare(
         }
     }
     let base = make_copy(root, &copy)?;
-    let brief = crate::write::current_brief(env, record).ok();
-    let mut ctx = brief.as_ref().map_or_else(
-        || sherpa_ir::check::Context {
-            targets: env.context.targets.clone(),
-            ..sherpa_ir::check::Context::default()
-        },
-        |b| crate::write::kinds::check_context(env, b),
-    );
-    ctx.root = Some(copy.clone());
+    let ctx = freeze_context(env, record, &copy);
     let at = env.clock.now().to_string();
     let mut froze = Vec::new();
     for ir in &irs {
@@ -620,9 +614,16 @@ pub fn prepare(
     froze.extend(dependents);
     write_oracles(&copy, &all_irs)?;
     env.fail("stage.frozen")?;
-    if let Err(stopped) = generate_all(code, &copy)? {
+    // FS-FLOW-47: the fates of the person's files, in the copy, before generation.
+    if let crate::flow::code::keep::Prepared::Asked =
+        crate::flow::code::keep::prepare_copy(env, record, &copy, green_light)?
+    {
+        return Ok(Err(Built::Asked));
+    }
+    if let Err(stopped) = generate_all(code, root, &record.id, &copy)? {
         return Ok(Err(stopped));
     }
+    crate::flow::code::keep::settle_copy(record, &copy, green_light)?;
     // Written last: a copy with a base is a complete copy.
     let bytes = serde_json::to_vec(&Base {
         green_light: Some(green_light),
@@ -634,19 +635,48 @@ pub fn prepare(
     Ok(Ok(froze))
 }
 
-/// Generates every target in the copy at `copy` (FS-FLOW-28): what stops it, if anything.
-fn generate_all(code: &super::Code<'_>, copy: &Path) -> Result<Result<(), Built>, InterviewError> {
+/// The check context a freeze in the copy at `copy` runs with.
+#[must_use]
+pub fn freeze_context(
+    env: &Env<'_>,
+    record: &FlowRecord,
+    copy: &Path,
+) -> sherpa_ir::check::Context {
+    let brief = crate::write::current_brief(env, record).ok();
+    let mut ctx = brief.as_ref().map_or_else(
+        || sherpa_ir::check::Context {
+            targets: env.context.targets.clone(),
+            ..sherpa_ir::check::Context::default()
+        },
+        |b| crate::write::kinds::check_context(env, b),
+    );
+    ctx.root = Some(copy.to_owned());
+    ctx
+}
+
+/// Generates every target in the copy at `copy` (FS-FLOW-28): what stops it, if anything. The
+/// files other open code flows of the project at `root` hold stay as they are (FS-FLOW-39).
+fn generate_all(
+    code: &super::Code<'_>,
+    root: &Path,
+    flow: &RecordId,
+    copy: &Path,
+) -> Result<Result<(), Built>, InterviewError> {
     let mut escalated = Vec::new();
     for target in targets(code) {
         let Some(pack) = code.packs.get(&target) else {
             continue;
         };
         let in_copy = Snapshot::read(copy)?;
+        let mut settings = code.plan.clone();
+        settings
+            .declared
+            .extend(crate::flow::code::declared(root, &target, Some(flow)));
         let g = Generation {
             root: copy,
             snapshot: &in_copy,
             pack,
-            settings: code.plan,
+            settings: &settings,
             recipe_settings: code
                 .recipe_settings
                 .get(&target)
@@ -841,7 +871,7 @@ pub fn programs(
             cancel: code.cancel,
             voided: voided.clone(),
             person_units: code.person_units,
-            caps: BTreeMap::new(),
+            caps: caps_in(&copy, &checked.targets),
             delivery: Vec::new(),
             staged: if matches!(moment, Moment::Staging) {
                 checked.code.clone()
@@ -873,6 +903,15 @@ pub fn programs(
         checked.g4.insert(c, out.complete);
     }
     Ok(Built::Ready(checked))
+}
+
+/// The raised caps on person units in the copy at `copy`, by `<ir>@<target>` (08 FS-FLOW-52).
+fn caps_in(copy: &Path, targets: &[String]) -> BTreeMap<String, u32> {
+    targets
+        .iter()
+        .filter_map(|t| crate::generate::person::read(copy, t).ok().flatten())
+        .flat_map(|r| r.caps_by_subject())
+        .collect()
 }
 
 fn record_error(rule: &'static str, reason: &str) -> InterviewError {
@@ -985,7 +1024,7 @@ pub fn ask_person_code(
             id: RecordId::draw(RecordKind::Question, env.ids),
             by: Source::PersonCode,
             subject: Subject::Ir(format!("{}:{}", e.target, e.path)),
-            step: String::new(),
+            step: "escalation".to_owned(),
             limit: String::new(),
             bound: 0,
             question: "Code people own would be rewritten by the new code. Keep it, accept the proposal, or adapt it?".to_owned(),
@@ -1165,12 +1204,14 @@ pub fn run(env: &Env<'_>, id: &RecordId) -> Result<(), InterviewError> {
         Ok(froze) => froze,
         Err(Built::Failed(f)) => return ask_failure(env, id, &f, false),
         Err(Built::Escalated(e)) => return ask_person_code(env, id, &e),
+        Err(Built::Asked) => return Ok(()),
         Err(Built::Ready(_)) => Vec::new(),
     };
     let mut checked = match programs(env, &record, green_light, Moment::Staging, None)? {
         Built::Ready(c) => c,
         Built::Failed(f) => return ask_failure(env, id, &f, false),
         Built::Escalated(e) => return ask_person_code(env, id, &e),
+        Built::Asked => return Ok(()),
     };
     checked.froze = froze;
     let record = env.record(id)?;
@@ -1274,7 +1315,7 @@ pub fn packet_of(
         brief: confirmed,
         clarified,
         unread,
-        fates: Vec::new(),
+        fates: crate::flow::code::keep::packet_fates(env.root, record),
         g2,
         g3: checked.g3.clone(),
         g4: checked.g4.clone(),
@@ -1294,5 +1335,7 @@ pub fn base(root: &Path, flow: &RecordId) -> Option<Base> {
 /// cleaned at the next staging.
 pub fn remove(root: &Path, flow: &RecordId) {
     let _ = std::fs::remove_dir_all(root.join(copy_dir(flow)));
+    let _ = std::fs::remove_dir_all(root.join(crate::flow::code::check::check_dir(flow)));
+    let _ = std::fs::remove_file(root.join(crate::flow::code::keep::fates_path(flow)));
     let _ = std::fs::remove_file(root.join(base_path(flow)));
 }

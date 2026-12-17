@@ -463,7 +463,7 @@ pub(crate) fn verify_status(
 pub fn run(env: &Env<'_>, id: &RecordId, step: &Next) -> Result<(), InterviewError> {
     match step {
         Next::Open { ir } => open(env, id, ir),
-        Next::Intent { ir, round } => write_round(env, id, ir, *round),
+        Next::Intent { ir, round } => write_round(env, id, ir, *round, false),
         Next::ScenariosPacket { .. } => {
             let record = env.record(id)?;
             if let Some(p) = scenarios_packet(env.root, &record)? {
@@ -482,6 +482,25 @@ pub(crate) fn open(env: &Env<'_>, id: &RecordId, ir: &str) -> Result<(), Intervi
     let record = env.record(id)?;
     let snapshot = Snapshot::read(env.root)?;
     if is_draft(&snapshot, ir) {
+        // A step stopped after the bump (FS-FLOW-64): the draft is held from the last frozen
+        // version.
+        if !record.irs.iter().any(|h| h.ir == ir) {
+            let mut record = record;
+            let from = snapshot
+                .frozen
+                .get(ir)
+                .and_then(|c| c.keys().next_back().copied());
+            let to = snapshot
+                .working
+                .get(ir)
+                .map_or_else(String::new, |e| e.ir.header().version.to_string());
+            record.irs.push(Held {
+                ir: ir.to_owned(),
+                from: from.map(|v| v.to_string()),
+                to,
+            });
+            super::write(env.root, &record)?;
+        }
         return Ok(());
     }
     let level = record
@@ -537,7 +556,13 @@ fn scenario_schema() -> Value {
     clippy::too_many_lines,
     reason = "one round: recognise recorded work, context, bounded calls, the operation"
 )]
-fn write_round(env: &Env<'_>, id: &RecordId, ir: &str, round: u32) -> Result<(), InterviewError> {
+pub(crate) fn write_round(
+    env: &Env<'_>,
+    id: &RecordId,
+    ir: &str,
+    round: u32,
+    discriminate: bool,
+) -> Result<(), InterviewError> {
     let record = env.record(id)?;
     let Some(intent) = record.intents.iter().find(|i| i.round == round).cloned() else {
         return Ok(());
@@ -640,6 +665,20 @@ fn write_round(env: &Env<'_>, id: &RecordId, ir: &str, round: u32) -> Result<(),
             }
             Ok(None) => {}
             Ok(Some(after)) => {
+                // FS-FLOW-43: a backport keeps only the scenarios that tell the intent apart
+                // from the last frozen version, then opens the next minor version for them.
+                let after = if discriminate {
+                    let Some(a) = discriminating(env, id, ir, round, &data, &after, &have)? else {
+                        reasons = vec![
+                            "every scenario proposed holds on the last frozen version, so none tells the intent apart"
+                                .to_owned(),
+                        ];
+                        continue;
+                    };
+                    a
+                } else {
+                    after
+                };
                 let mut ops = Recorder::new(env.root, marks(env.root)?);
                 let prov = crate::write::revise::provenance(
                     env,
@@ -674,6 +713,17 @@ fn write_round(env: &Env<'_>, id: &RecordId, ir: &str, round: u32) -> Result<(),
         }
     }
     let record = env.record(id)?;
+    if discriminate {
+        // FS-FLOW-48: the scenario writer's attempts with nothing kept end in the exception
+        // packet.
+        return super::code::exception::raise(
+            env,
+            id,
+            format!(
+                "The scenario writer tried {bound} times without a scenario that tells your intent apart from the last frozen version."
+            ),
+        );
+    }
     crate::interview::ask_about(
         env,
         &record,
@@ -683,6 +733,72 @@ fn write_round(env: &Env<'_>, id: &RecordId, ir: &str, round: u32) -> Result<(),
         bound,
         &reasons,
     )
+}
+
+/// The scenarios of `after` new to `have` that tell the intent apart from the last frozen
+/// version, added to the feature's draft (opened at its next minor version when it is frozen);
+/// the others recorded as dropped. `None` when none is kept.
+fn discriminating(
+    env: &Env<'_>,
+    id: &RecordId,
+    ir: &str,
+    round: u32,
+    data: &Value,
+    after: &Value,
+    have: &BTreeSet<String>,
+) -> Result<Option<Value>, InterviewError> {
+    let snapshot = Snapshot::read(env.root)?;
+    let proposed: Vec<Value> = after
+        .get("scenarios")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|s| {
+            s.get("id")
+                .and_then(Value::as_str)
+                .is_some_and(|i| !have.contains(i))
+        })
+        .cloned()
+        .collect();
+    let mut kept = Vec::new();
+    let mut dropped = Vec::new();
+    for s in proposed {
+        if super::code::backport::discriminates(env.root, &snapshot, ir, &s) {
+            kept.push(s);
+        } else {
+            dropped.push(super::code::backport::Dropped {
+                round,
+                scenario: s
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_owned(),
+                reason:
+                    "It holds on the last frozen version, so it does not tell the intent apart."
+                        .to_owned(),
+            });
+        }
+    }
+    if !dropped.is_empty() {
+        let mut record = env.record(id)?;
+        if let Some(c) = record.code.as_mut() {
+            for d in dropped {
+                if !c.dropped.contains(&d) {
+                    c.dropped.push(d);
+                }
+            }
+        }
+        super::write(env.root, &record)?;
+    }
+    if kept.is_empty() {
+        return Ok(None);
+    }
+    open(env, id, ir)?;
+    let draft = working_data(env.root, ir).unwrap_or_else(|| data.clone());
+    match crate::write::scenarios::add(&draft, &kept) {
+        Ok(Some(a)) => Ok(Some(a)),
+        _ => Ok(None),
+    }
 }
 
 fn ids_of(data: &Value) -> BTreeSet<String> {
@@ -859,6 +975,9 @@ pub fn intent(
         ));
     }
     crate::interview::acts::person_text(env, text)?;
+    if record.code.is_some() {
+        super::code::read::not_copied(&record, text)?;
+    }
     let mut record = record;
     let round = record.intents.last().map_or(1, |i| i.round + 1);
     record.intents.push(Intent {
@@ -1504,7 +1623,7 @@ fn rename_step(env: &Env<'_>, id: &RecordId) -> Result<(), InterviewError> {
 // Asset (FS-FLOW-21).
 
 /// The frozen working files that bind the asset at `path`.
-fn binding(snapshot: &Snapshot, path: &str) -> Vec<String> {
+pub(crate) fn binding(snapshot: &Snapshot, path: &str) -> Vec<String> {
     snapshot
         .working
         .iter()
@@ -1564,9 +1683,22 @@ pub(crate) fn start_asset(env: &Env<'_>, r: &Request) -> Result<RecordId, Interv
 
 /// The asset flow's one `ir` step (FS-FLOW-21): a patch version of every frozen file binding the
 /// asset, recording its new hash by an operation `by: asset`.
-fn asset_step(env: &Env<'_>, id: &RecordId) -> Result<(), InterviewError> {
+pub(crate) fn asset_step(env: &Env<'_>, id: &RecordId) -> Result<(), InterviewError> {
     let record = env.record(id)?;
-    let path = record.params.asset.clone().unwrap_or_default();
+    // A code flow whose token rung held goes on as an asset flow on the asset it named
+    // (FS-FLOW-41).
+    let path = record
+        .params
+        .asset
+        .clone()
+        .or_else(|| {
+            record
+                .code
+                .as_ref()
+                .and_then(|c| c.token.as_ref())
+                .map(|t| t.asset.clone())
+        })
+        .unwrap_or_default();
     let bytes = std::fs::read(env.root.join(&path))?;
     let hash = Hash::of_bytes(&bytes).to_string();
     let snapshot = Snapshot::read(env.root)?;

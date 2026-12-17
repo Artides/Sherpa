@@ -20,7 +20,7 @@ use super::check::{self, Checked, Checker, Failure, ModelUnit, Subject};
 use super::implement::{
     Answer, Brief, Ended, ImplementError, Implementer, Refused, Request, Tools, spec_gap,
 };
-use super::lock::Provenance;
+use super::lock::{Origin, Provenance, Rung};
 use super::plan::{Plan, Planned, Settings, State, body, has_header, header_line, plan};
 use super::view::frozen_view;
 use super::write::{self, Written};
@@ -581,9 +581,27 @@ impl Run<'_, '_> {
                 }
             }
         }
+        if matches!(checked, Checked::Failed(_)) {
+            // FS-GEN-37: a person unit the check no longer passes on escalates (a unit) or gives
+            // way (a seed, written again from its bytes).
+            if let Some(stop) = self.person_failed(ir, &refs)? {
+                return Ok(Some(stop));
+            }
+            if refs.iter().any(|p| self.person_rung(p) == Some(Rung::Seed)) {
+                checked = self.checker().check(&subject);
+            }
+        }
         let checked = match checked {
             Checked::Passed => {
                 self.passed(&subject);
+                // A seed that gave way with a region changed outside the changed elements stops
+                // its IR (FS-GEN-37).
+                if let Some(p) = refs.iter().find(|p| {
+                    self.person_rung(p) == Some(Rung::Seed)
+                        && self.advice.iter().any(|a| a.unit == p.unit.id)
+                }) {
+                    return Ok(Some(Stop::Waiting(escalation(ir, &p.unit.path, "outside"))));
+                }
                 return Ok(None);
             }
             Checked::Cancelled => return Err(ImplementError::Cancelled),
@@ -604,6 +622,62 @@ impl Run<'_, '_> {
             )));
         }
         self.repair(ir, &subject, checked)
+    }
+
+    /// The rung of `p` when it is a person unit whose key changed (FS-GEN-37).
+    fn person_rung(&self, p: &Planned) -> Option<Rung> {
+        if p.state != State::NeedsRevalidation {
+            return None;
+        }
+        self.plan
+            .lock
+            .as_ref()?
+            .files
+            .get(&p.unit.path)
+            .filter(|e| e.origin == Origin::Person)
+            .and_then(|e| e.rung)
+    }
+
+    /// A failed check with person units among `units` (FS-GEN-37): each `unit` escalates with
+    /// `contract`, its proposal written by the implementer from the person's bytes under
+    /// `.sherpa/units/<target>/proposals/`; each seed is written again from its bytes.
+    fn person_failed(
+        &mut self,
+        ir: &str,
+        units: &[&Planned],
+    ) -> Result<Option<Stop>, ImplementError> {
+        let mut escalated: Option<Stop> = None;
+        for p in units {
+            match self.person_rung(p) {
+                Some(Rung::Unit) => {
+                    let previous = self.read_body(p);
+                    let reply = self.g.implementer.write(&self.request(p, previous))?;
+                    if let Answer::Body(b) = reply.answer {
+                        let at = self.g.root.join(super::person::proposal_path(
+                            &self.plan.target,
+                            &p.unit.path,
+                        ));
+                        if let Some(parent) = at.parent() {
+                            let _ = std::fs::create_dir_all(parent);
+                        }
+                        // A proposal is advice for a person: a failed write leaves the
+                        // question without it, never the IR without its stop.
+                        let _ = std::fs::write(&at, b);
+                    }
+                    if escalated.is_none() {
+                        escalated = Some(Stop::Waiting(escalation(ir, &p.unit.path, "contract")));
+                    }
+                }
+                Some(Rung::Seed) => {
+                    let previous = self.read_body(p);
+                    if let Some(gap) = self.first_writing(ir, p, previous)? {
+                        return Ok(Some(Stop::Waiting(gap)));
+                    }
+                }
+                None => {}
+            }
+        }
+        Ok(escalated)
     }
 
     /// The repair loop (FS-GEN-31, FS-GEN-32).
@@ -787,6 +861,18 @@ impl Run<'_, '_> {
     }
 }
 
+/// The escalation of the person unit at `path` of `ir` (FS-GEN-37): `contract`, `outside` or
+/// `gone`.
+fn escalation(ir: &str, path: &str, kind: &str) -> Diagnostic {
+    Diagnostic::error(RuleId::new(ESCALATION))
+        .with("ir", ir.to_owned())
+        .with("path", path.to_owned())
+        .with("kind", kind.to_owned())
+}
+
+/// The escalation of a person unit (FS-GEN-37, exit 3).
+pub const ESCALATION: &str = "gen/escalation";
+
 /// Why an IR stopped.
 enum Stop {
     /// A person must act (exit 3).
@@ -953,7 +1039,7 @@ fn run_files(run: &mut Run<'_, '_>, report: &mut Report) -> Result<BTreeMap<Stri
         };
         if units
             .iter()
-            .all(|p| matches!(p.state, State::Current | State::Person))
+            .all(|p| matches!(p.state, State::Current | State::Person | State::InChange))
         {
             report.files.insert(ir, IrOutcome::Unchanged);
             continue;
@@ -1051,15 +1137,41 @@ fn unchanged(g: &Generation<'_>, plan: &Plan) -> Result<Outcome, GenerateError> 
 ///
 /// [`GenerateError`] when the plan is refused or the project cannot be read or written.
 pub fn generate(g: &Generation<'_>, target: &str) -> Result<Outcome, GenerateError> {
-    let plan = plan(g.root, g.snapshot, target, g.pack, g.settings);
+    // 08 FS-FLOW-39: the files an open code flow holds are `in-change`, left as they are.
+    let mut settings = g.settings.clone();
+    settings
+        .declared
+        .extend(crate::flow::code::declared(g.root, target, None));
+    let plan = plan(g.root, g.snapshot, target, g.pack, &settings);
     if plan.refused() {
         return Err(GenerateError::Refused(plan.diagnostics));
+    }
+    // FS-GEN-37: a person unit the plan no longer has escalates with `gone`.
+    let gone: Vec<Diagnostic> = plan
+        .removals
+        .iter()
+        .filter_map(|s| {
+            let e = plan.lock.as_ref()?.files.get(&s.path)?;
+            (e.origin == Origin::Person)
+                .then(|| escalation(e.ir.as_deref().unwrap_or_default(), &s.path, "gone"))
+        })
+        .collect();
+    if !gone.is_empty() {
+        return Ok(Outcome::Waiting(
+            Report {
+                target: target.to_owned(),
+                files: BTreeMap::new(),
+                units: Vec::new(),
+                advice: Vec::new(),
+            },
+            gone,
+        ));
     }
     if plan.removals.is_empty()
         && plan
             .units
             .iter()
-            .all(|p| matches!(p.state, State::Current | State::Person))
+            .all(|p| matches!(p.state, State::Current | State::Person | State::InChange))
     {
         return unchanged(g, &plan);
     }
@@ -1107,7 +1219,8 @@ pub fn generate(g: &Generation<'_>, target: &str) -> Result<Outcome, GenerateErr
             Outcome::Waiting(report, diagnostics)
         });
     }
-    let mut changes = write::changes(g.root, &plan, g.pack, &run.bodies.written)?;
+    let (mut changes, lock) = write::changes_and_lock(g.root, &plan, g.pack, &run.bodies.written)?;
+    changes.extend(person_changes(g.root, target, &lock)?);
     let value = serde_json::to_value(&report).map_err(|e| GenerateError::Report(e.to_string()))?;
     let yaml = sherpa_text::to_yaml(&value).map_err(|e| GenerateError::Report(e.to_string()))?;
     changes.push(sherpa_store::Change::write(
@@ -1116,6 +1229,59 @@ pub fn generate(g: &Generation<'_>, target: &str) -> Result<Outcome, GenerateErr
     ));
     sherpa_store::apply(g.root, &changes).map_err(write::WriteError::from)?;
     Ok(Outcome::Applied(report))
+}
+
+/// What a generation that applies changes in the units record (FS-GEN-37): a person unit whose
+/// check passed under a new key is renewed, one whose bytes are the engine's now (a seed that gave
+/// way) is retired with its canonical copy.
+fn person_changes(
+    root: &Path,
+    target: &str,
+    lock: &super::lock::Lock,
+) -> Result<Vec<sherpa_store::Change>, GenerateError> {
+    let Ok(Some(mut record)) = super::person::read(root, target) else {
+        return Ok(Vec::new());
+    };
+    let before = record.clone();
+    let mut out = Vec::new();
+    let paths: Vec<String> = record.units.keys().cloned().collect();
+    for path in paths {
+        let entry = lock.files.get(&path);
+        match entry {
+            Some(e) if e.origin == Origin::Person => {
+                if let Some(u) = record.units.get_mut(&path)
+                    && u.key != e.validated_under
+                {
+                    u.key = e.validated_under;
+                    u.renewed.push(e.validated_under);
+                    u.version = e.version.clone().unwrap_or_default();
+                    "current".clone_into(&mut u.status);
+                }
+            }
+            _ => {
+                if let Some(u) = record.units.remove(&path) {
+                    record.retired.push(super::person::Retired {
+                        path: path.clone(),
+                        unit: u.unit,
+                        why: "seed".to_owned(),
+                        act: None,
+                    });
+                    out.push(sherpa_store::Change::remove(super::person::canonical_path(
+                        target, &path,
+                    )));
+                }
+            }
+        }
+    }
+    if record != before {
+        let text =
+            super::person::text(&record).map_err(|e| GenerateError::Report(e.to_string()))?;
+        out.push(sherpa_store::Change::write(
+            super::person::record_path(target),
+            text.into_bytes(),
+        ));
+    }
+    Ok(out)
 }
 
 /// One IR file's result in cold generation (FS-GEN-39).

@@ -9,6 +9,7 @@ pub mod hook;
 pub mod implement;
 pub mod key;
 pub mod lock;
+pub mod person;
 pub mod plan;
 pub mod replay;
 pub mod restore;

@@ -34,3 +34,5 @@ call names the file of its check.
 | `g3-skill.md` | `verifier` | `g3.skill:<ir>:<target>:<item>:<path8>` (07 FS-GATE-42) |
 | `g3-risk.md` | `highRiskReviewer` | `g3.risk:<ir>:<target>:<code8>` (07 FS-GATE-42) |
 | `evaluator.md` | `evaluator` | `gate.evaluate:<flow>:<hash8>` (07 FS-GATE-37) |
+| `diff-reader.md` | `diffReader` | `flow.read:<flow>:<n>` (08 FS-FLOW-42) |
+| `cross-platform.md` | `diffReader` | `flow.crossPlatform:<flow>` (08 FS-FLOW-46) |

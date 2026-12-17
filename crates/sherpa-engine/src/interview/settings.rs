@@ -14,7 +14,7 @@ pub const INVALID: RuleId = RuleId::new("config/invalid");
 
 /// Every key of `limits`: the bounds of model-only loops of every area (11 FS-MODEL-28…33) and the
 /// runner's own. A limit of questions, turns, minutes, money or tokens is none of them.
-pub const LIMIT_KEYS: [&str; 15] = [
+pub const LIMIT_KEYS: [&str; 17] = [
     "providerRetries",
     "parallelCalls",
     "loopKeepTurns",
@@ -30,6 +30,8 @@ pub const LIMIT_KEYS: [&str; 15] = [
     "g2Reviews",
     "reviserQuestions",
     "mutationScore",
+    "readerReads",
+    "personUnits",
 ];
 
 const INTERVIEW_KEYS: [&str; 2] = ["readBack", "window"];
@@ -58,6 +60,10 @@ pub struct Settings {
     pub reviser_questions: u32,
     /// The mutation score threshold `limits.mutationScore`, in thousandths (04 FS-SEM-34).
     pub mutation_score: u32,
+    /// The diff reader's reads in one code flow (08 FS-FLOW-42).
+    pub reader_reads: u32,
+    /// The person units one IR file may have on one target (08 FS-FLOW-52).
+    pub person_units: u32,
 }
 
 impl Default for Settings {
@@ -73,6 +79,8 @@ impl Default for Settings {
             g2_reviews: 3,
             reviser_questions: 8,
             mutation_score: 800,
+            reader_reads: 3,
+            person_units: 2,
         }
     }
 }
@@ -138,6 +146,12 @@ impl Settings {
         }
         if let Some(n) = number("/limits/reviserQuestions", 1, &mut found) {
             out.reviser_questions = n;
+        }
+        if let Some(n) = number("/limits/readerReads", 1, &mut found) {
+            out.reader_reads = n;
+        }
+        if let Some(n) = number("/limits/personUnits", 1, &mut found) {
+            out.person_units = n;
         }
         if let Some(v) = config.pointer("/limits/mutationScore") {
             match v.as_f64().filter(|x| (0.0..=1.0).contains(x)) {

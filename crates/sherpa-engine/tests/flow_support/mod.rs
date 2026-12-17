@@ -79,6 +79,10 @@ pub struct Lab {
     pub calls: Mutex<Vec<String>>,
     /// Cancel this signal at the first call of this stage, as a person pressing stop.
     pub cancel_at: Mutex<Option<(String, Cancel)>>,
+    /// The code under test differs at the first step on this screen, in this observed field,
+    /// for every scenario that reaches it, while set.
+    /// Only the scenarios named, when any are.
+    pub diverge: Mutex<Option<(String, String, Vec<String>)>>,
 }
 
 impl Lab {
@@ -88,6 +92,7 @@ impl Lab {
             test_fails: Mutex::new(BTreeMap::new()),
             calls: Mutex::new(Vec::new()),
             cancel_at: Mutex::new(None),
+            diverge: Mutex::new(None),
         }
     }
 
@@ -125,16 +130,27 @@ impl Lab {
             return String::new();
         };
         let mut out = String::new();
+        let diverge = self.diverge.lock().unwrap().clone();
         for (i, sc) in v["scenarios"].as_array().into_iter().flatten().enumerate() {
             let id = sc["id"].as_str().unwrap_or_default();
+            let mut differed = false;
             for r in sc["records"].as_array().into_iter().flatten() {
+                let mut observed = check::expected(r);
+                if let Some((screen, field, only)) = &diverge
+                    && !differed
+                    && (only.is_empty() || only.iter().any(|o| o == id))
+                    && r["screen"].as_str() == Some(screen.as_str())
+                {
+                    observed[field.as_str()] = json!("something else");
+                    differed = true;
+                }
                 let line = json!({
                     "suite": ir, "scenario": id, "step": r["step"],
-                    "observed": check::expected(r),
+                    "observed": observed,
                 });
                 let _ = writeln!(out, "SCENARIO-OBSERVED {line}");
             }
-            let result = if failing && i == 0 {
+            let result = if (failing && i == 0) || differed {
                 "failed"
             } else {
                 "passed"
@@ -189,11 +205,17 @@ impl ToolRunner for Lab {
 pub struct Writer {
     /// Bodies written, by unit.
     pub written: Mutex<Vec<String>>,
+    /// The previous body each request started from, by path.
+    pub previous: Mutex<Vec<(String, Option<String>)>>,
 }
 
 impl Implementer for Writer {
     fn write(&self, request: &Request) -> Result<Reply, ImplementError> {
         self.written.lock().unwrap().push(request.stub.clone());
+        self.previous
+            .lock()
+            .unwrap()
+            .push((request.path.clone(), request.previous.clone()));
         let body = request
             .stub
             .replace("fatalError(\"not implemented: generated stub\")", "");
@@ -241,6 +263,8 @@ pub struct Flow {
     pub cancel: Cancel,
     /// The flow the helpers drive, when not the world's one flow.
     pub chosen: Mutex<Option<RecordId>>,
+    /// The intent a driven code flow gives when it waits for one, and whether it is neutral.
+    pub code_intent: Mutex<Option<(String, bool)>>,
 }
 
 static DONE: OnceLock<crate::write_support::Stage> = OnceLock::new();
@@ -309,9 +333,11 @@ impl Flow {
             lab,
             writer: Writer {
                 written: Mutex::new(Vec::new()),
+                previous: Mutex::new(Vec::new()),
             },
             cancel: Cancel::new(),
             chosen: Mutex::new(None),
+            code_intent: Mutex::new(None),
             w,
         }
     }
@@ -602,6 +628,36 @@ impl Flow {
                 Some(w) if w.acts.contains(&Act::Confirm) => self
                     .with_env(|env| flow::spec::confirm(env, &id, &w.packet.unwrap(), AUTHOR))
                     .map(|_| ()),
+                // A code flow's own questions take their proposed answer, else the first option.
+                Some(w) if w.flow_question.is_some() => {
+                    let record = flow::read(self.root(), &id).unwrap();
+                    let q = record
+                        .questions
+                        .iter()
+                        .find(|q| Some(q.id) == w.flow_question)
+                        .unwrap();
+                    let text = q
+                        .proposed
+                        .clone()
+                        .unwrap_or_else(|| q.options[0].text.clone());
+                    self.with_env(|env| {
+                        flow::acts::answer(
+                            env,
+                            &id,
+                            &flow::acts::Answer {
+                                question: Some(q.id.to_string()),
+                                text,
+                                author: AUTHOR.to_owned(),
+                            },
+                        )
+                    })
+                    .map(|_| ())
+                }
+                Some(w) if w.acts.contains(&Act::Intent) => {
+                    let (text, neutral) = self.code_intent.lock().unwrap().clone().unwrap();
+                    self.with_env(|env| flow::spec::intent(env, &id, &text, neutral, AUTHOR))
+                        .map(|_| ())
+                }
                 Some(w) => {
                     assert_eq!(w.acts, [Act::Decide], "{w:?}");
                     let open = evaluator::open(self.root(), &id).unwrap();

@@ -45,6 +45,12 @@ pub fn is_brief_question(q: &str) -> bool {
 }
 
 fn option_of(q: &Question, text: &str) -> Option<String> {
+    // FS-FLOW-13: an option by its number, from 1.
+    if let Ok(n) = text.trim().parse::<usize>()
+        && let Some(o) = n.checked_sub(1).and_then(|i| q.options.get(i))
+    {
+        return Some(o.text.clone());
+    }
     let first = text.split_whitespace().next().unwrap_or_default();
     q.options
         .iter()
@@ -119,6 +125,8 @@ pub fn answer(env: &Env<'_>, id: &RecordId, act: &Answer) -> Result<Acted, Inter
         (Source::Failure, None) => SPEC.to_owned(),
         // FS-FLOW-14: words on a `version` question return the draft to the reviser.
         (Source::Version, None) => super::spec::NO.to_owned(),
+        // FS-FLOW-13: the reader's questions take the person's own words, kept as written.
+        (Source::Reader, None) => act.text.trim().to_owned(),
         (_, None) => {
             return Err(InterviewError::Usage(Box::new(
                 Diagnostic::error(OPTION)
@@ -147,7 +155,10 @@ pub fn answer(env: &Env<'_>, id: &RecordId, act: &Answer) -> Result<Acted, Inter
             &act.author,
         )?;
     }
+    // The code flow's own answers (FS-FLOW-36, FS-FLOW-39, FS-FLOW-45, FS-FLOW-46, FS-FLOW-50).
+    let rung = super::code::before_answer(env, id, &q, &chose, &act.text, &act.author)?;
     let mut record = env.record(id)?;
+    super::code::on_answer(env.root, &mut record, &q, &chose);
     if let Some(x) = record.questions.iter_mut().find(|x| x.id == q.id) {
         x.answer = Some(Answered {
             text: if chose == act.text.trim() {
@@ -155,7 +166,7 @@ pub fn answer(env: &Env<'_>, id: &RecordId, act: &Answer) -> Result<Acted, Inter
             } else {
                 act.text.clone()
             },
-            rung: None,
+            rung,
             author: act.author.clone(),
             at: env.clock.now(),
         });

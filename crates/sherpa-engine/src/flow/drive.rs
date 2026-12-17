@@ -148,10 +148,24 @@ pub fn inputs(root: &Path, record: &FlowRecord) -> Result<Hash, InterviewError> 
         &sherpa_brief::check::Context::default(),
     );
     let brief = loaded.brief.map(|b| b.hash()).transpose()?;
+    // A code flow's packet also reads the person's files and the answers on them (FS-FLOW-47).
+    let code = match &record.code {
+        Some(c) => Some((
+            super::code::files_hash(c)?,
+            record
+                .questions
+                .iter()
+                .filter(|q| matches!(q.by, Source::PersonCode | Source::Cap))
+                .filter(|q| q.answer.is_some())
+                .count(),
+        )),
+        None => None,
+    };
     Ok(sherpa_base::hash_of(&Inputs {
         flow: record.id,
         drafts,
         brief,
+        code,
     })?)
 }
 
@@ -160,6 +174,8 @@ struct Inputs {
     flow: RecordId,
     drafts: Vec<(String, Option<Hash>)>,
     brief: Option<Hash>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    code: Option<(Hash, usize)>,
 }
 
 impl sherpa_base::Hashed for Inputs {
@@ -223,11 +239,17 @@ fn open_status(
     record: &FlowRecord,
     settings: &Settings,
 ) -> Result<Status, InterviewError> {
-    if let Some(q) = record.open_questions().find(|q| q.by != Source::Cap) {
-        // A failure, a person's code, a version: the flow's own questions after Verify.
+    if let Some(q) = record
+        .open_questions()
+        .find(|q| q.by != Source::Cap || !q.options.is_empty())
+    {
+        // A failure, a person's code, a version, a code flow's own: the flow's questions.
         let mut st = empty(Phase::GreenLight);
-        if q.by == Source::Version {
-            st.phase = Phase::G2;
+        match q.by {
+            Source::Version => st.phase = Phase::G2,
+            Source::Reader | Source::Edit | Source::CrossPlatform => st.phase = Phase::Diff,
+            Source::Divergence => st.phase = Phase::Backport,
+            _ => {}
         }
         let mut w = wait(vec![Act::Answer], q.question.clone());
         w.flow_question = Some(q.id);
@@ -478,7 +500,7 @@ pub fn next(env: &Env<'_>, id: &RecordId) -> Result<(Ran, Status), InterviewErro
     let Some(step) = before.next.clone() else {
         return Ok((Ran::Waits, before));
     };
-    if matches!(step, Next::Stage | Next::Apply) && env.code.is_none() {
+    if matches!(step, Next::Stage | Next::Apply | Next::Check | Next::Token) && env.code.is_none() {
         return Ok((Ran::Elsewhere(step), before));
     }
     mark(env, id, &step)?;
@@ -490,7 +512,20 @@ pub fn next(env: &Env<'_>, id: &RecordId) -> Result<(Ran, Status), InterviewErro
 }
 
 fn run(env: &Env<'_>, id: &RecordId, step: &Next) -> Result<(), InterviewError> {
+    let code_flow = matches!(
+        env.record(id)?.entry,
+        super::Entry::Diff | super::Entry::Unit
+    );
     match step {
+        Next::Read
+        | Next::Token
+        | Next::CrossPlatform
+        | Next::Check
+        | Next::Exception
+        | Next::Edit
+        | Next::Fates
+        | Next::Backport { .. } => super::code::run(env, id, step),
+        Next::Open { .. } if code_flow => super::code::run(env, id, step),
         Next::Stage => super::stage::run(env, id),
         Next::Apply => super::apply::run(env, id),
         Next::Open { .. }
@@ -498,9 +533,6 @@ fn run(env: &Env<'_>, id: &RecordId, step: &Next) -> Result<(), InterviewError> 
         | Next::ScenariosPacket { .. }
         | Next::Rename
         | Next::Asset => super::spec::run(env, id, step),
-        Next::Read | Next::Token | Next::CrossPlatform | Next::Check => {
-            super::code::run(env, id, step)
-        }
         _ => crate::interview::run_spec_step(env, id, step),
     }
 }

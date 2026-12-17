@@ -147,6 +147,14 @@ pub const ENGINE: Registry = Registry {
             name: "evaluator.md",
             text: include_str!("../prompts/evaluator.md"),
         },
+        PromptFile {
+            name: "diff-reader.md",
+            text: include_str!("../prompts/diff-reader.md"),
+        },
+        PromptFile {
+            name: "cross-platform.md",
+            text: include_str!("../prompts/cross-platform.md"),
+        },
     ],
     roles: &[
         (
@@ -166,6 +174,7 @@ pub const ENGINE: Registry = Registry {
         (Role::IntentJudge, &["g2-intent.md"]),
         (Role::HighRiskReviewer, &["g2-risk.md", "g3-risk.md"]),
         (Role::Evaluator, &["evaluator.md"]),
+        (Role::DiffReader, &["diff-reader.md", "cross-platform.md"]),
         (Role::HarmoniseJudge, &["g1-harmonise.md"]),
         (
             Role::Interviewer,

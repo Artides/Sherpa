@@ -121,7 +121,7 @@ pub fn run(env: &Env<'_>, id: &RecordId) -> Result<(), InterviewError> {
         match stage::prepare(env, &record, gl, Some(&approved))? {
             Ok(_) => {}
             Err(Built::Failed(f)) => return fail(env, id, &f),
-            Err(Built::Escalated(_) | Built::Ready(_)) => {
+            Err(Built::Escalated(_) | Built::Ready(_) | Built::Asked) => {
                 return fail(
                     env,
                     id,
@@ -149,7 +149,7 @@ pub fn run(env: &Env<'_>, id: &RecordId) -> Result<(), InterviewError> {
     )? {
         Built::Ready(c) => c,
         Built::Failed(f) => return fail(env, id, &f),
-        Built::Escalated(_) => return Ok(()),
+        Built::Escalated(_) | Built::Asked => return Ok(()),
     };
     // FS-FLOW-33: the approval authorizes only what it names.
     let mismatched: Vec<String> = approved
