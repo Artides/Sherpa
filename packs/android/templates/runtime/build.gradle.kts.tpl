@@ -23,5 +23,5 @@ dependencies {
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:{{ pack.platform.coroutines }}")
 }
 
-tasks.register("sherpaBuild") { dependsOn("testClasses", "testFixturesClasses") }
-tasks.register("sherpaTest") { dependsOn("test") }
+tasks.register("verifyBuild") { dependsOn("testClasses", "testFixturesClasses") }
+tasks.register("verifyTests") { dependsOn("test") }

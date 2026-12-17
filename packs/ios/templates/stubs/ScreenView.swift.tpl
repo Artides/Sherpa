@@ -1,7 +1,7 @@
 {% set s = element.data %}
 {% set sn = s.id | pascal %}
 import SwiftUI
-import SherpaRuntime
+import AppRuntime
 
 /// The view of {{ s.id }}. Each node carries its ID as accessibility identifier: {{ s.view.nodes | length }} top-level nodes.
 public struct {{ sn }}View: View {
@@ -12,7 +12,7 @@ public struct {{ sn }}View: View {
   }
 
   public var body: some View {
-    fatalError("sherpa: not generated")
+    fatalError("not implemented: generated stub")
     return EmptyView()
   }
 }

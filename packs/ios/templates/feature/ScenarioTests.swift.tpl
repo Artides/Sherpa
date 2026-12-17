@@ -1,13 +1,13 @@
 {% import "templates/macros.tpl" as m %}
 {% set name = file.id | pascal %}
 import XCTest
-import SherpaRuntime
-import SherpaTesting
+import AppRuntime
+import AppTesting
 @testable import {{ name }}{{ m.imports(file.requires) }}{% for r in file.requires if r.kind == "port" %}{{ "\n" }}import {{ r.ir | pascal }}Testing{% endfor %}
 
 
 /// The scenarios of {{ file.id }}, replayed step by step from the vectors. Each step prints one
-/// `SHERPA-OBSERVED` line; the engine compares them with what the interpreter recorded.
+/// `SCENARIO-OBSERVED` line; the engine compares them with what the interpreter recorded.
 @MainActor
 final class ScenarioTests: XCTestCase {
 {% for sc in file.data.scenarios | default([]) %}
@@ -22,15 +22,15 @@ final class ScenarioTests: XCTestCase {
       await script.expect(record["calls"].items)
       let action = record["action"]
       if case .object(let start) = action["start"] {
-        let opened = await flow.sherpaStart(start["screen"]?.string ?? "", start["with"] ?? .null)
+        let opened = await flow.testStart(start["screen"]?.string ?? "", start["with"] ?? .null)
         XCTAssertTrue(opened, "\(id) step \(step): no screen \(Wire.line(action))")
       } else if case .object(let send) = action["send"] {
-        let sent = await flow.sherpaSend(send["event"]?.string ?? "", send["with"] ?? .null)
+        let sent = await flow.testSend(send["event"]?.string ?? "", send["with"] ?? .null)
         XCTAssertTrue(sent, "\(id) step \(step): the screen on top has no event \(Wire.line(action))")
       }
-      var observed = flow.sherpaObserved()
+      var observed = flow.testObserved()
       observed["calls"] = .array(await script.calls())
-      Observe.print("SHERPA-OBSERVED", .object([
+      Observe.print("SCENARIO-OBSERVED", .object([
         "suite": .string({{ file.id | literal }}), "scenario": .string(id), "step": .number(Double(step)),
         "observed": .object(observed),
       ]))

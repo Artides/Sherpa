@@ -1,11 +1,11 @@
-// sherpa: generated lend.reminders/fake from lend.reminders@0.1.0 key f429f0d610b4 by android@1.0.0. Do not edit.
+// Generated lend.reminders/fake from lend.reminders@0.1.0 key 9d6d57e72c62 by android@1.0.0. Do not edit.
 package lend.reminders
 
 import kotlinx.serialization.json.JsonElement
 import lend.domain.*
-import sherpa.runtime.*
-import sherpa.runtime.testing.Answer
-import sherpa.runtime.testing.Script
+import app.runtime.*
+import app.runtime.testing.Answer
+import app.runtime.testing.Script
 
 /**
  * lend.reminders answered by a scenario's script: each call takes the answer the vectors recorded
@@ -35,5 +35,5 @@ public class FakeLendRemindersPort(private val script: Script, private val alias
     }
 
     private fun raised(operation: String, id: String): LendRemindersError =
-        LendRemindersError.of(id) ?: throw AssertionError("sherpa: $operation of lend.reminders does not raise $id")
+        LendRemindersError.of(id) ?: throw AssertionError("$operation of lend.reminders does not raise $id")
 }

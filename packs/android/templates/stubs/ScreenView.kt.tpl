@@ -13,4 +13,4 @@ import androidx.compose.ui.Modifier
 public fun {{ sn }}View(
     model: {{ sn }}Model,
     modifier: Modifier = Modifier,
-): Unit = TODO("sherpa: not generated")
+): Unit = TODO("not implemented: generated stub")

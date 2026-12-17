@@ -14,13 +14,13 @@ let package = Package(
     .library(name: "{{ name }}", targets: ["{{ name }}"]),
   ],
   dependencies: [
-    .package(path: "../SherpaRuntime"),
+    .package(path: "../AppRuntime"),
 {{ m.package_deps(file.requires) }}  ],
   targets: [
     .target(
       name: "{{ name }}",
       dependencies: [
-        .product(name: "SherpaRuntime", package: "SherpaRuntime"),
+        .product(name: "AppRuntime", package: "AppRuntime"),
 {{ m.product_deps(file.requires) }}      ]{% if file.data.strings is defined %},
       resources: [.process("Resources")]{% endif %}
 
@@ -29,7 +29,7 @@ let package = Package(
       name: "{{ name }}Tests",
       dependencies: [
         "{{ name }}",
-        .product(name: "SherpaTesting", package: "SherpaRuntime"),
+        .product(name: "AppTesting", package: "AppRuntime"),
 {% for r in file.requires if r.kind == "port" %}
         .product(name: "{{ r.ir | pascal }}Testing", package: "{{ r.ir | pascal }}"),
 {% endfor %}

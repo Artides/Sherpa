@@ -70,7 +70,7 @@ impl Gen {
     }
 
     fn lock(&self) -> Lock {
-        lockfile::read(&self.root().join("generated/ios"), "ios")
+        lockfile::read(self.root(), "ios")
             .expect("the lock reads")
             .expect("there is a lock")
     }
@@ -569,7 +569,7 @@ fn fs_gen_12_plan_names_removals() {
     lock.files
         .insert("Sources/LendLoans/GoneContract.swift".to_owned(), ghost);
     std::fs::write(
-        g.file(lockfile::LOCK),
+        g.root().join(lockfile::path("ios")),
         lockfile::bytes(&lock).expect("canonical"),
     )
     .expect("writes");
@@ -635,7 +635,7 @@ fn fs_gen_13_model_entry_fields() {
     let body = sherpa_engine::generate::plan::body(&bytes, true);
     assert_eq!(entry.content, Hash::of_bytes(body));
     let lock = g.lock();
-    assert!(!lock.files.contains_key(lockfile::LOCK));
+    assert!(lock.files.keys().all(|k| !k.starts_with(".sherpa")));
 }
 
 // spec: FS-GEN-13
@@ -643,7 +643,7 @@ fn fs_gen_13_model_entry_fields() {
 fn fs_gen_13_lock_is_canonical() {
     let g = Gen::new();
     g.generate();
-    let on_disk = std::fs::read_to_string(g.file(lockfile::LOCK)).expect("reads");
+    let on_disk = std::fs::read_to_string(g.root().join(lockfile::path("ios"))).expect("reads");
     assert_eq!(lockfile::bytes(&g.lock()).expect("canonical"), on_disk);
 }
 
@@ -652,11 +652,12 @@ fn fs_gen_13_lock_is_canonical() {
 fn fs_gen_14_old_lock_is_refused() {
     let g = Gen::new();
     g.generate();
-    let mut value: Value =
-        serde_json::from_str(&std::fs::read_to_string(g.file(lockfile::LOCK)).expect("reads"))
-            .expect("json");
+    let mut value: Value = serde_json::from_str(
+        &std::fs::read_to_string(g.root().join(lockfile::path("ios"))).expect("reads"),
+    )
+    .expect("json");
     value["format"] = json!(2);
-    std::fs::write(g.file(lockfile::LOCK), value.to_string()).expect("writes");
+    std::fs::write(g.root().join(lockfile::path("ios")), value.to_string()).expect("writes");
     let t0 = tree(g.root());
     let p = g.plan();
     assert!(p.refused());
@@ -735,7 +736,9 @@ fn fs_gen_16_each_state_is_reached() {
     let line = header.lines().next().expect("a header").to_owned();
     std::fs::write(
         &stub,
-        format!("{line}\npublic func loseLoan() {{ fatalError(\"sherpa: not generated\") }}\n"),
+        format!(
+            "{line}\npublic func loseLoan() {{ fatalError(\"not implemented: generated stub\") }}\n"
+        ),
     )
     .expect("writes");
     // unknown
@@ -826,12 +829,15 @@ fn fs_gen_18_template_file_is_restored() {
     let rel = Gen::path_of(&p, "lend.domain/type/Loan");
     let before = std::fs::read(g.file(&rel)).expect("reads");
     std::fs::write(g.file(&rel), "edited\n").expect("writes");
-    let lock0 = std::fs::read(g.file(lockfile::LOCK)).expect("reads");
+    let lock0 = std::fs::read(g.root().join(lockfile::path("ios"))).expect("reads");
     let r = restore(g.root(), &g.plan(), &g.pack, None).expect("restores");
     assert_eq!(r.restored, vec![rel.clone()]);
     assert!(!r.blocking);
     assert_eq!(std::fs::read(g.file(&rel)).expect("reads"), before);
-    assert_eq!(std::fs::read(g.file(lockfile::LOCK)).expect("reads"), lock0);
+    assert_eq!(
+        std::fs::read(g.root().join(lockfile::path("ios"))).expect("reads"),
+        lock0
+    );
     assert!(!drift(&g.plan()).blocking);
 }
 
@@ -950,9 +956,6 @@ fn fs_gen_22_restamp_writes_only_headers() {
     let t1 = tree(&g.root().join("generated/ios"));
     let lock1 = g.lock();
     for (path, bytes) in &t1 {
-        if path == lockfile::LOCK {
-            continue;
-        }
         let old = &t0[path];
         let is_domain = first
             .units
@@ -1014,7 +1017,7 @@ fn fs_gen_24_person_units_are_skipped() {
     let mut lock = a.lock();
     lock.files.get_mut(&rel).expect("entry").origin = lockfile::Origin::Person;
     std::fs::write(
-        a.file(lockfile::LOCK),
+        a.root().join(lockfile::path("ios")),
         lockfile::bytes(&lock).expect("canonical"),
     )
     .expect("writes");
@@ -1110,8 +1113,7 @@ fn fs_gen_42_changed_stub_is_a_call() {
     let mut templates: Vec<(&str, &str)> = pack::TEMPLATES.to_vec();
     for t in &mut templates {
         if t.0 == "templates/Stub.tpl" {
-            t.1 =
-                "public func {{ element.id }}() { fatalError(\"sherpa: not generated\") } // v2\n";
+            t.1 = "public func {{ element.id }}() { fatalError(\"not implemented: generated stub\") } // v2\n";
         }
     }
     g.pack = pack::load_files(pack::files(pack::UNITS, "", &templates)).expect("loads");

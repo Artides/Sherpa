@@ -1,8 +1,8 @@
-// sherpa: generated lend.loan-store/timed from lend.loan-store@0.1.0 key 907618c9eb46 by android@1.0.0. Do not edit.
+// Generated lend.loan-store/timed from lend.loan-store@0.1.0 key 3ddfa1981ad9 by android@1.0.0. Do not edit.
 package lend.loanstore
 
 import lend.domain.*
-import sherpa.runtime.*
+import app.runtime.*
 
 /**
  * lend.loan-store with the time limits of the IR: a call that takes longer than its limit

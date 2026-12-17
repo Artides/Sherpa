@@ -1,6 +1,6 @@
 {% import "templates/macros.tpl" as m %}
 import Foundation
-import SherpaRuntime{{ m.imports(file.requires) }}
+import AppRuntime{{ m.imports(file.requires) }}
 {% set t = element.data %}
 
 {% if element.variant == "enum" %}

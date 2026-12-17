@@ -11,22 +11,22 @@ let package = Package(
     .library(name: "LendClockContract", targets: ["LendClockContract"]),
   ],
   dependencies: [
-    .package(path: "../SherpaRuntime"),
+    .package(path: "../AppRuntime"),
   ],
   targets: [
     .target(
       name: "LendClock",
       dependencies: [
-        .product(name: "SherpaRuntime", package: "SherpaRuntime"),
+        .product(name: "AppRuntime", package: "AppRuntime"),
       ]
     ),
     .target(
       name: "LendClockTesting",
-      dependencies: ["LendClock", .product(name: "SherpaTesting", package: "SherpaRuntime")]
+      dependencies: ["LendClock", .product(name: "AppTesting", package: "AppRuntime")]
     ),
     .target(
       name: "LendClockContract",
-      dependencies: ["LendClock", .product(name: "SherpaTesting", package: "SherpaRuntime")],
+      dependencies: ["LendClock", .product(name: "AppTesting", package: "AppRuntime")],
       resources: [.copy("cases.json")]
     ),
   ]

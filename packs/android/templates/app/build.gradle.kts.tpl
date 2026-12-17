@@ -29,7 +29,7 @@ kotlin {
 }
 
 dependencies {
-    api(project(":sherpa-runtime"))
+    api(project(":app-runtime"))
 {{ m.project_deps(file) }}{% for alias, p in app.ports | items if p.module is defined %}
     implementation(project(":{{ p.module | kebab }}"))
 {% endfor %}
@@ -37,10 +37,10 @@ dependencies {
     api("androidx.compose.runtime:runtime")
     api("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
-    testImplementation(testFixtures(project(":sherpa-runtime")))
+    testImplementation(testFixtures(project(":app-runtime")))
 {{ m.fake_deps(file) }}    testImplementation("junit:junit:{{ pack.platform.junit }}")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:{{ pack.platform.coroutines }}")
 }
 
-tasks.register("sherpaBuild") { dependsOn("assembleDebug", "compileDebugUnitTestSources") }
-tasks.register("sherpaTest") { dependsOn("testDebugUnitTest") }
+tasks.register("verifyBuild") { dependsOn("assembleDebug", "compileDebugUnitTestSources") }
+tasks.register("verifyTests") { dependsOn("testDebugUnitTest") }

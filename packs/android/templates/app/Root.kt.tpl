@@ -10,7 +10,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
-{{ m.imports(file) }}import sherpa.runtime.*
+{{ m.imports(file) }}import app.runtime.*
 
 /**
  * The app {{ app.name }}: its features, opened from its entry and from each other's exits,
@@ -99,7 +99,7 @@ public class {{ name }}Root(
          * The root over the implementations people wrote, each made by its module's factory in its
          * port's package and held to the time limits of its IR.
          */
-        public fun live(environment: SherpaEnvironment): {{ name }}Root =
+        public fun live(environment: AppEnvironment): {{ name }}Root =
             {{ name }}Root(
 {% for alias, p in app.ports | items %}
 {% set made %}{% if p.module is defined %}Timed{{ p.ir | pascal }}Port(make{{ p.ir | pascal }}(environment)){% else %}Default{{ p.ir | pascal }}Port(){% endif %}{% endset %}

@@ -1,8 +1,8 @@
-// sherpa: generated lend.loan-store/port from lend.loan-store@0.1.0 key c2b53d707a3f by android@1.0.0. Do not edit.
+// Generated lend.loan-store/port from lend.loan-store@0.1.0 key 1d0e34305f52 by android@1.0.0. Do not edit.
 package lend.loanstore
 
 import lend.domain.*
-import sherpa.runtime.*
+import app.runtime.*
 
 /** The errors of lend.loan-store. [id] is the error's ID in the IR. */
 public enum class LendLoanStoreError(public val id: String) {

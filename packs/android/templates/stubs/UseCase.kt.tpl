@@ -2,7 +2,7 @@
 {% set u = element.data %}
 package {{ file.id | segments(".") }}
 
-{{ m.imports(file) }}import sherpa.runtime.*
+{{ m.imports(file) }}import app.runtime.*
 
 {{ m.doc(u) }}public class {{ u.id | pascal }}(
 {{ m.port_params(file, "    ", "private val ") }}) {
@@ -19,5 +19,5 @@ package {{ file.id | segments(".") }}
 {% endfor %}
      */
     public suspend operator fun invoke({{ m.params(u.input) }}): {{ u.output | native }} =
-        TODO("sherpa: not generated")
+        TODO("not implemented: generated stub")
 }

@@ -1,4 +1,4 @@
-// sherpa: generated lend.loan-store/conformanceBuild from lend.loan-store@0.1.0 key f30b6ebe64da by android@1.0.0. Do not edit.
+// Generated lend.loan-store/conformanceBuild from lend.loan-store@0.1.0 key f5574ee7a413 by android@1.0.0. Do not edit.
 // The contract of lend.loan-store run against the module people wrote for it, native/android/loanstore.
 plugins {
     id("com.android.library")
@@ -30,5 +30,5 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
 }
 
-tasks.register("sherpaBuild") { dependsOn("compileDebugUnitTestSources") }
-tasks.register("sherpaTest") { dependsOn("testDebugUnitTest") }
+tasks.register("verifyBuild") { dependsOn("compileDebugUnitTestSources") }
+tasks.register("verifyTests") { dependsOn("testDebugUnitTest") }

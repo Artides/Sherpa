@@ -1,4 +1,4 @@
-package sherpa.runtime
+package app.runtime
 
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -146,7 +146,7 @@ public typealias Timestamp = @Serializable(with = InstantSerializer::class) Inst
 
 /** Writes an [Instant] as the engine does. */
 public object InstantSerializer : KSerializer<Instant> {
-    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("sherpa.Timestamp", PrimitiveKind.STRING)
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("app.Timestamp", PrimitiveKind.STRING)
 
     override fun serialize(encoder: Encoder, value: Instant): Unit = encoder.encodeString(Wire.text(value))
 
@@ -166,7 +166,7 @@ public data class TimeSpan(public val milliseconds: Long) : Comparable<TimeSpan>
 
 /** Writes a [TimeSpan] as the engine does. */
 public object TimeSpanSerializer : KSerializer<TimeSpan> {
-    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("sherpa.TimeSpan", PrimitiveKind.STRING)
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("app.TimeSpan", PrimitiveKind.STRING)
 
     override fun serialize(encoder: Encoder, value: TimeSpan): Unit = encoder.encodeString(Wire.text(value.milliseconds))
 
@@ -190,7 +190,7 @@ public class Bytes(content: ByteArray) {
 
 /** Writes [Bytes] as base64. */
 public object BytesSerializer : KSerializer<Bytes> {
-    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("sherpa.Bytes", PrimitiveKind.STRING)
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("app.Bytes", PrimitiveKind.STRING)
 
     override fun serialize(encoder: Encoder, value: Bytes): Unit = encoder.encodeString(value.toString())
 
@@ -206,7 +206,7 @@ public object BytesSerializer : KSerializer<Bytes> {
  * What the host gives a module people own when it makes a port's implementation: whether the code
  * runs under tests, and on a device the app's `android.content.Context`, which the module casts.
  */
-public data class SherpaEnvironment(
+public data class AppEnvironment(
     public val testing: Boolean,
     public val context: Any? = null,
 )
@@ -223,11 +223,11 @@ private class Done<T>(val value: T)
 /** What a feature's flow gives the scenario tests, in the vectors' terms. */
 public interface Replayable {
     /** Opens [screen] with the arguments a scenario gives; false for a screen the feature does not have. */
-    public suspend fun sherpaStart(screen: String, with: JsonElement): Boolean
+    public suspend fun testStart(screen: String, with: JsonElement): Boolean
 
     /** Sends the event a scenario names to the screen on top; false when it has no such event. */
-    public suspend fun sherpaSend(event: String, with: JsonElement): Boolean
+    public suspend fun testSend(event: String, with: JsonElement): Boolean
 
     /** What a test observes after a step: the stack, the screen on top and its state. */
-    public fun sherpaObserved(): Map<String, JsonElement>
+    public fun testObserved(): Map<String, JsonElement>
 }

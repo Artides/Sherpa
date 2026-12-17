@@ -1,4 +1,4 @@
-// sherpa: generated lend.friends/contracts from lend.friends@0.1.0 key bbce3989d296 by android@1.0.0. Do not edit.
+// Generated lend.friends/contracts from lend.friends@0.1.0 key bd38650464ae by android@1.0.0. Do not edit.
 package lend.friends
 
 import kotlinx.serialization.json.JsonElement
@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import lend.contacts.*
 import lend.domain.*
 import lend.loanstore.*
-import sherpa.runtime.*
+import app.runtime.*
 
 /** Where lend.friends can go. A screen asks for a route; the flow makes the move. */
 public sealed interface LendFriendsRoute {
@@ -55,7 +55,7 @@ public sealed interface FriendListEvent {
          * The event a scenario names, with its arguments decoded; null for a name the screen
          * does not have or arguments that are not of its types.
          */
-        public fun sherpaDecode(name: String, with: JsonElement): FriendListEvent? {
+        public fun decoded(name: String, with: JsonElement): FriendListEvent? {
             return when (name) {
                 "loaded" ->
                     Loaded(
@@ -111,7 +111,7 @@ public interface FriendListModeling {
     public suspend fun send(event: FriendListEvent)
 
     /** What a test observes of the screen, in the vectors' terms. */
-    public fun sherpaObserved(): Map<String, JsonElement> =
+    public fun testObserved(): Map<String, JsonElement> =
         mapOf(
             "state" to JsonPrimitive(phase.id),
             "fields" to
@@ -170,7 +170,7 @@ public sealed interface AddFriendEvent {
          * The event a scenario names, with its arguments decoded; null for a name the screen
          * does not have or arguments that are not of its types.
          */
-        public fun sherpaDecode(name: String, with: JsonElement): AddFriendEvent? {
+        public fun decoded(name: String, with: JsonElement): AddFriendEvent? {
             return when (name) {
                 "picked" ->
                     Picked(
@@ -248,7 +248,7 @@ public interface AddFriendModeling {
     public suspend fun send(event: AddFriendEvent)
 
     /** What a test observes of the screen, in the vectors' terms. */
-    public fun sherpaObserved(): Map<String, JsonElement> =
+    public fun testObserved(): Map<String, JsonElement> =
         mapOf(
             "state" to JsonPrimitive(phase.id),
             "fields" to

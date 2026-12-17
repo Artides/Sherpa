@@ -1,4 +1,4 @@
-// sherpa: generated lend.clock/conformanceBuild from lend.clock@0.1.0 key 8b3bdfe9d299 by android@1.0.0. Do not edit.
+// Generated lend.clock/conformanceBuild from lend.clock@0.1.0 key fe71b5d710e3 by android@1.0.0. Do not edit.
 // The contract of lend.clock run against the module people wrote for it, native/android/clock.
 plugins {
     id("com.android.library")
@@ -30,5 +30,5 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
 }
 
-tasks.register("sherpaBuild") { dependsOn("compileDebugUnitTestSources") }
-tasks.register("sherpaTest") { dependsOn("testDebugUnitTest") }
+tasks.register("verifyBuild") { dependsOn("compileDebugUnitTestSources") }
+tasks.register("verifyTests") { dependsOn("testDebugUnitTest") }

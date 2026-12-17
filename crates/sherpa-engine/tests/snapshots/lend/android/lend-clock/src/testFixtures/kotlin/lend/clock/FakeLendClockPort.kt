@@ -1,10 +1,10 @@
-// sherpa: generated lend.clock/fake from lend.clock@0.1.0 key 61cb0748c29f by android@1.0.0. Do not edit.
+// Generated lend.clock/fake from lend.clock@0.1.0 key e4e593e6d184 by android@1.0.0. Do not edit.
 package lend.clock
 
 import kotlinx.serialization.json.JsonElement
-import sherpa.runtime.*
-import sherpa.runtime.testing.Answer
-import sherpa.runtime.testing.Script
+import app.runtime.*
+import app.runtime.testing.Answer
+import app.runtime.testing.Script
 
 /**
  * lend.clock answered by a scenario's script: each call takes the answer the vectors recorded
@@ -20,5 +20,5 @@ public class FakeLendClockPort(private val script: Script, private val alias: St
     }
 
     private fun raised(operation: String, id: String): LendClockError =
-        LendClockError.of(id) ?: throw AssertionError("sherpa: $operation of lend.clock does not raise $id")
+        LendClockError.of(id) ?: throw AssertionError("$operation of lend.clock does not raise $id")
 }

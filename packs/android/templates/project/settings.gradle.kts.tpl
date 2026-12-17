@@ -20,9 +20,9 @@ check(GradleVersion.current() >= GradleVersion.version("{{ pack.platform.gradle 
     "the generated build needs Gradle {{ pack.platform.gradle }} or later, not ${GradleVersion.current().version}"
 }
 
-rootProject.name = "sherpa-generated"
+rootProject.name = "generated"
 
-include(":sherpa-runtime")
+include(":app-runtime")
 {% for f in project.files %}
 include(":{{ f.id | kebab }}")
 {% if f.kind == "port" %}

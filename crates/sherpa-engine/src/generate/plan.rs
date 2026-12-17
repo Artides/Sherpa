@@ -326,7 +326,7 @@ pub fn plan(
         ..Plan::default()
     };
     let dir = target_root(root, target);
-    out.lock = match lock::read(&dir, target) {
+    out.lock = match lock::read(root, target) {
         Ok(l) => l,
         Err(d) => {
             out.diagnostics.push(*d);
@@ -398,9 +398,7 @@ pub fn plan(
     out.removals = removals(&dir, pack, recorded, &planned_paths);
     out.unknown = on_disk
         .into_iter()
-        .filter(|p| {
-            p != lock::LOCK && !planned_paths.contains(p.as_str()) && !recorded.contains_key(p)
-        })
+        .filter(|p| !planned_paths.contains(p.as_str()) && !recorded.contains_key(p))
         .collect();
     out
 }

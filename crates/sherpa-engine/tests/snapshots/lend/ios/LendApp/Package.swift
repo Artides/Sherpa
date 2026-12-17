@@ -9,7 +9,7 @@ let package = Package(
     .library(name: "LendApp", targets: ["LendApp"]),
   ],
   dependencies: [
-    .package(path: "../SherpaRuntime"),
+    .package(path: "../AppRuntime"),
     .package(path: "../LendLoans"),
     .package(path: "../LendFriends"),
     .package(path: "../LendLoanStore"),
@@ -25,7 +25,7 @@ let package = Package(
     .target(
       name: "LendApp",
       dependencies: [
-        .product(name: "SherpaRuntime", package: "SherpaRuntime"),
+        .product(name: "AppRuntime", package: "AppRuntime"),
         .product(name: "LendLoans", package: "LendLoans"),
         .product(name: "LendFriends", package: "LendFriends"),
         .product(name: "LendLoanStore", package: "LendLoanStore"),
@@ -42,7 +42,7 @@ let package = Package(
       name: "LendAppTests",
       dependencies: [
         "LendApp",
-        .product(name: "SherpaTesting", package: "SherpaRuntime"),
+        .product(name: "AppTesting", package: "AppRuntime"),
         .product(name: "LendLoanStoreTesting", package: "LendLoanStore"),
         .product(name: "LendRemindersTesting", package: "LendReminders"),
         .product(name: "LendContactsTesting", package: "LendContacts"),

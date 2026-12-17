@@ -20,9 +20,9 @@ kotlin {
 }
 
 dependencies {
-    api(project(":sherpa-runtime"))
-{{ m.project_deps(file) }}    testFixturesApi(testFixtures(project(":sherpa-runtime")))
+    api(project(":app-runtime"))
+{{ m.project_deps(file) }}    testFixturesApi(testFixtures(project(":app-runtime")))
 }
 
-tasks.register("sherpaBuild") { dependsOn("testClasses", "testFixturesClasses") }
-tasks.register("sherpaTest") { dependsOn("test") }
+tasks.register("verifyBuild") { dependsOn("testClasses", "testFixturesClasses") }
+tasks.register("verifyTests") { dependsOn("test") }

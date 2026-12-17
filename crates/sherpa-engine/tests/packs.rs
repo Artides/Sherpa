@@ -169,6 +169,21 @@ fn lend_on_android_writes_the_reviewed_files() {
     check("android");
 }
 
+// spec: FS-PRIN-20
+#[test]
+fn fs_prin_20_generated_tree_never_names_the_engine() {
+    for target in ["ios", "android"] {
+        for (path, bytes) in rendered(target) {
+            assert!(!path.to_lowercase().contains("sherpa"), "{target}: {path}");
+            let text = String::from_utf8_lossy(&bytes).to_lowercase();
+            assert!(
+                !text.contains("sherpa"),
+                "{target}: {path} names the engine"
+            );
+        }
+    }
+}
+
 fn unit<'p>(p: &'p Plan, id: &str) -> &'p sherpa_engine::generate::plan::Planned {
     p.units
         .iter()
@@ -188,7 +203,7 @@ fn fs_pack_13_source_has_the_header() {
     assert_eq!(
         first,
         format!(
-            "// sherpa: generated lend.loan-store/port from lend.loan-store@0.1.0 key {} by ios@1.0.0. Do not edit.",
+            "// Generated lend.loan-store/port from lend.loan-store@0.1.0 key {} by ios@1.0.0. Do not edit.",
             &digits[..12]
         )
     );
@@ -356,7 +371,7 @@ fn android_build_runs_the_task_of_the_module() {
             "--console=plain",
             "--project-cache-dir",
             "{work}/gradle-project",
-            ":lend-loan-store:sherpaBuild",
+            ":lend-loan-store:verifyBuild",
         ],
         "{root}/generated/android",
         30,

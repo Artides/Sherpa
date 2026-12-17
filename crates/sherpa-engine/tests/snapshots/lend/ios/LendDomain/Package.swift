@@ -9,13 +9,13 @@ let package = Package(
     .library(name: "LendDomain", targets: ["LendDomain"]),
   ],
   dependencies: [
-    .package(path: "../SherpaRuntime"),
+    .package(path: "../AppRuntime"),
   ],
   targets: [
     .target(
       name: "LendDomain",
       dependencies: [
-        .product(name: "SherpaRuntime", package: "SherpaRuntime"),
+        .product(name: "AppRuntime", package: "AppRuntime"),
       ]
     ),
     .testTarget(

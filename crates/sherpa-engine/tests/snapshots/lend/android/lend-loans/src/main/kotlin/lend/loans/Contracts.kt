@@ -1,4 +1,4 @@
-// sherpa: generated lend.loans/contracts from lend.loans@0.1.0 key 6423a1c31f16 by android@1.0.0. Do not edit.
+// Generated lend.loans/contracts from lend.loans@0.1.0 key f20ae621e225 by android@1.0.0. Do not edit.
 package lend.loans
 
 import kotlinx.serialization.json.JsonElement
@@ -8,7 +8,7 @@ import lend.clock.*
 import lend.domain.*
 import lend.loanstore.*
 import lend.reminders.*
-import sherpa.runtime.*
+import app.runtime.*
 
 /** Where lend.loans can go. A screen asks for a route; the flow makes the move. */
 public sealed interface LendLoansRoute {
@@ -74,7 +74,7 @@ public sealed interface LoanListEvent {
          * The event a scenario names, with its arguments decoded; null for a name the screen
          * does not have or arguments that are not of its types.
          */
-        public fun sherpaDecode(name: String, with: JsonElement): LoanListEvent? {
+        public fun decoded(name: String, with: JsonElement): LoanListEvent? {
             return when (name) {
                 "loaded" ->
                     Loaded(
@@ -146,7 +146,7 @@ public interface LoanListModeling {
     public suspend fun send(event: LoanListEvent)
 
     /** What a test observes of the screen, in the vectors' terms. */
-    public fun sherpaObserved(): Map<String, JsonElement> =
+    public fun testObserved(): Map<String, JsonElement> =
         mapOf(
             "state" to JsonPrimitive(phase.id),
             "fields" to
@@ -200,7 +200,7 @@ public sealed interface LoanDetailEvent {
          * The event a scenario names, with its arguments decoded; null for a name the screen
          * does not have or arguments that are not of its types.
          */
-        public fun sherpaDecode(name: String, with: JsonElement): LoanDetailEvent? {
+        public fun decoded(name: String, with: JsonElement): LoanDetailEvent? {
             return when (name) {
                 "returnTapped" -> ReturnTapped
                 "lostTapped" -> LostTapped
@@ -275,7 +275,7 @@ public interface LoanDetailModeling {
     public suspend fun send(event: LoanDetailEvent)
 
     /** What a test observes of the screen, in the vectors' terms. */
-    public fun sherpaObserved(): Map<String, JsonElement> =
+    public fun testObserved(): Map<String, JsonElement> =
         mapOf(
             "state" to JsonPrimitive(phase.id),
             "fields" to
@@ -346,7 +346,7 @@ public sealed interface AddLoanEvent {
          * The event a scenario names, with its arguments decoded; null for a name the screen
          * does not have or arguments that are not of its types.
          */
-        public fun sherpaDecode(name: String, with: JsonElement): AddLoanEvent? {
+        public fun decoded(name: String, with: JsonElement): AddLoanEvent? {
             return when (name) {
                 "friendsLoaded" ->
                     FriendsLoaded(
@@ -454,7 +454,7 @@ public interface AddLoanModeling {
     public suspend fun send(event: AddLoanEvent)
 
     /** What a test observes of the screen, in the vectors' terms. */
-    public fun sherpaObserved(): Map<String, JsonElement> =
+    public fun testObserved(): Map<String, JsonElement> =
         mapOf(
             "state" to JsonPrimitive(phase.id),
             "fields" to

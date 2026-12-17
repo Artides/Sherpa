@@ -1,5 +1,5 @@
 import Foundation
-import SherpaRuntime
+import AppRuntime
 
 /// What a scripted port answers: a value, or one of its errors by ID.
 public enum Answer: Sendable, Equatable {
@@ -29,7 +29,7 @@ public actor Script {
   /// The answer to a call of `operation` with `arguments`, recorded as made.
   public func answer(_ operation: String, with arguments: [String: JSONValue]) -> Answer {
     guard let index = expected.firstIndex(where: { $0.operation == operation }) else {
-      fatalError("sherpa: the scenario does not expect a call of \(operation) with \(Wire.line(.object(arguments)))")
+      fatalError("the scenario does not expect a call of \(operation) with \(Wire.line(.object(arguments)))")
     }
     let answer = expected.remove(at: index).answer
     var call: [String: JSONValue] = ["operation": .string(operation), "with": .object(arguments)]
@@ -49,7 +49,7 @@ public actor Script {
     do {
       return try Wire.decode(T.self, from: value)
     } catch {
-      fatalError("sherpa: \(value) is not a \(T.self): \(error)")
+      fatalError("\(value) is not a \(T.self): \(error)")
     }
   }
 }

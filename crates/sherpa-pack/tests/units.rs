@@ -36,7 +36,7 @@ header: "// sherpa {{ stamp.unit }}"
 types: {string: String, int: Int, double: Double, bool: Bool, bytes: Data, timestamp: Date, duration: Duration, unit: Void, list: "[{0}]", optional: "{0}?", map: "[{0}: {1}]"}
 reserved: [default]
 quoting: {open: '"', close: '"', escapes: {"\"": "\\\""}}
-stubMarker: "sherpa: not generated"
+stubMarker: "not implemented: generated stub"
 read:
   sources: '\.swift$'
   problems: ['^error: (?<message>.*)$']
@@ -46,7 +46,7 @@ read:
   public: '^public (?<kind>func|struct) (?<name>\w+)'
   import: '^import (?<module>\S+)'
   moduleImport: "{{ file.id | pascal }}"
-  mark: '^// sherpa:(?<id>\S+)'
+  mark: '^// trace:(?<id>\S+)'
 settings:
   destination: {scope: machine, type: string, group: build, description: The simulator.}
 "#;
@@ -301,7 +301,7 @@ fn fs_pack_18_stub_without_marker_is_refused() {
         "",
         &[(
             T,
-            "public func {{ element.id }}() { fatalError(\"sherpa: not generated\") }\n",
+            "public func {{ element.id }}() { fatalError(\"not implemented: generated stub\") }\n",
         )],
     );
     assert_ne!(
@@ -532,7 +532,8 @@ fn fs_pack_08_feature_item_has_its_ports_and_scenarios() {
 }
 
 const MODEL_UNITS: &str = "  - {id: useCase, kind: feature, from: useCases, path: \"Sources/{{ file.id | pascal }}/{{ element.id | pascal }}.swift\", writer: model, stub: templates/S.tpl}\n  - {id: screenModel, kind: feature, from: screens, path: \"Sources/{{ file.id | pascal }}/{{ element.id }}Model.swift\", writer: model, stub: templates/S.tpl}\n";
-const STUB: &str = "public func {{ element.id }}() { fatalError(\"sherpa: not generated\") }\n";
+const STUB: &str =
+    "public func {{ element.id }}() { fatalError(\"not implemented: generated stub\") }\n";
 
 fn guide_files(p: &Pack, u: &Unit) -> Vec<String> {
     sherpa_pack::units::guides(p, u, "implementer")

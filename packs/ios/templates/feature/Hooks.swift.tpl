@@ -33,7 +33,7 @@ public enum {{ name }}Hooks {
 
 extension View {
   /// Calls a neutral hook of a node when the node appears.
-  public func sherpaHook(_ hook: @escaping {{ name }}Hook, _ context: {{ name }}HookContext) -> some View {
+  public func hooked(_ hook: @escaping {{ name }}Hook, _ context: {{ name }}HookContext) -> some View {
     onAppear { hook(context) }
   }
 }

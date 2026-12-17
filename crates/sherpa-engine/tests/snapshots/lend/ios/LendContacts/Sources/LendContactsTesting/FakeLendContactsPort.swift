@@ -1,7 +1,7 @@
-// sherpa: generated lend.contacts/fake from lend.contacts@0.1.0 key ad5867fad141 by ios@1.0.0. Do not edit.
+// Generated lend.contacts/fake from lend.contacts@0.1.0 key 4a99beb75281 by ios@1.0.0. Do not edit.
 import Foundation
-import SherpaRuntime
-import SherpaTesting
+import AppRuntime
+import AppTesting
 import LendContacts
 
 /// lend.contacts answered by a scenario's script: each call takes the answer the vectors recorded
@@ -21,7 +21,7 @@ public struct FakeLendContactsPort: LendContactsPort {
     case .returns(let value):
       return Script.value(value, as: LendContacts.Picked.self)
     case .fails(let id):
-      guard let error = LendContactsError(rawValue: id) else { fatalError("sherpa: pick does not raise \(id)") }
+      guard let error = LendContactsError(rawValue: id) else { fatalError("pick does not raise \(id)") }
       throw error
     }
   }

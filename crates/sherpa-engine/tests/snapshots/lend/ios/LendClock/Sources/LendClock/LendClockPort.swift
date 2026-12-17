@@ -1,6 +1,6 @@
-// sherpa: generated lend.clock/port from lend.clock@0.1.0 key fe56740a25fe by ios@1.0.0. Do not edit.
+// Generated lend.clock/port from lend.clock@0.1.0 key 94a00e528f8d by ios@1.0.0. Do not edit.
 import Foundation
-import SherpaRuntime
+import AppRuntime
 
 /// The errors of lend.clock. The raw value is the error's ID in the IR.
 public enum LendClockError: String, Error, CaseIterable, Sendable {

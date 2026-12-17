@@ -1,4 +1,4 @@
-// sherpa: generated lend.loans/featureErrors from lend.loans@0.1.0 key caac52344bbd by android@1.0.0. Do not edit.
+// Generated lend.loans/featureErrors from lend.loans@0.1.0 key caac52344bbd by android@1.0.0. Do not edit.
 package lend.loans
 
 /**

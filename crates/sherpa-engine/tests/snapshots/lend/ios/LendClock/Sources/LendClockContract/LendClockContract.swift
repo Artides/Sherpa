@@ -1,11 +1,11 @@
-// sherpa: generated lend.clock/contract from lend.clock@0.1.0 key 52307d06f51b by ios@1.0.0. Do not edit.
+// Generated lend.clock/contract from lend.clock@0.1.0 key ad4911ecdf8c by ios@1.0.0. Do not edit.
 import Foundation
-import SherpaRuntime
-import SherpaTesting
+import AppRuntime
+import AppTesting
 import LendClock
 
 /// The contract kit of lend.clock: runs each case of the IR's contract against an
-/// implementation and prints one `SHERPA-CONTRACT` line per call, for the engine to compare.
+/// implementation and prints one `PORT-CONTRACT` line per call, for the engine to compare.
 public enum LendClockContract {
   /// Runs every case on the port `make` gives, a new one per case.
   public static func run(_ make: () -> any LendClockPort) async throws {
@@ -28,7 +28,7 @@ public enum LendClockContract {
   }
 
   private static func line(_ id: String, _ index: Int, _ operation: String, _ args: JSONValue, _ outcome: (String, JSONValue)) {
-    Observe.print("SHERPA-CONTRACT", .object([
+    Observe.print("PORT-CONTRACT", .object([
       "case": .string(id), "call": .number(Double(index)), "operation": .string(operation),
       "args": args, outcome.0: outcome.1,
     ]))

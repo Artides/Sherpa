@@ -1,4 +1,4 @@
-// sherpa: generated workspace/runtimeWire from project key dd2237a43fc0 by ios@1.0.0. Do not edit.
+// Generated workspace/runtimeWire from project key 3b9b41b93328 by ios@1.0.0. Do not edit.
 import Foundation
 
 /// A value as the engine writes it in JSON: the vectors, the scripted answers and the observation
@@ -135,7 +135,7 @@ public enum Wire {
       let value = try decoder().decode(JSONValue.self, from: Data(json.utf8))
       return try decode(T.self, from: value)
     } catch {
-      fatalError("sherpa: the constant \(json) is not a \(T.self): \(error)")
+      fatalError("the constant \(json) is not a \(T.self): \(error)")
     }
   }
 
@@ -211,7 +211,7 @@ extension Int64 {
 }
 
 /// What the host gives a module people own when it makes a port's implementation.
-public struct SherpaEnvironment: Sendable {
+public struct AppEnvironment: Sendable {
   /// Whether the code runs under tests.
   public var testing: Bool
 

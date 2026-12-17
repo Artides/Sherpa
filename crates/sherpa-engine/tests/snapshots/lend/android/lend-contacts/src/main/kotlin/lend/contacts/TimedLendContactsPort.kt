@@ -1,7 +1,7 @@
-// sherpa: generated lend.contacts/timed from lend.contacts@0.1.0 key 9005ce8e2f1c by android@1.0.0. Do not edit.
+// Generated lend.contacts/timed from lend.contacts@0.1.0 key 8b9db4ab109f by android@1.0.0. Do not edit.
 package lend.contacts
 
-import sherpa.runtime.*
+import app.runtime.*
 
 /**
  * lend.contacts with the time limits of the IR: a call that takes longer than its limit

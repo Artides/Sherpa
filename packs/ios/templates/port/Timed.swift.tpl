@@ -1,7 +1,7 @@
 {% import "templates/macros.tpl" as m %}
 {% set name = file.id | pascal %}
 import Foundation
-import SherpaRuntime{{ m.imports(file.requires) }}
+import AppRuntime{{ m.imports(file.requires) }}
 
 /// {{ file.id }} with the time limits of the IR: a call that takes longer than its limit gives the
 /// error the IR names for it.

@@ -1,4 +1,4 @@
-// sherpa: generated lend.loans/featureBuild from lend.loans@0.1.0 key db874a7c172f by android@1.0.0. Do not edit.
+// Generated lend.loans/featureBuild from lend.loans@0.1.0 key 05ae84687d93 by android@1.0.0. Do not edit.
 // lend.loans: Loans
 plugins {
     id("com.android.library")
@@ -30,7 +30,7 @@ kotlin {
 }
 
 dependencies {
-    api(project(":sherpa-runtime"))
+    api(project(":app-runtime"))
     api(project(":lend-domain"))
     api(project(":lend-loan-store"))
     api(project(":lend-reminders"))
@@ -40,7 +40,7 @@ dependencies {
     api("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
-    testImplementation(testFixtures(project(":sherpa-runtime")))
+    testImplementation(testFixtures(project(":app-runtime")))
     testImplementation(testFixtures(project(":lend-loan-store")))
     testImplementation(testFixtures(project(":lend-reminders")))
     testImplementation(testFixtures(project(":lend-clock")))
@@ -48,5 +48,5 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
 }
 
-tasks.register("sherpaBuild") { dependsOn("assembleDebug", "compileDebugUnitTestSources") }
-tasks.register("sherpaTest") { dependsOn("testDebugUnitTest") }
+tasks.register("verifyBuild") { dependsOn("assembleDebug", "compileDebugUnitTestSources") }
+tasks.register("verifyTests") { dependsOn("testDebugUnitTest") }

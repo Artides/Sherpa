@@ -1,4 +1,4 @@
-// sherpa: generated lend.contacts/conformanceBuild from lend.contacts@0.1.0 key f88e76ecf1b7 by android@1.0.0. Do not edit.
+// Generated lend.contacts/conformanceBuild from lend.contacts@0.1.0 key 74d8135e05c7 by android@1.0.0. Do not edit.
 // The contract of lend.contacts run against the module people wrote for it, native/android/contacts.
 plugins {
     id("com.android.library")
@@ -30,5 +30,5 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
 }
 
-tasks.register("sherpaBuild") { dependsOn("compileDebugUnitTestSources") }
-tasks.register("sherpaTest") { dependsOn("testDebugUnitTest") }
+tasks.register("verifyBuild") { dependsOn("compileDebugUnitTestSources") }
+tasks.register("verifyTests") { dependsOn("testDebugUnitTest") }

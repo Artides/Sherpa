@@ -1,4 +1,4 @@
-// sherpa: generated lend.app/endToEndTests/loansFeature from lend.app@0.1.0 key 7a14dab54a03 by android@1.0.0. Do not edit.
+// Generated lend.app/endToEndTests/loansFeature from lend.app@0.1.0 key 39cf2c9f9c4a by android@1.0.0. Do not edit.
 package lend.app
 
 import kotlinx.coroutines.test.runTest
@@ -9,13 +9,13 @@ import lend.loanstore.*
 import lend.loans.*
 import lend.reminders.*
 import org.junit.Test
-import sherpa.runtime.testing.Script
-import sherpa.runtime.testing.Vectors
-import sherpa.runtime.testing.replay
+import app.runtime.testing.Script
+import app.runtime.testing.Vectors
+import app.runtime.testing.replay
 
 /**
  * The scenarios of lend.loans replayed through the app's root, with every port scripted
- * under the alias lend.loans gives it. Each step prints one `SHERPA-OBSERVED` line in the
+ * under the alias lend.loans gives it. Each step prints one `SCENARIO-OBSERVED` line in the
  * suite `e2e:loans`.
  */
 class LoansEndToEndTests {

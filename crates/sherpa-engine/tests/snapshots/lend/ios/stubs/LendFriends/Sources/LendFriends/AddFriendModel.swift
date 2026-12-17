@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import SherpaRuntime
+import AppRuntime
 import LendDomain
 import LendLoanStore
 import LendContacts
@@ -13,17 +13,17 @@ public final class AddFriendModel: AddFriendModeling {
   public private(set) var name: String
   public private(set) var contact: String
   public private(set) var failure: String
-  public var canSave: Bool { fatalError("sherpa: not generated") }
+  public var canSave: Bool { fatalError("not implemented: generated stub") }
 
   public init(store: any LendLoanStorePort, contacts: any LendContactsPort, navigate: @escaping @MainActor (LendFriendsRoute) async -> Void) {
-    fatalError("sherpa: not generated")
+    fatalError("not implemented: generated stub")
   }
 
-  public func isVisible(_ node: AddFriendNode) -> Bool { fatalError("sherpa: not generated") }
+  public func isVisible(_ node: AddFriendNode) -> Bool { fatalError("not implemented: generated stub") }
 
-  public func isEnabled(_ node: AddFriendNode) -> Bool { fatalError("sherpa: not generated") }
+  public func isEnabled(_ node: AddFriendNode) -> Bool { fatalError("not implemented: generated stub") }
 
-  public func start() async { fatalError("sherpa: not generated") }
+  public func start() async { fatalError("not implemented: generated stub") }
 
-  public func send(_ event: AddFriendEvent) async { fatalError("sherpa: not generated") }
+  public func send(_ event: AddFriendEvent) async { fatalError("not implemented: generated stub") }
 }

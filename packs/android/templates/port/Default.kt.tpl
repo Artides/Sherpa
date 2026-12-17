@@ -2,7 +2,7 @@
 {% set name = file.id | pascal %}
 package {{ file.id | segments(".") }}
 
-{{ m.imports(file) }}import sherpa.runtime.*
+{{ m.imports(file) }}import app.runtime.*
 
 /**
  * {{ file.id }} when the app has no implementation of it on this platform. The port is
@@ -24,7 +24,7 @@ public class Default{{ name }}Port : {{ name }}Port {
         throw {{ name }}Exception({{ name }}Error.{{ (o.raises | first).error | pascal | escape }})
 {% else %}
     override suspend fun {{ o.id | escape }}({{ m.params(o.input) }}): {{ o.output | native }} =
-        error("sherpa: {{ o.id }} of the optional port {{ file.id }} has no default and raises nothing")
+        error("{{ o.id }} of the optional port {{ file.id }} has no default and raises nothing")
 {% endif %}
 {% endfor %}
 }

@@ -11,4 +11,4 @@ import androidx.compose.ui.Modifier
 public fun AddLoanView(
     model: AddLoanModel,
     modifier: Modifier = Modifier,
-): Unit = TODO("sherpa: not generated")
+): Unit = TODO("not implemented: generated stub")

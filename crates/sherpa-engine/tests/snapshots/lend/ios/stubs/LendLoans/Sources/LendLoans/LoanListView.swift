@@ -1,5 +1,5 @@
 import SwiftUI
-import SherpaRuntime
+import AppRuntime
 
 /// The view of LoanList. Each node carries its ID as accessibility identifier: 6 top-level nodes.
 public struct LoanListView: View {
@@ -10,7 +10,7 @@ public struct LoanListView: View {
   }
 
   public var body: some View {
-    fatalError("sherpa: not generated")
+    fatalError("not implemented: generated stub")
     return EmptyView()
   }
 }

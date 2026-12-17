@@ -3,7 +3,7 @@ package lend.friends
 import lend.contacts.*
 import lend.domain.*
 import lend.loanstore.*
-import sherpa.runtime.*
+import app.runtime.*
 
 /** Saves a friend whose name no other friend has, ignoring case. */
 public class AddFriend(
@@ -21,5 +21,5 @@ public class AddFriend(
      * - giveSaved (return): Gives the friend as stored.
      */
     public suspend operator fun invoke(name: String, contact: String): Friend =
-        TODO("sherpa: not generated")
+        TODO("not implemented: generated stub")
 }

@@ -13,22 +13,22 @@ let package = Package(
     .library(name: "{{ name }}Contract", targets: ["{{ name }}Contract"]),
   ],
   dependencies: [
-    .package(path: "../SherpaRuntime"),
+    .package(path: "../AppRuntime"),
 {{ m.package_deps(file.requires) }}  ],
   targets: [
     .target(
       name: "{{ name }}",
       dependencies: [
-        .product(name: "SherpaRuntime", package: "SherpaRuntime"),
+        .product(name: "AppRuntime", package: "AppRuntime"),
 {{ m.product_deps(file.requires) }}      ]
     ),
     .target(
       name: "{{ name }}Testing",
-      dependencies: ["{{ name }}", .product(name: "SherpaTesting", package: "SherpaRuntime")]
+      dependencies: ["{{ name }}", .product(name: "AppTesting", package: "AppRuntime")]
     ),
     .target(
       name: "{{ name }}Contract",
-      dependencies: ["{{ name }}", .product(name: "SherpaTesting", package: "SherpaRuntime")],
+      dependencies: ["{{ name }}", .product(name: "AppTesting", package: "AppRuntime")],
       resources: [.copy("cases.json")]
     ),
   ]

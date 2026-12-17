@@ -1,7 +1,7 @@
 {% import "templates/macros.tpl" as m %}
 {% set name = file.id | pascal %}
 import Foundation
-import SherpaRuntime{{ m.imports(file.requires) }}
+import AppRuntime{{ m.imports(file.requires) }}
 {% set errors = file.data.errors | default([]) %}
 
 {% if errors %}

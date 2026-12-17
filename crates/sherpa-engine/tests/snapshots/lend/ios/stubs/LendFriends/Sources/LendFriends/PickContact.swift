@@ -1,5 +1,5 @@
 import Foundation
-import SherpaRuntime
+import AppRuntime
 import LendDomain
 import LendLoanStore
 import LendContacts
@@ -18,6 +18,6 @@ public struct PickContact: Sendable {
   /// - showPicker (call): Shows the phone's contact picker.
   /// - givePicked (return): Gives the contact picked.
   public func callAsFunction() async throws(LendFriendsError) -> LendContacts.Picked {
-    fatalError("sherpa: not generated")
+    fatalError("not implemented: generated stub")
   }
 }

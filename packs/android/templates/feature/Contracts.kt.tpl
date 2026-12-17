@@ -15,7 +15,7 @@ package {{ file.id | segments(".") }}
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-{{ m.imports(file) }}import sherpa.runtime.*
+{{ m.imports(file) }}import app.runtime.*
 
 /** Where {{ file.id }} can go. A screen asks for a route; the flow makes the move. */
 public sealed interface {{ name }}Route {
@@ -70,7 +70,7 @@ public sealed interface {{ sn }}Event {
          * The event a scenario names, with its arguments decoded; null for a name the screen
          * does not have or arguments that are not of its types.
          */
-        public fun sherpaDecode(name: String, with: JsonElement): {{ sn }}Event? {
+        public fun decoded(name: String, with: JsonElement): {{ sn }}Event? {
             return when (name) {
 {% for e in s.machine.events %}
 {% if e.params | default([]) %}
@@ -120,7 +120,7 @@ public interface {{ sn }}Modeling {
     public suspend fun send(event: {{ sn }}Event)
 
     /** What a test observes of the screen, in the vectors' terms. */
-    public fun sherpaObserved(): Map<String, JsonElement> =
+    public fun testObserved(): Map<String, JsonElement> =
         mapOf(
             "state" to JsonPrimitive(phase.id),
 {% if s.fields | default([]) %}

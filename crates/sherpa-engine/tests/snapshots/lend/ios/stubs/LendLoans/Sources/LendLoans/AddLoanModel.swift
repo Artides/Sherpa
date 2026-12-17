@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import SherpaRuntime
+import AppRuntime
 import LendDomain
 import LendLoanStore
 import LendReminders
@@ -16,17 +16,17 @@ public final class AddLoanModel: AddLoanModeling {
   public private(set) var friend: LendDomain.Friend
   public private(set) var dueDays: Int
   public private(set) var failure: String
-  public var canSave: Bool { fatalError("sherpa: not generated") }
+  public var canSave: Bool { fatalError("not implemented: generated stub") }
 
   public init(store: any LendLoanStorePort, reminders: any LendRemindersPort, clock: any LendClockPort, navigate: @escaping @MainActor (LendLoansRoute) async -> Void) {
-    fatalError("sherpa: not generated")
+    fatalError("not implemented: generated stub")
   }
 
-  public func isVisible(_ node: AddLoanNode) -> Bool { fatalError("sherpa: not generated") }
+  public func isVisible(_ node: AddLoanNode) -> Bool { fatalError("not implemented: generated stub") }
 
-  public func isEnabled(_ node: AddLoanNode) -> Bool { fatalError("sherpa: not generated") }
+  public func isEnabled(_ node: AddLoanNode) -> Bool { fatalError("not implemented: generated stub") }
 
-  public func start() async { fatalError("sherpa: not generated") }
+  public func start() async { fatalError("not implemented: generated stub") }
 
-  public func send(_ event: AddLoanEvent) async { fatalError("sherpa: not generated") }
+  public func send(_ event: AddLoanEvent) async { fatalError("not implemented: generated stub") }
 }

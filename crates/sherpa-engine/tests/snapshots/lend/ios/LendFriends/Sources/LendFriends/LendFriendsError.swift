@@ -1,4 +1,4 @@
-// sherpa: generated lend.friends/featureErrors from lend.friends@0.1.0 key cb19adeb496a by ios@1.0.0. Do not edit.
+// Generated lend.friends/featureErrors from lend.friends@0.1.0 key cb19adeb496a by ios@1.0.0. Do not edit.
 import Foundation
 
 /// The errors of lend.friends, as its use cases give them. The raw value is the error's ID in the IR.

@@ -1,6 +1,6 @@
 package lend.domain
 
-import sherpa.runtime.*
+import app.runtime.*
 
 /** Lent, then due, then returned or lost; a due date can be pushed later. */
 public object LoanLifecycle {
@@ -24,5 +24,5 @@ public object LoanLifecycle {
      * - isLost: markLost from lent, due to lost
      * - extended: extend from lent, due to lent
      */
-    public fun apply(event: Event, subject: Loan): Loan? = TODO("sherpa: not generated")
+    public fun apply(event: Event, subject: Loan): Loan? = TODO("not implemented: generated stub")
 }

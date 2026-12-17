@@ -1,8 +1,8 @@
 {% import "templates/macros.tpl" as m %}
 {% set name = file.id | pascal %}
 import Foundation
-import SherpaRuntime
-import SherpaTesting
+import AppRuntime
+import AppTesting
 import {{ name }}{{ m.imports(file.requires) }}
 
 /// {{ file.id }} answered by a scenario's script: each call takes the answer the vectors recorded
@@ -36,10 +36,10 @@ public struct Fake{{ name }}Port: {{ name }}Port {
 {% endif %}
     case .fails(let id):
 {% if o.raises | default([]) %}
-      guard let error = {{ name }}Error(rawValue: id) else { fatalError("sherpa: {{ o.id }} does not raise \(id)") }
+      guard let error = {{ name }}Error(rawValue: id) else { fatalError("{{ o.id }} does not raise \(id)") }
       throw error
 {% else %}
-      fatalError("sherpa: {{ o.id }} raises nothing, not \(id)")
+      fatalError("{{ o.id }} raises nothing, not \(id)")
 {% endif %}
     }
   }

@@ -1,7 +1,7 @@
-// sherpa: generated lend.clock/timed from lend.clock@0.1.0 key 70f26689a294 by android@1.0.0. Do not edit.
+// Generated lend.clock/timed from lend.clock@0.1.0 key c7ee531ff9ef by android@1.0.0. Do not edit.
 package lend.clock
 
-import sherpa.runtime.*
+import app.runtime.*
 
 /**
  * lend.clock with the time limits of the IR: a call that takes longer than its limit

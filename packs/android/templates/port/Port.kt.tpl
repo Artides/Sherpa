@@ -3,7 +3,7 @@
 {% set errors = file.data.errors | default([]) %}
 package {{ file.id | segments(".") }}
 
-{{ m.imports(file) }}import sherpa.runtime.*
+{{ m.imports(file) }}import app.runtime.*
 
 {% if errors %}
 /** The errors of {{ file.id }}. [id] is the error's ID in the IR. */

@@ -2,7 +2,7 @@
 {% set name = file.id | pascal %}
 package {{ file.id | segments(".") }}
 
-{{ m.imports(file) }}import sherpa.runtime.*
+{{ m.imports(file) }}import app.runtime.*
 
 /**
  * {{ file.id }} with the time limits of the IR: a call that takes longer than its limit

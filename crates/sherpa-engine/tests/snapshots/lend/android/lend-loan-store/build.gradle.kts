@@ -1,4 +1,4 @@
-// sherpa: generated lend.loan-store/portBuild from lend.loan-store@0.1.0 key fa211668a727 by android@1.0.0. Do not edit.
+// Generated lend.loan-store/portBuild from lend.loan-store@0.1.0 key a2809c1f896a by android@1.0.0. Do not edit.
 // lend.loan-store: Loan store. Its test fixtures hold the scripted fake the features'
 // tests use and the contract kit an implementation passes.
 plugins {
@@ -20,10 +20,10 @@ kotlin {
 }
 
 dependencies {
-    api(project(":sherpa-runtime"))
+    api(project(":app-runtime"))
     api(project(":lend-domain"))
-    testFixturesApi(testFixtures(project(":sherpa-runtime")))
+    testFixturesApi(testFixtures(project(":app-runtime")))
 }
 
-tasks.register("sherpaBuild") { dependsOn("testClasses", "testFixturesClasses") }
-tasks.register("sherpaTest") { dependsOn("test") }
+tasks.register("verifyBuild") { dependsOn("testClasses", "testFixturesClasses") }
+tasks.register("verifyTests") { dependsOn("test") }

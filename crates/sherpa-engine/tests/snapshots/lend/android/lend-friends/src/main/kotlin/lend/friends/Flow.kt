@@ -1,4 +1,4 @@
-// sherpa: generated lend.friends/flow from lend.friends@0.1.0 key f3aafb6b77ec by android@1.0.0. Do not edit.
+// Generated lend.friends/flow from lend.friends@0.1.0 key 4a3c2e1f1b5e by android@1.0.0. Do not edit.
 package lend.friends
 
 import androidx.compose.runtime.Composable
@@ -13,7 +13,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import lend.contacts.*
 import lend.domain.*
 import lend.loanstore.*
-import sherpa.runtime.*
+import app.runtime.*
 
 /**
  * The screens of lend.friends that are open, and the moves between them, as its navigation
@@ -101,7 +101,7 @@ public class LendFriendsFlow(
         return true
     }
 
-    override suspend fun sherpaStart(screen: String, with: JsonElement): Boolean {
+    override suspend fun testStart(screen: String, with: JsonElement): Boolean {
         when (screen) {
             "FriendList" -> openFriendList(modal = false)
             "AddFriend" -> openAddFriend(modal = false)
@@ -110,23 +110,23 @@ public class LendFriendsFlow(
         return true
     }
 
-    override suspend fun sherpaSend(event: String, with: JsonElement): Boolean {
+    override suspend fun testSend(event: String, with: JsonElement): Boolean {
         when (val top = entries.lastOrNull()?.screen) {
-            is Screen.FriendList -> top.model.send(FriendListEvent.sherpaDecode(event, with) ?: return false)
-            is Screen.AddFriend -> top.model.send(AddFriendEvent.sherpaDecode(event, with) ?: return false)
+            is Screen.FriendList -> top.model.send(FriendListEvent.decoded(event, with) ?: return false)
+            is Screen.AddFriend -> top.model.send(AddFriendEvent.decoded(event, with) ?: return false)
             null -> return false
         }
         return true
     }
 
-    override fun sherpaObserved(): Map<String, JsonElement> {
+    override fun testObserved(): Map<String, JsonElement> {
         val screens = JsonArray(entries.map { JsonPrimitive(it.screen.id) })
         val observed = mutableMapOf<String, JsonElement>("stack" to screens)
         val top = entries.lastOrNull()?.screen ?: return observed
         observed +=
             when (top) {
-                is Screen.FriendList -> top.model.sherpaObserved()
-                is Screen.AddFriend -> top.model.sherpaObserved()
+                is Screen.FriendList -> top.model.testObserved()
+                is Screen.AddFriend -> top.model.testObserved()
             }
         observed["screen"] = JsonPrimitive(top.id)
         return observed

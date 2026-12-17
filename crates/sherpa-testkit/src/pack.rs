@@ -21,7 +21,7 @@ header: "// sherpa {{ stamp.unit }} {{ stamp.ir }}@{{ stamp.version }} {{ stamp.
 types: {string: String, int: Int, double: Double, bool: Bool, bytes: Data, timestamp: Date, duration: Duration, unit: Void, list: "[{0}]", optional: "{0}?", map: "[{0}: {1}]"}
 reserved: [default]
 quoting: {open: '"', close: '"', escapes: {"\"": "\\\""}}
-stubMarker: "sherpa: not generated"
+stubMarker: "not implemented: generated stub"
 read:
   sources: '\.swift$'
   problems: ['^(?<file>[^: ]+):(?<line>\d+): error: (?<message>.*)$', '^error: (?<message>.*)$']
@@ -31,7 +31,7 @@ read:
   public: '^public (?<kind>func|struct) (?<name>\w+)'
   import: '^import (?<module>\S+)'
   moduleImport: "{{ file.id | pascal }}"
-  mark: '^// sherpa:(?<id>\S+)'
+  mark: '^// trace:(?<id>\S+)'
 ignore: ["**/xcuserdata/**"]
 hooks:
   dir: "native/{{ pack.target }}/hooks/{{ file.id | pascal }}"
@@ -63,7 +63,7 @@ pub const TEMPLATES: &[(&str, &str)] = &[
     ),
     (
         "templates/Stub.tpl",
-        "public func {{ element.id }}() { fatalError(\"sherpa: not generated\") }\n",
+        "public func {{ element.id }}() { fatalError(\"not implemented: generated stub\") }\n",
     ),
     (
         "templates/Port.tpl",

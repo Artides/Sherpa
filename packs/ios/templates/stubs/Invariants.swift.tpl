@@ -1,6 +1,6 @@
 {% import "templates/macros.tpl" as m %}
 import Foundation
-import SherpaRuntime{{ m.imports(file.requires) }}
+import AppRuntime{{ m.imports(file.requires) }}
 {% set t = element.data %}
 
 extension {{ t.id | pascal }} {
@@ -10,6 +10,6 @@ extension {{ t.id | pascal }} {
   /// - {{ i.id }}: {{ i.description | default(i.id) }}
 {% endfor %}
   public func brokenInvariant() -> String? {
-    fatalError("sherpa: not generated")
+    fatalError("not implemented: generated stub")
   }
 }

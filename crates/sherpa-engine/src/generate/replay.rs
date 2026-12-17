@@ -64,7 +64,7 @@ pub fn generation(root: &Path, plan: &Plan, pack: &Pack) -> Vec<Diagnostic> {
         })
         || plan.lock.is_none();
     if would_change_lock {
-        out.push(difference("write", t, lock::LOCK));
+        out.push(difference("write", t, &lock::path(t)));
     }
     out
 }

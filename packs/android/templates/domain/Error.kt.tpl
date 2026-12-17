@@ -2,7 +2,7 @@
 {% set e = element.data %}
 package {{ file.id | segments(".") }}
 
-{{ m.imports(file) }}import sherpa.runtime.*
+{{ m.imports(file) }}import app.runtime.*
 
 {% if e.fields | default([]) %}
 {{ m.doc(e) }}public data class {{ e.id | pascal }}(

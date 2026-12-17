@@ -113,7 +113,7 @@ impl Lab {
                     "suite": ir, "scenario": id, "step": r["step"],
                     "observed": check::expected(r),
                 });
-                let _ = writeln!(out, "SHERPA-OBSERVED {line}");
+                let _ = writeln!(out, "SCENARIO-OBSERVED {line}");
             }
             let _ = writeln!(out, "Test test_{id} passed");
         }
@@ -190,7 +190,7 @@ struct Script {
 }
 
 fn written(stub: &str) -> String {
-    stub.replace("fatalError(\"sherpa: not generated\")", "")
+    stub.replace("fatalError(\"not implemented: generated stub\")", "")
 }
 
 fn provenance(name: &str) -> Provenance {
@@ -497,14 +497,14 @@ fn fs_gen_25_new_model_costs_no_call() {
     let mut p = Project::new();
     let lab = Lab::new(p.root());
     let _ = p.run(&lab, &Script::new("impl"), &Script::new("esc"));
-    let before = lockfile::read(&p.root().join("generated/ios"), "ios")
+    let before = lockfile::read(p.root(), "ios")
         .expect("reads")
         .expect("a lock");
     p.settings.process.model = "claude-fable-5-2".to_owned();
     let o = p.run(&lab, &Refuse, &Refuse);
     let report = applied(&o);
     assert!(report.units.iter().any(|u| u.came == Came::Revalidated));
-    let after = lockfile::read(&p.root().join("generated/ios"), "ios")
+    let after = lockfile::read(p.root(), "ios")
         .expect("reads")
         .expect("a lock");
     let old = &before.files[ADD_LOAN_PATH];
@@ -689,7 +689,9 @@ fn fs_gen_29_stub_marker_left() {
     let s = Script::new("impl");
     s.answer(
         ADD_LOAN,
-        Answer::Body("public func AddLoan() { fatalError(\"sherpa: not generated\") }\n".into()),
+        Answer::Body(
+            "public func AddLoan() { fatalError(\"not implemented: generated stub\") }\n".into(),
+        ),
     );
     let _ = p.run_with(
         &lab,
@@ -910,7 +912,7 @@ fn fs_gen_28_observation_that_differs_fails() {
     let mut observed = check::expected(&sc["records"][0]);
     observed["state"] = Value::String("elsewhere".into());
     let output = format!(
-        "SHERPA-OBSERVED {}\nTest test_{id} passed\n",
+        "SCENARIO-OBSERVED {}\nTest test_{id} passed\n",
         serde_json::json!({"suite": "lend.loans", "scenario": id, "step": sc["records"][0]["step"], "observed": observed})
     );
     let records = sc["records"].as_array().expect("records").clone();
@@ -1000,14 +1002,15 @@ fn fs_gen_39_cold_leaves_the_project() {
 }
 
 fn set_repairs(p: &Project, path: &str, n: u32) {
-    let dir = p.root().join("generated/ios");
-    let mut lock = lockfile::read(&dir, "ios").expect("reads").expect("a lock");
+    let mut lock = lockfile::read(p.root(), "ios")
+        .expect("reads")
+        .expect("a lock");
     let e = lock.files.get_mut(path).expect("the entry");
     if let Some(pr) = e.provenance.as_mut() {
         pr.repairs = n;
     }
     let text = lockfile::bytes(&lock).expect("canonical");
-    std::fs::write(dir.join(lockfile::LOCK), text).expect("written");
+    std::fs::write(p.root().join(lockfile::path("ios")), text).expect("written");
 }
 
 // spec: FS-GEN-40
@@ -1084,7 +1087,9 @@ fn fs_gen_41_one_failure_breaks_it() {
     s.answer(&first, good);
     s.answer(
         &first,
-        Answer::Body("public func X() { fatalError(\"sherpa: not generated\") }\n".into()),
+        Answer::Body(
+            "public func X() { fatalError(\"not implemented: generated stub\") }\n".into(),
+        ),
     );
     let proof = p
         .with(&Lab::new(p.root()), &s, |g| {
@@ -1181,8 +1186,7 @@ fn fs_gen_01_tree_is_plan_plus_lock() {
     let plan = p.with(&Lab::new(p.root()), &Refuse, |g| {
         sherpa_engine::generate::plan::plan(g.root, g.snapshot, "ios", g.pack, g.settings)
     });
-    let mut want: BTreeSet<String> = plan.units.iter().map(|u| u.unit.path.clone()).collect();
-    want.insert(lockfile::LOCK.to_owned());
+    let want: BTreeSet<String> = plan.units.iter().map(|u| u.unit.path.clone()).collect();
     let got: BTreeSet<String> = p
         .files()
         .into_keys()
@@ -1193,7 +1197,7 @@ fn fs_gen_01_tree_is_plan_plus_lock() {
 
 fn marked(add: &str, due: &str) -> Answer {
     Answer::Body(format!(
-        "// sherpa:AddLoan\npublic func AddLoan() {{}}\n{add}\n// sherpa:dueDays\n{due}\n"
+        "// trace:AddLoan\npublic func AddLoan() {{}}\n{add}\n// trace:dueDays\n{due}\n"
     ))
 }
 

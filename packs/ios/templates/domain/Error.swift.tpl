@@ -1,6 +1,6 @@
 {% import "templates/macros.tpl" as m %}
 import Foundation
-import SherpaRuntime{{ m.imports(file.requires) }}
+import AppRuntime{{ m.imports(file.requires) }}
 {% set e = element.data %}
 
 {{ m.doc(e) }}public struct {{ e.id | pascal }}: Error, Codable, Hashable, Sendable {

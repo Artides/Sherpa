@@ -2,7 +2,7 @@
 {% set name = file.id | pascal %}
 {% set nav = file.data.navigation %}
 import Foundation
-import SherpaRuntime{{ m.imports(file.requires) }}
+import AppRuntime{{ m.imports(file.requires) }}
 
 /// Where {{ file.id }} can go. A screen asks for a route; the flow makes the move.
 public enum {{ name }}Route: Sendable, Equatable {
@@ -50,7 +50,7 @@ public enum {{ sn }}Event: Sendable, Equatable {
 {% endfor %}
 
   /// The event a scenario names, with its arguments decoded; nil for a name the screen does not have.
-  public static func sherpaDecode(_ name: String, _ with: JSONValue) -> Self? {
+  public static func decoded(_ name: String, _ with: JSONValue) -> Self? {
     switch name {
 {% for e in s.machine.events %}
     case {{ e.id | literal }}:
@@ -94,7 +94,7 @@ public protocol {{ sn }}Modeling: AnyObject {
 
 extension {{ sn }}Modeling {
   /// What a test observes of the screen, in the vectors' terms.
-  public func sherpaObserved() -> [String: JSONValue] {
+  public func testObserved() -> [String: JSONValue] {
     var visible: [String: JSONValue] = [:]
     for node in {{ sn }}Node.allCases where isVisible(node) {
       visible[node.rawValue] = .bool(isEnabled(node))

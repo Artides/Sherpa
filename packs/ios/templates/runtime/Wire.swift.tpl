@@ -134,7 +134,7 @@ public enum Wire {
       let value = try decoder().decode(JSONValue.self, from: Data(json.utf8))
       return try decode(T.self, from: value)
     } catch {
-      fatalError("sherpa: the constant \(json) is not a \(T.self): \(error)")
+      fatalError("the constant \(json) is not a \(T.self): \(error)")
     }
   }
 
@@ -210,7 +210,7 @@ extension Int64 {
 }
 
 /// What the host gives a module people own when it makes a port's implementation.
-public struct SherpaEnvironment: Sendable {
+public struct AppEnvironment: Sendable {
   /// Whether the code runs under tests.
   public var testing: Bool
 

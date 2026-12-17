@@ -3,7 +3,7 @@
 {% set sn = s.id | pascal %}
 import Foundation
 import Observation
-import SherpaRuntime{{ m.imports(file.requires) }}
+import AppRuntime{{ m.imports(file.requires) }}
 
 /// The state holder of {{ s.id }}. {{ s.description | default("") }}
 @MainActor
@@ -14,18 +14,18 @@ public final class {{ sn }}Model: {{ sn }}Modeling {
   public private(set) var {{ f.id | escape }}: {{ f.type | native }}
 {% endfor %}
 {% for d in s.derived | default([]) %}
-  public var {{ d.id | escape }}: {{ d.type | native }} { fatalError("sherpa: not generated") }
+  public var {{ d.id | escape }}: {{ d.type | native }} { fatalError("not implemented: generated stub") }
 {% endfor %}
 
   public init({% for p in s.params | default([]) %}{{ p.id | escape }}: {{ p.type | native }}, {% endfor %}{{ m.ports_of(file) }}{% if m.ports_of(file) %}, {% endif %}navigate: @escaping @MainActor ({{ file.id | pascal }}Route) async -> Void) {
-    fatalError("sherpa: not generated")
+    fatalError("not implemented: generated stub")
   }
 
-  public func isVisible(_ node: {{ sn }}Node) -> Bool { fatalError("sherpa: not generated") }
+  public func isVisible(_ node: {{ sn }}Node) -> Bool { fatalError("not implemented: generated stub") }
 
-  public func isEnabled(_ node: {{ sn }}Node) -> Bool { fatalError("sherpa: not generated") }
+  public func isEnabled(_ node: {{ sn }}Node) -> Bool { fatalError("not implemented: generated stub") }
 
-  public func start() async { fatalError("sherpa: not generated") }
+  public func start() async { fatalError("not implemented: generated stub") }
 
-  public func send(_ event: {{ sn }}Event) async { fatalError("sherpa: not generated") }
+  public func send(_ event: {{ sn }}Event) async { fatalError("not implemented: generated stub") }
 }

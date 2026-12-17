@@ -23,9 +23,9 @@ fn pack() -> Pack {
 fn fs_pack_19_observed_lines_are_read() {
     let output = "\
 Test Suite 'LendLoansTests' started
-SHERPA-OBSERVED {\"suite\":\"lend.loans\",\"scenario\":\"saveTimesOut\",\"step\":0,\"observed\":{\"screen\":\"AddLoan\"}}
-SHERPA-OBSERVED {\"suite\":\"lend.loans\",\"scenario\":\"saveTimesOut\",\"step\":1,\"observed\":{\"screen\":\"AddLoan\"}}
-SHERPA-OBSERVED {\"suite\":\"lend.loans\",\"scenario\":\"saveTimesOut\",\"step\":2,\"observed\":{\"screen\":\"LoanList\"}}
+SCENARIO-OBSERVED {\"suite\":\"lend.loans\",\"scenario\":\"saveTimesOut\",\"step\":0,\"observed\":{\"screen\":\"AddLoan\"}}
+SCENARIO-OBSERVED {\"suite\":\"lend.loans\",\"scenario\":\"saveTimesOut\",\"step\":1,\"observed\":{\"screen\":\"AddLoan\"}}
+SCENARIO-OBSERVED {\"suite\":\"lend.loans\",\"scenario\":\"saveTimesOut\",\"step\":2,\"observed\":{\"screen\":\"LoanList\"}}
 Test test_saveTimesOut passed
 ";
     let keys: Vec<(String, String, u64)> = read::printed(OBSERVED, output)
@@ -79,13 +79,13 @@ fn fs_pack_21_first_problem_pattern_wins() {
 #[test]
 fn fs_pack_21_comments_are_removed_but_marks_kept() {
     let mut r = rules(&[]);
-    r.mark = r"^\s*// sherpa:(?<id>\S+)".to_owned();
+    r.mark = r"^\s*// trace:(?<id>\S+)".to_owned();
     r.comments = Some(sherpa_pack::model::Comments {
         line: Some("//".to_owned()),
         block_start: Some("/*".to_owned()),
         block_end: Some("*/".to_owned()),
     });
-    let code = "package lend\n\n// sherpa:loans.save\nfun save() { // explains\n    /* first\n       second\n       third */\n    store.put(loan)\n}\n";
+    let code = "package lend\n\n// trace:loans.save\nfun save() { // explains\n    /* first\n       second\n       third */\n    store.put(loan)\n}\n";
     let read = read::without_comments(&r, code).expect("reads");
     assert!(
         !read.contains("explains") && !read.contains("first") && !read.contains("third"),
@@ -93,7 +93,7 @@ fn fs_pack_21_comments_are_removed_but_marks_kept() {
     );
     for kept in [
         "package lend",
-        "// sherpa:loans.save",
+        "// trace:loans.save",
         "fun save() {",
         "    store.put(loan)",
         "}",

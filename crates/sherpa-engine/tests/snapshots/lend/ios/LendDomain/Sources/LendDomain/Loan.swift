@@ -1,6 +1,6 @@
-// sherpa: generated lend.domain/type/Loan from lend.domain@0.1.0 key 6873fbb4ad65 by ios@1.0.0. Do not edit.
+// Generated lend.domain/type/Loan from lend.domain@0.1.0 key f0049b23a7b2 by ios@1.0.0. Do not edit.
 import Foundation
-import SherpaRuntime
+import AppRuntime
 
 /// A thing lent to a friend.
 public struct Loan: Codable, Hashable, Sendable {

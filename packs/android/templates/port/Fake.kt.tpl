@@ -4,9 +4,9 @@
 package {{ file.id | segments(".") }}
 
 import kotlinx.serialization.json.JsonElement
-{{ m.imports(file) }}import sherpa.runtime.*
-import sherpa.runtime.testing.Answer
-import sherpa.runtime.testing.Script
+{{ m.imports(file) }}import app.runtime.*
+import app.runtime.testing.Answer
+import app.runtime.testing.Script
 
 /**
  * {{ file.id }} answered by a scenario's script: each call takes the answer the vectors recorded
@@ -37,7 +37,7 @@ public class Fake{{ name }}Port(private val script: Script, private val alias: S
 {% if o.raises | default([]) %}
             is Answer.Fails -> throw {{ name }}Exception(raised({{ o.id | literal }}, answer.error))
 {% else %}
-            is Answer.Fails -> throw AssertionError("sherpa: {{ o.id }} raises nothing, not ${answer.error}")
+            is Answer.Fails -> throw AssertionError("{{ o.id }} raises nothing, not ${answer.error}")
 {% endif %}
         }
     }
@@ -45,6 +45,6 @@ public class Fake{{ name }}Port(private val script: Script, private val alias: S
 {% if errors %}
 
     private fun raised(operation: String, id: String): {{ name }}Error =
-        {{ name }}Error.of(id) ?: throw AssertionError("sherpa: $operation of {{ file.id }} does not raise $id")
+        {{ name }}Error.of(id) ?: throw AssertionError("$operation of {{ file.id }} does not raise $id")
 {% endif %}
 }

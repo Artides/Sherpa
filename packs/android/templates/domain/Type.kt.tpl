@@ -6,7 +6,7 @@ package {{ file.id | segments(".") }}
 import kotlinx.serialization.SerialName
 {% endif %}
 import kotlinx.serialization.Serializable
-{{ m.imports(file) }}import sherpa.runtime.*
+{{ m.imports(file) }}import app.runtime.*
 
 {% if element.variant == "enum" %}
 {{ m.doc(t) }}@Serializable

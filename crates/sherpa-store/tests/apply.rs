@@ -55,7 +55,7 @@ fn changes() -> Vec<Change> {
         Change::write("generated/ios/A.swift", "a2\n"),
         Change::write("generated/ios/B.swift", "b\n"),
         Change::write("generated/ios/C.swift", "c\n"),
-        Change::write("generated/ios/sherpa.lock.json", "{}\n"),
+        Change::write(".sherpa/locks/ios.json", "{}\n"),
         Change::remove("generated/ios/Old.swift"),
     ]
 }

@@ -1,7 +1,7 @@
-// sherpa: generated lend.app/root from lend.app@0.1.0 key 08a355aba06d by ios@1.0.0. Do not edit.
+// Generated lend.app/root from lend.app@0.1.0 key 0e307ff88bb2 by ios@1.0.0. Do not edit.
 import Observation
 import SwiftUI
-import SherpaRuntime
+import AppRuntime
 import LendLoans
 import LendFriends
 import LendLoanStore
@@ -39,7 +39,7 @@ public final class LendAppRoot {
   }
 
   /// The root over the implementations people wrote, each held to the time limits of its IR.
-  public static func live(environment: SherpaEnvironment) -> LendAppRoot {
+  public static func live(environment: AppEnvironment) -> LendAppRoot {
     LendAppRoot(clock: TimedLendClockPort(makeLendClock(environment: environment)), contacts: { TimedLendContactsPort(makeLendContacts(environment: environment)) }, reminders: TimedLendRemindersPort(makeLendReminders(environment: environment)), store: TimedLendLoanStorePort(makeLendLoanStore(environment: environment)))
   }
 

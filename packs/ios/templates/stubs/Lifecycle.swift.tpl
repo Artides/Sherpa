@@ -1,6 +1,6 @@
 {% import "templates/macros.tpl" as m %}
 import Foundation
-import SherpaRuntime{{ m.imports(file.requires) }}
+import AppRuntime{{ m.imports(file.requires) }}
 {% set l = element.data %}
 
 {{ m.doc(l) }}public enum {{ l.id | pascal }} {
@@ -17,6 +17,6 @@ import SherpaRuntime{{ m.imports(file.requires) }}
   /// - {{ t.id }}: {{ t.event }} from {{ t.from | join(", ") }} to {{ t.to }}
 {% endfor %}
   public static func apply(_ event: Event, to subject: {{ l.subject.type | native }}) -> {{ l.subject.type | native }}? {
-    fatalError("sherpa: not generated")
+    fatalError("not implemented: generated stub")
   }
 }

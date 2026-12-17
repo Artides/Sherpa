@@ -12,7 +12,7 @@ platform:
   names: ['^UI[A-Z][A-Za-z]+$', '^NS[A-Z][A-Za-z]+$', '^CG[A-Z][A-Za-z]+$', '^XC[A-Z][A-Za-z]+$']
   os: "17.0"
   swiftTools: "6.0"
-header: "// sherpa: generated {{ stamp.unit }} from {{ stamp.ir }}{% if stamp.version is defined %}@{{ stamp.version }}{% endif %} key {{ stamp.key }} by {{ stamp.pack }}. Do not edit."
+header: "// Generated {{ stamp.unit }} from {{ stamp.ir }}{% if stamp.version is defined %}@{{ stamp.version }}{% endif %} key {{ stamp.key }} by {{ stamp.pack }}. Do not edit."
 types:
   string: String
   int: Int
@@ -33,13 +33,13 @@ quoting:
   close: '"'
   escapes: {'"': '\"', '\': '\\', "\n": '\n', "\r": '\r', "\t": '\t'}
 placeholder: "%{n}$@"
-stubMarker: "sherpa: not generated"
+stubMarker: "not implemented: generated stub"
 
 units:
   # The runtime every package uses: the wire format, and the scripted ports and observations of tests.
-  - {id: runtimePackage, kind: project, from: project, path: "SherpaRuntime/Package.swift", writer: template, template: templates/runtime/Package.swift.tpl}
-  - {id: runtimeWire, kind: project, from: project, path: "SherpaRuntime/Sources/SherpaRuntime/Wire.swift", writer: template, template: templates/runtime/Wire.swift.tpl}
-  - {id: runtimeTesting, kind: project, from: project, path: "SherpaRuntime/Sources/SherpaTesting/Script.swift", writer: template, template: templates/runtime/Script.swift.tpl}
+  - {id: runtimePackage, kind: project, from: project, path: "AppRuntime/Package.swift", writer: template, template: templates/runtime/Package.swift.tpl}
+  - {id: runtimeWire, kind: project, from: project, path: "AppRuntime/Sources/AppRuntime/Wire.swift", writer: template, template: templates/runtime/Wire.swift.tpl}
+  - {id: runtimeTesting, kind: project, from: project, path: "AppRuntime/Sources/AppTesting/Script.swift", writer: template, template: templates/runtime/Script.swift.tpl}
 
   # A domain file: its types, errors, invariants and lifecycles, with tests over its vectors.
   - {id: domainPackage, kind: domain, from: file, path: "{{ file.id | pascal }}/Package.swift", writer: template, template: templates/domain/Package.swift.tpl}
@@ -178,7 +178,7 @@ read:
   dependency: '\.package\(\s*path:\s*"(?<name>[^"]+)"'
   dependencyFiles: '(^|/)Package\.swift$'
   factory: 'public\s+func\s+make{{ port | pascal | regex_escape }}\s*\(\s*environment:'
-  mark: '^\s*// sherpa:(?<id>\S+)'
+  mark: '^\s*// trace:(?<id>\S+)'
   comments:
     line: '//'
     blockStart: '/*'

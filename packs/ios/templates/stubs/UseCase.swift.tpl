@@ -1,7 +1,7 @@
 {% import "templates/macros.tpl" as m %}
 {% set u = element.data %}
 import Foundation
-import SherpaRuntime{{ m.imports(file.requires) }}
+import AppRuntime{{ m.imports(file.requires) }}
 
 {{ m.doc(u) }}public struct {{ u.id | pascal }}: Sendable {
 {% for r in file.requires if r.kind == "port" %}
@@ -22,6 +22,6 @@ import SherpaRuntime{{ m.imports(file.requires) }}
 {% endfor %}
 {% endfor %}
   public func callAsFunction({{ m.params(u.input) }}) async throws({{ file.id | pascal }}Error) -> {{ u.output | native }} {
-    fatalError("sherpa: not generated")
+    fatalError("not implemented: generated stub")
   }
 }

@@ -1,7 +1,7 @@
-// sherpa: generated lend.clock/port from lend.clock@0.1.0 key 9cc556700f65 by android@1.0.0. Do not edit.
+// Generated lend.clock/port from lend.clock@0.1.0 key 4212621e00ff by android@1.0.0. Do not edit.
 package lend.clock
 
-import sherpa.runtime.*
+import app.runtime.*
 
 /** The errors of lend.clock. [id] is the error's ID in the IR. */
 public enum class LendClockError(public val id: String) {

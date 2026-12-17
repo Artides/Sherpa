@@ -1,4 +1,4 @@
-// sherpa: generated lend.reminders/portBuild from lend.reminders@0.1.0 key e3ac3c6178cc by android@1.0.0. Do not edit.
+// Generated lend.reminders/portBuild from lend.reminders@0.1.0 key c61bcd437e36 by android@1.0.0. Do not edit.
 // lend.reminders: Reminders. Its test fixtures hold the scripted fake the features'
 // tests use and the contract kit an implementation passes.
 plugins {
@@ -20,10 +20,10 @@ kotlin {
 }
 
 dependencies {
-    api(project(":sherpa-runtime"))
+    api(project(":app-runtime"))
     api(project(":lend-domain"))
-    testFixturesApi(testFixtures(project(":sherpa-runtime")))
+    testFixturesApi(testFixtures(project(":app-runtime")))
 }
 
-tasks.register("sherpaBuild") { dependsOn("testClasses", "testFixturesClasses") }
-tasks.register("sherpaTest") { dependsOn("test") }
+tasks.register("verifyBuild") { dependsOn("testClasses", "testFixturesClasses") }
+tasks.register("verifyTests") { dependsOn("test") }

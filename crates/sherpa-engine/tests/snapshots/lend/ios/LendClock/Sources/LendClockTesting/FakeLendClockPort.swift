@@ -1,7 +1,7 @@
-// sherpa: generated lend.clock/fake from lend.clock@0.1.0 key 544a08375908 by ios@1.0.0. Do not edit.
+// Generated lend.clock/fake from lend.clock@0.1.0 key 31d274001aa7 by ios@1.0.0. Do not edit.
 import Foundation
-import SherpaRuntime
-import SherpaTesting
+import AppRuntime
+import AppTesting
 import LendClock
 
 /// lend.clock answered by a scenario's script: each call takes the answer the vectors recorded
@@ -21,7 +21,7 @@ public struct FakeLendClockPort: LendClockPort {
     case .returns(let value):
       return Script.value(value, as: Date.self)
     case .fails(let id):
-      guard let error = LendClockError(rawValue: id) else { fatalError("sherpa: now does not raise \(id)") }
+      guard let error = LendClockError(rawValue: id) else { fatalError("now does not raise \(id)") }
       throw error
     }
   }

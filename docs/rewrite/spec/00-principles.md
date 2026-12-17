@@ -200,8 +200,17 @@ Under a scripted or recorded provider the engine starts no real provider process
   - `fs_prin_19_unrecorded_call_fails`: *Given* `SHERPA_RECORDING` naming an empty recording and a `claude` binary on `PATH` that records being started, *when* a flow step needs a model, *then* the command exits 1 with `model/unrecorded` and the binary was never started.
   - `fs_prin_19_unrecorded_tool_never_runs`: *Given* a tool recording with no answer for a build, *when* G3 runs, *then* no real build tool starts and the layer reports the tool as not answered.
 
+#### FS-PRIN-20 Generated apps hold nothing of the engine
+
+Sherpa is a development engine. What it writes under `generated/<target>/` is the app's own code: it builds, tests and runs with sherpa absent, and holds no reference to it. No package, module, type, function, file or folder name, comment, test output marker or build setting of the generated tree contains the word `sherpa` in any case, and no generated file reads from or writes to the engine's folder `.sherpa/`. What the engine needs to recognise its files (the header line, trace marks, the stub marker, the lines tests print) uses neutral words the pack declares, and its own records of the tree (the lock) live in `.sherpa/`. The generated tests carry their stored oracles as test resources. The same holds for every future target kind.
+
+- **Source:** the owner (2026-12-17: "the produced and deployed apps … must be totally self-consistent and must not hold any reference to sherpa").
+- **Acceptance:**
+  - `fs_prin_20_generated_tree_never_names_the_engine`: *Given* Lend generated for iOS and Android, *when* every path and every file's bytes under `generated/<target>/` are searched case-insensitively for `sherpa`, *then* nothing is found.
+
 ## Deliberate differences
 
+- **The generated app is the engine's no longer.** The old engine generated a runtime named after itself (`SherpaRuntime`), `SHERPA-*` test lines, `// sherpa:` headers and marks, a lock inside the generated tree, and an Android build whose output went to the engine's cache. Reason: FS-PRIN-20.
 - **No answer by elapsed time.** The old engine let an expired reviser question on a file a policy could attest take its default as an "assumption" after `limits.questionDays`, and parked a subject after `limits.changeWaitDays` (sherpa.md §2.10). The new engine never answers a question by time (FS-PRIN-07). Reason: 0160 and CR-1 ("no default is taken for a person"); the old exception contradicted both.
 - **No budgets.** `budgets.run|ir|gate` (pause, exit 4) and `budgets.change` (exit 3) are gone; a `budgets` key is refused (FS-PRIN-12). Reason: CR-1 OQ-3, S5-07.
 - **Exit 4 no longer means "budget reached".** It means paused (a provider unavailable or its limit reached), locked, or cancelled. Reason: no budgets.

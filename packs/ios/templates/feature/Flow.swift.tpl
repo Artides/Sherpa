@@ -3,7 +3,7 @@
 {% set nav = file.data.navigation %}
 import Observation
 import SwiftUI
-import SherpaRuntime{{ m.imports(file.requires) }}
+import AppRuntime{{ m.imports(file.requires) }}
 
 /// The screens of {{ file.id }} that are open, and the moves between them, as its navigation
 /// declares them. The stack moves only through the routes of the IR.
@@ -109,7 +109,7 @@ public final class {{ name }}Flow {
   }
 
   /// Opens `screen` with the arguments a scenario gives; false for a screen the feature does not have.
-  public func sherpaStart(_ screen: String, _ with: JSONValue) async -> Bool {
+  public func testStart(_ screen: String, _ with: JSONValue) async -> Bool {
     switch screen {
 {% for s in file.data.screens %}
     case {{ s.id | literal }}:
@@ -125,11 +125,11 @@ public final class {{ name }}Flow {
   }
 
   /// Sends the event a scenario names to the screen on top; false when it has no such event.
-  public func sherpaSend(_ event: String, _ with: JSONValue) async -> Bool {
+  public func testSend(_ event: String, _ with: JSONValue) async -> Bool {
     switch stack.last?.screen {
 {% for s in file.data.screens %}
     case .{{ s.id | camel | escape }}(let model)?:
-      guard let e = {{ s.id | pascal }}Event.sherpaDecode(event, with) else { return false }
+      guard let e = {{ s.id | pascal }}Event.decoded(event, with) else { return false }
       await model.send(e)
       return true
 {% endfor %}
@@ -139,12 +139,12 @@ public final class {{ name }}Flow {
   }
 
   /// What a test observes after a step: the stack and the screen on top, in the vectors' terms.
-  public func sherpaObserved() -> [String: JSONValue] {
+  public func testObserved() -> [String: JSONValue] {
     var observed: [String: JSONValue] = ["stack": .array(stack.map { .string($0.screen.id) })]
     switch stack.last?.screen {
 {% for s in file.data.screens %}
     case .{{ s.id | camel | escape }}(let model)?:
-      observed.merge(model.sherpaObserved()) { a, _ in a }
+      observed.merge(model.testObserved()) { a, _ in a }
       observed["screen"] = .string({{ s.id | literal }})
 {% endfor %}
     case nil:

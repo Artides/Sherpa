@@ -1,4 +1,4 @@
-// sherpa: generated lend.app/endToEndTests/friendsFeature from lend.app@0.1.0 key c62e16176605 by android@1.0.0. Do not edit.
+// Generated lend.app/endToEndTests/friendsFeature from lend.app@0.1.0 key 9767b6466fab by android@1.0.0. Do not edit.
 package lend.app
 
 import kotlinx.coroutines.test.runTest
@@ -9,13 +9,13 @@ import lend.loanstore.*
 import lend.loans.*
 import lend.reminders.*
 import org.junit.Test
-import sherpa.runtime.testing.Script
-import sherpa.runtime.testing.Vectors
-import sherpa.runtime.testing.replay
+import app.runtime.testing.Script
+import app.runtime.testing.Vectors
+import app.runtime.testing.replay
 
 /**
  * The scenarios of lend.friends replayed through the app's root, with every port scripted
- * under the alias lend.friends gives it. Each step prints one `SHERPA-OBSERVED` line in the
+ * under the alias lend.friends gives it. Each step prints one `SCENARIO-OBSERVED` line in the
  * suite `e2e:friends`.
  */
 class FriendsEndToEndTests {

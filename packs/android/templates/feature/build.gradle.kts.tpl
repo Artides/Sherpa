@@ -30,16 +30,16 @@ kotlin {
 }
 
 dependencies {
-    api(project(":sherpa-runtime"))
+    api(project(":app-runtime"))
 {{ m.project_deps(file) }}    api(platform("androidx.compose:compose-bom:{{ pack.platform.composeBom }}"))
     api("androidx.compose.runtime:runtime")
     api("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
-    testImplementation(testFixtures(project(":sherpa-runtime")))
+    testImplementation(testFixtures(project(":app-runtime")))
 {{ m.fake_deps(file) }}    testImplementation("junit:junit:{{ pack.platform.junit }}")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:{{ pack.platform.coroutines }}")
 }
 
-tasks.register("sherpaBuild") { dependsOn("assembleDebug", "compileDebugUnitTestSources") }
-tasks.register("sherpaTest") { dependsOn("testDebugUnitTest") }
+tasks.register("verifyBuild") { dependsOn("assembleDebug", "compileDebugUnitTestSources") }
+tasks.register("verifyTests") { dependsOn("testDebugUnitTest") }

@@ -23,7 +23,7 @@ platform:
   serialization: "1.11.0"
   coroutines: "1.11.0"
   junit: "4.13.2"
-header: "// sherpa: generated {{ stamp.unit }} from {{ stamp.ir }}{% if stamp.version is defined %}@{{ stamp.version }}{% endif %} key {{ stamp.key }} by {{ stamp.pack }}. Do not edit."
+header: "// Generated {{ stamp.unit }} from {{ stamp.ir }}{% if stamp.version is defined %}@{{ stamp.version }}{% endif %} key {{ stamp.key }} by {{ stamp.pack }}. Do not edit."
 types:
   string: String
   int: Long
@@ -45,7 +45,7 @@ quoting:
   close: '"'
   escapes: {'"': '\"', '\': '\\', '$': '\$', "\n": '\n', "\r": '\r', "\t": '\t'}
 placeholder: "%{n}$s"
-stubMarker: "sherpa: not generated"
+stubMarker: "not implemented: generated stub"
 
 # Paths: each IR file is the Gradle module `{{ file.id | kebab }}`, and its Kotlin package is
 # `{{ file.id | segments(".") }}`, in the folder `{{ file.id | segments("/") }}`.
@@ -58,9 +58,9 @@ units:
   - {id: rootBuild, kind: project, from: project, path: build.gradle.kts, writer: template, template: templates/project/build.gradle.kts.tpl}
   - {id: properties, kind: project, from: project, path: gradle.properties, writer: template, template: templates/project/gradle.properties.tpl}
   - {id: editorconfig, kind: project, from: project, path: .editorconfig, writer: template, template: templates/project/editorconfig.tpl}
-  - {id: runtimeBuild, kind: project, from: project, path: sherpa-runtime/build.gradle.kts, writer: template, template: templates/runtime/build.gradle.kts.tpl}
-  - {id: runtimeWire, kind: project, from: project, path: sherpa-runtime/src/main/kotlin/sherpa/runtime/Wire.kt, writer: template, template: templates/runtime/Wire.kt.tpl}
-  - {id: runtimeTesting, kind: project, from: project, path: sherpa-runtime/src/testFixtures/kotlin/sherpa/runtime/testing/Script.kt, writer: template, template: templates/runtime/Script.kt.tpl}
+  - {id: runtimeBuild, kind: project, from: project, path: app-runtime/build.gradle.kts, writer: template, template: templates/runtime/build.gradle.kts.tpl}
+  - {id: runtimeWire, kind: project, from: project, path: app-runtime/src/main/kotlin/app/runtime/Wire.kt, writer: template, template: templates/runtime/Wire.kt.tpl}
+  - {id: runtimeTesting, kind: project, from: project, path: app-runtime/src/testFixtures/kotlin/app/runtime/testing/Script.kt, writer: template, template: templates/runtime/Script.kt.tpl}
 
   # A domain file: its types, errors, invariants and lifecycles, with tests over its vectors.
   - {id: domainBuild, kind: domain, from: file, path: "{{ file.id | kebab }}/build.gradle.kts", writer: template, template: templates/domain/build.gradle.kts.tpl}
@@ -117,8 +117,8 @@ settings:
     description: "The Android SDK on this machine, which Gradle reads as ANDROID_HOME."
 
 # Every recipe runs `gradle` from the PATH (the Gradle version of `platform.gradle` or later; the build checks
-# it) in the generated build, against one module's tasks: `sherpaBuild` compiles a module with its
-# tests, `sherpaTest` runs its tests. Tests run on the JVM; no device or emulator.
+# it) in the generated build, against one module's tasks: `verifyBuild` compiles a module with its
+# tests, `verifyTests` runs its tests. Tests run on the JVM; no device or emulator.
 recipes:
   build:
     role: build
@@ -126,7 +126,7 @@ recipes:
       - id: build
         run:
           program: gradle
-          args: [--console=plain, --project-cache-dir, "{{ work }}/gradle-project", ":{{ subject.id | kebab }}:sherpaBuild"]
+          args: [--console=plain, --project-cache-dir, "{{ work }}/gradle-project", ":{{ subject.id | kebab }}:verifyBuild"]
           cwd: "{{ root }}/generated/android"
           env: {ANDROID_HOME: "{{ settings.sdk }}"}
           timeoutSeconds: 1800
@@ -136,7 +136,7 @@ recipes:
       - id: test
         run:
           program: gradle
-          args: [--console=plain, --project-cache-dir, "{{ work }}/gradle-project", ":{{ subject.id | kebab }}:sherpaTest"]
+          args: [--console=plain, --project-cache-dir, "{{ work }}/gradle-project", ":{{ subject.id | kebab }}:verifyTests"]
           cwd: "{{ root }}/generated/android"
           env: {ANDROID_HOME: "{{ settings.sdk }}"}
           timeoutSeconds: 3600
@@ -146,7 +146,7 @@ recipes:
       - id: test
         run:
           program: gradle
-          args: [--console=plain, --project-cache-dir, "{{ work }}/gradle-project", ":{{ subject.id | kebab }}-conformance:sherpaTest"]
+          args: [--console=plain, --project-cache-dir, "{{ work }}/gradle-project", ":{{ subject.id | kebab }}-conformance:verifyTests"]
           cwd: "{{ root }}/generated/android"
           env: {ANDROID_HOME: "{{ settings.sdk }}"}
           timeoutSeconds: 1800
@@ -193,7 +193,7 @@ read:
   dependencyFiles: '(^|/)build\.gradle\.kts$'
   # The factory a module people own exports, in the package of the port it implements.
   factory: 'public\s+fun\s+make{{ port | pascal | regex_escape }}\s*\(\s*environment\s*:'
-  mark: '^\s*// sherpa:(?<id>\S+)'
+  mark: '^\s*// trace:(?<id>\S+)'
   comments:
     line: '//'
     blockStart: '/*'

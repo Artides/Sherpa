@@ -12,11 +12,11 @@ use crate::model::ReadRules;
 use crate::template::RenderError;
 
 /// The prefix of an observation line (FS-PACK-19).
-pub const OBSERVED: &str = "SHERPA-OBSERVED ";
+pub const OBSERVED: &str = "SCENARIO-OBSERVED ";
 /// The prefix of a view line (FS-PACK-19).
-pub const VIEW: &str = "SHERPA-VIEW ";
+pub const VIEW: &str = "VIEW-LINE ";
 /// The prefix of a contract line (FS-PACK-19).
-pub const CONTRACT: &str = "SHERPA-CONTRACT ";
+pub const CONTRACT: &str = "PORT-CONTRACT ";
 
 /// One problem a tool reported.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -257,7 +257,7 @@ mod tests {
 
     #[test]
     fn printed_lines_keep_their_place() {
-        let out = "x\nSHERPA-OBSERVED {\"a\":1}\nSHERPA-OBSERVED nope\n";
+        let out = "x\nSCENARIO-OBSERVED {\"a\":1}\nSCENARIO-OBSERVED nope\n";
         let p = printed(OBSERVED, out);
         let lines: Vec<usize> = p.iter().map(|x| x.line).collect();
         assert_eq!(lines, [2, 3]);

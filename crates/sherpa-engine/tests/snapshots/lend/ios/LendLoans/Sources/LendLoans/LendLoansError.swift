@@ -1,4 +1,4 @@
-// sherpa: generated lend.loans/featureErrors from lend.loans@0.1.0 key 838625480cba by ios@1.0.0. Do not edit.
+// Generated lend.loans/featureErrors from lend.loans@0.1.0 key 838625480cba by ios@1.0.0. Do not edit.
 import Foundation
 
 /// The errors of lend.loans, as its use cases give them. The raw value is the error's ID in the IR.

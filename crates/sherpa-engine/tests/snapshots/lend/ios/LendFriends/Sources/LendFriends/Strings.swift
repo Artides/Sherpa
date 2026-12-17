@@ -1,4 +1,4 @@
-// sherpa: generated lend.friends/strings from lend.friends@0.1.0 key dded998db22f by ios@1.0.0. Do not edit.
+// Generated lend.friends/strings from lend.friends@0.1.0 key dded998db22f by ios@1.0.0. Do not edit.
 import Foundation
 
 /// The texts of lend.friends, by key. The words are in the string table of each language.

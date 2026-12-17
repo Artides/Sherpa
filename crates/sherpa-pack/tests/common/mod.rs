@@ -31,7 +31,7 @@ quoting:
   close: '"'
   escapes: {"\\": "\\\\", "\"": "\\\"", "\n": "\\n", "\t": "\\t"}
 placeholder: "%{n}$@"
-stubMarker: "sherpa: not generated"
+stubMarker: "not implemented: generated stub"
 units:
   - {id: port, kind: port, from: file, path: "Sources/{{ file.id | pascal }}/Port.swift", writer: template, template: templates/Port.tpl}
 read:
@@ -43,5 +43,5 @@ read:
   public: '^public (?<kind>func|struct) (?<name>\w+)'
   import: '^import (?<module>\S+)'
   moduleImport: "{{ file.id | pascal }}"
-  mark: '^// sherpa:(?<id>\S+)'
+  mark: '^// trace:(?<id>\S+)'
 "#;

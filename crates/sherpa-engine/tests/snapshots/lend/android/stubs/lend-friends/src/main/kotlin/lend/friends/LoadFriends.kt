@@ -3,7 +3,7 @@ package lend.friends
 import lend.contacts.*
 import lend.domain.*
 import lend.loanstore.*
-import sherpa.runtime.*
+import app.runtime.*
 
 /** Gives every saved friend. */
 public class LoadFriends(
@@ -17,5 +17,5 @@ public class LoadFriends(
      * - giveFriends (return): Gives the friends read.
      */
     public suspend operator fun invoke(): List<Friend> =
-        TODO("sherpa: not generated")
+        TODO("not implemented: generated stub")
 }

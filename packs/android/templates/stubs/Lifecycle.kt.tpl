@@ -2,7 +2,7 @@
 {% set l = element.data %}
 package {{ file.id | segments(".") }}
 
-{{ m.imports(file) }}import sherpa.runtime.*
+{{ m.imports(file) }}import app.runtime.*
 
 {{ m.doc(l) }}public object {{ l.id | pascal }} {
     /** The events of {{ l.id }}. [id] is the event's ID in the IR. */
@@ -19,5 +19,5 @@ package {{ file.id | segments(".") }}
      * - {{ t.id }}: {{ t.event }} from {{ t.from | join(", ") }} to {{ t.to }}
 {% endfor %}
      */
-    public fun apply(event: Event, subject: {{ l.subject.type | native }}): {{ l.subject.type | native }}? = TODO("sherpa: not generated")
+    public fun apply(event: Event, subject: {{ l.subject.type | native }}): {{ l.subject.type | native }}? = TODO("not implemented: generated stub")
 }

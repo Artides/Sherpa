@@ -1,7 +1,7 @@
-// sherpa: generated lend.contacts/port from lend.contacts@0.1.0 key 2a8ace1cab83 by android@1.0.0. Do not edit.
+// Generated lend.contacts/port from lend.contacts@0.1.0 key 6f889dac3292 by android@1.0.0. Do not edit.
 package lend.contacts
 
-import sherpa.runtime.*
+import app.runtime.*
 
 /** The errors of lend.contacts. [id] is the error's ID in the IR. */
 public enum class LendContactsError(public val id: String) {

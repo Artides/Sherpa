@@ -14,7 +14,7 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
-{{ m.imports(file) }}import sherpa.runtime.*
+{{ m.imports(file) }}import app.runtime.*
 
 /**
  * The screens of {{ file.id }} that are open, and the moves between them, as its navigation
@@ -110,7 +110,7 @@ public class {{ name }}Flow(
         return true
     }
 
-    override suspend fun sherpaStart(screen: String, with: JsonElement): Boolean {
+    override suspend fun testStart(screen: String, with: JsonElement): Boolean {
         when (screen) {
 {% for s in file.data.screens %}
 {% if s.params | default([]) %}
@@ -129,24 +129,24 @@ public class {{ name }}Flow(
         return true
     }
 
-    override suspend fun sherpaSend(event: String, with: JsonElement): Boolean {
+    override suspend fun testSend(event: String, with: JsonElement): Boolean {
         when (val top = entries.lastOrNull()?.screen) {
 {% for s in file.data.screens %}
-            is Screen.{{ s.id | pascal }} -> top.model.send({{ s.id | pascal }}Event.sherpaDecode(event, with) ?: return false)
+            is Screen.{{ s.id | pascal }} -> top.model.send({{ s.id | pascal }}Event.decoded(event, with) ?: return false)
 {% endfor %}
             null -> return false
         }
         return true
     }
 
-    override fun sherpaObserved(): Map<String, JsonElement> {
+    override fun testObserved(): Map<String, JsonElement> {
         val screens = JsonArray(entries.map { JsonPrimitive(it.screen.id) })
         val observed = mutableMapOf<String, JsonElement>("stack" to screens)
         val top = entries.lastOrNull()?.screen ?: return observed
         observed +=
             when (top) {
 {% for s in file.data.screens %}
-                is Screen.{{ s.id | pascal }} -> top.model.sherpaObserved()
+                is Screen.{{ s.id | pascal }} -> top.model.testObserved()
 {% endfor %}
             }
         observed["screen"] = JsonPrimitive(top.id)

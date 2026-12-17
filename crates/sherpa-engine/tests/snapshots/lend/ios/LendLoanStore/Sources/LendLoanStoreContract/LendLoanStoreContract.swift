@@ -1,12 +1,12 @@
-// sherpa: generated lend.loan-store/contract from lend.loan-store@0.1.0 key 240508c8c732 by ios@1.0.0. Do not edit.
+// Generated lend.loan-store/contract from lend.loan-store@0.1.0 key a7c824b19855 by ios@1.0.0. Do not edit.
 import Foundation
-import SherpaRuntime
-import SherpaTesting
+import AppRuntime
+import AppTesting
 import LendLoanStore
 import LendDomain
 
 /// The contract kit of lend.loan-store: runs each case of the IR's contract against an
-/// implementation and prints one `SHERPA-CONTRACT` line per call, for the engine to compare.
+/// implementation and prints one `PORT-CONTRACT` line per call, for the engine to compare.
 public enum LendLoanStoreContract {
   /// Runs every case on the port `make` gives, a new one per case.
   public static func run(_ make: () -> any LendLoanStorePort) async throws {
@@ -29,7 +29,7 @@ public enum LendLoanStoreContract {
   }
 
   private static func line(_ id: String, _ index: Int, _ operation: String, _ args: JSONValue, _ outcome: (String, JSONValue)) {
-    Observe.print("SHERPA-CONTRACT", .object([
+    Observe.print("PORT-CONTRACT", .object([
       "case": .string(id), "call": .number(Double(index)), "operation": .string(operation),
       "args": args, outcome.0: outcome.1,
     ]))

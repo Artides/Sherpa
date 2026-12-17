@@ -1,5 +1,5 @@
 import Foundation
-import SherpaRuntime
+import AppRuntime
 
 /// Lent, then due, then returned or lost; a due date can be pushed later.
 public enum LoanLifecycle {
@@ -22,6 +22,6 @@ public enum LoanLifecycle {
   /// - isLost: markLost from lent, due to lost
   /// - extended: extend from lent, due to lent
   public static func apply(_ event: Event, to subject: LendDomain.Loan) -> LendDomain.Loan? {
-    fatalError("sherpa: not generated")
+    fatalError("not implemented: generated stub")
   }
 }

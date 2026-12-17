@@ -28,7 +28,7 @@ This file is the map of a project on disk: every file and folder the engine read
 |---|---|---|---|
 | `.sherpa/` | the engine's folder; its presence makes a folder a project | — | this file |
 | `generated/<target>/` | the complete native project of one target, as generated | C | [09-generation.md](09-generation.md) |
-| `generated/<target>/sherpa.lock.json` | the generation lock: every generated file with the hashes of its inputs and content | C | [09-generation.md](09-generation.md) |
+| `.sherpa/locks/<target>.json` | the generation lock: every generated file with the hashes of its inputs and content | C | [09-generation.md](09-generation.md) |
 | `native/<target>/` | code people own (port modules, hook bodies), built with the generated project | H | [09-generation.md](09-generation.md), [10-packs.md](10-packs.md) |
 | the path of a strings catalogue (an asset of format `strings`, such as `strings/loans.csv`) | the texts of an app's string keys, one column per project language; the engine adds the rows of new keys and changes an existing row only through a step of a flow (SP-C, 2026-12-17: Q-WRITE-2) | C | [02-ir.md](02-ir.md) FS-IR-49, [06-ir-writing.md](06-ir-writing.md) FS-WRITE-19 |
 

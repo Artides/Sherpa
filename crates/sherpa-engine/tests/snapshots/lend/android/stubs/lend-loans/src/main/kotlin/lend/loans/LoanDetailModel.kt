@@ -4,7 +4,7 @@ import lend.clock.*
 import lend.domain.*
 import lend.loanstore.*
 import lend.reminders.*
-import sherpa.runtime.*
+import app.runtime.*
 
 /** The state holder of LoanDetail. One loan, with actions to mark it returned or lost. */
 public class LoanDetailModel(
@@ -14,17 +14,17 @@ public class LoanDetailModel(
     clock: LendClockPort,
     navigate: suspend (LendLoansRoute) -> Unit,
 ) : LoanDetailModeling {
-    override val phase: LoanDetailPhase get() = TODO("sherpa: not generated")
+    override val phase: LoanDetailPhase get() = TODO("not implemented: generated stub")
 
-    override val current: Loan get() = TODO("sherpa: not generated")
+    override val current: Loan get() = TODO("not implemented: generated stub")
 
-    override val failure: String get() = TODO("sherpa: not generated")
+    override val failure: String get() = TODO("not implemented: generated stub")
 
-    override fun isVisible(node: LoanDetailNode): Boolean = TODO("sherpa: not generated")
+    override fun isVisible(node: LoanDetailNode): Boolean = TODO("not implemented: generated stub")
 
-    override fun isEnabled(node: LoanDetailNode): Boolean = TODO("sherpa: not generated")
+    override fun isEnabled(node: LoanDetailNode): Boolean = TODO("not implemented: generated stub")
 
-    override suspend fun start(): Unit = TODO("sherpa: not generated")
+    override suspend fun start(): Unit = TODO("not implemented: generated stub")
 
-    override suspend fun send(event: LoanDetailEvent): Unit = TODO("sherpa: not generated")
+    override suspend fun send(event: LoanDetailEvent): Unit = TODO("not implemented: generated stub")
 }

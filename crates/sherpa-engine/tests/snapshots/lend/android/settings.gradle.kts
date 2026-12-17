@@ -1,4 +1,4 @@
-// sherpa: generated workspace/settings from project key df455c17987e by android@1.0.0. Do not edit.
+// Generated workspace/settings from project key fa5b708df614 by android@1.0.0. Do not edit.
 // The generated build: the runtime, one module per IR file, a conformance module per port, and
 // the modules people own under native/android/.
 pluginManagement {
@@ -21,9 +21,9 @@ check(GradleVersion.current() >= GradleVersion.version("9.8.1")) {
     "the generated build needs Gradle 9.8.1 or later, not ${GradleVersion.current().version}"
 }
 
-rootProject.name = "sherpa-generated"
+rootProject.name = "generated"
 
-include(":sherpa-runtime")
+include(":app-runtime")
 include(":lend-app")
 include(":lend-clock")
 include(":lend-clock-conformance")

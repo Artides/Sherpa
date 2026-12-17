@@ -1,4 +1,4 @@
-// sherpa: generated lend.friends/scenarioTests from lend.friends@0.1.0 key ac70a2b74ca6 by android@1.0.0. Do not edit.
+// Generated lend.friends/scenarioTests from lend.friends@0.1.0 key 98f2ad9a9988 by android@1.0.0. Do not edit.
 package lend.friends
 
 import kotlinx.coroutines.test.runTest
@@ -6,13 +6,13 @@ import lend.contacts.*
 import lend.domain.*
 import lend.loanstore.*
 import org.junit.Test
-import sherpa.runtime.testing.Script
-import sherpa.runtime.testing.Vectors
-import sherpa.runtime.testing.replay
+import app.runtime.testing.Script
+import app.runtime.testing.Vectors
+import app.runtime.testing.replay
 
 /**
  * The scenarios of lend.friends, replayed step by step from the vectors. Each step prints one
- * `SHERPA-OBSERVED` line; the engine compares them with what the interpreter recorded.
+ * `SCENARIO-OBSERVED` line; the engine compares them with what the interpreter recorded.
  */
 class ScenarioTests {
     @Test

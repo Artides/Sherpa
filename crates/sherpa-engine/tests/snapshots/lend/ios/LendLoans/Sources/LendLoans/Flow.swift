@@ -1,7 +1,7 @@
-// sherpa: generated lend.loans/flow from lend.loans@0.1.0 key 12c1f6898a88 by ios@1.0.0. Do not edit.
+// Generated lend.loans/flow from lend.loans@0.1.0 key 07cad538a04f by ios@1.0.0. Do not edit.
 import Observation
 import SwiftUI
-import SherpaRuntime
+import AppRuntime
 import LendDomain
 import LendLoanStore
 import LendReminders
@@ -109,7 +109,7 @@ public final class LendLoansFlow {
   }
 
   /// Opens `screen` with the arguments a scenario gives; false for a screen the feature does not have.
-  public func sherpaStart(_ screen: String, _ with: JSONValue) async -> Bool {
+  public func testStart(_ screen: String, _ with: JSONValue) async -> Bool {
     switch screen {
     case "LoanList":
       await openLoanList(modal: false)
@@ -127,18 +127,18 @@ public final class LendLoansFlow {
   }
 
   /// Sends the event a scenario names to the screen on top; false when it has no such event.
-  public func sherpaSend(_ event: String, _ with: JSONValue) async -> Bool {
+  public func testSend(_ event: String, _ with: JSONValue) async -> Bool {
     switch stack.last?.screen {
     case .loanList(let model)?:
-      guard let e = LoanListEvent.sherpaDecode(event, with) else { return false }
+      guard let e = LoanListEvent.decoded(event, with) else { return false }
       await model.send(e)
       return true
     case .loanDetail(let model)?:
-      guard let e = LoanDetailEvent.sherpaDecode(event, with) else { return false }
+      guard let e = LoanDetailEvent.decoded(event, with) else { return false }
       await model.send(e)
       return true
     case .addLoan(let model)?:
-      guard let e = AddLoanEvent.sherpaDecode(event, with) else { return false }
+      guard let e = AddLoanEvent.decoded(event, with) else { return false }
       await model.send(e)
       return true
     case nil:
@@ -147,17 +147,17 @@ public final class LendLoansFlow {
   }
 
   /// What a test observes after a step: the stack and the screen on top, in the vectors' terms.
-  public func sherpaObserved() -> [String: JSONValue] {
+  public func testObserved() -> [String: JSONValue] {
     var observed: [String: JSONValue] = ["stack": .array(stack.map { .string($0.screen.id) })]
     switch stack.last?.screen {
     case .loanList(let model)?:
-      observed.merge(model.sherpaObserved()) { a, _ in a }
+      observed.merge(model.testObserved()) { a, _ in a }
       observed["screen"] = .string("LoanList")
     case .loanDetail(let model)?:
-      observed.merge(model.sherpaObserved()) { a, _ in a }
+      observed.merge(model.testObserved()) { a, _ in a }
       observed["screen"] = .string("LoanDetail")
     case .addLoan(let model)?:
-      observed.merge(model.sherpaObserved()) { a, _ in a }
+      observed.merge(model.testObserved()) { a, _ in a }
       observed["screen"] = .string("AddLoan")
     case nil:
       break

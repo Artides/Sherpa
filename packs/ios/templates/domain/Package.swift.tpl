@@ -10,13 +10,13 @@ let package = Package(
     .library(name: "{{ file.id | pascal }}", targets: ["{{ file.id | pascal }}"]),
   ],
   dependencies: [
-    .package(path: "../SherpaRuntime"),
+    .package(path: "../AppRuntime"),
 {{ m.package_deps(file.requires) }}  ],
   targets: [
     .target(
       name: "{{ file.id | pascal }}",
       dependencies: [
-        .product(name: "SherpaRuntime", package: "SherpaRuntime"),
+        .product(name: "AppRuntime", package: "AppRuntime"),
 {{ m.product_deps(file.requires) }}      ]
     ),
     .testTarget(

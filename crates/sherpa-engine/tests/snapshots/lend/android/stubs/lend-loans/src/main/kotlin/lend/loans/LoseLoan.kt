@@ -4,7 +4,7 @@ import lend.clock.*
 import lend.domain.*
 import lend.loanstore.*
 import lend.reminders.*
-import sherpa.runtime.*
+import app.runtime.*
 
 /** Records that a lent thing is not coming back and cancels its reminder. */
 public class LoseLoan(
@@ -21,5 +21,5 @@ public class LoseLoan(
      * - giveLost (return): Gives the loan as stored.
      */
     public suspend operator fun invoke(loan: Loan): Loan =
-        TODO("sherpa: not generated")
+        TODO("not implemented: generated stub")
 }

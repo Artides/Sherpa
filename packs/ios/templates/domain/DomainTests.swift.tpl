@@ -1,5 +1,5 @@
 import XCTest
-import SherpaRuntime
+import AppRuntime
 @testable import {{ file.id | pascal }}
 
 /// The vectors of {{ file.id }}: each pair of state and event of each lifecycle, and values on both

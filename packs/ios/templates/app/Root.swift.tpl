@@ -6,7 +6,7 @@
 {% macro feature_ir(alias) %}{% for r in file.requires if r.alias == alias %}{{ r.ir }}{% endfor %}{% endmacro %}
 import Observation
 import SwiftUI
-import SherpaRuntime{{ m.imports(file.requires) }}{% for alias, p in app.ports | items if p.module is defined %}{{ "\n" }}import {{ p.module | split("/") | last }}{% endfor %}
+import AppRuntime{{ m.imports(file.requires) }}{% for alias, p in app.ports | items if p.module is defined %}{{ "\n" }}import {{ p.module | split("/") | last }}{% endfor %}
 
 
 /// The app {{ app.name }}: its features, opened from its entry and from each other's exits, over
@@ -42,7 +42,7 @@ public final class {{ name }}Root {
   }
 
   /// The root over the implementations people wrote, each held to the time limits of its IR.
-  public static func live(environment: SherpaEnvironment) -> {{ name }}Root {
+  public static func live(environment: AppEnvironment) -> {{ name }}Root {
     {{ name }}Root({% for alias, p in app.ports | items %}{{ alias | escape }}: {% if p.scope == "feature" %}{ {% endif %}{% if p.module is defined %}Timed{{ p.ir | pascal }}Port(make{{ p.ir | pascal }}(environment: environment)){% else %}Default{{ p.ir | pascal }}Port(){% endif %}{% if p.scope == "feature" %} }{% endif %}{% if not loop.last %}, {% endif %}{% endfor %})
   }
 

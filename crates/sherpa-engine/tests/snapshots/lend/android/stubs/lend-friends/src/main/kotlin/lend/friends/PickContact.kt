@@ -3,7 +3,7 @@ package lend.friends
 import lend.contacts.*
 import lend.domain.*
 import lend.loanstore.*
-import sherpa.runtime.*
+import app.runtime.*
 
 /** Lets the user pick one contact and gives its name and reference. */
 public class PickContact(
@@ -17,5 +17,5 @@ public class PickContact(
      * - givePicked (return): Gives the contact picked.
      */
     public suspend operator fun invoke(): Picked =
-        TODO("sherpa: not generated")
+        TODO("not implemented: generated stub")
 }

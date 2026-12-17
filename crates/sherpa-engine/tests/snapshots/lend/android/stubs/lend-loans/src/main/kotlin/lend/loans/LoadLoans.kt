@@ -4,7 +4,7 @@ import lend.clock.*
 import lend.domain.*
 import lend.loanstore.*
 import lend.reminders.*
-import sherpa.runtime.*
+import app.runtime.*
 
 /** Gives the loans that are lent or due. */
 public class LoadLoans(
@@ -19,5 +19,5 @@ public class LoadLoans(
      * - giveOpen (return): Keeps the loans that are lent or due.
      */
     public suspend operator fun invoke(): List<Loan> =
-        TODO("sherpa: not generated")
+        TODO("not implemented: generated stub")
 }

@@ -1,4 +1,4 @@
-// sherpa: generated lend.app/root from lend.app@0.1.0 key 413bf5585e20 by android@1.0.0. Do not edit.
+// Generated lend.app/root from lend.app@0.1.0 key 63de381042f7 by android@1.0.0. Do not edit.
 package lend.app
 
 import androidx.compose.material3.CircularProgressIndicator
@@ -11,7 +11,7 @@ import lend.friends.*
 import lend.loanstore.*
 import lend.loans.*
 import lend.reminders.*
-import sherpa.runtime.*
+import app.runtime.*
 
 /**
  * The app Lend: its features, opened from its entry and from each other's exits,
@@ -98,7 +98,7 @@ public class LendAppRoot(
          * The root over the implementations people wrote, each made by its module's factory in its
          * port's package and held to the time limits of its IR.
          */
-        public fun live(environment: SherpaEnvironment): LendAppRoot =
+        public fun live(environment: AppEnvironment): LendAppRoot =
             LendAppRoot(
                 clock = TimedLendClockPort(makeLendClock(environment)),
                 contacts = { TimedLendContactsPort(makeLendContacts(environment)) },

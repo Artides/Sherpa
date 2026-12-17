@@ -1,7 +1,7 @@
-// sherpa: generated lend.loan-store/fake from lend.loan-store@0.1.0 key d4c1c23cc05d by ios@1.0.0. Do not edit.
+// Generated lend.loan-store/fake from lend.loan-store@0.1.0 key 49fb4e1bc48c by ios@1.0.0. Do not edit.
 import Foundation
-import SherpaRuntime
-import SherpaTesting
+import AppRuntime
+import AppTesting
 import LendLoanStore
 import LendDomain
 
@@ -22,7 +22,7 @@ public struct FakeLendLoanStorePort: LendLoanStorePort {
     case .returns(let value):
       return Script.value(value, as: [LendDomain.Loan].self)
     case .fails(let id):
-      guard let error = LendLoanStoreError(rawValue: id) else { fatalError("sherpa: listLoans does not raise \(id)") }
+      guard let error = LendLoanStoreError(rawValue: id) else { fatalError("listLoans does not raise \(id)") }
       throw error
     }
   }
@@ -35,7 +35,7 @@ public struct FakeLendLoanStorePort: LendLoanStorePort {
     case .returns(let value):
       return Script.value(value, as: LendDomain.Loan.self)
     case .fails(let id):
-      guard let error = LendLoanStoreError(rawValue: id) else { fatalError("sherpa: saveLoan does not raise \(id)") }
+      guard let error = LendLoanStoreError(rawValue: id) else { fatalError("saveLoan does not raise \(id)") }
       throw error
     }
   }
@@ -46,7 +46,7 @@ public struct FakeLendLoanStorePort: LendLoanStorePort {
     case .returns(let value):
       return Script.value(value, as: [LendDomain.Friend].self)
     case .fails(let id):
-      guard let error = LendLoanStoreError(rawValue: id) else { fatalError("sherpa: listFriends does not raise \(id)") }
+      guard let error = LendLoanStoreError(rawValue: id) else { fatalError("listFriends does not raise \(id)") }
       throw error
     }
   }
@@ -59,7 +59,7 @@ public struct FakeLendLoanStorePort: LendLoanStorePort {
     case .returns(let value):
       return Script.value(value, as: LendDomain.Friend.self)
     case .fails(let id):
-      guard let error = LendLoanStoreError(rawValue: id) else { fatalError("sherpa: saveFriend does not raise \(id)") }
+      guard let error = LendLoanStoreError(rawValue: id) else { fatalError("saveFriend does not raise \(id)") }
       throw error
     }
   }

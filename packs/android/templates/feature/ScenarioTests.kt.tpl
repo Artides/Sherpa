@@ -4,13 +4,13 @@ package {{ file.id | segments(".") }}
 
 import kotlinx.coroutines.test.runTest
 {{ m.imports(file) }}import org.junit.Test
-import sherpa.runtime.testing.Script
-import sherpa.runtime.testing.Vectors
-import sherpa.runtime.testing.replay
+import app.runtime.testing.Script
+import app.runtime.testing.Vectors
+import app.runtime.testing.replay
 
 /**
  * The scenarios of {{ file.id }}, replayed step by step from the vectors. Each step prints one
- * `SHERPA-OBSERVED` line; the engine compares them with what the interpreter recorded.
+ * `SCENARIO-OBSERVED` line; the engine compares them with what the interpreter recorded.
  */
 class ScenarioTests {
 {% for sc in file.data.scenarios | default([]) %}

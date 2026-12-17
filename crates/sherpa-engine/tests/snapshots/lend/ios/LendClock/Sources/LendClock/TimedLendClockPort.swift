@@ -1,6 +1,6 @@
-// sherpa: generated lend.clock/timed from lend.clock@0.1.0 key 1adcff9cc6cb by ios@1.0.0. Do not edit.
+// Generated lend.clock/timed from lend.clock@0.1.0 key a00157e4c774 by ios@1.0.0. Do not edit.
 import Foundation
-import SherpaRuntime
+import AppRuntime
 
 /// lend.clock with the time limits of the IR: a call that takes longer than its limit gives the
 /// error the IR names for it.

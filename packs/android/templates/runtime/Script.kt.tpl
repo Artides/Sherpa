@@ -1,14 +1,14 @@
-package sherpa.runtime.testing
+package app.runtime.testing
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import sherpa.runtime.Replayable
-import sherpa.runtime.Wire
-import sherpa.runtime.at
-import sherpa.runtime.items
-import sherpa.runtime.text
+import app.runtime.Replayable
+import app.runtime.Wire
+import app.runtime.at
+import app.runtime.items
+import app.runtime.text
 
 /** What a scripted port answers: a value, or one of its errors by ID. */
 public sealed interface Answer {
@@ -46,7 +46,7 @@ public class Script {
         val index = expected.indexOfFirst { it.first == operation }
         if (index < 0) {
             throw AssertionError(
-                "sherpa: the scenario does not expect a call of $operation with ${Wire.line(JsonObject(arguments))}",
+                "the scenario does not expect a call of $operation with ${Wire.line(JsonObject(arguments))}",
             )
         }
         val answer = expected.removeAt(index).second
@@ -75,7 +75,7 @@ public object Observe {
 /** The text of the resource [name] on the test's class path. */
 public fun resourceText(name: String): String {
     val loader = Thread.currentThread().contextClassLoader ?: Script::class.java.classLoader
-    val url = loader.getResource(name) ?: throw AssertionError("sherpa: no resource $name")
+    val url = loader.getResource(name) ?: throw AssertionError("no resource $name")
     return url.readText()
 }
 
@@ -93,7 +93,7 @@ public class Vectors(public val all: JsonElement) {
 
 /**
  * Replays the scenario [scenario] of [vectors] on [flow], step by step, with the ports answered by
- * [script]: each step prints one `SHERPA-OBSERVED` line in the suite [suite], for the engine to
+ * [script]: each step prints one `SCENARIO-OBSERVED` line in the suite [suite], for the engine to
  * compare with what the interpreter recorded.
  */
 public suspend fun replay(suite: String, scenario: String, vectors: Vectors, script: Script, flow: Replayable) {
@@ -103,13 +103,13 @@ public suspend fun replay(suite: String, scenario: String, vectors: Vectors, scr
         val start = action.at("start")
         val send = action.at("send")
         if (start is JsonObject) {
-            val opened = flow.sherpaStart(start.at("screen").text.orEmpty(), start.at("with"))
+            val opened = flow.testStart(start.at("screen").text.orEmpty(), start.at("with"))
             check(opened) { "$scenario step $step: no screen ${Wire.line(action)}" }
         } else if (send is JsonObject) {
-            val sent = flow.sherpaSend(send.at("event").text.orEmpty(), send.at("with"))
+            val sent = flow.testSend(send.at("event").text.orEmpty(), send.at("with"))
             check(sent) { "$scenario step $step: the screen on top has no event ${Wire.line(action)}" }
         }
-        val observed = flow.sherpaObserved() + ("calls" to JsonArray(script.calls()))
+        val observed = flow.testObserved() + ("calls" to JsonArray(script.calls()))
         val line =
             mapOf(
                 "suite" to JsonPrimitive(suite),
@@ -117,6 +117,6 @@ public suspend fun replay(suite: String, scenario: String, vectors: Vectors, scr
                 "step" to JsonPrimitive(step),
                 "observed" to JsonObject(observed),
             )
-        Observe.print("SHERPA-OBSERVED", JsonObject(line))
+        Observe.print("SCENARIO-OBSERVED", JsonObject(line))
     }
 }

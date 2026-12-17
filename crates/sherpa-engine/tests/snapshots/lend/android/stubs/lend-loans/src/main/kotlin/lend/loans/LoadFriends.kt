@@ -4,7 +4,7 @@ import lend.clock.*
 import lend.domain.*
 import lend.loanstore.*
 import lend.reminders.*
-import sherpa.runtime.*
+import app.runtime.*
 
 /** Gives every saved friend, to lend to one of them. */
 public class LoadFriends(
@@ -19,5 +19,5 @@ public class LoadFriends(
      * - giveFriends (return): Gives the friends read.
      */
     public suspend operator fun invoke(): List<Friend> =
-        TODO("sherpa: not generated")
+        TODO("not implemented: generated stub")
 }

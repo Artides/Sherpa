@@ -1,5 +1,5 @@
 import Foundation
-import SherpaRuntime
+import AppRuntime
 import LendDomain
 import LendLoanStore
 import LendContacts
@@ -22,6 +22,6 @@ public struct AddFriend: Sendable {
   /// - storeFriend (call): Saves the new friend.
   /// - giveSaved (return): Gives the friend as stored.
   public func callAsFunction(name: String, contact: String) async throws(LendFriendsError) -> LendDomain.Friend {
-    fatalError("sherpa: not generated")
+    fatalError("not implemented: generated stub")
   }
 }

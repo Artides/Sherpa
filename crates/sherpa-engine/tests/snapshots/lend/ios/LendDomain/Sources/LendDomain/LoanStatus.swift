@@ -1,6 +1,6 @@
-// sherpa: generated lend.domain/type/LoanStatus from lend.domain@0.1.0 key deb731d58a2c by ios@1.0.0. Do not edit.
+// Generated lend.domain/type/LoanStatus from lend.domain@0.1.0 key 5fda406e0d51 by ios@1.0.0. Do not edit.
 import Foundation
-import SherpaRuntime
+import AppRuntime
 
 /// Where a loan is in its life.
 public enum LoanStatus: String, Codable, CaseIterable, Hashable, Sendable {

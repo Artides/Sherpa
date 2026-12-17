@@ -1,4 +1,4 @@
-// sherpa: generated lend.loans/flow from lend.loans@0.1.0 key d1d9f1f9f981 by android@1.0.0. Do not edit.
+// Generated lend.loans/flow from lend.loans@0.1.0 key 47d9a48badcc by android@1.0.0. Do not edit.
 package lend.loans
 
 import androidx.compose.runtime.Composable
@@ -14,7 +14,7 @@ import lend.clock.*
 import lend.domain.*
 import lend.loanstore.*
 import lend.reminders.*
-import sherpa.runtime.*
+import app.runtime.*
 
 /**
  * The screens of lend.loans that are open, and the moves between them, as its navigation
@@ -133,7 +133,7 @@ public class LendLoansFlow(
         return true
     }
 
-    override suspend fun sherpaStart(screen: String, with: JsonElement): Boolean {
+    override suspend fun testStart(screen: String, with: JsonElement): Boolean {
         when (screen) {
             "LoanList" -> openLoanList(modal = false)
             "LoanDetail" -> {
@@ -146,25 +146,25 @@ public class LendLoansFlow(
         return true
     }
 
-    override suspend fun sherpaSend(event: String, with: JsonElement): Boolean {
+    override suspend fun testSend(event: String, with: JsonElement): Boolean {
         when (val top = entries.lastOrNull()?.screen) {
-            is Screen.LoanList -> top.model.send(LoanListEvent.sherpaDecode(event, with) ?: return false)
-            is Screen.LoanDetail -> top.model.send(LoanDetailEvent.sherpaDecode(event, with) ?: return false)
-            is Screen.AddLoan -> top.model.send(AddLoanEvent.sherpaDecode(event, with) ?: return false)
+            is Screen.LoanList -> top.model.send(LoanListEvent.decoded(event, with) ?: return false)
+            is Screen.LoanDetail -> top.model.send(LoanDetailEvent.decoded(event, with) ?: return false)
+            is Screen.AddLoan -> top.model.send(AddLoanEvent.decoded(event, with) ?: return false)
             null -> return false
         }
         return true
     }
 
-    override fun sherpaObserved(): Map<String, JsonElement> {
+    override fun testObserved(): Map<String, JsonElement> {
         val screens = JsonArray(entries.map { JsonPrimitive(it.screen.id) })
         val observed = mutableMapOf<String, JsonElement>("stack" to screens)
         val top = entries.lastOrNull()?.screen ?: return observed
         observed +=
             when (top) {
-                is Screen.LoanList -> top.model.sherpaObserved()
-                is Screen.LoanDetail -> top.model.sherpaObserved()
-                is Screen.AddLoan -> top.model.sherpaObserved()
+                is Screen.LoanList -> top.model.testObserved()
+                is Screen.LoanDetail -> top.model.testObserved()
+                is Screen.AddLoan -> top.model.testObserved()
             }
         observed["screen"] = JsonPrimitive(top.id)
         return observed

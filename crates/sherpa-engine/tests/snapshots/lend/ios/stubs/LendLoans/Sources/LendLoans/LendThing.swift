@@ -1,5 +1,5 @@
 import Foundation
-import SherpaRuntime
+import AppRuntime
 import LendDomain
 import LendLoanStore
 import LendReminders
@@ -25,6 +25,6 @@ public struct LendThing: Sendable {
   /// - remind (call): Schedules the reminder for the due date.
   /// - giveSaved (return): Gives the loan as stored.
   public func callAsFunction(thing: String, friend: LendDomain.Friend, dueDays: Int) async throws(LendLoansError) -> LendDomain.Loan {
-    fatalError("sherpa: not generated")
+    fatalError("not implemented: generated stub")
   }
 }

@@ -7,8 +7,12 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use sherpa_base::{Diagnostic, Hash, RuleId};
 
-/// The lock's file name in the target's root.
-pub const LOCK: &str = "sherpa.lock.json";
+/// The lock of `target`, relative to the project root: kept with the engine's records, never in
+/// the generated tree, so the generated code holds nothing of the engine's.
+#[must_use]
+pub fn path(target: &str) -> String {
+    format!(".sherpa/locks/{target}.json")
+}
 /// The one lock format this engine reads and writes.
 pub const FORMAT: u32 = 1;
 
@@ -110,21 +114,22 @@ pub struct LockEntry {
     pub provenance: Option<Provenance>,
 }
 
-/// The lock of `target` read from its root: `None` when there is none; `gen/lock-format` when it
+/// The lock of `target` read from the project at `root`: `None` when there is none; `gen/lock-format` when it
 /// is not a lock this engine writes (FS-GEN-14).
 ///
 /// # Errors
 ///
 /// The `gen/lock-format` diagnostic.
-pub fn read(target_root: &Path, target: &str) -> Result<Option<Lock>, Box<Diagnostic>> {
-    let path = target_root.join(LOCK);
+pub fn read(root: &Path, target: &str) -> Result<Option<Lock>, Box<Diagnostic>> {
+    let relative = path(target);
+    let path = root.join(&relative);
     let Ok(bytes) = std::fs::read(&path) else {
         return Ok(None);
     };
     let refuse = |reason: String| {
         Box::new(
             Diagnostic::error(RuleId::new("gen/lock-format"))
-                .at(format!("generated/{target}/{LOCK}"), None)
+                .at(relative.clone(), None)
                 .with("reason", reason),
         )
     };

@@ -6,13 +6,13 @@ package {{ file.id | segments(".") }}
 
 import kotlinx.coroutines.test.runTest
 {{ m.imports(file) }}import org.junit.Test
-import sherpa.runtime.testing.Script
-import sherpa.runtime.testing.Vectors
-import sherpa.runtime.testing.replay
+import app.runtime.testing.Script
+import app.runtime.testing.Vectors
+import app.runtime.testing.replay
 
 /**
  * The scenarios of {{ fir }} replayed through the app's root, with every port scripted
- * under the alias {{ fir }} gives it. Each step prints one `SHERPA-OBSERVED` line in the
+ * under the alias {{ fir }} gives it. Each step prints one `SCENARIO-OBSERVED` line in the
  * suite `e2e:{{ item.alias }}`.
  */
 class {{ item.alias | pascal }}EndToEndTests {

@@ -1,5 +1,5 @@
 import SwiftUI
-import SherpaRuntime
+import AppRuntime
 
 /// The view of FriendList. Each node carries its ID as accessibility identifier: 4 top-level nodes.
 public struct FriendListView: View {
@@ -10,7 +10,7 @@ public struct FriendListView: View {
   }
 
   public var body: some View {
-    fatalError("sherpa: not generated")
+    fatalError("not implemented: generated stub")
     return EmptyView()
   }
 }

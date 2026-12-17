@@ -1,5 +1,5 @@
 import Foundation
-import SherpaRuntime
+import AppRuntime
 import LendDomain
 import LendLoanStore
 import LendReminders
@@ -21,6 +21,6 @@ public struct LoadFriends: Sendable {
   /// - readFriends (call): Reads every stored friend.
   /// - giveFriends (return): Gives the friends read.
   public func callAsFunction() async throws(LendLoansError) -> [LendDomain.Friend] {
-    fatalError("sherpa: not generated")
+    fatalError("not implemented: generated stub")
   }
 }

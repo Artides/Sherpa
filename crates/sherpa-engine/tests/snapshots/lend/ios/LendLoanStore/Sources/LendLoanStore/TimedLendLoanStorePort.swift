@@ -1,6 +1,6 @@
-// sherpa: generated lend.loan-store/timed from lend.loan-store@0.1.0 key 312e854fb4b2 by ios@1.0.0. Do not edit.
+// Generated lend.loan-store/timed from lend.loan-store@0.1.0 key 7a85ea1cbbcf by ios@1.0.0. Do not edit.
 import Foundation
-import SherpaRuntime
+import AppRuntime
 import LendDomain
 
 /// lend.loan-store with the time limits of the IR: a call that takes longer than its limit gives the

@@ -28,7 +28,7 @@ pub struct Reused {
 pub fn reuse(root: &Path, target: &str, from: &Path, pack: &Pack) -> Result<Reused, CacheError> {
     let mut out = Reused::default();
     let dir = target_root(from, target);
-    let Ok(Some(lock)) = lock::read(&dir, target) else {
+    let Ok(Some(lock)) = lock::read(from, target) else {
         return Ok(out);
     };
     let sources = regex::Regex::new(&pack.manifest.read.sources).ok();

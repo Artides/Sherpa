@@ -1,5 +1,5 @@
 import Foundation
-import SherpaRuntime
+import AppRuntime
 import LendDomain
 import LendLoanStore
 import LendReminders
@@ -23,6 +23,6 @@ public struct ReturnLoan: Sendable {
   /// - cancelReturned (call): No reminder for a returned loan.
   /// - giveReturned (return): Gives the loan as stored.
   public func callAsFunction(loan: LendDomain.Loan) async throws(LendLoansError) -> LendDomain.Loan {
-    fatalError("sherpa: not generated")
+    fatalError("not implemented: generated stub")
   }
 }

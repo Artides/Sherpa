@@ -641,7 +641,6 @@ fn path_inside(path: &str) -> bool {
     !path.is_empty()
         && !path.starts_with('/')
         && !path.contains('\\')
-        && path != "sherpa.lock.json"
         && path
             .split('/')
             .all(|s| !s.is_empty() && s != "." && s != "..")

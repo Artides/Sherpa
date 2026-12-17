@@ -248,7 +248,7 @@ A model unit must have `from` other than `project`; a unit with `test: true` or 
 
 #### FS-PACK-16 A unit's path is a template inside the target's root
 
-`path` is a template rendered with the unit's scope; the result is a path relative to `generated/<target>/`, the target's root ([01-records.md](01-records.md)), which the pack does not choose. A rendered path that is absolute, contains `..`, an empty segment or a backslash, or is `sherpa.lock.json`, is `gen/path-outside` ([09-generation.md](09-generation.md) FS-GEN-04), naming the unit. Two planned units with one rendered path make the plan refuse the target with `gen/path-collision` naming both ([09-generation.md](09-generation.md)), and nothing is written for it.
+`path` is a template rendered with the unit's scope; the result is a path relative to `generated/<target>/`, the target's root ([01-records.md](01-records.md)), which the pack does not choose. A rendered path that is absolute, contains `..`, an empty segment or a backslash, is `gen/path-outside` ([09-generation.md](09-generation.md) FS-GEN-04), naming the unit. Two planned units with one rendered path make the plan refuse the target with `gen/path-collision` naming both ([09-generation.md](09-generation.md)), and nothing is written for it.
 
 - **Source:** old docs `docs/packs.md` (`path` with `{Module}`, `{Id}`, `{language}`); old docs `docs/sherpa.md` §7.1; new (root fixed, path as a template, collisions named).
 - **Acceptance:**
@@ -267,7 +267,7 @@ A `data` unit names one data set the engine computes: `vectors` and `walks` (the
 
 #### FS-PACK-18 Model units start from stubs
 
-A model unit names a `stub`, a template that renders the declarations the unit must have, with no behaviour, and that compiles as the target's code. Every place where behaviour is missing carries the pack's stub marker, the manifest's `stubMarker` text (the engine's packs use `sherpa: not generated`); a stub that renders no marker is `pack/stub-marker` when the unit is planned. The stub is the unit's contract in two directions: templates and tests are written against its declarations, and the public declarations the read rule `public` finds in the model's file must be exactly those it finds in the stub ([09-generation.md](09-generation.md) applies this). A file that still contains the marker is never accepted as a model unit's bytes.
+A model unit names a `stub`, a template that renders the declarations the unit must have, with no behaviour, and that compiles as the target's code. Every place where behaviour is missing carries the pack's stub marker, the manifest's `stubMarker` text (the engine's packs use `not implemented: generated stub`); a stub that renders no marker is `pack/stub-marker` when the unit is planned. The stub is the unit's contract in two directions: templates and tests are written against its declarations, and the public declarations the read rule `public` finds in the model's file must be exactly those it finds in the stub ([09-generation.md](09-generation.md) applies this). A file that still contains the marker is never accepted as a model unit's bytes.
 
 - **Source:** old docs `docs/packs.md` (Stubs); decision 0019 (the stub is the unit's contract; a program checks the public declarations).
 - **Acceptance:**
@@ -280,15 +280,15 @@ A pack's test units replay the engine's data sets on the generated code and prin
 
 | Line | Printed by | Holds |
 |---|---|---|
-| `SHERPA-OBSERVED <json>` | scenario tests, after each step | `{suite, scenario, step, observed}`, `observed` holding `stack` (screen IDs, bottom first), `screen`, `state`, `fields` (the screen's fields in wire form), `derived`, `visible` (each node the state holder shows, by ID, mapped to whether it can be used; a node of a list's rows is named once) and `calls` (each call the step made, `{operation, with}` with the `returns` or `fails` the script answered); `suite` is the IR's ID or `e2e:<alias>` through a composition root (amended in M4, 2026-12-17) |
-| `SHERPA-VIEW <json>` | view tests, after each step | `{suite, scenario, step, tree}` |
-| `SHERPA-CONTRACT <json>` | a port's contract kit, per call | `{case, call, operation, args, result}` or the same with `error` |
+| `SCENARIO-OBSERVED <json>` | scenario tests, after each step | `{suite, scenario, step, observed}`, `observed` holding `stack` (screen IDs, bottom first), `screen`, `state`, `fields` (the screen's fields in wire form), `derived`, `visible` (each node the state holder shows, by ID, mapped to whether it can be used; a node of a list's rows is named once) and `calls` (each call the step made, `{operation, with}` with the `returns` or `fails` the script answered); `suite` is the IR's ID or `e2e:<alias>` through a composition root (amended in M4, 2026-12-17) |
+| `VIEW-LINE <json>` | view tests, after each step | `{suite, scenario, step, tree}` |
+| `PORT-CONTRACT <json>` | a port's contract kit, per call | `{case, call, operation, args, result}` or the same with `error` |
 
 The prefixes are the engine's, neutral, and the same for every pack; how they are compared is [07-gates.md](07-gates.md). Each scenario is one test whose name is the pack's read rule `testName` rendered with the scenario's ID, so the engine finds it in the tool's output. A test unit asserts nothing the engine compares (trees, observations): it prints them, so that a difference is named by the engine's rule rather than by a failed test.
 
 - **Source:** old docs `docs/packs.md` (Tests: `test_<scenarioId>`, `SHERPA-CONTRACT`, `SHERPA-OBSERVED`); decisions 0100, 0105 (the view test no longer asserts the tree); old docs `docs/sherpa.md` §7.6 (the line table); new (`testName` declared by the pack).
 - **Acceptance:**
-  - `fs_pack_19_observed_lines_are_read`: *Given* a recorded test run of `lend.loans` printing one `SHERPA-OBSERVED` line per step of `saveTimesOut`, *when* the output is read, *then* the engine has one observation per step keyed by suite, scenario and step.
+  - `fs_pack_19_observed_lines_are_read`: *Given* a recorded test run of `lend.loans` printing one `SCENARIO-OBSERVED` line per step of `saveTimesOut`, *when* the output is read, *then* the engine has one observation per step keyed by suite, scenario and step.
   - `fs_pack_19_test_name_follows_the_pack`: *Given* `testName: "test_{{ scenario }}"` and a recorded output with `test_saveTimesOut` passed, *when* the output is read, *then* the scenario `saveTimesOut` is reported passed.
 
 #### FS-PACK-20 A pack lowers every rule of every profile it supports
@@ -633,7 +633,7 @@ recipes:
 13. **Secrets: only in a run step's environment.** The old rule refused a secret in arguments (`pack/secret-in-argv`); the new one refuses it everywhere but a step's `env`, including templates and CEL (`pack/secret-out-of-env`, FS-PACK-27). Reason: FS-PRIN-16 with recipes that have more places.
 14. **Lowered `declares` kinds are the pack's.** The engine no longer knows `usage`, `permission`, `background`, `entitlement` or `category`; it compares facts by kind and value (FS-PACK-39). Reason: FS-PRIN-17.
 15. **Guides are declared, not named by the engine.** `skills/implementer.md`, `skills/<kind>.md`, `wire.md` and `hooks.md`, given by fixed engine rules, become `skills` entries with roles, kinds and conditions (FS-PACK-25). Reason: no file name with meaning inside the engine.
-16. **Test names, the stub marker, trace marks and cold-proof eligibility are the pack's.** `test_<scenarioId>`, the text `sherpa: not generated`, the `// sherpa:<id>` comment and the kinds eligible for the cold proof were fixed in the engine; the pack now declares `testName`, `stubMarker`, the read rule `mark` and the unit flag `cold` (FS-PACK-14, FS-PACK-18, FS-PACK-19, FS-PACK-21). Reason: a comment syntax and a unit kind are language knowledge.
+16. **Test names, the stub marker, trace marks and cold-proof eligibility are the pack's.** `test_<scenarioId>`, the text `sherpa: not generated`, the `// sherpa:<id>` comment (now `not implemented: generated stub` and `// trace:<id>`, FS-PRIN-20) and the kinds eligible for the cold proof were fixed in the engine; the pack now declares `testName`, `stubMarker`, the read rule `mark` and the unit flag `cold` (FS-PACK-14, FS-PACK-18, FS-PACK-19, FS-PACK-21). Reason: a comment syntax and a unit kind are language knowledge.
 17. **New checks of a whole pack** at load (`pack/template-syntax`, `pack/expr`, `pack/regex`, `pack/unknown-setting`, `pack/type-missing`, `pack/lowering`, `pack/path-outside`, …) and a read `pack check`; the old engine found most of these only when a unit was rendered or a command ran (FS-PACK-03).
 18. **Pinned tools under tests come from recordings**, never from the network (FS-PACK-28).
 19. **`optional` and `named` type spellings** are new, for IR 1.0's `optional<T>` and for qualified named types (FS-PACK-12).

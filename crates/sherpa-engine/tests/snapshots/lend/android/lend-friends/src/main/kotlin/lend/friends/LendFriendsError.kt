@@ -1,4 +1,4 @@
-// sherpa: generated lend.friends/featureErrors from lend.friends@0.1.0 key c4d5d22ae230 by android@1.0.0. Do not edit.
+// Generated lend.friends/featureErrors from lend.friends@0.1.0 key c4d5d22ae230 by android@1.0.0. Do not edit.
 package lend.friends
 
 /**

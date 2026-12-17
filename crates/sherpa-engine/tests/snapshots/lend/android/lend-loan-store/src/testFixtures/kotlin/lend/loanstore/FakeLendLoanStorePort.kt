@@ -1,11 +1,11 @@
-// sherpa: generated lend.loan-store/fake from lend.loan-store@0.1.0 key cc8ca8402f84 by android@1.0.0. Do not edit.
+// Generated lend.loan-store/fake from lend.loan-store@0.1.0 key a61751730b76 by android@1.0.0. Do not edit.
 package lend.loanstore
 
 import kotlinx.serialization.json.JsonElement
 import lend.domain.*
-import sherpa.runtime.*
-import sherpa.runtime.testing.Answer
-import sherpa.runtime.testing.Script
+import app.runtime.*
+import app.runtime.testing.Answer
+import app.runtime.testing.Script
 
 /**
  * lend.loan-store answered by a scenario's script: each call takes the answer the vectors recorded
@@ -51,5 +51,5 @@ public class FakeLendLoanStorePort(private val script: Script, private val alias
     }
 
     private fun raised(operation: String, id: String): LendLoanStoreError =
-        LendLoanStoreError.of(id) ?: throw AssertionError("sherpa: $operation of lend.loan-store does not raise $id")
+        LendLoanStoreError.of(id) ?: throw AssertionError("$operation of lend.loan-store does not raise $id")
 }

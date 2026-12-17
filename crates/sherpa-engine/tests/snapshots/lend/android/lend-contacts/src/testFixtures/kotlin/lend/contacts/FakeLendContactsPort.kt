@@ -1,10 +1,10 @@
-// sherpa: generated lend.contacts/fake from lend.contacts@0.1.0 key 9722f34e5ba4 by android@1.0.0. Do not edit.
+// Generated lend.contacts/fake from lend.contacts@0.1.0 key 1da53672f0bf by android@1.0.0. Do not edit.
 package lend.contacts
 
 import kotlinx.serialization.json.JsonElement
-import sherpa.runtime.*
-import sherpa.runtime.testing.Answer
-import sherpa.runtime.testing.Script
+import app.runtime.*
+import app.runtime.testing.Answer
+import app.runtime.testing.Script
 
 /**
  * lend.contacts answered by a scenario's script: each call takes the answer the vectors recorded
@@ -20,5 +20,5 @@ public class FakeLendContactsPort(private val script: Script, private val alias:
     }
 
     private fun raised(operation: String, id: String): LendContactsError =
-        LendContactsError.of(id) ?: throw AssertionError("sherpa: $operation of lend.contacts does not raise $id")
+        LendContactsError.of(id) ?: throw AssertionError("$operation of lend.contacts does not raise $id")
 }

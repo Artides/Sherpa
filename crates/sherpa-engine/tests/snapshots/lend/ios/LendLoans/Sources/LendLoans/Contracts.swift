@@ -1,6 +1,6 @@
-// sherpa: generated lend.loans/contracts from lend.loans@0.1.0 key fa2a7b3fd3f4 by ios@1.0.0. Do not edit.
+// Generated lend.loans/contracts from lend.loans@0.1.0 key 7e35c47da34b by ios@1.0.0. Do not edit.
 import Foundation
-import SherpaRuntime
+import AppRuntime
 import LendDomain
 import LendLoanStore
 import LendReminders
@@ -56,7 +56,7 @@ public enum LoanListEvent: Sendable, Equatable {
   case friendsTapped
 
   /// The event a scenario names, with its arguments decoded; nil for a name the screen does not have.
-  public static func sherpaDecode(_ name: String, _ with: JSONValue) -> Self? {
+  public static func decoded(_ name: String, _ with: JSONValue) -> Self? {
     switch name {
     case "loaded":
       guard let result = try? Wire.decode([LendDomain.Loan].self, from: with["result"]) else { return nil }
@@ -126,7 +126,7 @@ public protocol LoanListModeling: AnyObject {
 
 extension LoanListModeling {
   /// What a test observes of the screen, in the vectors' terms.
-  public func sherpaObserved() -> [String: JSONValue] {
+  public func testObserved() -> [String: JSONValue] {
     var visible: [String: JSONValue] = [:]
     for node in LoanListNode.allCases where isVisible(node) {
       visible[node.rawValue] = .bool(isEnabled(node))
@@ -171,7 +171,7 @@ public enum LoanDetailEvent: Sendable, Equatable {
   case closeTapped
 
   /// The event a scenario names, with its arguments decoded; nil for a name the screen does not have.
-  public static func sherpaDecode(_ name: String, _ with: JSONValue) -> Self? {
+  public static func decoded(_ name: String, _ with: JSONValue) -> Self? {
     switch name {
     case "returnTapped":
       return .returnTapped
@@ -244,7 +244,7 @@ public protocol LoanDetailModeling: AnyObject {
 
 extension LoanDetailModeling {
   /// What a test observes of the screen, in the vectors' terms.
-  public func sherpaObserved() -> [String: JSONValue] {
+  public func testObserved() -> [String: JSONValue] {
     var visible: [String: JSONValue] = [:]
     for node in LoanDetailNode.allCases where isVisible(node) {
       visible[node.rawValue] = .bool(isEnabled(node))
@@ -301,7 +301,7 @@ public enum AddLoanEvent: Sendable, Equatable {
   case closeTapped
 
   /// The event a scenario names, with its arguments decoded; nil for a name the screen does not have.
-  public static func sherpaDecode(_ name: String, _ with: JSONValue) -> Self? {
+  public static func decoded(_ name: String, _ with: JSONValue) -> Self? {
     switch name {
     case "friendsLoaded":
       guard let result = try? Wire.decode([LendDomain.Friend].self, from: with["result"]) else { return nil }
@@ -400,7 +400,7 @@ public protocol AddLoanModeling: AnyObject {
 
 extension AddLoanModeling {
   /// What a test observes of the screen, in the vectors' terms.
-  public func sherpaObserved() -> [String: JSONValue] {
+  public func testObserved() -> [String: JSONValue] {
     var visible: [String: JSONValue] = [:]
     for node in AddLoanNode.allCases where isVisible(node) {
       visible[node.rawValue] = .bool(isEnabled(node))

@@ -1,7 +1,7 @@
-// sherpa: generated lend.app/endToEndTests/loansFeature from lend.app@0.1.0 key 81c88ebf7b19 by ios@1.0.0. Do not edit.
+// Generated lend.app/endToEndTests/loansFeature from lend.app@0.1.0 key 3f97628fc663 by ios@1.0.0. Do not edit.
 import XCTest
-import SherpaRuntime
-import SherpaTesting
+import AppRuntime
+import AppTesting
 @testable import LendApp
 import LendLoans
 import LendFriends
@@ -15,7 +15,7 @@ import LendContactsTesting
 import LendClockTesting
 
 /// The scenarios of lend.loans replayed through the app's root, with every port scripted under the
-/// alias lend.loans gives it. Each step prints one `SHERPA-OBSERVED` line in the suite
+/// alias lend.loans gives it. Each step prints one `SCENARIO-OBSERVED` line in the suite
 /// `e2e:loans`.
 @MainActor
 final class LoansEndToEndTests: XCTestCase {
@@ -78,15 +78,15 @@ final class LoansEndToEndTests: XCTestCase {
       await script.expect(record["calls"].items)
       let action = record["action"]
       if case .object(let start) = action["start"] {
-        let opened = await flow.sherpaStart(start["screen"]?.string ?? "", start["with"] ?? .null)
+        let opened = await flow.testStart(start["screen"]?.string ?? "", start["with"] ?? .null)
         XCTAssertTrue(opened, "\(id) step \(step): no screen \(Wire.line(action))")
       } else if case .object(let send) = action["send"] {
-        let sent = await flow.sherpaSend(send["event"]?.string ?? "", send["with"] ?? .null)
+        let sent = await flow.testSend(send["event"]?.string ?? "", send["with"] ?? .null)
         XCTAssertTrue(sent, "\(id) step \(step): the screen on top has no event \(Wire.line(action))")
       }
-      var observed = flow.sherpaObserved()
+      var observed = flow.testObserved()
       observed["calls"] = .array(await script.calls())
-      Observe.print("SHERPA-OBSERVED", .object([
+      Observe.print("SCENARIO-OBSERVED", .object([
         "suite": .string("e2e:loans"), "scenario": .string(id), "step": .number(Double(step)),
         "observed": .object(observed),
       ]))

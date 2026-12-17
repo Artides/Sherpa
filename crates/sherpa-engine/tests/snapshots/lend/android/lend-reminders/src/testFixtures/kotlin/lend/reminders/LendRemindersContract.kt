@@ -1,4 +1,4 @@
-// sherpa: generated lend.reminders/contract from lend.reminders@0.1.0 key aa8751cab0e6 by android@1.0.0. Do not edit.
+// Generated lend.reminders/contract from lend.reminders@0.1.0 key 86840ee2ca97 by android@1.0.0. Do not edit.
 package lend.reminders
 
 import kotlinx.serialization.json.JsonElement
@@ -6,13 +6,13 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import lend.domain.*
-import sherpa.runtime.*
-import sherpa.runtime.testing.Observe
-import sherpa.runtime.testing.resourceText
+import app.runtime.*
+import app.runtime.testing.Observe
+import app.runtime.testing.resourceText
 
 /**
  * The contract kit of lend.reminders: runs each case of the IR's contract against an
- * implementation and prints one `SHERPA-CONTRACT` line per call, for the engine to compare.
+ * implementation and prints one `PORT-CONTRACT` line per call, for the engine to compare.
  */
 public object LendRemindersContract {
     /** Runs every case on the port [make] gives, a new one per case. */
@@ -33,7 +33,7 @@ public object LendRemindersContract {
                         "args" to args,
                         outcome,
                     )
-                Observe.print("SHERPA-CONTRACT", JsonObject(line))
+                Observe.print("PORT-CONTRACT", JsonObject(line))
             }
         }
     }

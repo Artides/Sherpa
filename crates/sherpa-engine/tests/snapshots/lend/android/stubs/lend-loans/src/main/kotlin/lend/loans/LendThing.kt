@@ -4,7 +4,7 @@ import lend.clock.*
 import lend.domain.*
 import lend.loanstore.*
 import lend.reminders.*
-import sherpa.runtime.*
+import app.runtime.*
 
 /** Records that a thing was lent to a friend and asks for its reminder. */
 public class LendThing(
@@ -23,5 +23,5 @@ public class LendThing(
      * - giveSaved (return): Gives the loan as stored.
      */
     public suspend operator fun invoke(thing: String, friend: Friend, dueDays: Long): Loan =
-        TODO("sherpa: not generated")
+        TODO("not implemented: generated stub")
 }

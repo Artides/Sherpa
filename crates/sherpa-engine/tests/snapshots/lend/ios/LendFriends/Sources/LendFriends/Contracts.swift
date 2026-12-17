@@ -1,6 +1,6 @@
-// sherpa: generated lend.friends/contracts from lend.friends@0.1.0 key 5b219a79ec00 by ios@1.0.0. Do not edit.
+// Generated lend.friends/contracts from lend.friends@0.1.0 key a79be5e2557b by ios@1.0.0. Do not edit.
 import Foundation
-import SherpaRuntime
+import AppRuntime
 import LendDomain
 import LendLoanStore
 import LendContacts
@@ -43,7 +43,7 @@ public enum FriendListEvent: Sendable, Equatable {
   case retryTapped
 
   /// The event a scenario names, with its arguments decoded; nil for a name the screen does not have.
-  public static func sherpaDecode(_ name: String, _ with: JSONValue) -> Self? {
+  public static func decoded(_ name: String, _ with: JSONValue) -> Self? {
     switch name {
     case "loaded":
       guard let result = try? Wire.decode([LendDomain.Friend].self, from: with["result"]) else { return nil }
@@ -98,7 +98,7 @@ public protocol FriendListModeling: AnyObject {
 
 extension FriendListModeling {
   /// What a test observes of the screen, in the vectors' terms.
-  public func sherpaObserved() -> [String: JSONValue] {
+  public func testObserved() -> [String: JSONValue] {
     var visible: [String: JSONValue] = [:]
     for node in FriendListNode.allCases where isVisible(node) {
       visible[node.rawValue] = .bool(isEnabled(node))
@@ -146,7 +146,7 @@ public enum AddFriendEvent: Sendable, Equatable {
   case closeTapped
 
   /// The event a scenario names, with its arguments decoded; nil for a name the screen does not have.
-  public static func sherpaDecode(_ name: String, _ with: JSONValue) -> Self? {
+  public static func decoded(_ name: String, _ with: JSONValue) -> Self? {
     switch name {
     case "picked":
       guard let result = try? Wire.decode(LendContacts.Picked.self, from: with["result"]) else { return nil }
@@ -216,7 +216,7 @@ public protocol AddFriendModeling: AnyObject {
 
 extension AddFriendModeling {
   /// What a test observes of the screen, in the vectors' terms.
-  public func sherpaObserved() -> [String: JSONValue] {
+  public func testObserved() -> [String: JSONValue] {
     var visible: [String: JSONValue] = [:]
     for node in AddFriendNode.allCases where isVisible(node) {
       visible[node.rawValue] = .bool(isEnabled(node))

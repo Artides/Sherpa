@@ -175,7 +175,7 @@ fn prepare(
         files,
     };
     let text = lock::bytes(&lock)?;
-    let lock_path = format!("{prefix}{}", lock::LOCK);
+    let lock_path = lock::path(&plan.target);
     if std::fs::read(root.join(&lock_path)).ok().as_deref() != Some(text.as_bytes()) {
         changes.push(Change::write(lock_path, text.into_bytes()));
     }

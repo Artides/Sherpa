@@ -1,15 +1,10 @@
-// The plugins of every module, at the versions of the pack; where every module builds, outside the
-// generated tree, in the project's build cache; and how tests report: one line per test, with what
-// it prints, every time.
+// The plugins of every module, at the versions of the pack, and how tests report: one line per
+// test, with what it prints, every time. Each module builds in its own `build/` folder.
 plugins {
     id("com.android.library") version "{{ pack.platform.agp }}" apply false
     id("org.jetbrains.kotlin.jvm") version "{{ pack.platform.kotlin }}" apply false
     id("org.jetbrains.kotlin.plugin.serialization") version "{{ pack.platform.kotlin }}" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "{{ pack.platform.kotlin }}" apply false
-}
-
-allprojects {
-    layout.buildDirectory = rootDir.resolve("../../.sherpa/cache/build/android/gradle" + path.replace(':', '/'))
 }
 
 subprojects {

@@ -1,6 +1,6 @@
-// sherpa: generated lend.contacts/timed from lend.contacts@0.1.0 key aaf026237a19 by ios@1.0.0. Do not edit.
+// Generated lend.contacts/timed from lend.contacts@0.1.0 key 2ba24d8d26dd by ios@1.0.0. Do not edit.
 import Foundation
-import SherpaRuntime
+import AppRuntime
 
 /// lend.contacts with the time limits of the IR: a call that takes longer than its limit gives the
 /// error the IR names for it.

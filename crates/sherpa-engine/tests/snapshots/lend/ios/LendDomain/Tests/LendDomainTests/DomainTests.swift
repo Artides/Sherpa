@@ -1,6 +1,6 @@
-// sherpa: generated lend.domain/domainTests from lend.domain@0.1.0 key f6af9effe9a7 by ios@1.0.0. Do not edit.
+// Generated lend.domain/domainTests from lend.domain@0.1.0 key 219f45201b42 by ios@1.0.0. Do not edit.
 import XCTest
-import SherpaRuntime
+import AppRuntime
 @testable import LendDomain
 
 /// The vectors of lend.domain: each pair of state and event of each lifecycle, and values on both

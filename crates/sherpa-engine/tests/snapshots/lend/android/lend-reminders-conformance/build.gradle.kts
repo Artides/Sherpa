@@ -1,4 +1,4 @@
-// sherpa: generated lend.reminders/conformanceBuild from lend.reminders@0.1.0 key d31fdbf342a4 by android@1.0.0. Do not edit.
+// Generated lend.reminders/conformanceBuild from lend.reminders@0.1.0 key 669b4f17b425 by android@1.0.0. Do not edit.
 // The contract of lend.reminders run against the module people wrote for it, native/android/reminders.
 plugins {
     id("com.android.library")
@@ -30,5 +30,5 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
 }
 
-tasks.register("sherpaBuild") { dependsOn("compileDebugUnitTestSources") }
-tasks.register("sherpaTest") { dependsOn("testDebugUnitTest") }
+tasks.register("verifyBuild") { dependsOn("compileDebugUnitTestSources") }
+tasks.register("verifyTests") { dependsOn("testDebugUnitTest") }

@@ -1,12 +1,12 @@
-// sherpa: generated lend.domain/domainTests from lend.domain@0.1.0 key 45b50843eeba by android@1.0.0. Do not edit.
+// Generated lend.domain/domainTests from lend.domain@0.1.0 key 6023aad1b724 by android@1.0.0. Do not edit.
 package lend.domain
 
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import sherpa.runtime.*
-import sherpa.runtime.testing.resourceText
+import app.runtime.*
+import app.runtime.testing.resourceText
 
 /**
  * The vectors of lend.domain: each pair of state and event of each lifecycle, and values on both

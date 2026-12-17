@@ -5,8 +5,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 {{ m.imports(file) }}import org.junit.Assert.assertEquals
 import org.junit.Test
-import sherpa.runtime.*
-import sherpa.runtime.testing.resourceText
+import app.runtime.*
+import app.runtime.testing.resourceText
 
 /**
  * The vectors of {{ file.id }}: each pair of state and event of each lifecycle, and values on both

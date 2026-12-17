@@ -1,9 +1,9 @@
-// sherpa: generated lend.domain/type/LoanStatus from lend.domain@0.1.0 key 327270dae3a7 by android@1.0.0. Do not edit.
+// Generated lend.domain/type/LoanStatus from lend.domain@0.1.0 key c9934a5c52dd by android@1.0.0. Do not edit.
 package lend.domain
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import sherpa.runtime.*
+import app.runtime.*
 
 /** Where a loan is in its life. */
 @Serializable

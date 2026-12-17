@@ -1,4 +1,4 @@
-// sherpa: generated lend.loans/hooks from lend.loans@0.1.0 key 3d462105d589 by ios@1.0.0. Do not edit.
+// Generated lend.loans/hooks from lend.loans@0.1.0 key 2530737799f6 by ios@1.0.0. Do not edit.
 import SwiftUI
 
 /// Where a neutral hook is called: the hook, its screen, and the node or moment it is attached to.
@@ -31,7 +31,7 @@ public enum LendLoansHooks {
 
 extension View {
   /// Calls a neutral hook of a node when the node appears.
-  public func sherpaHook(_ hook: @escaping LendLoansHook, _ context: LendLoansHookContext) -> some View {
+  public func hooked(_ hook: @escaping LendLoansHook, _ context: LendLoansHookContext) -> some View {
     onAppear { hook(context) }
   }
 }
