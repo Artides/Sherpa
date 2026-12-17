@@ -16,7 +16,9 @@ regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sherpa-base = { path = "../sherpa-base" }
+sherpa-brief = { path = "../sherpa-brief" }
 sherpa-ir = { path = "../sherpa-ir" }
+sherpa-model = { path = "../sherpa-model" }
 sherpa-pack = { path = "../sherpa-pack" }
 sherpa-sem = { path = "../sherpa-sem" }
 sherpa-store = { path = "../sherpa-store" }

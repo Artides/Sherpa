@@ -120,6 +120,8 @@ pub struct RoleSettings {
     pub samples: Option<u32>,
     /// How samples are combined (read by the gates).
     pub aggregate: Option<String>,
+    /// The `k` of a `k-of-n` aggregation.
+    pub k: Option<u32>,
 }
 
 /// The limits of calls this area reads (FS-MODEL-28, 31, 33).
@@ -593,6 +595,9 @@ fn read_roles(r: &mut Reader<'_>, value: Option<&Value>) -> BTreeMap<Role, RoleS
                     .and_then(Value::as_u64)
                     .and_then(|n| u32::try_from(n).ok()),
                 aggregate: s.get("aggregate").and_then(Value::as_str).map(String::from),
+                k: s.get("k")
+                    .and_then(Value::as_u64)
+                    .and_then(|n| u32::try_from(n).ok()),
             },
         );
     }

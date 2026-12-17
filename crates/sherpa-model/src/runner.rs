@@ -229,6 +229,12 @@ impl Runner {
             .clone()
     }
 
+    /// The configuration the runner resolves calls with.
+    #[must_use]
+    pub const fn config(&self) -> &ModelConfig {
+        &self.config
+    }
+
     /// The run log.
     #[must_use]
     pub const fn log(&self) -> &RunLog {

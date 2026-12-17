@@ -35,14 +35,31 @@ impl PromptFile {
 pub struct Registry {
     /// The files.
     pub files: &'static [PromptFile],
-    /// Each role's files, by name, in the order they enter its system part.
+    /// Each role's files, by name. A role that makes several kinds of check (the verifier) lists
+    /// every file its checks use; each call names the files of its check (see [`Registry::file`]).
     pub roles: &'static [(Role, &'static [&'static str])],
 }
 
 /// The engine's registry. Milestones M6–M8 fill it as they write each role's instructions.
 pub const ENGINE: Registry = Registry {
-    files: &[],
-    roles: &[],
+    files: &[
+        PromptFile {
+            name: "g1-contradictions.md",
+            text: include_str!("../prompts/g1-contradictions.md"),
+        },
+        PromptFile {
+            name: "g1-trace.md",
+            text: include_str!("../prompts/g1-trace.md"),
+        },
+        PromptFile {
+            name: "g1-harmonise.md",
+            text: include_str!("../prompts/g1-harmonise.md"),
+        },
+    ],
+    roles: &[
+        (Role::Verifier, &["g1-contradictions.md", "g1-trace.md"]),
+        (Role::HarmoniseJudge, &["g1-harmonise.md"]),
+    ],
 };
 
 /// A fault of a registry.
@@ -72,6 +89,15 @@ impl Registry {
             }
         }
         out
+    }
+
+    /// The file `name` with its version, when the registry holds it.
+    #[must_use]
+    pub fn file(&self, name: &str) -> Option<(PromptFile, Hash)> {
+        self.files
+            .iter()
+            .find(|f| f.name == name)
+            .map(|f| (*f, f.version()))
     }
 
     /// The files of `role` with their versions, in order.
