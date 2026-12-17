@@ -11,14 +11,14 @@
 ![Status](https://img.shields.io/badge/status-greenfield_rewrite-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-[How it works](#-how-it-works) · [Why it's different](#-why-its-different) · [The IDE](#%EF%B8%8F-the-ide) · [Architecture](#-architecture) · [Roadmap](#%EF%B8%8F-roadmap)
+[How it works](#-how-it-works) · [Why it's different](#-why-its-different) · [The IDE](#%EF%B8%8F-the-ide) · [Architecture](#-architecture) · [Status](#-project-status)
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> Sherpa is being **rewritten from scratch in Rust**. The foundations, IR, semantics, packs and model layer are in place; the interview is being built. It can't yet take you from an interview to an app. See the [roadmap](#%EF%B8%8F-roadmap).
+> Sherpa is being **rewritten from scratch in Rust**. Milestones M0–M6 are done, including the interview, the brief and the IR writer, and the gates (M7) are being built. All of it runs on scripted answers, never a real model, so it can't yet take you from an interview to an app. See [project status](#-project-status).
 
 ## 🏔 What is sherpa?
 
@@ -112,22 +112,58 @@ Exit codes are the same from the CLI and over JSON-RPC:
 |:--:|:--:|:--:|:--:|:--:|:--:|
 | done | failed | usage | waiting for you | paused | refused |
 
-## 🗺️ Roadmap
+## 📍 Project status
 
-| | Milestone | |
-|:--:|---|---|
-| ✅ | M0–M1 | Reset, foundations, atomic store |
-| ✅ | M2 | IR format 1.0 and checks |
-| ✅ | M3 | Reference interpreter, mutation testing, diagrams |
-| ✅ | M4 | iOS and Android packs, generation, drift |
-| ✅ | M5 | Model layer |
-| 🚧 | M6 | Interview and brief |
-| ⬜ | M7–M8 | Gates and flows |
-| ⬜ | M9 | Protocol, server, CLI |
-| ⬜ | M10–M11 | Reference app, acceptance |
-| ⬜ | Next | The IDE |
+*Snapshot of 17 December 2026, branch `sherpa/rewrite`.*
 
-In the first real-toolchain run, the template-written runtime, domain, ports and features built on both platforms. Model-written units were still stubs, so passing app tests are not yet proven.
+| | Milestone | What it delivers | State |
+|:--:|---|---|---|
+| ✅ | [M0](docs/rewrite/reports/M0.md) | Reset to a Rust workspace, library spikes | Done |
+| ✅ | [M1](docs/rewrite/reports/M1.md) | Canonical JSON, IDs, YAML, atomic store, one-writer lock, tool runner | Done |
+| ✅ | [M2](docs/rewrite/reports/M2.md) | IR format 1.0, CEL checker, linker, recorded operations, `ir check` / `refs` / `replay` | Done |
+| ✅ | [M3](docs/rewrite/reports/M3.md) | Reference interpreter, test vectors, mutation testing, diagrams | Done |
+| ✅ | [M4](docs/rewrite/reports/M4.md) | iOS and Android packs, generation, lock and drift, recipes | Done |
+| ✅ | [M5](docs/rewrite/reports/M5.md) | Model roles and tiers, three providers, cache, redaction, cost meter | Done |
+| ✅ | [M6](docs/rewrite/reports/M6.md) | Two-phase interview, brief, G1, IR writer, first G0 cases | Done |
+| 🚧 | M7 | Gates G2–G5, signed acts, release and delivery | **In progress**, starting from G2 |
+| ⬜ | M8 | Flows, green light, apply, resume, code back to spec | Planned |
+| ⬜ | M9 | JSON-RPC protocol, server, full CLI | Planned |
+| ⬜ | M10 | The *Lend* app end to end, second real-toolchain run | Planned |
+| ⬜ | M11 | Documentation, the first real-model run, acceptance | Planned |
+| ⬜ | After | The IDE | Planned |
+
+### What you can rely on today
+
+- **IR:** load, check, list references and replay recorded operations.
+- **Semantics:** scenarios run on the reference interpreter, with vectors, walks, mutation reports and diagrams.
+- **Generation:** both packs write the template-based part of *Lend*.
+- **Interview to IR:** a scripted developer drives *Lend* from the first request to its eight IR files.
+- **Crash recovery:** the interview and the IR writer resume after a stop at any tested failpoint.
+
+### Not proven yet
+
+- **No real model has been called.** The prompts are untested until G0 accepts them at M11.
+- **Generated app tests have not passed yet.** In the first real-toolchain run, the template-written runtime, domain, ports and features built on both platforms; model-written units were still stubs.
+- **No end-to-end flow.** Green light, apply and release are not built.
+- **No server.** The protocol and server crates are placeholders.
+
+<details>
+<summary><b>Specification coverage: 467 of 698 rules referenced by a test</b></summary>
+
+| Area | Rules | | Area | Rules |
+|---|--:|---|---|--:|
+| IR | 85 / 86 | | Brief and interview | 44 / 45 |
+| Expressions | 40 / 40 | | IR writing | 32 / 35 |
+| Semantics | 61 / 61 | | Gates | 39 / 51 |
+| Generation | 40 / 44 | | Evaluation (G0) | 23 / 39 |
+| Packs | 37 / 42 | | Flows | 0 / 77 |
+| Models | 42 / 42 | | Targets and release | 0 / 46 |
+| Records | 13 / 22 | | Reference app | 8 / 48 |
+| Principles | 3 / 20 | | | |
+
+Counted from the `// spec:` annotations in the working tree, M7 work in progress included. A reference is not proof that the test passes. The protocol and diagram specifications are not written yet.
+
+</details>
 
 ## 🎒 The reference app: *Lend*
 
@@ -139,7 +175,7 @@ Requires Rust 1.100 or later.
 
 ```sh
 cargo xtask ci                        # fmt, clippy, tests, deny, layering
-cargo run -p sherpa-cli -- --version  # the CLI itself arrives at M9
+cargo run -p sherpa-cli -- --version  # the full command set arrives at M9
 ```
 
 The behaviour is defined by the [functional specification](docs/rewrite/spec/README.md): every rule has an ID and is proven by a test. The [plan](docs/rewrite/plan.md) and [milestone reports](docs/rewrite/reports/) tell the rest.

@@ -985,3 +985,27 @@ fn fs_eval_11_premature_proposal_is_counted() {
     }
     assert!(r.failed_metrics().contains(&Metric::Premature));
 }
+
+// spec: FS-EVAL-11
+#[test]
+fn fs_eval_11_recall_and_false_alarms() {
+    use sherpa_engine::eval::case::{Expect, Label};
+    use sherpa_engine::eval::kinds::verifier::score;
+    let label = |m: &str, expect| Label {
+        matches: m.into(),
+        expect,
+        words: Vec::new(),
+    };
+    let labels = [
+        label("g2.rule:TR-1:LoanDetail", Expect::Present),
+        label("g2.untraced:sooner", Expect::Present),
+        label("g2.uncovered:R-13:lend.loans", Expect::Absent),
+    ];
+    let raised = [
+        "g2.rule:TR-1:LoanDetail".to_owned(),
+        "g2.uncovered:R-13:lend.loans".to_owned(),
+    ];
+    let m = score(&labels, &raised);
+    assert!((m[&Metric::Recall].value - 0.5).abs() < f64::EPSILON);
+    assert!((m[&Metric::FalseAlarms].value - 1.0).abs() < f64::EPSILON);
+}

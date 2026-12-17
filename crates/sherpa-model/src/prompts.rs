@@ -103,9 +103,60 @@ pub const ENGINE: Registry = Registry {
             name: "scenario-writer.md",
             text: include_str!("../prompts/scenario-writer.md"),
         },
+        PromptFile {
+            name: "g2-fact.md",
+            text: include_str!("../prompts/g2-fact.md"),
+        },
+        PromptFile {
+            name: "g2-rule.md",
+            text: include_str!("../prompts/g2-rule.md"),
+        },
+        PromptFile {
+            name: "g2-coverage.md",
+            text: include_str!("../prompts/g2-coverage.md"),
+        },
+        PromptFile {
+            name: "g2-trace.md",
+            text: include_str!("../prompts/g2-trace.md"),
+        },
+        PromptFile {
+            name: "g2-probe.md",
+            text: include_str!("../prompts/g2-probe.md"),
+        },
+        PromptFile {
+            name: "g2-blind.md",
+            text: include_str!("../prompts/g2-blind.md"),
+        },
+        PromptFile {
+            name: "g2-intent.md",
+            text: include_str!("../prompts/g2-intent.md"),
+        },
+        PromptFile {
+            name: "g2-risk.md",
+            text: include_str!("../prompts/g2-risk.md"),
+        },
+        PromptFile {
+            name: "evaluator.md",
+            text: include_str!("../prompts/evaluator.md"),
+        },
     ],
     roles: &[
-        (Role::Verifier, &["g1-contradictions.md", "g1-trace.md"]),
+        (
+            Role::Verifier,
+            &[
+                "g1-contradictions.md",
+                "g1-trace.md",
+                "g2-fact.md",
+                "g2-rule.md",
+                "g2-coverage.md",
+                "g2-trace.md",
+            ],
+        ),
+        (Role::Probe, &["g2-probe.md"]),
+        (Role::BlindScenarioJudge, &["g2-blind.md"]),
+        (Role::IntentJudge, &["g2-intent.md"]),
+        (Role::HighRiskReviewer, &["g2-risk.md"]),
+        (Role::Evaluator, &["evaluator.md"]),
         (Role::HarmoniseJudge, &["g1-harmonise.md"]),
         (
             Role::Interviewer,

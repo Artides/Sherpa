@@ -3,7 +3,8 @@
 //! finding; questions on the file, or routed to a clarify link when they are about the brief only;
 //! rounds bounded by `limits.findingRounds`.
 //!
-//! The findings come from G2 (07, a later milestone): here they are a typed input, [`Handed`].
+//! The findings come from G2 (07): Verify hands them as [`Handed`] (`super::verify`), counts the
+//! rounds in G2's findings record and asks a person at the bound.
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -21,9 +22,9 @@ use super::clarify::{ir_context, open_link, system};
 use super::questions::{self, ReviserQuestion};
 use super::record::{Recorder, working_data};
 use super::{context, current_brief};
-use crate::flow::{FlowRecord, Subject};
+use crate::flow::FlowRecord;
 use crate::interview::view::View;
-use crate::interview::{Env, InterviewError, ask_about, prompt};
+use crate::interview::{Env, InterviewError, prompt};
 
 /// An operation whose file is not the draft (FS-WRITE-24).
 pub const OTHER_FILE: RuleId = RuleId::new("revise/file");
@@ -37,7 +38,7 @@ pub const INVALID: RuleId = RuleId::new("revise/invalid");
 pub const QUOTE: RuleId = RuleId::new("revise/quote");
 
 /// A finding handed to the reviser: G2's, with its evidence, and a person's "change" answer when
-/// there is one (FS-WRITE-23). G2 is 07's; this is the writer's side of it.
+/// there is one (FS-WRITE-23): the writer's side of G2's findings record.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Handed {
     /// The finding's ID.
@@ -364,6 +365,8 @@ pub struct Revised {
     pub questions: Vec<RecordId>,
     /// Whether a question about the brief was routed to a clarify link.
     pub routed: bool,
+    /// The reviser's answer to each finding handed, as it gave them.
+    pub answers: Vec<FindingAnswer>,
 }
 
 /// The texts a `reject` quote may be found in: the revised draft, the decision log, the
@@ -472,6 +475,7 @@ pub fn round(
             Err(found) => out.refused.extend(found),
         }
     }
+    out.answers.clone_from(&answer.answers);
     let quotes = quotable(env.root, &record.brief, &after);
     for f in findings {
         let Some(a) = answer.answers.iter().find(|a| a.finding == f.id) else {
@@ -584,56 +588,4 @@ fn interfaces(root: &Path, draft: &Value) -> Vec<Block> {
             ))
         })
         .collect()
-}
-
-/// The reviser's rounds on draft `ir` until `verify` hands no finding, bounded by
-/// `limits.findingRounds` (FS-WRITE-27): at the bound the flow waits for a person with a question
-/// naming the draft, the bound and what still blocks. `verify` stands for Verify (07).
-///
-/// # Errors
-///
-/// As [`round`].
-pub fn rounds(
-    env: &Env<'_>,
-    id: &RecordId,
-    ir: &str,
-    verify: &dyn Fn(&Path) -> Vec<Handed>,
-) -> Result<bool, InterviewError> {
-    let bound = env.settings.finding_rounds;
-    let mut last = Vec::new();
-    for k in 1..=bound {
-        let findings = verify(env.root);
-        if findings.is_empty() {
-            return Ok(true);
-        }
-        let revised = round(env, id, ir, &findings, k)?;
-        if !revised.questions.is_empty() || revised.routed {
-            return Ok(false);
-        }
-        last = findings
-            .iter()
-            .map(|f| format!("{}: {}", f.id, f.title))
-            .collect();
-    }
-    let findings = verify(env.root);
-    if findings.is_empty() {
-        return Ok(true);
-    }
-    if last.is_empty() {
-        last = findings
-            .iter()
-            .map(|f| format!("{}: {}", f.id, f.title))
-            .collect();
-    }
-    let record = env.record(id)?;
-    ask_about(
-        env,
-        &record,
-        Subject::Ir(ir.to_owned()),
-        &format!("ir.revise:{ir}"),
-        "findingRounds",
-        bound,
-        &last,
-    )?;
-    Ok(false)
 }

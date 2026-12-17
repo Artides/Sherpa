@@ -456,6 +456,7 @@ impl G1<'_> {
             harmonise,
             checks,
             independence,
+            program: None,
         };
         records::write_verdict(self.root, &record, &self.keep)
     }
@@ -620,7 +621,7 @@ impl G1<'_> {
     }
 }
 
-fn judge_layer(
+pub(crate) fn judge_layer(
     ran: &[Ran],
     entries: &mut Vec<CheckEntry>,
     dropped: &mut Drops,

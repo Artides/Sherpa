@@ -50,13 +50,53 @@ pub struct Asked {
 #[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Given {
-    /// The answer's turn, in the link the question was asked in.
-    pub turn: u32,
+    /// The answer's turn, in the link the question was asked in; none for a question of the flow
+    /// answered by `finding.decide` (FS-GATE-14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn: Option<u32>,
     /// The option chosen, when one was.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chose: Option<String>,
     /// The element hash the answer was given on.
     pub element_hash: Hash,
+    /// The answer's reason, in the person's words (FS-GATE-14).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// Who answered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author: Option<String>,
+    /// The answer's record ID.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<RecordId>,
+}
+
+/// The reviser's side of a finding it was handed (FS-GATE-11): its last answer and evidence.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviserSide {
+    /// `patch`, `reject` or `needs-intent`, or `none` when it did not answer the finding.
+    pub answer: String,
+    /// The quote of a `reject`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quote: Option<String>,
+}
+
+/// One review G2 made of a draft version (FS-GATE-12).
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Review {
+    /// The draft's version.
+    pub version: String,
+    /// The draft hash reviewed.
+    pub hash: Hash,
+}
+
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's skip_serializing_if passes a reference"
+)]
+fn is_zero(n: &u32) -> bool {
+    *n == 0
 }
 
 /// One entry of a findings record.
@@ -79,6 +119,24 @@ pub struct Entry {
     /// Its answers, oldest first: the history kept when it is asked again or gone.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub answers: Vec<Given>,
+    /// The flow it was asked of, for a question answered by `finding.decide` (G2, the evaluator).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flow: Option<RecordId>,
+    /// The clarify link a question about the brief only was routed to (FS-GATE-15).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub routed: Option<LinkId>,
+    /// The question as a person reads it: its words, then its References block (FS-GATE-49).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question: Option<String>,
+    /// Reviser rounds spent on it since a person last answered it (FS-GATE-11).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub rounds: u32,
+    /// The reviser's last answer to it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reviser: Option<ReviserSide>,
+    /// Whether a bound of the model-only loop turned it into a question (FS-GATE-11, FS-GATE-12).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub escalated: bool,
 }
 
 impl Entry {
@@ -105,6 +163,9 @@ pub struct FindingsRecord {
     pub subject_hash: Hash,
     /// One entry per key, in the order keys were first raised.
     pub findings: Vec<Entry>,
+    /// G2's reviews of each draft version since the flow's last green light (FS-GATE-12).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reviews: Vec<Review>,
 }
 
 impl FindingsRecord {
@@ -117,7 +178,22 @@ impl FindingsRecord {
             subject: subject.to_owned(),
             subject_hash,
             findings: Vec::new(),
+            reviews: Vec::new(),
         }
+    }
+
+    /// The reviews counted for `version` (FS-GATE-12).
+    #[must_use]
+    pub fn reviews_of(&self, version: &str) -> u32 {
+        let n = self.reviews.iter().filter(|r| r.version == version).count();
+        u32::try_from(n).unwrap_or(u32::MAX)
+    }
+
+    /// The entry of `key`, mutably.
+    pub fn get_mut(&mut self, key: &str) -> Option<&mut Entry> {
+        self.findings
+            .iter_mut()
+            .find(|e| e.finding.key.as_str() == key)
     }
 
     /// The entry of `key`.
@@ -150,10 +226,12 @@ impl FindingsRecord {
                 let same = e.element_hash == hash;
                 e.state = if let Some(given) = e.holding(hash) {
                     answered_state(given)
-                } else if same && e.asked.is_some() {
+                } else if same && (e.asked.is_some() || e.flow.is_some()) {
                     State::Asked
                 } else {
                     e.asked = None;
+                    e.flow = None;
+                    e.routed = None;
                     State::Open
                 };
                 e.element_hash = hash;
@@ -167,6 +245,12 @@ impl FindingsRecord {
                     element_hash: hash,
                     asked: None,
                     answers: Vec::new(),
+                    flow: None,
+                    routed: None,
+                    question: None,
+                    rounds: 0,
+                    reviser: None,
+                    escalated: false,
                 });
                 let last = self.findings.len() - 1;
                 &mut self.findings[last]
@@ -187,6 +271,9 @@ impl FindingsRecord {
             }
             e.state = match (e.state, e.answers.last()) {
                 (State::ToChange | State::Resolved, _) => State::Resolved,
+                // A blocking finding the reviser worked on and that is no longer raised was fixed
+                // (FS-GATE-11).
+                _ if e.rounds > 0 && e.finding.severity == Severity::Blocking => State::Resolved,
                 (_, Some(g)) if g.chose.as_deref() == Some(super::finding::CHANGE) => {
                     State::Resolved
                 }
@@ -215,9 +302,12 @@ impl FindingsRecord {
             .find(|e| e.finding.key.as_str() == key)
         {
             let given = Given {
-                turn,
+                turn: Some(turn),
                 chose,
                 element_hash: e.element_hash,
+                reason: None,
+                author: None,
+                id: None,
             };
             if e.answers.last() != Some(&given) {
                 e.answers.push(given);
@@ -229,8 +319,29 @@ impl FindingsRecord {
     }
 }
 
+impl FindingsRecord {
+    /// Records the answer `given` to the finding of `key`, asked of a flow (FS-GATE-14): it holds
+    /// on the element hash it was given on, and a person's answer gives the model-only loop fresh
+    /// counts (FS-GATE-11, FS-GATE-12).
+    pub fn decide(&mut self, key: &str, given: Given) {
+        if let Some(e) = self.get_mut(key) {
+            if e.answers.last() != Some(&given) {
+                e.answers.push(given);
+            }
+            if let Some(g) = e.answers.last() {
+                e.state = answered_state(g);
+            }
+            e.rounds = 0;
+            e.escalated = false;
+            e.reviser = None;
+        }
+        self.reviews.clear();
+    }
+}
+
 fn answered_state(given: &Given) -> State {
-    if given.chose.as_deref() == Some(super::finding::CHANGE) {
+    // `no` to an evaluator or policy question asks for a change too (FS-GATE-38).
+    if matches!(given.chose.as_deref(), Some(super::finding::CHANGE | "no")) {
         State::ToChange
     } else {
         State::Kept
@@ -260,6 +371,51 @@ pub struct VerdictRecord {
     /// The reason an independence rule was relaxed (FS-MODEL-05, FS-MODEL-06).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub independence: Option<String>,
+    /// What G2's programs found beside their diagnostics: the mutation counts, the proposals and
+    /// the blind scenarios that ran (FS-GATE-30, FS-GATE-33), read by the evaluator and the
+    /// policy (FS-GATE-37, FS-GATE-39).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub program: Option<ProgramEvidence>,
+}
+
+/// G2's program evidence on one draft hash.
+#[derive(Clone, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProgramEvidence {
+    /// Mutants killed.
+    #[serde(default)]
+    pub killed: u32,
+    /// Mutants neither invalid nor equivalent.
+    #[serde(default)]
+    pub countable: u32,
+    /// The surviving mutants, by ID.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub survivors: Vec<String>,
+    /// The surviving mutants on an element this version changed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub changed: Vec<String>,
+    /// The proposed scenarios, most useful first, with the survivors each kills (FS-SEM-56).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub proposals: Vec<Proposed>,
+    /// The survivors no proposal kills (FS-SEM-53).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unkilled: Vec<String>,
+    /// The blind scenarios that were valid and ran, by sample (FS-GATE-33).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub blind: Vec<serde_json::Value>,
+    /// The brief hash the run rested on: a new brief hash runs G2 again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brief: Option<Hash>,
+}
+
+/// One proposed scenario (FS-SEM-52).
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Proposed {
+    /// The scenario, as it would be added.
+    pub scenario: serde_json::Value,
+    /// The survivors it kills.
+    pub kills: Vec<String>,
 }
 
 /// The outcome of a harmonise pass.

@@ -6,7 +6,8 @@
 //! (`merge`, FS-WRITE-07); a merge with no harmonise verdict on the brief as it is (`harmonise`,
 //! FS-WRITE-08); a reviser's question on an IR file (FS-WRITE-26); the pre-flight while writing
 //! has not started (FS-WRITE-03); then each kind in kind order, and after a feature or composition
-//! kind the scenario writer on each of its files (FS-WRITE-12, FS-WRITE-28); then Verify.
+//! kind the scenario writer on each of its files (FS-WRITE-12, FS-WRITE-28); then Verify
+//! ([`super::verify::status`]).
 
 use std::path::Path;
 
@@ -47,7 +48,11 @@ fn base() -> Status {
 /// # Errors
 ///
 /// [`InterviewError::Record`] when the brief or a record does not read.
-pub fn of(root: &Path, view: &View, _settings: &Settings) -> Result<Status, InterviewError> {
+#[expect(
+    clippy::too_many_lines,
+    reason = "the IR phase's waits and steps in their one order"
+)]
+pub fn of(root: &Path, view: &View, settings: &Settings) -> Result<Status, InterviewError> {
     let mut st = base();
     let record = &view.record;
     if let Some(q) = record.open_questions().next() {
@@ -58,6 +63,7 @@ pub fn of(root: &Path, view: &View, _settings: &Settings) -> Result<Status, Inte
             questions: Vec::new(),
             reviser_question: None,
             flow_question: Some(q.id),
+            finding: None,
             packet: None,
             banner: None,
             why: q.question.clone(),
@@ -123,6 +129,7 @@ pub fn of(root: &Path, view: &View, _settings: &Settings) -> Result<Status, Inte
             questions: Vec::new(),
             reviser_question: Some(q.id),
             flow_question: None,
+            finding: None,
             packet: None,
             banner: None,
             why: q.question,
@@ -148,6 +155,6 @@ pub fn of(root: &Path, view: &View, _settings: &Settings) -> Result<Status, Inte
             }
         }
     }
-    st.next = Some(Next::Verify);
+    super::verify::status(root, view, settings, &mut st)?;
     Ok(st)
 }

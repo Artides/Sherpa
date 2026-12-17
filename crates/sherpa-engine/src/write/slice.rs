@@ -98,10 +98,6 @@ fn aliases(data: &Value) -> BTreeMap<String, String> {
 /// # Errors
 ///
 /// [`InterviewError::Canonical`] never in practice; `None`-like misses give an empty slice part.
-#[expect(
-    clippy::too_many_lines,
-    reason = "the element, its references' closure, then what its origin cites"
-)]
 pub fn slice(
     snapshot: &Snapshot,
     brief: &Brief,
@@ -112,6 +108,24 @@ pub fn slice(
         return Ok(None);
     };
     let Some(pointer) = resolve(&entry.data, path) else {
+        return Ok(None);
+    };
+    slice_at(snapshot, brief, ir, &pointer)
+}
+
+/// The slice of the element at JSON Pointer `pointer` of the working file `ir`, as [`slice`].
+///
+/// # Errors
+///
+/// As [`slice`].
+pub fn slice_at(
+    snapshot: &Snapshot,
+    brief: &Brief,
+    ir: &str,
+    pointer: &str,
+) -> Result<Option<Slice>, InterviewError> {
+    let pointer = pointer.to_owned();
+    let Some(entry) = snapshot.working.get(ir) else {
         return Ok(None);
     };
     let Some(value) = entry.data.pointer(&pointer).cloned() else {

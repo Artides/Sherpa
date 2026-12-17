@@ -16,7 +16,7 @@ use std::sync::OnceLock;
 use serde_json::{Value, json};
 use sherpa_brief::model::{By, LinkKind};
 use sherpa_engine::interview::{Next, Ran, Settings, next};
-use sherpa_engine::write::revise::{Handed, RevOp, apply_all, round, rounds};
+use sherpa_engine::write::revise::{Handed, RevOp, apply_all, round};
 use sherpa_engine::write::{self, questions, record, scenarios, slice, sources};
 use sherpa_ir::Kind;
 use sherpa_ir::ops::By as OpBy;
@@ -523,26 +523,6 @@ fn fs_write_10_brief_question_from_reviser_is_routed() {
             .root()
             .join(".sherpa/questions/lend.loans.yaml")
             .exists()
-    );
-}
-
-// spec: FS-WRITE-27
-#[test]
-fn fs_write_27_reviser_bound_waits() {
-    let world =
-        reviser(json!({"operations": [], "answers": [{"finding": "F-1", "answer": "patch"}]}));
-    let passed = rounds(&world.env(), &world.flow(), "lend.loans", &|_| {
-        vec![handed("F-1", "LoanDetail", None)]
-    })
-    .unwrap();
-    assert!(!passed);
-    assert_eq!(calls_to(&world, "ir.revise:").len(), 3);
-    let w = world.status().waiting.unwrap();
-    assert!(w.flow_question.is_some());
-    assert!(
-        w.why.contains("findingRounds") && w.why.contains("lend.loans"),
-        "{}",
-        w.why
     );
 }
 

@@ -180,6 +180,7 @@ impl InterviewError {
             Self::Usage(d) | Self::Refused(d) | Self::Record(d) => Some(d.rule.to_string()),
             Self::Leak(_) => Some(ANSWER_LEAK.to_string()),
             Self::Stopped(s) => Some(s.diagnostic.rule.to_string()),
+            Self::Gate(e) => e.rule(),
             _ => None,
         }
     }
@@ -294,7 +295,7 @@ pub enum Ran {
     Waits,
     /// The step ran; the status after it says what follows.
     Step(Next),
-    /// The next step belongs to a phase this milestone does not drive (Verify, 07).
+    /// The next step belongs to a phase this milestone does not drive (the green light, 08).
     Elsewhere(Next),
 }
 
@@ -329,11 +330,14 @@ pub fn next(env: &Env<'_>, id: &RecordId) -> Result<(Ran, Status), InterviewErro
         | Next::Merge { .. }
         | Next::Harmonise { .. }
         | Next::Write { .. }
-        | Next::Scenarios { .. } => {
+        | Next::Scenarios { .. }
+        | Next::Verify { .. }
+        | Next::Revise { .. }
+        | Next::Evaluate => {
             crate::write::run(env, id, &step)?;
             Ran::Step(step)
         }
-        Next::Verify => Ran::Elsewhere(step),
+        Next::Stage => Ran::Elsewhere(step),
     };
     let after = status(env.root, &env.record(id)?, env.settings)?;
     Ok((ran, after))

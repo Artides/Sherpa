@@ -472,7 +472,7 @@ fn fs_gate_07_finding_no_longer_raised_is_gone() {
     let e = record.get("g1.untraced:A-4").unwrap();
     assert_eq!(e.state, State::Gone);
     assert_eq!(e.answers.len(), 1);
-    assert_eq!(e.answers[0].turn, turn);
+    assert_eq!(e.answers[0].turn, Some(turn));
     assert_eq!(e.asked.as_ref().map(|a| a.turn), Some(asked[0].0));
 }
 

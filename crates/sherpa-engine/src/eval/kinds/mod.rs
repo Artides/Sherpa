@@ -7,6 +7,7 @@ mod clarify;
 mod harmonise;
 mod interview;
 mod proposals;
+pub mod verifier;
 
 use sherpa_base::RecordId;
 

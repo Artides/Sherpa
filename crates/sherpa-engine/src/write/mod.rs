@@ -8,7 +8,8 @@
 //! recorded, checked, repaired within a bound that ends in a question ([`kinds`], [`record`],
 //! [`strings`], [`sources`]); the scenario writer on each feature and composition
 //! ([`scenarios`]). The reviser ([`revise`], [`questions`]), the slices judges read ([`slice`])
-//! and the trace export ([`trace`]) serve the gates that follow (07). Where the IR phase stands is
+//! and the trace export ([`trace`]) serve the gates that follow (07); Verify runs them on the
+//! drafts up to the green light ([`verify`]). Where the IR phase stands is
 //! a pure read ([`status`]). What every writer call reads, and the contexts refused before a call,
 //! is [`context`].
 
@@ -25,6 +26,7 @@ pub mod sources;
 pub mod status;
 pub mod strings;
 pub mod trace;
+pub mod verify;
 
 use sherpa_base::{Diagnostic, RecordId, RuleId};
 use sherpa_brief::Brief;
@@ -60,6 +62,7 @@ pub fn run(env: &Env<'_>, id: &RecordId, step: &Next) -> Result<(), InterviewErr
         Next::Harmonise { link } => clarify::harmonise(env, id, link),
         Next::Write { kind } => kinds::run(env, id, *kind),
         Next::Scenarios { ir } => scenarios::run(env, id, ir),
+        Next::Verify { .. } | Next::Revise { .. } | Next::Evaluate => verify::run(env, id, step),
         _ => Ok(()),
     }
 }

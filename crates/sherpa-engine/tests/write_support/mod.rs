@@ -241,7 +241,7 @@ pub fn ir_world() -> World {
 
 /// Whether the IR phase reached Verify.
 pub fn at_verify(st: &Status) -> bool {
-    st.next == Some(Next::Verify)
+    matches!(st.next, Some(Next::Verify { .. }))
 }
 
 /// One step of the IR phase: `flow next` when a step is due, otherwise the developer's keyed

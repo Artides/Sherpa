@@ -6,18 +6,27 @@
 //! judge checks as calls of a declared role, sampled and aggregated (FS-GATE-18, FS-GATE-19);
 //! the committed findings and verdict records, replayed with no call (FS-GATE-20…22); the packet
 //! language rule (FS-GATE-49). G1 runs in review and harmonise mode (FS-GATE-24…28), and the phase
-//! packet is staged from its result (FS-BRIEF-24).
+//! packet is staged from its result (FS-BRIEF-24). G2 runs its six layers on an IR draft
+//! (FS-GATE-29…36); its questions are answered by `finding.decide` ([`decide`]) and kept for
+//! calibration ([`calibration`]); the evaluator ([`evaluator`]) and the shadow policy ([`policy`])
+//! run on the flow's drafts before the green light (FS-GATE-37…39).
 //!
 //! Every gate reads committed records only (FS-GATE-04) and never changes its subject (FS-GATE-01):
 //! G1 appends its questions to a link of the brief and never writes the brief.
 
+pub mod calibration;
+pub mod decide;
+pub mod evaluator;
 pub mod finding;
 pub mod g1;
+pub mod g2;
 pub mod judge;
 pub mod language;
 pub mod packet;
+pub mod policy;
 pub mod records;
 pub mod result;
+pub mod rules;
 
 use sherpa_base::Diagnostic;
 use sherpa_model::Stop;
@@ -62,6 +71,15 @@ pub enum GateError {
     /// A record has no YAML form.
     #[error(transparent)]
     Yaml(#[from] sherpa_text::WriteError),
+    /// The project could not be read.
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+    /// The act is refused (exit 5): a configuration or a state the step may not run on.
+    #[error("refused: {}", .0.rule)]
+    Refused(Box<Diagnostic>),
+    /// The act names something that is not there, or an option that is not offered (exit 2).
+    #[error("usage: {}", .0.rule)]
+    Usage(Box<Diagnostic>),
 }
 
 impl GateError {
@@ -76,7 +94,23 @@ impl GateError {
             | Self::Store(_)
             | Self::Canonical(_)
             | Self::Json(_)
-            | Self::Yaml(_) => 1,
+            | Self::Yaml(_)
+            | Self::Io(_) => 1,
+            Self::Usage(_) => 2,
+            Self::Refused(_) => 5,
+        }
+    }
+}
+
+impl GateError {
+    /// The rule of the error, when it has one.
+    #[must_use]
+    pub fn rule(&self) -> Option<String> {
+        match self {
+            Self::Stopped(s) => Some(s.diagnostic.rule.to_string()),
+            Self::Language(_) => Some(PACKET_LANGUAGE.to_string()),
+            Self::Record(d) | Self::Refused(d) | Self::Usage(d) => Some(d.rule.to_string()),
+            _ => None,
         }
     }
 }

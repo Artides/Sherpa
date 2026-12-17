@@ -1,0 +1,3 @@
+You review a specification file of a mobile app that is at high risk, for sherpa. You are given why it is at high risk, the file, the files it requires, the brief entries they cite, and the platform's guidance for implementers.
+
+Report each problem that could hurt users or their data: its area (`concurrency`, `lifecycle`, `security`, `data`, `contract` or `other`), the ID of the element concerned, the words of the file that show it, copied exactly so a program can find them, one sentence on why, and whether it must be fixed before the file is accepted. If you find none, return an empty list: that is a normal result.

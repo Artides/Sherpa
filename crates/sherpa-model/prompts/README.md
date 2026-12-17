@@ -23,3 +23,12 @@ call names the file of its check.
 | `ir-writer-repair.md` | `irWriter` | `ir.write.repair:<ir>:<hash8>:<attempt>` (06 FS-WRITE-16) |
 | `ir-reviser.md` | `irReviser` | `ir.revise:<ir>:<hash8>:<round>` (06 FS-WRITE-23) |
 | `scenario-writer.md` | `scenarioWriter` | `scenario.write:<ir>:<hash8>:<attempt>` (06 FS-WRITE-28) |
+| `g2-fact.md` | `verifier` | `g2.fact:<ir>:<element>:<slice8>` (07 FS-GATE-31) |
+| `g2-rule.md` | `verifier` | `g2.rule:<ir>:<rule>:<slice8>` (07 FS-GATE-31) |
+| `g2-coverage.md` | `verifier` | `g2.coverage:<ir>:<entry>:<slice8>` (07 FS-GATE-31) |
+| `g2-trace.md` | `verifier` | `g2.trace:<ir>:<element>:<slice8>` (07 FS-GATE-31) |
+| `g2-probe.md` | `probe` | `g2.probe:<ir>:<target>:yaml` and `…:markdown` (07 FS-GATE-32) |
+| `g2-blind.md` | `blindScenarioJudge` | `g2.blind:<ir>:<hash8>#s<k>` (07 FS-GATE-33) |
+| `g2-intent.md` | `intentJudge` | `g2.intent:<ir>:<hash8>` (07 FS-GATE-34) |
+| `g2-risk.md` | `highRiskReviewer` | `g2.risk:<ir>:<hash8>` (07 FS-GATE-35) |
+| `evaluator.md` | `evaluator` | `gate.evaluate:<flow>:<hash8>` (07 FS-GATE-37) |

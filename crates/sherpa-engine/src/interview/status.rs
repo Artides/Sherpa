@@ -40,6 +40,8 @@ pub enum Act {
     Accept,
     /// `flow.amend`.
     Amend,
+    /// `finding.decide` (07 FS-GATE-14).
+    Decide,
 }
 
 /// The machine step `flow next` runs (FS-FLOW-09).
@@ -85,8 +87,21 @@ pub enum Next {
         /// The feature or composition.
         ir: String,
     },
-    /// Verify (G2), driven by a later milestone.
-    Verify,
+    /// G2 on one draft of the flow (07 FS-GATE-29).
+    Verify {
+        /// The draft.
+        ir: String,
+    },
+    /// The reviser on a draft's blocking findings and the changes people asked for, then G2
+    /// again (06 FS-WRITE-23, 07 FS-GATE-11).
+    Revise {
+        /// The draft.
+        ir: String,
+    },
+    /// The evaluator on the flow's drafts (07 FS-GATE-37).
+    Evaluate,
+    /// The green-light packet's staging, driven by a later milestone (08).
+    Stage,
 }
 
 /// What a person must do (FS-FLOW-08).
@@ -111,6 +126,9 @@ pub struct Waiting {
     /// The flow's own question waiting for an answer.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub flow_question: Option<RecordId>,
+    /// A gate's question waiting for `finding.decide`, the first of its group (07 FS-GATE-17).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub finding: Option<RecordId>,
     /// The packet the act is bound to.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub packet: Option<Hash>,
@@ -213,6 +231,7 @@ pub fn of_view(root: &Path, view: &View, settings: &Settings) -> Result<Status, 
             questions: Vec::new(),
             reviser_question: None,
             flow_question: Some(q.id),
+            finding: None,
             packet: None,
             banner: None,
             why: q.question.clone(),
@@ -336,6 +355,7 @@ pub(crate) fn wait(link: &Link, acts: Vec<Act>, why: &str) -> Waiting {
         questions: Vec::new(),
         reviser_question: None,
         flow_question: None,
+        finding: None,
         packet: None,
         banner: None,
         why: why.to_owned(),
