@@ -83,7 +83,7 @@ A gate, the evaluator's readiness inputs and the shadow policy read IR files, br
 
 #### FS-GATE-06 Only G5 has a person's approval
 
-G1, G2, G3 and G4 have no approval of their own. G1 passes on programs and judges, and the brief is confirmed by the architectural ready of [05-interview-brief.md](05-interview-brief.md), a recorded answer. G2 is clear by its layers; an IR freezes only under a green light that names it and its data hash ([08-flows.md](08-flows.md)). G3 is recorded by the engine as a program verdict. G4 returns `complete: true | false`. `gate approve` exists for G5 only; for any other gate it is refused with `gate/flow-only` (exit 5).
+G1, G2, G3 and G4 have no approval of their own. G1 passes on programs and judges, and the brief is confirmed by the architectural ready of [05-interview-brief.md](05-interview-brief.md), a recorded answer. G2 is clear by its layers; an IR freezes only under a green light that names it and its content hash (FS-IR-10: a freeze changes the data hash, never the content hash) ([08-flows.md](08-flows.md)). G3 is recorded by the engine as a program verdict. G4 returns `complete: true | false`. `gate approve` exists for G5 only; for any other gate it is refused with `gate/flow-only` (exit 5).
 
 - **Source:** decision 0183 (S2-01, P-A, T1); CR-1 §12.1 OQ-2 (architectural ready is the confirmation); FS-PRIN-08.
 - **Acceptance:**

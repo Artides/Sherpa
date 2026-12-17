@@ -326,19 +326,19 @@ For a composition delivered as a library on any target, the least next version i
 
 #### FS-REL-34 G5 is outside flows
 
-G5 runs on `<composition>@<target>[:<env>]` (environment `release` when none is named) for a frozen composition delivered on that target, with `gate.run {gate: G5, artifact}`, a write that writes only machine files (the artifact and tool work under `.sherpa/cache/`) and the G5 packet. Its layers run in order and the gate stops at the first that does not pass: `record`, `g4`, `floors`, `local`, `package`, `online`, `approval` (FS-REL-35 to FS-REL-42). Its status is `pass`, `fail` or `needs-human`. G5 never writes the release record, never uploads anything, and is never run by a flow ([08-flows.md](08-flows.md)).
+G5 runs on `<composition>@<target>[:<env>]` (environment `release` when none is named) for a frozen composition delivered on that target, with `gate.run {gate: G5, artifact}`, a write that writes only machine files (the artifact and tool work under `.sherpa/cache/`) and the G5 packet. Its layers run in this order: `record`, `g4`, `floors`, `local`, `package`, `online`, `approval` (FS-REL-35 to FS-REL-42). They follow [07-gates.md](07-gates.md) FS-GATE-02 and FS-GATE-03: a layer that fails ends the gate and the later ones are `not-run`; a layer that waits lets the next run; except that a `record` layer that waits ends the gate too, because every later layer reads the record. The gate's status is `pass`, `fail` or `waits`, with 07's exits (0, 1, 3). The release approval act is FS-REL-42. G5 never writes the release record, never uploads anything, and is never run by a flow ([08-flows.md](08-flows.md)).
 
 - **Source:** decision 0147 (G5, the layers, uploading out of scope); decision 0170 (G5 stays outside flows); principle FS-PRIN-08 (the release is the one act outside flows).
 - **Acceptance:**
-  - `fs_rel_34_layers_stop_at_the_first_failure`: *Given* Lend with no release record, *when* G5 runs on `lend.app@ios`, *then* the `record` layer is `needs-human` with `release/unlinked`, no later layer ran, and no tool ran.
+  - `fs_rel_34_layers_stop_at_the_first_failure`: *Given* Lend with no release record, *when* G5 runs on `lend.app@ios`, *then* the `record` layer `waits` with `release/unlinked`, every later layer is `not-run`, and no tool ran.
 
 #### FS-REL-35 Layer `record`
 
-The `record` layer passes when: the release record has a head (FS-REL-24) with every identity field the target's delivery form needs resolved for the environment (`release/field`); no identity override is in effect (FS-REL-05); the release units on disk are current for the head (`release/units`); for an app, the icon is not a placeholder (`release/icon`); for a library, FS-REL-33 holds; and no open question of the app's brief is due before release ([05-interview-brief.md](05-interview-brief.md)): each such question makes the layer `needs-human` (`release/open-question`), naming it. With no record at all the layer is `needs-human` (`release/unlinked`).
+The `record` layer passes when: the release record has a head (FS-REL-24) with every identity field the target's delivery form needs resolved for the environment (`release/field`); no identity override is in effect (FS-REL-05); the release units on disk are current for the head (`release/units`); for an app, the icon is not a placeholder (`release/icon`); and, for a library, FS-REL-33 holds. With no record at all the layer `waits` (`release/unlinked`). An open question of the app's brief whose `closesAt` is G5 is not a check of this layer: G5 asks it before its first layer as [07-gates.md](07-gates.md) FS-GATE-02 says (`question/overdue:<Q-n>`), and the release packet is not staged while it is open.
 
 - **Source:** decisions 0142, 0147 (layer `record`), 0153; Q-APP-5 (Lend's Q-1 closes at the release).
 - **Acceptance:**
-  - `fs_rel_35_open_brief_question_holds_the_release`: *Given* E10 with Lend's Q-1 still open, *when* G5 runs on `lend.app@ios`, *then* the `record` layer is `needs-human` naming Q-1.
+  - `fs_rel_35_open_brief_question_holds_the_release`: *Given* E10 with Lend's Q-1 still open, *when* G5 runs on `lend.app@ios`, *then* the gate `waits` with `question/overdue:Q-1`, the `record` layer still runs, and no release packet is staged.
 
 #### FS-REL-36 Layer `g4`
 
@@ -382,20 +382,20 @@ The `online` layer runs only with `--online`, or always when the configuration s
 
 #### FS-REL-41 The release packet
 
-When every earlier layer passed, G5 stages its packet ([07-gates.md](07-gates.md) for packets and their language): the delivery form and, for a library, its coordinates, registry form and surface size; the composition, target and environment; the release record's head (version number, hash, who wrote it); the release (version, build); the identity resolved for the environment; what the app asks for and the data uses, as a store will show them (from the app facts, [FS-PACK-39](10-packs.md)); the checks' fingerprints and the earliest expiry; the artifact's path and hash; and the warnings of earlier layers. The packet is kept by hash under `.sherpa/release/<composition>/packets/`, and the layer `approval` is `needs-human` until a release approval for it exists.
+When every earlier layer passed, G5 stages its packet ([07-gates.md](07-gates.md) for packets and their language): the delivery form and, for a library, its coordinates, registry form and surface size; the composition, target and environment; the release record's head (version number, hash, who wrote it); the release (version, build); the identity resolved for the environment; what the app asks for and the data uses, as a store will show them (from the app facts, [FS-PACK-39](10-packs.md)); the checks' fingerprints and the earliest expiry; the artifact's path and hash; and the warnings of earlier layers. The packet is kept by hash under `.sherpa/release/<composition>/packets/`, and the layer `approval` `waits` until a release approval for it exists.
 
 - **Source:** decisions 0147 (the packet's content), 0155 (the library's packet).
 - **Acceptance:**
-  - `fs_rel_41_packet_names_identity_and_artifact`: *Given* E10 with every earlier layer passing on `lend.app@ios`, *when* G5 runs, *then* the packet names the head, the team, the release app ID, the contacts and notifications usages, the signing fingerprint and the artifact's hash, and the gate is `needs-human`.
+  - `fs_rel_41_packet_names_identity_and_artifact`: *Given* E10 with every earlier layer passing on `lend.app@ios`, *when* G5 runs, *then* the packet names the head, the team, the release app ID, the contacts and notifications usages, the signing fingerprint and the artifact's hash, and the gate `waits`.
 
 #### FS-REL-42 The release approval
 
-`gate.approve {gate: G5, artifact, packet}` is the one act outside flows. It checks the packet as [FS-PRIN-09](00-principles.md) says and writes one approval record `.sherpa/approvals/RL-<uuid>.yaml`: the composition, target and environment, the packet's hash, the release record head's hash, the fingerprints, the artifact's hash, and the act (FS-REL-16, FS-REL-17). An approval counts only while each of those is unchanged: a new head, another environment, a changed fingerprint or another artifact makes the next G5 run `needs-human` again. Any person may give it. `gate.approve` for any other gate is refused (`gate/flow-only`, [08-flows.md](08-flows.md)).
+`gate.approve {gate: G5, artifact, packet}` is the one act outside flows. It checks the packet as [FS-PRIN-09](00-principles.md) says and writes one approval record `.sherpa/approvals/RL-<uuid>.yaml`: the composition, target and environment, the packet's hash, the release record head's hash, the fingerprints, the artifact's hash, and the act (FS-REL-16, FS-REL-17), signed under `sherpa-approval` when the project signs (FS-REL-18) and verified by every later G5 run as FS-REL-19 says; an approval whose signature does not verify counts as absent. An approval counts only while each of those is unchanged: a new head, another environment, a changed fingerprint or another artifact makes the next G5 run wait again. Any person may give it. `gate.approve` for any other gate is refused (`gate/flow-only`, [08-flows.md](08-flows.md)).
 
 - **Source:** decisions 0147 (the approval bound to head, environment, fingerprints and artifact), 0183 (`gate.approve` remains for G5 only), 0178 (no roles); principle FS-PRIN-08.
 - **Acceptance:**
   - `fs_rel_42_approval_passes_g5`: *Given* E10 at the G5 packet of `lend.app@ios`, *when* the release approval is given on its hash, *then* one `RL-` record exists and the next G5 run passes with zero tool runs beyond the checks.
-  - `fs_rel_42_new_head_voids_the_approval`: *Given* the same approval, *when* `release.cut lend.app 1.0.1` runs and G5 runs again, *then* the gate is `needs-human` with a new packet.
+  - `fs_rel_42_new_head_voids_the_approval`: *Given* the same approval, *when* `release.cut lend.app 1.0.1` runs and G5 runs again, *then* the gate `waits` with a new packet.
 
 #### FS-REL-43 `target.check`
 
@@ -447,7 +447,7 @@ E10 runs on Lend after E01: `target.link` of the iOS team and app IDs and the An
 - **No ratification** (`.sherpa/ratified.yaml`, `approvals ratify`). Reason: no unsigned old records exist (OD-30, 0206).
 - **`approvers.simulate` has two guards:** an explicit `$SHERPA_HOME` and no existing chain or configured mode. Reason: it was documented "never on a real project" but not enforced. See Q-REL-3.
 - **One list of signature namespaces,** prefixed `sherpa-`, with every in-flow act under `sherpa-answer` and both approvals under `sherpa-approval`. Reason: the old list mixed act kinds (`approval`, `answer`, `ratification`).
-- **The `record` layer waits on a brief question due before release** (`release/open-question`). Reason: Q-APP-5 (Lend's Q-1 closes at the release).
+- **A brief question due at the release holds G5** (asked by the gate as `question/overdue`, FS-GATE-02, no release packet while open). Reason: Q-APP-5 (Lend's Q-1 closes at the release).
 - **`target.check` is a write of machine files only,** not a read, because its checks run programs that write their work folder. Reason: FS-PRIN-13 (reads change no byte under the project).
 - **The config's deprecated `adapters` block is gone.** Reason: no old configuration exists (0206).
 
