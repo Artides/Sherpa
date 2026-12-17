@@ -70,3 +70,28 @@ fn fs_ir_09_lend_files_are_canonical() {
         "not canonical; SHERPA_BLESS=1 rewrites them"
     );
 }
+
+// spec: FS-APP-03
+#[test]
+fn fs_app_03_invariants_cite_their_guardrails() {
+    let texts: Vec<(String, String)> = FILES
+        .iter()
+        .map(|f| {
+            let path = ir_dir().join(format!("{f}.yaml"));
+            (
+                format!(".sherpa/ir/{f}.yaml"),
+                std::fs::read_to_string(path).expect("the file reads"),
+            )
+        })
+        .collect();
+    let snapshot = sherpa_ir::project::Snapshot::from_texts(texts);
+    let brief: std::collections::BTreeSet<String> =
+        ["G-1", "G-2", "G-3", "G-4"].map(str::to_owned).into();
+    let m = sherpa_ir::trace::matrix(&snapshot, &brief);
+    assert!(m.uncited_entries.is_empty(), "{:?}", m.uncited_entries);
+    assert!(
+        m.entries["G-4"]
+            .iter()
+            .any(|e| e.ir == "lend.domain" && e.path == "/types/0/entity/invariants/2")
+    );
+}

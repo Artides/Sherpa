@@ -21,7 +21,7 @@
     },
     {
       "file": ".sherpa/ir/lend.domain.yaml",
-      "hash": "sha256:939ddab78a755a96837c37f9295083486e37ceb10055026cb942aa960f4eea00"
+      "hash": "sha256:114ee7fa428320fb076d8f857b11fb6b4c442086d33fbb0e92be9707ac86a752"
     },
     {
       "file": ".sherpa/ir/lend.friends.yaml",
@@ -218,8 +218,8 @@
             "utf16": 1
           },
           "end": {
-            "byte": 5704,
-            "line": 203,
+            "byte": 5876,
+            "line": 211,
             "column": 1,
             "utf16": 1
           }
@@ -239,7 +239,7 @@
           }
         }
       },
-      "hash": "sha256:06399b7f129f434238c6de29cfd2a02ae127ef33b128b2b06b1297b9c8e12730"
+      "hash": "sha256:8c0a550cd1b52712f1defdd0c1df2fb0b79b2275afc5753a37beb02529a8820a"
     },
     {
       "id": "lend.friends#",
@@ -1166,5 +1166,5 @@
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:79a6a507a601bb3a4679c1ceae54618e13a6beca0aad93cda29c9e06f658f9b1"
+  "hash": "sha256:d882ee288769d3e56edd98fcb4d8605c27b0a9e4282632db272f4804d0863827"
 }

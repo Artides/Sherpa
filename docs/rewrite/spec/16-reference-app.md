@@ -37,9 +37,9 @@ In the developer's terms, Lend is: a list of loans, each one thing lent to one f
 
 #### FS-APP-02 Lend is produced only through the engine's flows
 
-Every IR file, brief, transcript, record and generated file of `examples/lend/` is written by the engine while running E01 (and the scenarios that extend the committed sample) against the script, the authored recording and the tool recordings. Only these are written by people (here, the implementing session): the script, the authored recording, the files people own (`.sherpa/config.yaml`, team rules, the strings catalogue, the motion tokens file, `native/`) and the one adopted unit of FS-APP-11. Re-running the creation on a clean copy with the same three inputs reproduces the committed sample byte for byte.
+Every IR file, brief, transcript, record and generated file of `examples/lend/` is written by the engine while running E01 (and the scenarios that extend the committed sample) against the script, the authored recording and the tool recordings. Only these are written by people (here, the implementing session): the script, the authored recording, the files people own (`.sherpa/config.yaml`, team rules, the motion tokens file, `native/`) and the one adopted unit of FS-APP-11. Re-running the creation on a clean copy with the same three inputs reproduces the committed sample byte for byte.
 
-- **Source:** new (plan §4.4 steps 2–3); FS-PRIN-02, FS-PRIN-04.
+- **Source:** new (plan §4.4 steps 2–3); FS-PRIN-02, FS-PRIN-04; the strings catalogue is written by the engine, not by people ([06-ir-writing.md](06-ir-writing.md) FS-WRITE-19; SP-C, 2026-12-17: Q-WRITE-2).
 - **Acceptance:**
   - `fs_app_02_sample_is_reproduced_from_its_inputs`: *Given* an empty folder holding only the people-owned files of `examples/lend/`, the script, the authored recording and the tool recordings, *when* E01 runs to `done`, *then* the folder equals the committed `examples/lend/` byte for byte (machine files excluded) and the call log shows zero real model calls.
 
@@ -61,11 +61,12 @@ Each need of plan §4.4 is a required property of Lend. A test on the committed 
 | `lent` | `extend` | `lent` |
 | `due` | `extend` | `lent` |
 
-and exactly one ignored pair, (`due`, `reachDue`), with a rationale. The machine is total. The `extend` transitions exist only after E01's clarification (FS-APP-41); the sample at the end of E01 has them. Invariants cover the name not blank, the lengths of G-1…G-3 and the dates of G-4.
+and exactly one ignored pair, (`due`, `reachDue`), with a rationale. The machine is total. The `extend` transitions exist only after E01's clarification (FS-APP-41); the sample at the end of E01 has them. Invariants cover the name not blank, the lengths of G-1…G-3 and the dates of G-4; each invariant for a guardrail cites it in its `origin` ([02-ir.md](02-ir.md) FS-IR-13), so the trace matrix lists G-1…G-4.
 
-- **Source:** plan §4.4 (need 1).
+- **Source:** plan §4.4 (need 1); guardrails cited in origins (SP-C, 2026-12-17: Q-WRITE-1 of [06-ir-writing.md](06-ir-writing.md)).
 - **Acceptance:**
   - `fs_app_03_loan_lifecycle_is_total_with_one_ignored_pair`: *Given* the committed `lend.domain`, *when* it is checked, *then* `LoanLifecycle` has the states, transitions and the single ignored pair above, two terminal states, and the totality check passes.
+  - `fs_app_03_invariants_cite_their_guardrails`: *Given* the committed `lend.domain` and the brief at the end of E01, *when* the trace matrix is built, *then* G-4 lists the invariant on the dates and none of G-1…G-4 is among the uncited entries.
   - `fs_app_03_dropping_the_ignored_pair_breaks_totality`: *Given* a copy of `lend.domain` without the ignored pair, *when* it is checked, *then* it reports the machine-totality diagnostic of [02-ir.md](02-ir.md) at `LoanLifecycle`.
 
 #### FS-APP-04 A port with failure and timeout that says what it left

@@ -26,6 +26,8 @@ pub struct Manifest {
     /// Named values templates and floors read, and the platform's words and API names (FS-PACK-05).
     #[serde(default)]
     pub platform: Platform,
+    /// What the target's stores accept of a release (FS-PACK-01).
+    pub release: ReleaseLimits,
     /// The header template of generated sources, rendered with `stamp` (FS-PACK-13).
     pub header: String,
     /// How every type form of the IR is spelled (FS-PACK-12).
@@ -787,6 +789,33 @@ pub struct ReadRules {
     pub factory: Option<String>,
     /// The trace mark above the code of each element a model implements.
     pub mark: String,
+    /// The target language's comment syntax, removed before G3's judges read code.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comments: Option<Comments>,
+}
+
+/// What the target's stores accept of a release (FS-PACK-01, read by FS-REL-26).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ReleaseLimits {
+    /// The largest build number the store accepts.
+    #[schemars(range(min = 1))]
+    pub build_max: u64,
+}
+
+/// A comment syntax (FS-PACK-21).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Comments {
+    /// What starts a comment that runs to the end of its line.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<String>,
+    /// What opens a block comment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block_start: Option<String>,
+    /// What closes a block comment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block_end: Option<String>,
 }
 
 /// A guide given to models (FS-PACK-25).

@@ -960,7 +960,7 @@ One of `<`, `<=`, `==`, `>=`, `>`.
 
 One item of an origin (FS-IR-13): an externally tagged reference.
 
-- `brief`: A functional (`R-n`) or architecture (`A-n`) entry of the brief.
+- `brief`: A statement of the brief: a requirement (`R-n`), goal (`G-n`), exclusion (`X-n`), non-functional entry (`N-n`) or architecture entry (`A-n`) (SP-C, Q-WRITE-1).
 - `decision`: A decision record.
 - `rule`: A team rule.
 - `citation`: A citation of this file.

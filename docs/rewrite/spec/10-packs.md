@@ -34,12 +34,13 @@ Words used as in [README.md](README.md): person, engine, model, tool, project, a
 
 #### FS-PACK-01 A pack is a folder of data with one manifest
 
-A pack is a folder with `pack.yaml` at its root. The manifest has the format key `sherpa: "1.0"`, the `target` it serves, its `version` (semantic versioning), a `title` and a `language` (the names a person and the diagrams read, [15-diagrams.md](15-diagrams.md)), and `platform`, a map of named values the pack's templates and floors read (minimum OS versions, tool versions). Every other file the pack uses is named from the manifest by a path relative to the pack's root: templates, stubs, schemas (the mark schema), code rules, architecture rules, skills, the checklist, static files recipes copy, and POSIX shell scripts (FS-PACK-36). A path that leaves the pack's folder (`..`, an absolute path, a symbolic link out of it) is `pack/path-outside`. A file of the pack that the manifest does not reach, directly or through a template's include, is reported as `pack/unused-file` (a warning) and enters the pack hash all the same. A manifest whose format is not `"1.0"` is refused with `pack/format`: there is no reading of older packs.
+A pack is a folder with `pack.yaml` at its root. The manifest has the format key `sherpa: "1.0"`, the `target` it serves, its `version` (semantic versioning), a `title` and a `language` (the names a person and the diagrams read, [15-diagrams.md](15-diagrams.md)), `platform`, a map of named values the pack's templates and floors read (minimum OS versions, tool versions), and `release.buildMax`, the largest build number the target's store accepts (a positive integer, read by [13-targets-release.md](13-targets-release.md) FS-REL-26). Every other file the pack uses is named from the manifest by a path relative to the pack's root: templates, stubs, schemas (the mark schema), code rules, architecture rules, skills, the checklist, static files recipes copy, and POSIX shell scripts (FS-PACK-36). A path that leaves the pack's folder (`..`, an absolute path, a symbolic link out of it) is `pack/path-outside`. A file of the pack that the manifest does not reach, directly or through a template's include, is reported as `pack/unused-file` (a warning) and enters the pack hash all the same. A manifest whose format is not `"1.0"` is refused with `pack/format`: there is no reading of older packs.
 
-- **Source:** old docs `docs/packs.md` (layout, manifest table); plan §3.9; decision 0206 point 3 (no compatibility).
+- **Source:** old docs `docs/packs.md` (layout, manifest table); plan §3.9; decision 0206 point 3 (no compatibility); `release.buildMax` (SP-C, 2026-12-17: Q-REL-2 of [13-targets-release.md](13-targets-release.md)).
 - **Acceptance:**
   - `fs_pack_01_old_format_is_refused`: *Given* a pack whose manifest says `sherpa: "0.1"`, *when* it is loaded, *then* it reports `pack/format` and is not used.
   - `fs_pack_01_path_outside_the_pack_is_refused`: *Given* a unit whose template is `../other/Port.tpl`, *when* the pack is loaded, *then* it reports `pack/path-outside` at that value.
+  - `fs_pack_01_build_max_must_be_positive`: *Given* a manifest with `release.buildMax: 0`, *when* it is loaded, *then* it reports `schema/minimum` at `/release/buildMax` and the pack is not used.
   - `fs_pack_01_unreached_file_warns`: *Given* a pack with `templates/Old.tpl` that no unit, lowering or include names, *when* it is loaded, *then* it reports `pack/unused-file` as a warning and the pack is used.
 
 #### FS-PACK-02 The project uses only its installed copy
@@ -317,12 +318,14 @@ The `read` block holds, as RE2 patterns with named groups (FS-PACK-06), everythi
 | `dependency`, `dependencyFiles` | a dependency, in files whose path matches | `name` |
 | `factory` | (a template rendering a pattern) the factory a module people own must export | — |
 | `mark` | the trace mark a model puts above the code of each element it implements (decision 0019) | `id` |
+| `comments` | the target language's comment syntax: `line`, a comment from its start to the end of its line, and `blockStart`, `blockEnd`, the opening and closing of a block comment; G3's judges read code with every comment removed except lines `mark` matches ([07-gates.md](07-gates.md) FS-GATE-42) | — |
 
 Patterns that read code run on each line of a file; patterns that read tool output run on each line of the combined output of the recipe's program runs. A pattern that matches without a required group reports nothing for that line. A template entry is rendered with the names it is given and must compile as a pattern after rendering (`pack/regex`).
 
-- **Source:** decision 0024 (the whole decision); decision 0144 (`factory`); old docs `docs/packs.md` (Reading the target).
+- **Source:** decision 0024 (the whole decision); decision 0144 (`factory`); old docs `docs/packs.md` (Reading the target); `comments` (SP-C, 2026-12-17: Q-GATE-8 of [07-gates.md](07-gates.md); S5-04).
 - **Acceptance:**
   - `fs_pack_21_first_problem_pattern_wins`: *Given* two `problems` patterns that both match one line of a recorded build output, *when* the output is read, *then* the problem is reported once, with the first pattern's groups.
+  - `fs_pack_21_comments_are_removed_but_marks_kept`: *Given* a Kotlin-like fixture file with a line comment, a block comment over three lines and a trace mark, *when* it is read for a G3 judge, *then* both comments are absent, the trace mark and every code line are present.
   - `fs_pack_21_public_declarations_are_found`: *Given* a Kotlin-like fixture file with three lines matching `public` and one indented private helper, *when* it is read, *then* three declarations are found with their kind and name.
   - `fs_pack_21_factory_template_is_rendered`: *Given* `factory: 'public\s+func\s+make{{ port | pascal | regex_escape }}\s*\('` and the port `lend.loan-store`, *when* it is rendered, *then* the pattern matches `public func makeLoanStore(environment:`.
 

@@ -33,8 +33,9 @@ pub struct Meta {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Origin {
-    /// A functional (`R-n`) or architecture (`A-n`) entry of the brief.
-    Brief(#[schemars(regex(pattern = r"^[RA]-[1-9][0-9]*$"))] String),
+    /// A statement of the brief: a requirement (`R-n`), goal (`G-n`), exclusion (`X-n`),
+    /// non-functional entry (`N-n`) or architecture entry (`A-n`) (SP-C, Q-WRITE-1).
+    Brief(#[schemars(regex(pattern = r"^[RGXNA]-[1-9][0-9]*$"))] String),
     /// A decision record.
     Decision(#[schemars(regex(pattern = r"^D-[0-9a-f-]+$"))] String),
     /// A team rule.

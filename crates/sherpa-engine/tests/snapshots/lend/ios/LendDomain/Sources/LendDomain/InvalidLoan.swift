@@ -1,4 +1,4 @@
-// sherpa: generated lend.domain/domainError/InvalidLoan from lend.domain@0.1.0 key 5dabf5dc5b9f by ios@1.0.0. Do not edit.
+// sherpa: generated lend.domain/domainError/InvalidLoan from lend.domain@0.1.0 key 699e007492d4 by ios@1.0.0. Do not edit.
 import Foundation
 import SherpaRuntime
 

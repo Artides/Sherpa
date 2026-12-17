@@ -1,4 +1,4 @@
-// sherpa: generated lend.domain/domainTests from lend.domain@0.1.0 key 947a160aeb79 by android@1.0.0. Do not edit.
+// sherpa: generated lend.domain/domainTests from lend.domain@0.1.0 key 45b50843eeba by android@1.0.0. Do not edit.
 package lend.domain
 
 import kotlinx.serialization.json.JsonObject

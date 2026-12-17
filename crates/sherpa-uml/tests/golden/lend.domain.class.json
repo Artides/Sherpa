@@ -9,7 +9,7 @@
   "source": [
     {
       "file": ".sherpa/ir/lend.domain.yaml",
-      "hash": "sha256:939ddab78a755a96837c37f9295083486e37ceb10055026cb942aa960f4eea00"
+      "hash": "sha256:114ee7fa428320fb076d8f857b11fb6b4c442086d33fbb0e92be9707ac86a752"
     }
   ],
   "nodes": [
@@ -313,8 +313,8 @@
                     "utf16": 11
                   },
                   "end": {
-                    "byte": 1622,
-                    "line": 63,
+                    "byte": 1665,
+                    "line": 65,
                     "column": 9,
                     "utf16": 9
                   }
@@ -345,28 +345,28 @@
                 "element": "/types/0/entity/invariants/1",
                 "span": {
                   "start": {
-                    "byte": 1624,
-                    "line": 63,
+                    "byte": 1667,
+                    "line": 65,
                     "column": 11,
                     "utf16": 11
                   },
                   "end": {
-                    "byte": 1794,
-                    "line": 67,
+                    "byte": 1880,
+                    "line": 71,
                     "column": 9,
                     "utf16": 9
                   }
                 },
                 "nameSpan": {
                   "start": {
-                    "byte": 1628,
-                    "line": 63,
+                    "byte": 1671,
+                    "line": 65,
                     "column": 15,
                     "utf16": 15
                   },
                   "end": {
-                    "byte": 1637,
-                    "line": 63,
+                    "byte": 1680,
+                    "line": 65,
                     "column": 24,
                     "utf16": 24
                   }
@@ -383,28 +383,28 @@
                 "element": "/types/0/entity/invariants/2",
                 "span": {
                   "start": {
-                    "byte": 1796,
-                    "line": 67,
+                    "byte": 1882,
+                    "line": 71,
                     "column": 11,
                     "utf16": 11
                   },
                   "end": {
-                    "byte": 2053,
-                    "line": 71,
+                    "byte": 2182,
+                    "line": 77,
                     "column": 3,
                     "utf16": 3
                   }
                 },
                 "nameSpan": {
                   "start": {
-                    "byte": 1800,
-                    "line": 67,
+                    "byte": 1886,
+                    "line": 71,
                     "column": 15,
                     "utf16": 15
                   },
                   "end": {
-                    "byte": 1812,
-                    "line": 67,
+                    "byte": 1898,
+                    "line": 71,
                     "column": 27,
                     "utf16": 27
                   }
@@ -426,8 +426,8 @@
             "utf16": 7
           },
           "end": {
-            "byte": 2053,
-            "line": 71,
+            "byte": 2182,
+            "line": 77,
             "column": 3,
             "utf16": 3
           }
@@ -447,7 +447,7 @@
           }
         }
       },
-      "hash": "sha256:fa21f65a0527ce353fd5ce86ff1b831d3ced7a683d68a4046ef2a1c34f9a2a99"
+      "hash": "sha256:016f910495a2d0b9dd0b9692abcc380b24b62e494764a665f51f2cacd97487fe"
     },
     {
       "id": "lend.domain#/types/1/entity",
@@ -472,28 +472,28 @@
                 "element": "/types/1/entity/fields/0",
                 "span": {
                   "start": {
-                    "byte": 2225,
-                    "line": 79,
+                    "byte": 2354,
+                    "line": 85,
                     "column": 11,
                     "utf16": 11
                   },
                   "end": {
-                    "byte": 2385,
-                    "line": 83,
+                    "byte": 2514,
+                    "line": 89,
                     "column": 9,
                     "utf16": 9
                   }
                 },
                 "nameSpan": {
                   "start": {
-                    "byte": 2229,
-                    "line": 79,
+                    "byte": 2358,
+                    "line": 85,
                     "column": 15,
                     "utf16": 15
                   },
                   "end": {
-                    "byte": 2231,
-                    "line": 79,
+                    "byte": 2360,
+                    "line": 85,
                     "column": 17,
                     "utf16": 17
                   }
@@ -510,28 +510,28 @@
                 "element": "/types/1/entity/fields/1",
                 "span": {
                   "start": {
-                    "byte": 2387,
-                    "line": 83,
+                    "byte": 2516,
+                    "line": 89,
                     "column": 11,
                     "utf16": 11
                   },
                   "end": {
-                    "byte": 2525,
-                    "line": 87,
+                    "byte": 2654,
+                    "line": 93,
                     "column": 9,
                     "utf16": 9
                   }
                 },
                 "nameSpan": {
                   "start": {
-                    "byte": 2391,
-                    "line": 83,
+                    "byte": 2520,
+                    "line": 89,
                     "column": 15,
                     "utf16": 15
                   },
                   "end": {
-                    "byte": 2395,
-                    "line": 83,
+                    "byte": 2524,
+                    "line": 89,
                     "column": 19,
                     "utf16": 19
                   }
@@ -548,28 +548,28 @@
                 "element": "/types/1/entity/fields/2",
                 "span": {
                   "start": {
-                    "byte": 2527,
-                    "line": 87,
+                    "byte": 2656,
+                    "line": 93,
                     "column": 11,
                     "utf16": 11
                   },
                   "end": {
-                    "byte": 2687,
-                    "line": 91,
+                    "byte": 2816,
+                    "line": 97,
                     "column": 7,
                     "utf16": 7
                   }
                 },
                 "nameSpan": {
                   "start": {
-                    "byte": 2531,
-                    "line": 87,
+                    "byte": 2660,
+                    "line": 93,
                     "column": 15,
                     "utf16": 15
                   },
                   "end": {
-                    "byte": 2538,
-                    "line": 87,
+                    "byte": 2667,
+                    "line": 93,
                     "column": 22,
                     "utf16": 22
                   }
@@ -591,28 +591,28 @@
                 "element": "/types/1/entity/invariants/0",
                 "span": {
                   "start": {
-                    "byte": 2709,
-                    "line": 92,
+                    "byte": 2838,
+                    "line": 98,
                     "column": 11,
                     "utf16": 11
                   },
                   "end": {
-                    "byte": 2911,
-                    "line": 96,
+                    "byte": 3083,
+                    "line": 104,
                     "column": 3,
                     "utf16": 3
                   }
                 },
                 "nameSpan": {
                   "start": {
-                    "byte": 2713,
-                    "line": 92,
+                    "byte": 2842,
+                    "line": 98,
                     "column": 15,
                     "utf16": 15
                   },
                   "end": {
-                    "byte": 2722,
-                    "line": 92,
+                    "byte": 2851,
+                    "line": 98,
                     "column": 24,
                     "utf16": 24
                   }
@@ -628,34 +628,34 @@
         "element": "/types/1/entity",
         "span": {
           "start": {
-            "byte": 2069,
-            "line": 72,
+            "byte": 2198,
+            "line": 78,
             "column": 7,
             "utf16": 7
           },
           "end": {
-            "byte": 2911,
-            "line": 96,
+            "byte": 3083,
+            "line": 104,
             "column": 3,
             "utf16": 3
           }
         },
         "nameSpan": {
           "start": {
-            "byte": 2073,
-            "line": 72,
+            "byte": 2202,
+            "line": 78,
             "column": 11,
             "utf16": 11
           },
           "end": {
-            "byte": 2079,
-            "line": 72,
+            "byte": 2208,
+            "line": 78,
             "column": 17,
             "utf16": 17
           }
         }
       },
-      "hash": "sha256:f28c2ae2cb69b14e2fb2e351e013509064a340b77dff559c9fe715358db4ea14"
+      "hash": "sha256:edcade1d2a87de9b1ef535e55463cf84e33c36b558da4cf49abeba8d92f14664"
     },
     {
       "id": "lend.domain#/types/2/enum",
@@ -678,28 +678,28 @@
                 "element": "/types/2/enum/values/0",
                 "span": {
                   "start": {
-                    "byte": 3072,
-                    "line": 103,
+                    "byte": 3244,
+                    "line": 111,
                     "column": 11,
                     "utf16": 11
                   },
                   "end": {
-                    "byte": 3168,
-                    "line": 106,
+                    "byte": 3340,
+                    "line": 114,
                     "column": 9,
                     "utf16": 9
                   }
                 },
                 "nameSpan": {
                   "start": {
-                    "byte": 3076,
-                    "line": 103,
+                    "byte": 3248,
+                    "line": 111,
                     "column": 15,
                     "utf16": 15
                   },
                   "end": {
-                    "byte": 3080,
-                    "line": 103,
+                    "byte": 3252,
+                    "line": 111,
                     "column": 19,
                     "utf16": 19
                   }
@@ -715,28 +715,28 @@
                 "element": "/types/2/enum/values/1",
                 "span": {
                   "start": {
-                    "byte": 3170,
-                    "line": 106,
+                    "byte": 3342,
+                    "line": 114,
                     "column": 11,
                     "utf16": 11
                   },
                   "end": {
-                    "byte": 3253,
-                    "line": 109,
+                    "byte": 3425,
+                    "line": 117,
                     "column": 9,
                     "utf16": 9
                   }
                 },
                 "nameSpan": {
                   "start": {
-                    "byte": 3174,
-                    "line": 106,
+                    "byte": 3346,
+                    "line": 114,
                     "column": 15,
                     "utf16": 15
                   },
                   "end": {
-                    "byte": 3177,
-                    "line": 106,
+                    "byte": 3349,
+                    "line": 114,
                     "column": 18,
                     "utf16": 18
                   }
@@ -752,28 +752,28 @@
                 "element": "/types/2/enum/values/2",
                 "span": {
                   "start": {
-                    "byte": 3255,
-                    "line": 109,
+                    "byte": 3427,
+                    "line": 117,
                     "column": 11,
                     "utf16": 11
                   },
                   "end": {
-                    "byte": 3346,
-                    "line": 112,
+                    "byte": 3518,
+                    "line": 120,
                     "column": 9,
                     "utf16": 9
                   }
                 },
                 "nameSpan": {
                   "start": {
-                    "byte": 3259,
-                    "line": 109,
+                    "byte": 3431,
+                    "line": 117,
                     "column": 15,
                     "utf16": 15
                   },
                   "end": {
-                    "byte": 3267,
-                    "line": 109,
+                    "byte": 3439,
+                    "line": 117,
                     "column": 23,
                     "utf16": 23
                   }
@@ -789,28 +789,28 @@
                 "element": "/types/2/enum/values/3",
                 "span": {
                   "start": {
-                    "byte": 3348,
-                    "line": 112,
+                    "byte": 3520,
+                    "line": 120,
                     "column": 11,
                     "utf16": 11
                   },
                   "end": {
-                    "byte": 3432,
-                    "line": 115,
+                    "byte": 3604,
+                    "line": 123,
                     "column": 1,
                     "utf16": 1
                   }
                 },
                 "nameSpan": {
                   "start": {
-                    "byte": 3352,
-                    "line": 112,
+                    "byte": 3524,
+                    "line": 120,
                     "column": 15,
                     "utf16": 15
                   },
                   "end": {
-                    "byte": 3356,
-                    "line": 112,
+                    "byte": 3528,
+                    "line": 120,
                     "column": 19,
                     "utf16": 19
                   }
@@ -826,34 +826,34 @@
         "element": "/types/2/enum",
         "span": {
           "start": {
-            "byte": 2925,
-            "line": 97,
+            "byte": 3097,
+            "line": 105,
             "column": 7,
             "utf16": 7
           },
           "end": {
-            "byte": 3432,
-            "line": 115,
+            "byte": 3604,
+            "line": 123,
             "column": 1,
             "utf16": 1
           }
         },
         "nameSpan": {
           "start": {
-            "byte": 2929,
-            "line": 97,
+            "byte": 3101,
+            "line": 105,
             "column": 11,
             "utf16": 11
           },
           "end": {
-            "byte": 2939,
-            "line": 97,
+            "byte": 3111,
+            "line": 105,
             "column": 21,
             "utf16": 21
           }
         }
       },
-      "hash": "sha256:3d92a0bd9cc8340b1f7022a7846defa35b569b0da5a92fa9f793d1e42e9eef80"
+      "hash": "sha256:a2d4f83af478341bcc1eed64c29dbccd59fd8621fdb6ed657919ef2e4d7602de"
     },
     {
       "id": "lend.domain#/errors/0",
@@ -877,28 +877,28 @@
                 "element": "/errors/0/fields/0",
                 "span": {
                   "start": {
-                    "byte": 5577,
-                    "line": 199,
+                    "byte": 5749,
+                    "line": 207,
                     "column": 9,
                     "utf16": 9
                   },
                   "end": {
-                    "byte": 5704,
-                    "line": 203,
+                    "byte": 5876,
+                    "line": 211,
                     "column": 1,
                     "utf16": 1
                   }
                 },
                 "nameSpan": {
                   "start": {
-                    "byte": 5581,
-                    "line": 199,
+                    "byte": 5753,
+                    "line": 207,
                     "column": 13,
                     "utf16": 13
                   },
                   "end": {
-                    "byte": 5590,
-                    "line": 199,
+                    "byte": 5762,
+                    "line": 207,
                     "column": 22,
                     "utf16": 22
                   }
@@ -914,34 +914,34 @@
         "element": "/errors/0",
         "span": {
           "start": {
-            "byte": 5432,
-            "line": 193,
+            "byte": 5604,
+            "line": 201,
             "column": 5,
             "utf16": 5
           },
           "end": {
-            "byte": 5704,
-            "line": 203,
+            "byte": 5876,
+            "line": 211,
             "column": 1,
             "utf16": 1
           }
         },
         "nameSpan": {
           "start": {
-            "byte": 5436,
-            "line": 193,
+            "byte": 5608,
+            "line": 201,
             "column": 9,
             "utf16": 9
           },
           "end": {
-            "byte": 5447,
-            "line": 193,
+            "byte": 5619,
+            "line": 201,
             "column": 20,
             "utf16": 20
           }
         }
       },
-      "hash": "sha256:c407d6c5929fbbe45b6d1084a32f0f66d1dff632ddc37d761be41a75783c780d"
+      "hash": "sha256:3300629245206d619a604f0a6ec135176c24812dcc9a87e47d22a1ea1e997576"
     }
   ],
   "edges": [
@@ -1052,5 +1052,5 @@
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:56e606adab058216dd33072e3e3989cd9266a8862cce65fa4c1d311d89c5768f"
+  "hash": "sha256:abb23a3e440c32255735d8f660bcca24a4905f433eb825310d995f5696b49d76"
 }

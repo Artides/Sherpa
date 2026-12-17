@@ -150,6 +150,80 @@ pub fn printed(prefix: &str, output: &str) -> Vec<Printed> {
         .collect()
 }
 
+/// `text` with every comment removed, except lines the pack's trace mark matches (FS-PACK-21).
+/// A line left with only blanks by the removal is dropped; code lines keep their text. Comment
+/// markers inside string literals are not told apart: generated code keeps none there.
+///
+/// # Errors
+///
+/// [`ReadError`] when the pack's mark pattern does not compile.
+// spec: FS-PACK-21
+pub fn without_comments(rules: &ReadRules, text: &str) -> Result<String, ReadError> {
+    let Some(syntax) = &rules.comments else {
+        return Ok(text.to_owned());
+    };
+    let mark = if rules.mark.is_empty() {
+        None
+    } else {
+        Some(compiled("mark", &rules.mark)?)
+    };
+    let mut out = Vec::new();
+    let mut in_block = false;
+    for line in text.lines() {
+        if !in_block && mark.as_ref().is_some_and(|m| m.is_match(line)) {
+            out.push(line.to_owned());
+            continue;
+        }
+        let mut kept = String::new();
+        let mut rest = line;
+        let mut removed = false;
+        loop {
+            if in_block {
+                let end = syntax
+                    .block_end
+                    .as_deref()
+                    .and_then(|e| rest.find(e).map(|i| i + e.len()));
+                removed = true;
+                let Some(i) = end else {
+                    rest = "";
+                    break;
+                };
+                rest = &rest[i..];
+                in_block = false;
+            }
+            let block = syntax
+                .block_start
+                .as_deref()
+                .and_then(|b| rest.find(b).map(|i| (i, b.len())));
+            let single = syntax.line.as_deref().and_then(|l| rest.find(l));
+            match (block, single) {
+                (Some((b, len)), l) if l.is_none_or(|l| b < l) => {
+                    kept.push_str(&rest[..b]);
+                    rest = &rest[b + len..];
+                    in_block = true;
+                }
+                (_, Some(l)) => {
+                    kept.push_str(&rest[..l]);
+                    rest = "";
+                    removed = true;
+                    break;
+                }
+                _ => break,
+            }
+        }
+        kept.push_str(rest);
+        if removed && kept.trim().is_empty() {
+            continue;
+        }
+        out.push(kept.trim_end().to_owned());
+    }
+    let mut joined = out.join("\n");
+    if text.ends_with('\n') {
+        joined.push('\n');
+    }
+    Ok(joined)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -171,6 +245,7 @@ mod tests {
             dependency_files: None,
             factory: None,
             mark: String::new(),
+            comments: None,
         }
     }
 

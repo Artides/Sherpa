@@ -17,7 +17,9 @@ fn context() -> Context {
             .collect::<BTreeSet<_>>()
     };
     let mut brief = ids("R", 40);
-    brief.extend(ids("A", 20));
+    for kind in ["G", "X", "N", "A"] {
+        brief.extend(ids(kind, 40));
+    }
     Context {
         root: Some(lend_root()),
         brief: Some(brief),

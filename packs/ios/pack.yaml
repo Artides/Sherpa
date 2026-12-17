@@ -4,6 +4,9 @@ target: ios
 version: 1.0.0
 title: iOS
 language: Swift
+# The largest build number the store accepts (FS-PACK-01, FS-REL-26).
+release:
+  buildMax: 2147483647
 platform:
   words: [ios, ipados, swift, swiftui, uikit, xcode, xctest, xcodebuild, cocoapods, testflight]
   names: ['^UI[A-Z][A-Za-z]+$', '^NS[A-Z][A-Za-z]+$', '^CG[A-Z][A-Za-z]+$', '^XC[A-Z][A-Za-z]+$']
@@ -176,6 +179,10 @@ read:
   dependencyFiles: '(^|/)Package\.swift$'
   factory: 'public\s+func\s+make{{ port | pascal | regex_escape }}\s*\(\s*environment:'
   mark: '^\s*// sherpa:(?<id>\S+)'
+  comments:
+    line: '//'
+    blockStart: '/*'
+    blockEnd: '*/'
 
 ignore: ["**/.build/**", "**/.swiftpm/**", "**/xcuserdata/**", "**/DerivedData/**", "**/*.xcresult/**"]
 

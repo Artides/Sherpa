@@ -30,6 +30,7 @@ This file is the map of a project on disk: every file and folder the engine read
 | `generated/<target>/` | the complete native project of one target, as generated | C | [09-generation.md](09-generation.md) |
 | `generated/<target>/sherpa.lock.json` | the generation lock: every generated file with the hashes of its inputs and content | C | [09-generation.md](09-generation.md) |
 | `native/<target>/` | code people own (port modules, hook bodies), built with the generated project | H | [09-generation.md](09-generation.md), [10-packs.md](10-packs.md) |
+| the path of a strings catalogue (an asset of format `strings`, such as `strings/loans.csv`) | the texts of an app's string keys, one column per project language; the engine adds the rows of new keys and changes an existing row only through a step of a flow (SP-C, 2026-12-17: Q-WRITE-2) | C | [02-ir.md](02-ir.md) FS-IR-49, [06-ir-writing.md](06-ir-writing.md) FS-WRITE-19 |
 
 ### `.sherpa/`: human files
 
@@ -48,7 +49,7 @@ This file is the map of a project on disk: every file and folder the engine read
 | `settings.yaml` | values the engine sets for the project (project-scope target settings, the signing mode set by a command) | [13-targets-release.md](13-targets-release.md) |
 | `briefs/<brief>.brief.yaml` | the brief | [05-interview-brief.md](05-interview-brief.md) |
 | `briefs/<brief>.<n>.<kind>.yaml` | the links of the brief's chain (`functional`, `architecture`, `clarify`, `amendment`), append-only transcripts | [05-interview-brief.md](05-interview-brief.md) |
-| `sources/` | snapshots of the sources a brief cites | [05-interview-brief.md](05-interview-brief.md) |
+| `sources/` | snapshots of the documentation IR files cite, named by hash (SP-C, 2026-12-17: Q-BRIEF-6) | [06-ir-writing.md](06-ir-writing.md) FS-WRITE-20 |
 | `decisions/<log>.yaml` | a decision log (`D-…`), append-only | [05-interview-brief.md](05-interview-brief.md), [06-ir-writing.md](06-ir-writing.md) |
 | `conventions.yaml` | conventions born from answers | [05-interview-brief.md](05-interview-brief.md) |
 | `ir/<id>.yaml` | IR files, draft or current frozen version, named by the file's `id` | [02-ir.md](02-ir.md) |
@@ -85,6 +86,7 @@ This file is the map of a project on disk: every file and folder the engine read
 | `cache/units/`, `cache/slices/` | generation caches | [09-generation.md](09-generation.md) |
 | `cache/build/<target>/` | build products of the native tools | [09-generation.md](09-generation.md) |
 | `cache/staging/<flow>/` | the staging copy of a flow after its green light | [08-flows.md](08-flows.md) |
+| `cache/eval/<run ID>/` | an eval run's copies' call caches and finished repetitions, for resuming the run (SP-C, 2026-12-17: Q-EVAL-4) | [12-eval.md](12-eval.md) FS-EVAL-22 |
 | `runs/<run>.jsonl` | run logs: every call, cost, tool run, gate and step | [11-models.md](11-models.md) |
 | `**/*.sherpa-tmp` | a write in progress | FS-REC-15 |
 
@@ -297,9 +299,9 @@ A gate, the policy, the readiness of the green light and every count they use (r
 
 #### FS-REC-20 `gc` removes only machine files past their limits
 
-`gc` is a write. It removes call and check cache entries not used for 30 days, then the least recently used entries while the cache is over 2 GB; run logs older than 90 days; and staging copies of flows that are done or closed. The limits are machine settings, with these defaults. It never removes a committed record or a human file, and never a cache entry used by a flow that is not done or closed (so a resumed step still answers from the cache).
+`gc` is a write. It removes call and check cache entries and eval run folders (`cache/eval/`) not used for 30 days, then the least recently used entries while the cache is over 2 GB; run logs older than 90 days; and staging copies of flows that are done or closed. The limits are machine settings, with these defaults. It never removes a committed record or a human file, and never a cache entry used by a flow that is not done or closed (so a resumed step still answers from the cache).
 
-- **Source:** S6-04; OD-19 (30 days and 2 GB for the cache, 90 days for run logs); principle FS-PRIN-14.
+- **Source:** S6-04; OD-19 (30 days and 2 GB for the cache, 90 days for run logs); principle FS-PRIN-14; eval run folders (SP-C, 2026-12-17: Q-EVAL-4 of [12-eval.md](12-eval.md)).
 - **Acceptance:**
   - `fs_rec_20_committed_records_untouched`: *Given* a project with old committed records and old machine files, *when* `gc` runs, *then* every committed record and human file keeps its bytes and only machine files past their limits are gone.
   - `fs_rec_20_size_limit_removes_least_recent`: *Given* a cache over its size limit, *when* `gc` runs, *then* the least recently used entries are removed until it is under the limit.

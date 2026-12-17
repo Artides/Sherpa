@@ -12,6 +12,8 @@ target: ios
 version: 1.0.0
 title: Test
 language: test
+release:
+  buildMax: 2100000000
 platform:
   words: [zorbo]
   os: "17.0"

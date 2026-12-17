@@ -52,12 +52,21 @@ What a loan is, who has it, and the life of a loan.
       - **invariants**:
         - `thingNamed` — The thing has a name
           - **description**: What was lent is not blank and at most 80 characters (G-1).
+          - **origin**:
+            - item 1
+              - **brief**: `G-1`
           - **expr**: `loan.thing.trim() != "" && size(loan.thing) <= 80`
         - `noteShort` — A note is short
           - **description**: A note has at most 280 characters (G-3).
+          - **origin**:
+            - item 1
+              - **brief**: `G-3`
           - **expr**: `size(loan.note.orValue("")) <= 280`
         - `dueAfterLent` — Due within a year of lending
           - **description**: The due date is not before the lent date and at most 365 days after it (G-4).
+          - **origin**:
+            - item 1
+              - **brief**: `G-4`
           - **expr**: `loan.dueOn >= loan.lentOn && loan.dueOn - loan.lentOn <= duration("8760h")`
   - item 2
     - **entity**:
@@ -81,6 +90,9 @@ What a loan is, who has it, and the life of a loan.
       - **invariants**:
         - `nameShort` — A name is short
           - **description**: A friend's name is not blank and at most 60 characters (G-2).
+          - **origin**:
+            - item 1
+              - **brief**: `G-2`
           - **expr**: `friend.name.trim() != "" && size(friend.name) <= 60`
   - item 3
     - **enum**:

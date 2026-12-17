@@ -575,10 +575,10 @@
       "oneOf": [
         {
           "additionalProperties": false,
-          "description": "A functional (`R-n`) or architecture (`A-n`) entry of the brief.",
+          "description": "A statement of the brief: a requirement (`R-n`), goal (`G-n`), exclusion (`X-n`),\nnon-functional entry (`N-n`) or architecture entry (`A-n`) (SP-C, Q-WRITE-1).",
           "properties": {
             "brief": {
-              "pattern": "^[RA]-[1-9][0-9]*$",
+              "pattern": "^[RGXNA]-[1-9][0-9]*$",
               "type": "string"
             }
           },

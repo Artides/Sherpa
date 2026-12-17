@@ -59,14 +59,20 @@ types:
         - id: thingNamed
           title: The thing has a name
           description: What was lent is not blank and at most 80 characters (G-1).
+          origin:
+            - brief: G-1
           expr: loan.thing.trim() != "" && size(loan.thing) <= 80
         - id: noteShort
           title: A note is short
           description: A note has at most 280 characters (G-3).
+          origin:
+            - brief: G-3
           expr: size(loan.note.orValue("")) <= 280
         - id: dueAfterLent
           title: Due within a year of lending
           description: The due date is not before the lent date and at most 365 days after it (G-4).
+          origin:
+            - brief: G-4
           expr: loan.dueOn >= loan.lentOn && loan.dueOn - loan.lentOn <= duration("8760h")
   - entity:
       id: Friend
@@ -92,6 +98,8 @@ types:
         - id: nameShort
           title: A name is short
           description: A friend's name is not blank and at most 60 characters (G-2).
+          origin:
+            - brief: G-2
           expr: friend.name.trim() != "" && size(friend.name) <= 60
   - enum:
       id: LoanStatus

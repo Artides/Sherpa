@@ -5,6 +5,9 @@ target: android
 version: 1.0.0
 title: Android
 language: Kotlin
+# The largest build number the store accepts (FS-PACK-01, FS-REL-26).
+release:
+  buildMax: 2100000000
 platform:
   words: [android, androidx, kotlin, kotlinx, compose, jetpack, gradle, ktlint, robolectric, dalvik, logcat]
   names: ['^(Android|Compose|Jetpack)[A-Z][A-Za-z]*$', '^[A-Za-z]*ViewModel$', '^(Mutable)?(StateFlow|SharedFlow|LiveData)$', '^SharedPreferences$', '^Composable$']
@@ -191,6 +194,10 @@ read:
   # The factory a module people own exports, in the package of the port it implements.
   factory: 'public\s+fun\s+make{{ port | pascal | regex_escape }}\s*\(\s*environment\s*:'
   mark: '^\s*// sherpa:(?<id>\S+)'
+  comments:
+    line: '//'
+    blockStart: '/*'
+    blockEnd: '*/'
 
 dependencies:
   - {name: com.android.library, version: "9.5.3"}

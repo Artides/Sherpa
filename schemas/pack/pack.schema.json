@@ -55,6 +55,25 @@
       ],
       "type": "object"
     },
+    "Comments": {
+      "additionalProperties": false,
+      "description": "A comment syntax (FS-PACK-21).",
+      "properties": {
+        "blockEnd": {
+          "description": "What closes a block comment.",
+          "type": "string"
+        },
+        "blockStart": {
+          "description": "What opens a block comment.",
+          "type": "string"
+        },
+        "line": {
+          "description": "What starts a comment that runs to the end of its line.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
     "Copy": {
       "additionalProperties": false,
       "description": "A copy step (FS-PACK-33).",
@@ -660,6 +679,10 @@
       "additionalProperties": false,
       "description": "How code and tool output are read (FS-PACK-21).",
       "properties": {
+        "comments": {
+          "$ref": "#/$defs/Comments",
+          "description": "The target language's comment syntax, removed before G3's judges read code."
+        },
         "dependency": {
           "description": "A dependency.",
           "type": "string"
@@ -774,6 +797,22 @@
       "required": [
         "role",
         "steps"
+      ],
+      "type": "object"
+    },
+    "ReleaseLimits": {
+      "additionalProperties": false,
+      "description": "What the target's stores accept of a release (FS-PACK-01, read by FS-REL-26).",
+      "properties": {
+        "buildMax": {
+          "description": "The largest build number the store accepts.",
+          "format": "uint64",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "buildMax"
       ],
       "type": "object"
     },
@@ -1446,6 +1485,10 @@
       "description": "Recipes, by ID (FS-PACK-29).",
       "type": "object"
     },
+    "release": {
+      "$ref": "#/$defs/ReleaseLimits",
+      "description": "What the target's stores accept of a release (FS-PACK-01)."
+    },
     "reserved": {
       "default": [],
       "description": "The target's reserved words, escaped by `escape` (FS-PACK-11).",
@@ -1527,6 +1570,7 @@
     "version",
     "title",
     "language",
+    "release",
     "header",
     "types",
     "quoting",

@@ -644,7 +644,7 @@ Placement: the model and D1–D9 in M3; D10, D11 and the methods in M9; golden d
 | Q9 | After the rewrite: IDE first, then measure (OD-33's order), or measure first, or interleaved? | **IDE first**, unless you want E9's result before investing in the IDE's green-light screen. |
 | Q10 | Which S3–S6 items are designed in (§6.2): accept the list, including the two new judges (S4-01, S4-02) and leaving S4-04 and `flow.plan` for later? | **Accept.** |
 | Q11 | Spec language: English, like the rest of the repository, with `docs/sherpa.md` rewritten in Italian at M11? | **Yes.** |
-| Q12 | Worktree flows: keep "a second server per worktree", or let one server serve a flow in a worktree through a `change` parameter (IDE follow-up F-06)? | **Decide in SP-C**; I lean to one server, since the protocol is new anyway. |
+| Q12 | Worktree flows: keep "a second server per worktree", or let one server serve a flow in a worktree through a `change` parameter (IDE follow-up F-06)? | **Decided in SP-C (owner, 2026-12-17):** one server serves a flow in a worktree, routing by the flow's stub (spec 08 Q-FLOW-7, FS-FLOW-62). |
 | Q13 | Storyboard and diagram positions a person moves: a project file the engine writes through an act (`.sherpa/views/layout.yaml`), or the IDE's own data folder (F-24)? | **Project file through an act**, so a team shares them and the IDE still writes no project file. |
 | Q14 | Nine stops (M0, four spec reviews, shadow runs at M4 and M10, M8, M11). Enough, too many? | **Keep.** The spec reviews are where the absence of an oracle is paid for. |
 

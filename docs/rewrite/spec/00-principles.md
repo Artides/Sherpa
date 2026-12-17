@@ -92,9 +92,9 @@ Whatever the engine would have to guess, decide on a person's behalf, or leave d
 
 #### FS-PRIN-08 One green light per attempt
 
-A flow asks a person for exactly one approval per attempt: the green light, bound to the packet of the specification it authorizes. Everything else a person says during a flow (answers, confirmations, proposals accepted, decisions on findings) is a recorded answer, not an approval. After the green light only programs run; a program's failure returns the flow to iteration with a question, and the next attempt needs a new green light. The release (G5) is the one act outside flows. Details: [08-flows.md](08-flows.md), [13-targets-release.md](13-targets-release.md).
+A flow asks a person for exactly one approval per attempt: the green light, bound to the packet of the specification it authorizes. Everything else a person says during a flow (answers, confirmations, proposals accepted, decisions on findings) is a recorded answer, not an approval. After the green light only programs run; a program's failure returns the flow to iteration with a question, and the next attempt needs a new green light. Two acts are outside flows: the release approval (G5), and the acceptance of a G0 baseline, an act on the engine's configuration that is kept in the baseline record, not in `.sherpa/approvals/`. Details: [08-flows.md](08-flows.md), [12-eval.md](12-eval.md), [13-targets-release.md](13-targets-release.md).
 
-- **Source:** P-A, OD-3, OD-7, T1; decisions 0183, 0187.
+- **Source:** P-A, OD-3, OD-7, T1; decisions 0183, 0187; Q-EVAL-1 of [12-eval.md](12-eval.md) (the G0 acceptance named as the second act outside flows, SP-C, 2026-12-17).
 - **Acceptance:**
   - `fs_prin_08_one_approval_record_per_attempt`: *Given* a spec flow run to `done` with one attempt, *when* the approvals are listed, *then* exactly one approval record exists for the flow.
   - `fs_prin_08_failure_needs_a_new_green_light`: *Given* a flow whose build fails after its green light, *when* the person answers the failure's question and the flow reaches its packet again, *then* the flow waits for a second green light and the first one authorizes nothing more.

@@ -1,4 +1,4 @@
-// sherpa: generated lend.domain/type/Friend from lend.domain@0.1.0 key 4eaa27df93d3 by ios@1.0.0. Do not edit.
+// sherpa: generated lend.domain/type/Friend from lend.domain@0.1.0 key f9197b8e6391 by ios@1.0.0. Do not edit.
 import Foundation
 import SherpaRuntime
 

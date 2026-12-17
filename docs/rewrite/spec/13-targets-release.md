@@ -19,7 +19,7 @@ This file says where the values a target needs live and how they are found: the 
 - **Approvers chain:** `.sherpa/approvers/<nnnn>.yaml`, the signed list of people whose SSH keys may sign acts of a project that signs; its **trusted root** is the hash of its first version, kept in the person's settings (FS-REL-20, FS-REL-21).
 - **Delivery form:** `app` or `library`, per composition and target (FS-REL-29).
 - **Library surface:** the public names a library delivers, computed from the IR by the pack's surface templates (FS-REL-32).
-- **G5:** the release gate of one composition on one target and environment (FS-REL-34). **Release approval:** the one act outside flows, a person's approval of a G5 packet (FS-REL-42).
+- **G5:** the release gate of one composition on one target and environment (FS-REL-34). **Release approval:** the one approval outside flows (the other act outside flows, a G0 acceptance, approves no artifact: FS-PRIN-08), a person's approval of a G5 packet (FS-REL-42).
 - **Artifact:** the package a G5 run builds for a store or registry, with its hash (FS-REL-39).
 
 ## Rules
@@ -257,10 +257,11 @@ Only `target.link` and `target.unlink` of identity fields with `app`, and `relea
 
 `release.cut {app, version?}` writes the next version with the release version given and the build number one above the head's (starting at 1). A version lower than the head's is `release/monotonic` (exit 5). For a composition delivered as an app on any target, the version is the person's choice: without `version`, the command shows the head and cuts nothing (exit 3). For a composition delivered as a library on any target, the least version allowed is FS-REL-33's; without `version` the command shows it and cuts nothing (exit 3); a version below it is `release/semver` (exit 5). A build number above the smallest `release.buildMax` the packs of the composition's targets declare is `release/build-max` (exit 5). A library delivered on no target as an app has no build number.
 
-- **Source:** decision 0142 (version and build only grow), 0153 (the least version of a library; positional version; no version shows the proposal), old docs `docs/sherpa.md` §8.3 (build at most 2.1e9, Android's maximum); principle FS-PRIN-17 (the maximum is a pack's).
+- **Source:** decision 0142 (version and build only grow), 0153 (the least version of a library; positional version; no version shows the proposal), old docs `docs/sherpa.md` §8.3 (build at most 2.1e9, Android's maximum); principle FS-PRIN-17 (the maximum is a pack's); Q-REL-2 ([10-packs.md](10-packs.md) FS-PACK-01 `release.buildMax`).
 - **Acceptance:**
   - `fs_rel_26_cut_increments_the_build`: *Given* E10's record with head build 1, *when* `release.cut lend.app 1.0.1` runs, *then* version 3 holds 1.0.1 and build 2.
   - `fs_rel_26_cut_without_version_cuts_nothing`: *Given* the same record, *when* `release.cut lend.app` runs, *then* it exits 3 showing the head and no file is written.
+  - `fs_rel_26_build_above_the_packs_max_is_refused`: *Given* a record whose head build equals the smaller `release.buildMax` of Lend's two packs, *when* `release.cut lend.app 1.0.1` runs, *then* it exits 5 with `release/build-max` and no file is written.
 
 #### FS-REL-27 Release units carry the head, outside the code hash
 
@@ -328,7 +329,7 @@ For a composition delivered as a library on any target, the least next version i
 
 G5 runs on `<composition>@<target>[:<env>]` (environment `release` when none is named) for a frozen composition delivered on that target, with `gate.run {gate: G5, artifact}`, a write that writes only machine files (the artifact and tool work under `.sherpa/cache/`) and the G5 packet. Its layers run in this order: `record`, `g4`, `floors`, `local`, `package`, `online`, `approval` (FS-REL-35 to FS-REL-42). They follow [07-gates.md](07-gates.md) FS-GATE-02 and FS-GATE-03: a layer that fails ends the gate and the later ones are `not-run`; a layer that waits lets the next run; except that a `record` layer that waits ends the gate too, because every later layer reads the record. The gate's status is `pass`, `fail` or `waits`, with 07's exits (0, 1, 3). The release approval act is FS-REL-42. G5 never writes the release record, never uploads anything, and is never run by a flow ([08-flows.md](08-flows.md)).
 
-- **Source:** decision 0147 (G5, the layers, uploading out of scope); decision 0170 (G5 stays outside flows); principle FS-PRIN-08 (the release is the one act outside flows).
+- **Source:** decision 0147 (G5, the layers, uploading out of scope); decision 0170 (G5 stays outside flows); principle FS-PRIN-08 (the release is the one approval outside flows).
 - **Acceptance:**
   - `fs_rel_34_layers_stop_at_the_first_failure`: *Given* Lend with no release record, *when* G5 runs on `lend.app@ios`, *then* the `record` layer `waits` with `release/unlinked`, every later layer is `not-run`, and no tool ran.
 
@@ -390,7 +391,7 @@ When every earlier layer passed, G5 stages its packet ([07-gates.md](07-gates.md
 
 #### FS-REL-42 The release approval
 
-`gate.approve {gate: G5, artifact, packet}` is the one act outside flows. It checks the packet as [FS-PRIN-09](00-principles.md) says and writes one approval record `.sherpa/approvals/RL-<uuid>.yaml`: the composition, target and environment, the packet's hash, the release record head's hash, the fingerprints, the artifact's hash, and the act (FS-REL-16, FS-REL-17), signed under `sherpa-approval` when the project signs (FS-REL-18) and verified by every later G5 run as FS-REL-19 says; an approval whose signature does not verify counts as absent. An approval counts only while each of those is unchanged: a new head, another environment, a changed fingerprint or another artifact makes the next G5 run wait again. Any person may give it. `gate.approve` for any other gate is refused (`gate/flow-only`, [08-flows.md](08-flows.md)).
+`gate.approve {gate: G5, artifact, packet}` is the one approval outside flows ([FS-PRIN-08](00-principles.md)). It checks the packet as [FS-PRIN-09](00-principles.md) says and writes one approval record `.sherpa/approvals/RL-<uuid>.yaml`: the composition, target and environment, the packet's hash, the release record head's hash, the fingerprints, the artifact's hash, and the act (FS-REL-16, FS-REL-17), signed under `sherpa-approval` when the project signs (FS-REL-18) and verified by every later G5 run as FS-REL-19 says; an approval whose signature does not verify counts as absent. An approval counts only while each of those is unchanged: a new head, another environment, a changed fingerprint or another artifact makes the next G5 run wait again. Any person may give it. `gate.approve` for any other gate is refused (`gate/flow-only`, [08-flows.md](08-flows.md)).
 
 - **Source:** decisions 0147 (the approval bound to head, environment, fingerprints and artifact), 0183 (`gate.approve` remains for G5 only), 0178 (no roles); principle FS-PRIN-08.
 - **Acceptance:**
@@ -451,10 +452,12 @@ E10 runs on Lend after E01: `target.link` of the iOS team and app IDs and the An
 - **`target.check` is a write of machine files only,** not a read, because its checks run programs that write their work folder. Reason: FS-PRIN-13 (reads change no byte under the project).
 - **The config's deprecated `adapters` block is gone.** Reason: no old configuration exists (0206).
 
-## Open questions
+## Decided questions
 
-- **Q-REL-1 Signing the release.** Should the release record, its identity changes and the release approval follow the project's signing mode (FS-REL-15, FS-REL-25, FS-REL-42), or always need an SSH signature, as the old chains did? **Recommendation:** follow the mode: FS-PRIN-11 has no exception and `none` still binds every version by hash and records who acted; a project that publishes to a store should set `ssh`, and G5's packet says which mode the record was written under. Blocks FS-REL-15, FS-REL-23, FS-REL-25, FS-REL-42.
-- **Q-REL-2 The build number's maximum.** A pack field (`release.buildMax`, the smallest among the composition's targets), or a constant of the engine (2,100,000,000)? **Recommendation:** a pack field: the limit is the Android store's, and the engine names no platform. This adds one key to the packs' manifest ([10-packs.md](10-packs.md)). Blocks FS-REL-26.
-- **Q-REL-3 Guarding `approvers.simulate`.** Refuse it unless `$SHERPA_HOME` is set explicitly and the project has no chain and no configured `signing`? **Recommendation:** yes (FS-REL-22): the throwaway key and its trusted root then never reach a person's real settings folder, and a real project cannot be turned into a simulated one by accident. Blocks FS-REL-22.
-- **Q-REL-4 Credential stores beyond the macOS keychain.** `keychain:` reads the operating system's credential store through its command-line tool; Linux's secret service was recognised and refused before. Keep refusing other stores? **Recommendation:** yes, `secret/reference`, until a person needs one; `env:` and `file:` work everywhere, and CI uses `env:`. Blocks FS-REL-11.
-- **Q-REL-5 Unsettled delivery.** Wait for a person when neither the configuration nor the brief settles a target's form (FS-REL-29), or keep `app` as the default? **Recommendation:** wait: the form decides what is built and published, so it is the person's, and under CR-1 the architecture interview or proposals always ask it. Blocks FS-REL-29.
+The owner accepted every recommendation below on 2026-12-17 (SP-C review); each is now part of the rules above.
+
+- **Q-REL-1 Signing the release.** Should the release record, its identity changes and the release approval follow the project's signing mode (FS-REL-15, FS-REL-25, FS-REL-42), or always need an SSH signature, as the old chains did? **Recommendation:** follow the mode: FS-PRIN-11 has no exception and `none` still binds every version by hash and records who acted; a project that publishes to a store should set `ssh`, and G5's packet says which mode the record was written under. Blocks FS-REL-15, FS-REL-23, FS-REL-25, FS-REL-42. **Decided (2026-12-17):** as recommended.
+- **Q-REL-2 The build number's maximum.** A pack field (`release.buildMax`, the smallest among the composition's targets), or a constant of the engine (2,100,000,000)? **Recommendation:** a pack field: the limit is the Android store's, and the engine names no platform. This adds one key to the packs' manifest ([10-packs.md](10-packs.md)). Blocks FS-REL-26. **Decided (2026-12-17):** as recommended. Applied to [10-packs.md](10-packs.md) FS-PACK-01.
+- **Q-REL-3 Guarding `approvers.simulate`.** Refuse it unless `$SHERPA_HOME` is set explicitly and the project has no chain and no configured `signing`? **Recommendation:** yes (FS-REL-22): the throwaway key and its trusted root then never reach a person's real settings folder, and a real project cannot be turned into a simulated one by accident. Blocks FS-REL-22. **Decided (2026-12-17):** as recommended.
+- **Q-REL-4 Credential stores beyond the macOS keychain.** `keychain:` reads the operating system's credential store through its command-line tool; Linux's secret service was recognised and refused before. Keep refusing other stores? **Recommendation:** yes, `secret/reference`, until a person needs one; `env:` and `file:` work everywhere, and CI uses `env:`. Blocks FS-REL-11. **Decided (2026-12-17):** as recommended.
+- **Q-REL-5 Unsettled delivery.** Wait for a person when neither the configuration nor the brief settles a target's form (FS-REL-29), or keep `app` as the default? **Recommendation:** wait: the form decides what is built and published, so it is the person's, and under CR-1 the architecture interview or proposals always ask it. Blocks FS-REL-29. **Decided (2026-12-17):** as recommended.

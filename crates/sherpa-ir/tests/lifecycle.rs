@@ -80,7 +80,11 @@ impl Project {
             brief: Some(
                 (1..=40)
                     .map(|i| format!("R-{i}"))
-                    .chain((1..=20).map(|i| format!("A-{i}")))
+                    .chain(
+                        ["G", "X", "N", "A"]
+                            .iter()
+                            .flat_map(|k| (1..=40).map(move |i| format!("{k}-{i}"))),
+                    )
                     .collect(),
             ),
             decisions: None,

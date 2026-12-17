@@ -28,7 +28,7 @@ pub struct Cites {
     /// The element.
     #[serde(flatten)]
     pub element: Element,
-    /// Brief entries (`R-n`, `A-n`).
+    /// Brief statements (`R-n`, `G-n`, `X-n`, `N-n`, `A-n`).
     pub brief: Vec<String>,
     /// Decision records.
     pub decisions: Vec<String>,

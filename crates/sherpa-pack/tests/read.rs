@@ -74,3 +74,33 @@ fn fs_pack_21_first_problem_pattern_wins() {
     assert_eq!(p.line, Some(7));
     assert_eq!(p.message, "no such name");
 }
+
+// spec: FS-PACK-21
+#[test]
+fn fs_pack_21_comments_are_removed_but_marks_kept() {
+    let mut r = rules(&[]);
+    r.mark = r"^\s*// sherpa:(?<id>\S+)".to_owned();
+    r.comments = Some(sherpa_pack::model::Comments {
+        line: Some("//".to_owned()),
+        block_start: Some("/*".to_owned()),
+        block_end: Some("*/".to_owned()),
+    });
+    let code = "package lend\n\n// sherpa:loans.save\nfun save() { // explains\n    /* first\n       second\n       third */\n    store.put(loan)\n}\n";
+    let read = read::without_comments(&r, code).expect("reads");
+    assert!(
+        !read.contains("explains") && !read.contains("first") && !read.contains("third"),
+        "{read}"
+    );
+    for kept in [
+        "package lend",
+        "// sherpa:loans.save",
+        "fun save() {",
+        "    store.put(loan)",
+        "}",
+    ] {
+        assert!(
+            read.lines().any(|l| l == kept),
+            "{kept:?} missing in {read}"
+        );
+    }
+}

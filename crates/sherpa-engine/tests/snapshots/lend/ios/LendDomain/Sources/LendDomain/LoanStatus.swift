@@ -1,4 +1,4 @@
-// sherpa: generated lend.domain/type/LoanStatus from lend.domain@0.1.0 key 4283566b6afb by ios@1.0.0. Do not edit.
+// sherpa: generated lend.domain/type/LoanStatus from lend.domain@0.1.0 key deb731d58a2c by ios@1.0.0. Do not edit.
 import Foundation
 import SherpaRuntime
 

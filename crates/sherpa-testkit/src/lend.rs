@@ -78,9 +78,9 @@ pub fn context(root: &Path) -> Context {
     Context {
         root: Some(root.to_owned()),
         brief: Some(
-            (1..=40)
-                .map(|i| format!("R-{i}"))
-                .chain((1..=20).map(|i| format!("A-{i}")))
+            ["R", "G", "X", "N", "A"]
+                .iter()
+                .flat_map(|k| (1..=40).map(move |i| format!("{k}-{i}")))
                 .collect(),
         ),
         targets: Some(["ios", "android"].map(str::to_owned).into()),

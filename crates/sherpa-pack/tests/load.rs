@@ -582,3 +582,18 @@ fn fs_pack_42_dir_renders_per_feature() {
         Some("native/ios/hooks/LendLoans")
     );
 }
+
+// spec: FS-PACK-01
+#[test]
+fn fs_pack_01_build_max_must_be_positive() {
+    let l = Pack::new()
+        .edit("pack.yaml", "buildMax: 2100000000", "buildMax: 0")
+        .load();
+    let d = l
+        .diagnostics
+        .iter()
+        .find(|d| d.rule.as_str() == "schema/minimum")
+        .expect("a schema/minimum diagnostic");
+    assert_eq!(d.pointer.as_deref(), Some("/release/buildMax"));
+    assert!(l.pack.is_none());
+}

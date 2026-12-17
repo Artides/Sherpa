@@ -146,11 +146,11 @@ A `claude-code` call starts the `claude` command once, headless, with the person
 - the child's environment has no API key or auth token variable and no marker of an enclosing Claude Code session, so the login of the command, never a key, is used;
 - the system parts go in as the system prompt, the messages as one transcript text (FS-MODEL-30), the answer schema as the command's structured-output schema, and the effort as given;
 - the model that answered is read from the per-model usage the command reports: the pinned model when it is among the reported models, otherwise the first one reported (which FS-MODEL-26 then refuses);
-- a report of a rate limit, a usage limit of the subscription, an overload or a server error is unavailability (FS-MODEL-28); any other error of the command fails the call with the command's words.
+- a report of a rate limit, a usage limit of the subscription, an overload or a server error is unavailability (FS-MODEL-28); any other error of the command fails the call with `model/provider-failed` (FS-MODEL-21), carrying the command's words with every secret FS-MODEL-34 recognises removed.
 
 Prompt caching is not available through this provider: the engine controls no cache breakpoint there (FS-MODEL-31).
 
-- **Source:** decision 0018; decision 0049 (the answering model from `modelUsage`); OD-1 (the owner's subscription, no API key); old docs `docs/sherpa.md` §4.3; observed behaviour (ts-oracle-2 `src/core/model/claude-code.ts`: the environment variables removed, the arguments that disable tools, MCP, settings and session, the text that marks rate and usage limits as unavailable).
+- **Source:** decision 0018; decision 0049 (the answering model from `modelUsage`); OD-1 (the owner's subscription, no API key); old docs `docs/sherpa.md` §4.3; observed behaviour (ts-oracle-2 `src/core/model/claude-code.ts`: the environment variables removed, the arguments that disable tools, MCP, settings and session, the text that marks rate and usage limits as unavailable); `model/provider-failed` (SP-C, 2026-12-17).
 - **Acceptance:**
   - `fs_model_10_fake_claude_sees_no_key_and_no_tools`: *Given* a fake `claude` on `PATH` that records its arguments and environment, and `ANTHROPIC_API_KEY` set in the engine's environment, *when* a call is made, *then* the fake saw no API key variable, its arguments disable tools, MCP, settings and session, and it received the schema and the effort.
   - `fs_model_10_usage_limit_pauses`: *Given* a fake `claude` that reports a usage limit on every start, *when* a step makes a call, *then* after the retries it stops with `model/provider-unavailable`, exit 4.
@@ -158,18 +158,19 @@ Prompt caching is not available through this provider: the engine controls no ca
 
 #### FS-MODEL-11 The API provider
 
-An `anthropic` call goes to the vendor's messages API with the resolved model, the effort and the output token limit, the credential from its reference, and no fallback. It may mark the end of a stable system prefix for the API's prompt caching; such a mark never changes the assembled prompt's hash, the answer or the call key. The answering model is the response's model field. Rate limiting (429), overload and server errors, and a connection that fails, are unavailability, with the server's retry-after when it gives one; any other refusal fails the call with the server's words.
+An `anthropic` call goes to the vendor's messages API with the resolved model, the effort and the output token limit, the credential from its reference, and no fallback. It may mark the end of a stable system prefix for the API's prompt caching; such a mark never changes the assembled prompt's hash, the answer or the call key. The answering model is the response's model field. Rate limiting (429), overload and server errors, and a connection that fails, are unavailability, with the server's retry-after when it gives one; any other refusal fails the call with `model/provider-failed` (FS-MODEL-21), carrying the server's words with every secret FS-MODEL-34 recognises removed.
 
-- **Source:** decision 0014; old docs `docs/sherpa.md` §4.3 (prompt caching on marked parts, no fallback); observed behaviour (ts-oracle-2 `src/core/model/anthropic.ts`: cache marks on system parts, retry-after read from the header).
+- **Source:** decision 0014; old docs `docs/sherpa.md` §4.3 (prompt caching on marked parts, no fallback); observed behaviour (ts-oracle-2 `src/core/model/anthropic.ts`: cache marks on system parts, retry-after read from the header); `model/provider-failed` (SP-C, 2026-12-17).
 - **Acceptance:**
   - `fs_model_11_cache_mark_does_not_change_key`: *Given* the same call assembled with and without a cache mark, *when* both keys are computed, *then* they are equal.
+  - `fs_model_11_other_refusal_fails_scrubbed`: *Given* a mock server that answers 400 with a message holding the configured API key, *when* a call is made, *then* it stops with `model/provider-failed`, exit 1, with no retry, and the key appears in no message, log or event.
   - `fs_model_11_retry_after_is_honoured`: *Given* a mock server that answers 429 with `retry-after: 2` once, then an answer, *when* a call is made, *then* the run log has one `retry` entry with a wait of 2000 ms and one `call` entry.
 
 #### FS-MODEL-12 The OpenAI-compatible provider
 
-An `openai-compatible` call speaks the chat-completions protocol to the provider's server. Its project setting `structuredOutput` is `json_schema` (the default: the schema is sent as the response format), `json_object` (only JSON is asked, and the schema is also given in words in a system message) or `none` (the provider then has no structured-output capability, FS-MODEL-13). Engine tools are sent as functions, and tool calls and results are translated both ways. Effort is not sent. The answering model is the response's model field when the server gives one. 429, 5xx and a server that does not answer are unavailability; any other refusal fails the call with the server's words. Costs come from the price table, which for a local model may be zero.
+An `openai-compatible` call speaks the chat-completions protocol to the provider's server. Its project setting `structuredOutput` is `json_schema` (the default: the schema is sent as the response format), `json_object` (only JSON is asked, and the schema is also given in words in a system message) or `none` (the provider then has no structured-output capability, FS-MODEL-13). Engine tools are sent as functions, and tool calls and results are translated both ways. Effort is not sent. The answering model is the response's model field when the server gives one. 429, 5xx and a server that does not answer are unavailability; any other refusal fails the call with `model/provider-failed` (FS-MODEL-21), carrying the server's words with every secret FS-MODEL-34 recognises removed. Costs come from the price table, which for a local model may be zero.
 
-- **Source:** decision 0040; observed behaviour (ts-oracle-2 `src/core/model/openai-compatible.ts`: the schema in words for `json_object`).
+- **Source:** decision 0040; observed behaviour (ts-oracle-2 `src/core/model/openai-compatible.ts`: the schema in words for `json_object`); `model/provider-failed` (SP-C, 2026-12-17).
 - **Acceptance:**
   - `fs_model_12_json_object_puts_schema_in_words`: *Given* `structuredOutput: json_object` and a mock server, *when* a call with a schema is made, *then* the request asks for a JSON object and holds the schema in a system message.
   - `fs_model_12_bad_answer_fails_validation`: *Given* a mock server whose JSON answer misses a required field, *when* a call is made, *then* it stops with `model/output-invalid` (FS-MODEL-25).
@@ -282,6 +283,7 @@ There is no step that estimates or checks a cost. The stops:
 | `model/unrecorded` | a recording has no answer | 1 |
 | `model/timeout` | the call ran past the role's time | 1 |
 | `model/refused-by-model` | the model refused | 1 |
+| `model/provider-failed` | the provider refused the call for a reason other than unavailability; the call fails with the provider's words, scrubbed of secrets | 1 |
 | `model/truncated` | the answer was cut at the output token limit | 1 |
 | `model/output-invalid` | the answer is not JSON or does not follow its schema | 1 |
 | `model/provider-unavailable` | the provider stayed unavailable after the retries | 4 |
@@ -290,7 +292,7 @@ There is no step that estimates or checks a cost. The stops:
 
 A stop with exit 1 inside a model-only loop is an attempt of that loop, not the end of the step (FS-MODEL-32). Every stop writes one run-log entry with its diagnostic.
 
-- **Source:** old docs `docs/sherpa.md` §4.3 (the order of checks); decision 0014; observed behaviour (ts-oracle-2 `src/core/model/runner.ts` and `src/server/rpc.ts`: the stop codes, a pause gave exit 4 and every other stop exit 5); principle FS-PRIN-18 (exit codes).
+- **Source:** old docs `docs/sherpa.md` §4.3 (the order of checks); decision 0014; observed behaviour (ts-oracle-2 `src/core/model/runner.ts` and `src/server/rpc.ts`: the stop codes, a pause gave exit 4 and every other stop exit 5); principle FS-PRIN-18 (exit codes); `model/provider-failed` (SP-C, 2026-12-17).
 - **Acceptance:**
   - `fs_model_21_redaction_before_cache`: *Given* a cached answer for a call whose prompt now holds a leak, *when* the call is made, *then* it stops with `model/redaction` and the cache is not read.
   - `fs_model_21_each_stop_has_its_exit`: *Given* one scripted scenario per diagnostic of the table, *when* each runs through the CLI and through JSON-RPC, *then* the exit and `data.exit` equal the table's and the run log has one entry with the diagnostic.

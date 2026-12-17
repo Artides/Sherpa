@@ -247,14 +247,14 @@ fn fs_model_11_retry_after_is_honoured() {
 
 // spec: FS-MODEL-11
 #[test]
-fn fs_model_11_other_refusal_fails_with_server_words() {
+fn fs_model_11_other_refusal_fails_scrubbed() {
     let dir = tempdir().unwrap();
     let key = dir.path().join("key");
-    std::fs::write(&key, "k").unwrap();
+    std::fs::write(&key, "sk-ant-mock-key").unwrap();
     let server = mock(vec![(
         400,
         vec![],
-        json!({"error": {"message": "max_tokens is too large"}}),
+        json!({"error": {"message": "max_tokens is too large for key sk-ant-mock-key"}}),
     )]);
     let c = http_config("anthropic", "");
     let r = runner(
@@ -263,11 +263,13 @@ fn fs_model_11_other_refusal_fails_with_server_words() {
         dir.path(),
     )
     .with_g0(Box::new(Unbound));
+    r.register_secret("sk-ant-mock-key");
     let stop = r
         .call(&ask("g2.fact:e1", Role::Verifier, "x"), &Context::default())
         .unwrap_err();
-    assert_eq!(stop.kind, StopKind::ProviderFailed);
+    assert_eq!((stop.kind, stop.exit()), (StopKind::ProviderFailed, 1));
     assert!(stop.diagnostic.params["message"].contains("max_tokens is too large"));
+    assert!(!stop.diagnostic.params["message"].contains("sk-ant-mock-key"));
 }
 
 // spec: FS-MODEL-12

@@ -83,7 +83,11 @@ impl Lend {
     fn check_within(self, context_tokens: Option<u64>) -> Vec<Diagnostic> {
         let brief: BTreeSet<String> = (1..=40)
             .map(|i| format!("R-{i}"))
-            .chain((1..=20).map(|i| format!("A-{i}")))
+            .chain(
+                ["G", "X", "N", "A"]
+                    .iter()
+                    .flat_map(|k| (1..=40).map(move |i| format!("{k}-{i}"))),
+            )
             .collect();
         let context = Context {
             root: Some(root()),
@@ -1766,4 +1770,54 @@ fn fs_ir_86_back_only_in_journeys() {
         )
         .check();
     assert!(has(&found, "ir/scenario/back"), "{}", summary(&found));
+}
+
+fn invariant_paths(m: &sherpa_ir::trace::Matrix, entry: &str) -> Vec<String> {
+    m.entries.get(entry).map_or_else(Vec::new, |els| {
+        els.iter()
+            .filter(|e| e.ir == "lend.domain" && e.path.contains("/invariants/"))
+            .map(|e| e.path.clone())
+            .collect()
+    })
+}
+
+// spec: FS-IR-13
+#[test]
+fn fs_ir_13_guardrail_may_be_cited() {
+    // Lend's `dueAfterLent` invariant cites G-4.
+    let found = Lend::new().check();
+    assert!(
+        found
+            .iter()
+            .all(|d| !d.rule.as_str().starts_with("ir/origin")),
+        "{}",
+        summary(&found)
+    );
+    let m = lend_matrix(&["G-4"]);
+    assert_eq!(invariant_paths(&m, "G-4"), ["/types/0/entity/invariants/2"]);
+}
+
+// spec: FS-IR-13
+#[test]
+fn fs_ir_13_open_question_is_not_an_origin() {
+    let found = Lend::new()
+        .edit(
+            "lend.domain",
+            "            - brief: G-4\n",
+            "            - brief: Q-1\n",
+        )
+        .check();
+    let d = found
+        .iter()
+        .find(|d| d.pointer.as_deref() == Some("/types/0/entity/invariants/2/origin/0/brief"))
+        .unwrap_or_else(|| panic!("no diagnostic at the item: {}", summary(&found)));
+    assert!(d.rule.as_str().starts_with("schema/"), "{}", d.rule);
+}
+
+// spec: FS-IR-85
+#[test]
+fn fs_ir_85_guardrail_reaches_its_invariant() {
+    let m = lend_matrix(&["G-4"]);
+    assert_ne!(invariant_paths(&m, "G-4"), Vec::<String>::new());
+    assert!(!m.uncited_entries.iter().any(|e| e == "G-4"));
 }
