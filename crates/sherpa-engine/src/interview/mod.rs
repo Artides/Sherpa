@@ -132,9 +132,27 @@ pub enum InterviewError {
     /// A value has no canonical form (exit 1).
     #[error(transparent)]
     Canonical(#[from] sherpa_base::CanonicalError),
+    /// An IR file could not be recorded or written (exit 1).
+    #[error(transparent)]
+    Ir(Box<sherpa_ir::ops::OpError>),
+    /// A file could not be read or written (exit 1).
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
     /// A failpoint stopped the write here (tests only).
     #[error("stopped at the failpoint {0}")]
     Killed(&'static str),
+}
+
+impl From<sherpa_ir::ops::OpError> for InterviewError {
+    fn from(e: sherpa_ir::ops::OpError) -> Self {
+        Self::Ir(Box::new(e))
+    }
+}
+
+impl From<sherpa_store::StoreError> for InterviewError {
+    fn from(e: sherpa_store::StoreError) -> Self {
+        Self::Ir(Box::new(sherpa_ir::ops::OpError::Store(e)))
+    }
 }
 
 impl InterviewError {
@@ -146,7 +164,12 @@ impl InterviewError {
             Self::Refused(_) | Self::Leak(_) => 5,
             Self::Stopped(stop) => stop.exit(),
             Self::Gate(e) => e.exit(),
-            Self::Record(_) | Self::Write(_) | Self::Canonical(_) | Self::Killed(_) => 1,
+            Self::Record(_)
+            | Self::Write(_)
+            | Self::Canonical(_)
+            | Self::Ir(_)
+            | Self::Io(_)
+            | Self::Killed(_) => 1,
         }
     }
 
@@ -207,10 +230,30 @@ pub(crate) fn ask_person(
     bound: u32,
     reasons: &[String],
 ) -> Result<(), InterviewError> {
+    ask_about(
+        env,
+        record,
+        flow::Subject::Link(link.id.clone()),
+        step,
+        limit,
+        bound,
+        reasons,
+    )
+}
+
+/// As [`ask_person`], about any subject: a link, or a kind or file of the IR (06 FS-WRITE-16).
+pub(crate) fn ask_about(
+    env: &Env<'_>,
+    record: &FlowRecord,
+    subject: flow::Subject,
+    step: &str,
+    limit: &str,
+    bound: u32,
+    reasons: &[String],
+) -> Result<(), InterviewError> {
     let mut record = record.clone();
     let question = format!(
-        "The step {step} on {} reached its bound: limits.{limit} allows {bound} attempt(s). The last reasons were: {}. Answer to try again with a new bound.",
-        link.id,
+        "The step {step} on {subject} reached its bound: limits.{limit} allows {bound} attempt(s). The last reasons were: {}. Answer to try again with a new bound.",
         if reasons.is_empty() {
             "none given".to_owned()
         } else {
@@ -220,7 +263,7 @@ pub(crate) fn ask_person(
     record.questions.push(flow::Question {
         id: RecordId::draw(sherpa_base::RecordKind::Question, env.ids),
         by: flow::Source::Cap,
-        subject: link.id.clone(),
+        subject,
         step: step.to_owned(),
         limit: limit.to_owned(),
         bound,
@@ -251,7 +294,7 @@ pub enum Ran {
     Waits,
     /// The step ran; the status after it says what follows.
     Step(Next),
-    /// The next step belongs to a phase this milestone does not drive (the IR phase).
+    /// The next step belongs to a phase this milestone does not drive (Verify, 07).
     Elsewhere(Next),
 }
 
@@ -264,6 +307,7 @@ pub enum Ran {
 pub fn next(env: &Env<'_>, id: &RecordId) -> Result<(Ran, Status), InterviewError> {
     let record = env.record(id)?;
     view::settle(env, &record)?;
+    crate::write::settle(env, &env.record(id)?)?;
     let before = status(env.root, &env.record(id)?, env.settings)?;
     let Some(step) = before.next.clone() else {
         return Ok((Ran::Waits, before));
@@ -281,7 +325,15 @@ pub fn next(env: &Env<'_>, id: &RecordId) -> Result<(Ran, Status), InterviewErro
             propose::run(env, id)?;
             Ran::Step(step)
         }
-        Next::Clarify => Ran::Elsewhere(step),
+        Next::Clarify
+        | Next::Merge { .. }
+        | Next::Harmonise { .. }
+        | Next::Write { .. }
+        | Next::Scenarios { .. } => {
+            crate::write::run(env, id, &step)?;
+            Ran::Step(step)
+        }
+        Next::Verify => Ran::Elsewhere(step),
     };
     let after = status(env.root, &env.record(id)?, env.settings)?;
     Ok((ran, after))

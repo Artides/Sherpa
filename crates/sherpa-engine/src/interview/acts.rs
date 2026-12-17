@@ -214,6 +214,7 @@ pub fn start(env: &Env<'_>, start: &Start) -> Result<RecordId, InterviewError> {
         confirmed: None,
         ir_started: false,
         questions: Vec::new(),
+        writing: flow::Writing::default(),
     };
     flow::write(env.root, &record)?;
     env.fail("start.record")?;
@@ -296,10 +297,24 @@ pub fn answer(
         return Err(not_waiting("answer"));
     }
     leaks(env, text)?;
-    let turn = answer_turn(&link, text, author, env.clock.now()).map_err(|e| match e {
+    // A clarify link holds several questions at once; each answer answers the earliest one still
+    // open (06 FS-WRITE-06).
+    let asked = if link.kind == LinkKind::Clarify {
+        let first = crate::write::clarify::unanswered(&link)
+            .first()
+            .copied()
+            .ok_or_else(|| not_waiting("answer"))?;
+        let mut upto = link.clone();
+        upto.turns.retain(|t| t.n <= first);
+        upto
+    } else {
+        link.clone()
+    };
+    let mut turn = answer_turn(&asked, text, author, env.clock.now()).map_err(|e| match e {
         AnswerError::Empty => InterviewError::usage(EMPTY),
         AnswerError::NoQuestion => not_waiting("answer"),
     })?;
+    turn.n = link.last() + 1;
     let mut link = link;
     sherpa_brief::write::append_turn(env.root, &mut link, turn)?;
     env.fail("answer.turn")?;

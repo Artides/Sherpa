@@ -381,6 +381,7 @@ fn question_for_the_ir_holds_about() {
             text: "Is a loan due on its due date?".into(),
             topic: None,
             about: vec!["R-3".into(), "lend.loans".into()],
+            affects: Vec::new(),
             options: Vec::new(),
             proposed: None,
             settled: BTreeMap::new(),

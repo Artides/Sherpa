@@ -103,6 +103,22 @@ pub struct Script {
     /// The scenarios, by name.
     #[serde(default)]
     pub scenarios: BTreeMap<String, Plan>,
+    /// The keyed answers of the IR phase (FS-APP-25, FS-APP-32): an ask, a harmonise finding or a
+    /// judge question gets the answer keyed to its `about` set.
+    #[serde(default)]
+    pub keyed: Vec<Keyed>,
+}
+
+/// One keyed answer (FS-APP-32).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Keyed {
+    /// The `about` set it answers, in any order.
+    pub about: Vec<String>,
+    /// Who asks: `irWriter`, `harmonise`, `reviser` or `judge`.
+    pub by: String,
+    /// The answer.
+    pub answer: String,
 }
 
 /// Why the developer cannot answer: the question should never have reached a person.
@@ -166,6 +182,9 @@ impl Script {
     ///
     /// [`Unscripted`] when the turn is no interviewer question, or its topic is off the list.
     pub fn answer(&self, link: &Link, n: u32) -> Result<String, Unscripted> {
+        if link.kind == sherpa_brief::model::LinkKind::Clarify {
+            return self.keyed_answer(link, n);
+        }
         let turn = link
             .turns
             .iter()
@@ -194,6 +213,34 @@ impl Script {
             script.deep.get(k - 1).cloned()
         };
         Ok(item.unwrap_or_else(|| NOTHING_MORE.to_owned()))
+    }
+
+    /// The answer to question `n` of a clarify link (FS-APP-25): the one keyed to its `about` set
+    /// and its asker, or "I don't know.".
+    ///
+    /// # Errors
+    ///
+    /// [`Unscripted::NotAQuestion`] when the turn is no question.
+    pub fn keyed_answer(&self, link: &Link, n: u32) -> Result<String, Unscripted> {
+        let turn = link.turn(n).ok_or(Unscripted::NotAQuestion(n))?;
+        let TurnBody::Question(q) = &turn.body else {
+            return Err(Unscripted::NotAQuestion(n));
+        };
+        let by = serde_json::to_value(turn.by)
+            .ok()
+            .and_then(|v| v.as_str().map(str::to_owned))
+            .unwrap_or_default();
+        let mut about = q.about.clone();
+        about.sort();
+        Ok(self
+            .keyed
+            .iter()
+            .find(|k| {
+                let mut a = k.about.clone();
+                a.sort();
+                a == about && k.by == by
+            })
+            .map_or_else(|| DONT_KNOW.to_owned(), |k| k.answer.clone()))
     }
 
     /// The option picked by number on an unknown topic with a `choose` pattern (FS-APP-20).

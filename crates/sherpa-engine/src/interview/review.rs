@@ -76,7 +76,7 @@ pub fn run(env: &Env<'_>, id: &RecordId) -> Result<(), InterviewError> {
         let first = current.is_none()
             && link.kind == LinkKind::Functional
             && view.record.kind == Kind::Create;
-        let Some(brief) = write_brief(env, &view, &link, current.as_ref(), n, first)? else {
+        let Some(brief) = write_brief(env, &view, &link, current.as_ref(), n, first, None)? else {
             return Ok(());
         };
         sherpa_brief::write::write_brief(env.root, &brief)?;
@@ -198,13 +198,14 @@ fn shown_brief(
     clippy::too_many_lines,
     reason = "the writer or merge step with its bounded retries, in order"
 )]
-fn write_brief(
+pub(crate) fn write_brief(
     env: &Env<'_>,
     view: &View,
     link: &Link,
     current: Option<&Brief>,
     n: u32,
     first: bool,
+    check: Option<&BriefCheck<'_>>,
 ) -> Result<Option<Brief>, InterviewError> {
     let base = if first {
         format!("brief.write:{}:{n}", link.id)
@@ -317,6 +318,17 @@ fn write_brief(
             };
             merge(onto, &links, &link.id, &delta, env.context)
         });
+        let result = result.and_then(|brief| {
+            let found = match (check, current) {
+                (Some(check), Some(before)) => check(before, &brief),
+                _ => Vec::new(),
+            };
+            if found.is_empty() {
+                Ok(brief)
+            } else {
+                Err(found)
+            }
+        });
         match result {
             Ok(brief) => return Ok(Some(brief)),
             Err(found) => reasons = found.iter().map(prompt::reason).collect(),
@@ -334,7 +346,14 @@ fn write_brief(
     Ok(None)
 }
 
+/// A program check of a merge's result against the brief before it: its diagnostics go back to
+/// the writer as an attempt's reasons (06 FS-WRITE-07).
+pub(crate) type BriefCheck<'a> = dyn Fn(&Brief, &Brief) -> Vec<Diagnostic> + 'a;
+
 fn phase_name(link: &Link) -> String {
+    if link.kind == LinkKind::Clarify {
+        return "ir".into();
+    }
     match phase_of(link) {
         sherpa_brief::Phase::Functional => "functional".into(),
         sherpa_brief::Phase::Architecture => "architecture".into(),

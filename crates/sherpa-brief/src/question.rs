@@ -70,6 +70,7 @@ impl InterviewerAnswer {
                     text: render(&self.question, &self.options, proposed.as_deref()),
                     topic: Some(self.topic),
                     about: Vec::new(),
+                    affects: Vec::new(),
                     options: self.options.clone(),
                     proposed,
                     settled: self.settled.clone(),

@@ -354,6 +354,10 @@ pub struct Question {
     /// Brief entries or IR IDs it is about.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub about: Vec<String>,
+    /// The kinds of IR file or the IR elements the answer affects (an ask of the IR writer,
+    /// 06 FS-WRITE-04).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub affects: Vec<String>,
     /// The options, at most four texts.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[schemars(length(max = 4))]

@@ -548,6 +548,7 @@ fn fs_brief_02_append_keeps_earlier_turns() {
             text: "Is a loan due on its due date itself?".into(),
             topic: None,
             about: vec!["R-3".into()],
+            affects: Vec::new(),
             options: Vec::new(),
             proposed: None,
             settled: std::collections::BTreeMap::new(),

@@ -174,7 +174,10 @@ impl View {
         let reopened = confirmed.is_none()
             && self.record.confirmed.is_some()
             && self.open().is_some_and(|l| l.kind == LinkKind::Amendment);
-        if (confirmed.is_some() && self.record.confirmed != confirmed) || reopened {
+        // The carried items are the IR phase's (06 FS-WRITE-09): a ready that still holds keeps
+        // them; a new ready starts without.
+        let readied = self.record.confirmed.as_ref().map(Confirmed::readied);
+        if (confirmed.is_some() && readied != confirmed) || reopened {
             self.record.confirmed.clone_from(&confirmed);
             self.pending.push(Pending::Confirm(confirmed));
         }
@@ -182,10 +185,20 @@ impl View {
 
     /// The confirmation the last ready of the flow gives, when it confirms (FS-BRIEF-26): an
     /// architecture ready (on an architecture or amendment link), or a functional ready with
-    /// `then: unchanged`, that is the last turn of the flow's last link.
+    /// `then: unchanged`, that is the last turn of the flow's last link that is not a clarify
+    /// link (the IR phase's clarify links follow a confirmation, 06 FS-WRITE-06).
     #[must_use]
     pub fn confirmation(&self) -> Option<Confirmed> {
-        let link = self.open()?;
+        let link = self
+            .flow_links()
+            .filter(|l| l.kind != LinkKind::Clarify)
+            .last()?;
+        if self
+            .flow_links()
+            .any(|l| l.id.n > link.id.n && l.kind != LinkKind::Clarify)
+        {
+            return None;
+        }
         let turn = link.turns.last()?;
         let TurnBody::Ready(ready) = &turn.body else {
             return None;
@@ -197,6 +210,7 @@ impl View {
             packet: ready.packet,
             turn: turn.n,
             link: link.id.clone(),
+            carried: Vec::new(),
         })
     }
 }

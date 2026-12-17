@@ -270,10 +270,13 @@ impl Label {
         };
         let mut parts = body.split(':');
         let head = parts.next().ok_or_else(bad)?;
-        let (area, kind) = head.split_once('.').ok_or_else(bad)?;
-        let ok_head = [area, kind]
-            .iter()
-            .all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'));
+        // The kind may name a sub-kind of its area's calls (`ir.write.clarify`, 06 FS-WRITE-03):
+        // every dotted segment of the head is a word.
+        let (_, kind) = head.split_once('.').ok_or_else(bad)?;
+        let ok_head = !kind.is_empty()
+            && head
+                .split('.')
+                .all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'));
         let rest: Vec<&str> = parts.collect();
         if ok_suffix && ok_head && !rest.is_empty() && rest.iter().all(|p| is_part(p)) {
             Ok(Self(text.to_string()))

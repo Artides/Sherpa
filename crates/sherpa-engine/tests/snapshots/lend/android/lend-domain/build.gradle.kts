@@ -1,4 +1,4 @@
-// Generated lend.domain/domainBuild from lend.domain@0.1.0 key 7dcfc861f531 by android@1.0.0. Do not edit.
+// Generated lend.domain/domainBuild from lend.domain@0.1.0 key b1f47b7ba305 by android@1.0.0. Do not edit.
 // lend.domain: Loans and friends
 plugins {
     id("org.jetbrains.kotlin.jvm")

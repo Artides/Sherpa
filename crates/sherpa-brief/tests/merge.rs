@@ -42,6 +42,7 @@ fn ask(n: u32, by: By, about: &[&str], text: &str) -> Turn {
             text: text.into(),
             topic: None,
             about: about.iter().map(|a| (*a).to_owned()).collect(),
+            affects: Vec::new(),
             options: Vec::new(),
             proposed: None,
             settled: BTreeMap::new(),

@@ -489,6 +489,13 @@
                 },
                 "type": "array"
               },
+              "affects": {
+                "description": "The kinds of IR file or the IR elements the answer affects (an ask of the IR writer,\n06 FS-WRITE-04).",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "by": {
                 "$ref": "#/$defs/By",
                 "description": "Who wrote it."

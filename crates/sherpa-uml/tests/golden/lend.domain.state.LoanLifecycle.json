@@ -10,7 +10,7 @@
   "source": [
     {
       "file": ".sherpa/ir/lend.domain.yaml",
-      "hash": "sha256:114ee7fa428320fb076d8f857b11fb6b4c442086d33fbb0e92be9707ac86a752"
+      "hash": "sha256:31c3e81d7c5b846e3784d5e88307ce4ed07b3b70346dda8499552b5567ff1bf5"
     }
   ],
   "nodes": [
@@ -73,14 +73,14 @@
                 "element": "/lifecycles/0/ignored/0",
                 "span": {
                   "start": {
-                    "byte": 5490,
-                    "line": 195,
+                    "byte": 5530,
+                    "line": 197,
                     "column": 9,
                     "utf16": 9
                   },
                   "end": {
-                    "byte": 5592,
-                    "line": 200,
+                    "byte": 5632,
+                    "line": 202,
                     "column": 1,
                     "utf16": 1
                   }
@@ -123,7 +123,7 @@
           }
         }
       },
-      "hash": "sha256:9b57d17821c90bc17fa61a47d94a8911ee33e4fdd43ee81390261f200c907ce6"
+      "hash": "sha256:0011531599db2e0c576325fa1664a476aebd35fb4ccdc17600da08487cf254f8"
     },
     {
       "id": "lend.domain#/lifecycles/0/states/2",
@@ -552,8 +552,8 @@
             "utf16": 9
           },
           "end": {
-            "byte": 5473,
-            "line": 194,
+            "byte": 5513,
+            "line": 196,
             "column": 5,
             "utf16": 5
           }
@@ -573,7 +573,7 @@
           }
         }
       },
-      "hash": "sha256:4fadecba0a9d52668315dbfab411c7fe1793f721cf0bed7c3790c340c75738df"
+      "hash": "sha256:4228f6b5639f00cf5329ee52f525845d110c80b10cebc299bf2aecac9e23dec4"
     },
     {
       "id": "lend.domain#/lifecycles/0/transitions/3/from/1",
@@ -607,8 +607,8 @@
             "utf16": 9
           },
           "end": {
-            "byte": 5473,
-            "line": 194,
+            "byte": 5513,
+            "line": 196,
             "column": 5,
             "utf16": 5
           }
@@ -628,10 +628,10 @@
           }
         }
       },
-      "hash": "sha256:48cb59a2c040996c2752637128d76a2cc14f8084476b4eb07cc56e1ce75d7c95"
+      "hash": "sha256:8a38f41ce2decf57c55d381ba1e9417859f58e4909fd4eed165fe27b05e8c63d"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:e1a63830c8d6950fc20df8e44f95ba7ebc2a1a0075a611ed92478273f0c9bd00"
+  "hash": "sha256:042ef730ab637084310576bca8dcb52e074d95c5d2dba53723ffd4b604637a09"
 }

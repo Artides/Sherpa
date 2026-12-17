@@ -17,3 +17,9 @@ call names the file of its check.
 | `brief-writer.md` | `interviewer` | `brief.write:<link>:<n>:<attempt>` (05 FS-BRIEF-23) |
 | `brief-delta-writer.md` | `interviewer` | `brief.merge:<link>:<n>:<attempt>` (05 FS-BRIEF-28) |
 | `architect.md` | `architect` | `architecture.propose:<brief>:<hash8>` (05 FS-BRIEF-32) |
+| `ir-semantics.md` | `irWriter`, `irReviser`, `scenarioWriter` | sent with each of their calls (06 FS-WRITE-02) |
+| `ir-writer-clarify.md` | `irWriter` | `ir.write.clarify:<brief>:<hash8>[:<attempt>]` (06 FS-WRITE-03) |
+| `ir-writer.md` | `irWriter` | `ir.write:<brief>:<hash8>:<kind>:<attempt>` (06 FS-WRITE-12) |
+| `ir-writer-repair.md` | `irWriter` | `ir.write.repair:<ir>:<hash8>:<attempt>` (06 FS-WRITE-16) |
+| `ir-reviser.md` | `irReviser` | `ir.revise:<ir>:<hash8>:<round>` (06 FS-WRITE-23) |
+| `scenario-writer.md` | `scenarioWriter` | `scenario.write:<ir>:<hash8>:<attempt>` (06 FS-WRITE-28) |

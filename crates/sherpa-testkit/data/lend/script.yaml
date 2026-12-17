@@ -65,6 +65,19 @@ architecture:
     unknown: true
     choose: "no third-party library"
 # The scenarios' plans (FS-APP-14, FS-APP-15, FS-APP-23, FS-APP-28).
+keyed:
+  - about: [R-3]
+    by: irWriter
+    answer: "On the due date itself it's due."
+  - about: [R-2, R-5]
+    by: irWriter
+    answer: "Yes: I can push the due date later on a lent or due loan, and then it's lent again."
+  - about: [R-15, G-4]
+    by: harmonise
+    answer: "No. The year limit holds for a new date too."
+  - about: [LoanDetail]
+    by: judge
+    answer: "No: while it's saving, both buttons are off."
 scenarios:
   e01:
     then: propose

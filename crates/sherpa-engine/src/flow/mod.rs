@@ -5,12 +5,14 @@
 //! opened are the links of the chain whose `flow` names it: neither is copied here, so a stop
 //! between two writes never leaves the record behind what it would repeat.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use sherpa_base::{Diagnostic, Hash, RecordId, RuleId, Timestamp};
-use sherpa_brief::LinkId;
 use sherpa_brief::write::WriteError;
+use sherpa_brief::{EntryId, LinkId};
+use sherpa_ir::Kind as IrKind;
 
 use crate::gate::CHANGES_DIR;
 
@@ -74,7 +76,8 @@ pub enum State {
 }
 
 /// The brief confirmation (05 FS-BRIEF-26): the brief hash a person readied, on which packet, by
-/// which ready turn of which link.
+/// which ready turn of which link, and the hashes it was carried to along verified clarify links
+/// (06 FS-WRITE-09).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Confirmed {
@@ -86,6 +89,36 @@ pub struct Confirmed {
     pub turn: u32,
     /// The link that holds it.
     pub link: LinkId,
+    /// The confirmation carried along clarify links, in order (FS-WRITE-09).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub carried: Vec<Carried>,
+}
+
+impl Confirmed {
+    /// The same confirmation without its carried items: what a ready turn gives.
+    #[must_use]
+    pub fn readied(&self) -> Self {
+        Self {
+            carried: Vec::new(),
+            ..self.clone()
+        }
+    }
+}
+
+/// One carried item of the confirmation (FS-WRITE-09): the hash before the link's first merge,
+/// the hash after its clean harmonise pass, the link, and the entries its merges changed, added
+/// or withdrew.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Carried {
+    /// The confirmed hash it starts from.
+    pub from: Hash,
+    /// The hash it confirms.
+    pub to: Hash,
+    /// The clarify link.
+    pub link: LinkId,
+    /// The entries the link's merges changed, added or withdrew.
+    pub changed: Vec<EntryId>,
 }
 
 /// Who asks one of the flow's own questions (FS-FLOW-12).
@@ -108,6 +141,26 @@ pub struct Answered {
     pub at: Timestamp,
 }
 
+/// What one of the flow's questions is about: the link or the IR kind whose step reached its
+/// bound.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Subject {
+    /// A link of the brief.
+    Link(LinkId),
+    /// A kind of IR file, or an IR file, by name.
+    Ir(String),
+}
+
+impl std::fmt::Display for Subject {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Link(l) => write!(f, "{l}"),
+            Self::Ir(n) => f.write_str(n),
+        }
+    }
+}
+
 /// One of the flow's own questions, kept in its record (FS-FLOW-12).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -116,8 +169,8 @@ pub struct Question {
     pub id: RecordId,
     /// Who asks.
     pub by: Source,
-    /// What it is about: the link whose step reached its bound.
-    pub subject: LinkId,
+    /// What it is about: the link or the kind whose step reached its bound.
+    pub subject: Subject,
     /// The step that asks, as its label's area and kind (`brief.merge`).
     pub step: String,
     /// The bound's name in `limits`.
@@ -165,6 +218,81 @@ pub struct FlowRecord {
     /// The flow's own questions, in the order they were asked.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub questions: Vec<Question>,
+    /// Where the writing of the IR stands (06).
+    #[serde(default, skip_serializing_if = "Writing::is_empty")]
+    pub writing: Writing,
+}
+
+/// The progress of the IR phase that no other record shows (06 FS-WRITE-03, FS-WRITE-12,
+/// FS-WRITE-17, FS-WRITE-28, FS-WRITE-32).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Writing {
+    /// The brief hashes whose pre-flight returned no ask after the filter: writing starts there.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cleared: Vec<Hash>,
+    /// The kinds whose turn ended, in the order they ended, with the files written.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub kinds: Vec<KindTurn>,
+    /// The kind's turn in progress: where each file's operations log stood when it started, so a
+    /// turn run again after a stop recognises the operations it already recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn: Option<TurnMark>,
+    /// The files whose scenarios the scenario writer added in this flow.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub scenarios: BTreeSet<String>,
+}
+
+impl Writing {
+    /// Whether nothing was recorded.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.cleared.is_empty()
+            && self.kinds.is_empty()
+            && self.turn.is_none()
+            && self.scenarios.is_empty()
+    }
+
+    /// Whether writing started: a pre-flight returned no ask.
+    #[must_use]
+    pub fn started(&self) -> bool {
+        !self.cleared.is_empty()
+    }
+
+    /// The turn of `kind` that ended, if any.
+    #[must_use]
+    pub fn done(&self, kind: IrKind) -> Option<&KindTurn> {
+        self.kinds.iter().rev().find(|k| k.kind == kind)
+    }
+}
+
+/// A kind's turn that ended (FS-WRITE-12).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KindTurn {
+    /// The kind.
+    pub kind: IrKind,
+    /// The brief hash it was written on.
+    pub brief: Hash,
+    /// The files it wrote or changed, by IR ID.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub files: Vec<String>,
+}
+
+/// Where a kind's turn, or the scenario writer's step on one file, started (FS-WRITE-32).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TurnMark {
+    /// The kind.
+    pub kind: IrKind,
+    /// The brief hash.
+    pub brief: Hash,
+    /// The file, for the scenario writer's step on it (FS-WRITE-28).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ir: Option<String>,
+    /// The number of lines of each file's operations log at the start.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub logs: BTreeMap<String, usize>,
 }
 
 impl FlowRecord {

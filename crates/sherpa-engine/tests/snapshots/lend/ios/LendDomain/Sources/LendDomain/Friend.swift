@@ -1,4 +1,4 @@
-// Generated lend.domain/type/Friend from lend.domain@0.1.0 key 1200c93b29e9 by ios@1.0.0. Do not edit.
+// Generated lend.domain/type/Friend from lend.domain@0.1.0 key 0ea28aab7049 by ios@1.0.0. Do not edit.
 import Foundation
 import AppRuntime
 

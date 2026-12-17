@@ -1,4 +1,4 @@
-// Generated lend.domain/type/Friend from lend.domain@0.1.0 key 88908fb285e1 by android@1.0.0. Do not edit.
+// Generated lend.domain/type/Friend from lend.domain@0.1.0 key 12a86b89a293 by android@1.0.0. Do not edit.
 package lend.domain
 
 import kotlinx.serialization.Serializable

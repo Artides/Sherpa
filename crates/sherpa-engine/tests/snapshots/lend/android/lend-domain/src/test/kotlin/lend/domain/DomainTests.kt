@@ -1,4 +1,4 @@
-// Generated lend.domain/domainTests from lend.domain@0.1.0 key 6023aad1b724 by android@1.0.0. Do not edit.
+// Generated lend.domain/domainTests from lend.domain@0.1.0 key 1580f20bcd8a by android@1.0.0. Do not edit.
 package lend.domain
 
 import kotlinx.serialization.json.JsonObject

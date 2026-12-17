@@ -63,8 +63,30 @@ pub enum Next {
         /// The architecture link.
         link: LinkId,
     },
-    /// The pre-flight clarification of the IR phase (06), driven by a later milestone.
+    /// The IR writer's pre-flight clarification (06 FS-WRITE-03).
     Clarify,
+    /// The merge of a clarify link's answers (06 FS-WRITE-07).
+    Merge {
+        /// The clarify link.
+        link: LinkId,
+    },
+    /// The harmonise pass after a merge (06 FS-WRITE-08).
+    Harmonise {
+        /// The clarify link.
+        link: LinkId,
+    },
+    /// The writer's turn of one kind (06 FS-WRITE-12).
+    Write {
+        /// The kind.
+        kind: sherpa_ir::Kind,
+    },
+    /// The scenario writer on one file (06 FS-WRITE-28).
+    Scenarios {
+        /// The feature or composition.
+        ir: String,
+    },
+    /// Verify (G2), driven by a later milestone.
+    Verify,
 }
 
 /// What a person must do (FS-FLOW-08).
@@ -79,6 +101,13 @@ pub struct Waiting {
     /// The question waiting for an answer, as its turn.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub question: Option<u32>,
+    /// Every question of the link still waiting for an answer, as its turns, in the order they
+    /// are answered (a clarify link, 06 FS-WRITE-06).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub questions: Vec<u32>,
+    /// A reviser's question on an IR file waiting for an answer (06 FS-WRITE-26).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reviser_question: Option<RecordId>,
     /// The flow's own question waiting for an answer.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub flow_question: Option<RecordId>,
@@ -152,13 +181,7 @@ pub fn status(
 )]
 pub fn of_view(root: &Path, view: &View, settings: &Settings) -> Result<Status, InterviewError> {
     if view.confirmation().is_some() {
-        return Ok(Status {
-            phase: Phase::Ir,
-            interview: None,
-            next: Some(Next::Clarify),
-            waiting: None,
-            topic_map: Vec::new(),
-        });
+        return crate::write::status::of(root, view, settings);
     }
     let Some(link) = view.open() else {
         return Ok(Status {
@@ -187,6 +210,8 @@ pub fn of_view(root: &Path, view: &View, settings: &Settings) -> Result<Status, 
             acts: vec![Act::Answer],
             link: Some(link.id.clone()),
             question: None,
+            questions: Vec::new(),
+            reviser_question: None,
             flow_question: Some(q.id),
             packet: None,
             banner: None,
@@ -303,11 +328,13 @@ pub fn of_view(root: &Path, view: &View, settings: &Settings) -> Result<Status, 
     Ok(status)
 }
 
-fn wait(link: &Link, acts: Vec<Act>, why: &str) -> Waiting {
+pub(crate) fn wait(link: &Link, acts: Vec<Act>, why: &str) -> Waiting {
     Waiting {
         acts,
         link: Some(link.id.clone()),
         question: None,
+        questions: Vec::new(),
+        reviser_question: None,
         flow_question: None,
         packet: None,
         banner: None,

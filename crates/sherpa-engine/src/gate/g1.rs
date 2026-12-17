@@ -1421,6 +1421,7 @@ fn question(f: &Finding, brief: &Brief) -> Question {
         text,
         topic: None,
         about: f.about.clone(),
+        affects: Vec::new(),
         options: f.options.clone(),
         proposed: f.proposed.clone(),
         settled: BTreeMap::new(),

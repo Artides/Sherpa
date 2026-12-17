@@ -166,6 +166,9 @@ Lent, then due, then returned or lost; a due date can be pushed later.
     - **to**: `lost`
   - `extended` — Extended
     - **description**: A pushed due date makes the loan lent again.
+    - **origin**:
+      - item 1
+        - **brief**: `R-15`
     - **from**: `lent`, `due`
     - **event**: `extend`
     - **to**: `lent`

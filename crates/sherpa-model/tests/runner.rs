@@ -235,6 +235,7 @@ fn fs_model_22_labels_follow_the_grammar() {
         "ir.write:lend.loans:3#2",
         "g2.probe:e1:ab12cd34ef56#s3",
         "i.q:CH-1:4#2#s1",
+        "ir.write.clarify:lend:ab12cd34",
     ] {
         assert!(sherpa_model::Label::parse(ok).is_ok(), "{ok}");
     }
@@ -246,6 +247,7 @@ fn fs_model_22_labels_follow_the_grammar() {
         "a.b:x y",
         "a.b:2026-12-17T10:00:00Z",
         "a.b:/tmp/x",
+        "a..b:x",
     ] {
         assert!(sherpa_model::Label::parse(bad).is_err(), "{bad}");
     }

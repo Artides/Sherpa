@@ -1,4 +1,4 @@
-// Generated lend.domain/domainTests from lend.domain@0.1.0 key 219f45201b42 by ios@1.0.0. Do not edit.
+// Generated lend.domain/domainTests from lend.domain@0.1.0 key 1eb5bd6a77a0 by ios@1.0.0. Do not edit.
 import XCTest
 import AppRuntime
 @testable import LendDomain

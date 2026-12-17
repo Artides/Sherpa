@@ -43,6 +43,11 @@ pub struct Settings {
     pub read_back_retries: u32,
     /// Attempts of a brief writer, a delta writer or the architect (FS-BRIEF-30, FS-BRIEF-34).
     pub brief_writer_attempts: u32,
+    /// Attempts of the IR writer on one kind, and of the pre-flight and scenario writer (06
+    /// FS-WRITE-05, FS-WRITE-16, FS-WRITE-29).
+    pub writer_attempts: u32,
+    /// Rounds of the reviser on one draft (06 FS-WRITE-27).
+    pub finding_rounds: u32,
 }
 
 impl Default for Settings {
@@ -53,6 +58,8 @@ impl Default for Settings {
             question_retries: 2,
             read_back_retries: 1,
             brief_writer_attempts: 3,
+            writer_attempts: 3,
+            finding_rounds: 3,
         }
     }
 }
@@ -106,6 +113,12 @@ impl Settings {
         }
         if let Some(n) = number("/limits/briefWriterAttempts", 1, &mut found) {
             out.brief_writer_attempts = n;
+        }
+        if let Some(n) = number("/limits/writerAttempts", 1, &mut found) {
+            out.writer_attempts = n;
+        }
+        if let Some(n) = number("/limits/findingRounds", 1, &mut found) {
+            out.finding_rounds = n;
         }
         (out, found)
     }

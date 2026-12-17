@@ -186,6 +186,8 @@ lifecycles:
       - id: extended
         title: Extended
         description: A pushed due date makes the loan lent again.
+        origin:
+          - brief: R-15
         from:
           - lent
           - due

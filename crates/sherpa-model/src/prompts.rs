@@ -79,6 +79,30 @@ pub const ENGINE: Registry = Registry {
             name: "architect.md",
             text: include_str!("../prompts/architect.md"),
         },
+        PromptFile {
+            name: "ir-semantics.md",
+            text: include_str!("../prompts/ir-semantics.md"),
+        },
+        PromptFile {
+            name: "ir-writer-clarify.md",
+            text: include_str!("../prompts/ir-writer-clarify.md"),
+        },
+        PromptFile {
+            name: "ir-writer.md",
+            text: include_str!("../prompts/ir-writer.md"),
+        },
+        PromptFile {
+            name: "ir-writer-repair.md",
+            text: include_str!("../prompts/ir-writer-repair.md"),
+        },
+        PromptFile {
+            name: "ir-reviser.md",
+            text: include_str!("../prompts/ir-reviser.md"),
+        },
+        PromptFile {
+            name: "scenario-writer.md",
+            text: include_str!("../prompts/scenario-writer.md"),
+        },
     ],
     roles: &[
         (Role::Verifier, &["g1-contradictions.md", "g1-trace.md"]),
@@ -94,6 +118,20 @@ pub const ENGINE: Registry = Registry {
             ],
         ),
         (Role::Architect, &["architect.md"]),
+        (
+            Role::IrWriter,
+            &[
+                "ir-writer-clarify.md",
+                "ir-writer.md",
+                "ir-writer-repair.md",
+                "ir-semantics.md",
+            ],
+        ),
+        (Role::IrReviser, &["ir-reviser.md", "ir-semantics.md"]),
+        (
+            Role::ScenarioWriter,
+            &["scenario-writer.md", "ir-semantics.md"],
+        ),
     ],
 };
 

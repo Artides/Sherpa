@@ -1,4 +1,4 @@
-// Generated lend.domain/type/LoanStatus from lend.domain@0.1.0 key 5fda406e0d51 by ios@1.0.0. Do not edit.
+// Generated lend.domain/type/LoanStatus from lend.domain@0.1.0 key f8d1a1224f83 by ios@1.0.0. Do not edit.
 import Foundation
 import AppRuntime
 

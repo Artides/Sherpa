@@ -1,4 +1,4 @@
-// Generated lend.domain/type/LoanStatus from lend.domain@0.1.0 key c9934a5c52dd by android@1.0.0. Do not edit.
+// Generated lend.domain/type/LoanStatus from lend.domain@0.1.0 key 8eee746e57d7 by android@1.0.0. Do not edit.
 package lend.domain
 
 import kotlinx.serialization.SerialName

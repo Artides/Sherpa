@@ -156,15 +156,27 @@ pub type Calls = Arc<Mutex<Vec<String>>>;
 /// A runner whose provider answers from `authored`, recording each label; an unplanned label
 /// gets no answer (`model/unrecorded`).
 pub fn runner(machine: &Path, config: ModelConfig, authored: Authored) -> (Runner, Calls) {
+    runner_from(
+        machine,
+        config,
+        Box::new(move |request: &Request| authored.get(request.label.as_str()).cloned()),
+    )
+}
+
+/// What a scripted provider answers a request with: its output, or none (`model/unrecorded`).
+pub type Answerer = Box<dyn Fn(&Request) -> Option<Value> + Send + Sync>;
+
+/// A runner whose provider answers with `answer`, recording each label.
+pub fn runner_from(machine: &Path, config: ModelConfig, answer: Answerer) -> (Runner, Calls) {
     let calls: Calls = Arc::new(Mutex::new(Vec::new()));
     let seen = Arc::clone(&calls);
     let recording = Recording::parse("answers: []\n", "authored.yaml")
         .unwrap()
         .with_stand_in(Box::new(move |request: &Request| {
             let label = request.label.as_str().to_owned();
-            seen.lock().unwrap().push(label.clone());
-            authored.get(&label).map(|output| Answer {
-                output: Some(output.clone()),
+            seen.lock().unwrap().push(label);
+            answer(request).map(|output| Answer {
+                output: Some(output),
                 ..Answer::default()
             })
         }));
@@ -218,9 +230,17 @@ impl World {
     }
 
     pub fn with(authored: Authored, extra: &str, settings: Settings) -> Self {
+        Self::with_answerer(
+            Box::new(move |request: &Request| authored.get(request.label.as_str()).cloned()),
+            extra,
+            settings,
+        )
+    }
+
+    pub fn with_answerer(answer: Answerer, extra: &str, settings: Settings) -> Self {
         let root = tempfile::tempdir().unwrap();
         let machine = tempfile::tempdir().unwrap();
-        let (runner, calls) = runner(machine.path(), config(extra), authored);
+        let (runner, calls) = runner_from(machine.path(), config(extra), answer);
         Self {
             root,
             machine,
