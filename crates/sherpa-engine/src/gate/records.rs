@@ -376,6 +376,36 @@ pub struct VerdictRecord {
     /// policy (FS-GATE-37, FS-GATE-39).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub program: Option<ProgramEvidence>,
+    /// G3's program verdict on a code hash (FS-GATE-43).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<CodeVerdict>,
+}
+
+/// What G3's verdict on `<ir>@<target>` is bound to (FS-GATE-43): the code hash, the IR's frozen
+/// version and data hash, and, once G3 passed at the apply, the green light and the staged packet.
+/// It is the engine's record, not a person's.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CodeVerdict {
+    /// The IR ID.
+    pub ir: String,
+    /// The target.
+    pub target: String,
+    /// The code hash (09 FS-GEN-15).
+    pub code: Hash,
+    /// The IR's frozen version.
+    pub version: String,
+    /// The frozen file's data hash.
+    pub data_hash: Hash,
+    /// The green light the apply ran under; none at staging.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub green_light: Option<RecordId>,
+    /// The hash of the staged packet the green light named; none at staging.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub packet: Option<Hash>,
+    /// The tool commands that needed a second run (FS-GATE-23).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub flakes: Vec<crate::generate::check::Flake>,
 }
 
 /// G2's program evidence on one draft hash.

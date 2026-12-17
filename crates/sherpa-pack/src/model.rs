@@ -948,6 +948,9 @@ pub struct Form {
     /// The checks of G5.
     #[serde(default)]
     pub checks: Vec<String>,
+    /// For a check of `checks`, the identity field its emitted `value` must equal (13 FS-REL-38).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub equals: BTreeMap<String, String>,
 }
 
 /// A fact `{kind, value}`, `*` matching any text in `implicit`.

@@ -14,9 +14,12 @@ use crate::StoreError;
 ///
 /// # Errors
 ///
-/// [`StoreError::Io`] when a folder cannot be created or a file cannot be written, flushed or renamed.
-/// On error the target is unchanged and the temporary file is removed.
+/// [`StoreError::Io`] when a folder cannot be created or a file cannot be written, flushed or renamed;
+/// [`StoreError::SecretInRecord`] when the bytes hold a known secret (13 FS-REL-14). On error the target is unchanged and the temporary file is removed.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {
+    if crate::secrets::holds_secret(bytes) {
+        return Err(StoreError::SecretInRecord(path.to_owned()));
+    }
     let parent = path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())

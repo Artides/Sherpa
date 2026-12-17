@@ -67,6 +67,26 @@ pub enum Checked {
     Cancelled,
 }
 
+/// A command of a gate's tool layer that failed once and passed when run again (07 FS-GATE-23).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
+pub struct Flake {
+    /// The recipe's role.
+    pub role: String,
+    /// The stage it ran in.
+    pub stage: String,
+}
+
+/// A check run as a gate's tool layer runs it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Retried {
+    /// How it ended.
+    pub checked: Checked,
+    /// The commands that failed once and then passed.
+    pub flakes: Vec<Flake>,
+    /// The test stage's output, when the tests ran.
+    pub test_output: Option<String>,
+}
+
 /// One model unit of the IR being checked.
 #[derive(Debug, Clone)]
 pub struct ModelUnit {
@@ -146,7 +166,7 @@ impl Checker<'_> {
             .join(&self.pack.manifest.target)
     }
 
-    fn run(&self, role: &str, inputs: Inputs) -> Option<Ran> {
+    fn run(&self, role: &str, inputs: Inputs, flakes: &mut Option<&mut Vec<Flake>>) -> Option<Ran> {
         let id = recipe::for_role(self.pack, role, None)?;
         let call = Call {
             pack: self.pack,
@@ -157,7 +177,21 @@ impl Checker<'_> {
             secrets: BTreeMap::new(),
             inputs,
         };
-        let o = recipe::run(&call, id, self.tools, self.cancel);
+        let mut o = recipe::run(&call, id, self.tools, self.cancel);
+        let code_failed = matches!(&o.ended, Ended::Failed(d) if d.rule.as_str() == "recipe/exit");
+        if let Some(found) = flakes.as_deref_mut()
+            && code_failed
+        {
+            // A gate's tool layer runs a failing command once more (07 FS-GATE-23); one that
+            // could not start or has no recorded answer is not run again.
+            o = recipe::run(&call, id, self.tools, self.cancel);
+            if o.ended == Ended::Done {
+                found.push(Flake {
+                    role: role.to_owned(),
+                    stage: role.to_owned(),
+                });
+            }
+        }
         Some(match o.ended {
             Ended::Done => Ran::Passed(o.output),
             Ended::Cancelled => Ran::Stop(Checked::Cancelled),
@@ -194,8 +228,14 @@ impl Checker<'_> {
         failed(stage, found)
     }
 
-    fn tool_stage(&self, stage: Stage, role: &str, inputs: Inputs) -> Option<Checked> {
-        match self.run(role, inputs)? {
+    fn tool_stage(
+        &self,
+        stage: Stage,
+        role: &str,
+        inputs: Inputs,
+        flakes: &mut Option<&mut Vec<Flake>>,
+    ) -> Option<Checked> {
+        match self.run(role, inputs, flakes)? {
             Ran::Passed(_) => None,
             Ran::Code(output) => Some(self.problems_of(stage, &output)),
             Ran::Stop(c) => Some(c),
@@ -216,13 +256,36 @@ impl Checker<'_> {
     /// Runs the check of `subject` (FS-GEN-28).
     #[must_use]
     pub fn check(&self, subject: &Subject) -> Checked {
+        self.check_inner(subject, &mut None, &mut None)
+    }
+
+    /// Runs the check of `subject` as a gate's tool layer does (07 FS-GATE-23): a command that
+    /// fails is run once more, and each that then passed is returned as a flake.
+    #[must_use]
+    pub fn check_retrying(&self, subject: &Subject) -> Retried {
+        let mut flakes = Vec::new();
+        let mut test_output = None;
+        let checked = self.check_inner(subject, &mut Some(&mut flakes), &mut test_output);
+        Retried {
+            checked,
+            flakes,
+            test_output,
+        }
+    }
+
+    fn check_inner(
+        &self,
+        subject: &Subject,
+        flakes: &mut Option<&mut Vec<Flake>>,
+        test_output: &mut Option<String>,
+    ) -> Checked {
         let files = self.files(subject);
         if !files.is_empty() {
             let inputs = Inputs {
                 files: Some(files.clone()),
                 ..Inputs::default()
             };
-            if let Some(c) = self.tool_stage(Stage::Format, "format", inputs) {
+            if let Some(c) = self.tool_stage(Stage::Format, "format", inputs, flakes) {
                 return c;
             }
         }
@@ -235,19 +298,22 @@ impl Checker<'_> {
                 files: Some(files),
                 ..Inputs::default()
             };
-            if let Some(c) = self.tool_stage(Stage::Lint, "lint", inputs) {
+            if let Some(c) = self.tool_stage(Stage::Lint, "lint", inputs, flakes) {
                 return c;
             }
         }
-        if let Some(c) = self.tool_stage(Stage::Build, "build", Self::subject_inputs(subject)) {
+        if let Some(c) =
+            self.tool_stage(Stage::Build, "build", Self::subject_inputs(subject), flakes)
+        {
             return c;
         }
-        let output = match self.run("test", Self::subject_inputs(subject)) {
+        let output = match self.run("test", Self::subject_inputs(subject), flakes) {
             None => return Checked::Passed,
             Some(Ran::Stop(c)) => return c,
             Some(Ran::Passed(o) | Ran::Code(o)) => o,
         };
         let problems = test_problems(self.pack, subject, &output);
+        *test_output = Some(output);
         if problems.is_empty() {
             Checked::Passed
         } else {

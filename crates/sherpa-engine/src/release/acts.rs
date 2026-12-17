@@ -1,0 +1,181 @@
+//! Giving and reading a person's acts in a project (13 FS-REL-15…22): the project's signing mode,
+//! the git identity, the signature with the person's key, and the approvers chain it is checked
+//! against; `approvers.simulate` on a copy.
+
+use serde_json::Value;
+use sherpa_base::{Diagnostic, Hash, RuleId};
+use sherpa_sign::approvers::{self, Chain, Next, Person};
+use sherpa_sign::{Act, ActKind, Mode};
+
+use super::config::SETTINGS;
+use super::home::{PERSON, set_in};
+use super::{Release, ReleaseError};
+
+/// `approvers.simulate` without an explicit `$SHERPA_HOME` (exit 5).
+pub const SIMULATE_HOME: RuleId = RuleId::new("approvers/simulate-home");
+/// `approvers.simulate` on a project that has a chain or a configured mode (exit 5).
+pub const SIMULATE_REAL: RuleId = RuleId::new("approvers/simulate-real");
+/// The name every simulated act's signer has (FS-REL-22).
+pub const SIMULATED: &str = "simulated-owner";
+
+/// The approvers chain acts are checked against (FS-REL-20, FS-REL-21): it must exist, pass every
+/// check and have a trusted root.
+///
+/// # Errors
+///
+/// `approvers/chain` or `approvers/untrusted` (exit 5).
+pub fn chain(ctx: &Release<'_>) -> Result<Chain, ReleaseError> {
+    let chain = Chain::read(ctx.root)
+        .map_err(|mut d| {
+            ReleaseError::refused(
+                d.pop()
+                    .unwrap_or_else(|| Diagnostic::error(sherpa_sign::CHAIN)),
+            )
+        })?
+        .ok_or_else(|| {
+            ReleaseError::refused(Diagnostic::error(sherpa_sign::CHAIN).with("reason", "none"))
+        })?;
+    let trusted = ctx.home.map_or_default(|h| h.trusted_roots(ctx.env));
+    chain
+        .check_trusted(&trusted)
+        .map_err(ReleaseError::Refused)?;
+    Ok(chain)
+}
+
+/// Gives an act of `kind` about `about` on `hash` (FS-REL-16, FS-REL-17): names the person git
+/// names; with `ssh`, signs it with the act's key or the person's `signing.key` and checks the
+/// signer is in the chain's head.
+///
+/// # Errors
+///
+/// `act/no-author`, `settings/duplicate`, `approvers/chain`, `approvers/untrusted`,
+/// `signing/no-key`, `signing/invalid` (exit 5); `secret/value` (exit 2).
+pub fn give(
+    ctx: &Release<'_>,
+    kind: ActKind,
+    about: &str,
+    hash: Hash,
+) -> Result<Act, ReleaseError> {
+    let config = ctx.config();
+    if let Some(d) = config.diagnostics.first() {
+        return Err(ReleaseError::refused(d.clone()));
+    }
+    if config.signing == Mode::Ssh {
+        // Refuse key material before anything runs.
+        let settings_key = ctx.home.and_then(super::home::Home::signing_key);
+        sherpa_sign::choose_key(ctx.key, settings_key.as_deref())?;
+    }
+    let author = sherpa_sign::author(ctx.tools, ctx.cancel)?;
+    let mut act = Act::new(kind, about, hash, &author, ctx.clock.now());
+    if config.signing == Mode::Ssh {
+        let chain = chain(ctx)?;
+        let settings_key = ctx.home.and_then(super::home::Home::signing_key);
+        let key = sherpa_sign::choose_key(ctx.key, settings_key.as_deref())?;
+        act.approvers = Some(chain.head_number());
+        sherpa_sign::sign(&mut act, &key, &ctx.work("sign"), ctx.tools, ctx.cancel)?;
+        chain.verify(&act).map_err(ReleaseError::Refused)?;
+    }
+    Ok(act)
+}
+
+/// Whether a recorded act counts (FS-REL-19): with `none` every act record counts; with `ssh`
+/// its signature must verify against the trusted chain.
+///
+/// # Errors
+///
+/// `signing/invalid`, `approvers/chain` or `approvers/untrusted`: the act counts as never given.
+pub fn counts(ctx: &Release<'_>, act: &Act) -> Result<(), Box<Diagnostic>> {
+    if ctx.config().signing == Mode::None {
+        return Ok(());
+    }
+    let chain = chain(ctx).map_err(|e| match e {
+        ReleaseError::Refused(d) => d,
+        other => Box::new(Diagnostic::error(sherpa_sign::CHAIN).with("reason", other.to_string())),
+    })?;
+    chain.verify(act).map(|_| ())
+}
+
+/// What `approvers.simulate` made.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Simulated {
+    /// The throwaway key's path, in the settings folder.
+    pub key: std::path::PathBuf,
+    /// The chain's root, now trusted in that folder.
+    pub root: Hash,
+}
+
+/// `approvers.simulate` (FS-REL-22): on a copy only, sets `signing: ssh` in
+/// `.sherpa/settings.yaml`, makes a throwaway key pair in the settings folder, writes approvers
+/// version 1 listing `simulated-owner` signed by it, and trusts its root in that folder only.
+///
+/// # Errors
+///
+/// `approvers/simulate-home` without an explicit `$SHERPA_HOME`; `approvers/simulate-real` on a
+/// project with a chain or a configured `signing` (exit 5); nothing is written then.
+pub fn simulate(ctx: &Release<'_>) -> Result<Simulated, ReleaseError> {
+    let Some(home) = ctx.home.filter(|h| h.explicit) else {
+        return Err(ReleaseError::refused(Diagnostic::error(SIMULATE_HOME)));
+    };
+    let config = ctx.config();
+    let has_chain = ctx.root.join(approvers::DIR).exists();
+    if has_chain || config.config.get("signing").is_some() {
+        return Err(ReleaseError::refused(Diagnostic::error(SIMULATE_REAL)));
+    }
+    let author = sherpa_sign::author(ctx.tools, ctx.cancel)?;
+    let key_path = home.dir.join("keys").join(SIMULATED);
+    let line = sherpa_sign::keygen(&key_path, SIMULATED, ctx.tools, ctx.cancel)?;
+    let key = sherpa_sign::Key {
+        path: key_path.clone(),
+        source: sherpa_sign::KeySource::Settings,
+    };
+    approvers::write_next(&Next {
+        root: ctx.root,
+        people: vec![Person {
+            id: SIMULATED.to_owned(),
+            name: SIMULATED.to_owned(),
+            key: line,
+        }],
+        author: &author,
+        at: ctx.clock.now(),
+        key: &key,
+        work: &ctx.work("sign"),
+        tools: ctx.tools,
+        cancel: ctx.cancel,
+    })?;
+    let mut settings = config.settings;
+    set_in(
+        &mut settings,
+        &["signing"],
+        Some(Value::String("ssh".into())),
+    );
+    let text = sherpa_text::to_yaml(&settings)?;
+    sherpa_store::write_atomic(&ctx.root.join(SETTINGS), text.as_bytes())?;
+    let root = Hash::of_bytes(&std::fs::read(ctx.root.join(approvers::path(1)))?);
+    trust(home, &root)?;
+    home.set(
+        PERSON,
+        &["signing", "key"],
+        Some(Value::String(key_path.display().to_string())),
+    )?;
+    Ok(Simulated {
+        key: key_path,
+        root,
+    })
+}
+
+/// `approvers.trust {root}` (FS-REL-21): adds `root` to the person's trusted roots.
+///
+/// # Errors
+///
+/// [`ReleaseError`] when the settings folder cannot be written.
+pub fn trust(home: &super::Home, root: &Hash) -> Result<(), ReleaseError> {
+    let mut roots = home.trusted_roots(&std::collections::BTreeMap::new());
+    if !roots.iter().any(|r| *r == root.to_string()) {
+        roots.push(root.to_string());
+    }
+    home.set(
+        PERSON,
+        &["trustedRoots"],
+        Some(Value::Array(roots.into_iter().map(Value::String).collect())),
+    )
+}

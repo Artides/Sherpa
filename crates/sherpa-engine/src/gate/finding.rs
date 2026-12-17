@@ -50,6 +50,29 @@ impl FindingKey {
         Self::parse(&text)
     }
 
+    /// The key of a program check about `parts`, each part made to fit the grammar: `:`, `#` and
+    /// line ends become `-`, an empty part `-`. `check` is a rule ID of the engine.
+    #[must_use]
+    pub(crate) fn program(check: &str, parts: &[&str]) -> Self {
+        let mut text = check.to_owned();
+        for p in parts {
+            let part: String = p
+                .trim()
+                .chars()
+                .map(|c| {
+                    if matches!(c, ':' | '#' | '\n' | '\r') {
+                        '-'
+                    } else {
+                        c
+                    }
+                })
+                .collect();
+            text.push(':');
+            text.push_str(if part.is_empty() { "-" } else { &part });
+        }
+        Self(text)
+    }
+
     /// Parses `text`.
     ///
     /// # Errors

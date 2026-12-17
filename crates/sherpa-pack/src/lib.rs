@@ -7,6 +7,7 @@ pub mod model;
 pub mod read;
 pub mod recipe;
 pub mod scope;
+pub mod settings;
 pub mod spell;
 pub mod template;
 pub mod tool;

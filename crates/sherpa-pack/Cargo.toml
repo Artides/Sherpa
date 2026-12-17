@@ -26,6 +26,7 @@ sha2.workspace = true
 sherpa-base = { path = "../sherpa-base" }
 sherpa-expr = { path = "../sherpa-expr" }
 sherpa-ir = { path = "../sherpa-ir" }
+sherpa-store = { path = "../sherpa-store" }
 sherpa-text = { path = "../sherpa-text" }
 sherpa-tools = { path = "../sherpa-tools" }
 thiserror.workspace = true

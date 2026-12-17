@@ -8,6 +8,7 @@ pub mod apply;
 mod atomic;
 mod jsonl;
 mod lock;
+pub mod secrets;
 
 use std::io;
 use std::path::PathBuf;
@@ -54,6 +55,10 @@ pub enum StoreError {
     /// Another process is writing to the project.
     #[error("the project is being changed by another process ({0})")]
     Locked(Holder),
+    /// The bytes hold a known secret's value or a private key's armour (`secret/in-record`, 13
+    /// FS-REL-14): nothing was written.
+    #[error("{0} would hold a secret; nothing was written")]
+    SecretInRecord(PathBuf),
 }
 
 impl StoreError {

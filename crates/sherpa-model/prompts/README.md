@@ -31,4 +31,6 @@ call names the file of its check.
 | `g2-blind.md` | `blindScenarioJudge` | `g2.blind:<ir>:<hash8>#s<k>` (07 FS-GATE-33) |
 | `g2-intent.md` | `intentJudge` | `g2.intent:<ir>:<hash8>` (07 FS-GATE-34) |
 | `g2-risk.md` | `highRiskReviewer` | `g2.risk:<ir>:<hash8>` (07 FS-GATE-35) |
+| `g3-skill.md` | `verifier` | `g3.skill:<ir>:<target>:<item>:<path8>` (07 FS-GATE-42) |
+| `g3-risk.md` | `highRiskReviewer` | `g3.risk:<ir>:<target>:<code8>` (07 FS-GATE-42) |
 | `evaluator.md` | `evaluator` | `gate.evaluate:<flow>:<hash8>` (07 FS-GATE-37) |

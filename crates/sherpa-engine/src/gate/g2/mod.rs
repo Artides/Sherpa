@@ -39,6 +39,7 @@ use super::result::{self as gate_result, GateResult, LayerKind, LayerResult, Lay
 use crate::interview::Settings;
 use locate::Ctx;
 pub use probe::{GUESS, counts as guess_counts};
+pub(crate) use risk::AREAS as RISK_AREAS;
 
 /// The layers of G2 on a feature, in order (FS-GATE-29).
 pub const LAYERS: [(&str, LayerKind); 6] = [
@@ -551,6 +552,7 @@ impl G2<'_> {
             checks: entries,
             independence: None,
             program: Some(evidence),
+            code: None,
         };
         records::write_verdict(self.root, &record, &self.keep)
     }

@@ -20,6 +20,8 @@ pub mod evaluator;
 pub mod finding;
 pub mod g1;
 pub mod g2;
+pub mod g3;
+pub mod g4;
 pub mod judge;
 pub mod language;
 pub mod packet;
@@ -27,6 +29,7 @@ pub mod policy;
 pub mod records;
 pub mod result;
 pub mod rules;
+pub mod unread;
 
 use sherpa_base::Diagnostic;
 use sherpa_model::Stop;
@@ -42,6 +45,25 @@ pub const FINDINGS_DIR: &str = ".sherpa/findings";
 pub const VERDICTS_DIR: &str = ".sherpa/verdicts";
 /// The folder of flow records, relative to the project.
 pub const CHANGES_DIR: &str = ".sherpa/changes";
+
+/// `gate approve` on a gate other than G5 (FS-GATE-06, exit 5).
+pub const FLOW_ONLY: sherpa_base::RuleId = sherpa_base::RuleId::new("gate/flow-only");
+
+/// Whether `gate approve` may be given on `gate` (FS-GATE-06): G5 only. G1 and G2 pass on their
+/// layers and a flow's answers, G3 is a program verdict, G4 returns `complete`.
+///
+/// # Errors
+///
+/// [`GateError::Refused`] with `gate/flow-only` for any other gate; nothing is written.
+pub fn approvable(gate: Gate) -> Result<(), GateError> {
+    if gate == Gate::G5 {
+        Ok(())
+    } else {
+        Err(GateError::Refused(Box::new(
+            Diagnostic::error(FLOW_ONLY).with("gate", gate.as_str()),
+        )))
+    }
+}
 
 /// Why a gate did not give a result.
 #[derive(Debug, thiserror::Error)]

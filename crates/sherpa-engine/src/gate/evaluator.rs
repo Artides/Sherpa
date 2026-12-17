@@ -479,6 +479,7 @@ impl Evaluator<'_> {
                 checks: entries,
                 independence: reason,
                 program: None,
+                code: None,
             },
             &BTreeSet::new(),
         )?;

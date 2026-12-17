@@ -136,6 +136,14 @@ pub const ENGINE: Registry = Registry {
             text: include_str!("../prompts/g2-risk.md"),
         },
         PromptFile {
+            name: "g3-skill.md",
+            text: include_str!("../prompts/g3-skill.md"),
+        },
+        PromptFile {
+            name: "g3-risk.md",
+            text: include_str!("../prompts/g3-risk.md"),
+        },
+        PromptFile {
             name: "evaluator.md",
             text: include_str!("../prompts/evaluator.md"),
         },
@@ -150,12 +158,13 @@ pub const ENGINE: Registry = Registry {
                 "g2-rule.md",
                 "g2-coverage.md",
                 "g2-trace.md",
+                "g3-skill.md",
             ],
         ),
         (Role::Probe, &["g2-probe.md"]),
         (Role::BlindScenarioJudge, &["g2-blind.md"]),
         (Role::IntentJudge, &["g2-intent.md"]),
-        (Role::HighRiskReviewer, &["g2-risk.md"]),
+        (Role::HighRiskReviewer, &["g2-risk.md", "g3-risk.md"]),
         (Role::Evaluator, &["evaluator.md"]),
         (Role::HarmoniseJudge, &["g1-harmonise.md"]),
         (

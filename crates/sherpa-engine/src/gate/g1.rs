@@ -179,7 +179,7 @@ impl G1<'_> {
             .unwrap_or_else(|| FindingsRecord::new(Gate::G1, brief_id, hash));
         take_answers(&mut record, &loaded.links);
 
-        let mut overdue = overdue(self.root, &brief);
+        let mut overdue = overdue(self.root, &brief, sherpa_brief::model::Gate::G1);
         let mut run = self.layers(&loaded, &brief, hash, mode, inputs)?;
         for f in run
             .layers
@@ -457,6 +457,7 @@ impl G1<'_> {
             checks,
             independence,
             program: None,
+            code: None,
         };
         records::write_verdict(self.root, &record, &self.keep)
     }
@@ -803,7 +804,9 @@ fn program_findings(loaded: &Loaded) -> Vec<Finding> {
     findings
 }
 
-fn overdue(root: &Path, brief: &Brief) -> Vec<Finding> {
+/// The brief's open questions due at `gate` with no closing decision (FS-GATE-02): each a
+/// question `question/overdue:<Q-n>` that never fails the gate.
+pub(crate) fn overdue(root: &Path, brief: &Brief, gate: sherpa_brief::model::Gate) -> Vec<Finding> {
     let path = sherpa_brief::write::decisions_path(&brief.id);
     let log = std::fs::read_to_string(root.join(&path))
         .ok()
@@ -811,7 +814,7 @@ fn overdue(root: &Path, brief: &Brief) -> Vec<Finding> {
     let reports: Vec<Report> = brief
         .open_questions
         .iter()
-        .filter(|q| q.closes_at == sherpa_brief::model::Gate::G1)
+        .filter(|q| q.closes_at == gate)
         .filter(|q| {
             log.as_ref()
                 .is_none_or(|l| l.closing(&q.id.to_string()).is_none())

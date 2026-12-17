@@ -258,6 +258,44 @@ fn staging(root: &Path, folder: &str) -> std::io::Result<PathBuf> {
     Ok(dir)
 }
 
+/// The check subject of `ir` at `version` from its planned units (FS-GEN-28): its model units with
+/// their headers, stubs and elements, and its stored scenarios read from `root`.
+#[must_use]
+pub fn check_subject(
+    root: &Path,
+    snapshot: &Snapshot,
+    pack: &Pack,
+    ir: &str,
+    version: &str,
+    units: &[&Planned],
+) -> Subject {
+    Subject {
+        id: ir.to_owned(),
+        version: version.to_owned(),
+        kind: kind_of(snapshot, ir),
+        units: units
+            .iter()
+            .filter(|p| p.unit.decl.writer == Writer::Model)
+            .map(|p| {
+                let mut elements = BTreeSet::new();
+                if let Some(s) = &p.slice {
+                    ids_in(s, &mut elements);
+                }
+                ModelUnit {
+                    id: p.unit.id.clone(),
+                    path: p.unit.path.clone(),
+                    header: has_header(pack, &p.unit)
+                        .then(|| header_line(pack, &p.unit, &p.key).ok())
+                        .flatten(),
+                    stub: p.stub.clone().unwrap_or_default(),
+                    elements,
+                }
+            })
+            .collect(),
+        scenarios: scenarios(root, ir, version),
+    }
+}
+
 fn needs_writing(state: State) -> bool {
     matches!(
         state,
@@ -389,30 +427,14 @@ impl Run<'_, '_> {
     }
 
     fn subject(&self, ir: &str, version: &str, units: &[&Planned]) -> Subject {
-        let kind = kind_of(self.g.snapshot, ir);
-        Subject {
-            id: ir.to_owned(),
-            version: version.to_owned(),
-            kind,
-            units: units
-                .iter()
-                .filter(|p| p.unit.decl.writer == Writer::Model)
-                .map(|p| {
-                    let mut elements = BTreeSet::new();
-                    if let Some(s) = &p.slice {
-                        ids_in(s, &mut elements);
-                    }
-                    ModelUnit {
-                        id: p.unit.id.clone(),
-                        path: p.unit.path.clone(),
-                        header: self.header(p),
-                        stub: p.stub.clone().unwrap_or_default(),
-                        elements,
-                    }
-                })
-                .collect(),
-            scenarios: scenarios(self.g.root, ir, version),
-        }
+        check_subject(
+            self.g.root,
+            self.g.snapshot,
+            self.g.pack,
+            ir,
+            version,
+            units,
+        )
     }
 
     /// The first-writing request of `p` (FS-GEN-27).

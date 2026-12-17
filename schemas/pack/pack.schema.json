@@ -363,6 +363,13 @@
           },
           "type": "array"
         },
+        "equals": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "For a check of `checks`, the identity field its emitted `value` must equal (13 FS-REL-38).",
+          "type": "object"
+        },
         "floors": {
           "default": [],
           "description": "Dated store or registry rules.",

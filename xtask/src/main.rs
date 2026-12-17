@@ -16,8 +16,9 @@ const LAYERS: &[(&str, u8)] = &[
     ("sherpa-expr", 1),
     ("sherpa-store", 1),
     ("sherpa-tools", 2),
-    ("sherpa-sign", 2),
     ("sherpa-ir", 3),
+    // Signing runs `ssh-keygen` and `git` through the tool runner, so it ranks above it.
+    ("sherpa-sign", 3),
     ("sherpa-model", 3),
     ("sherpa-sem", 4),
     ("sherpa-pack", 4),
