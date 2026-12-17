@@ -24,6 +24,8 @@ This folder is the **only source of behaviour** of the greenfield engine (decisi
 | `15-diagrams.md` | `UML` | SP-D |
 | `16-reference-app.md` | `APP` | SP-A (brief), SP-D (scenarios) |
 
+Package status: SP-A accepted 2026-12-16; SP-B accepted 2026-12-16; SP-C accepted 2026-12-17; SP-D drafted; recommendations taken under 0210 (2026-12-18; the owner reviews them before M11).
+
 ## How a file is written
 
 Each file has, in this order:

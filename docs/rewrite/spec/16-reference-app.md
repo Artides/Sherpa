@@ -1,5 +1,7 @@
 # 16 The reference app (`APP`)
 
+> **SP-D part, drafted 2026-12-18; recommendations taken under decision 0210.** The brief part (SP-A, accepted 2026-12-16) is unchanged. SP-D adds "End-to-end scenarios in detail" (FS-APP-50 to FS-APP-58) and the questions Q-APP-8 to Q-APP-11, each "Decided 2026-12-18 (0210): the recommendation.": byte-identical ends on both fronts (Q-APP-8); E10's library delivery by a brief flow in the same project (Q-APP-9); E12's hand edit on a template-written file (Q-APP-10); E13's long write from a slow tool recording (Q-APP-11).
+
 ## Purpose
 
 Lend is the app the engine is proved on: every end-to-end scenario, the committed sample `examples/lend/`, the golden diagrams and the G0 cases use it. This file fixes what Lend is, what it must exercise, the architecture choices it forces, the scripted developer who answers for a person, the brief a correct interview reaches, and how the model answers for Lend are authored without calling a model. This is the SP-A part (the brief side); the end-to-end scenarios E01–E15 are listed here and detailed in SP-D.
@@ -579,6 +581,132 @@ No model is called (FS-PRIN-19) to produce Lend, its recordings or its G0 materi
 - **Acceptance:**
   - `fs_app_48_realistic_recording_replaces_only_when_e01_passes`: *Given* a realistic recording on which E01 fails one gate, *when* the replacement step runs, *then* the authored recording stays and the failure is listed; *given* one that passes every gate and the key check, *then* the E01 entries are replaced and every scenario still passes.
 
+### End-to-end scenarios in detail (SP-D)
+
+These rules complete the scenarios of the table above. E01 to E09 are fixed flow by flow in [08-flows.md](08-flows.md) and E10 and E11 in [13-targets-release.md](13-targets-release.md); this part says how every scenario runs on both fronts, details E10 to E15, and adds the keyed answers they need. Every scenario runs on the authored recording and the tool recordings, with no real model call (FS-APP-48).
+
+#### FS-APP-50 Every scenario runs on both fronts, from one place each
+
+Each scenario E01 to E15 runs twice from equal copies with the same clock and seed: once through the command line, once through one connection to the server ([14-protocol.md](14-protocol.md) FS-PROTO-42). The two runs give the same exit at every call and end with byte-identical projects (machine files aside). Each scenario is detailed in exactly one place:
+
+| Scenario | Detailed in |
+|---|---|
+| E01, E02 | [08-flows.md](08-flows.md) FS-FLOW-71, with [05-interview-brief.md](05-interview-brief.md) and FS-APP-14, FS-APP-15, FS-APP-32 |
+| E03 | [08-flows.md](08-flows.md) FS-FLOW-72 |
+| E04 | [08-flows.md](08-flows.md) FS-FLOW-73 |
+| E05 | [08-flows.md](08-flows.md) FS-FLOW-74 |
+| E06 | [08-flows.md](08-flows.md) FS-FLOW-75 |
+| E07 | [08-flows.md](08-flows.md) FS-FLOW-76 |
+| E08 | [08-flows.md](08-flows.md) FS-FLOW-34, FS-FLOW-77 |
+| E09 | [08-flows.md](08-flows.md) FS-FLOW-50, FS-FLOW-51; [09-generation.md](09-generation.md) FS-GEN-36 |
+| E10 | [13-targets-release.md](13-targets-release.md) FS-REL-46; FS-APP-52 |
+| E11 | [13-targets-release.md](13-targets-release.md) FS-REL-46; FS-APP-53 |
+| E12 | FS-APP-54 |
+| E13 | FS-APP-55 |
+| E14 | [08-flows.md](08-flows.md) FS-FLOW-65; FS-APP-56 |
+| E15 | FS-APP-57 |
+
+- **Source:** plan §4.4 ("each through the CLI and again through JSON-RPC"), §5 (M9: "every e2e scenario also passes over JSON-RPC"; M10: E10–E13, E15).
+- **Acceptance:**
+  - `fs_app_50_every_scenario_on_both_fronts`: *Given* each scenario E01 to E15 and its inputs, *when* it runs through the CLI and through the server from equal copies with the same `--now` and `SHERPA_SEED`, *then* both runs pass, every call has the same exit on both, and the two end projects are byte-identical but for machine files.
+
+#### FS-APP-51 The driver acts only where a wait says
+
+A scenario is driven by a program in the person's place, on either front, that uses only: the reads, `flow.next`, and the acts a flow's `waiting` names, answered by the scripted developer (FS-APP-16 to FS-APP-34); and, for the acts outside flows (`target.*`, `brief.answer`, `release.cut`, `gate.run` and `gate.approve` on G5, `approvers.*`, `diagram.layout`), the order the scenario's rule gives. It never names a step, never gives an act its wait does not name, and, over the server, reads its waits from `flow.status` and the `waiting` events. Each act it gives is recorded with the test's git identity.
+
+- **Source:** [08-flows.md](08-flows.md) FS-FLOW-08, FS-FLOW-09, FS-FLOW-11 (the client never names a step); plan §7.6 (acts are a person's click, never implied).
+- **Acceptance:**
+  - `fs_app_51_driver_uses_only_named_acts`: *Given* the call log of each flow scenario's server run, *when* every write call is listed with the `waiting` read just before it, *then* each is `flow.next` with no wait set, or the act that wait names.
+
+#### FS-APP-52 E10: Lend is released, then delivered as a library
+
+On Lend after E01, in this order:
+
+1. `target.link` of the project's identity fields with `app: lend.app`: the iOS team and app ID and the Android app ID and upload certificate (values in FS-APP-58); and, with `machine`, the simulator, the emulator and the keystore path of the test machine, which never enter the repository ([13-targets-release.md](13-targets-release.md) FS-REL-14).
+2. `target.secret android keystorePassword --ref env:LEND_STORE_PASSWORD`, the value set in the test's environment only.
+3. `target.check --app lend.app`: exit 3 naming Q-1 ([13-targets-release.md](13-targets-release.md) FS-REL-43).
+4. `gate.run {gate: G5, artifact: lend.app@ios}`: the gate waits with `question/overdue:Q-1` and stages no packet.
+5. `brief.answer {brief: lend, question: Q-1, answer}` with the script's answer (FS-APP-58) ([14-protocol.md](14-protocol.md) FS-PROTO-38).
+6. `release.cut lend.app 1.0.0`.
+7. For iOS, then Android: `gate.run` G5 to its packet (the gate waits), `gate.approve` on the packet's hash, `gate.run` again: it passes.
+8. The brief's `delivery` entry is changed to a library on Android by a brief flow ([08-flows.md](08-flows.md) FS-FLOW-72's kind, the amendment keyed in FS-APP-58), which regenerates the Android tree from the library block (Q-APP-9); then `release.cut lend.app` with no version shows the least version FS-REL-33 and FS-REL-26 allow and exits 3; `release.cut` at that version; G5 on `lend.app@android` to its library packet, its approval, and a pass.
+
+Over the server, each `target.*`, `release.*` and G5 call is followed by a `release` event, and each approval by an `approval` event.
+
+- **Source:** plan §4.4 (E10); [13-targets-release.md](13-targets-release.md) FS-REL-26, FS-REL-33, FS-REL-35, FS-REL-42, FS-REL-43, FS-REL-46; [07-gates.md](07-gates.md) FS-GATE-02; [05-interview-brief.md](05-interview-brief.md) FS-BRIEF-44.
+- **Acceptance:**
+  - `fs_app_52_e10_end_to_end`: *Given* Lend after E01, the tool recordings of every check and package, and the secret's value in the test's environment only, *when* E10 runs on both fronts, *then* the decision log holds one entry closing Q-1 with the script's words, `.sherpa/release/lend.app/` holds two versions, `.sherpa/approvals/` holds three `RL-` records (iOS and Android at 1.0.0, Android as a library), every final G5 run passes, and no file under the project or event of the server run holds the secret's value or a machine value.
+  - `fs_app_52_q1_stops_the_release_until_answered`: *Given* E10 after step 3, *when* step 4 runs, *then* G5 waits with `question/overdue:Q-1` and no release packet exists under `.sherpa/release/lend.app/packets/`.
+
+#### FS-APP-53 E11: signed acts on a copy, over the server too
+
+On a copy of Lend after E01 with a temporary `$SHERPA_HOME`: `approvers.simulate`; then E04 driven with every act signed by the simulated key, given as a path; then one answer whose record is altered on disk after it was signed. Over the server, each act is signed on the server's machine; a `key` parameter holding key material is refused ([14-protocol.md](14-protocol.md) FS-PROTO-04).
+
+- **Source:** plan §4.4 (E11); [13-targets-release.md](13-targets-release.md) FS-REL-17 to FS-REL-22, FS-REL-46.
+- **Acceptance:**
+  - `fs_app_53_e11_signed_on_both_fronts`: *Given* the copy and its simulated approvers chain, *when* E11 runs on both fronts, *then* every act record of E04 verifies under its namespace naming `simulated-owner`, the altered answer counts as absent and the flow waits for it again, and a call with key material in `key` exits 2 and writes nothing.
+
+#### FS-APP-54 E12: a clean clone replays, and a hand edit is drift
+
+On a clean clone of the committed `examples/lend/` (no machine file, a provider that refuses every call, an empty tool recording): `check`, `ir.replay`, `drift` and `replay` exit 0; `generate` on both targets exits 0 and leaves `git status` clean. Then one generated Kotlin line of the loans feature is edited: `drift` exits 1 naming the file `edited`; `replay` exits 1 listing it; with `hook.install` done, `git commit` of the edit is refused; `drift.restore` puts the engine's bytes back and `drift` exits 0. No model is called at any point.
+
+- **Source:** plan §4.4 (E12), §4.6 (the sample job); [09-generation.md](09-generation.md) FS-GEN-17, FS-GEN-18, FS-GEN-19, FS-GEN-42, FS-GEN-43; principle FS-PRIN-06.
+- **Acceptance:**
+  - `fs_app_54_clean_clone_is_quiet`: *Given* the clean clone, *when* `check`, `ir.replay`, `drift`, `replay` and `generate` on both targets run on both fronts, *then* each exits 0, the call log is empty, and `git status` is clean.
+  - `fs_app_54_hand_edit_is_drift_until_restored`: *Given* the clone with the edit, *when* `drift`, `replay`, a commit with the hook, `drift.restore` and `drift` run in that order, *then* their outcomes are exit 1, exit 1, refused, exit 0 with the file restored, and exit 0.
+
+#### FS-APP-55 E13: two writers at once, and reads during a long write
+
+On Lend after E01, with a server and two clients, and E04 started: the step that applies E04 is made long by a tool recording whose build answers after 5 seconds. While it runs:
+
+1. the CLI runs `flow.answer` on another flow and `generate ios`: each exits 4 with `write/locked` naming the server's call, and changes nothing;
+2. the second client sends `inbox.notify`: it is queued and runs after the apply;
+3. both clients read `flow.status`, `workspace.state`, `inbox.list`, `ir.outline` and `ir.diagram` repeatedly: every answer arrives in under 200 ms ([14-protocol.md](14-protocol.md) FS-PROTO-06);
+4. `sherpa serve` on the same project exits 4 with `server/running`.
+
+After the apply, the CLI's `generate ios` is run again and succeeds, and both clients receive `workspace` with `by: outside` for its changes. Separately, many CLI processes started at once on one write find exactly one of them running it and the others exiting 4.
+
+- **Source:** plan §4.4 (E13), §5 (M9: a read in under 200 ms during a long write); principles FS-PRIN-13, FS-PRIN-15; [01-records.md](01-records.md) FS-REC-16; [14-protocol.md](14-protocol.md) FS-PROTO-07, FS-PROTO-17, FS-PROTO-24.
+- **Acceptance:**
+  - `fs_app_55_second_writer_gets_exit_4`: *Given* E13's long apply, *when* steps 1 and 4 run, *then* each exits 4 with its rule and the project shows only the apply's changes.
+  - `fs_app_55_reads_stay_fast_during_the_apply`: *Given* the same apply, *when* step 3 runs for its whole length, *then* no read takes 200 ms or more and none is an error.
+  - `fs_app_55_queued_write_runs_after`: *Given* the same apply, *when* step 2's call is answered, *then* its `stage` started event comes after the apply's `stage` finished event.
+  - `fs_app_55_racing_writers_one_wins`: *Given* ten CLI processes started together, each running `generate ios` on Lend after E01, *when* they end, *then* exactly one exited 0 and nine exited 4 with `write/locked`.
+
+#### FS-APP-56 E14 over the server: a killed server resumes
+
+Beyond [08-flows.md](08-flows.md) FS-FLOW-65 (E01, E03 and E06 killed at every failpoint and resumed), E14 kills the server process with SIGKILL during one of E01's steps and again during its apply. A new server starts on the project; the client reconnects, calls `rpc.since` with its last epoch and seq, gets `gap: true`, reads `workspace.state`, and drives the flow on with `flow.next` and the acts its waits name.
+
+- **Source:** plan §4.3 (a real child process killed with SIGKILL), §4.4 (E14); [14-protocol.md](14-protocol.md) FS-PROTO-27.
+- **Acceptance:**
+  - `fs_app_56_killed_server_resumes`: *Given* E01 driven over the server, *when* the server is killed during the IR writer's step and again after the apply's journal is written, and the client reconnects to a new server each time, *then* E01 reaches `done` with committed records equal to the uninterrupted run's and the call log counts no call twice.
+
+#### FS-APP-57 E15: a second machine replays every sampled verdict
+
+On a clean clone of the committed `examples/lend/` after E01 to E09, with another `$SHERPA_HOME`, another `--now`, no machine file and a provider that refuses every call: `gate.run` G1 on Lend's brief, G2 on each IR file, G3 on each IR file and target (tool layers from the tool recordings), and G4 on `lend.app`. Every judge layer is `replayed` from the committed verdict records ([07-gates.md](07-gates.md) FS-GATE-21), no call is made, and `git status` is clean.
+
+- **Source:** plan §4.4 (E15); S3-05; [07-gates.md](07-gates.md) FS-GATE-20, FS-GATE-21; principle FS-PRIN-06.
+- **Acceptance:**
+  - `fs_app_57_every_verdict_replays_with_zero_calls`: *Given* the clone, *when* the gates run on every subject on both fronts, *then* every judge layer's provenance is `replayed`, the call log is empty, `gate.results` equals the original machine's for every subject, and `git status` is clean.
+  - `fs_app_57_missing_verdict_calls_and_fails`: *Given* the clone with the verdict record of `lend.loans`' G2 removed, *when* G2 runs on `lend.loans`, *then* its judge layers make calls, each fails with `model/unrecorded`, and nothing else is replayed in their place.
+
+#### FS-APP-58 Keyed answers and values of E10 to E15
+
+| Scenario | Keyed by | Answer or value |
+|---|---|---|
+| E10 | Q-1 | "They stay on the phone and are never shown in the app." |
+| E10 | iOS identity | team `ABCDE12345`, app ID `org.example.lend` |
+| E10 | Android identity | app ID `org.example.lend`; upload certificate: the fingerprint the tool recording's `upload-key` check emits |
+| E10 | release version | `1.0.0` |
+| E10 | the delivery amendment | "On Android it ships as a library another team's app embeds; on iOS it stays an app." |
+| E12 | the hand edit | one string literal changed in the generated Android loan list view |
+
+E11, E13, E14 and E15 need no answer beyond E01's and E04's. The identity values are placeholders of a reserved domain and no real account.
+
+- **Source:** plan §4.4; FS-APP-32 ("Other scenarios add their own keyed entries (SP-D)"); [13-targets-release.md](13-targets-release.md) FS-REL-14.
+- **Acceptance:**
+  - `fs_app_58_every_keyed_answer_is_used`: *Given* the script's entries of E10 to E15, *when* those scenarios have run, *then* each entry was used and no question went unanswered for lack of one.
+
 ## Deliberate differences
 
 - **Notes is replaced by Lend** (decision 0206). Lend is larger on purpose: two features, four ports (one optional, two platform-owned), a modal route, an exit, a hook and an adopted unit, none of which the Notes sample had together.
@@ -587,6 +715,8 @@ No model is called (FS-PRIN-19) to produce Lend, its recordings or its G0 materi
 - **The sample's model answers are authored**, not recorded from a real run, until M11 (plan §4.4). The old sample's recording came from real runs.
 - **The expected brief is checked by keys, not by text** (FS-APP-42), so the authored brief and the realistic one are scored alike.
 - **The committed sample ends E01 with an architecture link** in its chain; the old sample had none (CR-1 §9 kept Notes without one).
+- **SP-D: every scenario runs on both fronts** and ends with byte-identical projects (FS-APP-50); the old engine ran its IDE sequence on one front only (`scripts/ide-client.ts`). Reason: plan §4.4.
+- **SP-D: Q-1 is closed outside a flow by `brief.answer`** (FS-APP-52), a method new in [14-protocol.md](14-protocol.md); the old engine had `question.close`. Reason: G5 asks Q-1 outside any flow (Q-PROTO-10).
 
 ## Decided questions
 
@@ -599,3 +729,12 @@ The owner accepted every recommendation below on 2026-12-16 (SP-A review); each 
 - **Q-APP-5** Q-1 closes "before the release", that is at G5, while the old brief allowed G1–G4 only. **Recommendation:** let 05 allow G5 for open questions; E10 closes Q-1.
 - **Q-APP-6** Which unit is adopted as hand code in E09. **Recommendation:** the iOS text of the due badge ("due in 3 days"), rung `unit`, reason `platform-quirk`, owner the developer; fixed at SP-D.
 - **Q-APP-7** Languages English and Italian. **Recommendation:** yes.
+
+## Open questions (SP-D)
+
+All are **Decided 2026-12-18 (0210): the recommendation.** The owner reviews them before M11.
+
+- **Q-APP-8 Equal ends on both fronts.** Should the CLI run and the server run of a scenario end with byte-identical projects, or only with equal outcomes? **Recommendation:** byte-identical (machine files aside), with the same `--now` and seed (FS-APP-50): it is the cheapest proof that the two fronts are one library. **Decided 2026-12-18 (0210): the recommendation.**
+- **Q-APP-9 Where E10's library delivery comes from.** [13-targets-release.md](13-targets-release.md) FS-REL-46 delivers "the same composition" as a library on Android with two versions in one release record, but Lend's brief delivers an app on both targets, and a configuration that disagrees with the brief is `delivery/mismatch` (FS-REL-30). **Recommendation:** in the same project, after 1.0.0, a brief flow amends the `delivery` entry for Android (the developer's words in FS-APP-58), so the brief stays the source of the form and the release record holds two versions; the authored recording gains that flow's entries. FS-REL-46's "one `RL-` record per target" is read as one per G5 approval: three in all. **Decided 2026-12-18 (0210): the recommendation.**
+- **Q-APP-10 E12's edit.** **Recommendation:** one string literal of the generated Android loan list view (FS-APP-58): a template-written file, so `drift.restore` can put it back with no model. **Decided 2026-12-18 (0210): the recommendation.**
+- **Q-APP-11 E13's long write.** **Recommendation:** E04's apply, made long by a tool recording that answers its build after 5 seconds (FS-APP-55), so the scenario costs no model call and the 200 ms bound is measured against a real wait. **Decided 2026-12-18 (0210): the recommendation.**
