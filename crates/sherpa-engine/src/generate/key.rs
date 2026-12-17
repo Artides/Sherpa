@@ -142,22 +142,7 @@ pub fn model_key(
     stub: &str,
     process: &Process,
 ) -> Result<Halves, CanonicalError> {
-    let guides = pack
-        .manifest
-        .skills
-        .iter()
-        .filter(|s| {
-            s.when
-                .as_deref()
-                .is_none_or(|w| sherpa_pack::units::holds(w, &unit.record))
-        })
-        .map(|s| {
-            (
-                s.file.clone(),
-                pack.text(&s.file).unwrap_or_default().to_owned(),
-            )
-        })
-        .collect();
+    let guides = sherpa_pack::units::guides(pack, unit, "implementer");
     let inputs = hash_of(&Inputs {
         slice,
         stub,

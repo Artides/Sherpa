@@ -600,6 +600,21 @@ fn in_form(form: Option<Delivery>, record: &UnitRecord) -> bool {
     form.is_none_or(|f| record.delivery == f.name())
 }
 
+/// The guides a model in `role` is given for `unit` (FS-PACK-25): each skill whose roles name
+/// `role`, whose kinds name the unit's kind (every kind when absent) and whose condition holds on
+/// the unit's record, in the manifest's order, as `(file, text)`.
+#[must_use]
+pub fn guides(pack: &Pack, unit: &Unit, role: &str) -> Vec<(String, String)> {
+    pack.manifest
+        .skills
+        .iter()
+        .filter(|s| s.roles.iter().any(|r| r == role))
+        .filter(|s| s.kinds.as_ref().is_none_or(|k| k.contains(&unit.decl.id)))
+        .filter(|s| s.when.as_deref().is_none_or(|w| holds(w, &unit.record)))
+        .filter_map(|s| Some((s.file.clone(), pack.text(&s.file)?.to_owned())))
+        .collect()
+}
+
 /// Whether the condition `when` holds on `record`; an ill-typed or failing condition does not.
 #[must_use]
 pub fn holds(when: &str, record: &UnitRecord) -> bool {

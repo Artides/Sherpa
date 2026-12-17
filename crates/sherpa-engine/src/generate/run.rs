@@ -418,18 +418,7 @@ impl Run<'_, '_> {
     /// The first-writing request of `p` (FS-GEN-27).
     fn request(&self, p: &Planned, previous: Option<String>) -> Request {
         let pack = self.g.pack;
-        let kind = kind_of(
-            self.g.snapshot,
-            p.unit.ir.as_ref().map_or("", |(i, _)| i.as_str()),
-        );
-        let guides = pack
-            .manifest
-            .skills
-            .iter()
-            .filter(|s| s.roles.iter().any(|r| r == "implementer"))
-            .filter(|s| s.kinds.as_ref().is_none_or(|k| k.contains(&kind)))
-            .filter_map(|s| Some((s.file.clone(), pack.text(&s.file)?.to_owned())))
-            .collect();
+        let guides = sherpa_pack::units::guides(pack, &p.unit, "implementer");
         let (ir, _) = p.unit.ir.clone().unwrap_or_default();
         let mut irs = vec![ir.clone()];
         if let Some(e) = self.g.snapshot.working.get(&ir) {

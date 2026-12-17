@@ -197,7 +197,25 @@ fn fs_pack_13_source_has_the_header() {
 // spec: FS-PACK-13
 #[test]
 fn fs_pack_13_data_unit_has_no_header() {
-    let (dir, _pack, p) = lend_plan("ios");
+    data_unit_is_the_stored_vectors("ios");
+}
+
+// spec: FS-PACK-17
+#[test]
+fn fs_pack_17_vectors_are_copied_byte_for_byte() {
+    data_unit_is_the_stored_vectors("ios");
+    data_unit_is_the_stored_vectors("android");
+    let (_d1, _p1, ios) = lend_plan("ios");
+    let (_d2, _p2, android) = lend_plan("android");
+    assert_eq!(
+        unit(&ios, "lend.loans/featureVectors").bytes,
+        unit(&android, "lend.loans/featureVectors").bytes,
+        "both targets write the same bytes"
+    );
+}
+
+fn data_unit_is_the_stored_vectors(target: &str) {
+    let (dir, _pack, p) = lend_plan(target);
     let u = unit(&p, "lend.loans/featureVectors");
     let bytes = u.bytes.clone().expect("a data unit");
     let stored = std::fs::read(

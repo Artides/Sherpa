@@ -528,3 +528,64 @@ fn fs_pack_08_feature_item_has_its_ports_and_scenarios() {
     assert_eq!(ports, &["store", "reminders", "clock"]);
     assert_eq!(scenarios.first().map(String::as_str), Some("lendOne"));
 }
+
+const MODEL_UNITS: &str = "  - {id: useCase, kind: feature, from: useCases, path: \"Sources/{{ file.id | pascal }}/{{ element.id | pascal }}.swift\", writer: model, stub: templates/S.tpl}\n  - {id: screenModel, kind: feature, from: screens, path: \"Sources/{{ file.id | pascal }}/{{ element.id }}Model.swift\", writer: model, stub: templates/S.tpl}\n";
+const STUB: &str = "public func {{ element.id }}() { fatalError(\"sherpa: not generated\") }\n";
+
+fn guide_files(p: &Pack, u: &Unit) -> Vec<String> {
+    sherpa_pack::units::guides(p, u, "implementer")
+        .into_iter()
+        .map(|(f, _)| f)
+        .collect()
+}
+
+// spec: FS-PACK-25
+#[test]
+fn fs_pack_25_wire_guide_only_where_used() {
+    let p = pack(
+        MODEL_UNITS,
+        "skills:\n  - {id: wire, file: skills/wire.md, roles: [implementer], when: unit.usesWire}\n  - {id: plain, file: skills/plain.md, roles: [implementer], when: '!unit.usesWire'}\n",
+        &[
+            ("templates/S.tpl", STUB),
+            ("skills/wire.md", "Wire.\n"),
+            ("skills/plain.md", "Plain.\n"),
+        ],
+    );
+    let lend = Lend::read();
+    let planned = lend.plan(&p, None, false);
+    let cases: Vec<&Unit> = ok(&planned)
+        .iter()
+        .filter(|u| u.decl.id == "useCase")
+        .collect();
+    assert_ne!(cases.len(), 0, "Lend has use cases");
+    for u in cases {
+        let want = if u.record.uses_wire {
+            "skills/wire.md"
+        } else {
+            "skills/plain.md"
+        };
+        assert_eq!(guide_files(&p, u), [want], "{}", u.id);
+    }
+}
+
+// spec: FS-PACK-25
+#[test]
+fn fs_pack_25_kind_guide() {
+    let p = pack(
+        MODEL_UNITS,
+        "skills:\n  - {id: views, file: skills/views.md, roles: [implementer], kinds: [screenView]}\n  - {id: models, file: skills/models.md, roles: [implementer], kinds: [screenModel]}\n  - {id: other, file: skills/other.md, roles: [verifier]}\n",
+        &[
+            ("templates/S.tpl", STUB),
+            ("skills/views.md", "Views.\n"),
+            ("skills/models.md", "Models.\n"),
+            ("skills/other.md", "Other.\n"),
+        ],
+    );
+    let lend = Lend::read();
+    let planned = lend.plan(&p, Some(&["lend.loans"]), false);
+    let model = ok(&planned)
+        .iter()
+        .find(|u| u.decl.id == "screenModel")
+        .expect("a screen model");
+    assert_eq!(guide_files(&p, model), ["skills/models.md"]);
+}

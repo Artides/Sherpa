@@ -261,7 +261,7 @@ A `data` unit names one data set the engine computes: `vectors` and `walks` (the
 
 - **Source:** old docs `docs/packs.md` (`writer: data` and its data names); decision 0019 (the engine copies the frozen vectors into the test bundle); decisions 0100, 0145, 0151.
 - **Acceptance:**
-  - `fs_pack_17_vectors_are_copied_byte_for_byte`: *Given* `lend.loans` 0.1.0 frozen with stored vectors, *when* its vectors unit is written on both targets, *then* both files equal the stored oracle's canonical JSON.
+  - `fs_pack_17_vectors_are_copied_byte_for_byte`: *Given* `lend.loans` 0.1.0 frozen with stored vectors, *when* its vectors unit is written on both targets, *then* both files equal the stored oracle without its `version` and `hash`, in canonical file form, as FS-PACK-13 says (amended in M4).
   - `fs_pack_17_icon_bytes_are_the_asset`: *Given* an app whose flat icon is a bound PNG asset, *when* its icon unit is written, *then* the file's SHA-256 is the asset's hash.
 
 #### FS-PACK-18 Model units start from stubs
@@ -358,7 +358,7 @@ A code rules file lists `{id, statement, pattern, units?}`. The pattern runs on 
 
 - **Source:** old docs `docs/packs.md` (Guides for the implementer; `skills/checklist.yaml`); decisions 0042 (wire guide only where used), 0101 (hooks guide for screens with hooks), 0109 (guide per kind); new (one declaration instead of names fixed by the engine).
 - **Acceptance:**
-  - `fs_pack_25_wire_guide_only_where_used`: *Given* a guide with `when: unit.usesWire` and two use cases, one in a file using `timestamp`, *when* their inputs are listed, *then* only that one has the guide.
+  - `fs_pack_25_wire_guide_only_where_used`: *Given* a guide with `when: unit.usesWire`, another with `when: '!unit.usesWire'`, and the reference app's use cases, *when* their inputs are listed, *then* each use case has exactly the guide whose condition holds on its record (amended in M4: every use case of the reference app uses a wire type).
   - `fs_pack_25_kind_guide`: *Given* a guide with `kinds: [screenView]`, *when* the inputs of a `screenModel` unit are listed, *then* the guide is not among them.
 
 ### Settings and tools
@@ -383,10 +383,12 @@ A secret setting may appear in a pack in exactly one place: as the value of an e
 
 #### FS-PACK-28 Pinned tools are fetched once and checked
 
-`tools.<name>` pins a program: `version`, `url` (a template with `{{ version }}`), `sha256` and `program` (its path inside the unpacked archive). When a recipe needs a setting with `provide: tool` and no value is set for it, the engine looks for the program in the person's cache (`$SHERPA_CACHE` or `~/.cache/sherpa`); if it is not there it downloads the archive, refuses it unless its SHA-256 is the pinned one (`tool/hash`, nothing unpacked), unpacks it into a temporary folder of the cache and moves it into place in one step, so a half-done download is never taken for a tool. A value set for the setting wins over the pin. Under a tool recording no download happens: the fetch is answered by the recording or fails with `tool/unrecorded` ([FS-PRIN-19](00-principles.md)). `tools ensure <target>` fetches every pinned tool ahead.
+`tools.<name>` pins a program: `version`, `url` (a template with `{{ version }}`), `sha256` and `program` (its path inside the unpacked archive). When a recipe needs a setting with `provide: tool` and no value is set for it, the engine looks for the program in the person's cache (`$SHERPA_CACHE` or `~/.cache/sherpa`); if it is not there it downloads the archive, refuses it unless its SHA-256 is the pinned one (`tool/hash`, nothing unpacked), unpacks it into a temporary folder of the cache and moves it into place in one step, so a half-done download is never taken for a tool. A value set for the setting wins over the pin. The download is a run of `curl` and the unpacking a run of `tar`, both through the engine's tool runner, so the engine holds no network code of its own; a download or unpacking that fails, or an archive without the program, is `tool/fetch`, and nothing is put in place. Under a tool recording no download happens: the fetch is answered by the recording or fails with `tool/unrecorded` ([FS-PRIN-19](00-principles.md)) (amended in M4). `tools ensure <target>` fetches every pinned tool ahead.
 
 - **Source:** decision 0082; decision 0141 (Tools); old docs `docs/sherpa.md` §7.6 (Strumenti).
 - **Acceptance:**
+  - `fs_pack_28_fetched_tool_is_checked_and_put_in_place`: *Given* recordings of the download and the unpacking, *when* the tool is ensured, *then* its program is in the cache's tool folder and no temporary folder is left.
+  - `fs_pack_28_unanswered_fetch_is_unrecorded`: *Given* no recording, *when* the tool is ensured, *then* it fails with `tool/unrecorded`.
   - `fs_pack_28_wrong_hash_is_refused`: *Given* a recorded download whose bytes have another SHA-256, *when* the tool is ensured, *then* it fails with `tool/hash` and nothing is under the cache's tool folder.
   - `fs_pack_28_cached_tool_is_not_fetched`: *Given* the pinned tool already unpacked in the cache, *when* a recipe needs it, *then* no download is made and the cached program is used.
   - `fs_pack_28_set_value_wins`: *Given* a machine value for the setting, *when* a recipe needs it, *then* that value is used and the cache is not read.

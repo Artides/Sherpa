@@ -24,8 +24,8 @@ pub struct Request {
     pub slice: Value,
     /// Its stub's body.
     pub stub: String,
-    /// The pack's guides for its kind, by file.
-    pub guides: BTreeMap<String, String>,
+    /// The pack's guides for the unit (FS-PACK-25), in the manifest's order, as `(file, text)`.
+    pub guides: Vec<(String, String)>,
     /// The program units of its IR and of the IR files it requires, and the stubs of the other
     /// model units of its IR, by path.
     pub context: BTreeMap<String, String>,

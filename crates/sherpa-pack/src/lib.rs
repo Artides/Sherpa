@@ -9,6 +9,7 @@ pub mod recipe;
 pub mod scope;
 pub mod spell;
 pub mod template;
+pub mod tool;
 pub mod units;
 
 pub use load::{Files, Loaded, Pack, load, pack_hash, read_folder};
