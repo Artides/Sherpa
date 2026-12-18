@@ -11,6 +11,7 @@
     reason = "the engine's support modules are shared whole"
 )]
 
+mod e2e_support;
 #[path = "../../sherpa-engine/tests/flow_support/mod.rs"]
 mod flow_support;
 #[path = "../../sherpa-engine/tests/g2_support/mod.rs"]
@@ -26,134 +27,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use e2e_support::{FlowHost, Front, Line, Wire, options};
 use flow_support::{Flow, project_files};
 use serde_json::{Value, json};
-use sherpa_base::{Cancel, Timestamp};
-use sherpa_engine::flow::Code;
-use sherpa_engine::gate::{evaluator, g4};
-use sherpa_engine::generate::run::Limits;
-use sherpa_engine::interview::{Env, Settings};
-use sherpa_protocol::cli::Globals;
+use sherpa_engine::gate::evaluator;
 use sherpa_protocol::dispatch::Host;
-use sherpa_protocol::outcome::Outcome;
-use sherpa_server::{Options, listen};
+use sherpa_server::listen;
 use support::Client;
-
-/// A host on one of the engine's test flows: its world, its packs, its `Lab` and its writer; the
-/// call's own cancel signal reaches the code side.
-struct FlowHost(Flow);
-
-impl Host for FlowHost {
-    fn root(&self) -> &Path {
-        self.0.root()
-    }
-    fn settings(&self) -> &Settings {
-        &self.0.w.settings
-    }
-    fn now(&self) -> Timestamp {
-        sherpa_base::Clock::now(&self.0.w.clock)
-    }
-    fn author(&self) -> String {
-        interview_support::AUTHOR.to_owned()
-    }
-    fn home(&self) -> Option<&Path> {
-        None
-    }
-    fn with_env(&self, cancel: &Cancel, f: &mut dyn FnMut(&Env<'_>) -> Outcome) -> Outcome {
-        let f0 = &self.0;
-        let code = Code {
-            packs: &f0.packs,
-            plan: &f0.plan,
-            recipe_settings: std::collections::BTreeMap::new(),
-            tools: &f0.lab,
-            implementer: &f0.writer,
-            escalation: &f0.writer,
-            limits: Limits::default(),
-            cancel,
-            person_units: g4::PERSON_UNITS,
-        };
-        let env = Env {
-            code: Some(&code),
-            ..f0.w.env()
-        };
-        f(&env)
-    }
-}
-
-/// One front: a method with its parameters in, the exit and the JSON out.
-trait Front {
-    fn call(&mut self, method: &str, params: Value) -> (u8, Value);
-}
-
-/// The server, over one connection.
-struct Wire(Client);
-
-impl Front for Wire {
-    fn call(&mut self, method: &str, params: Value) -> (u8, Value) {
-        let a = self.0.call(method, params);
-        if let Some(r) = a.get("result") {
-            (0, r.clone())
-        } else {
-            let data = &a["error"]["data"];
-            let exit = u8::try_from(data["exit"].as_u64().unwrap()).unwrap();
-            (exit, data.clone())
-        }
-    }
-}
-
-/// The command line, run in this process on the same host type.
-struct Line {
-    host: Arc<FlowHost>,
-}
-
-impl Front for Line {
-    fn call(&mut self, method: &str, params: Value) -> (u8, Value) {
-        let m = sherpa_protocol::table::method(method).unwrap();
-        let mut args = m.command();
-        let ps = m.params();
-        let operands: Vec<&sherpa_protocol::table::Param> =
-            ps.iter().filter(|p| p.operand).collect();
-        let object = params.as_object().unwrap();
-        for p in &operands {
-            if let Some(v) = object.get(p.name) {
-                args.push(v.as_str().unwrap().to_owned());
-            }
-        }
-        for (k, v) in object {
-            if operands.iter().any(|p| p.name == k) {
-                continue;
-            }
-            args.push(format!("--{}", sherpa_protocol::table::kebab(k)));
-            match v {
-                Value::String(s) => args.push(s.clone()),
-                Value::Bool(true) => {}
-                other => args.push(other.to_string()),
-            }
-        }
-        args.push("--json".to_owned());
-        let host = Arc::clone(&self.host);
-        let make = move |_: &Path, _: &Globals| -> Result<Arc<dyn Host>, String> {
-            Ok(Arc::clone(&host) as Arc<dyn Host>)
-        };
-        let (mut out, mut err) = (Vec::new(), Vec::new());
-        let exit = sherpa_cli::run(
-            &args,
-            self.host.root(),
-            &make,
-            &Cancel::new(),
-            &mut out,
-            &mut err,
-        );
-        let text = String::from_utf8(out).unwrap();
-        let value = serde_json::from_str(&text).unwrap_or_else(|_| {
-            panic!(
-                "{args:?}: not JSON: {text}{}",
-                String::from_utf8_lossy(&err)
-            )
-        });
-        (exit, value)
-    }
-}
 
 /// E01 from Verify to `done` through `front`: every G2 question answered as the engine's tests do,
 /// the policy's questions `yes`, the green light on the staged packet. Returns each call's method
@@ -225,13 +105,6 @@ fn sockets(root: &Path) -> Vec<PathBuf> {
         }
     }
     out
-}
-
-fn options() -> Options {
-    Options {
-        watch: Duration::from_millis(200),
-        ..Options::default()
-    }
 }
 
 /// The reads FS-UML-28 and FS-PROTO-37 check on Lend after E01, over the server; they write

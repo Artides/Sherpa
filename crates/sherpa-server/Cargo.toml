@@ -18,6 +18,7 @@ serde_json.workspace = true
 sherpa-base = { path = "../sherpa-base" }
 sherpa-engine = { path = "../sherpa-engine" }
 sherpa-protocol = { path = "../sherpa-protocol" }
+sherpa-text = { path = "../sherpa-text" }
 thiserror.workspace = true
 uuid.workspace = true
 

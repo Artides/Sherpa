@@ -9,6 +9,7 @@
 pub mod events;
 pub mod picture;
 pub mod place;
+pub mod tail;
 
 use std::collections::{BTreeMap, VecDeque};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -123,6 +124,9 @@ impl std::fmt::Debug for Core {
     }
 }
 
+/// How often the run log is read while a write runs.
+const TAIL_EVERY: Duration = Duration::from_millis(25);
+
 fn epoch() -> String {
     uuid::Uuid::now_v7().to_string()
 }
@@ -231,7 +235,32 @@ impl Core {
                 json!({"call": job.call, "method": job.method.name, "phase": "started", "flow": job.params.text("id")}),
             ));
             let before = lock(&self.picture).clone();
-            let out = dispatch::call(self.host.as_ref(), job.method, &job.params, &job.cancel);
+            // 08 FS-FLOW-62, FS-PROTO-19: a call on a flow in a worktree changes that tree; its
+            // events name paths relative to it and carry the flow.
+            let flow = job
+                .params
+                .flow_id(if job.method.is_flow() { "id" } else { "flow" })
+                .map(|f| f.to_string());
+            let worktree = dispatch::scope::worktree(self.host.as_ref(), job.method, &job.params)
+                .ok()
+                .flatten()
+                .map(|root| dispatch::scope::Scoped {
+                    inner: self.host.as_ref(),
+                    root,
+                });
+            let tree_before = worktree
+                .as_ref()
+                .map(|w| Picture::take(w, &Picture::default()));
+            let out = self.tailed(&job, flow.as_deref(), &before);
+            if let (Some(w), Some(tb)) = (&worktree, &tree_before) {
+                let ta = Picture::take(w, tb);
+                for mut e in tb.events(&ta, &job.call) {
+                    if let Some(f) = &flow {
+                        e.members.insert("flow".to_owned(), json!(f));
+                    }
+                    self.emit(e);
+                }
+            }
             let after = Picture::take(self.host.as_ref(), &before);
             for e in before.events(&after, &job.call) {
                 self.emit(e);
@@ -266,6 +295,51 @@ impl Core {
             out
         };
         self.finish(&job, &outcome);
+    }
+
+    /// Runs `job`'s call while its run log is tailed (FS-PROTO-26): every entry appended is sent
+    /// as `log`, and as `progress` with the meter's figures so far (FS-MODEL-38). The tail is
+    /// read again once the call has returned, so no entry is missed.
+    fn tailed(&self, job: &Job, flow: Option<&str>, before: &Picture) -> Outcome {
+        let Some(path) = self.host.run_log() else {
+            return dispatch::call(self.host.as_ref(), job.method, &job.params, &job.cancel);
+        };
+        let step = flow
+            .and_then(|f| before.step_of(f))
+            .unwrap_or_else(|| json!(job.method.name));
+        let mut tail = tail::Tail::at_end(path);
+        let mut meter = tail::Meter::default();
+        let done = AtomicBool::new(false);
+        let send = |tail: &mut tail::Tail, meter: &mut tail::Meter| {
+            for entry in tail.drain() {
+                meter.count(&entry);
+                self.emit(Event::new("log", json!({"entry": entry})));
+                let mut members = json!({
+                    "call": job.call, "method": job.method.name, "flow": flow, "step": step,
+                });
+                if let (Value::Object(m), Value::Object(fig)) = (&mut members, meter.members()) {
+                    m.extend(fig);
+                }
+                self.emit(Event::new("progress", members));
+            }
+        };
+        let out = std::thread::scope(|s| {
+            let watcher = s.spawn(|| {
+                while !done.load(Ordering::SeqCst) {
+                    std::thread::sleep(TAIL_EVERY);
+                    send(&mut tail, &mut meter);
+                }
+                (tail, meter)
+            });
+            let out = dispatch::call(self.host.as_ref(), job.method, &job.params, &job.cancel);
+            done.store(true, Ordering::SeqCst);
+            (out, watcher.join())
+        });
+        let (out, joined) = out;
+        if let Ok((mut tail, mut meter)) = joined {
+            send(&mut tail, &mut meter);
+        }
+        out
     }
 
     /// Marks `job` done and hands its answer to the connection that sent it.

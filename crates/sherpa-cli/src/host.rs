@@ -209,9 +209,7 @@ impl ProcessHost {
             }
             None => Box::new(SystemIds),
         };
-        let targets: Vec<String> = config_value["targets"]
-            .as_object()
-            .map_or_default(|t| t.keys().cloned().collect());
+        let targets: Vec<String> = installed::targets(&config_value);
         let (packs, _) = installed::packs(root, &targets);
         let plan = installed::settings(&config_value, models.as_ref().ok().map(|m| &m.config));
         let platform = sherpa_engine::interview::platform_words(
@@ -245,8 +243,13 @@ impl ProcessHost {
         })
     }
 
+    /// The run of this process: `R-<pid>`, its log at `.sherpa/runs/R-<pid>.jsonl`.
+    fn run_name() -> String {
+        format!("R-{}", std::process::id())
+    }
+
     fn runner(&self, models: &Models, cancel: &Cancel) -> Runner {
-        let run = format!("R-{}", std::process::id());
+        let run = Self::run_name();
         let g0: Box<dyn G0Bind> = if models.recorded {
             Box::new(Unbound)
         } else {
@@ -306,6 +309,21 @@ impl Host for ProcessHost {
 
     fn plan_settings(&self) -> Option<&plan::Settings> {
         Some(&self.plan)
+    }
+
+    fn engine_packs(&self) -> &'static [(&'static str, &'static str, &'static [u8])] {
+        crate::ENGINE_PACKS
+    }
+
+    fn run_log(&self) -> Option<PathBuf> {
+        Some(
+            self.root
+                .join(format!(".sherpa/runs/{}.jsonl", Self::run_name())),
+        )
+    }
+
+    fn model_config(&self) -> Option<&ModelConfig> {
+        self.models.as_ref().ok().map(|m| &m.config)
     }
 
     fn secrets(&self) -> Vec<String> {

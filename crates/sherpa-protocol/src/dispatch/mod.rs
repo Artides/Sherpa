@@ -7,8 +7,12 @@
 mod files;
 mod flows;
 mod gc;
+mod generation;
 mod more;
+mod oracles;
 mod reads;
+mod release;
+pub mod scope;
 mod uml;
 
 use std::path::Path;
@@ -52,6 +56,20 @@ pub trait Host: Send + Sync {
     }
     /// What generation's plan needs (09-generation.md FS-GEN-12), when the host composes it.
     fn plan_settings(&self) -> Option<&sherpa_engine::generate::plan::Settings> {
+        None
+    }
+    /// The engine's own packs, embedded in the binary: `(target, path, bytes)` (10-packs.md
+    /// FS-PACK-02, Q-PACK-7).
+    fn engine_packs(&self) -> &'static [(&'static str, &'static str, &'static [u8])] {
+        &[]
+    }
+    /// The project's model configuration, when it loads (12-eval.md FS-EVAL-06).
+    fn model_config(&self) -> Option<&sherpa_model::ModelConfig> {
+        None
+    }
+    /// The run log the calls' model entries are appended to, when the host keeps one in a known
+    /// place: the server tails it while a write runs (FS-PROTO-25 `progress` and `log`).
+    fn run_log(&self) -> Option<std::path::PathBuf> {
         None
     }
     /// The secrets known in the process, never to be sent (FS-PROTO-29).
@@ -104,16 +122,20 @@ pub fn call(host: &dyn Host, method: &Method, params: &Params, cancel: &Cancel) 
     if cancel.is_cancelled() {
         return Outcome::rule(&catalogue::CANCELLED).with("started", false);
     }
-    if let Some(scope) = params.flow_id("flow")
-        && !method.is_flow()
-        && method.name != "finding.decide"
-        && sherpa_engine::flow::read(host.root(), &scope).is_err()
-    {
-        // 08 FS-FLOW-62: a scoped call names a flow; worktrees are not built, so the flow
-        // must live in this tree.
-        return Outcome::failed(2, sherpa_engine::flow::UNKNOWN.as_str())
-            .with("flow", scope.to_string());
+    // 08 FS-FLOW-62: a call on a flow that lives in a worktree runs on that worktree.
+    match scope::worktree(host, method, params) {
+        Err(refused) => return *refused,
+        Ok(Some(root)) => {
+            let scoped = scope::Scoped { inner: host, root };
+            return run(&scoped, method, params, cancel);
+        }
+        Ok(None) => {}
     }
+    run(host, method, params, cancel)
+}
+
+/// Runs `method` on `host`'s tree.
+fn run(host: &dyn Host, method: &Method, params: &Params, cancel: &Cancel) -> Outcome {
     let out = match method.name {
         "workspace.state" => reads::workspace_state(host),
         "check" => reads::check(host),
@@ -138,10 +160,51 @@ pub fn call(host: &dyn Host, method: &Method, params: &Params, cancel: &Cancel) 
         "trace.matrix" => more::trace_matrix(host, params),
         "drift" => more::drift(host, params),
         "pack.list" => more::pack_list(host),
+        "pack.install" => more::pack_install(host, params, cancel),
         "init" => more::init(host, cancel),
         "brief.answer" => more::brief_answer(host, params, cancel),
         "records.normalize" => more::records_normalize(host, params, cancel),
         "hook.install" => more::hook_install(host, cancel),
+        "target.show" => release::target_show(host, params),
+        "release.show" => release::release_show(host, params),
+        "release.packetText" => release::release_packet_text(host, params),
+        "delivery.show" => release::delivery_show(host, params),
+        "library.surface" => release::library_surface(host, params),
+        "approvers.list" => release::approvers_list(host),
+        "target.link" => release::target_link(host, params, cancel),
+        "target.unlink" => release::target_unlink(host, params, cancel),
+        "target.secret" => release::target_secret(host, params, cancel),
+        "approvers.simulate" => release::approvers_simulate(host, params, cancel),
+        "approvers.trust" => release::approvers_trust(host, params, cancel),
+        "approvers.sign" => release::approvers_sign(host, params, cancel),
+        "release.cut" => release::release_cut(host, params, cancel),
+        "gate.run" => release::gate_run(host, params, cancel),
+        "gate.approve" => release::gate_approve(host, params, cancel),
+        "target.check" => release::target_check(host, params, cancel),
+        "run" => release::run(host, params, cancel),
+        "generate" => generation::generate(host, params, cancel),
+        "generate.cold" => generation::cold(host, params, cancel),
+        "generate.coldProof" => generation::cold_proof(host, params, cancel),
+        "generate.reuse" => generation::reuse(host, params, cancel),
+        "drift.restore" => generation::restore(host, params, cancel),
+        "generate.plan" => generation::plan_read(host, params),
+        "replay" => generation::replay_read(host, params),
+        "file.engine" => generation::file_engine(host, params),
+        "hand.list" => generation::hand_list(host, params),
+        "ir.views" => oracles::ir_views(host, params),
+        "vectors.write" => {
+            oracles::oracle_write(host, params, cancel, sherpa_sem::oracle::Oracle::Vectors)
+        }
+        "walks.write" => {
+            oracles::oracle_write(host, params, cancel, sherpa_sem::oracle::Oracle::Walks)
+        }
+        "pack.check" => oracles::pack_check(host, params),
+        "eval.check" => oracles::eval_check(host),
+        "eval.calibration" => Outcome::ok(serde_json::json!({
+            "rows": serde_json::to_value(sherpa_engine::gate::calibration::report(host.root()))
+                .unwrap_or(Value::Null),
+        })),
+        "flow.briefDiff" => oracles::brief_diff(host, params),
         "ir.outline" | "ir.diagrams" | "ir.diagram" | "ir.diagramText" | "ir.storyboard"
         | "diagram.positions" | "diagram.layout" => uml::call(host, method.name, params),
         name if method.kind == Kind::Write
@@ -181,43 +244,6 @@ fn refresh_check_cache(host: &dyn Host, method: &Method) {
 pub fn bound(name: &str) -> bool {
     !matches!(
         name,
-        "flow.briefDiff"
-            | "gate.run"
-            | "gate.approve"
-            | "ir.views"
-            | "vectors.write"
-            | "walks.write"
-            | "generate"
-            | "generate.cold"
-            | "generate.coldProof"
-            | "generate.reuse"
-            | "drift.restore"
-            | "generate.plan"
-            | "hand.list"
-            | "file.engine"
-            | "replay"
-            | "pack.check"
-            | "library.surface"
-            | "pack.install"
-            | "target.show"
-            | "release.show"
-            | "release.packetText"
-            | "delivery.show"
-            | "approvers.list"
-            | "target.link"
-            | "target.unlink"
-            | "target.secret"
-            | "approvers.simulate"
-            | "approvers.trust"
-            | "target.check"
-            | "run"
-            | "release.cut"
-            | "approvers.sign"
-            | "eval.check"
-            | "eval.calibration"
-            | "eval.run"
-            | "eval.canary"
-            | "eval.stability"
-            | "eval.accept"
+        "eval.run" | "eval.canary" | "eval.stability" | "eval.accept"
     )
 }

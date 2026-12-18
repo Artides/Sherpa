@@ -22,3 +22,5 @@ M9 (protocol, server, CLI) is then built in the same pass. Later the same night 
 - Every spec reading of M8 and every SP-D recommendation stays reversible. The M8 report lists them, with the three points above at the top, for review before M10.
 - If the owner reverses one, the rework lands in M9's thin layer or in the flow code; no IR or generated code produced so far depends on it.
 - Unchanged: no push, no merge, no real model call, no Xcode or Gradle; tests use stand-ins and recordings only.
+
+**Amended 2026-12-18 (owner):** this session stopped after M9, not before M11. The branch is pushed and the work is handed to a teammate (`docs/rewrite/HANDOFF.md`). Shadow run 2's go-ahead was not used here; whoever runs M10 confirms it with the owner first. Decision 0211 adds M10R before M11; the owner's review of M8–M10 happens in M10R's packet.

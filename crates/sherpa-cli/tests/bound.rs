@@ -336,7 +336,7 @@ fn fs_rec_02_init_writes_the_machine_paths_once() {
     }
     let config = std::fs::read(root.join(".sherpa/config.yaml")).unwrap();
     // FS-REC-03: a second init creates nothing and keeps the configuration's bytes.
-    std::fs::write(root.join(".sherpa/config.yaml"), b"# mine\ntargets: {}\n").unwrap();
+    std::fs::write(root.join(".sherpa/config.yaml"), b"# mine\ntargets: []\n").unwrap();
     let again = sherpa(&root, &["init", "--json"]);
     assert_eq!(again.status.code(), Some(0));
     assert_eq!(json(&again)["written"], serde_json::json!([]));
@@ -346,7 +346,7 @@ fn fs_rec_02_init_writes_the_machine_paths_once() {
     );
     assert_eq!(
         std::fs::read_to_string(root.join(".sherpa/config.yaml")).unwrap(),
-        "# mine\ntargets: {}\n"
+        "# mine\ntargets: []\n"
     );
 }
 

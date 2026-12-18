@@ -54,6 +54,8 @@ pub struct TestHost {
     pub platform: PlatformWords,
     pub vocabulary: Vocabulary,
     pub secrets: Vec<String>,
+    /// The run log the runner appends to, which the server tails.
+    pub run_log: PathBuf,
     _machine: tempfile::TempDir,
 }
 
@@ -92,6 +94,7 @@ impl TestHost {
             platform: PlatformWords::default(),
             vocabulary: Vocabulary::all(),
             secrets: Vec::new(),
+            run_log: machine.path().join("runs/R1.jsonl"),
             _machine: machine,
         }
     }
@@ -115,6 +118,9 @@ impl Host for TestHost {
     }
     fn secrets(&self) -> Vec<String> {
         self.secrets.clone()
+    }
+    fn run_log(&self) -> Option<PathBuf> {
+        Some(self.run_log.clone())
     }
     fn with_env(&self, _cancel: &Cancel, f: &mut dyn FnMut(&Env<'_>) -> Outcome) -> Outcome {
         let env = Env {

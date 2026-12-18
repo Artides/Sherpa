@@ -1,5 +1,5 @@
 //! The project's own methods and the reads beside generation: `init`, `brief.answer`,
-//! `records.normalize`, `hook.install`, `trace.matrix`, `drift` and `pack.list`.
+//! `records.normalize`, `hook.install`, `trace.matrix`, `drift`, `pack.list` and `pack.install`.
 
 use std::collections::BTreeMap;
 
@@ -21,7 +21,7 @@ fn diagnostic(exit: u8, d: &Diagnostic) -> Outcome {
 
 /// Runs `f` in the host's environment under the writer lock (FS-PROTO-07), then keeps
 /// `.sherpa/.gitignore` (01 FS-REC-02) unless the call was refused or stopped.
-fn locked(
+pub(super) fn locked(
     host: &dyn Host,
     cancel: &Cancel,
     doing: &str,
@@ -51,7 +51,7 @@ pub fn init(host: &dyn Host, _cancel: &Cancel) -> Outcome {
     let mut written = Vec::new();
     let config = root.join(".sherpa/config.yaml");
     if !config.exists() {
-        if let Err(e) = sherpa_store::write_atomic(&config, b"targets: {}\n") {
+        if let Err(e) = sherpa_store::write_atomic(&config, b"targets: []\n") {
             return Outcome::failed(1, "write/failed").with("why", e.to_string());
         }
         written.push(".sherpa/config.yaml".to_owned());
@@ -252,11 +252,32 @@ pub fn drift(host: &dyn Host, params: &Params) -> Outcome {
     }
 }
 
-/// `pack.list` (10 FS-PACK-02): the installed packs with their versions and pack hashes.
+/// The engine's pack of each target, as files.
+fn engine_packs(host: &dyn Host) -> BTreeMap<String, sherpa_pack::load::Files> {
+    let mut out: BTreeMap<String, sherpa_pack::load::Files> = BTreeMap::new();
+    for (target, path, bytes) in host.engine_packs() {
+        out.entry((*target).to_owned())
+            .or_default()
+            .insert((*path).to_owned(), bytes.to_vec());
+    }
+    out
+}
+
+/// `pack.list` (10 FS-PACK-02): the engine's packs and the installed ones with their versions
+/// and pack hashes; each installed pack says whether it equals the engine's of its target.
 pub fn pack_list(host: &dyn Host) -> Outcome {
     let Some(packs) = host.packs() else {
         return Outcome::rule(&catalogue::UNBOUND).with("method", "pack.list");
     };
+    let engine: BTreeMap<String, (Option<String>, Option<sherpa_base::Hash>)> = engine_packs(host)
+        .into_iter()
+        .map(|(target, files)| {
+            let hash = sherpa_pack::load::pack_hash(&files);
+            let loaded = sherpa_pack::load::load(files, Some(&target));
+            let version = loaded.pack.map(|p| p.manifest.version);
+            (target, (version, hash))
+        })
+        .collect();
     let list: Vec<Value> = packs
         .iter()
         .map(|(target, p)| {
@@ -264,8 +285,41 @@ pub fn pack_list(host: &dyn Host) -> Outcome {
                 "target": target,
                 "version": p.manifest.version,
                 "hash": p.hash.to_string(),
+                "engine": engine.get(target).is_some_and(|(_, h)| *h == Some(p.hash)),
             })
         })
         .collect();
-    Outcome::ok(json!({"installed": list}))
+    let engine: Vec<Value> = engine
+        .iter()
+        .map(|(target, (version, hash))| {
+            json!({"target": target, "version": version, "hash": hash.map(|h| h.to_string())})
+        })
+        .collect();
+    Outcome::ok(json!({"installed": list, "engine": engine}))
+}
+
+/// `pack.install {target, force?}` (10 FS-PACK-02): the engine's pack copied into the project.
+pub fn pack_install(host: &dyn Host, params: &Params, cancel: &Cancel) -> Outcome {
+    let Some(target) = params.text("target").map(str::to_owned) else {
+        return Outcome::rule(&catalogue::PARAMS);
+    };
+    let force = params.flag("force");
+    let files = engine_packs(host).remove(&target).unwrap_or_default();
+    let mut run = |_: &Env<'_>| -> Result<Outcome, Box<Outcome>> {
+        match sherpa_engine::generate::installed::install(host.root(), &target, &files, force) {
+            Ok(written) => Ok(Outcome::ok(json!({
+                "target": target,
+                "hash": sherpa_pack::load::pack_hash(&files).map(|h| h.to_string()),
+                "written": written,
+            }))),
+            Err(d) if d.rule == sherpa_engine::generate::installed::INSTALLED => {
+                Ok(diagnostic(5, &d))
+            }
+            Err(d) if d.rule == sherpa_engine::generate::installed::NO_ENGINE_PACK => {
+                Ok(diagnostic(2, &d))
+            }
+            Err(d) => Ok(diagnostic(1, &d)),
+        }
+    };
+    locked(host, cancel, "pack.install", &mut run)
 }

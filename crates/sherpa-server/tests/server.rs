@@ -502,7 +502,7 @@ fn fs_proto_25_seq_grows_by_one() {
 
 // spec: FS-PROTO-27, FS-PROTO-34
 #[test]
-fn fs_proto_27_dropped_connection_misses_nothing() {
+fn fs_proto_27_dropped_connection_misses_nothing_across_layout_writes() {
     let p = lend();
     let s = serve(p.path());
     let mut a = Client::hello(&s.socket);
@@ -870,5 +870,98 @@ fn fs_proto_39_limits_come_from_the_settings_folder() {
     );
     assert!(!p.path().join(".sherpa/cache/calls/old").exists());
     assert!(p.path().join(".sherpa/cache/calls/new").exists());
+    s.stop();
+}
+
+// spec: FS-PROTO-39
+#[test]
+fn fs_proto_39_project_limit_is_out_of_scope() {
+    let p = lend();
+    let config = p.path().join(".sherpa/config.yaml");
+    let text = std::fs::read_to_string(&config).unwrap_or_default();
+    std::fs::write(&config, format!("{text}gc: {{cacheDays: 1}}\n")).unwrap();
+    aged(p.path(), ".sherpa/cache/calls/old", 10);
+    let s = serve(p.path());
+    let mut c = Client::hello(&s.socket);
+    // When the project is loaded (`check`), the project's `gc` is reported at its key…
+    let checked = c.call("check", json!({}));
+    let found = checked["error"]["data"]["result"]["diagnostics"].clone();
+    let scope: Vec<&Value> = found
+        .as_array()
+        .unwrap_or_else(|| panic!("{checked}"))
+        .iter()
+        .filter(|d| d["rule"] == "settings/out-of-scope")
+        .collect();
+    assert_eq!(scope.len(), 1, "{checked}");
+    assert_eq!(scope[0]["file"], ".sherpa/config.yaml");
+    assert_eq!(scope[0]["pointer"], "/gc");
+    // …and never used: the limits stay the settings folder's (none here, the defaults).
+    let plan = c.call("gc.plan", json!({}));
+    assert_eq!(
+        plan["result"]["diagnostics"][0]["rule"], "settings/out-of-scope",
+        "{plan}"
+    );
+    assert_ne!(plan["result"]["limits"]["cacheDays"], 1, "{plan}");
+    assert!(
+        !plan["result"]["remove"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["path"] == ".sherpa/cache/calls/old"),
+        "{plan}"
+    );
+    s.stop();
+}
+
+// spec: FS-UML-30
+#[test]
+fn fs_uml_30_layout_is_written_canonically() {
+    use std::fmt::Write as _;
+    let p = lend();
+    let s = serve(p.path());
+    let mut c = Client::hello(&s.socket);
+    let d = c.call("ir.diagram", json!({"diagram": "lend.loans#navigation"}));
+    let hash = d["result"]["hash"].clone();
+    assert!(hash.is_string(), "{d}");
+    let nodes: Vec<String> = d["result"]["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n["id"].as_str().unwrap().to_owned())
+        .collect();
+    assert!(nodes.len() >= 2, "{d}");
+    // Given in the order opposite to the canonical one, with integers and a fraction.
+    let (a, b) = (nodes[1].as_str(), nodes[0].as_str());
+    let set = c.call(
+        "diagram.layout",
+        json!({"diagram": "lend.loans#navigation", "positions": {a: {"x": 120, "y": 40.5}, b: {"x": 0, "y": -8}}}),
+    );
+    assert!(set.get("result").is_some(), "{set}");
+    let file = p.path().join(".sherpa/views/layout.yaml");
+    let text = std::fs::read_to_string(&file).unwrap();
+    let mut first = [a, b];
+    first.sort_unstable();
+    let pos = |n: &str| if n == a { ("120", "40.5") } else { ("0", "-8") };
+    let mut want =
+        String::from("sherpa: \"1.0\"\nrecord: layout\ndiagrams:\n  lend.loans#navigation:\n");
+    for n in first {
+        let (x, y) = pos(n);
+        writeln!(want, "    {n}:\n      x: {x}\n      y: {y}").unwrap();
+    }
+    assert_eq!(text, want);
+    // The file holds exactly them, and the diagram's hash is unchanged by its layout.
+    let kept = c.call(
+        "diagram.positions",
+        json!({"diagram": "lend.loans#navigation"}),
+    );
+    assert_eq!(
+        kept["result"]["positions"]
+            .as_object()
+            .map(serde_json::Map::len),
+        Some(2),
+        "{kept}"
+    );
+    let again = c.call("ir.diagram", json!({"diagram": "lend.loans#navigation"}));
+    assert_eq!(again["result"]["hash"], hash);
     s.stop();
 }

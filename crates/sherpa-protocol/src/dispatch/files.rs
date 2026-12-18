@@ -76,16 +76,25 @@ pub fn provenance(host: &dyn Host, params: &Params) -> Outcome {
         .ok()
         .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
         .and_then(|v| find_entry(&v, file));
-    Ok::<_, ()>(()).map_or_else(
-        |()| Outcome::ok(Value::Null),
-        |()| {
-            Outcome::ok(json!({
-                "path": rel,
-                "target": target,
-                "provenance": entry.unwrap_or_else(|| json!("unknown")),
-            }))
-        },
-    )
+    let Some(mut entry) = entry else {
+        return Outcome::ok(json!({"path": rel, "target": target, "provenance": "unknown"}));
+    };
+    // FS-PROTO-36: the entry's element (the unit ID's last part, when it names one) and the
+    // unit's state against the plan (FS-GEN-16), when the host can plan.
+    if let Value::Object(o) = &mut entry {
+        let element = o
+            .get("unit")
+            .and_then(Value::as_str)
+            .and_then(|u| u.splitn(3, '/').nth(2))
+            .map(str::to_owned);
+        if let Some(e) = element {
+            o.insert("element".to_owned(), json!(e));
+        }
+        if let Some(state) = super::generation::unit_state(host, target, file) {
+            o.insert("state".to_owned(), json!(state));
+        }
+    }
+    Outcome::ok(json!({"path": rel, "target": target, "provenance": entry}))
 }
 
 /// The lock's entry for `file`, wherever the lock lists files.

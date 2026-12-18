@@ -708,6 +708,7 @@ Runs a gate.
 | `gate` | one of G1\|G2\|G3\|G4\|G5 | yes | no | The gate. |
 | `subject` | string | no | no | One subject; every subject when omitted. |
 | `target` | string | no | no | One target; every target when omitted. |
+| `online` | boolean | no | no | G5: run the `online` layer too. |
 | `flow` | flow-id | no | no | Runs the call on the worktree where this flow lives. |
 
 ### `gate.approve`
@@ -722,7 +723,8 @@ Approves a G5 packet.
 
 | Parameter | Type | Required | Operand | What |
 |---|---|---|---|---|
-| `app` | string | no | no | The app; the project's only app when omitted. |
+| `gate` | one of G1\|G2\|G3\|G4\|G5 | yes | yes | The gate (G5 only). |
+| `subject` | string | yes | yes | The artifact, `<composition>@<target>[:<env>]`. |
 | `packet` | hash | yes | no | The hash of the packet the person saw. |
 | `key` | key-path | no | no | The path of the signing key, when the project signs. |
 | `flow` | flow-id | no | no | Runs the call on the worktree where this flow lives. |
@@ -1041,6 +1043,9 @@ Proves a cold generation reproduces the tree.
 | Parameter | Type | Required | Operand | What |
 |---|---|---|---|---|
 | `target` | string | yes | yes | The target. |
+| `k` | count | no | no | The runs; 3 when omitted. |
+| `n` | count | no | no | The units chosen; 3 when omitted. |
+| `units` | string-list | no | no | The units to prove, instead of a choice. |
 | `flow` | flow-id | no | no | Runs the call on the worktree where this flow lives. |
 
 ### `generate.reuse`
@@ -1056,6 +1061,7 @@ Writes the cached units of a target again.
 | Parameter | Type | Required | Operand | What |
 |---|---|---|---|---|
 | `target` | string | yes | yes | The target. |
+| `from` | string | yes | no | The folder of the other project whose generated tree is read. |
 | `flow` | flow-id | no | no | Runs the call on the worktree where this flow lives. |
 
 ### `drift.restore`
@@ -1220,6 +1226,7 @@ Reads a library's public surface.
 
 | Parameter | Type | Required | Operand | What |
 |---|---|---|---|---|
+| `app` | string | yes | yes | The composition. |
 | `target` | string | yes | yes | The target. |
 | `flow` | flow-id | no | no | Runs the call on the worktree where this flow lives. |
 
@@ -1235,8 +1242,8 @@ Installs a pack.
 
 | Parameter | Type | Required | Operand | What |
 |---|---|---|---|---|
-| `from` | path | yes | yes | The pack's folder. |
-| `target` | string | yes | no | The target it serves. |
+| `target` | string | yes | yes | The target. |
+| `force` | boolean | no | no | Replaces an installed copy whole. |
 | `flow` | flow-id | no | no | Runs the call on the worktree where this flow lives. |
 
 ### `target.show`
@@ -1252,6 +1259,8 @@ Reads the targets.
 | Parameter | Type | Required | Operand | What |
 |---|---|---|---|---|
 | `target` | string | no | no | One target; every target when omitted. |
+| `app` | string | no | no | The app; the project's only app when omitted. |
+| `env` | one of debug\|release | no | no | The environment; `release` when omitted. |
 | `flow` | flow-id | no | no | Runs the call on the worktree where this flow lives. |
 
 ### `release.show`
@@ -1327,7 +1336,9 @@ Links a target to an app.
 | Parameter | Type | Required | Operand | What |
 |---|---|---|---|---|
 | `target` | string | yes | yes | The target. |
+| `set` | json | yes | no | The values: `[{field, env?, value}]`; never a secret's value. |
 | `app` | string | no | no | The app; the project's only app when omitted. |
+| `machine` | boolean | no | no | Machine values go to `machine.yaml`, for every project. |
 | `key` | key-path | no | no | The path of the signing key, when the project signs. |
 | `base` | hash | no | no | The version of the file as the client read it. |
 | `flow` | flow-id | no | no | Runs the call on the worktree where this flow lives. |
@@ -1345,6 +1356,7 @@ Unlinks a target from an app.
 | Parameter | Type | Required | Operand | What |
 |---|---|---|---|---|
 | `target` | string | yes | yes | The target. |
+| `fields` | string-list | yes | no | The fields removed (`field` or `field@env`). |
 | `app` | string | no | no | The app; the project's only app when omitted. |
 | `key` | key-path | no | no | The path of the signing key, when the project signs. |
 | `base` | hash | no | no | The version of the file as the client read it. |
@@ -1363,7 +1375,7 @@ Records where a target's secret is kept.
 | Parameter | Type | Required | Operand | What |
 |---|---|---|---|---|
 | `target` | string | yes | yes | The target. |
-| `name` | string | yes | no | The secret's name. |
+| `field` | string | yes | yes | The secret's field. |
 | `ref` | string | yes | no | Where the secret's value is kept, never the value. |
 | `flow` | flow-id | no | no | Runs the call on the worktree where this flow lives. |
 
@@ -1383,18 +1395,17 @@ Sets up simulated approvers in a copy.
 
 ### `approvers.trust`
 
-Trusts an approver's key.
+Trusts the root of an approvers chain.
 
 - **Kind:** write (`W`)
 - **Command:** `sherpa approvers trust`
-- **Result:** the approver trusted
+- **Result:** the root trusted
 - **Exits:** 0, 1, 2, 4, 5
 - **Defined by:** FS-REL-21
 
 | Parameter | Type | Required | Operand | What |
 |---|---|---|---|---|
-| `name` | string | yes | yes | The approver. |
-| `key` | key-path | yes | no | The path of the approver's public key. |
+| `root` | hash | yes | yes | The SHA-256 of the chain's first version, as shown to the person. |
 | `flow` | flow-id | no | no | Runs the call on the worktree where this flow lives. |
 
 ### `target.check`
@@ -1410,6 +1421,9 @@ Checks a target's settings and tools.
 | Parameter | Type | Required | Operand | What |
 |---|---|---|---|---|
 | `target` | string | no | no | One target; every target when omitted. |
+| `app` | string | no | no | The app; the project's only app when omitted. |
+| `env` | one of debug\|release | no | no | The environment; `release` when omitted. |
+| `online` | boolean | no | no | Run the `online` checks too. |
 | `flow` | flow-id | no | no | Runs the call on the worktree where this flow lives. |
 
 ### `run`
@@ -1425,6 +1439,7 @@ Builds and runs the app on a target.
 | Parameter | Type | Required | Operand | What |
 |---|---|---|---|---|
 | `target` | string | yes | yes | The target. |
+| `app` | string | no | no | The app; the project's only app when omitted. |
 | `flow` | flow-id | no | no | Runs the call on the worktree where this flow lives. |
 
 ### `release.cut`
@@ -1439,25 +1454,25 @@ Cuts a release.
 
 | Parameter | Type | Required | Operand | What |
 |---|---|---|---|---|
-| `app` | string | no | no | The app; the project's only app when omitted. |
-| `version` | string | yes | no | The release's version. |
+| `app` | string | yes | yes | The composition. |
+| `version` | string | no | yes | The release's version; without it the head is shown and nothing is cut. |
 | `key` | key-path | no | no | The path of the signing key, when the project signs. |
 | `flow` | flow-id | no | no | Runs the call on the worktree where this flow lives. |
 
 ### `approvers.sign`
 
-Signs a release packet.
+Writes the next version of the approvers chain.
 
 - **Kind:** write (`W A`); an act
 - **Command:** `sherpa approvers sign`
-- **Result:** the signature recorded
+- **Result:** the chain's next version
 - **Exits:** 0, 1, 2, 4, 5
 - **Defined by:** FS-REL-20
 
 | Parameter | Type | Required | Operand | What |
 |---|---|---|---|---|
-| `app` | string | no | no | The app; the project's only app when omitted. |
-| `packet` | hash | yes | no | The hash of the packet the person saw. |
+| `add` | json | no | no | People added: `[{id, name, key}]`, `key` the path of a public key file. |
+| `remove` | string-list | no | no | The IDs of the people removed. |
 | `key` | key-path | no | no | The path of the signing key, when the project signs. |
 | `flow` | flow-id | no | no | Runs the call on the worktree where this flow lives. |
 
@@ -1638,8 +1653,8 @@ usage: sherpa approvers <command> …
 Commands:
   approvers list               Lists the release approvers.
   approvers simulate           Sets up simulated approvers in a copy.
-  approvers trust              Trusts an approver's key.
-  approvers sign               Signs a release packet.
+  approvers trust              Trusts the root of an approvers chain.
+  approvers sign               Writes the next version of the approvers chain.
 
 usage: sherpa brief <command> …
 
@@ -2289,7 +2304,7 @@ Parameters:
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa gate run --gate <G1|G2|G3|G4|G5> [--subject <string>] [--target <string>] [--flow <flow-id>]
+usage: sherpa gate run --gate <G1|G2|G3|G4|G5> [--subject <string>] [--target <string>] [--online] [--flow <flow-id>]
 
 Runs a gate.
 
@@ -2300,11 +2315,12 @@ Parameters:
   --gate                 The gate. (G1|G2|G3|G4|G5)
   --subject              One subject; every subject when omitted. (string)
   --target               One target; every target when omitted. (string)
+  --online               G5: run the `online` layer too. (boolean)
   --flow                 Runs the call on the worktree where this flow lives. (flow-id)
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa gate approve [--app <string>] --packet <hash> [--key <key-path>] [--flow <flow-id>]
+usage: sherpa gate approve <gate> <subject> --packet <hash> [--key <key-path>] [--flow <flow-id>]
 
 Approves a G5 packet.
 
@@ -2312,7 +2328,8 @@ Method gate.approve, a write, records a person's act.
 Exits: 0, 2, 4, 5.
 
 Parameters:
-  --app                  The app; the project's only app when omitted. (string)
+  <gate>                 The gate (G5 only). (G1|G2|G3|G4|G5)
+  <subject>              The artifact, `<composition>@<target>[:<env>]`. (string)
   --packet               The hash of the packet the person saw. (hash)
   --key                  The path of the signing key, when the project signs. (key-path)
   --flow                 Runs the call on the worktree where this flow lives. (flow-id)
@@ -2582,7 +2599,7 @@ Parameters:
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa generate cold-proof <target> [--flow <flow-id>]
+usage: sherpa generate cold-proof <target> [--k <count>] [--n <count>] [--units <string-list>] [--flow <flow-id>]
 
 Proves a cold generation reproduces the tree.
 
@@ -2591,11 +2608,14 @@ Exits: 0, 1, 2, 4, 5.
 
 Parameters:
   <target>               The target. (string)
+  --k                    The runs; 3 when omitted. (count)
+  --n                    The units chosen; 3 when omitted. (count)
+  --units                The units to prove, instead of a choice. (string-list)
   --flow                 Runs the call on the worktree where this flow lives. (flow-id)
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa generate reuse <target> [--flow <flow-id>]
+usage: sherpa generate reuse <target> --from <string> [--flow <flow-id>]
 
 Writes the cached units of a target again.
 
@@ -2604,6 +2624,7 @@ Exits: 0, 1, 2, 4, 5.
 
 Parameters:
   <target>               The target. (string)
+  --from                 The folder of the other project whose generated tree is read. (string)
   --flow                 Runs the call on the worktree where this flow lives. (flow-id)
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
@@ -2738,7 +2759,7 @@ Parameters:
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa library surface <target> [--flow <flow-id>]
+usage: sherpa library surface <app> <target> [--flow <flow-id>]
 
 Reads a library's public surface.
 
@@ -2746,12 +2767,13 @@ Method library.surface, a read: it changes nothing.
 Exits: 0, 1, 2.
 
 Parameters:
+  <app>                  The composition. (string)
   <target>               The target. (string)
   --flow                 Runs the call on the worktree where this flow lives. (flow-id)
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa pack install <from> --target <string> [--flow <flow-id>]
+usage: sherpa pack install <target> [--force] [--flow <flow-id>]
 
 Installs a pack.
 
@@ -2759,13 +2781,13 @@ Method pack.install, a write.
 Exits: 0, 1, 2, 4, 5.
 
 Parameters:
-  <from>                 The pack's folder. (path)
-  --target               The target it serves. (string)
+  <target>               The target. (string)
+  --force                Replaces an installed copy whole. (boolean)
   --flow                 Runs the call on the worktree where this flow lives. (flow-id)
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa target show [--target <string>] [--flow <flow-id>]
+usage: sherpa target show [--target <string>] [--app <string>] [--env <debug|release>] [--flow <flow-id>]
 
 Reads the targets.
 
@@ -2774,6 +2796,8 @@ Exits: 0, 1, 2.
 
 Parameters:
   --target               One target; every target when omitted. (string)
+  --app                  The app; the project's only app when omitted. (string)
+  --env                  The environment; `release` when omitted. (debug|release)
   --flow                 Runs the call on the worktree where this flow lives. (flow-id)
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
@@ -2830,7 +2854,7 @@ Parameters:
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa target link <target> [--app <string>] [--key <key-path>] [--base <hash>] [--flow <flow-id>]
+usage: sherpa target link <target> --set <json> [--app <string>] [--machine] [--key <key-path>] [--base <hash>] [--flow <flow-id>]
 
 Links a target to an app.
 
@@ -2839,14 +2863,16 @@ Exits: 0, 1, 2, 4, 5.
 
 Parameters:
   <target>               The target. (string)
+  --set                  The values: `[{field, env?, value}]`; never a secret's value. (json)
   --app                  The app; the project's only app when omitted. (string)
+  --machine              Machine values go to `machine.yaml`, for every project. (boolean)
   --key                  The path of the signing key, when the project signs. (key-path)
   --base                 The version of the file as the client read it. (hash)
   --flow                 Runs the call on the worktree where this flow lives. (flow-id)
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa target unlink <target> [--app <string>] [--key <key-path>] [--base <hash>] [--flow <flow-id>]
+usage: sherpa target unlink <target> --fields <string-list> [--app <string>] [--key <key-path>] [--base <hash>] [--flow <flow-id>]
 
 Unlinks a target from an app.
 
@@ -2855,6 +2881,7 @@ Exits: 0, 1, 2, 4, 5.
 
 Parameters:
   <target>               The target. (string)
+  --fields               The fields removed (`field` or `field@env`). (string-list)
   --app                  The app; the project's only app when omitted. (string)
   --key                  The path of the signing key, when the project signs. (key-path)
   --base                 The version of the file as the client read it. (hash)
@@ -2862,7 +2889,7 @@ Parameters:
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa target secret <target> --name <string> --ref <string> [--flow <flow-id>]
+usage: sherpa target secret <target> <field> --ref <string> [--flow <flow-id>]
 
 Records where a target's secret is kept.
 
@@ -2871,7 +2898,7 @@ Exits: 0, 1, 2, 4, 5.
 
 Parameters:
   <target>               The target. (string)
-  --name                 The secret's name. (string)
+  <field>                The secret's field. (string)
   --ref                  Where the secret's value is kept, never the value. (string)
   --flow                 Runs the call on the worktree where this flow lives. (flow-id)
 
@@ -2889,21 +2916,20 @@ Parameters:
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa approvers trust <name> --key <key-path> [--flow <flow-id>]
+usage: sherpa approvers trust <root> [--flow <flow-id>]
 
-Trusts an approver's key.
+Trusts the root of an approvers chain.
 
 Method approvers.trust, a write.
 Exits: 0, 1, 2, 4, 5.
 
 Parameters:
-  <name>                 The approver. (string)
-  --key                  The path of the approver's public key. (key-path)
+  <root>                 The SHA-256 of the chain's first version, as shown to the person. (hash)
   --flow                 Runs the call on the worktree where this flow lives. (flow-id)
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa target check [--target <string>] [--flow <flow-id>]
+usage: sherpa target check [--target <string>] [--app <string>] [--env <debug|release>] [--online] [--flow <flow-id>]
 
 Checks a target's settings and tools.
 
@@ -2912,11 +2938,14 @@ Exits: 0, 1, 2, 4, 5.
 
 Parameters:
   --target               One target; every target when omitted. (string)
+  --app                  The app; the project's only app when omitted. (string)
+  --env                  The environment; `release` when omitted. (debug|release)
+  --online               Run the `online` checks too. (boolean)
   --flow                 Runs the call on the worktree where this flow lives. (flow-id)
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa run <target> [--flow <flow-id>]
+usage: sherpa run <target> [--app <string>] [--flow <flow-id>]
 
 Builds and runs the app on a target.
 
@@ -2925,11 +2954,12 @@ Exits: 0, 1, 2, 4, 5.
 
 Parameters:
   <target>               The target. (string)
+  --app                  The app; the project's only app when omitted. (string)
   --flow                 Runs the call on the worktree where this flow lives. (flow-id)
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa release cut [--app <string>] --version <string> [--key <key-path>] [--flow <flow-id>]
+usage: sherpa release cut <app> [<version>] [--key <key-path>] [--flow <flow-id>]
 
 Cuts a release.
 
@@ -2937,23 +2967,23 @@ Method release.cut, a write, records a person's act.
 Exits: 0, 1, 2, 3, 4, 5.
 
 Parameters:
-  --app                  The app; the project's only app when omitted. (string)
-  --version              The release's version. (string)
+  <app>                  The composition. (string)
+  <version>              The release's version; without it the head is shown and nothing is cut. (string)
   --key                  The path of the signing key, when the project signs. (key-path)
   --flow                 Runs the call on the worktree where this flow lives. (flow-id)
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa approvers sign [--app <string>] --packet <hash> [--key <key-path>] [--flow <flow-id>]
+usage: sherpa approvers sign [--add <json>] [--remove <string-list>] [--key <key-path>] [--flow <flow-id>]
 
-Signs a release packet.
+Writes the next version of the approvers chain.
 
 Method approvers.sign, a write, records a person's act.
 Exits: 0, 1, 2, 4, 5.
 
 Parameters:
-  --app                  The app; the project's only app when omitted. (string)
-  --packet               The hash of the packet the person saw. (hash)
+  --add                  People added: `[{id, name, key}]`, `key` the path of a public key file. (json)
+  --remove               The IDs of the people removed. (string-list)
   --key                  The path of the signing key, when the project signs. (key-path)
   --flow                 Runs the call on the worktree where this flow lives. (flow-id)
 

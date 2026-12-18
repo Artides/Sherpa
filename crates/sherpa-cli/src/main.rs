@@ -3,8 +3,6 @@
 
 use std::process::ExitCode;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
 
 use sherpa_base::Cancel;
 use sherpa_cli::host::ProcessHost;
@@ -15,18 +13,8 @@ fn main() -> ExitCode {
     let cwd = std::env::current_dir().unwrap_or_default();
     let cancel = Cancel::new();
     if args.first().map(String::as_str) != Some("serve") {
-        let interrupted = Arc::new(AtomicBool::new(false));
-        if signal_hook::flag::register(signal_hook::consts::SIGINT, Arc::clone(&interrupted))
-            .is_ok()
-        {
-            let cancel = cancel.clone();
-            std::thread::spawn(move || {
-                while !interrupted.load(Ordering::SeqCst) {
-                    std::thread::sleep(Duration::from_millis(50));
-                }
-                cancel.cancel();
-            });
-        }
+        // Without the handler an interrupt ends the process as it would any other program.
+        let _ = sherpa_cli::interrupt_cancels(&cancel);
     }
     let make = |root: &std::path::Path, globals: &sherpa_protocol::cli::Globals| {
         ProcessHost::new(root, globals).map(|h| Arc::new(h) as Arc<dyn Host>)

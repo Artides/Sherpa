@@ -18,8 +18,10 @@ sherpa-base = { path = "../sherpa-base" }
 sherpa-brief = { path = "../sherpa-brief" }
 sherpa-engine = { path = "../sherpa-engine" }
 sherpa-ir = { path = "../sherpa-ir" }
+sherpa-model = { path = "../sherpa-model" }
 sherpa-pack = { path = "../sherpa-pack" }
 sherpa-sem = { path = "../sherpa-sem" }
+sherpa-sign = { path = "../sherpa-sign" }
 sherpa-store = { path = "../sherpa-store" }
 sherpa-text = { path = "../sherpa-text" }
 sherpa-tools = { path = "../sherpa-tools" }

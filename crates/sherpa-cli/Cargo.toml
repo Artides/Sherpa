@@ -30,6 +30,7 @@ signal-hook.workspace = true
 [dev-dependencies]
 sherpa-ir = { path = "../sherpa-ir" }
 sherpa-pack = { path = "../sherpa-pack" }
+sherpa-sem = { path = "../sherpa-sem" }
 sherpa-testkit = { path = "../sherpa-testkit" }
 sherpa-tools = { path = "../sherpa-tools" }
 tempfile.workspace = true

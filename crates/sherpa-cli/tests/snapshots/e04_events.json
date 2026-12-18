@@ -1,0 +1,848 @@
+[
+  {
+    "call": "C-1",
+    "type": "stage",
+    "flow": null,
+    "method": "flow.start",
+    "phase": "started"
+  },
+  {
+    "by": "C-1",
+    "changed": [
+      {
+        "path": ".sherpa/.gitignore",
+        "version": "sha256:9b8f3f7713d938686646d7c8de94c7246e2b36913e577de705b70eb622bb0cdc"
+      },
+      {
+        "path": ".sherpa/changes/CH-01a3701f-5a80-7000-8000-01d327f4317d.yaml",
+        "version": "sha256:cae71b391d80e56ba76099e9851058355809f293353730418b6ea281c8139e89"
+      },
+      {
+        "path": ".sherpa/decisions/lend.yaml",
+        "version": "sha256:145391c0e1da13b1c0fca2048072338af99bf5e05c103509bd804bd90f21c204"
+      },
+      {
+        "path": ".sherpa/ir/lend.loans.yaml",
+        "version": "sha256:df6e06372c6901a9eeb5c4afd8727ebf9a5cb4d66a8884e1854bbd491fca4075"
+      },
+      {
+        "path": ".sherpa/ir/operations/lend.loans.jsonl",
+        "version": "sha256:9fdb7b6eb9feb965254b351ea819c29bfed9bd168dbbd645321f97a4d11ffe6e"
+      },
+      {
+        "path": ".sherpa/views/lend.app.md",
+        "version": "sha256:b3d814e11a3f4dc7e1cf153f3b4b32ce77b6cee0b84f5385e9f1d35b803d4ade"
+      },
+      {
+        "path": ".sherpa/views/lend.clock.md",
+        "version": "sha256:0dcdcd3f574420e461d93bef2a3b0a6f94135e8b177efe24e9c46766ff62d286"
+      },
+      {
+        "path": ".sherpa/views/lend.contacts.md",
+        "version": "sha256:7f6ef7be21a95b9194431d2de1da9032b9c31ee90e9950d4300662e08f2e3dda"
+      },
+      {
+        "path": ".sherpa/views/lend.domain.md",
+        "version": "sha256:54fa7b504377c8e549b547885a9b32074f91ea46f0c91710c575fca2df1b3a47"
+      },
+      {
+        "path": ".sherpa/views/lend.friends.md",
+        "version": "sha256:d150af639e614fd53d3d3c76a4bc7cb5333399709cd2beb8895a88c314ddb112"
+      },
+      {
+        "path": ".sherpa/views/lend.loan-store.md",
+        "version": "sha256:72ebb448f4b801b83242dc8d382b471d25785cdfbf3d1aed9f8fca5ecb30b530"
+      },
+      {
+        "path": ".sherpa/views/lend.loans.md",
+        "version": "sha256:d89d23ce4385596b9f8c8aab7ba254b47bbb0850c893d4d6b7dbe608bf49b7b8"
+      },
+      {
+        "path": ".sherpa/views/lend.reminders.md",
+        "version": "sha256:9e0f0fb668c39cdf050db39eb82069d8e51d523c695b5507ade8db90b6653a7e"
+      }
+    ],
+    "type": "workspace"
+  },
+  {
+    "entry": "intent",
+    "type": "flow",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "kind": "spec",
+    "phase": "ir",
+    "waiting": null,
+    "state": "open",
+    "step": {
+      "ir": "lend.loans",
+      "round": 1,
+      "step": "intent"
+    },
+    "title": "Lending a drill to Bo should work just as lending a ladder to Ada does."
+  },
+  {
+    "call": "C-1",
+    "type": "stage",
+    "exit": 0,
+    "flow": null,
+    "method": "flow.start",
+    "phase": "finished"
+  },
+  {
+    "call": "C-2",
+    "type": "stage",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.next",
+    "phase": "started"
+  },
+  {
+    "by": "C-2",
+    "changed": [
+      {
+        "path": ".sherpa/changes/CH-01a3701f-5a80-7000-8000-01d327f4317d.yaml",
+        "version": "sha256:f5804418782c27143a9321277f1850e4c5b7b7c5a1e56e31e885a6d4ad4ac445"
+      },
+      {
+        "path": ".sherpa/changes/CH-01a3701f-5a80-7000-8000-01d327f4317d/packets/87223fa1833854c7b8f985dcec85ed34c39d38fe42a8acadb0595edef6d54283.json",
+        "version": "sha256:ca774e455ca3c7e17147c1139e3904358a07c2447e6cc0961ec078409833ae01"
+      },
+      {
+        "path": ".sherpa/changes/CH-01a3701f-5a80-7000-8000-01d327f4317d/packets/87223fa1833854c7b8f985dcec85ed34c39d38fe42a8acadb0595edef6d54283.md",
+        "version": "sha256:553a0f26ba832c87c6a3304f6b3ef1d487c9584e6a8c3c1f80884903efa15618"
+      },
+      {
+        "path": ".sherpa/ir/lend.loans.yaml",
+        "version": "sha256:9112ecc3f1eb72b1102e1e7ef9d1dae69c9bf11dbe9cf0a5cead205c746abd09"
+      },
+      {
+        "path": ".sherpa/ir/operations/lend.loans.jsonl",
+        "version": "sha256:3b48ce1e03c3eea15b7298eca68937ed95409d61dc57b4b856e2275048e43ac2"
+      },
+      {
+        "path": ".sherpa/views/lend.loans.md",
+        "version": "sha256:a5ee8a9fedbbfea6d726be49633d46040b3fe67b4665524fbedb96fbe29b04fd"
+      }
+    ],
+    "type": "workspace"
+  },
+  {
+    "entry": "intent",
+    "type": "flow",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "kind": "spec",
+    "phase": "ir",
+    "waiting": {
+      "acts": [
+        "answer",
+        "confirm"
+      ],
+      "why": "Read the new scenarios; confirm them, or correct them in your own words."
+    },
+    "state": "open",
+    "step": null,
+    "title": "Lending a drill to Bo should work just as lending a ladder to Ada does."
+  },
+  {
+    "act": [
+      "answer",
+      "confirm"
+    ],
+    "call": "C-2",
+    "subject": null,
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.next",
+    "questions": [],
+    "type": "waiting"
+  },
+  {
+    "call": "C-2",
+    "type": "stage",
+    "exit": 3,
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.next",
+    "phase": "finished"
+  },
+  {
+    "call": "C-3",
+    "type": "stage",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.confirm",
+    "phase": "started"
+  },
+  {
+    "by": "C-3",
+    "changed": [
+      {
+        "path": ".sherpa/changes/CH-01a3701f-5a80-7000-8000-01d327f4317d.yaml",
+        "version": "sha256:6040ef05cab41b259091da4be340a1090c1dcbe8c4ece214da60857f91a7dcc9"
+      }
+    ],
+    "type": "workspace"
+  },
+  {
+    "entry": "intent",
+    "type": "flow",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "kind": "spec",
+    "phase": "g2",
+    "waiting": null,
+    "state": "open",
+    "step": {
+      "ir": "lend.loans",
+      "step": "verify"
+    },
+    "title": "Lending a drill to Bo should work just as lending a ladder to Ada does."
+  },
+  {
+    "call": "C-3",
+    "type": "stage",
+    "exit": 0,
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.confirm",
+    "phase": "finished"
+  },
+  {
+    "call": "C-4",
+    "type": "stage",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.next",
+    "phase": "started"
+  },
+  {
+    "by": "C-4",
+    "changed": [
+      {
+        "path": ".sherpa/changes/CH-01a3701f-5a80-7000-8000-01d327f4317d.yaml",
+        "version": "sha256:00016379720f2da9178013104573e6c49d0518dfa1fc64b41642a9a75c3ca3a1"
+      },
+      {
+        "path": ".sherpa/findings/G2-lend.loans.yaml",
+        "version": "sha256:17628e87b2649e38f1c93e6385ba73a62a34565ec2ea7d791ee798bb8493bf3f"
+      },
+      {
+        "path": ".sherpa/verdicts/G2-lend.loans-3a17df5cc4a2.yaml",
+        "version": null
+      },
+      {
+        "path": ".sherpa/verdicts/G2-lend.loans-fca8b69ce84f.yaml",
+        "version": "sha256:1cbdb055496e0e9f3a16b4745badad38d6f19ed0b5429046b34f44074d4a0a21"
+      }
+    ],
+    "type": "workspace"
+  },
+  {
+    "entry": "intent",
+    "type": "flow",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "kind": "spec",
+    "phase": "green-light",
+    "waiting": null,
+    "state": "open",
+    "step": {
+      "step": "evaluate"
+    },
+    "title": "Lending a drill to Bo should work just as lending a ladder to Ada does."
+  },
+  {
+    "call": "C-4",
+    "type": "stage",
+    "exit": 0,
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.next",
+    "phase": "finished"
+  },
+  {
+    "call": "C-5",
+    "type": "stage",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.next",
+    "phase": "started"
+  },
+  {
+    "by": "C-5",
+    "changed": [
+      {
+        "path": ".sherpa/changes/CH-01a3701f-5a80-7000-8000-01d327f4317d.yaml",
+        "version": "sha256:5191f636723dffcc9195e262bfd69db9224453358cfbc03bcbfb12081ec24d81"
+      },
+      {
+        "path": ".sherpa/findings/G2-EV-CH-01a3701f-5a80-7000-8000-01d327f4317d.yaml",
+        "version": "sha256:c80183a316306e32921e42c9b760c839d7174d9bfeff7cf8441551a5a2e7508d"
+      },
+      {
+        "path": ".sherpa/verdicts/G2-EV-CH-01a3701f-5a80-7000-8000-01d327f4317d-43e4af461567.yaml",
+        "version": "sha256:687b8a48a61d8eb2d9b3ce949b8c0170f2c390cec97117108aa6fe8449b8cb7d"
+      }
+    ],
+    "type": "workspace"
+  },
+  {
+    "entry": "intent",
+    "type": "flow",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "kind": "spec",
+    "phase": "green-light",
+    "waiting": null,
+    "state": "open",
+    "step": {
+      "step": "stage"
+    },
+    "title": "Lending a drill to Bo should work just as lending a ladder to Ada does."
+  },
+  {
+    "call": "C-5",
+    "type": "stage",
+    "exit": 0,
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.next",
+    "phase": "finished"
+  },
+  {
+    "call": "C-6",
+    "type": "stage",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.next",
+    "phase": "started"
+  },
+  {
+    "subject": "EV-CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "gate": "G2",
+    "id": "F-01a3701f-5a80-7000-8000-03e02f2155ea",
+    "key": "gate.policy:lend.loans:P2",
+    "type": "finding",
+    "severity": "question",
+    "status": "asked"
+  },
+  {
+    "by": "C-6",
+    "changed": [
+      {
+        "path": ".sherpa/changes/CH-01a3701f-5a80-7000-8000-01d327f4317d.yaml",
+        "version": "sha256:a53faa995392a466d1ea16d3c490ccb0ab2749001023c1e940a028c1a0b39ed7"
+      },
+      {
+        "path": ".sherpa/findings/G2-EV-CH-01a3701f-5a80-7000-8000-01d327f4317d.yaml",
+        "version": "sha256:592c4b870f258e8e9fe6d90fcfac0ca961f0958374d15478caa79740ce694903"
+      },
+      {
+        "path": ".sherpa/policy/lend.loans-0.2.0.yaml",
+        "version": "sha256:1ff4dd28c475358dfaa2b191df6a70dfa513611df82d7ec4e608e46226d6e06a"
+      }
+    ],
+    "type": "workspace"
+  },
+  {
+    "entry": "intent",
+    "type": "flow",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "kind": "spec",
+    "phase": "green-light",
+    "waiting": {
+      "acts": [
+        "decide"
+      ],
+      "why": "The shadow policy could not confirm that every scenario was shown to a person or is unchanged since the last frozen version for the specification of \"Loans\". Is it intended?\n\nReferences\n- finding: gate.policy:lend.loans:P2\n- about: lend.loans\n- condition: P2\n- options: yes, no; proposed: yes\n"
+    },
+    "state": "open",
+    "step": null,
+    "title": "Lending a drill to Bo should work just as lending a ladder to Ada does."
+  },
+  {
+    "born": [
+      {
+        "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+        "id": "F-01a3701f-5a80-7000-8000-03e02f2155ea",
+        "source": "evaluator",
+        "subject": "lend.loans"
+      }
+    ],
+    "closed": [],
+    "type": "inbox"
+  },
+  {
+    "act": [
+      "decide"
+    ],
+    "call": "C-6",
+    "subject": null,
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.next",
+    "questions": [
+      "F-01a3701f-5a80-7000-8000-03e02f2155ea"
+    ],
+    "type": "waiting"
+  },
+  {
+    "call": "C-6",
+    "type": "stage",
+    "exit": 3,
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.next",
+    "phase": "finished"
+  },
+  {
+    "call": "C-7",
+    "type": "stage",
+    "flow": null,
+    "method": "finding.decide",
+    "phase": "started"
+  },
+  {
+    "subject": "EV-CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "gate": "G2",
+    "id": "F-01a3701f-5a80-7000-8000-03e02f2155ea",
+    "key": "gate.policy:lend.loans:P2",
+    "type": "finding",
+    "severity": "question",
+    "status": "kept"
+  },
+  {
+    "by": "C-7",
+    "changed": [
+      {
+        "path": ".sherpa/calibration/findings.yaml",
+        "version": "sha256:e45c3e3e9c735e0e45e8a56cce5d942dadb6ebc3a1ad2c80756b936a2781aaf8"
+      },
+      {
+        "path": ".sherpa/findings/G2-EV-CH-01a3701f-5a80-7000-8000-01d327f4317d.yaml",
+        "version": "sha256:fcaadf9b482b06340b028166695883db3b96caded11a5c2956af718e9400ec6c"
+      }
+    ],
+    "type": "workspace"
+  },
+  {
+    "entry": "intent",
+    "type": "flow",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "kind": "spec",
+    "phase": "green-light",
+    "waiting": null,
+    "state": "open",
+    "step": {
+      "step": "stage"
+    },
+    "title": "Lending a drill to Bo should work just as lending a ladder to Ada does."
+  },
+  {
+    "born": [],
+    "closed": [
+      "F-01a3701f-5a80-7000-8000-03e02f2155ea"
+    ],
+    "type": "inbox"
+  },
+  {
+    "call": "C-7",
+    "type": "stage",
+    "exit": 0,
+    "flow": null,
+    "method": "finding.decide",
+    "phase": "finished"
+  },
+  {
+    "call": "C-8",
+    "type": "stage",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.next",
+    "phase": "started"
+  },
+  {
+    "by": "C-8",
+    "changed": [
+      {
+        "path": ".sherpa/changes/CH-01a3701f-5a80-7000-8000-01d327f4317d.yaml",
+        "version": "sha256:12990bb40dfeb7571977a5edc0895832dee98acc0d8fdf48a5cc07e56f4c4a93"
+      },
+      {
+        "path": ".sherpa/changes/CH-01a3701f-5a80-7000-8000-01d327f4317d/packets/c081fc186bd3dca9bffaa25e190e132adb441cfa25b11343b8d38937b29093bd.json",
+        "version": "sha256:b709ee68a44fd4efbb73ed30f273769514be3af2d8e52227d19be39676dfec1a"
+      },
+      {
+        "path": ".sherpa/changes/CH-01a3701f-5a80-7000-8000-01d327f4317d/packets/c081fc186bd3dca9bffaa25e190e132adb441cfa25b11343b8d38937b29093bd.md",
+        "version": "sha256:f7b0adb0e38a8307200672bcd2f9f850c063718920a0541405a239ed763537f3"
+      }
+    ],
+    "type": "workspace"
+  },
+  {
+    "entry": "intent",
+    "type": "flow",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "kind": "spec",
+    "phase": "green-light",
+    "waiting": {
+      "acts": [
+        "greenLight"
+      ],
+      "why": "Read the green-light packet; give the green light on it."
+    },
+    "state": "open",
+    "step": null,
+    "title": "Lending a drill to Bo should work just as lending a ladder to Ada does."
+  },
+  {
+    "act": [
+      "greenLight"
+    ],
+    "call": "C-8",
+    "subject": null,
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.next",
+    "questions": [],
+    "type": "waiting"
+  },
+  {
+    "call": "C-8",
+    "type": "stage",
+    "exit": 3,
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.next",
+    "phase": "finished"
+  },
+  {
+    "call": "C-9",
+    "type": "stage",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.greenLight",
+    "phase": "started"
+  },
+  {
+    "by": "C-9",
+    "type": "approval",
+    "id": "GL-01a3701f-5a80-7000-8000-0570fc4061b8",
+    "kind": "green-light"
+  },
+  {
+    "by": "C-9",
+    "changed": [
+      {
+        "path": ".sherpa/approvals/GL-01a3701f-5a80-7000-8000-0570fc4061b8.yaml",
+        "version": "sha256:996cbed33f630e57dd2a11ddd25d4f25c455711443f9b2e2b02f7d4133dc9d09"
+      },
+      {
+        "path": ".sherpa/changes/CH-01a3701f-5a80-7000-8000-01d327f4317d.yaml",
+        "version": "sha256:24fc6309e920348d5f917f8746c6cf56e6482173dcf00dda83ec570297c1bf11"
+      }
+    ],
+    "type": "workspace"
+  },
+  {
+    "entry": "intent",
+    "type": "flow",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "kind": "spec",
+    "phase": "apply",
+    "waiting": null,
+    "state": "open",
+    "step": {
+      "step": "apply"
+    },
+    "title": "Lending a drill to Bo should work just as lending a ladder to Ada does."
+  },
+  {
+    "call": "C-9",
+    "type": "stage",
+    "exit": 0,
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.greenLight",
+    "phase": "finished"
+  },
+  {
+    "call": "C-10",
+    "type": "stage",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.next",
+    "phase": "started"
+  },
+  {
+    "by": "C-10",
+    "changed": [
+      {
+        "path": ".sherpa/changes/CH-01a3701f-5a80-7000-8000-01d327f4317d.yaml",
+        "version": "sha256:7eba00ebcfcb11aa88eb9da0139790d5823331e79015d45a97817d3729fb3538"
+      },
+      {
+        "path": ".sherpa/findings/G2-lend.app.yaml",
+        "version": "sha256:ef1ddbda2d78576a1800387cec2a80b037c4c362a98cce2affa5735684528b02"
+      },
+      {
+        "path": ".sherpa/findings/G3-lend.loans@android.yaml",
+        "version": "sha256:cdb9fcf7a6fa9da11b70f0f8041a83935ffc148c7e23005e0e41a47e5afdce12"
+      },
+      {
+        "path": ".sherpa/findings/G3-lend.loans@ios.yaml",
+        "version": "sha256:1e535a904d18ed2ed8c381f3928d46dabbdbc02fccd768bb85e29ada45b7dfb3"
+      },
+      {
+        "path": ".sherpa/ir/frozen/lend.app/0.2.0.yaml",
+        "version": "sha256:d9fd0de7586156e762f927cf482ffdacffd30272e4c2582470848d86f85d1090"
+      },
+      {
+        "path": ".sherpa/ir/frozen/lend.loans/0.2.0.yaml",
+        "version": "sha256:6c71e1fd2771ff0c534a87094254123664e2d0b4be7b51f088736eb078f42ce1"
+      },
+      {
+        "path": ".sherpa/ir/lend.app.yaml",
+        "version": "sha256:d9fd0de7586156e762f927cf482ffdacffd30272e4c2582470848d86f85d1090"
+      },
+      {
+        "path": ".sherpa/ir/lend.loans.yaml",
+        "version": "sha256:6c71e1fd2771ff0c534a87094254123664e2d0b4be7b51f088736eb078f42ce1"
+      },
+      {
+        "path": ".sherpa/ir/operations/lend.app.jsonl",
+        "version": "sha256:3e219eb6243652078310fbb0397f5e018132d7560063d839570b99c57640e36e"
+      },
+      {
+        "path": ".sherpa/ir/operations/lend.loans.jsonl",
+        "version": "sha256:0e49cd5cf7283ce8c5244aa5b7148df3f5c7dc1f849e35d4b6de0bfbe16e2f56"
+      },
+      {
+        "path": ".sherpa/locks/android.json",
+        "version": "sha256:02e2559724537992af0523b4717db6a484fc6a97062f1b6f5932ffb557b1d4c2"
+      },
+      {
+        "path": ".sherpa/locks/ios.json",
+        "version": "sha256:263965bb6142d3d8dafbac66bcdc2c7c5dcc7511d8d2d5dfedf59246a78fe12b"
+      },
+      {
+        "path": ".sherpa/reports/generate-android.yaml",
+        "version": "sha256:2eb7610310164728c21b0a27f4028d673a202e2e4b85241720246b67660dd1cb"
+      },
+      {
+        "path": ".sherpa/reports/generate-ios.yaml",
+        "version": "sha256:16b37418bcba449957a88246e34869903f1d4d65e76fed712d0335732b0bbec8"
+      },
+      {
+        "path": ".sherpa/reports/parity-lend.app.yaml",
+        "version": "sha256:b978119e5882a0a15aaf665660de5e9daf546171fd338687ae884e41a909a2a6"
+      },
+      {
+        "path": ".sherpa/tests/lend.loans/0.2.0/vectors.json",
+        "version": "sha256:4d755f54c9439688164baa95a7497d21409bd94f8de47272a6780f7333c2af73"
+      },
+      {
+        "path": ".sherpa/tests/lend.loans/0.2.0/walks.json",
+        "version": "sha256:e0a4eb305244214427f1df06ca1e9cee10d1861aa9b4b7aafad0f3c8e01ccdff"
+      },
+      {
+        "path": ".sherpa/verdicts/G2-lend.app-3fe84995a10e.yaml",
+        "version": null
+      },
+      {
+        "path": ".sherpa/verdicts/G2-lend.app-a317b686ef7a.yaml",
+        "version": "sha256:46c92000528764e22a9ddab7b25010c6babf91f21b2cd2b169373e2fed5e76e6"
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.app@android-049706952c30.yaml",
+        "version": "sha256:dbcc3202b776f3a7da4395c9c293298260ab3732aee7fa0c668669d7270a51b0"
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.app@ios-049706952c30.yaml",
+        "version": "sha256:26698df5454d0aa357f590d0c7d8b196481e0a7f4b88ee18ebd45fc1f213362b"
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.clock@android-ad7f8aa39a3f.yaml",
+        "version": "sha256:db40112361fdbd60ce43d97f4f3979dfd5a49fe7ce43b41ffafcf9fc4f0d3450"
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.clock@ios-ad7f8aa39a3f.yaml",
+        "version": "sha256:8ab3026b1cc228eff3baab3b868622f801dda9c1daefd7f582cbaf6c28f3f98c"
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.contacts@android-7915c1ea19d7.yaml",
+        "version": "sha256:ee58ceee575735a1d3ca6e57ed4df3bbc2b414277208a586cb3a4ad8c3ec5319"
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.contacts@ios-7915c1ea19d7.yaml",
+        "version": "sha256:b328c9e8b40d6dbd8e32f22b57ae2e7162888605a86855e96b4cfd2e0b2fa126"
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.domain@android-a91b31571ecf.yaml",
+        "version": "sha256:2f70326724c18ea9ee5d4e728543814efacd10c2d70ea2c774980a2411c14097"
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.domain@ios-a91b31571ecf.yaml",
+        "version": "sha256:1254d269ee1fc4659108349abc4539b9f14f3c233ab1465495ab12c3010d1d5a"
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.friends@android-4785b4dd333f.yaml",
+        "version": "sha256:89bcb1a727d3f907b7657c2ed72cf455ea1fe573b516f6dc7a59effe297760c1"
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.friends@ios-4785b4dd333f.yaml",
+        "version": "sha256:bd6b68b67b7d2dfad7ca2c79f14606a91bb75e6a05d53cad28e039b309102f64"
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.loan-store@android-6e3a120e5b32.yaml",
+        "version": "sha256:047ce48a58ced960d14bac527a890068c6ebe4b1e5270173d1795b4b499122d7"
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.loan-store@ios-6e3a120e5b32.yaml",
+        "version": "sha256:d55156ba8ab9a849798c53d65587347386cb84387203f1bea4e93b2953bf532b"
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.loans@android-00d81a287a69.yaml",
+        "version": null
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.loans@android-3e160974d51a.yaml",
+        "version": "sha256:357327ed554832a0328bb0a7a5de73cb8a2aa3896d243c8572a64956799f9111"
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.loans@ios-00d81a287a69.yaml",
+        "version": null
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.loans@ios-3e160974d51a.yaml",
+        "version": "sha256:1d62bc9ad01a1e66816684fa81e341ca7ab8fb0aa91b6b2ff230214b009553c1"
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.reminders@android-9d1aad404490.yaml",
+        "version": "sha256:4725800de22086a728da5050f80953f3e856dda9c257b8e7a8e42ef6f5f1760b"
+      },
+      {
+        "path": ".sherpa/verdicts/G3-lend.reminders@ios-9d1aad404490.yaml",
+        "version": "sha256:4f916b1a173b7e7c588029fa05e9a7cd75579f0fd47d7e8103654664ef2c0e62"
+      },
+      {
+        "path": ".sherpa/verdicts/G4-lend.app-4f868489c711.yaml",
+        "version": null
+      },
+      {
+        "path": ".sherpa/verdicts/G4-lend.app-9d07c0e0c45c.yaml",
+        "version": "sha256:d234a8273646d8d292e9cfacf7fcadb995839a66f6e77bc649da1e5cee1d06cc"
+      },
+      {
+        "path": ".sherpa/views/lend.app.md",
+        "version": "sha256:8ac033c5a67d10a192db7306652fd2e74e02d917d5a48f96489f65ae939a4e3a"
+      },
+      {
+        "path": ".sherpa/views/lend.loans.md",
+        "version": "sha256:f5a042d400b9cebdd8e2eaa65fc964639ffd941a3128fbc1a440675fed9e1c70"
+      },
+      {
+        "path": "generated/android/App/LendAppApp.swift",
+        "version": "sha256:dc79108546cde0b733a5094f8a0c8146f14e0abda4d9ba5d9312d04b4de7e3b5"
+      },
+      {
+        "path": "generated/android/Sources/LendLoans/AddLoanContract.swift",
+        "version": "sha256:3946ca0870e086106d788b83c1b6492f6a48eb946a43a77b3d5243a31d6b5983"
+      },
+      {
+        "path": "generated/android/Sources/LendLoans/AddLoanModel.swift",
+        "version": "sha256:87fae2704cc3255bbd3f77b2f8d3396587239a7ebfe47fd82e932d5cdbbd6cc1"
+      },
+      {
+        "path": "generated/android/Sources/LendLoans/LendThing.swift",
+        "version": "sha256:9690774774bf8afffb7341bbf7dea31ae18796fadeb05d7ea3d6857009ac12f9"
+      },
+      {
+        "path": "generated/android/Sources/LendLoans/LoadFriends.swift",
+        "version": "sha256:eeb8c6c98b8288fd758de1b94501afae84161ca7081d7a102c4a50cdb3cbc85b"
+      },
+      {
+        "path": "generated/android/Sources/LendLoans/LoadLoans.swift",
+        "version": "sha256:b5e298a3fd12a98d21d72b6c5e7cfa25101fe28b29b01266fcec691878fe6852"
+      },
+      {
+        "path": "generated/android/Sources/LendLoans/LoanDetailContract.swift",
+        "version": "sha256:c3bf47fd60fdaf7078d27cfbe934cc14afbdc60e8fee3e6f0f6ec6ddbc206422"
+      },
+      {
+        "path": "generated/android/Sources/LendLoans/LoanDetailModel.swift",
+        "version": "sha256:4bdd55bbeb51a770937201e6637382980e7a1f7091194cce0407170d694506cb"
+      },
+      {
+        "path": "generated/android/Sources/LendLoans/LoanListContract.swift",
+        "version": "sha256:f20257282ecf808eb8cb12f67e2a9af9ba0a9ea2b56761e5e8737474ccf79962"
+      },
+      {
+        "path": "generated/android/Sources/LendLoans/LoanListModel.swift",
+        "version": "sha256:4df6922726cd655c16983678f419ea904089e1a4fbf0c5f6ec22c0de0cb95050"
+      },
+      {
+        "path": "generated/android/Sources/LendLoans/LoseLoan.swift",
+        "version": "sha256:0cd025560d5d9e466d92e97b12be7fb5a4fd3d6ad28516d087cc2ae74e0eab03"
+      },
+      {
+        "path": "generated/android/Sources/LendLoans/ReturnLoan.swift",
+        "version": "sha256:8d2a43e002fab44a8da3480f8f1e67b66480836369cef2c08968220408db61fa"
+      },
+      {
+        "path": "generated/android/Tests/LendLoans/vectors.json",
+        "version": "sha256:b2fc863f9291b6dfc5489da019efb6703822520f52127f24ecf9ec5352795afa"
+      },
+      {
+        "path": "generated/ios/App/LendAppApp.swift",
+        "version": "sha256:6029524bf1f11c3ed33ce3a3069500e3c59d9f5131a0d634e976fea9cde8a9a5"
+      },
+      {
+        "path": "generated/ios/Sources/LendLoans/AddLoanContract.swift",
+        "version": "sha256:ded8397805a8e0c78b5e23327bf9b1e1a02f791930255ad98407945464d90e61"
+      },
+      {
+        "path": "generated/ios/Sources/LendLoans/AddLoanModel.swift",
+        "version": "sha256:9bdb93766cbabd0f307db7098f159793f45490dd80f8f284382723f644671a58"
+      },
+      {
+        "path": "generated/ios/Sources/LendLoans/LendThing.swift",
+        "version": "sha256:54e67dd8223de4403cd114ce2202a251f98118e9d67ba986b1883e50e4284aa2"
+      },
+      {
+        "path": "generated/ios/Sources/LendLoans/LoadFriends.swift",
+        "version": "sha256:f26fcc770540a0b1fb5e60171226b08fec2269511d65ec0b6d9a450c760408d1"
+      },
+      {
+        "path": "generated/ios/Sources/LendLoans/LoadLoans.swift",
+        "version": "sha256:a108504645e19c10d8a7eb8af668715fe0369ec0049ac2a452db17daaf0d04f4"
+      },
+      {
+        "path": "generated/ios/Sources/LendLoans/LoanDetailContract.swift",
+        "version": "sha256:7e9606d3af6cce06cb4bfd337e5bc6ec43289e4709006c2e0db10f71b0214a67"
+      },
+      {
+        "path": "generated/ios/Sources/LendLoans/LoanDetailModel.swift",
+        "version": "sha256:ec75bc01c3a9c1e2bc2572230f061dd3148d718c27dbb9d00c87dab7e7dd27f7"
+      },
+      {
+        "path": "generated/ios/Sources/LendLoans/LoanListContract.swift",
+        "version": "sha256:f20485798e688adfc9e5b517fb855e4347864e51bd14df9dfee09e5c8381bd66"
+      },
+      {
+        "path": "generated/ios/Sources/LendLoans/LoanListModel.swift",
+        "version": "sha256:f352840926d917bfc57663f49d516d8d1e6c73b53d0df946d44464b905de9418"
+      },
+      {
+        "path": "generated/ios/Sources/LendLoans/LoseLoan.swift",
+        "version": "sha256:ffe4a8f9bace932c06d5c7b02df14d6acd45e11e751bfeac636467a9f3667597"
+      },
+      {
+        "path": "generated/ios/Sources/LendLoans/ReturnLoan.swift",
+        "version": "sha256:c58d308fae7c332ea3aba21072987ea4a0a3b08c8d7c57e18f28e1a250d27ae9"
+      },
+      {
+        "path": "generated/ios/Tests/LendLoans/vectors.json",
+        "version": "sha256:b2fc863f9291b6dfc5489da019efb6703822520f52127f24ecf9ec5352795afa"
+      }
+    ],
+    "type": "workspace"
+  },
+  {
+    "entry": "intent",
+    "type": "flow",
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "kind": "spec",
+    "phase": "done",
+    "waiting": null,
+    "state": "done",
+    "step": null,
+    "title": "Lending a drill to Bo should work just as lending a ladder to Ada does."
+  },
+  {
+    "call": "C-10",
+    "type": "stage",
+    "exit": 0,
+    "flow": "CH-01a3701f-5a80-7000-8000-01d327f4317d",
+    "method": "flow.next",
+    "phase": "finished"
+  }
+]

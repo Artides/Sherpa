@@ -33,6 +33,42 @@ pub struct Picture {
     files: BTreeMap<String, Seen>,
     flows: BTreeMap<String, Value>,
     questions: BTreeMap<String, Value>,
+    findings: BTreeMap<String, Value>,
+}
+
+/// Every finding of the findings records under `root` (07-gates.md FS-GATE-07), keyed by record
+/// ID: `{gate, subject, id, key, severity, status}`.
+fn findings(root: &Path) -> BTreeMap<String, Value> {
+    let mut out = BTreeMap::new();
+    let Ok(dir) = std::fs::read_dir(root.join(".sherpa/findings")) else {
+        return out;
+    };
+    let mut paths: Vec<std::path::PathBuf> = dir.filter_map(Result::ok).map(|e| e.path()).collect();
+    paths.sort();
+    for p in paths {
+        let Ok(text) = std::fs::read_to_string(&p) else {
+            continue;
+        };
+        let rel = p.to_string_lossy().into_owned();
+        let Some(record) = sherpa_text::read(&text, &rel).root.map(|n| n.to_json()) else {
+            continue;
+        };
+        for e in record["findings"].as_array().map_or(&[][..], Vec::as_slice) {
+            let Some(id) = e["id"].as_str() else { continue };
+            out.insert(
+                id.to_owned(),
+                json!({
+                    "gate": record["gate"],
+                    "subject": record["subject"],
+                    "id": id,
+                    "key": e["finding"]["key"],
+                    "severity": e["finding"]["severity"],
+                    "status": e["state"],
+                }),
+            );
+        }
+    }
+    out
 }
 
 fn walk(root: &Path, dir: &Path, out: &mut Vec<(String, std::fs::Metadata)>) {
@@ -100,6 +136,7 @@ impl Picture {
                 files,
                 flows: before.flows.clone(),
                 questions: before.questions.clone(),
+                findings: before.findings.clone(),
             };
         }
         let mut flows = BTreeMap::new();
@@ -143,14 +180,38 @@ impl Picture {
             files,
             flows,
             questions,
+            findings: findings(root),
         }
     }
 
-    /// The events that lead from `self` to `after`: `workspace`, then `flow`, then `inbox`
-    /// (FS-PROTO-26), and `approval` for each new approval record.
+    /// The step a flow's status names, as last seen.
+    #[must_use]
+    pub fn step_of(&self, flow: &str) -> Option<Value> {
+        self.flows
+            .get(flow)
+            .and_then(|f| f.get("step"))
+            .filter(|s| !s.is_null())
+            .cloned()
+    }
+
+    /// The events that lead from `self` to `after` (FS-PROTO-26): `finding` for each finding
+    /// raised, changed or closed (gone from its record: status `closed`) and `approval` for each
+    /// new approval record, as recorded during the call; then `workspace`, `flow` and `inbox`.
     #[must_use]
     pub fn events(&self, after: &Self, by: &str) -> Vec<Event> {
         let mut out = Vec::new();
+        for (id, f) in &after.findings {
+            if self.findings.get(id) != Some(f) {
+                out.push(Event::new("finding", f.clone()));
+            }
+        }
+        for (id, f) in &self.findings {
+            if !after.findings.contains_key(id) {
+                let mut closed = f.clone();
+                closed["status"] = json!("closed");
+                out.push(Event::new("finding", closed));
+            }
+        }
         let mut changed = Vec::new();
         let paths: BTreeSet<&String> = self.files.keys().chain(after.files.keys()).collect();
         let mut approvals = Vec::new();

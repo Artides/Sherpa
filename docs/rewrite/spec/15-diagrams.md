@@ -229,6 +229,8 @@ With `version`, the diagram reads draw a frozen version of the file from its fro
 
 Every read of this file is a read of [14-protocol.md](14-protocol.md): it writes nothing, takes no lock, runs no model and no tool, and on the reference app answers within FS-PROTO-06's bound during a long write. A sequence is computed by running the interpreter in memory and is never stored. Computing any diagram, outline or storyboard twice, in two processes, gives byte-identical results.
 
+> **Note 2026-12-18 (M9, part 3):** `fs_uml_21_same_bytes_in_two_processes` runs `sherpa ir diagram <id> --json` in two `sherpa` processes for every diagram `sherpa ir diagrams --json` lists on Lend.
+
 - **Source:** plan §7.5 ("all are pure reads over the snapshot"); principle FS-PRIN-13; [04-semantics.md](04-semantics.md) FS-SEM-01 (M3 report: "a cross-process test comes with the CLI commands in M9").
 - **Acceptance:**
   - `fs_uml_21_reads_write_nothing`: *Given* Lend in the middle of E04, *when* every diagram, its two text forms, every outline and every storyboard are read, *then* the project and settings folder are byte-identical before and after.
@@ -311,6 +313,8 @@ Every write that writes `.sherpa/ir/<id>.yaml` writes, in the same write or appl
 #### FS-UML-30 Positions are written only by `diagram.layout`
 
 `diagram.layout {diagram, positions: [{node, x, y}], base?}` is a write that sets the positions of nodes of one diagram in `.sherpa/views/layout.yaml` (a committed record in canonical form: diagram IDs, then node IDs, sorted; `x` and `y` numbers in the client's own units) and removes the diagram's orphans; it changes nothing else. A node ID the diagram does not have is refused (`diagram/unknown-node`, exit 2). It takes `base` ([14-protocol.md](14-protocol.md) FS-PROTO-08). The engine never reads positions for any computation, and no diagram changes with them.
+
+> **Note 2026-12-18 (M9, part 3):** "canonically" is read as the layout record's YAML as the engine writes every record: `sherpa`, `record`, then `diagrams`, each diagram's nodes in key order whatever order `diagram.layout` was given them, each position `x` then `y`, numbers as given (an integer stays an integer). `fs_uml_30_layout_is_written_canonically` runs over the server.
 
 - **Source:** plan §9 Q13 ("project file through an act, so a team shares them and the IDE still writes no project file"); [01-records.md](01-records.md) (the map: `views/layout.yaml`); principle FS-PRIN-03; Q-UML-3.
 - **Acceptance:**

@@ -78,13 +78,26 @@ pub fn limits(config: &Value) -> Limits {
     }
 }
 
+/// The configuration's `targets` (13 FS-REL-01): a list of target names; a map's keys are read
+/// as that list, in order.
+#[must_use]
+pub fn targets(config: &Value) -> Vec<String> {
+    match &config["targets"] {
+        Value::Array(a) => a
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_owned)
+            .collect(),
+        Value::Object(m) => m.keys().cloned().collect(),
+        _ => Vec::new(),
+    }
+}
+
 /// The plan's settings on a project (FS-GEN-10's process half): the configuration's targets, the
 /// implementer's resolved model and the versions of its prompt files.
 #[must_use]
 pub fn settings(config: &Value, models: Option<&ModelConfig>) -> Settings {
-    let targets = config["targets"]
-        .as_object()
-        .map_or_default(|t| t.keys().cloned().collect());
+    let targets = targets(config);
     let model = models
         .and_then(|m| m.resolve(Role::Implementer, None).ok())
         .map_or_default(|r| r.model);
@@ -97,4 +110,61 @@ pub fn settings(config: &Value, models: Option<&ModelConfig>) -> Settings {
         },
         ..Settings::default()
     }
+}
+
+/// `pack install <target>` with the folder already there and no `force` (exit 5).
+pub const INSTALLED: RuleId = RuleId::new("pack/installed");
+/// `pack install <target>` for a target the engine has no pack for (exit 2).
+pub const NO_ENGINE_PACK: RuleId = RuleId::new("pack/unknown");
+
+/// `pack install <target> [force]` (FS-PACK-02): copies the engine's pack `files` for `target`
+/// into `.sherpa/packs/<target>/`. An installed folder is refused (`pack/installed`) unless
+/// `force`, and then replaced whole: the new folder is written beside it and put in its place.
+/// The one command that writes under `.sherpa/packs/`. Returns the paths written, in order.
+///
+/// # Errors
+///
+/// `pack/unknown` when `files` is empty; `pack/installed`; `io/failed` when a file cannot be
+/// written.
+pub fn install(
+    root: &Path,
+    target: &str,
+    files: &BTreeMap<String, Vec<u8>>,
+    force: bool,
+) -> Result<Vec<String>, Box<Diagnostic>> {
+    if files.is_empty() {
+        return Err(Box::new(
+            Diagnostic::error(NO_ENGINE_PACK).with("target", target),
+        ));
+    }
+    let dir = root.join(PACKS_DIR).join(target);
+    if dir.exists() && !force {
+        return Err(Box::new(
+            Diagnostic::error(INSTALLED).with("target", target),
+        ));
+    }
+    let io = |e: &dyn std::fmt::Display| {
+        Box::new(
+            Diagnostic::error(RuleId::new("io/failed"))
+                .with("target", target)
+                .with("why", e.to_string()),
+        )
+    };
+    let fresh = root.join(PACKS_DIR).join(format!("{target}.sherpa-tmp"));
+    if fresh.exists() {
+        std::fs::remove_dir_all(&fresh).map_err(|e| io(&e))?;
+    }
+    let mut written = Vec::new();
+    for (rel, bytes) in files {
+        if rel.split('/').any(|p| p == ".." || p.is_empty()) {
+            return Err(io(&format!("a pack path leaves its folder: {rel}")));
+        }
+        sherpa_store::write_atomic(&fresh.join(rel), bytes).map_err(|e| io(&e))?;
+        written.push(format!("{PACKS_DIR}/{target}/{rel}"));
+    }
+    if dir.exists() {
+        std::fs::remove_dir_all(&dir).map_err(|e| io(&e))?;
+    }
+    std::fs::rename(&fresh, &dir).map_err(|e| io(&e))?;
+    Ok(written)
 }

@@ -211,7 +211,7 @@ fn options(method: &Method, args: &[String]) -> Result<(Value, Globals), String>
             }
         }
     }
-    if let Some(missing) = operands.get(next_operand) {
+    if let Some(missing) = operands.get(next_operand).filter(|p| p.required) {
         return Err(format!("missing operand <{}>", table::kebab(missing.name)));
     }
     if let Some(missing) = declared
@@ -236,7 +236,11 @@ pub fn usage(method: &Method) -> String {
     let params = method.params();
     let mut line = format!("usage: sherpa {}", method.command().join(" "));
     for p in params.iter().filter(|p| p.operand) {
-        let _ = write!(line, " <{}>", table::kebab(p.name));
+        if p.required {
+            let _ = write!(line, " <{}>", table::kebab(p.name));
+        } else {
+            let _ = write!(line, " [<{}>]", table::kebab(p.name));
+        }
     }
     for p in params.iter().filter(|p| !p.operand) {
         let option = match p.ty {

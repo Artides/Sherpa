@@ -199,6 +199,7 @@ impl Implementer for ModelImplementer<'_> {
         };
         let ctx = Context {
             phase: Some("generate".to_owned()),
+            cold: request.cold,
             ..Context::default()
         };
         let answered = self.runner.call(&ask, &ctx).map_err(stopped)?;
@@ -254,6 +255,7 @@ impl Implementer for ModelImplementer<'_> {
         };
         let ctx = Context {
             phase: Some("generate".to_owned()),
+            cold: brief.cold,
             ..Context::default()
         };
         let host = Session {

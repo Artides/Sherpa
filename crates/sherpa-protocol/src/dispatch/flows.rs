@@ -73,7 +73,15 @@ pub fn status(host: &dyn Host, params: &Params) -> Outcome {
     let run = || -> Result<Outcome, Box<Outcome>> {
         let id = flow_id(params)?;
         let (record, st) = status_of(host, &id)?;
-        Ok(Outcome::ok(status_value(&record, &st)?))
+        let mut v = status_value(&record, &st)?;
+        // FS-PROTO-06: a read during an apply answers the state before it, with the pending
+        // apply reported.
+        if sherpa_store::apply::pending(host.root())
+            && let Value::Object(o) = &mut v
+        {
+            o.insert("applyPending".to_owned(), Value::Bool(true));
+        }
+        Ok(Outcome::ok(v))
     };
     run().unwrap_or_else(|o| *o)
 }

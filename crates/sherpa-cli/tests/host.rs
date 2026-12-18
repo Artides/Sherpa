@@ -100,6 +100,7 @@ fn request() -> Request {
         context: BTreeMap::new(),
         previous: None,
         rules: None,
+        cold: false,
     }
 }
 

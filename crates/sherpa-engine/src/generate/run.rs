@@ -478,6 +478,7 @@ impl Run<'_, '_> {
             guides,
             context,
             previous,
+            cold: self.cold,
             rules: pack
                 .manifest
                 .rules
@@ -713,6 +714,7 @@ impl Run<'_, '_> {
                     failure: failure.clone(),
                     writable: writable.clone(),
                     attempt: attempt + 1,
+                    cold: self.cold,
                 };
                 let checker = self.checker();
                 let target_dir = self.target_dir();

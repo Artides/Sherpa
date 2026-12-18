@@ -615,6 +615,8 @@ A server started on a project serves the flows that live in its worktrees too (Q
   - `fs_flow_62_one_server_drives_the_worktree_flow`: *Given* E06 started with a worktree, *when* a client connected to the main tree's server drives it to `done` by `flow.status`, `flow.next` and its acts, *then* every write lands in the worktree, the main tree changes only in its stub, and `ir.read {flow}` returns the worktree's draft.
   - `fs_flow_62_foreign_folder_is_refused`: *Given* a stub edited outside the engine to name a folder that is not a worktree of the repository, *when* `flow.status` is called on it, *then* it exits 5 with `flow/not-mine`.
 
+> **Note 2026-12-18 (M9, part 3):** the engine does not create worktrees yet (`flow.start` never writes a stub); the protocol serves the stub format: a call on a flow whose record in this tree is `elsewhere` with a `worktree` runs on that folder, with its writer lock, provided the folder is a git worktree (a `.git` file) holding `.sherpa/` whose main working tree is this project's; otherwise `flow/not-mine` (exit 5). A relative `worktree` is read from the project's root. The worktree's call shares the host's model runner, run log, call cache and installed packs. A `flow` scope naming no flow of this tree is `flow/unknown` (exit 2).
+
 ### Resumption and one writer
 
 #### FS-FLOW-63 Acts and steps take the writer lock

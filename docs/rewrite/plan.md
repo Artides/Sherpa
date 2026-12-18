@@ -1,6 +1,6 @@
 # sherpa: a greenfield engine in idiomatic Rust (plan)
 
-**Status:** proposal for the owner, 2026-12-16, revised after the owner's six decisions of the same day. **Home:** `docs/rewrite/plan.md`. **Supersedes** my earlier rewrite plan and wave S7 of `docs/followup/plan.md`. **Absorbs** the S3–S6 build part, CR-1, Stream I-2 and S5-08's `pack-tool`.
+**Status:** proposal for the owner, 2026-12-16, revised after the owner's six decisions of the same day. **Amended 2026-12-18** (decision 0211): milestone M10R, an independent review of every milestone against the specification, before M11. **Home:** `docs/rewrite/plan.md`. **Supersedes** my earlier rewrite plan and wave S7 of `docs/followup/plan.md`. **Absorbs** the S3–S6 build part, CR-1, Stream I-2 and S5-08's `pack-tool`.
 
 Nothing was changed, built or run to write this, and no model was called. I could not check crate versions or features online: every third-party crate named here is a candidate, confirmed or replaced by a spike in milestone M0.
 
@@ -424,13 +424,72 @@ A session-day is one full agent session; no calendar date follows. Every milesto
 | **M8** Flows | The driver; flow A and B; green light; staging and apply; failures after it; park, resume, close, rebase, worktree; hand code; backport loop; cross-platform proposal; refactor flow; the failpoint harness | Rules of 08 traced; E01–E09 pass on the authored recording; E14 passes; one approval per attempt | **Waived (0210): reviewed before M10** | 11–13 | medium-low |
 | **SP-D** | Spec files 14–16 | — | **Waived (0210): reviewed with M8 and M9 before M10** | 2–3 | high |
 | **M9** Protocol, server, CLI | `sherpa-protocol`, `sherpa-server`, `sherpa-cli`; `gc`; diagram and outline reads; generated docs | Rules of 14–15 traced; every e2e scenario also passes over JSON-RPC; `rpc.since` after a dropped connection; a read answers in under 200 ms during a long write | no | 6–7 | medium |
-| **M10** The reference app | Lend committed; tool recordings from **shadow run 2**; E10–E13, E15; G0 cases complete | CI sample job green on a second clone; every scenario of §4.4 passes | **Go-ahead given for shadow run 2 (0210); reviewed before M11** | 5–6 | medium |
-| **M11** Acceptance | Docs rewritten (`docs/sherpa.md` in Italian, README, packs, protocol, IR reference, CLAUDE.md); **the one real run** (G0 on the subscription and one recorded cold creation of Lend) after the owner's go-ahead; final report | G0 accepted by the owner; the realistic recording passes E01 or its failures are filed as items; `git grep` for Node tooling is empty outside history | **Yes: go-ahead, then acceptance** | 4–5 + the run | medium |
-| | **Total** | | 9 stops | **≈ 80–98** | low-medium |
+| **M10** The reference app | Lend committed; tool recordings from **shadow run 2**; E10–E13, E15; G0 cases complete | CI sample job green on a second clone; every scenario of §4.4 passes | **Go-ahead given for shadow run 2 (0210); reviewed in M10R** | 5–6 | medium |
+| **M10R** Independent review (0211) | Parallel explorers, one per scope, read code, tests and reports against the specification; a cross-reference architect merges and verifies their findings; doubtful, controversial and better-practice findings go to the owner with a recommendation; then the fixes (§5.1) | Exit criteria of §5.1: every rule tested or withdrawn with a reason; every finding fixed with a test, answered by the owner, or rejected with a reason; `cargo xtask ci` green from a clean build | **Yes: the review packet (replaces 0210's stop before M11), then the fixes' report** | 4–7 + the fixes | medium-low |
+| **M11** Acceptance | Starts only when M10R is closed. Docs rewritten (`docs/sherpa.md` in Italian, README, packs, protocol, IR reference, CLAUDE.md); **the one real run** (G0 on the subscription and one recorded cold creation of Lend) after the owner's go-ahead; final report | G0 accepted by the owner; the realistic recording passes E01 or its failures are filed as items; `git grep` for Node tooling is empty outside history | **Yes: go-ahead, then acceptance** | 4–5 + the run | medium |
+| | **Total** | | 10 stops | **≈ 80–98, plus M10R** | low-medium |
 
 **M3+ notes.** SP-C (08) adds the act that answers a file's proposals as one group, most useful first (FS-SEM-56); the IDE shows them at G2 (queued for Stream I). **Cross-feature behaviour (owner, 2026-12-16, built before M4):** an `exit` effect takes a feature exit (FS-IR-45); a composition's scenarios are journeys that follow its links across features (FS-IR-86, FS-SEM-59), with ports shared per wiring scope (FS-SEM-60); composition mutants (`retargetEntry`, `dropLink`, `retargetLink`) are killed by journeys (FS-SEM-61). This reverses the exit part of Q-SEM-3 and Q-IR-2; pushed port events stay out. M4 generates exits as navigation across features; the IDE's storyboard spans features (queued for Stream I).
 
 **Re-plan trigger:** if M0–M4 with SP-A and SP-B exceed 50 session-days, the M4 report re-estimates the rest and the owner decides.
+
+### 5.1 M10R: the independent review before acceptance (decision 0211)
+
+**Why here.** After M10 everything the review needs exists: the committed reference app, the tool recordings of shadow run 2 and every end-to-end scenario. Before M11, because the one real run is spent on a reviewed engine, and the acceptance is given on it. The same agents wrote the specification, the code and the tests, so a wrong rule can be implemented and tested faithfully (risk G-9); M10R is the check by readers who did none of it.
+
+**Rules for every reviewer.**
+- A fresh session that wrote no part of what it reviews. It reads only its scope, so its attention stays on it.
+- Read-only on the project: it changes no source, spec, test, record or fixture. It may build and run the tests of its scope; it never calls a real model and never runs a real Xcode or Gradle (`CLAUDE.md`).
+- The specification is the reference, but not beyond question: a rule that is wrong, ambiguous or worse than common practice is a finding too.
+- Every finding carries its evidence (rule ID, `file:line`, test name, command and output) and the reviewer's confidence. A suspicion without evidence is labelled as such.
+
+**Phase 0, the inventory (program only).** `cargo xtask trace --list` and every report's "Deferred" and "Open" lists are collected into `docs/rewrite/review/inventory.md`: each rule without a test and each deferred item, with the milestone that claimed it and the scope that will review it. Nothing is left without a scope.
+
+**Phase 1, the explorers, in parallel.** One explorer per scope; no explorer reads another's findings.
+
+| Scope | Specification | Code and evidence |
+|---|---|---|
+| R1 Foundations and records | 01; principles 05, 06, 13–16 | `sherpa-base`, `sherpa-text`, `sherpa-store`, `sherpa-tools`; reports M0–M1 |
+| R2 IR and expressions | 02, 03 | `sherpa-ir`, `sherpa-expr`, schemas; report M2 |
+| R3 Semantics and diagrams | 04, 15 | `sherpa-sem`, `sherpa-uml`, goldens; report M3 |
+| R4 Packs and generation | 09, 10; principles 04, 17, 20 | `sherpa-pack`, `packs/`, `sherpa-engine::generate`, snapshots, tool recordings; report M4 |
+| R5 Models and G0 | 11, 12; principle 19 | `sherpa-model`, prompts, `sherpa-engine::eval`; reports M5–M6 |
+| R6 Interview, brief, IR writing | 05, 06; principles 02, 07, 12 | `sherpa-brief`, `sherpa-engine::interview`, `::write`; report M6 |
+| R7 Gates | 07 | `sherpa-engine::gate`; reports M6–M7 |
+| R8 Flows | 08; principles 08, 09, 14 | `sherpa-engine::flow`, the failpoint harness; report M8 |
+| R9 Targets, release, signing | 13; principles 10, 11 | `sherpa-sign`, `sherpa-engine::release`; report M7 |
+| R10 Protocol, server, CLI | 14; principles 03, 18 | `sherpa-protocol`, `sherpa-server`, `sherpa-cli`; report M9 |
+| R11 Reference app and end to end | 16; principle 01 | `examples/lend/`, the E01–E15 tests, the CI sample job; report M10 |
+
+Each explorer answers, for every rule of its scope: is it built; does its acceptance test prove what the scenario says (not a weaker case); what the code does that no rule says; which deferred items of its scope are still open; where common practice for that kind of component (a parser, a lock, a cache, a protocol, a build integration) would do better. It writes `docs/rewrite/review/R<n>.md`, one finding per entry, each with a kind:
+
+- **gap:** a rule not built, or built without a test that proves it;
+- **divergence:** the code does something other than the rule;
+- **weak test:** a test named after a rule that does not prove its acceptance;
+- **spec defect:** a rule ambiguous, contradictory, untestable or missing;
+- **untracked deferral:** work moved to "a later milestone" that no later milestone lists;
+- **improvement:** a better practice, **including one that contradicts a decision already taken**.
+
+**Phase 2, the cross-reference architect.** One fresh session, a senior software architect by role, reads the eleven files and the inventory, then the code where it must check. It:
+
+1. verifies each finding (reproduced, or confirmed by reading) and rejects the false ones with a reason;
+2. merges findings about the same thing seen from two scopes;
+3. looks at the seams no single explorer sees: contracts between crates and areas, the principles across the whole engine, error and exit consistency, determinism and crash safety end to end, what the IDE contract (§7.6) will need;
+4. sorts every confirmed finding into **fix** (the rule is clear and the fix changes no decision) or **owner question** (the fix needs a choice, is doubtful or controversial, changes a rule, or reverses or improves on a decision);
+5. ranks them by severity and cost.
+
+It writes `docs/rewrite/review/synthesis.md` and the **review packet** for the owner.
+
+**Phase 3, the owner's stop.** Every owner question in the packet says what was found and where, its options, the recommended one and why, its cost, and which decision or rule it would change. **A better practice that contradicts an accepted decision is always asked, with a recommendation: it is never applied silently and never dropped silently.** The packet also lists the fixes the architect will make without a question, so the owner can move any of them into a question. This stop replaces the one before M11 of decision 0210: the readings of M8, SP-D, M9 and M10 are reviewed in it.
+
+**Phase 4, the fixes.** In the order of the ranking. A fix that changes a rule changes the spec first, with a dated note; a reversed decision gets a new numbered decision file. Every fix has a test annotated with its rule. An owner answer of "later" names the milestone, or the item goes to `docs/followups.md` with the reason.
+
+**Exit criteria.**
+- Every rule of the specification has a test annotated with it, or is withdrawn with a reason.
+- Every finding is closed: fixed with a test, answered by the owner, or rejected with a reason in `synthesis.md`.
+- No deferral points to "a later milestone" without naming it (M11 or later) or an owner decision.
+- `cargo xtask ci` passes from a clean build; E01–E15 pass.
+- The M10R report lists what was found, what was fixed and what the owner decided.
 
 ---
 
@@ -622,7 +681,7 @@ Placement: the model and D1–D9 in M3; D10, D11 and the methods in M9; golden d
 | G-6 | Recipes cannot express a step (the library build was 140 lines) | M / M | A pack-local POSIX script is allowed as a program; spec lists each old script's steps first |
 | G-7 | Effort overrun on a from-scratch engine | M / H | Re-plan trigger after M4; M6–M8 are the least certain and are specified last, when the base is known |
 | G-8 | CR-1 is built without the measurements it was to follow (S5-07 cost baseline, S6-06 tokens per turn) | M / M | The meter records both from the first run; the long-interview G0 case measures tokens per turn; compaction stays a follow-up |
-| G-9 | No oracle means a wrong rule is implemented faithfully | M / H | Property tests state invariants independent of the rules; cel-spec and RFC vectors are external oracles; real tools at two shadow runs |
+| G-9 | No oracle means a wrong rule is implemented faithfully | M / H | Property tests state invariants independent of the rules; cel-spec and RFC vectors are external oracles; real tools at two shadow runs; the independent review of M10R (§5.1) |
 | G-10 | The external suite and all past measurements are void | H / M | Stated in §6.2; the policy stays in shadow and the green light conservative until E9 on the new suite |
 | G-11 | JCS forbids integers past 2⁵³ in hashed data | L / M | Refused at validation with a clear rule; such values are written as strings |
 | G-12 | RE2-only `matches` refuses a pattern a model writes | M / L | The checker says so at G2; the prompt names the syntax; a G0 case covers it |

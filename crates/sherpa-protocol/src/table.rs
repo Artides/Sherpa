@@ -136,6 +136,17 @@ const fn operand(name: &'static str, ty: Ty, doc: &'static str) -> Param {
     }
 }
 
+const fn opt_operand(name: &'static str, ty: Ty, doc: &'static str) -> Param {
+    Param {
+        name,
+        ty,
+        required: false,
+        default: None,
+        operand: true,
+        doc,
+    }
+}
+
 const fn flag(name: &'static str, doc: &'static str) -> Param {
     Param {
         name,
@@ -163,6 +174,11 @@ const APP: Param = opt(
     "app",
     Ty::Text,
     "The app; the project's only app when omitted.",
+);
+const ENV: Param = opt(
+    "env",
+    Ty::OneOf(&["debug", "release"]),
+    "The environment; `release` when omitted.",
 );
 
 /// The scope parameter every method outside `flow.*` and `rpc.*` takes (FS-PROTO-19).
@@ -859,6 +875,7 @@ pub const METHODS: &[Method] = &[
                 "One subject; every subject when omitted.",
             ),
             TARGET,
+            flag("online", "G5: run the `online` layer too."),
         ],
         "the gate's result",
         &[1, 2, 3, 4, 5],
@@ -869,7 +886,20 @@ pub const METHODS: &[Method] = &[
     m(
         "gate.approve",
         W,
-        &[APP, PACKET, KEY],
+        &[
+            operand(
+                "gate",
+                Ty::OneOf(&["G1", "G2", "G3", "G4", "G5"]),
+                "The gate (G5 only).",
+            ),
+            operand(
+                "subject",
+                Ty::Text,
+                "The artifact, `<composition>@<target>[:<env>]`.",
+            ),
+            PACKET,
+            KEY,
+        ],
         "the release approval recorded",
         &[2, 4, 5],
         "FS-REL-42",
@@ -1109,7 +1139,16 @@ pub const METHODS: &[Method] = &[
     m(
         "generate.coldProof",
         W,
-        &[TARGET_REQ],
+        &[
+            TARGET_REQ,
+            opt("k", Ty::Count, "The runs; 3 when omitted."),
+            opt("n", Ty::Count, "The units chosen; 3 when omitted."),
+            opt(
+                "units",
+                Ty::List,
+                "The units to prove, instead of a choice.",
+            ),
+        ],
         "the proof that a cold generation equals the tree",
         &[1, 2, 4, 5],
         "FS-GEN-40",
@@ -1119,7 +1158,14 @@ pub const METHODS: &[Method] = &[
     m(
         "generate.reuse",
         W,
-        &[TARGET_REQ],
+        &[
+            TARGET_REQ,
+            req(
+                "from",
+                Ty::Text,
+                "The folder of the other project whose generated tree is read.",
+            ),
+        ],
         "the units taken from the cache",
         &[1, 2, 4, 5],
         "FS-GEN-21",
@@ -1227,7 +1273,7 @@ pub const METHODS: &[Method] = &[
     m(
         "library.surface",
         R,
-        &[TARGET_REQ],
+        &[operand("app", Ty::Text, "The composition."), TARGET_REQ],
         "the public surface of a library target",
         &[1, 2],
         "FS-REL-32",
@@ -1237,8 +1283,8 @@ pub const METHODS: &[Method] = &[
         "pack.install",
         W,
         &[
-            operand("from", Ty::Path, "The pack's folder."),
-            req("target", Ty::Text, "The target it serves."),
+            TARGET_REQ,
+            flag("force", "Replaces an installed copy whole."),
         ],
         "the pack installed",
         &[1, 2, 4, 5],
@@ -1249,7 +1295,7 @@ pub const METHODS: &[Method] = &[
     m(
         "target.show",
         R,
-        &[TARGET],
+        &[TARGET, APP, ENV],
         "the targets' settings, secrets by reference only",
         &[1, 2],
         "FS-REL-08",
@@ -1294,7 +1340,20 @@ pub const METHODS: &[Method] = &[
     m(
         "target.link",
         W,
-        &[TARGET_REQ, APP, KEY],
+        &[
+            TARGET_REQ,
+            req(
+                "set",
+                Ty::Json,
+                "The values: `[{field, env?, value}]`; never a secret's value.",
+            ),
+            APP,
+            flag(
+                "machine",
+                "Machine values go to `machine.yaml`, for every project.",
+            ),
+            KEY,
+        ],
         "the target linked",
         &[1, 2, 4, 5],
         "FS-REL-08",
@@ -1305,7 +1364,16 @@ pub const METHODS: &[Method] = &[
     m(
         "target.unlink",
         W,
-        &[TARGET_REQ, APP, KEY],
+        &[
+            TARGET_REQ,
+            req(
+                "fields",
+                Ty::List,
+                "The fields removed (`field` or `field@env`).",
+            ),
+            APP,
+            KEY,
+        ],
         "the target unlinked",
         &[1, 2, 4, 5],
         "FS-REL-25",
@@ -1318,7 +1386,7 @@ pub const METHODS: &[Method] = &[
         W,
         &[
             TARGET_REQ,
-            req("name", Ty::Text, "The secret's name."),
+            operand("field", Ty::Text, "The secret's field."),
             req(
                 "ref",
                 Ty::Text,
@@ -1342,19 +1410,25 @@ pub const METHODS: &[Method] = &[
     m(
         "approvers.trust",
         W,
-        &[
-            operand("name", Ty::Text, "The approver."),
-            req("key", Ty::KeyPath, "The path of the approver's public key."),
-        ],
-        "the approver trusted",
+        &[operand(
+            "root",
+            Ty::Hash,
+            "The SHA-256 of the chain's first version, as shown to the person.",
+        )],
+        "the root trusted",
         &[1, 2, 4, 5],
         "FS-REL-21",
-        "Trusts an approver's key.",
+        "Trusts the root of an approvers chain.",
     ),
     m(
         "target.check",
         W,
-        &[TARGET],
+        &[
+            TARGET,
+            APP,
+            ENV,
+            flag("online", "Run the `online` checks too."),
+        ],
         "the target's checks",
         &[1, 2, 4, 5],
         "FS-REL-43",
@@ -1364,7 +1438,7 @@ pub const METHODS: &[Method] = &[
     m(
         "run",
         W,
-        &[TARGET_REQ],
+        &[TARGET_REQ, APP],
         "the app's run",
         &[1, 2, 4, 5],
         "FS-REL-45",
@@ -1374,7 +1448,15 @@ pub const METHODS: &[Method] = &[
     m(
         "release.cut",
         W,
-        &[APP, req("version", Ty::Text, "The release's version."), KEY],
+        &[
+            operand("app", Ty::Text, "The composition."),
+            opt_operand(
+                "version",
+                Ty::Text,
+                "The release's version; without it the head is shown and nothing is cut.",
+            ),
+            KEY,
+        ],
         "the release cut",
         &[1, 2, 3, 4, 5],
         "FS-REL-26",
@@ -1384,11 +1466,19 @@ pub const METHODS: &[Method] = &[
     m(
         "approvers.sign",
         W,
-        &[APP, PACKET, KEY],
-        "the signature recorded",
+        &[
+            opt(
+                "add",
+                Ty::Json,
+                "People added: `[{id, name, key}]`, `key` the path of a public key file.",
+            ),
+            opt("remove", Ty::List, "The IDs of the people removed."),
+            KEY,
+        ],
+        "the chain's next version",
         &[1, 2, 4, 5],
         "FS-REL-20",
-        "Signs a release packet.",
+        "Writes the next version of the approvers chain.",
     )
     .act(),
     // G0.

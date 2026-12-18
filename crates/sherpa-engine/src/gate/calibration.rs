@@ -106,3 +106,84 @@ pub fn read(root: &Path, path: &str) -> Vec<Entry> {
         .and_then(|v| serde_json::from_value(v).ok())
         .unwrap_or_default()
 }
+
+/// One row of `eval.calibration` (12-eval.md FS-EVAL-35): the answers of one judge role (or the
+/// probe, for guesses) on one check, tier and model.
+#[derive(Clone, PartialEq, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Row {
+    /// `findings` or `guesses`.
+    pub file: &'static str,
+    /// The judge role, or the gate when the entry names none.
+    pub role: String,
+    /// The check.
+    pub check: String,
+    /// The tier.
+    pub tier: String,
+    /// The model.
+    pub model: String,
+    /// The questions answered.
+    pub answered: u64,
+    /// Those answered `change` (`no` for the evaluator's and the policy's checks).
+    pub against: u64,
+    /// Its share's Wilson 95% interval, `[low, high]`, four decimals.
+    pub interval: [f64; 2],
+    /// Those answered as the engine proposed.
+    pub as_proposed: u64,
+}
+
+/// The calibration report of the project at `root` (12-eval.md FS-EVAL-35): computed from the
+/// calibration records, per file, role, check, tier and model; a read that nothing decides on.
+#[must_use]
+pub fn report(root: &Path) -> Vec<Row> {
+    use std::collections::BTreeMap;
+    let mut rows: BTreeMap<(&'static str, String, String, String, String), Row> = BTreeMap::new();
+    for (file, path) in [("findings", FINDINGS), ("guesses", GUESSES)] {
+        for e in read(root, path) {
+            let role = e.role.clone().unwrap_or_else(|| e.gate.clone());
+            let tier = e.tier.clone().unwrap_or_default();
+            let model = e.model.clone().unwrap_or_default();
+            let against_word = if role == "evaluator"
+                || matches!(
+                    e.check.as_str(),
+                    super::evaluator::EVALUATOR | super::policy::POLICY
+                ) {
+                "no"
+            } else {
+                "change"
+            };
+            let row = rows
+                .entry((
+                    file,
+                    role.clone(),
+                    e.check.clone(),
+                    tier.clone(),
+                    model.clone(),
+                ))
+                .or_insert_with(|| Row {
+                    file,
+                    role,
+                    check: e.check.clone(),
+                    tier,
+                    model,
+                    answered: 0,
+                    against: 0,
+                    interval: [0.0, 1.0],
+                    as_proposed: 0,
+                });
+            row.answered += 1;
+            row.against += u64::from(e.answer == against_word);
+            row.as_proposed += u64::from(e.proposed.as_deref() == Some(e.answer.as_str()));
+        }
+    }
+    rows.into_values()
+        .map(|mut r| {
+            let (low, high) = crate::eval::metric::wilson(r.against, r.answered);
+            r.interval = [
+                crate::eval::metric::round4(low),
+                crate::eval::metric::round4(high),
+            ];
+            r
+        })
+        .collect()
+}

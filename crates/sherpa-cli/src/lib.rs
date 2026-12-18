@@ -4,6 +4,8 @@
 
 pub mod host;
 
+include!(concat!(env!("OUT_DIR"), "/engine_packs.rs"));
+
 use std::fmt::Write as _;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -24,6 +26,25 @@ pub const COMMIT: &str = match option_env!("SHERPA_COMMIT") {
     Some(c) => c,
     None => "unknown",
 };
+
+/// Makes an interrupt (SIGINT) of this process cancel `cancel`, so that a running call ends
+/// with exit 4 (FS-PROTO-09). Returns whether the handler could be installed.
+#[must_use]
+pub fn interrupt_cancels(cancel: &Cancel) -> bool {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let interrupted = Arc::new(AtomicBool::new(false));
+    if signal_hook::flag::register(signal_hook::consts::SIGINT, Arc::clone(&interrupted)).is_err() {
+        return false;
+    }
+    let cancel = cancel.clone();
+    std::thread::spawn(move || {
+        while !interrupted.load(Ordering::SeqCst) {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        cancel.cancel();
+    });
+    true
+}
 
 /// Makes the host a command runs on: the project's root and the global options given.
 pub type MakeHost<'a> = dyn Fn(&Path, &Globals) -> Result<Arc<dyn Host>, String> + 'a;

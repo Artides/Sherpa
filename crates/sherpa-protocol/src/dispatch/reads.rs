@@ -98,6 +98,8 @@ pub fn check(host: &dyn Host) -> Outcome {
     found.extend(crate::dispatch::uml::view_diagnostics(host, &s));
     // 01 FS-REC-01, FS-REC-07: files outside the map, records not in canonical layout.
     found.extend(sherpa_engine::records::check(host.root()));
+    // FS-PROTO-39: the `gc` limits belong to the settings folder, never to the project.
+    found.extend(crate::dispatch::gc::out_of_scope(host.root()));
     // 13 FS-REL-06: settings in a wrong place, read against the installed packs.
     if let Some(packs) = host.packs() {
         let env = host.env_vars();
@@ -380,7 +382,7 @@ pub fn workspace_state(host: &dyn Host) -> Outcome {
                 }
             }
         }
-        let pending = root.join(".sherpa/apply").exists();
+        let pending = sherpa_store::apply::pending(root);
         Ok(Outcome::ok(json!({
             "root": root.display().to_string(),
             "applyPending": pending,

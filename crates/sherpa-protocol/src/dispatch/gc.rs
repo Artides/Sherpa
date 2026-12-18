@@ -219,14 +219,42 @@ pub fn planned(host: &dyn Host, limits: &Limits) -> Vec<Removal> {
     out
 }
 
-/// `gc.plan`: what `gc` would remove; removes nothing.
+/// The `gc` limits a project file sets (FS-PROTO-39): they live in the person's settings folder
+/// only, so `gc` in `.sherpa/config.yaml` or `.sherpa/settings.yaml` is `settings/out-of-scope`
+/// at its key, and is never read.
+#[must_use]
+pub fn out_of_scope(root: &Path) -> Vec<sherpa_base::Diagnostic> {
+    [
+        sherpa_engine::release::config::CONFIG,
+        sherpa_engine::release::config::SETTINGS,
+    ]
+    .iter()
+    .filter(|rel| {
+        sherpa_engine::release::config::read_value(root, rel)
+            .get("gc")
+            .is_some()
+    })
+    .map(|rel| {
+        sherpa_base::Diagnostic::error(sherpa_base::RuleId::new("settings/out-of-scope"))
+            .at(*rel, None)
+            .pointer("/gc")
+            .with("setting", "gc")
+    })
+    .collect()
+}
+
+/// `gc.plan`: what `gc` would remove; removes nothing. A project file's `gc` limits are reported
+/// and not used (FS-PROTO-39).
 pub fn plan(host: &dyn Host) -> Outcome {
     let limits = Limits::of_home(host.home());
     let found = planned(host, &limits);
     let total: u64 = found.iter().map(|r| r.bytes).sum();
-    match (to_value(&found), to_value(&limits)) {
-        (Ok(f), Ok(l)) => Outcome::ok(json!({"remove": f, "bytes": total, "limits": l})),
-        (Err(o), _) | (_, Err(o)) => *o,
+    let scope = out_of_scope(host.root());
+    match (to_value(&found), to_value(&limits), to_value(&scope)) {
+        (Ok(f), Ok(l), Ok(d)) => {
+            Outcome::ok(json!({"remove": f, "bytes": total, "limits": l, "diagnostics": d}))
+        }
+        (Err(o), _, _) | (_, Err(o), _) | (_, _, Err(o)) => *o,
     }
 }
 

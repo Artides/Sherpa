@@ -35,6 +35,10 @@ pub struct Request {
     /// The pack's code rules.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rules: Option<String>,
+    /// A cold run's call (FS-GEN-39): it neither reads nor writes the call cache. Not part of
+    /// what the call holds.
+    #[serde(skip)]
+    pub cold: bool,
 }
 
 /// An answer to a first-writing call.
@@ -82,6 +86,9 @@ pub struct Brief {
     pub writable: Vec<String>,
     /// The session's attempt, from 1, counted over both tiers.
     pub attempt: u32,
+    /// A cold run's session (FS-GEN-39): its calls neither read nor write the call cache.
+    #[serde(skip)]
+    pub cold: bool,
 }
 
 /// A tool call the engine refused in a repair session (`gen/repair/refused`); it counts as

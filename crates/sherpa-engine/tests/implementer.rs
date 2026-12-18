@@ -79,6 +79,7 @@ fn request() -> Request {
         )]),
         previous: None,
         rules: Some("No force unwraps.".to_owned()),
+        cold: false,
     }
 }
 
@@ -219,6 +220,7 @@ fn brief() -> Brief {
         },
         writable: vec!["Sources/Loans/AddLoanModel.swift".to_owned()],
         attempt: 1,
+        cold: false,
     }
 }
 
@@ -305,4 +307,60 @@ fn fs_gen_32_bounds_and_process_come_from_the_configuration() {
         prompt_versions().keys().collect::<Vec<_>>(),
         ["implementer-repair.md", "implementer.md"]
     );
+}
+
+/// The files under `dir`, recursively.
+fn files_under(dir: &Path) -> Vec<std::path::PathBuf> {
+    let mut out = Vec::new();
+    if let Ok(read) = std::fs::read_dir(dir) {
+        for e in read.flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                out.extend(files_under(&p));
+            } else {
+                out.push(p);
+            }
+        }
+    }
+    out
+}
+
+// spec: FS-GEN-39
+#[test]
+fn fs_gen_39_cold_writing_neither_reads_nor_writes_the_call_cache() {
+    let dir = tempfile::tempdir().unwrap();
+    let runner = runner(
+        dir.path(),
+        "answers:\n  - {label: 'gen.write:*', output: {body: \"final class AddLoanModel {}\\n\"}}\n  - {label: 'gen.write:*', output: {body: \"final class AddLoanModel {}\\n\"}}\n  - {label: 'gen.write:*', output: {body: \"final class AddLoanModel {}\\n\"}}\n",
+        &Cancel::new(),
+    );
+    let config = config();
+    let implementer = ModelImplementer::new(&runner, &config, Role::Implementer);
+    let cold = Request {
+        cold: true,
+        ..request()
+    };
+    implementer.write(&cold).unwrap();
+    assert!(
+        files_under(&dir.path().join("cache")).is_empty(),
+        "a cold call wrote the call cache"
+    );
+    // A warm call fills the cache and the next warm call is answered from it; the same call
+    // made cold again still reaches the provider.
+    implementer.write(&request()).unwrap();
+    assert_ne!(
+        files_under(&dir.path().join("cache")).len(),
+        0,
+        "a warm call fills the cache"
+    );
+    implementer.write(&request()).unwrap();
+    implementer.write(&cold).unwrap();
+    let cached: Vec<bool> = std::fs::read_to_string(dir.path().join("runs/R1.jsonl"))
+        .unwrap()
+        .lines()
+        .map(|l| serde_json::from_str::<Value>(l).unwrap())
+        .filter(|e| e.get("label").is_some())
+        .map(|e| e["cached"].as_bool().unwrap_or(false))
+        .collect();
+    assert_eq!(cached, vec![false, false, true, false]);
 }

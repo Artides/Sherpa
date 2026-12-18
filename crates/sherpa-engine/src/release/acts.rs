@@ -179,3 +179,74 @@ pub fn trust(home: &super::Home, root: &Hash) -> Result<(), ReleaseError> {
         Some(Value::Array(roots.into_iter().map(Value::String).collect())),
     )
 }
+
+/// `approvers.sign {add?, remove?, key?}` (FS-REL-20): the next version of the chain, its people
+/// those of the head with `remove` taken out and `add` put in, signed with the act's key or the
+/// person's `signing.key`. A chain that exists must pass every check and be trusted; the new
+/// version must be signed by a person of the head (the first by a person it lists): when the
+/// chain does not read with it, it is taken back and the act refused.
+///
+/// # Errors
+///
+/// `approvers/chain`, `approvers/untrusted`, `signing/no-key`, `signing/invalid` (exit 5);
+/// `approvers/person` (exit 2) when an added person's ID is already listed or a removed one is
+/// not; `approvers/empty` (exit 5) when the version would list nobody.
+pub fn sign(ctx: &Release<'_>, add: Vec<Person>, remove: &[String]) -> Result<u32, ReleaseError> {
+    let existing = if ctx.root.join(approvers::DIR).exists() {
+        Some(chain(ctx)?)
+    } else {
+        None
+    };
+    let mut people: Vec<Person> = existing
+        .as_ref()
+        .and_then(Chain::head)
+        .map_or_else(Vec::new, |v| v.people.clone());
+    for id in remove {
+        let before = people.len();
+        people.retain(|p| p.id != *id);
+        if people.len() == before {
+            return Err(ReleaseError::usage(
+                Diagnostic::error(PERSON_RULE).with("removed", id.as_str()),
+            ));
+        }
+    }
+    for p in add {
+        if people.iter().any(|q| q.id == p.id) {
+            return Err(ReleaseError::usage(
+                Diagnostic::error(PERSON_RULE).with("added", p.id.as_str()),
+            ));
+        }
+        sherpa_sign::ssh::public_key(&p.key).map_err(ReleaseError::Usage)?;
+        people.push(p);
+    }
+    if people.is_empty() {
+        return Err(ReleaseError::refused(Diagnostic::error(EMPTY)));
+    }
+    let settings_key = ctx.home.and_then(super::home::Home::signing_key);
+    let key = sherpa_sign::choose_key(ctx.key, settings_key.as_deref())?;
+    let author = sherpa_sign::author(ctx.tools, ctx.cancel)?;
+    let number = approvers::write_next(&Next {
+        root: ctx.root,
+        people,
+        author: &author,
+        at: ctx.clock.now(),
+        key: &key,
+        work: &ctx.work("sign"),
+        tools: ctx.tools,
+        cancel: ctx.cancel,
+    })?;
+    if let Err(mut found) = Chain::read(ctx.root) {
+        let _ = std::fs::remove_file(ctx.root.join(approvers::path(number)));
+        return Err(ReleaseError::refused(
+            found
+                .pop()
+                .unwrap_or_else(|| Diagnostic::error(sherpa_sign::CHAIN)),
+        ));
+    }
+    Ok(number)
+}
+
+/// An added person already listed, or a removed one not listed (exit 2).
+pub const PERSON_RULE: RuleId = RuleId::new("approvers/person");
+/// A version that would list nobody (exit 5).
+pub const EMPTY: RuleId = RuleId::new("approvers/empty");
