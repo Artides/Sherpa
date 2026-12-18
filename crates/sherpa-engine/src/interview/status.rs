@@ -139,6 +139,12 @@ pub enum Next {
         /// The file.
         ir: String,
     },
+    /// Adds to the flow, at its next minor version, a file outside it that a person asked to
+    /// change (08 FS-FLOW-23): a dependent whose G2 judges asked at the staging (decision 0210).
+    Join {
+        /// The file.
+        ir: String,
+    },
     /// The scenario writer on an intent's round (08 FS-FLOW-18, FS-FLOW-43).
     Intent {
         /// The feature.
@@ -199,6 +205,7 @@ impl Next {
             Self::Stage => "stage".to_owned(),
             Self::Apply => "apply".to_owned(),
             Self::Open { ir } => format!("open:{ir}"),
+            Self::Join { ir } => format!("join:{ir}"),
             Self::Intent { ir, round } => format!("intent:{ir}:{round}"),
             Self::ScenariosPacket { ir } => format!("scenarios-packet:{ir}"),
             Self::Rename => "rename".to_owned(),
@@ -225,6 +232,7 @@ impl Next {
             | Self::Write { .. }
             | Self::Scenarios { .. }
             | Self::Open { .. }
+            | Self::Join { .. }
             | Self::Intent { .. }
             | Self::ScenariosPacket { .. }
             | Self::Rename

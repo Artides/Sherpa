@@ -393,7 +393,8 @@ fn listed(root: &Path, record: &FlowRecord, w: &Waiting) -> Result<Vec<Asked>, I
             about: vec![ir],
         });
     }
-    let drafts = crate::write::verify::drafts(record);
+    let mut drafts = crate::write::verify::drafts(record);
+    drafts.extend(crate::write::verify::dependents(record));
     for (subject, entries) in crate::gate::g2::open_questions(root, &drafts)? {
         for e in entries {
             out.push(asked_finding(&subject, "judge", &e));
@@ -528,6 +529,7 @@ fn run(env: &Env<'_>, id: &RecordId, step: &Next) -> Result<(), InterviewError> 
         Next::Open { .. } if code_flow => super::code::run(env, id, step),
         Next::Stage => super::stage::run(env, id),
         Next::Apply => super::apply::run(env, id),
+        Next::Join { ir } => super::spec::join(env, id, ir),
         Next::Open { .. }
         | Next::Intent { .. }
         | Next::ScenariosPacket { .. }

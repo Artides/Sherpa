@@ -276,6 +276,7 @@ fn new_record(env: &Env<'_>, entry: Entry, title: &str, brief: &str, author: &st
         questions: Vec::new(),
         writing: super::Writing::default(),
         irs: Vec::new(),
+        dependents: Vec::new(),
         confirmations: Vec::new(),
         staged: Vec::new(),
         attempts: Vec::new(),

@@ -3,7 +3,11 @@
 //! from the authored answers and the test's own, tools from the stand-in; nothing reaches a
 //! model, Xcode or Gradle.
 
-#![expect(clippy::unwrap_used, reason = "integration tests fail by panicking")]
+#![expect(
+    clippy::unwrap_used,
+    clippy::panic,
+    reason = "integration tests fail by panicking"
+)]
 
 mod flow_support;
 mod g2_support;
@@ -742,4 +746,119 @@ fn fs_flow_14_major_needs_the_person() {
     })
     .unwrap();
     assert_eq!(draft_version(&f, "lend.loans"), "1.0.0");
+}
+
+/// E04 whose bumped dependent `lend.app` gets an intent judge's question: a brief entry nothing in
+/// the composition says (decision 0210).
+fn e04_with_a_dependent_question() -> Flow {
+    let f = Flow::after_e01(g2_support::combine(
+        e04_over(),
+        g2_support::by_prefix(vec![(
+            "g2.intent:lend.app:",
+            serde_json::json!({"entries": [{
+                "entry": "R-13", "verdict": "absent",
+                "quoteBrief": "the lend form says to add a friend first",
+                "why": "Nothing says it."
+            }]}),
+        )]),
+    ));
+    f.start_e04();
+    f.run();
+    f.confirm();
+    f
+}
+
+/// Runs the flow until it waits on a judge question about `ir`, answering the others as
+/// `to_packet` does. Returns the question's finding.
+fn to_judge_question_on(f: &Flow, ir: &str) -> sherpa_base::RecordId {
+    for _ in 0..20 {
+        let st = f.run();
+        let w = st.waiting.unwrap();
+        assert!(
+            !w.acts.contains(&Act::GreenLight),
+            "no question on {ir} before the packet"
+        );
+        assert_eq!(w.acts, [Act::Decide], "{w:?}");
+        let finding = w.finding.unwrap();
+        let asked = w.list.iter().find(|a| a.id == finding.to_string()).unwrap();
+        if asked.subject == ir {
+            assert_eq!(asked.by, "judge");
+            return finding;
+        }
+        let open = sherpa_engine::gate::evaluator::open(f.root(), &f.id()).unwrap();
+        if open.iter().any(|e| e.id == finding) {
+            f.decide(sherpa_engine::gate::evaluator::YES, Some("It is intended."));
+        } else {
+            f.decide("change", Some(&g2_support::keyed_judge_answer()));
+        }
+    }
+    panic!("no judge question on {ir}: {:?}", f.status());
+}
+
+// spec: FS-FLOW-28, FS-FLOW-23, FS-FLOW-26
+#[test]
+fn fs_flow_28_bumped_dependent_runs_the_g2_judges() {
+    let f = e04_with_a_dependent_question();
+    let finding = to_judge_question_on(&f, "lend.app");
+    // The judges ran on the bumped composition; no packet waits while its question is open.
+    let calls = f.w.calls();
+    assert!(
+        calls.iter().any(|l| l.starts_with("g2.intent:lend.app:")),
+        "{calls:?}"
+    );
+    let record = f.record();
+    assert_eq!(record.dependents, ["lend.app"]);
+    assert!(record.attempts.iter().all(|a| a.packet.is_none()));
+    let snapshot = Snapshot::read(f.root()).unwrap();
+    assert_eq!(draft_version(&f, "lend.app"), "0.1.0");
+    assert_eq!(
+        snapshot.working["lend.app"].ir.header().status,
+        sherpa_ir::model::Status::Frozen
+    );
+    // Kept: the staging goes on and the packet freezes the dependent at its new minor version.
+    let st = f.status();
+    assert_eq!(st.waiting.unwrap().finding, Some(finding));
+    f.decide("keep", Some("The composition need not say it."));
+    let packet = f.to_packet();
+    let p = flow::packet::read(f.root(), &f.id(), &packet).unwrap();
+    let app = p.freezes.iter().find(|x| x.ir == "lend.app").unwrap();
+    assert_eq!(app.version, "0.2.0");
+    assert_eq!(app.level.as_deref(), Some("minor"));
+    f.green_light(&packet);
+    assert_eq!(f.run().phase, Phase::Done);
+    let snapshot = Snapshot::read(f.root()).unwrap();
+    assert!(snapshot.frozen["lend.app"].contains_key(&"0.2.0".parse().unwrap()));
+}
+
+// spec: FS-FLOW-23
+#[test]
+fn fs_flow_23_change_on_a_dependent_joins_the_flow() {
+    let f = e04_with_a_dependent_question();
+    to_judge_question_on(&f, "lend.app");
+    f.decide("change", Some("Say that a friend is added first."));
+    let st = f.status();
+    assert_eq!(
+        st.next,
+        Some(sherpa_engine::interview::status::Next::Join {
+            ir: "lend.app".to_owned()
+        }),
+        "{st:?}"
+    );
+    f.next().unwrap();
+    // Held by the flow at its next minor version, requiring the new `lend.loans`; then its reviser.
+    assert_eq!(draft_version(&f, "lend.app"), "0.2.0");
+    let record = f.record();
+    assert!(record.irs.iter().any(|h| h.ir == "lend.app"), "{record:?}");
+    let snapshot = Snapshot::read(f.root()).unwrap();
+    assert!(
+        snapshot.working["lend.app"]
+            .ir
+            .header()
+            .requires
+            .iter()
+            .filter(|r| r.ir == "lend.loans")
+            .all(|r| r.version.to_string() == "^0.2.0")
+    );
+    let held = flow::start::holder(f.root(), "lend.app").unwrap();
+    assert_eq!(held.id, f.id());
 }

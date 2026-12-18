@@ -18,7 +18,7 @@ use super::{Limits, Subject};
 use crate::gate::finding::{
     Aggregate, Evidence, Finding, FindingKey, KEEP, Quote, Report, aggregate,
 };
-use crate::gate::records::{ProgramEvidence, Proposed};
+use crate::gate::records::{ProgramEvidence, Proposed, Refuted};
 
 /// The brief is not confirmed, or its current hash did not pass harmonise (FS-GATE-30).
 pub const BRIEF: RuleId = RuleId::new("gate/brief");
@@ -126,6 +126,15 @@ fn mutation_evidence(report: &MutationReport, evidence: &mut ProgramEvidence) {
     evidence.killed = n(killed);
     evidence.countable = n(countable);
     for m in &report.mutants {
+        if let Outcome::Survived {
+            counterexample: Some(walk),
+        } = &m.outcome
+        {
+            evidence.refuted.push(Refuted {
+                mutant: m.id.clone(),
+                walk: walk.clone(),
+            });
+        }
         if matches!(m.outcome, Outcome::Survived { .. }) {
             evidence.survivors.push(m.id.clone());
             if m.changed {
@@ -182,7 +191,10 @@ fn feature_runs(
         .frozen
         .get(ctx.ir)
         .and_then(|v| v.values().next_back());
-    let (report, found) = mutator.report(&prog, previous, &[], limits.threshold());
+    // A declarations record that does not read declares nothing; its mutants stay survivors.
+    let declared = super::super::mutants::read(root, ctx.ir).unwrap_or_default();
+    let declarations = super::super::mutants::for_report(&declared);
+    let (report, found) = mutator.report(&prog, previous, &declarations, limits.threshold());
     mutation_evidence(&report, evidence);
     out.extend(
         found
@@ -308,7 +320,8 @@ pub(super) fn run(
             },
         ));
     }
-    if !evidence.proposals.is_empty()
+    // The file's packet: its proposals, and the declarations a walk refuted (08 FS-FLOW-24/25).
+    if (!evidence.proposals.is_empty() || !evidence.refuted.is_empty())
         && let Ok(key) = FindingKey::new(PROPOSALS, &[ctx.ir])
     {
         let ids: Vec<String> = evidence
@@ -370,6 +383,19 @@ pub(super) fn run(
     Layer1 { findings, evidence }
 }
 
+/// The hash of a file's proposals packet: its proposals, and the refuted declarations when there
+/// are some (08 FS-FLOW-24).
+#[must_use]
+pub fn packet_hash(evidence: &ProgramEvidence) -> sherpa_base::Hash {
+    let proposals = serde_json::to_value(&evidence.proposals).unwrap_or(Value::Null);
+    if evidence.refuted.is_empty() {
+        value_hash(&proposals)
+    } else {
+        let refuted = serde_json::to_value(&evidence.refuted).unwrap_or(Value::Null);
+        value_hash(&json!([proposals, refuted]))
+    }
+}
+
 /// The element hash of a layer 1 finding: the assumption's statement, the proposals, or the draft.
 pub(super) fn element_hash(
     ctx: &Ctx<'_>,
@@ -378,7 +404,7 @@ pub(super) fn element_hash(
 ) -> sherpa_base::Hash {
     match f.key.check() {
         ASSUMPTION => value_hash(&json!(f.evidence.why)),
-        PROPOSALS => value_hash(&serde_json::to_value(&evidence.proposals).unwrap_or(Value::Null)),
+        PROPOSALS => packet_hash(evidence),
         _ => ctx.hash,
     }
 }

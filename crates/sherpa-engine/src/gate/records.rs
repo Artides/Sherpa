@@ -341,7 +341,11 @@ impl FindingsRecord {
 
 fn answered_state(given: &Given) -> State {
     // `no` to an evaluator or policy question asks for a change too (FS-GATE-38).
-    if matches!(given.chose.as_deref(), Some(super::finding::CHANGE | "no")) {
+    // `describe` on a survivor hands the person's scenario to the reviser (08 FS-FLOW-24).
+    if matches!(
+        given.chose.as_deref(),
+        Some(super::finding::CHANGE | "no" | super::g2::program::DESCRIBE)
+    ) {
         State::ToChange
     } else {
         State::Kept
@@ -430,12 +434,25 @@ pub struct ProgramEvidence {
     /// The survivors no proposal kills (FS-SEM-53).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unkilled: Vec<String>,
+    /// Declarations of equivalence a walk refutes, each with the walk (FS-SEM-36, 08 FS-FLOW-25).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub refuted: Vec<Refuted>,
     /// The blind scenarios that were valid and ran, by sample (FS-GATE-33).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub blind: Vec<serde_json::Value>,
     /// The brief hash the run rested on: a new brief hash runs G2 again.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brief: Option<Hash>,
+}
+
+/// A declared mutant a walk tells apart (FS-SEM-36).
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Refuted {
+    /// The mutant.
+    pub mutant: String,
+    /// The walk that tells it apart.
+    pub walk: String,
 }
 
 /// One proposed scenario (FS-SEM-52).
@@ -484,7 +501,7 @@ pub fn verdict_path(gate: Gate, subject: &str, hash: &Hash) -> String {
     )
 }
 
-fn read_yaml<T: serde::de::DeserializeOwned>(
+pub(crate) fn read_yaml<T: serde::de::DeserializeOwned>(
     root: &Path,
     path: &str,
 ) -> Result<Option<T>, GateError> {
@@ -506,7 +523,11 @@ fn read_yaml<T: serde::de::DeserializeOwned>(
         .map_err(|_| unreadable())
 }
 
-fn write_yaml<T: Serialize>(root: &Path, path: &str, value: &T) -> Result<(), GateError> {
+pub(crate) fn write_yaml<T: Serialize>(
+    root: &Path,
+    path: &str,
+    value: &T,
+) -> Result<(), GateError> {
     let text = sherpa_text::to_yaml(&serde_json::to_value(value)?)?;
     let full = root.join(path);
     if std::fs::read_to_string(&full).is_ok_and(|old| old == text) {
@@ -649,4 +670,27 @@ pub fn find_check(records: &[VerdictRecord], key: &Hash) -> Option<CheckEntry> {
         .flat_map(|r| r.checks.iter())
         .find(|c| c.key == *key)
         .cloned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Given, State, answered_state};
+
+    fn given(chose: &str) -> Given {
+        Given {
+            turn: None,
+            chose: Some(chose.to_owned()),
+            element_hash: sherpa_base::Hash::of_bytes(b""),
+            reason: Some("A scenario in the person's words.".to_owned()),
+            author: None,
+            id: None,
+        }
+    }
+
+    // spec: FS-FLOW-24, FS-SEM-36
+    #[test]
+    fn a_described_scenario_goes_to_the_reviser() {
+        assert_eq!(answered_state(&given("describe")), State::ToChange);
+        assert_eq!(answered_state(&given("equivalent")), State::Kept);
+    }
 }

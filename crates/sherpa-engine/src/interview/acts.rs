@@ -220,6 +220,7 @@ pub fn start(env: &Env<'_>, start: &Start) -> Result<RecordId, InterviewError> {
         params: flow::Params::default(),
         base: flow::Base::default(),
         irs: Vec::new(),
+        dependents: Vec::new(),
         confirmations: Vec::new(),
         staged: Vec::new(),
         attempts: Vec::new(),

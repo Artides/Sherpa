@@ -24,6 +24,7 @@ pub mod g3;
 pub mod g4;
 pub mod judge;
 pub mod language;
+pub mod mutants;
 pub mod packet;
 pub mod policy;
 pub mod records;

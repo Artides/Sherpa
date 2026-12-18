@@ -58,6 +58,7 @@ impl CallCache {
 /// A run's log of typed entries (FS-MODEL-36). Entries hold hashes, never prompt or answer texts.
 pub struct RunLog {
     path: PathBuf,
+    file: sherpa_store::Appender,
     run: String,
     seq: Mutex<u64>,
     clock: Box<dyn Clock + Send + Sync>,
@@ -88,6 +89,7 @@ impl RunLog {
             t.lines().filter(|l| !l.trim().is_empty()).count() as u64
         });
         Self {
+            file: sherpa_store::Appender::new(&path),
             path,
             run: run.into(),
             seq: Mutex::new(seq),
@@ -122,7 +124,7 @@ impl RunLog {
         entry.insert("seq".into(), Value::from(*seq));
         entry.insert("kind".into(), Value::String(kind.into()));
         entry.extend(fields);
-        sherpa_store::append_line(&self.path, &Value::Object(entry))
+        self.file.append(&Value::Object(entry))
     }
 
     /// Every entry of the log, skipping lines that are not entries.

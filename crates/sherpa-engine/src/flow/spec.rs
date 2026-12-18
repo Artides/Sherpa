@@ -523,6 +523,76 @@ pub(crate) fn open(env: &Env<'_>, id: &RecordId, ir: &str) -> Result<(), Intervi
     Ok(())
 }
 
+/// Adds the frozen file `ir` to the flow at its next minor version (FS-FLOW-23): a dependent a
+/// person asked to change after its G2 judges asked at the staging (decision 0210). Its
+/// requirements of the flow's drafts move to their new versions by a recorded operation `by: link`,
+/// and the flow holds it; its reviser then makes the change asked.
+///
+/// # Errors
+///
+/// [`InterviewError`] when the file cannot be opened or a record written.
+pub(crate) fn join(env: &Env<'_>, id: &RecordId, ir: &str) -> Result<(), InterviewError> {
+    let snapshot = Snapshot::read(env.root)?;
+    if let Some(other) = holder(env.root, ir).filter(|h| h.id != *id) {
+        return Err(held_by(ir, &other));
+    }
+    let from = snapshot
+        .frozen
+        .get(ir)
+        .and_then(|c| c.keys().next_back().copied());
+    if !is_draft(&snapshot, ir) {
+        lifecycle::bump(env.root, &snapshot, ir, Level::Minor, provenance(env, id))?;
+        env.fail("join.bump")?;
+    }
+    let record = env.record(id)?;
+    let snapshot = Snapshot::read(env.root)?;
+    let Some(entry) = snapshot.working.get(ir) else {
+        return Ok(());
+    };
+    let drafts: BTreeMap<String, Version> = snapshot
+        .working
+        .iter()
+        .filter(|(d, e)| *d != ir && e.ir.header().status == IrStatus::Draft)
+        .map(|(d, e)| (d.clone(), e.ir.header().version))
+        .collect();
+    let mut data = entry.data.clone();
+    if let Some(reqs) = data.get_mut("requires").and_then(Value::as_array_mut) {
+        for r in reqs {
+            let Some(v) = r
+                .get("ir")
+                .and_then(Value::as_str)
+                .and_then(|t| drafts.get(t))
+            else {
+                continue;
+            };
+            r["version"] = json!(format!("^{v}"));
+        }
+    }
+    let ctx = super::stage::freeze_context(env, &record, env.root);
+    let data = super::stage::repin(&snapshot, &ctx, ir, data);
+    if data != entry.data {
+        sherpa_ir::ops::record(
+            env.root,
+            ir,
+            Some(&entry.data),
+            &data,
+            By::Link,
+            provenance(env, id),
+        )?;
+    }
+    let to = entry.ir.header().version.to_string();
+    let mut record = env.record(id)?;
+    if !record.irs.iter().any(|h| h.ir == ir) {
+        record.irs.push(Held {
+            ir: ir.to_owned(),
+            from: from.map(|v| v.to_string()),
+            to,
+        });
+        super::write(env.root, &record)?;
+    }
+    Ok(())
+}
+
 fn level_between(from: Option<&str>, to: &str) -> Level {
     let (Some(f), Ok(t)) = (
         from.and_then(|f| f.parse::<Version>().ok()),

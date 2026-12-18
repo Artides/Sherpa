@@ -157,7 +157,7 @@ pub struct Runner {
     g0: Box<dyn G0Bind>,
     secrets: Mutex<Vec<String>>,
     cancel: Cancel,
-    capture: Option<PathBuf>,
+    capture: Option<sherpa_store::Appender>,
     /// The machine's lower bound of calls in flight per provider name.
     provider_parallel: BTreeMap<String, usize>,
 }
@@ -178,7 +178,7 @@ impl Runner {
             g0: Box::new(Unmeasured),
             secrets: Mutex::new(Vec::new()),
             cancel: Cancel::new(),
-            capture: std::env::var_os("SHERPA_CALL_LOG").map(PathBuf::from),
+            capture: std::env::var_os("SHERPA_CALL_LOG").map(sherpa_store::Appender::new),
             provider_parallel: BTreeMap::new(),
         }
     }
@@ -200,7 +200,7 @@ impl Runner {
     /// The same runner writing the call capture to `path` (FS-MODEL-15).
     #[must_use]
     pub fn with_capture(mut self, path: Option<PathBuf>) -> Self {
-        self.capture = path;
+        self.capture = path.map(sherpa_store::Appender::new);
         self
     }
 
@@ -342,7 +342,7 @@ impl Runner {
     }
 
     fn capture(&self, ask: &Ask, r: &Resolved, prompt: &Prompt) {
-        let Some(path) = &self.capture else { return };
+        let Some(capture) = &self.capture else { return };
         let line = json!({
             "label": ask.label.as_str(),
             "role": ask.role.as_str(),
@@ -354,7 +354,7 @@ impl Runner {
             "tools": prompt.tools,
             "schema": prompt.schema,
         });
-        let _ = sherpa_store::append_line(path, &line);
+        let _ = capture.append(&line);
     }
 
     /// Steps 1–9 of FS-MODEL-21, writing nothing to the run log.

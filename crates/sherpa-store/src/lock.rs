@@ -74,7 +74,7 @@ impl WriterLock {
             .map_err(StoreError::io("seek", path))?;
         file.write_all(&record)
             .map_err(StoreError::io("write", path))?;
-        file.sync_data().map_err(StoreError::io("flush", path))?;
+        crate::flush::data(&file).map_err(StoreError::io("flush", path))?;
         Ok(Self {
             file,
             path: path.to_owned(),

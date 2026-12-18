@@ -61,6 +61,19 @@ pub fn drafts(record: &FlowRecord) -> Vec<String> {
     out
 }
 
+/// The dependents outside the flow whose G2 judges asked at the staging and that the flow does
+/// not hold (decision 0210).
+#[must_use]
+pub fn dependents(record: &FlowRecord) -> Vec<String> {
+    let held = drafts(record);
+    record
+        .dependents
+        .iter()
+        .filter(|d| !held.contains(d))
+        .cloned()
+        .collect()
+}
+
 /// Whether G2 must run on `ir`: no result for its current data hash, or one on another brief
 /// hash.
 fn needs_g2(
@@ -84,16 +97,34 @@ fn needs_g2(
 fn handed_entries(root: &std::path::Path, ir: &str) -> Result<Vec<records::Entry>, GateError> {
     Ok(
         records::read_findings(root, Gate::G2, ir)?.map_or_else(Vec::new, |r| {
+            // While the file's proposals packet waits for a person, its mutation findings wait
+            // with it: the person's act settles them, not the reviser (08 FS-FLOW-24).
+            let packet_waits = r.findings.iter().any(|e| {
+                matches!(
+                    e.finding.key.check(),
+                    g2::program::PROPOSALS | g2::program::SURVIVOR
+                ) && matches!(e.state, State::Open | State::Asked)
+            });
             r.findings
                 .into_iter()
                 .filter(|e| {
                     (e.finding.severity == Severity::Blocking
-                        && matches!(e.state, State::Open | State::Asked))
+                        && matches!(e.state, State::Open | State::Asked)
+                        && !(packet_waits && is_mutation(e)))
                         || e.state == State::ToChange
                 })
                 .collect()
         }),
     )
+}
+
+/// Whether `e` is a mutation finding of the program layer (04 FS-SEM-34, FS-SEM-35).
+fn is_mutation(e: &records::Entry) -> bool {
+    e.finding
+        .evidence
+        .program
+        .as_deref()
+        .is_some_and(|p| p.starts_with("ir/scenario/mutation"))
 }
 
 fn decide_wait(e: &records::Entry) -> Waiting {
@@ -151,13 +182,34 @@ pub fn status(
             return Ok(());
         }
     }
-    let groups = g2::open_questions(root, &irs)?;
-    if let Some(e) = groups
+    // Decision 0210, 08 FS-FLOW-23: a dependent whose judges asked at the staging; a change a
+    // person asked on it adds it to the flow.
+    let judged = dependents(record);
+    for ir in &judged {
+        if !handed_entries(root, ir)?.is_empty() {
+            st.next = Some(Next::Join { ir: ir.clone() });
+            return Ok(());
+        }
+    }
+    let mut asking = irs.clone();
+    asking.extend(judged);
+    let groups = g2::open_questions(root, &asking)?;
+    if let Some((ir, e)) = groups
         .iter()
-        .flat_map(|(_, es)| es.iter())
-        .find(|e| e.routed.is_none())
+        .flat_map(|(ir, es)| es.iter().map(move |e| (ir, e)))
+        .find(|(_, e)| e.routed.is_none())
     {
-        st.waiting = Some(decide_wait(e));
+        let mut w = decide_wait(e);
+        // A file's proposals packet waits for `flow.acceptScenarios` (08 FS-FLOW-24).
+        if matches!(
+            e.finding.key.check(),
+            g2::program::PROPOSALS | g2::program::SURVIVOR
+        ) && let Some(p) = crate::flow::survivors::packet(root, ir)?
+        {
+            w.acts.insert(0, Act::AcceptScenarios);
+            w.packet = Some(p.hash);
+        }
+        st.waiting = Some(w);
         return Ok(());
     }
     let pending_change = records::read_findings(root, Gate::G2, &evaluator::subject(&record.id))?
@@ -416,6 +468,7 @@ pub fn decide(
 ) -> Result<Decided, InterviewError> {
     let record = env.record(id)?;
     let mut subjects = drafts(&record);
+    subjects.extend(dependents(&record));
     subjects.push(evaluator::subject(id));
     let Some((subject, entry)) = subjects.iter().find_map(|s| {
         records::read_findings(env.root, Gate::G2, s)

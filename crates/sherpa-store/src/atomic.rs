@@ -33,7 +33,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {
         let mut file = File::create(&temp).map_err(StoreError::io("create", &temp))?;
         file.write_all(bytes)
             .map_err(StoreError::io("write", &temp))?;
-        file.sync_all().map_err(StoreError::io("flush", &temp))?;
+        crate::flush::all(&file).map_err(StoreError::io("flush", &temp))?;
         fs::rename(&temp, path).map_err(StoreError::io("rename onto", path))
     })();
     if written.is_err() {
@@ -46,7 +46,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {
 #[cfg(unix)]
 fn sync_folder(folder: &Path) -> Result<(), StoreError> {
     File::open(folder)
-        .and_then(|f| f.sync_all())
+        .and_then(|f| crate::flush::all(&f))
         .map_err(StoreError::io("flush folder", folder))
 }
 

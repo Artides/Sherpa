@@ -6,6 +6,7 @@
 
 pub mod apply;
 mod atomic;
+mod flush;
 mod jsonl;
 mod lock;
 pub mod secrets;
@@ -15,7 +16,7 @@ use std::path::PathBuf;
 
 pub use apply::{Change, apply};
 pub use atomic::write_atomic;
-pub use jsonl::{append_line, read_lines};
+pub use jsonl::{Appender, append_line, read_lines};
 pub use lock::{Holder, WriterLock};
 
 /// Why a store operation failed.

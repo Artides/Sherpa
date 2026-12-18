@@ -863,3 +863,577 @@ fn fs_flow_65_kill_at_every_failpoint_code() {
     }
     flow_support::same_end(f.root(), reference.root());
 }
+
+const LOAN_DETAIL: &str = "Sources/LendLoans/LoanDetailModel.swift";
+const ADD_LOAN: &str = "Sources/LendLoans/AddLoanModel.swift";
+
+/// A neutral code flow that keeps `paths` of `target` as person units, rung `unit`, reason
+/// `platform-quirk`, through its green light (FS-FLOW-47, FS-FLOW-50); stops at the packet, or at
+/// the first wait `stop_at` names.
+fn keep_neutral(f: &Flow, target: &str, paths: &[&str], stop_at: impl Fn(&Status) -> bool) -> Stop {
+    let diff: String = paths.iter().map(|p| edit(f, target, p)).collect();
+    f.start(request(target, diff)).unwrap();
+    let answer = |q: &flow::Question| -> String {
+        match (q.by, q.step.as_str()) {
+            (Source::PersonCode, "fate") => "keep".to_owned(),
+            (Source::PersonCode, "rung") => "unit platform-quirk".to_owned(),
+            _ => proposed(q),
+        }
+    };
+    let script = Script {
+        answer: &answer,
+        intent: &|_| (E06_INTENT.to_owned(), true),
+    };
+    f.drive(&script, stop_at)
+}
+
+fn neutral_over() -> Over {
+    by_prefix(vec![
+        reader(&one_question()),
+        ("flow.crossPlatform:", json!({"notices": false})),
+    ])
+}
+
+/// E09's first half: Lend after E01 with the iOS loan list's model kept as a person unit, made
+/// once per test binary by the engine and copied for each test.
+fn adopted_stage() -> &'static write_support::Stage {
+    static ADOPTED: std::sync::OnceLock<write_support::Stage> = std::sync::OnceLock::new();
+    ADOPTED.get_or_init(|| {
+        let f = Flow::after_e01(neutral_over());
+        let Stop::Packet(packet) = keep_neutral(&f, "ios", &[LOAN_LIST], |_| false) else {
+            panic!("no packet: {:?}", f.status());
+        };
+        f.green_light(&packet);
+        assert_eq!(f.run().phase, Phase::Done);
+        f.into_stage()
+    })
+}
+
+/// A private copy of [`adopted_stage`].
+fn after_adoption(over: Over) -> Flow {
+    Flow::after(adopted_stage(), 9, over)
+}
+
+fn person_units(f: &Flow, target: &str) -> sherpa_engine::generate::person::UnitsRecord {
+    sherpa_engine::generate::person::read(f.root(), target)
+        .unwrap()
+        .unwrap()
+}
+
+/// E09's intent on `lend.loans`: E04's, and a judge's guess on the loan list that the reviser
+/// settles by changing what the list says, so the adopted unit's slice changes.
+fn e09_over() -> Over {
+    g2_support::combine(
+        flow_support::e04_over(),
+        std::sync::Arc::new(|r: &sherpa_model::Request| {
+            let l = r.label.as_str();
+            if l == "g2.probe:lend.loans:ios:yaml" && !g2_support::text(r).contains("a light tap") {
+                return Some(json!({
+                    "predictions": [],
+                    "guesses": [{"element": "LoanList", "why": "Whether saving a loan is felt.", "blocking": false}]
+                }));
+            }
+            if l.starts_with("ir.revise:lend.loans:") {
+                let mut patch = revise().1;
+                patch["answers"] = json!([{"finding": "g2.guess:LoanList", "answer": "patch"}]);
+                return Some(patch);
+            }
+            None
+        }),
+    )
+}
+
+/// Runs an intent flow on `lend.loans` whose new version fails the adopted unit's contract
+/// (iOS tests of `lend.loans` fail) to its staging; returns the `personCode` question.
+fn e09_escalated(f: &Flow) -> flow::Question {
+    f.start_e04();
+    f.run();
+    f.confirm();
+    f.lab
+        .test_fails
+        .lock()
+        .unwrap()
+        .insert("lend.loans@ios".to_owned(), u32::MAX);
+    for _ in 0..20 {
+        let st = f.run();
+        let w = st.waiting.unwrap();
+        assert!(!w.acts.contains(&Act::GreenLight), "a packet waits: {w:?}");
+        if let Some(q) = w.flow_question {
+            let record = f.record();
+            return record.questions.into_iter().find(|x| x.id == q).unwrap();
+        }
+        assert_eq!(w.acts, [Act::Decide], "{w:?}");
+        let open = evaluator::open(f.root(), &f.id()).unwrap();
+        if open.iter().any(|e| Some(e.id) == w.finding) {
+            f.decide(evaluator::YES, Some("It is intended."));
+        } else {
+            f.decide("change", Some(&keyed_judge_answer()));
+        }
+    }
+    panic!("no escalation: {:?}", f.status());
+}
+
+// spec: FS-FLOW-36, FS-FLOW-50
+#[test]
+fn fs_flow_36_escalation_asks_per_file() {
+    let f = after_adoption(e09_over());
+    // The adoption: a person unit with its reason, its act the green light.
+    let units = person_units(&f, "ios");
+    assert_eq!(
+        units.units[LOAN_LIST].reason.as_deref(),
+        Some("platform-quirk")
+    );
+    let q = e09_escalated(&f);
+    assert_eq!((q.by, q.step.as_str()), (Source::PersonCode, "escalation"));
+    let options: Vec<&str> = q.options.iter().map(|o| o.text.as_str()).collect();
+    assert_eq!(options, ["keep", "accept", "adapt"]);
+    assert_eq!(q.proposed.as_deref(), Some("keep"));
+    assert!(q.about.iter().any(|a| a.contains(LOAN_LIST)), "{q:?}");
+    // One question for the one escalated file; no packet.
+    let record = f.record();
+    assert_eq!(
+        record
+            .questions
+            .iter()
+            .filter(|x| x.by == Source::PersonCode && x.step == "escalation")
+            .count(),
+        1
+    );
+    assert!(record.attempts.iter().all(|a| a.packet.is_none()));
+}
+
+// spec: FS-FLOW-36
+#[test]
+fn fs_flow_36_accept_takes_the_proposal() {
+    let f = after_adoption(e09_over());
+    let q = e09_escalated(&f);
+    // The implementer's proposal, written from the person's bytes, kept with the flow.
+    let proposal = std::fs::read(f.root().join(flow::stage::proposal_kept(
+        &f.id(),
+        "ios",
+        LOAN_LIST,
+    )))
+    .unwrap();
+    f.answer_question(&q.id.to_string(), "accept").unwrap();
+    // The engine's code passes its tests.
+    f.lab.test_fails.lock().unwrap().clear();
+    let packet = f.to_packet();
+    let p = packet_of(&f, &packet);
+    assert!(
+        !p.fates
+            .iter()
+            .any(|x| x.path == LOAN_LIST && x.fate == "kept"),
+        "{:?}",
+        p.fates
+    );
+    f.green_light(&packet);
+    assert_eq!(f.run().phase, Phase::Done);
+    let lock = sherpa_engine::generate::lock::read(f.root(), "ios")
+        .unwrap()
+        .unwrap();
+    assert_ne!(
+        lock.files[LOAN_LIST].origin,
+        sherpa_engine::generate::lock::Origin::Person
+    );
+    // The proposal's bytes, under the unit's header line.
+    let now = std::fs::read(f.root().join("generated/ios").join(LOAN_LIST)).unwrap();
+    assert!(
+        now.ends_with(&proposal),
+        "{}",
+        String::from_utf8_lossy(&now)
+    );
+    let units = person_units(&f, "ios");
+    assert!(!units.units.contains_key(LOAN_LIST));
+    assert!(
+        units.retired.iter().any(|r| r.path == LOAN_LIST),
+        "{:?}",
+        units.retired
+    );
+}
+
+// spec: FS-FLOW-51, FS-FLOW-02
+#[test]
+fn fs_flow_51_escalation_flow_accepts() {
+    let mut f = after_adoption(g2_support::none());
+    // A regeneration outside a flow: a new implementer prompt changes every key, and the adopted
+    // unit no longer passes its tests.
+    f.plan
+        .process
+        .prompts
+        .insert("implementer".to_owned(), "2".to_owned());
+    f.lab
+        .test_fails
+        .lock()
+        .unwrap()
+        .insert("lend.loans@ios".to_owned(), u32::MAX);
+    let before = std::fs::read(f.root().join("generated/ios").join(LOAN_LIST)).unwrap();
+    let snapshot = Snapshot::read(f.root()).unwrap();
+    let out = sherpa_engine::generate::run::generate(
+        &sherpa_engine::generate::run::Generation {
+            root: f.root(),
+            snapshot: &snapshot,
+            pack: &f.packs["ios"],
+            settings: &f.plan,
+            recipe_settings: std::collections::BTreeMap::new(),
+            tools: &f.lab,
+            implementer: &f.writer,
+            escalation: &f.writer,
+            limits: sherpa_engine::generate::run::Limits::default(),
+            cancel: &f.cancel,
+        },
+        "ios",
+    )
+    .unwrap();
+    let sherpa_engine::generate::run::Outcome::Waiting(_, why) = out else {
+        panic!("{out:?}");
+    };
+    assert!(format!("{why:?}").contains("contract"), "{why:?}");
+    assert_eq!(
+        std::fs::read(f.root().join("generated/ios").join(LOAN_LIST)).unwrap(),
+        before
+    );
+    // The person settles it with a code flow on that file.
+    f.start(flow::start::Request {
+        kind: Some(Kind::Code),
+        target: Some("ios".to_owned()),
+        path: Some(LOAN_LIST.to_owned()),
+        ..flow::start::Request::default()
+    })
+    .unwrap();
+    assert_eq!(f.record().entry, flow::Entry::Unit);
+    let st = f.run();
+    let q = st.waiting.unwrap().flow_question.unwrap();
+    let record = f.record();
+    let q = record.questions.iter().find(|x| x.id == q).unwrap();
+    assert_eq!((q.by, q.step.as_str()), (Source::PersonCode, "escalation"));
+    f.answer_question(&q.id.to_string(), "accept").unwrap();
+    f.lab.test_fails.lock().unwrap().clear();
+    let packet = f.to_packet();
+    f.green_light(&packet);
+    assert_eq!(f.run().phase, Phase::Done);
+    let lock = sherpa_engine::generate::lock::read(f.root(), "ios")
+        .unwrap()
+        .unwrap();
+    assert_ne!(
+        lock.files[LOAN_LIST].origin,
+        sherpa_engine::generate::lock::Origin::Person
+    );
+    let units = person_units(&f, "ios");
+    assert!(units.retired.iter().any(|r| r.path == LOAN_LIST));
+    // No version of `lend.loans` was opened.
+    let snapshot = Snapshot::read(f.root()).unwrap();
+    let loans = &snapshot.working["lend.loans"];
+    assert_eq!(loans.ir.header().version.to_string(), "0.1.0");
+    assert_eq!(loans.ir.header().status, sherpa_ir::model::Status::Frozen);
+}
+
+// spec: FS-FLOW-52
+#[test]
+fn fs_flow_52_third_unit_asks() {
+    // Lend with two person units of `lend.loans` on iOS (the adopted list and the detail).
+    let f = after_adoption(neutral_over());
+    let Stop::Packet(packet) = keep_neutral(&f, "ios", &[LOAN_DETAIL], |_| false) else {
+        panic!("no packet: {:?}", f.status());
+    };
+    f.green_light(&packet);
+    assert_eq!(f.run().phase, Phase::Done);
+    assert_eq!(person_units(&f, "ios").units.len(), 2);
+    // A third: the staging asks the cap question, with no proposed answer.
+    *f.chosen.lock().unwrap() = None;
+    let is_cap = |st: &Status| {
+        st.waiting
+            .as_ref()
+            .and_then(|w| w.flow_question)
+            .is_some_and(|q| {
+                f.record()
+                    .questions
+                    .iter()
+                    .any(|x| x.id == q && x.by == Source::Cap)
+            })
+    };
+    let stop = keep_neutral(&f, "ios", &[ADD_LOAN], is_cap);
+    let Stop::Waits(st) = stop else {
+        panic!("{stop:?}");
+    };
+    let q = st.waiting.unwrap().flow_question.unwrap();
+    let record = f.record();
+    let q = record.questions.iter().find(|x| x.id == q).unwrap();
+    assert!(q.proposed.is_none(), "{q:?}");
+    assert!(q.question.contains('3'), "{}", q.question);
+    f.answer_question(&q.id.to_string(), "yes").unwrap();
+    let Stop::Packet(packet) = f.drive(
+        &Script {
+            answer: &proposed,
+            intent: &|_| (E06_INTENT.to_owned(), true),
+        },
+        |_| false,
+    ) else {
+        panic!("no packet: {:?}", f.status());
+    };
+    f.green_light(&packet);
+    assert_eq!(f.run().phase, Phase::Done);
+    let units = person_units(&f, "ios");
+    assert_eq!(units.units.len(), 3);
+    assert_eq!(units.caps["lend.loans"].n, 3);
+}
+
+// spec: FS-FLOW-48
+#[test]
+fn fs_flow_48_many_rounds_raise_no_exception() {
+    let f = Flow::after_e01(e06_over());
+    let diff = edit(&f, "ios", LOAN_LIST);
+    f.start(request("ios", diff)).unwrap();
+    let (answer, intent) = e06_script();
+    let script = Script {
+        answer: &answer,
+        intent: &intent,
+    };
+    let at_cross = |st: &Status| {
+        st.waiting
+            .as_ref()
+            .and_then(|w| w.flow_question)
+            .is_some_and(|q| {
+                f.record()
+                    .questions
+                    .iter()
+                    .any(|x| x.id == q && x.by == Source::CrossPlatform)
+            })
+    };
+    let Stop::Waits(st) = f.drive(&script, at_cross) else {
+        panic!("{:?}", f.status());
+    };
+    // The person's code differs from the draft in every round that follows.
+    *f.lab.diverge.lock().unwrap() =
+        Some(("LoanDetail".to_owned(), "state".to_owned(), Vec::new()));
+    f.answer_question(
+        &st.waiting.unwrap().flow_question.unwrap().to_string(),
+        "accept",
+    )
+    .unwrap();
+    for round in 1..=5 {
+        let at_divergence = |st: &Status| {
+            st.waiting
+                .as_ref()
+                .and_then(|w| w.flow_question)
+                .is_some_and(|q| {
+                    f.record()
+                        .questions
+                        .iter()
+                        .any(|x| x.id == q && x.by == Source::Divergence && x.answer.is_none())
+                })
+        };
+        let stop = f.drive(&script, at_divergence);
+        let Stop::Waits(st) = stop else {
+            panic!("round {round}: {stop:?}");
+        };
+        let q = st.waiting.unwrap().flow_question.unwrap();
+        f.answer_question(&q.to_string(), "code").unwrap();
+        // Every group of the round answered `code`.
+        let mut st = f.run();
+        while let Some(q) = st.waiting.as_ref().and_then(|w| w.flow_question) {
+            let record = f.record();
+            let x = record.questions.iter().find(|x| x.id == q).unwrap();
+            assert_eq!(x.by, Source::Divergence, "round {round}: {x:?}");
+            f.answer_question(&q.to_string(), "code").unwrap();
+            st = f.run();
+        }
+        // No exception packet: the round asks for the grown intent.
+        let w = st.waiting.unwrap();
+        assert_eq!(w.acts, [Act::Intent], "round {round}: {w:?}");
+        assert!(f.record().code.unwrap().exception.is_none());
+        f.intent(
+            &format!("Round {round}: the code's way of showing a loan's state is what I mean."),
+            true,
+        )
+        .unwrap();
+    }
+    assert!(f.record().code.unwrap().exception.is_none());
+}
+
+/// E09's model answers: E06's, and the reviser's variance when the person says the code holds on
+/// one platform only.
+fn e09_platform_over() -> Over {
+    g2_support::combine(
+        std::sync::Arc::new(|r: &sherpa_model::Request| {
+            if !r.label.as_str().starts_with("ir.revise:lend.loans:")
+                || !g2_support::text(r).contains("add a variance")
+            {
+                return None;
+            }
+            Some(json!({
+                "operations": [{
+                    "file": "lend.loans",
+                    "op": "add",
+                    "at": "variances",
+                    "value": [{
+                        "id": "dueBadgeText",
+                        "title": "The due badge's words",
+                        "description": "The due badge says when a loan is due in the platform's own words.",
+                        "element": "LoanDetail",
+                        "targets": {"ios": "The due badge reads as a short phrase."},
+                        "reason": "Each platform words the due badge in its own style."
+                    }]
+                }],
+                "answers": [{"finding": "failure/spec:lend.loans", "answer": "patch"}]
+            }))
+        }),
+        e06_over(),
+    )
+}
+
+// spec: FS-FLOW-50, FS-FLOW-45
+#[test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "E09 from the edit, through the divergence answered `platform`, to the adoption"
+)]
+fn fs_flow_50_e09_adopts_the_due_badge_text() {
+    let f = Flow::after_e01(e09_platform_over());
+    let diff = edit(&f, "ios", LOAN_LIST);
+    let person = std::fs::read(f.root().join("generated/ios").join(LOAN_LIST)).unwrap();
+    f.start(request("ios", diff)).unwrap();
+    let answer = |q: &flow::Question| -> String {
+        match (q.by, q.step.as_str()) {
+            (Source::Divergence, _) => "platform".to_owned(),
+            (Source::PersonCode, "rung") => "unit platform-quirk".to_owned(),
+            _ => proposed(q),
+        }
+    };
+    let script = Script {
+        answer: &answer,
+        intent: &|_| (E06_INTENT.to_owned(), true),
+    };
+    let at_cross = |st: &Status| {
+        st.waiting
+            .as_ref()
+            .and_then(|w| w.flow_question)
+            .is_some_and(|q| {
+                f.record()
+                    .questions
+                    .iter()
+                    .any(|x| x.id == q && x.by == Source::CrossPlatform)
+            })
+    };
+    let Stop::Waits(st) = f.drive(&script, at_cross) else {
+        panic!("{:?}", f.status());
+    };
+    // The backport's check finds the person's code differing on the loan detail.
+    *f.lab.diverge.lock().unwrap() = Some((
+        "LoanDetail".to_owned(),
+        "state".to_owned(),
+        vec!["loseOne".to_owned()],
+    ));
+    f.answer_question(
+        &st.waiting.unwrap().flow_question.unwrap().to_string(),
+        "accept",
+    )
+    .unwrap();
+    let at_divergence = |st: &Status| {
+        st.waiting
+            .as_ref()
+            .and_then(|w| w.flow_question)
+            .is_some_and(|q| {
+                f.record()
+                    .questions
+                    .iter()
+                    .any(|x| x.id == q && x.by == Source::Divergence)
+            })
+    };
+    let Stop::Waits(st) = f.drive(&script, at_divergence) else {
+        panic!("{:?}", f.status());
+    };
+    // `platform`: on iOS the code holds as it is, and the tests read it so from now on.
+    f.answer_question(
+        &st.waiting.unwrap().flow_question.unwrap().to_string(),
+        "platform",
+    )
+    .unwrap();
+    *f.lab.diverge.lock().unwrap() = None;
+    let Stop::Packet(packet) = f.drive(&script, |_| false) else {
+        panic!("no packet: {:?}", f.status());
+    };
+    let record = f.record();
+    assert!(
+        record.questions.iter().any(|q| q.by == Source::Divergence
+            && q.answer.as_ref().is_some_and(|a| a.text == "platform")),
+        "{:?}",
+        record.questions
+    );
+    let p = packet_of(&f, &packet);
+    assert!(
+        p.fates
+            .iter()
+            .any(|x| x.path == LOAN_LIST && x.fate == "kept"),
+        "{:?}",
+        p.fates
+    );
+    f.green_light(&packet);
+    assert_eq!(f.run().phase, Phase::Done);
+    // The variance is in the new version; the file is a person unit adopted by the green light.
+    let snapshot = Snapshot::read(f.root()).unwrap();
+    let loans = &snapshot.working["lend.loans"].data;
+    assert_eq!(loans["variances"][0]["element"], "LoanDetail", "{loans}");
+    let lock = sherpa_engine::generate::lock::read(f.root(), "ios")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        lock.files[LOAN_LIST].origin,
+        sherpa_engine::generate::lock::Origin::Person
+    );
+    let units = person_units(&f, "ios");
+    let u = &units.units[LOAN_LIST];
+    assert_eq!(u.reason.as_deref(), Some("platform-quirk"));
+    let gl = f.record().attempts.last().unwrap().green_light.unwrap();
+    assert_eq!(u.act, gl);
+    let canonical = std::fs::read(
+        f.root()
+            .join(sherpa_engine::generate::person::canonical_path(
+                "ios", LOAN_LIST,
+            )),
+    )
+    .unwrap();
+    assert!(
+        person.ends_with(&canonical) || canonical == person,
+        "canonical copy"
+    );
+}
+
+// spec: FS-FLOW-65, FS-FLOW-64
+#[test]
+fn fs_flow_65_kill_at_every_failpoint_neutral_kept() {
+    let run = |killed: bool| -> (Flow, Vec<String>) {
+        let f = Flow::after_e01(neutral_over());
+        if killed {
+            *f.code_intent.lock().unwrap() = Some((E06_INTENT.to_owned(), true));
+            f.code_answers.lock().unwrap().extend([
+                ("fate".to_owned(), "keep".to_owned()),
+                ("rung".to_owned(), "unit platform-quirk".to_owned()),
+            ]);
+            let diff = edit(&f, "ios", LOAN_LIST);
+            let stopped = f.drive_killed(|f| f.start(request("ios", diff.clone())));
+            (f, stopped)
+        } else {
+            let Stop::Packet(packet) = keep_neutral(&f, "ios", &[LOAN_LIST], |_| false) else {
+                panic!("no packet: {:?}", f.status());
+            };
+            f.green_light(&packet);
+            assert_eq!(f.run().phase, Phase::Done);
+            (f, Vec::new())
+        }
+    };
+    let (reference, _) = run(false);
+    let (f, stopped) = run(true);
+    for point in [
+        "start.record",
+        "step.running",
+        "read.call",
+        "cross.call",
+        "stage.frozen",
+        "apply.journal",
+    ] {
+        assert!(stopped.iter().any(|p| p == point), "{point}: {stopped:?}");
+    }
+    flow_support::same_end(f.root(), reference.root());
+    let units = person_units(&f, "ios");
+    assert!(units.units.contains_key(LOAN_LIST));
+}

@@ -24,6 +24,7 @@ use crate::gate::g3::{G3, When};
 use crate::gate::g4::G4;
 use crate::gate::language::LanguageRule;
 use crate::gate::{Gate, evaluator, policy, records};
+use crate::generate::person;
 use crate::generate::run::{GenerateError, Generation, Outcome as GenOutcome, generate};
 use crate::generate::view::frozen_view;
 use crate::interview::{Env, InterviewError};
@@ -38,6 +39,16 @@ pub const ESCALATION: &str = crate::generate::run::ESCALATION;
 #[must_use]
 pub fn copy_dir(flow: &RecordId) -> String {
     format!("{STAGING}/{flow}")
+}
+
+/// Where flow `flow` keeps the implementer's proposal for an escalated person unit at `path` of
+/// `target` (FS-FLOW-36).
+#[must_use]
+pub fn proposal_kept(flow: &RecordId, target: &str, path: &str) -> String {
+    format!(
+        "{}/{flow}/proposals/{target}/{path}",
+        crate::gate::CHANGES_DIR
+    )
 }
 
 fn base_path(flow: &RecordId) -> String {
@@ -330,7 +341,8 @@ fn bump_dependents(
     froze: &[super::Froze],
     green_light: RecordId,
     at: &str,
-) -> Result<Vec<super::Froze>, InterviewError> {
+    judge: &dyn Fn(&str) -> Result<bool, InterviewError>,
+) -> Result<Option<Vec<super::Froze>>, InterviewError> {
     use sherpa_ir::version::{Level, Version};
     let mut levels: BTreeMap<String, (Version, Level)> = BTreeMap::new();
     let first = Snapshot::read(copy)?;
@@ -399,7 +411,7 @@ fn bump_dependents(
             }
         }
         let Some((id, level)) = due else {
-            return Ok(out);
+            return Ok(Some(out));
         };
         let bumped = sherpa_ir::lifecycle::bump(
             copy,
@@ -446,6 +458,11 @@ fn bump_dependents(
                 },
             )?;
         }
+        // Decision 0210: the bumped dependent's G2 judges run before it freezes under the same
+        // green light; a question of theirs stops the staging.
+        if !judge(&id)? {
+            return Ok(None);
+        }
         let snapshot = Snapshot::read(copy)?;
         let Some(entry) = snapshot.working.get(&id) else {
             continue;
@@ -467,7 +484,71 @@ fn bump_dependents(
             hash: shown,
         });
     }
-    Ok(out)
+    Ok(Some(out))
+}
+
+/// G2, judges included, on the dependent `ir` as bumped in the copy at `copy` (decision 0210).
+/// Returns whether it is settled: no question open and nothing blocking. When it is not, its
+/// findings and verdicts are taken back to the project and the flow names it, so that the flow
+/// waits on its questions (`finding.decide`) like on its own drafts'.
+fn judge_dependent(
+    env: &Env<'_>,
+    record: &FlowRecord,
+    copy: &Path,
+    held: &[String],
+    ir: &str,
+) -> Result<bool, InterviewError> {
+    use crate::gate::finding::{Severity, State};
+    let brief = crate::write::current_brief(env, record)?;
+    let confirmed = crate::write::clarify::is_confirmed(env.root, record, &brief)?;
+    let mut drafts: BTreeSet<String> = held.iter().cloned().collect();
+    drafts.insert(ir.to_owned());
+    crate::gate::g2::G2 {
+        root: copy,
+        runner: env.runner,
+        ids: env.ids,
+        limits: Limits::from_settings(env.settings),
+        targets: env
+            .context
+            .targets
+            .as_ref()
+            .map_or_else(Vec::new, |t| t.iter().cloned().collect()),
+        keep: BTreeSet::new(),
+        judges: true,
+    }
+    .run(&crate::gate::g2::Subject {
+        ir,
+        brief: &brief,
+        brief_confirmed: confirmed,
+        drafts: &drafts,
+        flow: Some(record.id),
+    })?;
+    let open = crate::gate::g2::open_questions(copy, &[ir.to_owned()])?
+        .iter()
+        .any(|(_, es)| !es.is_empty());
+    let blocking = records::read_findings(copy, Gate::G2, ir)?.is_some_and(|r| {
+        r.findings.iter().any(|e| {
+            (e.finding.severity == Severity::Blocking
+                && matches!(e.state, State::Open | State::Asked))
+                || e.state == State::ToChange
+        })
+    });
+    if !open && !blocking {
+        return Ok(true);
+    }
+    let mut paths = vec![copy.join(records::findings_path(Gate::G2, ir))];
+    paths.extend(records::verdict_files(copy, Gate::G2, ir));
+    for p in paths {
+        if let (Ok(rel), Ok(bytes)) = (p.strip_prefix(copy), std::fs::read(&p)) {
+            sherpa_store::write_atomic(&env.root.join(rel), &bytes)?;
+        }
+    }
+    let mut record = env.record(&record.id)?;
+    if !record.dependents.iter().any(|d| d == ir) {
+        record.dependents.push(ir.to_owned());
+        super::write(env.root, &record)?;
+    }
+    Ok(false)
 }
 
 #[cfg(unix)]
@@ -608,7 +689,19 @@ pub fn prepare(
         });
     }
     // FS-FLOW-28: the dependents the new versions take out of their range, at the same level.
-    let dependents = bump_dependents(&copy, &ctx, &irs, &froze, green_light, &at)?;
+    // A rename asks no model (FS-FLOW-20): its dependents' judges do not run.
+    let judges = record.entry != super::Entry::Refactor;
+    let judge = |ir: &str| -> Result<bool, InterviewError> {
+        if judges {
+            judge_dependent(env, record, &copy, &irs, ir)
+        } else {
+            Ok(true)
+        }
+    };
+    let Some(dependents) = bump_dependents(&copy, &ctx, &irs, &froze, green_light, &at, &judge)?
+    else {
+        return Ok(Err(Built::Asked));
+    };
     let mut all_irs = irs.clone();
     all_irs.extend(dependents.iter().map(|f| f.ir.clone()));
     froze.extend(dependents);
@@ -1002,6 +1095,15 @@ pub fn ask_person_code(
     let mut record = env.record(id)?;
     let attempt = record.attempt_number();
     for e in escalated {
+        // The proposal's place (FS-FLOW-36): kept with the flow, since the copy it was written in
+        // is made anew at the next staging.
+        let proposal = person::proposal_path(&e.target, &e.path);
+        if let Ok(bytes) = std::fs::read(env.root.join(copy_dir(&record.id)).join(&proposal)) {
+            sherpa_store::write_atomic(
+                &env.root.join(proposal_kept(&record.id, &e.target, &e.path)),
+                &bytes,
+            )?;
+        }
         let mut options = Vec::new();
         let keep = !matches!(e.kind.as_str(), "outside" | "gone");
         if keep {

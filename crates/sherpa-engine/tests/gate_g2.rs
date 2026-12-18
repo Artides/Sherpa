@@ -1205,3 +1205,248 @@ fn fs_model_19_referenced_change_invalidates() {
         "{again:?}"
     );
 }
+
+// --- 08 FS-FLOW-24, FS-FLOW-25: the proposals packet and its act -----------------------------
+
+use sherpa_engine::flow::survivors::{self, Accept, ScenariosAct};
+
+/// `lend.loans` without the scenarios that tell apart the due-date choice and the give-back
+/// error: two proposals, the first killing six survivors and the second one.
+fn two_proposals(w: &World) {
+    edit(w, "lend.loans", |d| {
+        let s = d["scenarios"].as_array_mut().unwrap();
+        s.retain(|x| {
+            !["dueSooner", "dueAtEarliest", "retryLoans", "closedTwice"]
+                .contains(&x["id"].as_str().unwrap_or_default())
+        });
+    });
+    g2(w, "lend.loans");
+}
+
+fn packet(w: &World) -> Option<survivors::Packet> {
+    survivors::packet(w.root(), "lend.loans").unwrap()
+}
+
+fn act(packet: &survivors::Packet) -> ScenariosAct {
+    ScenariosAct {
+        ir: "lend.loans".into(),
+        packet: packet.hash,
+        accept: Accept::These(Vec::new()),
+        names: std::collections::BTreeMap::new(),
+        equivalent: std::collections::BTreeMap::new(),
+        change: None,
+        author: AUTHOR.into(),
+    }
+}
+
+fn scenario_ids(w: &World) -> Vec<String> {
+    record::working_data(w.root(), "lend.loans").unwrap()["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["id"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+// spec: FS-FLOW-24
+#[test]
+fn fs_flow_24_group_is_ranked_and_one_act() {
+    let w = world(g2_support::none(), no_threshold());
+    two_proposals(&w);
+    let p = packet(&w).unwrap();
+    // The flow waits for the act on the file's packet.
+    let wait = run_until(&w, |_| false).waiting.unwrap();
+    assert_eq!(wait.acts, [Act::AcceptScenarios, Act::Decide], "{wait:?}");
+    assert_eq!(wait.packet, Some(p.hash));
+    // Most survivors killed first.
+    let kills: Vec<usize> = p.evidence.proposals.iter().map(|x| x.kills.len()).collect();
+    assert_eq!(kills, [6, 1]);
+    let lines = record::log_of(w.root(), "lend.loans").lines.len();
+    let mut a = act(&p);
+    a.accept = Accept::All;
+    survivors::accept_scenarios(&w.env(), &w.flow(), &a).unwrap();
+    let log = record::log_of(w.root(), "lend.loans");
+    assert_eq!(log.lines.len(), lines + 1);
+    assert_eq!(
+        log.lines.last().unwrap().as_ref().unwrap().by,
+        OpBy::Scenario
+    );
+    assert!(scenario_ids(&w).contains(&"proposed1".to_owned()));
+    assert!(scenario_ids(&w).contains(&"proposed2".to_owned()));
+    assert_eq!(calls_to(&w, "scenario."), Vec::<String>::new());
+    g2(&w, "lend.loans");
+    assert_eq!(packet(&w), None);
+    let r = result(&w, "lend.loans");
+    assert_eq!(r.layer("program").unwrap().status, Status::Pass, "{r:?}");
+}
+
+// spec: FS-FLOW-24
+#[test]
+fn fs_flow_24_part_of_the_group_leaves_the_rest_open() {
+    let w = world(g2_support::none(), no_threshold());
+    two_proposals(&w);
+    let p = packet(&w).unwrap();
+    let lines = record::log_of(w.root(), "lend.loans").lines.len();
+    let mut a = act(&p);
+    a.accept = Accept::These(vec!["proposed2".into()]);
+    a.names.insert(
+        "proposed2".into(),
+        ("giveBackFails".into(), "Giving back fails".into()),
+    );
+    survivors::accept_scenarios(&w.env(), &w.flow(), &a).unwrap();
+    assert_eq!(
+        record::log_of(w.root(), "lend.loans").lines.len(),
+        lines + 1
+    );
+    let ids = scenario_ids(&w);
+    assert!(ids.contains(&"giveBackFails".to_owned()), "{ids:?}");
+    assert!(!ids.iter().any(|i| i.starts_with("proposed")), "{ids:?}");
+    // Verify still blocks, and a new packet holds the proposal not taken.
+    g2(&w, "lend.loans");
+    let r = result(&w, "lend.loans");
+    assert_ne!(r.layer("program").unwrap().status, Status::Pass);
+    let again = packet(&w).unwrap();
+    assert_ne!(again.hash, p.hash);
+    assert_eq!(again.evidence.proposals.len(), 1);
+    assert_eq!(again.evidence.proposals[0].kills.len(), 6);
+    assert_eq!(
+        run_until(&w, |_| false).waiting.unwrap().acts,
+        [Act::AcceptScenarios, Act::Decide]
+    );
+}
+
+// spec: FS-FLOW-24
+#[test]
+fn fs_flow_24_empty_act_is_refused() {
+    let w = world(g2_support::none(), no_threshold());
+    two_proposals(&w);
+    let p = packet(&w).unwrap();
+    let before = record::working_data(w.root(), "lend.loans").unwrap();
+    let e = survivors::accept_scenarios(&w.env(), &w.flow(), &act(&p)).unwrap_err();
+    assert_eq!(e.exit(), 2);
+    assert_eq!(e.rule().as_deref(), Some("flow/empty-act"));
+    assert_eq!(
+        record::working_data(w.root(), "lend.loans").unwrap(),
+        before
+    );
+    // A packet the person did not read is not the one waiting.
+    let mut stale = act(&p);
+    stale.accept = Accept::All;
+    stale.packet = sherpa_base::Hash::of_bytes(b"another packet");
+    let e = survivors::accept_scenarios(&w.env(), &w.flow(), &stale).unwrap_err();
+    assert_eq!(e.exit(), 5);
+    assert_eq!(
+        record::working_data(w.root(), "lend.loans").unwrap(),
+        before
+    );
+}
+
+// spec: FS-FLOW-25
+#[test]
+fn fs_flow_25_declaration_is_recorded_with_its_person_and_packet() {
+    let w = world(g2_support::none(), no_threshold());
+    two_proposals(&w);
+    let p = packet(&w).unwrap();
+    let mut a = act(&p);
+    a.equivalent.insert(
+        "swapError:returnLoan.giveBack".into(),
+        "Both errors read the same to a person.".into(),
+    );
+    survivors::accept_scenarios(&w.env(), &w.flow(), &a).unwrap();
+    let declared = sherpa_engine::gate::mutants::read(w.root(), "lend.loans").unwrap();
+    assert_eq!(declared.len(), 1);
+    let d = &declared[0];
+    assert_eq!(d.mutant, "swapError:returnLoan.giveBack");
+    assert_eq!(d.by, AUTHOR);
+    assert_eq!(d.packet, p.hash);
+    let version = record::working_data(w.root(), "lend.loans").unwrap()["version"].clone();
+    assert_eq!(json!(d.version), version);
+    assert!(
+        w.root()
+            .join(sherpa_engine::gate::mutants::path("lend.loans"))
+            .is_file()
+    );
+}
+
+// spec: FS-FLOW-25
+#[test]
+fn fs_flow_25_refuted_declaration_keeps_blocking() {
+    let w = world(g2_support::none(), no_threshold());
+    two_proposals(&w);
+    let p = packet(&w).unwrap();
+    let mut a = act(&p);
+    a.equivalent.insert(
+        "swapError:returnLoan.giveBack".into(),
+        "Both errors read the same to a person.".into(),
+    );
+    survivors::accept_scenarios(&w.env(), &w.flow(), &a).unwrap();
+    g2(&w, "lend.loans");
+    // A walk tells the mutant apart: it stays a survivor, Verify still blocks, and the new
+    // packet names the walk.
+    let again = packet(&w).unwrap();
+    assert_ne!(again.hash, p.hash);
+    let refuted = &again.evidence.refuted;
+    assert_eq!(refuted.len(), 1, "{refuted:?}");
+    assert_eq!(refuted[0].mutant, "swapError:returnLoan.giveBack");
+    assert_ne!(refuted[0].walk, "");
+    assert!(
+        again
+            .evidence
+            .survivors
+            .contains(&"swapError:returnLoan.giveBack".to_owned())
+    );
+    let r = result(&w, "lend.loans");
+    assert_ne!(r.layer("program").unwrap().status, Status::Pass);
+    assert_eq!(
+        run_until(&w, |_| false).waiting.unwrap().acts,
+        [Act::AcceptScenarios, Act::Decide]
+    );
+}
+
+// spec: FS-FLOW-25
+#[test]
+fn fs_flow_25_declaration_needs_a_reason() {
+    let w = world(g2_support::none(), no_threshold());
+    two_proposals(&w);
+    let p = packet(&w).unwrap();
+    let mut a = act(&p);
+    a.equivalent
+        .insert("swapError:returnLoan.giveBack".into(), "  ".into());
+    let e = survivors::accept_scenarios(&w.env(), &w.flow(), &a).unwrap_err();
+    assert_eq!(e.exit(), 5);
+    assert_eq!(e.rule().as_deref(), Some("mutant/reason"));
+    assert_eq!(
+        sherpa_engine::gate::mutants::read(w.root(), "lend.loans").unwrap(),
+        []
+    );
+}
+
+// spec: FS-FLOW-24
+#[test]
+fn fs_flow_24_change_goes_to_the_reviser() {
+    let w = world(g2_support::none(), no_threshold());
+    two_proposals(&w);
+    let p = packet(&w).unwrap();
+    let mut a = act(&p);
+    a.change = Some("Choosing a sooner due date is not part of this app.".into());
+    survivors::accept_scenarios(&w.env(), &w.flow(), &a).unwrap();
+    let e = records::read_findings(w.root(), Gate::G2, "lend.loans")
+        .unwrap()
+        .unwrap()
+        .findings
+        .into_iter()
+        .find(|e| e.finding.key.as_str() == "g2.proposals:lend.loans")
+        .unwrap();
+    assert_eq!(e.state, State::ToChange);
+    assert_eq!(
+        e.answers.last().unwrap().reason.as_deref(),
+        Some("Choosing a sooner due date is not part of this app.")
+    );
+    let st = run_until(&w, |st| matches!(st.next, Some(Next::Revise { .. })));
+    assert_eq!(
+        st.next,
+        Some(Next::Revise {
+            ir: "lend.loans".into()
+        })
+    );
+}

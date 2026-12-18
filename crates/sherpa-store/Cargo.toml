@@ -16,5 +16,9 @@ serde_json.workspace = true
 sherpa-base = { path = "../sherpa-base" }
 thiserror.workspace = true
 
+[features]
+# Test builds only: no flush to disk (see `src/flush.rs`).
+unflushed-tests = []
+
 [dev-dependencies]
 tempfile.workspace = true

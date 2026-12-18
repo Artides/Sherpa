@@ -26,6 +26,7 @@ pub mod packet;
 pub mod spec;
 pub mod stage;
 pub mod start;
+pub mod survivors;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -583,6 +584,10 @@ pub struct FlowRecord {
     /// [`Writing::kinds`]'.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub irs: Vec<Held>,
+    /// The files outside the flow that its new versions take out of range and whose G2 judges
+    /// asked a person at the staging (FS-FLOW-28, decision 0210), in the order they asked.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dependents: Vec<String>,
     /// The confirmations given.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub confirmations: Vec<Confirmation>,

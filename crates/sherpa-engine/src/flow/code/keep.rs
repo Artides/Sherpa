@@ -616,7 +616,12 @@ fn escalations_in_copy(
         let mut units = units_record(copy, target)?;
         match answer.as_str() {
             ACCEPT => {
-                let Ok(body) = std::fs::read(copy.join(person::proposal_path(target, path))) else {
+                let kept = env
+                    .root
+                    .join(crate::flow::stage::proposal_kept(&record.id, target, path));
+                let Ok(body) = std::fs::read(copy.join(person::proposal_path(target, path)))
+                    .or_else(|_| std::fs::read(kept))
+                else {
                     continue;
                 };
                 let mut bytes = Vec::new();

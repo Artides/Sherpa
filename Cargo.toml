@@ -49,3 +49,15 @@ unwrap_used = "deny"
 expect_used = "deny"
 panic = "deny"
 module_name_repetitions = "allow"
+
+# Test speed (M8 part 4): dependencies fully optimised and the workspace's own crates lightly,
+# with overflow checks and debug assertions kept on and full debug info for readable traces.
+[profile.dev]
+opt-level = 1
+overflow-checks = true
+debug-assertions = true
+
+[profile.dev.package."*"]
+opt-level = 3
+overflow-checks = true
+debug-assertions = true

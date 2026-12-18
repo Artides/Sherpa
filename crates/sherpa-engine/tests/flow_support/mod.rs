@@ -265,6 +265,9 @@ pub struct Flow {
     pub chosen: Mutex<Option<RecordId>>,
     /// The intent a driven code flow gives when it waits for one, and whether it is neutral.
     pub code_intent: Mutex<Option<(String, bool)>>,
+    /// The answers a driven flow gives to its own questions, by the question's step, before the
+    /// proposed answer.
+    pub code_answers: Mutex<BTreeMap<String, String>>,
 }
 
 static DONE: OnceLock<crate::write_support::Stage> = OnceLock::new();
@@ -289,6 +292,14 @@ pub fn done_stage() -> &'static crate::write_support::Stage {
 }
 
 impl Flow {
+    /// The project this flow's world holds, kept as a stage for copies (its world is consumed).
+    pub fn into_stage(self) -> crate::write_support::Stage {
+        crate::write_support::Stage {
+            root: self.w.root,
+            machine: self.w.machine,
+        }
+    }
+
     /// E01 at Verify, answering `over` first.
     pub fn new(over: Over) -> Self {
         let w = world(combine(over, e01_over()), Settings::default());
@@ -298,10 +309,16 @@ impl Flow {
     /// Lend after E01 (a copy of [`done_stage`]), answering `over` first, then E01's answers,
     /// then "nothing found" for every judge; new IDs drawn from their own seed.
     pub fn after_e01(over: Over) -> Self {
+        Self::after(done_stage(), 8, over)
+    }
+
+    /// A private copy of `stage` (a project an earlier flow of this test run left), answering as
+    /// [`Flow::after_e01`] does; new IDs drawn from `seed`.
+    pub fn after(stage: &crate::write_support::Stage, seed: u64, over: Over) -> Self {
         let base = crate::write_support::answerer(crate::write_support::e01_ir_answers());
         let over = combine(over, e01_over());
         let mut w = crate::write_support::from_stage_with(
-            done_stage(),
+            stage,
             Box::new(move |r: &sherpa_model::Request| {
                 over(r)
                     .or_else(|| base(r))
@@ -309,7 +326,7 @@ impl Flow {
             }),
             Settings::default(),
         );
-        w.reseed(8);
+        w.reseed(seed);
         Self::from_world(w)
     }
 
@@ -338,6 +355,7 @@ impl Flow {
             cancel: Cancel::new(),
             chosen: Mutex::new(None),
             code_intent: Mutex::new(None),
+            code_answers: Mutex::new(BTreeMap::new()),
             w,
         }
     }
@@ -636,9 +654,13 @@ impl Flow {
                         .iter()
                         .find(|q| Some(q.id) == w.flow_question)
                         .unwrap();
-                    let text = q
-                        .proposed
-                        .clone()
+                    let text = self
+                        .code_answers
+                        .lock()
+                        .unwrap()
+                        .get(&q.step)
+                        .cloned()
+                        .or_else(|| q.proposed.clone())
                         .unwrap_or_else(|| q.options[0].text.clone());
                     self.with_env(|env| {
                         flow::acts::answer(
