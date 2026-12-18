@@ -14,7 +14,7 @@
   ],
   "nodes": [
     {
-      "id": "lend.loans#/screens/0",
+      "id": "lend.loans#/screens/LoanList",
       "kind": "state",
       "name": "LoanList",
       "title": "Loan list",
@@ -54,10 +54,10 @@
           }
         }
       },
-      "hash": "sha256:d56e4cf84190f6c1e70b01a7afd4eb723b12abb7b79f7cebd39b69e32f9ce508"
+      "hash": "sha256:5754484ff03a43193e1d5f52dd80c9c5a7264a67ec2a243c2bf2d131b6aa2974"
     },
     {
-      "id": "lend.loans#/screens/1",
+      "id": "lend.loans#/screens/LoanDetail",
       "kind": "state",
       "name": "LoanDetail",
       "title": "Loan detail",
@@ -97,10 +97,10 @@
           }
         }
       },
-      "hash": "sha256:26e954d4a8561d7e6ead23ab35f5aa1ae1bc408da1d07b73158d9d8a91bf8ab1"
+      "hash": "sha256:065da3f098e8a9b9f9d9c1ebb5a06d575cc3317c589d66fd1c36b5fd4c264eb7"
     },
     {
-      "id": "lend.loans#/screens/2",
+      "id": "lend.loans#/screens/AddLoan",
       "kind": "state",
       "name": "AddLoan",
       "title": "Lend form",
@@ -140,10 +140,10 @@
           }
         }
       },
-      "hash": "sha256:ddaf5735b8503d6caf2c58837d8167c373f0639a93e747c1b022759a26860848"
+      "hash": "sha256:434643b1883ed2e8d8123256b8aa3a96e57773210674f334263e5da9a3755d0c"
     },
     {
-      "id": "lend.loans#/navigation/entries/0",
+      "id": "lend.loans#/navigation/entries/main",
       "kind": "entry-point",
       "name": "main",
       "title": "Loans",
@@ -180,10 +180,10 @@
           }
         }
       },
-      "hash": "sha256:f996cebc23acfbedf1dd2551b42a19c3f16441bae0cc6be52915fae20ed3b2f8"
+      "hash": "sha256:c067aa960454c0bacf7b7895ef6bd3578e9acba09d5f6feaf3dadd9be94d89ad"
     },
     {
-      "id": "lend.loans#/navigation/exits/0",
+      "id": "lend.loans#/navigation/exits/openFriends",
       "kind": "exit-point",
       "name": "openFriends",
       "title": "Open friends",
@@ -220,19 +220,19 @@
           }
         }
       },
-      "hash": "sha256:8bd3c64e662ee674bc49aa335acd76964696b8410aa5d6d6746e559f31478329"
+      "hash": "sha256:b0ab1524485a4d4bb0e243527ca4aa3ba230c853594b619c63ac20b3b5f2ac5b"
     }
   ],
   "edges": [
     {
-      "id": "lend.loans#/navigation/entries/0->lend.loans#/screens/0:transition:entry",
+      "id": "lend.loans#/navigation/entries/main->lend.loans#/screens/LoanList:transition:entry",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/navigation/entries/0",
+        "node": "lend.loans#/navigation/entries/main",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/0",
+        "node": "lend.loans#/screens/LoanList",
         "navigable": true
       },
       "source": {
@@ -268,17 +268,17 @@
           }
         }
       },
-      "hash": "sha256:4e4f04cb9c111cfc4747362d81874731357b2da5f5f5779a94033e81d0557f26"
+      "hash": "sha256:c01f40c8e4aa5222f1f7103b3d9374309fd3faaef64a03b62b491cdfdb8ecfa6"
     },
     {
-      "id": "lend.loans#/navigation/routes/0",
+      "id": "lend.loans#/navigation/routes/openLoan",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/0",
+        "node": "lend.loans#/screens/LoanList",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/1",
+        "node": "lend.loans#/screens/LoanDetail",
         "navigable": true
       },
       "label": {
@@ -323,17 +323,17 @@
           }
         }
       },
-      "hash": "sha256:0aca68be58ef925bbe85ea0e10db6c3a9ba2c9175faa3464a84871356e709d59"
+      "hash": "sha256:cf33b611290568324c8ae36f00e53f34e504fa191881d5b3d3b79a4db4a83d5a"
     },
     {
-      "id": "lend.loans#/navigation/routes/1",
+      "id": "lend.loans#/navigation/routes/openNew",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/0",
+        "node": "lend.loans#/screens/LoanList",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2",
+        "node": "lend.loans#/screens/AddLoan",
         "navigable": true
       },
       "label": {
@@ -378,17 +378,17 @@
           }
         }
       },
-      "hash": "sha256:81ce663aac1988bbe806740b5cb4d461205206df89605bd8c47fa1d4a46f3429"
+      "hash": "sha256:89ec80fc70a896ad945f73bca322d07ef65d43d7fa1ad748b341889ab816450c"
     },
     {
-      "id": "lend.loans#/navigation/routes/2",
+      "id": "lend.loans#/navigation/routes/backToList",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/1",
+        "node": "lend.loans#/screens/LoanDetail",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/0",
+        "node": "lend.loans#/screens/LoanList",
         "navigable": true
       },
       "label": {
@@ -434,17 +434,17 @@
           }
         }
       },
-      "hash": "sha256:e43a353a856d573e565ce678397ec87504d98c3122cf3b7d8dac326d91334c89"
+      "hash": "sha256:fc5f4c0c9838c2a92c0c072b236025e0e09e2fc3054844c36ea2512d7d8e5a3f"
     },
     {
-      "id": "lend.loans#/navigation/routes/3",
+      "id": "lend.loans#/navigation/routes/closeNew",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/2",
+        "node": "lend.loans#/screens/AddLoan",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/0",
+        "node": "lend.loans#/screens/LoanList",
         "navigable": true
       },
       "label": {
@@ -490,17 +490,17 @@
           }
         }
       },
-      "hash": "sha256:4040e5764cc1e4db72c25fddc5f49fbf83dd2584e719989cb01c62a5067ab3d0"
+      "hash": "sha256:e9aa93cc79ec1f284b5d55e96219249945ce878b3cde1225aea0c24ae4fb2153"
     },
     {
-      "id": "lend.loans#/screens/0->lend.loans#/navigation/exits/0:transition:exit",
+      "id": "lend.loans#/screens/LoanList->lend.loans#/navigation/exits/openFriends:transition:exit",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/0",
+        "node": "lend.loans#/screens/LoanList",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/navigation/exits/0",
+        "node": "lend.loans#/navigation/exits/openFriends",
         "navigable": true
       },
       "source": {
@@ -536,10 +536,10 @@
           }
         }
       },
-      "hash": "sha256:df2dc71fc72a8ffa4b3ac56e836e1c4d2957df6877a2e1b10aaf6ac10a64f715"
+      "hash": "sha256:379b30f357f721609d16f68be7bef81defb590d7fddfa36d8592e9c4d1b6cd12"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:211dcdbc12059710c6345b9408868409fbd61f18eed8ed807cc3a0bc123d736d"
+  "hash": "sha256:015f24ab0b1dd1773b9a12e22a03e004e33898c8e9731a7b90d9b9348bb6d298"
 }

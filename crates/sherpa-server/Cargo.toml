@@ -1,6 +1,6 @@
 [package]
 name = "sherpa-server"
-description = "JSON-RPC over stdio and WebSocket"
+description = "JSON-RPC on a local Unix socket or standard input and output"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,3 +11,20 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
+nix.workspace = true
+rustix.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sherpa-base = { path = "../sherpa-base" }
+sherpa-engine = { path = "../sherpa-engine" }
+sherpa-protocol = { path = "../sherpa-protocol" }
+thiserror.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+sherpa-brief = { path = "../sherpa-brief" }
+sherpa-model = { path = "../sherpa-model" }
+sherpa-testkit = { path = "../sherpa-testkit" }
+sherpa-text = { path = "../sherpa-text" }
+tempfile.workspace = true

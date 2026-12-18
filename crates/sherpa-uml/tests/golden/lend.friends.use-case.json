@@ -1,0 +1,331 @@
+{
+  "id": "lend.friends#use-case",
+  "kind": "use-case",
+  "title": "Friends: use cases",
+  "subject": {
+    "ir": "lend.friends",
+    "version": "0.1.0"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.contacts.yaml",
+      "hash": "sha256:72e81a7be48afa02fd8a448add989f064096090e32e2b2268c2ffd25379d022a"
+    },
+    {
+      "file": ".sherpa/ir/lend.friends.yaml",
+      "hash": "sha256:10dfb15eca15e4d9402d7530450dba3fd60f8b2c58738dd315d0fb8e90f834d0"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.friends#use-case~person",
+      "kind": "actor",
+      "name": "person",
+      "hash": "sha256:3007ed3b29adcd2292982e2ef85939c552c45d9d786ac0a93682f29a209ccc69"
+    },
+    {
+      "id": "lend.friends#/useCases/loadFriends",
+      "kind": "use-case",
+      "name": "loadFriends",
+      "title": "Load the friends",
+      "group": "lend.friends#use-case~boundary",
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/0",
+        "span": {
+          "start": {
+            "byte": 1118,
+            "line": 45,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1732,
+            "line": 69,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1122,
+            "line": 45,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1133,
+            "line": 45,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:254072a5ed388f8fd8f030a2848d5312cca5c8931e7410688751b33afbd79549"
+    },
+    {
+      "id": "lend.friends#use-case~entry/R-7",
+      "kind": "requirement",
+      "name": "R-7",
+      "hash": "sha256:e077268ed95472d5643178d41ea6a82b08cf3a06b6a605d39a2b7258c28bd043"
+    },
+    {
+      "id": "lend.friends#/useCases/pickContact",
+      "kind": "use-case",
+      "name": "pickContact",
+      "title": "Pick a contact",
+      "group": "lend.friends#use-case~boundary",
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/1",
+        "span": {
+          "start": {
+            "byte": 1734,
+            "line": 69,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2443,
+            "line": 95,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1738,
+            "line": 69,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1749,
+            "line": 69,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:80099802fdd1924a6c15580afcd0c77c3658df03577f59cd4d5ae0daa447da7b"
+    },
+    {
+      "id": "lend.friends#use-case~actor/The phone's contact picker",
+      "kind": "actor",
+      "name": "The phone's contact picker",
+      "tags": [
+        {
+          "name": "party",
+          "value": "platform"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.contacts.yaml",
+        "ir": "lend.contacts",
+        "element": "/owner",
+        "span": {
+          "start": {
+            "byte": 742,
+            "line": 36,
+            "column": 3,
+            "utf16": 3
+          },
+          "end": {
+            "byte": 793,
+            "line": 38,
+            "column": 1,
+            "utf16": 1
+          }
+        }
+      },
+      "hash": "sha256:d1001b8353e715e044bec251bbfe2aea5cae55e055013c607da6d9ca46353164"
+    },
+    {
+      "id": "lend.friends#use-case~entry/R-8",
+      "kind": "requirement",
+      "name": "R-8",
+      "hash": "sha256:6fd87a29a1d4a3677eaf6950fc99305a385cc2a846a8d23ac474532a730e1081"
+    },
+    {
+      "id": "lend.friends#/useCases/addFriend",
+      "kind": "use-case",
+      "name": "addFriend",
+      "title": "Add a friend",
+      "group": "lend.friends#use-case~boundary",
+      "source": {
+        "file": ".sherpa/ir/lend.friends.yaml",
+        "ir": "lend.friends",
+        "element": "/useCases/2",
+        "span": {
+          "start": {
+            "byte": 2445,
+            "line": 95,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 4533,
+            "line": 160,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2449,
+            "line": 95,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2458,
+            "line": 95,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:a1b447ce6c0261e137df811af1bef320e57827c222e1021c8effeaff27ea9a30"
+    },
+    {
+      "id": "lend.friends#use-case~entry/R-14",
+      "kind": "requirement",
+      "name": "R-14",
+      "hash": "sha256:46a20fe4860ed4b43c38d3121e000cfb9871fb2c274e8d644d92b1f673911408"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.friends#use-case~person->lend.friends#/useCases/loadFriends:association:runs",
+      "kind": "association",
+      "from": {
+        "node": "lend.friends#use-case~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#/useCases/loadFriends",
+        "navigable": true
+      },
+      "hash": "sha256:c5c33c5478e9dd4be340b1c33df1e60f3d7f43193d8ba7b136fe0f87b8d8c60e"
+    },
+    {
+      "id": "lend.friends#/useCases/loadFriends->lend.friends#use-case~entry/R-7:dependency:trace",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.friends#/useCases/loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#use-case~entry/R-7",
+        "navigable": true
+      },
+      "stereotypes": [
+        "trace"
+      ],
+      "hash": "sha256:58f19181394c830505d9d8a60892207f060491d298911d52689efc3ee08456b0"
+    },
+    {
+      "id": "lend.friends#use-case~person->lend.friends#/useCases/pickContact:association:runs",
+      "kind": "association",
+      "from": {
+        "node": "lend.friends#use-case~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#/useCases/pickContact",
+        "navigable": true
+      },
+      "hash": "sha256:ad755c47fd257c3a7998bd7a8f631637e5542830cf92dceda3aa2edf3c14614c"
+    },
+    {
+      "id": "lend.friends#/useCases/pickContact->lend.friends#use-case~actor/The phone's contact picker:association:secondary",
+      "kind": "association",
+      "from": {
+        "node": "lend.friends#/useCases/pickContact",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#use-case~actor/The phone's contact picker",
+        "navigable": true
+      },
+      "tags": [
+        {
+          "name": "port",
+          "value": "contacts"
+        }
+      ],
+      "hash": "sha256:dd5bf5a5f25d4b9d45cd8e914e489ba0b7d80c17ff7bbdcb4a813354a2377451"
+    },
+    {
+      "id": "lend.friends#/useCases/pickContact->lend.friends#use-case~entry/R-8:dependency:trace",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.friends#/useCases/pickContact",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#use-case~entry/R-8",
+        "navigable": true
+      },
+      "stereotypes": [
+        "trace"
+      ],
+      "hash": "sha256:61584f98055549d4636d8a7e15226fbb7a282441209ad30e32cb1233362ec30a"
+    },
+    {
+      "id": "lend.friends#use-case~person->lend.friends#/useCases/addFriend:association:runs",
+      "kind": "association",
+      "from": {
+        "node": "lend.friends#use-case~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#/useCases/addFriend",
+        "navigable": true
+      },
+      "hash": "sha256:13828acfa3f5bbda4184df7fbe54524d0cbe850cbaddbe2e8f213c940ef34776"
+    },
+    {
+      "id": "lend.friends#/useCases/addFriend->lend.friends#use-case~entry/R-8:dependency:trace",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.friends#/useCases/addFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#use-case~entry/R-8",
+        "navigable": true
+      },
+      "stereotypes": [
+        "trace"
+      ],
+      "hash": "sha256:1b9981579309de31a081ddb1e8c78ebee5f0a9fc89775b0a642303e5a4afadb4"
+    },
+    {
+      "id": "lend.friends#/useCases/addFriend->lend.friends#use-case~entry/R-14:dependency:trace",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.friends#/useCases/addFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.friends#use-case~entry/R-14",
+        "navigable": true
+      },
+      "stereotypes": [
+        "trace"
+      ],
+      "hash": "sha256:364ce1da5177ff23ad79de077e826687f20f6845dc6c0975268a07634ad109fd"
+    }
+  ],
+  "groups": [
+    {
+      "id": "lend.friends#use-case~boundary",
+      "name": "Friends"
+    }
+  ],
+  "diagnostics": [],
+  "hash": "sha256:50fd4ce13dacbb33ef73d4cdbce8e9c81ce36ca43625e636c973ff2484a22cc7"
+}

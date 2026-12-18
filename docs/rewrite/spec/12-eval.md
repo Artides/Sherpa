@@ -327,6 +327,8 @@ An eval run keeps, per case and repetition, its copy's call cache and the repeti
 
 A run of some cases only (`--case`), or one in which a case is `not-run`, is **partial**: its result says so, compares each case it ran with the baseline case by case, computes no suite summary, and cannot be accepted (FS-EVAL-29).
 
+> **Note 2026-12-18 (M9, Q-PROTO-8 of [14-protocol.md](14-protocol.md)):** `eval run --case <name>` in this file is the method `eval.run` with its `case` parameter; on the command line it is `sherpa eval run --case <name>`, an option of the command, not a verb flag. The rule is otherwise unchanged.
+
 - **Source:** decision 0032 ("a part of the suite cannot be accepted"); observed behaviour (ts-oracle-2 `src/core/eval/run.ts`: a partial run is compared case by case only, and refused at acceptance).
 - **Acceptance:**
   - `fs_eval_23_case_subset_is_partial`: *Given* `eval run --case lend-probe-seeded` under stand-ins, *when* its result is accepted, *then* the act exits 5 with `eval/not-acceptable` saying the run is partial.

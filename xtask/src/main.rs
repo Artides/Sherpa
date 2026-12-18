@@ -27,7 +27,9 @@ const LAYERS: &[(&str, u8)] = &[
     ("sherpa-engine", 6),
     ("sherpa-protocol", 7),
     ("sherpa-server", 8),
-    ("sherpa-cli", 8),
+    // `sherpa serve` starts the server (14 FS-PROTO-13, FS-PROTO-16): the binary ranks above it
+    // (plan §3.1, amended 2026-12-18 at M9).
+    ("sherpa-cli", 9),
 ];
 
 /// Crates that are not part of the layered engine.
@@ -43,8 +45,9 @@ fn main() -> Result<()> {
         Some("trace") => trace::run(std::env::args().any(|a| a == "--list")),
         Some("cel-conformance") => cel_conformance(std::env::args().any(|a| a == "--bless")),
         Some("scale") => scale(std::env::args().nth(2).as_deref()),
+        Some("protocol") => protocol(),
         _ => bail!(
-            "usage: cargo xtask <ci|layers|trace [--list]|cel-conformance [--bless]|scale [copies]>"
+            "usage: cargo xtask <ci|layers|trace [--list]|cel-conformance [--bless]|scale [copies]|protocol>"
         ),
     }
 }
@@ -118,6 +121,30 @@ fn scale(copies: Option<&str>) -> Result<()> {
         .context("could not run cargo test")?;
     if !status.success() {
         bail!("the scale measurement failed");
+    }
+    Ok(())
+}
+
+/// Writes the protocol reference from the method table (FS-PROTO-41, Q-PROTO-13); `ci` checks
+/// it through the same test without writing.
+fn protocol() -> Result<()> {
+    let args = [
+        "test",
+        "-p",
+        "sherpa-protocol",
+        "--test",
+        "table",
+        "fs_proto_41",
+        "--quiet",
+    ];
+    println!("protocol: SHERPA_BLESS=1 cargo {}", args.join(" "));
+    let status = Command::new("cargo")
+        .args(args)
+        .env("SHERPA_BLESS", "1")
+        .status()
+        .context("could not run cargo test")?;
+    if !status.success() {
+        bail!("writing the protocol reference failed");
     }
     Ok(())
 }

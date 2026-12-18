@@ -14,7 +14,7 @@
   ],
   "nodes": [
     {
-      "id": "lend.domain#/types/0/entity",
+      "id": "lend.domain#/types/Loan",
       "kind": "class",
       "name": "Loan",
       "title": "Loan",
@@ -26,7 +26,7 @@
           "kind": "attributes",
           "members": [
             {
-              "id": "lend.domain#/types/0/entity/types/0/entity/fields/0",
+              "id": "lend.domain#/types/Loan/fields/id",
               "name": "id",
               "type": "string",
               "text": "{id}",
@@ -65,7 +65,7 @@
               }
             },
             {
-              "id": "lend.domain#/types/0/entity/types/0/entity/fields/1",
+              "id": "lend.domain#/types/Loan/fields/thing",
               "name": "thing",
               "type": "string",
               "source": {
@@ -103,7 +103,7 @@
               }
             },
             {
-              "id": "lend.domain#/types/0/entity/types/0/entity/fields/2",
+              "id": "lend.domain#/types/Loan/fields/friend",
               "name": "friend",
               "type": "Friend",
               "source": {
@@ -141,7 +141,7 @@
               }
             },
             {
-              "id": "lend.domain#/types/0/entity/types/0/entity/fields/3",
+              "id": "lend.domain#/types/Loan/fields/lentOn",
               "name": "lentOn",
               "type": "timestamp",
               "source": {
@@ -179,7 +179,7 @@
               }
             },
             {
-              "id": "lend.domain#/types/0/entity/types/0/entity/fields/4",
+              "id": "lend.domain#/types/Loan/fields/dueOn",
               "name": "dueOn",
               "type": "timestamp",
               "source": {
@@ -217,7 +217,7 @@
               }
             },
             {
-              "id": "lend.domain#/types/0/entity/types/0/entity/fields/5",
+              "id": "lend.domain#/types/Loan/fields/status",
               "name": "status",
               "type": "LoanStatus",
               "source": {
@@ -255,7 +255,7 @@
               }
             },
             {
-              "id": "lend.domain#/types/0/entity/types/0/entity/fields/6",
+              "id": "lend.domain#/types/Loan/fields/note",
               "name": "note",
               "type": "optional<string>",
               "source": {
@@ -298,7 +298,7 @@
           "kind": "constraints",
           "members": [
             {
-              "id": "lend.domain#/types/0/entity/types/0/entity/invariants/0",
+              "id": "lend.domain#/types/Loan/invariants/thingNamed",
               "name": "thingNamed",
               "text": "loan.thing.trim() != \"\" && size(loan.thing) <= 80",
               "source": {
@@ -336,7 +336,7 @@
               }
             },
             {
-              "id": "lend.domain#/types/0/entity/types/0/entity/invariants/1",
+              "id": "lend.domain#/types/Loan/invariants/noteShort",
               "name": "noteShort",
               "text": "size(loan.note.orValue(\"\")) <= 280",
               "source": {
@@ -374,7 +374,7 @@
               }
             },
             {
-              "id": "lend.domain#/types/0/entity/types/0/entity/invariants/2",
+              "id": "lend.domain#/types/Loan/invariants/dueAfterLent",
               "name": "dueAfterLent",
               "text": "loan.dueOn >= loan.lentOn && loan.dueOn - loan.lentOn <= duration(\"8760h\")",
               "source": {
@@ -447,10 +447,10 @@
           }
         }
       },
-      "hash": "sha256:016f910495a2d0b9dd0b9692abcc380b24b62e494764a665f51f2cacd97487fe"
+      "hash": "sha256:fb039b432e2a1207dcadf1da3f803ec33ac9dbfca3ac91f94f9ce61316f1530e"
     },
     {
-      "id": "lend.domain#/types/1/entity",
+      "id": "lend.domain#/types/Friend",
       "kind": "class",
       "name": "Friend",
       "title": "Friend",
@@ -462,7 +462,7 @@
           "kind": "attributes",
           "members": [
             {
-              "id": "lend.domain#/types/1/entity/types/1/entity/fields/0",
+              "id": "lend.domain#/types/Friend/fields/id",
               "name": "id",
               "type": "string",
               "text": "{id}",
@@ -501,7 +501,7 @@
               }
             },
             {
-              "id": "lend.domain#/types/1/entity/types/1/entity/fields/1",
+              "id": "lend.domain#/types/Friend/fields/name",
               "name": "name",
               "type": "string",
               "source": {
@@ -539,7 +539,7 @@
               }
             },
             {
-              "id": "lend.domain#/types/1/entity/types/1/entity/fields/2",
+              "id": "lend.domain#/types/Friend/fields/contact",
               "name": "contact",
               "type": "optional<string>",
               "source": {
@@ -582,7 +582,7 @@
           "kind": "constraints",
           "members": [
             {
-              "id": "lend.domain#/types/1/entity/types/1/entity/invariants/0",
+              "id": "lend.domain#/types/Friend/invariants/nameShort",
               "name": "nameShort",
               "text": "friend.name.trim() != \"\" && size(friend.name) <= 60",
               "source": {
@@ -655,10 +655,10 @@
           }
         }
       },
-      "hash": "sha256:edcade1d2a87de9b1ef535e55463cf84e33c36b558da4cf49abeba8d92f14664"
+      "hash": "sha256:49ee03898b656455a80ee2d0a506e12c1a5f99aef85a6af790ac0fb2963366a0"
     },
     {
-      "id": "lend.domain#/types/2/enum",
+      "id": "lend.domain#/types/LoanStatus",
       "kind": "class",
       "name": "LoanStatus",
       "title": "Loan status",
@@ -670,7 +670,7 @@
           "kind": "literals",
           "members": [
             {
-              "id": "lend.domain#/types/2/enum/types/2/enum/values/0",
+              "id": "lend.domain#/types/LoanStatus/values/lent",
               "name": "lent",
               "source": {
                 "file": ".sherpa/ir/lend.domain.yaml",
@@ -707,7 +707,7 @@
               }
             },
             {
-              "id": "lend.domain#/types/2/enum/types/2/enum/values/1",
+              "id": "lend.domain#/types/LoanStatus/values/due",
               "name": "due",
               "source": {
                 "file": ".sherpa/ir/lend.domain.yaml",
@@ -744,7 +744,7 @@
               }
             },
             {
-              "id": "lend.domain#/types/2/enum/types/2/enum/values/2",
+              "id": "lend.domain#/types/LoanStatus/values/returned",
               "name": "returned",
               "source": {
                 "file": ".sherpa/ir/lend.domain.yaml",
@@ -781,7 +781,7 @@
               }
             },
             {
-              "id": "lend.domain#/types/2/enum/types/2/enum/values/3",
+              "id": "lend.domain#/types/LoanStatus/values/lost",
               "name": "lost",
               "source": {
                 "file": ".sherpa/ir/lend.domain.yaml",
@@ -853,10 +853,10 @@
           }
         }
       },
-      "hash": "sha256:a2d4f83af478341bcc1eed64c29dbccd59fd8621fdb6ed657919ef2e4d7602de"
+      "hash": "sha256:d4d5a5ab6653ed8ebd739c1f6fa89eaa56036a7b067cb6a4d7afb4c176457ef3"
     },
     {
-      "id": "lend.domain#/errors/0",
+      "id": "lend.domain#/errors/InvalidLoan",
       "kind": "class",
       "name": "InvalidLoan",
       "title": "Invalid loan",
@@ -868,7 +868,7 @@
           "kind": "attributes",
           "members": [
             {
-              "id": "lend.domain#/errors/0/errors/0/fields/0",
+              "id": "lend.domain#/errors/InvalidLoan/fields/invariant",
               "name": "invariant",
               "type": "string",
               "source": {
@@ -941,20 +941,20 @@
           }
         }
       },
-      "hash": "sha256:b729337afc82f694d3f80f4689474fde3a87a7a2abb4ee786a5751b3534c75c6"
+      "hash": "sha256:8e96e333764ec0510c12949f1a902051d5e3434278e49b49eb44642a6504b555"
     }
   ],
   "edges": [
     {
-      "id": "lend.domain#/types/0/entity/fields/2",
+      "id": "lend.domain#/types/Loan/fields/friend",
       "kind": "association",
       "from": {
-        "node": "lend.domain#/types/0/entity",
-        "member": "lend.domain#/types/0/entity/types/0/entity/fields/2",
+        "node": "lend.domain#/types/Loan",
+        "member": "lend.domain#/types/Loan/fields/friend",
         "navigable": false
       },
       "to": {
-        "node": "lend.domain#/types/1/entity",
+        "node": "lend.domain#/types/Friend",
         "role": "friend",
         "multiplicity": {
           "lower": 1,
@@ -995,18 +995,18 @@
           }
         }
       },
-      "hash": "sha256:583bc11479c3f89bd512be0cc04cd21c4ea9fcb1441e59a4a3b3f5f21e0b2f2d"
+      "hash": "sha256:4ee7f20aa095dbd1fbe23666ba41753231028deebbde99f9bcfccf2f7c134b8e"
     },
     {
-      "id": "lend.domain#/types/0/entity/fields/5",
+      "id": "lend.domain#/types/Loan/fields/status",
       "kind": "dependency",
       "from": {
-        "node": "lend.domain#/types/0/entity",
-        "member": "lend.domain#/types/0/entity/types/0/entity/fields/5",
+        "node": "lend.domain#/types/Loan",
+        "member": "lend.domain#/types/Loan/fields/status",
         "navigable": false
       },
       "to": {
-        "node": "lend.domain#/types/2/enum",
+        "node": "lend.domain#/types/LoanStatus",
         "role": "status",
         "multiplicity": {
           "lower": 1,
@@ -1047,10 +1047,10 @@
           }
         }
       },
-      "hash": "sha256:f58eefb41dc35d26219879ea96f414c604b1ee66cf7ecde53001a4e41c114a3d"
+      "hash": "sha256:c5b9f480cd91e70254322c6cf123e253dc875ab087b4f430c95363d75112ad2f"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:5b68605ea728d2ecd13b3b52cda6b1099e7324c8bceea9ce278e98f5129397d7"
+  "hash": "sha256:74a2021740f112a3cd4c3d90e1e2e473aa4a7d6229cad0230ce12a85754723f4"
 }

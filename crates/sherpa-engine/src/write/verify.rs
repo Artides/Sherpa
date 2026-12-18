@@ -78,10 +78,10 @@ pub fn dependents(record: &FlowRecord) -> Vec<String> {
 /// hash.
 fn needs_g2(
     root: &std::path::Path,
+    snapshot: &Snapshot,
     ir: &str,
-    brief: &sherpa_brief::Brief,
+    brief: &sherpa_base::Hash,
 ) -> Result<bool, InterviewError> {
-    let snapshot = Snapshot::read(root)?;
     let Some(entry) = snapshot.working.get(ir) else {
         return Ok(false);
     };
@@ -89,7 +89,7 @@ fn needs_g2(
     let Some(on) = g2::ran_on(root, ir, &hash) else {
         return Ok(true);
     };
-    Ok(on != brief.hash()?)
+    Ok(on != *brief)
 }
 
 /// The findings of `ir` the reviser is handed: blocking ones still raised, and changes a person
@@ -170,8 +170,12 @@ pub fn status(
         )));
     };
     let irs = drafts(record);
+    // One read of the project and one hash of the brief for every draft (a read answers in
+    // under 200 ms, 14 FS-PROTO-06).
+    let snapshot = Snapshot::read(root)?;
+    let brief_hash = brief.hash()?;
     for ir in &irs {
-        if needs_g2(root, ir, &brief)? {
+        if needs_g2(root, &snapshot, ir, &brief_hash)? {
             st.next = Some(Next::Verify { ir: ir.clone() });
             return Ok(());
         }
@@ -216,7 +220,8 @@ pub fn status(
         .is_some_and(|r| r.findings.iter().any(|e| e.state == State::ToChange));
     // A rename asks no model (08 FS-FLOW-20): no evaluator.
     let evaluates = record.entry != crate::flow::Entry::Refactor;
-    if evaluates && (pending_change || !evaluator::ran(root, &record.id, &brief, &irs)?) {
+    if evaluates && (pending_change || !evaluator::ran(root, &snapshot, &record.id, &brief, &irs)?)
+    {
         st.next = Some(Next::Evaluate);
         return Ok(());
     }

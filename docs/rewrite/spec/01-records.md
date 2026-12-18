@@ -88,7 +88,10 @@ This file is the map of a project on disk: every file and folder the engine read
 | `cache/staging/<flow>/` | the staging copy of a flow after its green light | [08-flows.md](08-flows.md) |
 | `cache/eval/<run ID>/` | an eval run's copies' call caches and finished repetitions, for resuming the run (SP-C, 2026-12-17: Q-EVAL-4) | [12-eval.md](12-eval.md) FS-EVAL-22 |
 | `runs/<run>.jsonl` | run logs: every call, cost, tool run, gate and step | [11-models.md](11-models.md) |
+| `run/` | the local server's socket `server.sock` and its description `server.json` while it lives (added 2026-12-18, Q-PROTO-2) | [14-protocol.md](14-protocol.md) FS-PROTO-14 |
 | `**/*.sherpa-tmp` | a write in progress | FS-REC-15 |
+
+> **Note 2026-12-18 (M9, Q-PROTO-2 of [14-protocol.md](14-protocol.md)):** `run/` is a machine path added to this map for the local server; `.sherpa/.gitignore` lists it with the others, and `gc` never removes it while its server lives.
 
 ### Outside the project
 

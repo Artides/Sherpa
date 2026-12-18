@@ -19,10 +19,10 @@
       "kind": "initial",
       "name": "initial",
       "group": "lend.friends#activity/loadFriends~partition/loadFriends",
-      "hash": "sha256:0c2e8572ace6c7c2012a305c5f4f3901d0e90856da7b72761e48f465b37186e3"
+      "hash": "sha256:c023429ccfe80fa301ea4fb3e20abaf64b3cbc4f0702a6fc05c283390f9b0f66"
     },
     {
-      "id": "lend.friends#/useCases/0/steps/0/call",
+      "id": "lend.friends#/useCases/loadFriends/steps/readFriends",
       "kind": "action",
       "name": "readFriends",
       "title": "Read the friends",
@@ -34,7 +34,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.friends#/useCases/0/steps/0/call",
+              "id": "lend.friends#/useCases/loadFriends/steps/readFriends/call",
               "name": "call",
               "text": "store.listFriends"
             }
@@ -75,7 +75,7 @@
           }
         }
       },
-      "hash": "sha256:7d6cd1af7a24829c93cc1d672ee2a59ca7ddc1fad988835ef5ce95d3fc9f718e"
+      "hash": "sha256:b48c5c3739d62225a2b9121e22fd442a57d15bf7429273b0c53ce19b4b88814a"
     },
     {
       "id": "lend.friends#activity/loadFriends~error/LoadFailed",
@@ -85,10 +85,10 @@
         "error"
       ],
       "group": "lend.friends#activity/loadFriends~partition/loadFriends",
-      "hash": "sha256:cb3a948fe742de282d99ed05f7f4957a17473176757ddaff9e827f9d5e185f8b"
+      "hash": "sha256:87296ce09a05dbfb3f8e768c2d17ac3b70f2ce9774698ed22a876e0e1d0359ba"
     },
     {
-      "id": "lend.friends#/useCases/0/steps/1/return",
+      "id": "lend.friends#/useCases/loadFriends/steps/giveFriends",
       "kind": "action",
       "name": "giveFriends",
       "title": "Give the friends",
@@ -97,7 +97,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.friends#/useCases/0/steps/1/return",
+              "id": "lend.friends#/useCases/loadFriends/steps/giveFriends/return",
               "name": "return",
               "text": "friends"
             }
@@ -138,35 +138,35 @@
           }
         }
       },
-      "hash": "sha256:c4b70d9b4e259803d0bf944867987800d0fc6e1ae1cc64326531fbbb8e256233"
+      "hash": "sha256:f52215a047866ae7b324fd25c3fe3149ccfaf594b73874289279266f58f45097"
     },
     {
       "id": "lend.friends#activity/loadFriends~final",
       "kind": "activity-final",
       "name": "final",
       "group": "lend.friends#activity/loadFriends~partition/loadFriends",
-      "hash": "sha256:a8ecb595d62e4c2a37574eb520d07efe6454c1d6dada0a7fcac5f2fdd9ea0d15"
+      "hash": "sha256:df8bdd1fcecee5f36afa734506e54dffd91daece893af48ad2a9d6dd00a48466"
     }
   ],
   "edges": [
     {
-      "id": "lend.friends#activity/loadFriends~initial->lend.friends#/useCases/0/steps/0/call:flow:next",
+      "id": "lend.friends#activity/loadFriends~initial->lend.friends#/useCases/loadFriends/steps/readFriends:control-flow:next",
       "kind": "control-flow",
       "from": {
         "node": "lend.friends#activity/loadFriends~initial",
         "navigable": true
       },
       "to": {
-        "node": "lend.friends#/useCases/0/steps/0/call",
+        "node": "lend.friends#/useCases/loadFriends/steps/readFriends",
         "navigable": true
       },
-      "hash": "sha256:6a9f4433c90cc40d938a216f311054f0ff4fde0de9d3ebb8a6deac9b95d857c1"
+      "hash": "sha256:4db44573ef4128e3f8bfb91c1a0d762107e7da2fbab9e8b23acbec4dfdf8bacb"
     },
     {
-      "id": "lend.friends#/useCases/0/steps/0/call->lend.friends#activity/loadFriends~error/LoadFailed:exception:Unavailable",
+      "id": "lend.friends#/useCases/loadFriends/steps/readFriends->lend.friends#activity/loadFriends~error/LoadFailed:exception-flow:Unavailable",
       "kind": "exception-flow",
       "from": {
-        "node": "lend.friends#/useCases/0/steps/0/call",
+        "node": "lend.friends#/useCases/loadFriends/steps/readFriends",
         "navigable": true
       },
       "to": {
@@ -176,33 +176,33 @@
       "label": {
         "text": "[Unavailable]"
       },
-      "hash": "sha256:6a147343dd031298943542eda7862f200f02a9f2e073852a6e0b6eb7af33c453"
+      "hash": "sha256:f8a956c0800a05ec4b59304de6bfc2cee3294529b7210fad37f693530b13244b"
     },
     {
-      "id": "lend.friends#/useCases/0/steps/0/call->lend.friends#/useCases/0/steps/1/return:flow:next",
+      "id": "lend.friends#/useCases/loadFriends/steps/readFriends->lend.friends#/useCases/loadFriends/steps/giveFriends:control-flow:next",
       "kind": "control-flow",
       "from": {
-        "node": "lend.friends#/useCases/0/steps/0/call",
+        "node": "lend.friends#/useCases/loadFriends/steps/readFriends",
         "navigable": true
       },
       "to": {
-        "node": "lend.friends#/useCases/0/steps/1/return",
+        "node": "lend.friends#/useCases/loadFriends/steps/giveFriends",
         "navigable": true
       },
-      "hash": "sha256:8af74a82e0c3436a131b30c8e0c39f19419ff1543ee50338d084a0ef6b85763c"
+      "hash": "sha256:796055b536d60f6255c38f50e12adb6bd827d33d21ff9a71569f6815b2ad1091"
     },
     {
-      "id": "lend.friends#/useCases/0/steps/1/return->lend.friends#activity/loadFriends~final:flow:return",
+      "id": "lend.friends#/useCases/loadFriends/steps/giveFriends->lend.friends#activity/loadFriends~final:control-flow:return",
       "kind": "control-flow",
       "from": {
-        "node": "lend.friends#/useCases/0/steps/1/return",
+        "node": "lend.friends#/useCases/loadFriends/steps/giveFriends",
         "navigable": true
       },
       "to": {
         "node": "lend.friends#activity/loadFriends~final",
         "navigable": true
       },
-      "hash": "sha256:ca7539c9fa773b785bbfbcd3aae63ecb3c3c0506debd1eeab7b65d0186c26f1d"
+      "hash": "sha256:ac59c7e52d721188590b253efc5ca533f4db2d32fd52198658c96dc380363fa1"
     }
   ],
   "groups": [
@@ -216,5 +216,5 @@
     }
   ],
   "diagnostics": [],
-  "hash": "sha256:e95b05469f1b776d4a64b665bfdc450bb15a9a3d101faa7c1113c77007e57b7a"
+  "hash": "sha256:d7d1c1067370a64b70271de94548eeed8c0161d392220f7d3c2f8b25b86ba4b7"
 }

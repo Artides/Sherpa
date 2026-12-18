@@ -8,6 +8,10 @@
   },
   "source": [
     {
+      "file": ".sherpa/ir/lend.domain.yaml",
+      "hash": "sha256:31c3e81d7c5b846e3784d5e88307ce4ed07b3b70346dda8499552b5567ff1bf5"
+    },
+    {
       "file": ".sherpa/ir/lend.reminders.yaml",
       "hash": "sha256:2d2c22de2a8e02c5632336308d0e9a2244a0bdeaf935c529fea01e1d61d53280"
     }
@@ -26,7 +30,7 @@
           "kind": "operations",
           "members": [
             {
-              "id": "lend.reminders#/operations/0",
+              "id": "lend.reminders#/operations/schedule",
               "name": "schedule",
               "type": "bool",
               "params": [
@@ -70,7 +74,7 @@
               }
             },
             {
-              "id": "lend.reminders#/operations/1",
+              "id": "lend.reminders#/operations/cancel",
               "name": "cancel",
               "type": "unit",
               "params": [
@@ -119,7 +123,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.reminders#/capabilities/0",
+              "id": "lend.reminders#/capabilities/notifications",
               "name": "notifications",
               "text": "To remind you when a loan is due.",
               "source": {
@@ -188,10 +192,10 @@
           }
         }
       },
-      "hash": "sha256:a1534b33fbc0e06577b9d62c2324f088e2115d83a14ae0bf75f0ae90ee57609f"
+      "hash": "sha256:5f00a7210db4c6d3c5ab35f4da2c9730e81a2e010d7f70eb923c10d1b976825c"
     },
     {
-      "id": "lend.reminders#/errors/0",
+      "id": "lend.reminders#/errors/Unavailable",
       "kind": "class",
       "name": "Unavailable",
       "title": "Unavailable",
@@ -231,20 +235,115 @@
           }
         }
       },
-      "hash": "sha256:1dc05292382546a915140465fd110a8b2cc0f516bf41a6a1d76f9616870d44fe"
+      "hash": "sha256:73d90e856ab360ae492e9bc882f56c04241ffc9b9354275dfd68b32ad10ce6e5"
+    },
+    {
+      "id": "lend.domain#/types/Loan",
+      "kind": "class",
+      "name": "domain.Loan",
+      "title": "Loan",
+      "stereotypes": [
+        "entity",
+        "imported"
+      ],
+      "group": "lend.reminders#class~package/domain",
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/types/0/entity",
+        "span": {
+          "start": {
+            "byte": 350,
+            "line": 23,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 2182,
+            "line": 77,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 354,
+            "line": 23,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 358,
+            "line": 23,
+            "column": 15,
+            "utf16": 15
+          }
+        }
+      },
+      "hash": "sha256:f2b0a713df11070a04b1c1b5d2c8d5529dd169880880943f2373197d540d6d30"
     }
   ],
   "edges": [
     {
-      "id": "lend.reminders#/operations/0/raises/0",
+      "id": "lend.reminders#->lend.domain#/types/Loan:dependency:schedule",
       "kind": "dependency",
       "from": {
         "node": "lend.reminders#",
-        "member": "lend.reminders#/operations/0",
+        "member": "lend.reminders#/operations/schedule",
         "navigable": true
       },
       "to": {
-        "node": "lend.reminders#/errors/0",
+        "node": "lend.domain#/types/Loan",
+        "navigable": true
+      },
+      "label": {
+        "text": "schedule"
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.reminders.yaml",
+        "ir": "lend.reminders",
+        "element": "/operations/0",
+        "span": {
+          "start": {
+            "byte": 1076,
+            "line": 48,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1634,
+            "line": 71,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1080,
+            "line": 48,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1088,
+            "line": 48,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:e9406075e5d4d8c64f8e7bcdb2d95160225a116df1d72f83a46e38e52fd442d4"
+    },
+    {
+      "id": "lend.reminders#/operations/schedule/raises/Unavailable",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.reminders#",
+        "member": "lend.reminders#/operations/schedule",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.reminders#/errors/Unavailable",
         "navigable": true
       },
       "stereotypes": [
@@ -275,18 +374,18 @@
           }
         }
       },
-      "hash": "sha256:62a16b8f61ace9c0f609f1b8c3c1cd1dea0cdca799d75b64521228d71f7d9175"
+      "hash": "sha256:47f4fae62d9eac403042ebcf5a2b87d4b20f9cc5aab7b46f48bcce2d25100bc9"
     },
     {
-      "id": "lend.reminders#/operations/1/raises/0",
+      "id": "lend.reminders#/operations/cancel/raises/Unavailable",
       "kind": "dependency",
       "from": {
         "node": "lend.reminders#",
-        "member": "lend.reminders#/operations/1",
+        "member": "lend.reminders#/operations/cancel",
         "navigable": true
       },
       "to": {
-        "node": "lend.reminders#/errors/0",
+        "node": "lend.reminders#/errors/Unavailable",
         "navigable": true
       },
       "stereotypes": [
@@ -317,10 +416,15 @@
           }
         }
       },
-      "hash": "sha256:888af112c069d9dcda67a75608edea390d1668a0b1d414f7512224f2bcf07387"
+      "hash": "sha256:48403fc8bbd92cb9f40bdbe683b057545a70fa14dee29db4e811e14ffc885964"
     }
   ],
-  "groups": [],
+  "groups": [
+    {
+      "id": "lend.reminders#class~package/domain",
+      "name": "domain (lend.domain)"
+    }
+  ],
   "diagnostics": [],
-  "hash": "sha256:442a1314b0f95a1134f668467464b651b9145e943a0553e117dd2760d4c20181"
+  "hash": "sha256:da80b8aca9c8a2b54b8bf9cdd3bd271545acd442d71c52db85e9bf0baca848fe"
 }

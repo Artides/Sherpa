@@ -14,8 +14,16 @@ classDiagram
   <<error>> n1
   class n2["TimedOut"]
   <<error>> n2
+  class n3["domain.Loan"]
+  <<entity>> n3
+  class n4["domain.Friend"]
+  <<entity>> n4
+  n0 ..> n3 : listLoans
   n0 ..> n1 : ‹‹raises››
+  n0 ..> n3 : saveLoan
   n0 ..> n1 : ‹‹raises››
   n0 ..> n2 : ‹‹raises››
+  n0 ..> n4 : listFriends
   n0 ..> n1 : ‹‹raises››
+  n0 ..> n4 : saveFriend
   n0 ..> n1 : ‹‹raises››

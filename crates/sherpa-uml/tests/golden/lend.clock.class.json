@@ -26,7 +26,7 @@
           "kind": "operations",
           "members": [
             {
-              "id": "lend.clock#/operations/0",
+              "id": "lend.clock#/operations/now",
               "name": "now",
               "type": "timestamp",
               "source": {
@@ -105,10 +105,10 @@
           }
         }
       },
-      "hash": "sha256:19c921dfb7e0b7eb5557029f2e5fa95cb590508cc0abf4d92d8962f6e3c9e214"
+      "hash": "sha256:88ca376be4a194afc49975b5e49625c765724b7c15ab8a7335df9a4fcf8cd24a"
     },
     {
-      "id": "lend.clock#/errors/0",
+      "id": "lend.clock#/errors/Unavailable",
       "kind": "class",
       "name": "Unavailable",
       "title": "Unavailable",
@@ -148,20 +148,20 @@
           }
         }
       },
-      "hash": "sha256:ba89b5b8e0ccf60a9d5c4bb2cd118fcbe9a75a742ce9d7e90083817ad29fc92c"
+      "hash": "sha256:637967e3e785b0cf6d4d5ce1dcd0623a7a580364f9a33a724fa48a9f19ce7554"
     }
   ],
   "edges": [
     {
-      "id": "lend.clock#/operations/0/raises/0",
+      "id": "lend.clock#/operations/now/raises/Unavailable",
       "kind": "dependency",
       "from": {
         "node": "lend.clock#",
-        "member": "lend.clock#/operations/0",
+        "member": "lend.clock#/operations/now",
         "navigable": true
       },
       "to": {
-        "node": "lend.clock#/errors/0",
+        "node": "lend.clock#/errors/Unavailable",
         "navigable": true
       },
       "stereotypes": [
@@ -192,10 +192,10 @@
           }
         }
       },
-      "hash": "sha256:c114825ad5d9ed571b55ff975dcdbced4cff52e7123d24af056f5486732d4337"
+      "hash": "sha256:f52a8eb6ce21a5a3c9a7829b626fbe6e296c729102cec11f742769c70a2fc767"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:5a10eb2c143c13dd56d7cdad38b9ecc68c993259e950a4531a7f2a017d92fe4c"
+  "hash": "sha256:debd7c1e19f6af656dffdf063b4aaaab68d03375cef7de1df67ee45eda6c7d32"
 }

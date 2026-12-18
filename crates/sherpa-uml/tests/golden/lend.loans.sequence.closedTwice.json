@@ -18,24 +18,24 @@
       "id": "lend.loans#sequence/closedTwice~person",
       "kind": "lifeline",
       "name": "person",
-      "hash": "sha256:6a50ddddbe1cfdd613def0b573973553b50275866661255e05dd5a250a4bad0b"
+      "hash": "sha256:341f13e26f9575ddf299e6bc6a47d843f0f3eecbb0c4ec7fa84044631718a0c0"
     },
     {
       "id": "lend.loans#sequence/closedTwice~screen:LoanDetail",
       "kind": "lifeline",
       "name": "screen:LoanDetail",
-      "hash": "sha256:017e7b4fdcd541803cf63a66d83c3033c9f650e3e97b7aad9c46cf0eee902028"
+      "hash": "sha256:c3e1197db4e7e9ab95bff9d988b7681889f7884923c0fd4d853c992af1105db0"
     },
     {
       "id": "lend.loans#sequence/closedTwice~useCase:returnLoan",
       "kind": "lifeline",
       "name": "useCase:returnLoan",
-      "hash": "sha256:d9b1b0ec0a8a9413a713dd6f23d8c1fd110571bc5efd0d712b348b575abc1363"
+      "hash": "sha256:6a33c6b96733c5bb1985c89f8b9c5883ce429cc612dc9bdd7c39427bff0ba5df"
     }
   ],
   "edges": [
     {
-      "id": "closedTwice#1",
+      "id": "lend.loans#sequence/closedTwice~person->lend.loans#sequence/closedTwice~screen:LoanDetail:message:1",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/closedTwice~person",
@@ -78,10 +78,10 @@
           }
         }
       },
-      "hash": "sha256:d362cd6c323a944353d8cde98ca3a36e53cbaa24de92fdd19400dc8abda18d73"
+      "hash": "sha256:9eb67baed2b28b6b82f9251d27678743b9f0618b8bb754199eb9c72b95b576b5"
     },
     {
-      "id": "closedTwice#2",
+      "id": "lend.loans#sequence/closedTwice~person->lend.loans#sequence/closedTwice~screen:LoanDetail:message:2",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/closedTwice~person",
@@ -125,10 +125,10 @@
           }
         }
       },
-      "hash": "sha256:4b5415ad810499abb8480831fc731c7a25883a4dfac556ac7212884167b7d09e"
+      "hash": "sha256:caf75f4a7f193b5a54050d6180c92ef1a2cf889710b46979fcfe49f4c9a43bfb"
     },
     {
-      "id": "closedTwice#3",
+      "id": "lend.loans#sequence/closedTwice~screen:LoanDetail->lend.loans#sequence/closedTwice~screen:LoanDetail:message:3",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/closedTwice~screen:LoanDetail",
@@ -185,10 +185,10 @@
           }
         }
       },
-      "hash": "sha256:06d7c800f5daf1f9199fb6497b6e83ac2ee6379fb800945af039b7a0cdb332f2"
+      "hash": "sha256:7419eb7797539fe39f296d878c32ddaf3703405fa6d32aadeb13417c603db780"
     },
     {
-      "id": "closedTwice#4",
+      "id": "lend.loans#sequence/closedTwice~screen:LoanDetail->lend.loans#sequence/closedTwice~useCase:returnLoan:message:4",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/closedTwice~screen:LoanDetail",
@@ -231,10 +231,10 @@
           }
         }
       },
-      "hash": "sha256:b633753795c0d472411237dcdea3816415ca66e1ceb243db234ed5b7ae7f5310"
+      "hash": "sha256:6335ec40d6a1a85eb009eebb795ad801dab912274fb4ff18c091df6118eb0b49"
     },
     {
-      "id": "closedTwice#5",
+      "id": "lend.loans#sequence/closedTwice~useCase:returnLoan->lend.loans#sequence/closedTwice~useCase:returnLoan:message:5",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/closedTwice~useCase:returnLoan",
@@ -291,10 +291,10 @@
           }
         }
       },
-      "hash": "sha256:69745219b61e901d505cf86b9262714e4f8994245bd1218d4f505a7efa505f4e"
+      "hash": "sha256:dadd1dd05a0a68055b81cfe28e7e346211e1d60881ce9648cb2288f04043c858"
     },
     {
-      "id": "closedTwice#6",
+      "id": "lend.loans#sequence/closedTwice~useCase:returnLoan->lend.loans#sequence/closedTwice~screen:LoanDetail:message:6",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/closedTwice~useCase:returnLoan",
@@ -351,10 +351,10 @@
           }
         }
       },
-      "hash": "sha256:ca2b582883b1c902182c8c9671a493d657bfcbd3439a89ec3a192d78c8baf42e"
+      "hash": "sha256:cc61173dbbe10547fdc16b244f0ca1605a4a5d615e277b0496165002fa1b503e"
     },
     {
-      "id": "closedTwice#7",
+      "id": "lend.loans#sequence/closedTwice~screen:LoanDetail->lend.loans#sequence/closedTwice~screen:LoanDetail:message:7",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/closedTwice~screen:LoanDetail",
@@ -411,10 +411,10 @@
           }
         }
       },
-      "hash": "sha256:ea0d3cc8852d630fbcbe488621af3168be2f748a7a93f7d6181a20921bd26204"
+      "hash": "sha256:b377227e949949a8bd5f24db9b0c3d8c2d969fd5989a93f5fdd0495c859c8677"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:ecc40b967203600f864ad2c4b319051c07ed4d70d7725e1c8dcba42e7cca2e6e"
+  "hash": "sha256:e02fb499fd176a93ce18f483c909f6d014e963ec7e989b17999194d2d64ddee6"
 }

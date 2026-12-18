@@ -15,7 +15,7 @@
   ],
   "nodes": [
     {
-      "id": "lend.loan-store#/protocol/states/0",
+      "id": "lend.loan-store#/protocol/states/ready",
       "kind": "state",
       "name": "ready",
       "title": "Ready",
@@ -52,25 +52,25 @@
           }
         }
       },
-      "hash": "sha256:6943808564f95e2203c4bc766111b38e85887ffd9c65ee16bec03ed50d4d369f"
+      "hash": "sha256:2e296497ede91a1680ecc4b195e54ce52ade77252873c46becbaab27ab238682"
     },
     {
       "id": "lend.loan-store#state/protocol~initial",
       "kind": "initial",
       "name": "initial",
-      "hash": "sha256:1c7a66bc75a00de1d5aa9ca030422c4de07a4c200eb8005f853be2847d63a540"
+      "hash": "sha256:27e7e968f157e514f0720739f2ca7c0429db6f0f563bbba8767ff2cf99eccad4"
     }
   ],
   "edges": [
     {
-      "id": "lend.loan-store#state/protocol~initial->lend.loan-store#/protocol/states/0:transition:initial",
+      "id": "lend.loan-store#state/protocol~initial->lend.loan-store#/protocol/states/ready:transition:initial",
       "kind": "transition",
       "from": {
         "node": "lend.loan-store#state/protocol~initial",
         "navigable": true
       },
       "to": {
-        "node": "lend.loan-store#/protocol/states/0",
+        "node": "lend.loan-store#/protocol/states/ready",
         "navigable": true
       },
       "source": {
@@ -92,17 +92,17 @@
           }
         }
       },
-      "hash": "sha256:6088a420db1acb5963e8c7c3ad0ca348e06e1c1cf5e8b6da7a801d01b7098275"
+      "hash": "sha256:63ff058c2a92a019e7cb9ffc547fc1dbbe98bebea0d4db57c71961039273701b"
     },
     {
-      "id": "lend.loan-store#/protocol/transitions/0",
+      "id": "lend.loan-store#/protocol/transitions/listLoansAnyTime",
       "kind": "transition",
       "from": {
-        "node": "lend.loan-store#/protocol/states/0",
+        "node": "lend.loan-store#/protocol/states/ready",
         "navigable": true
       },
       "to": {
-        "node": "lend.loan-store#/protocol/states/0",
+        "node": "lend.loan-store#/protocol/states/ready",
         "navigable": true
       },
       "label": {
@@ -147,17 +147,17 @@
           }
         }
       },
-      "hash": "sha256:0a9f645b889f1e6f2eac908dfedc198f116b5f5efac1fa7214876589eee48eab"
+      "hash": "sha256:167f07bf707e398328116d4735836132963422cc29a15d6ca77ca41638a197a9"
     },
     {
-      "id": "lend.loan-store#/protocol/transitions/1",
+      "id": "lend.loan-store#/protocol/transitions/saveLoanAnyTime",
       "kind": "transition",
       "from": {
-        "node": "lend.loan-store#/protocol/states/0",
+        "node": "lend.loan-store#/protocol/states/ready",
         "navigable": true
       },
       "to": {
-        "node": "lend.loan-store#/protocol/states/0",
+        "node": "lend.loan-store#/protocol/states/ready",
         "navigable": true
       },
       "label": {
@@ -202,17 +202,17 @@
           }
         }
       },
-      "hash": "sha256:334771eb63a8e20228e43a7f537d8751bbdd00ddb858b31102e281835f37e5f3"
+      "hash": "sha256:12a5f694906dfac739e66177e129590c50e4655076ba6a64c6524e3e8c7c3969"
     },
     {
-      "id": "lend.loan-store#/protocol/transitions/2",
+      "id": "lend.loan-store#/protocol/transitions/listFriendsAnyTime",
       "kind": "transition",
       "from": {
-        "node": "lend.loan-store#/protocol/states/0",
+        "node": "lend.loan-store#/protocol/states/ready",
         "navigable": true
       },
       "to": {
-        "node": "lend.loan-store#/protocol/states/0",
+        "node": "lend.loan-store#/protocol/states/ready",
         "navigable": true
       },
       "label": {
@@ -257,17 +257,17 @@
           }
         }
       },
-      "hash": "sha256:a74e0285da29fa2e29ff29fbb71581f2edc5cf63a9b531b47d9b52ba9fac00b2"
+      "hash": "sha256:4be39a347a5e218ab593eec04f8291addc3b634ec1b66e352cfb42879012dcd8"
     },
     {
-      "id": "lend.loan-store#/protocol/transitions/3",
+      "id": "lend.loan-store#/protocol/transitions/saveFriendAnyTime",
       "kind": "transition",
       "from": {
-        "node": "lend.loan-store#/protocol/states/0",
+        "node": "lend.loan-store#/protocol/states/ready",
         "navigable": true
       },
       "to": {
-        "node": "lend.loan-store#/protocol/states/0",
+        "node": "lend.loan-store#/protocol/states/ready",
         "navigable": true
       },
       "label": {
@@ -312,10 +312,10 @@
           }
         }
       },
-      "hash": "sha256:bb3172106bde662149224f9fe216d8f3cb8ab6d4cb6204aeb14cb38d7986e5ff"
+      "hash": "sha256:710426ab7c95cc21d843edd373e71663513a3a3e5e27828f9ef4ffc2a786b1ee"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:a9366b4eb62b566f727ea78121921cbe48b5bdf49325e373f1257812aa473bc9"
+  "hash": "sha256:b049f767d2b8a632caf88ccd9e5d68e5d86149b3f03e8763b96a90cb6cb81145"
 }

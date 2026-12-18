@@ -18,48 +18,48 @@
       "id": "lend.loans#sequence/loseOne~person",
       "kind": "lifeline",
       "name": "person",
-      "hash": "sha256:84ad33ce43f3727a6afbf6d3abee281a7e343c80978ccf70e4a83867f490fc7f"
+      "hash": "sha256:ec6a8a3325d7b6ebbf7ed18430910ea64f2b0d1159879b98cc208dcac5db807c"
     },
     {
       "id": "lend.loans#sequence/loseOne~screen:LoanList",
       "kind": "lifeline",
       "name": "screen:LoanList",
-      "hash": "sha256:e5606005a4e209584e86ccec00d4dd167a54e16d4d6e414df39ac437a6ab4afe"
+      "hash": "sha256:9ab22f84d33dfb092af957a19a9618fe26f74950ca6ac007720833be158522ca"
     },
     {
       "id": "lend.loans#sequence/loseOne~useCase:loadLoans",
       "kind": "lifeline",
       "name": "useCase:loadLoans",
-      "hash": "sha256:f4945c28828120eed613a1ecde56f1fba6fc04bdacd2761d2aaa6de70af50a73"
+      "hash": "sha256:e50ed04b948fd6fcef91315d12bfb247140ad711c20957deeb5443ac4e4c16a9"
     },
     {
       "id": "lend.loans#sequence/loseOne~port:store",
       "kind": "lifeline",
       "name": "port:store",
-      "hash": "sha256:d19aa5d6cc5e5848d222d7c3455425f22db88a9c0b0417adeeb98784fbc6929e"
+      "hash": "sha256:5a07747f8e70641c34feb1bc4a683d5a9a55010670224b45d665d6b18311ea44"
     },
     {
       "id": "lend.loans#sequence/loseOne~screen:LoanDetail",
       "kind": "lifeline",
       "name": "screen:LoanDetail",
-      "hash": "sha256:1323c92e253ad5d363746bed6813ac8ba44fbc421beac38fd003bb33a91b9fc6"
+      "hash": "sha256:da528565b25d0a13792f9d68641502f14fbe587f6c5abf7b419766c9293b74e7"
     },
     {
       "id": "lend.loans#sequence/loseOne~useCase:loseLoan",
       "kind": "lifeline",
       "name": "useCase:loseLoan",
-      "hash": "sha256:5249926719d96fc959c20d760db1c2477396a7f35435e626bd5c4a611b131985"
+      "hash": "sha256:e395a773272d0e8d4d366ccaee815b8624a07d0eaa1a156412e70094366f6171"
     },
     {
       "id": "lend.loans#sequence/loseOne~port:reminders",
       "kind": "lifeline",
       "name": "port:reminders",
-      "hash": "sha256:a966ca9c2ebb75a229f563e3ae73a80b0b157ae7cbd70097f34eb34ed8fef0e0"
+      "hash": "sha256:03895034e66f8807abefa94a3a9b5e1210ca2b1ef0dc23aa7f09931dd1ecd8f1"
     }
   ],
   "edges": [
     {
-      "id": "loseOne#1",
+      "id": "lend.loans#sequence/loseOne~person->lend.loans#sequence/loseOne~screen:LoanList:message:1",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~person",
@@ -102,10 +102,10 @@
           }
         }
       },
-      "hash": "sha256:8f70a8ddb29628c5b7407778da4e83d67db5cec7617857e514ff534a4b101250"
+      "hash": "sha256:355df662b60a09d3e29323d900cb4794f375dbc65939298e07239f32651bc2b7"
     },
     {
-      "id": "loseOne#2",
+      "id": "lend.loans#sequence/loseOne~screen:LoanList->lend.loans#sequence/loseOne~useCase:loadLoans:message:2",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~screen:LoanList",
@@ -148,10 +148,10 @@
           }
         }
       },
-      "hash": "sha256:92039ce76c2f85edc9e6551dd1db80156f8131581b4927f57559f0930c737103"
+      "hash": "sha256:db504fd9d283455d9279c3a9673250684d602c02d5b2b9c577a3d34689e66103"
     },
     {
-      "id": "loseOne#3",
+      "id": "lend.loans#sequence/loseOne~useCase:loadLoans->lend.loans#sequence/loseOne~port:store:message:3",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~useCase:loadLoans",
@@ -208,10 +208,10 @@
           }
         }
       },
-      "hash": "sha256:4f829ee5ec4b4a517bd0448be7cee2a6f8d7c64bcf7668fb3c1955a5b5716455"
+      "hash": "sha256:795dd1003d8a356b95a6005f991ea95407d708815fd316971e6ff4ae6036139a"
     },
     {
-      "id": "loseOne#4",
+      "id": "lend.loans#sequence/loseOne~port:store->lend.loans#sequence/loseOne~useCase:loadLoans:message:4",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~port:store",
@@ -268,10 +268,10 @@
           }
         }
       },
-      "hash": "sha256:c11f028ebbb0c00a0c6881bc7348a37418baec94c213006522d15deb05541e51"
+      "hash": "sha256:efc6e591b8ab2dbbed37c3d6de5ad40d3c2b49ac2e6be8b1cca9eb84fa44d785"
     },
     {
-      "id": "loseOne#5",
+      "id": "lend.loans#sequence/loseOne~useCase:loadLoans->lend.loans#sequence/loseOne~screen:LoanList:message:5",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~useCase:loadLoans",
@@ -328,10 +328,10 @@
           }
         }
       },
-      "hash": "sha256:72da05c0ec285dda6cbc06899d3373615fa0f894eec00d2ce61209aa7e46f6ce"
+      "hash": "sha256:1c162ef39c69adcc955e346b32aafcba08b31ffbcd3443fc9797d08f2f6c0b42"
     },
     {
-      "id": "loseOne#6",
+      "id": "lend.loans#sequence/loseOne~screen:LoanList->lend.loans#sequence/loseOne~screen:LoanList:message:6",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~screen:LoanList",
@@ -388,10 +388,10 @@
           }
         }
       },
-      "hash": "sha256:539f17e8ce7ae6b00368d2a7dfdb6167811d44bc6d6d3be6998a10a91eff640e"
+      "hash": "sha256:9ad86efff715d25a01e4ae69bdd04b8bc4c67ea14964b5ca369b6dd2ab99adec"
     },
     {
-      "id": "loseOne#7",
+      "id": "lend.loans#sequence/loseOne~person->lend.loans#sequence/loseOne~screen:LoanList:message:7",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~person",
@@ -435,10 +435,10 @@
           }
         }
       },
-      "hash": "sha256:49a1ad5166a6629c530671047315d67718cd0addfe7000cf66859e90779594ee"
+      "hash": "sha256:f51c427225a5c595c9ae46d4abc46873ebfdef72c5b83040cea683347b024cf8"
     },
     {
-      "id": "loseOne#8",
+      "id": "lend.loans#sequence/loseOne~screen:LoanList->lend.loans#sequence/loseOne~screen:LoanList:message:8",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~screen:LoanList",
@@ -495,10 +495,10 @@
           }
         }
       },
-      "hash": "sha256:15614b2a8ddbc68e03e71823fff374837e8a34eebc662301e403d151871d92ff"
+      "hash": "sha256:b0d3bf8dd5aec87650b5a3947b2be9a952786cc34d2409d3e551de4990a0512b"
     },
     {
-      "id": "loseOne#9",
+      "id": "lend.loans#sequence/loseOne~screen:LoanList->lend.loans#sequence/loseOne~screen:LoanDetail:message:9",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~screen:LoanList",
@@ -555,10 +555,10 @@
           }
         }
       },
-      "hash": "sha256:8766d225d9e02e4522b46b6797883e6c65237852fb8f67eae359600d25a6889a"
+      "hash": "sha256:03333063b4d4be79d12dc3f06eeb8b96574abd77862a01b72b21fec4369b90e5"
     },
     {
-      "id": "loseOne#10",
+      "id": "lend.loans#sequence/loseOne~person->lend.loans#sequence/loseOne~screen:LoanDetail:message:10",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~person",
@@ -602,10 +602,10 @@
           }
         }
       },
-      "hash": "sha256:7a4a44411e23b57b1b2af883a579bc177b1fb6a8f85b468f2dd167f736a35c6b"
+      "hash": "sha256:56bf83cbbf3554775e624c5780987edda3a9f3a499f62b8913730d8ea955a9ff"
     },
     {
-      "id": "loseOne#11",
+      "id": "lend.loans#sequence/loseOne~screen:LoanDetail->lend.loans#sequence/loseOne~screen:LoanDetail:message:11",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~screen:LoanDetail",
@@ -662,10 +662,10 @@
           }
         }
       },
-      "hash": "sha256:3754354f51fa368c813c1cd2f4bf3c44c95900d06d447d2320c194b1e9ac3ef9"
+      "hash": "sha256:76aa6f350ad7139bee38e1351e148995c24f754a9c79172cc6ed9ba5a421897c"
     },
     {
-      "id": "loseOne#12",
+      "id": "lend.loans#sequence/loseOne~screen:LoanDetail->lend.loans#sequence/loseOne~useCase:loseLoan:message:12",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~screen:LoanDetail",
@@ -708,10 +708,10 @@
           }
         }
       },
-      "hash": "sha256:145c440d293a1a6a38fb91e05f81d93154c2347ef0879ce1f477b2330a6ad928"
+      "hash": "sha256:eb284305aea8d83eac8047da2674edce1d0b2f6d85b3a863fa8da1e6fad982f5"
     },
     {
-      "id": "loseOne#13",
+      "id": "lend.loans#sequence/loseOne~useCase:loseLoan->lend.loans#sequence/loseOne~useCase:loseLoan:message:13",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~useCase:loseLoan",
@@ -768,10 +768,10 @@
           }
         }
       },
-      "hash": "sha256:3a480328da1e9aca78935c22d77b877ee889261f964a5a02333b90ed38a8f56e"
+      "hash": "sha256:bd07b871d6c2cedd9e967b52289ae105dba09644c41d34fd65e5fa7211c5d9ca"
     },
     {
-      "id": "loseOne#14",
+      "id": "lend.loans#sequence/loseOne~useCase:loseLoan->lend.loans#sequence/loseOne~port:store:message:14",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~useCase:loseLoan",
@@ -828,10 +828,10 @@
           }
         }
       },
-      "hash": "sha256:0f16015257a3417cf49db4f6eac9809aba7187191b3e3466cca916617e9bd3d8"
+      "hash": "sha256:772e7123ab0305fb1c6b7318a58041af6602f5b962da62fc8ef8ccbb889d5139"
     },
     {
-      "id": "loseOne#15",
+      "id": "lend.loans#sequence/loseOne~port:store->lend.loans#sequence/loseOne~useCase:loseLoan:message:15",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~port:store",
@@ -888,10 +888,10 @@
           }
         }
       },
-      "hash": "sha256:2069029af333e196344e79f3c1a8d225df34f09bca32a79afb246d838a4c135d"
+      "hash": "sha256:e937d9ffd364f6785f157cc10aa2110179663e0f578050a1e60d86f88664cde1"
     },
     {
-      "id": "loseOne#16",
+      "id": "lend.loans#sequence/loseOne~useCase:loseLoan->lend.loans#sequence/loseOne~port:reminders:message:16",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~useCase:loseLoan",
@@ -948,10 +948,10 @@
           }
         }
       },
-      "hash": "sha256:bc0dbd00a62be46096f9f7e6b1ee07c157282a13787c94f234f0828956f0208c"
+      "hash": "sha256:62a3df2e0811729e7690c390e506f364e2e7a997b20d42a73eceb25df833fed1"
     },
     {
-      "id": "loseOne#17",
+      "id": "lend.loans#sequence/loseOne~port:reminders->lend.loans#sequence/loseOne~useCase:loseLoan:message:17",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~port:reminders",
@@ -1008,10 +1008,10 @@
           }
         }
       },
-      "hash": "sha256:496cce07dc475851ceac94b1cdb69fa1e7c53992a3abd000497cee636eb92278"
+      "hash": "sha256:bd5386528212bcf9aa619ca2cd0194547fe4f2a673d9f25648eec67eb7f48c11"
     },
     {
-      "id": "loseOne#18",
+      "id": "lend.loans#sequence/loseOne~useCase:loseLoan->lend.loans#sequence/loseOne~screen:LoanDetail:message:18",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~useCase:loseLoan",
@@ -1068,10 +1068,10 @@
           }
         }
       },
-      "hash": "sha256:080ae661c9ad6beccbc549785453d469ad2c218f3f4e3a4953d8f8454271a952"
+      "hash": "sha256:b161882cb5981107f3807b4aa1070fc01105f99445fce6df7931f0f5e239318a"
     },
     {
-      "id": "loseOne#19",
+      "id": "lend.loans#sequence/loseOne~screen:LoanDetail->lend.loans#sequence/loseOne~screen:LoanDetail:message:19",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~screen:LoanDetail",
@@ -1128,10 +1128,10 @@
           }
         }
       },
-      "hash": "sha256:3befb77477de864ef45c7cfb3f96abb37705cae8511ebc0cee1d00bc3d342163"
+      "hash": "sha256:36ba290fc63bc9c2f9b8020c1c6d5db57d6f6f88bd26cd1e25d6c18dfa57f4ca"
     },
     {
-      "id": "loseOne#20",
+      "id": "lend.loans#sequence/loseOne~screen:LoanDetail->lend.loans#sequence/loseOne~screen:LoanList:message:20",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~screen:LoanDetail",
@@ -1188,10 +1188,10 @@
           }
         }
       },
-      "hash": "sha256:a4f90401f19937bae0083a59653039194c54ba83a70929842c1df6df854d6cfb"
+      "hash": "sha256:a574475ebfd3dcb35eb5575c9f6e7f7c0f25df5ded7f336f1697770d1a86344b"
     },
     {
-      "id": "loseOne#21",
+      "id": "lend.loans#sequence/loseOne~screen:LoanList->lend.loans#sequence/loseOne~screen:LoanList:message:21",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~screen:LoanList",
@@ -1248,10 +1248,10 @@
           }
         }
       },
-      "hash": "sha256:ecf39a1750d7bcb9956045f480cbbf37a8ff90740c308c4e317dd62a13039cf8"
+      "hash": "sha256:1018fad9ed737c3f199f0048594fd724ef7a3dcb93632c1672612c4d8b9e1a96"
     },
     {
-      "id": "loseOne#22",
+      "id": "lend.loans#sequence/loseOne~screen:LoanList->lend.loans#sequence/loseOne~useCase:loadLoans:message:22",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~screen:LoanList",
@@ -1294,10 +1294,10 @@
           }
         }
       },
-      "hash": "sha256:93fa0752789c7768677872d770f61202223a5c997fdc503ce1a23f3b2ec3f7e7"
+      "hash": "sha256:e14936b7ca899395ff23c1c6fd2a5601af9badb93767fa68f1fc29f7691272bf"
     },
     {
-      "id": "loseOne#23",
+      "id": "lend.loans#sequence/loseOne~useCase:loadLoans->lend.loans#sequence/loseOne~port:store:message:23",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~useCase:loadLoans",
@@ -1354,10 +1354,10 @@
           }
         }
       },
-      "hash": "sha256:e3401db8557d4f8dc67a74976ab0d99521f89122015af932b5d955c26597435c"
+      "hash": "sha256:af4a885d1fa78f1023b8d1d5df0fcd07dabf1eb555243401898bd2bf5e4b0b31"
     },
     {
-      "id": "loseOne#24",
+      "id": "lend.loans#sequence/loseOne~port:store->lend.loans#sequence/loseOne~useCase:loadLoans:message:24",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~port:store",
@@ -1414,10 +1414,10 @@
           }
         }
       },
-      "hash": "sha256:b51ff3501de091ac56a35a96c14376927275bd8ee0d9ba183b78233796b4f90f"
+      "hash": "sha256:6d23ed7b5445bd2a17b6f13b3befaf51a41e9b22e511733eaa1621304eae32a9"
     },
     {
-      "id": "loseOne#25",
+      "id": "lend.loans#sequence/loseOne~useCase:loadLoans->lend.loans#sequence/loseOne~screen:LoanList:message:25",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~useCase:loadLoans",
@@ -1474,10 +1474,10 @@
           }
         }
       },
-      "hash": "sha256:01308f5b36552c138d52c2728026f40082fe0064a86918ce573ece4407374648"
+      "hash": "sha256:00321dea01f18007e25cfb1cf11d098b318f979abf69243322a47860406d7931"
     },
     {
-      "id": "loseOne#26",
+      "id": "lend.loans#sequence/loseOne~screen:LoanList->lend.loans#sequence/loseOne~screen:LoanList:message:26",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseOne~screen:LoanList",
@@ -1534,10 +1534,10 @@
           }
         }
       },
-      "hash": "sha256:d1b70d6e796100d2886634cd20205a630d3164885bd5352b0463dbd8d8d402b1"
+      "hash": "sha256:9ce350035ea07e171af6bed8cdda71cb816709c8668bd23eb9edcae5744895ac"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:e75cd161bdc583532c12c06b90b06858e8ab6a753ad657d9100d7e7f9e49e498"
+  "hash": "sha256:51261626e92e6386176d1f8118a3c0be8a3965c855d4e0a94d0522f1ecf6b4ec"
 }

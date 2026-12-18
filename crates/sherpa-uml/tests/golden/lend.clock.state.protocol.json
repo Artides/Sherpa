@@ -15,7 +15,7 @@
   ],
   "nodes": [
     {
-      "id": "lend.clock#/protocol/states/0",
+      "id": "lend.clock#/protocol/states/ready",
       "kind": "state",
       "name": "ready",
       "title": "Ready",
@@ -52,25 +52,25 @@
           }
         }
       },
-      "hash": "sha256:99831368cdb2ad9ab070dc5e64b2adb90119d2ff030d581c0fe0406d112938bc"
+      "hash": "sha256:4277ba1226296cf9e81ceeff5d253d860693c224cd483a607756dd576679ec16"
     },
     {
       "id": "lend.clock#state/protocol~initial",
       "kind": "initial",
       "name": "initial",
-      "hash": "sha256:1ba9c8e5ddd44144bd935f74e022c047fb33182b366c7bb1952c0ea69853d4e4"
+      "hash": "sha256:7f662e80a6fa03f17e5b607ef25b77ad334f16baaf8a53d96349442c4e83f1bb"
     }
   ],
   "edges": [
     {
-      "id": "lend.clock#state/protocol~initial->lend.clock#/protocol/states/0:transition:initial",
+      "id": "lend.clock#state/protocol~initial->lend.clock#/protocol/states/ready:transition:initial",
       "kind": "transition",
       "from": {
         "node": "lend.clock#state/protocol~initial",
         "navigable": true
       },
       "to": {
-        "node": "lend.clock#/protocol/states/0",
+        "node": "lend.clock#/protocol/states/ready",
         "navigable": true
       },
       "source": {
@@ -92,17 +92,17 @@
           }
         }
       },
-      "hash": "sha256:9973fa6f165a66166715354d3c2612b5e628c25b776471283a9a744f178a53a6"
+      "hash": "sha256:2d24b7a76e523f36bd48c5bd04b343b3cd75c30f15fa106732e9aaa17a17c3b2"
     },
     {
-      "id": "lend.clock#/protocol/transitions/0",
+      "id": "lend.clock#/protocol/transitions/nowAnyTime",
       "kind": "transition",
       "from": {
-        "node": "lend.clock#/protocol/states/0",
+        "node": "lend.clock#/protocol/states/ready",
         "navigable": true
       },
       "to": {
-        "node": "lend.clock#/protocol/states/0",
+        "node": "lend.clock#/protocol/states/ready",
         "navigable": true
       },
       "label": {
@@ -147,10 +147,10 @@
           }
         }
       },
-      "hash": "sha256:3c724153e9648401913f51726ebe35fa1a0189cf008a8aeb1d6b0eb9c1cb344b"
+      "hash": "sha256:86189af87394c587fc042ca9c6a15f652f41bcbb679defc9943770ce218fd71f"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:ea29cdde626865fb61a47ced1369bba3d680a582d84e16a94e3ef5dcb365a297"
+  "hash": "sha256:5ac616178bb92344e2484857dc6d5084289ff24e8347b60c077986b88eb5bc3e"
 }

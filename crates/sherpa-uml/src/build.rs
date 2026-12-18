@@ -1,20 +1,79 @@
-//! What every mapper shares: source references, hashes and the diagram's assembly.
+//! What every mapper shares: IDs, source references, hashes and the diagram's assembly.
 
 use std::collections::BTreeMap;
 
 use serde::Serialize;
-use sherpa_base::hash::Hash;
-use sherpa_base::to_canonical_bytes;
+use serde_json::{Map, Value};
+use sherpa_base::hash::{Hash, Hashed, hash_of};
 use sherpa_ir::project::Entry;
 
 use crate::model::{
     Compartment, CompartmentKind, Diagram, DiagramDiagnostic, DiagramKind, Edge, EdgeEnd, EdgeKind,
     FileVersion, Group, Label, Member, Node, NodeKind, SourceRef, Stereotype, Subject, Tag,
 };
+use crate::path::{id_path, relative};
 
-/// The hash of a value's canonical JSON; values here are always canonical.
-fn hash_value<T: Serialize>(value: &T) -> Hash {
-    Hash::of_bytes(&to_canonical_bytes(value).unwrap_or_default())
+/// The purpose of a node's hash (FS-UML-05).
+pub const NODE_PURPOSE: &str = "diagram-node/1";
+/// The purpose of an edge's hash (FS-UML-05).
+pub const EDGE_PURPOSE: &str = "diagram-edge/1";
+/// The purpose of a diagram's hash (FS-UML-05).
+pub const DIAGRAM_PURPOSE: &str = "diagram/1";
+
+/// A value's members but its `hash`, as JSON.
+fn without_hash<T: Serialize>(value: &T) -> Map<String, Value> {
+    match serde_json::to_value(value) {
+        Ok(Value::Object(mut m)) => {
+            m.remove("hash");
+            m
+        }
+        _ => Map::new(),
+    }
+}
+
+#[derive(Serialize)]
+#[serde(transparent)]
+struct NodeValue(Map<String, Value>);
+impl Hashed for NodeValue {
+    const PURPOSE: &'static str = NODE_PURPOSE;
+}
+
+#[derive(Serialize)]
+#[serde(transparent)]
+struct EdgeValue(Map<String, Value>);
+impl Hashed for EdgeValue {
+    const PURPOSE: &'static str = EDGE_PURPOSE;
+}
+
+#[derive(Serialize)]
+#[serde(transparent)]
+struct DiagramValue(Map<String, Value>);
+impl Hashed for DiagramValue {
+    const PURPOSE: &'static str = DIAGRAM_PURPOSE;
+}
+
+/// Diagram values hold only strings, integers, booleans, lists and objects, so their canonical form
+/// always exists; the empty-bytes hash stands for the impossible failure.
+fn tagged<T: Hashed>(value: &T) -> Hash {
+    hash_of(value).unwrap_or_else(|_| Hash::of_bytes(&[]))
+}
+
+/// The `diagram-node/1` value hash of a node's members but its hash.
+#[must_use]
+pub fn node_hash(node: &Node) -> Hash {
+    tagged(&NodeValue(without_hash(node)))
+}
+
+/// The `diagram-edge/1` value hash of an edge's members but its hash.
+#[must_use]
+pub fn edge_hash(edge: &Edge) -> Hash {
+    tagged(&EdgeValue(without_hash(edge)))
+}
+
+/// The `diagram/1` value hash of a diagram's members but its hash.
+#[must_use]
+pub fn diagram_hash(diagram: &Diagram) -> Hash {
+    tagged(&DiagramValue(without_hash(diagram)))
 }
 
 /// The placeholder a node or edge carries until the diagram is finished.
@@ -22,7 +81,8 @@ fn blank() -> Hash {
     Hash::of_bytes(&[])
 }
 
-/// Where the element at `pointer` of `entry` is written.
+/// Where the element at `pointer` of `entry` is written: the JSON Pointer, the span of its value
+/// and the span of its ID.
 #[must_use]
 pub fn source(entry: &Entry, pointer: &str) -> SourceRef {
     let span = |p: &str| {
@@ -41,10 +101,19 @@ pub fn source(entry: &Entry, pointer: &str) -> SourceRef {
     }
 }
 
-/// The node ID of an element.
+/// The node ID of the element at `pointer` of `entry`: `<ir>#<ID path>` (FS-UML-03).
 #[must_use]
 pub fn element_id(entry: &Entry, pointer: &str) -> String {
-    format!("{}#{pointer}", entry.ir.header().id)
+    format!("{}#{}", entry.ir.header().id, id_path(&entry.data, pointer))
+}
+
+/// The ID of the member at `pointer` of a node drawing the element at `node_pointer`: the node's ID,
+/// `/`, and the member's ID path relative to the node's.
+#[must_use]
+pub fn member_id(entry: &Entry, node_pointer: &str, pointer: &str) -> String {
+    let node = id_path(&entry.data, node_pointer);
+    let path = id_path(&entry.data, pointer);
+    format!("{}#{node}/{}", entry.ir.header().id, relative(&node, &path))
 }
 
 /// A tag.
@@ -56,33 +125,32 @@ pub fn tag(name: &str, value: impl Into<String>) -> Tag {
     }
 }
 
-/// A member with a name and a type.
+/// A member of the node at `node_pointer`, written at `pointer`, with a name and a type.
 #[must_use]
 pub fn member(
-    node: &str,
-    path: &str,
+    entry: &Entry,
+    node_pointer: &str,
+    pointer: &str,
     name: &str,
     ty: Option<&str>,
-    source: Option<SourceRef>,
 ) -> Member {
     Member {
-        id: format!("{node}{path}"),
+        id: member_id(entry, node_pointer, pointer),
         name: name.to_owned(),
         type_ref: ty.map(str::to_owned),
         params: Vec::new(),
         multiplicity: None,
         text: None,
-        source,
+        source: Some(source(entry, pointer)),
     }
 }
 
 /// A diagram being built.
-pub struct Builder<'e> {
-    entry: &'e Entry,
+pub struct Builder {
     id: String,
     kind: DiagramKind,
     title: String,
-    element: Option<String>,
+    subject: Subject,
     files: BTreeMap<String, Hash>,
     nodes: Vec<Node>,
     edges: Vec<Edge>,
@@ -90,29 +158,46 @@ pub struct Builder<'e> {
     diagnostics: Vec<DiagramDiagnostic>,
 }
 
-impl<'e> Builder<'e> {
-    /// A diagram of `kind` about `entry`, or about one of its elements.
+impl Builder {
+    /// A diagram of `kind` about `subject`, or about one of its elements.
     #[must_use]
-    pub fn new(entry: &'e Entry, kind: DiagramKind, element: Option<&str>, title: String) -> Self {
-        let mut id = format!("{}#{}", entry.ir.header().id, kind.word());
-        if let Some(e) = element {
+    pub fn new(subject: Subject, kind: DiagramKind, title: String) -> Self {
+        let mut id = format!("{}#{}", subject.name(), kind.word());
+        if let Subject::Ir {
+            element: Some(e), ..
+        } = &subject
+        {
             id.push('/');
             id.push_str(e);
         }
-        let mut files = BTreeMap::new();
-        files.insert(entry.path.clone(), Hash::of_bytes(entry.text.as_bytes()));
         Self {
-            entry,
             id,
             kind,
             title,
-            element: element.map(str::to_owned),
-            files,
+            subject,
+            files: BTreeMap::new(),
             nodes: Vec::new(),
             edges: Vec::new(),
             groups: Vec::new(),
             diagnostics: Vec::new(),
         }
+    }
+
+    /// A diagram of `kind` about the file `entry`, or about its element `element`.
+    #[must_use]
+    pub fn of(entry: &Entry, kind: DiagramKind, element: Option<&str>, title: String) -> Self {
+        let header = entry.ir.header();
+        let mut b = Self::new(
+            Subject::Ir {
+                ir: header.id.clone(),
+                version: header.version.to_string(),
+                element: element.map(str::to_owned),
+            },
+            kind,
+            title,
+        );
+        b.uses(entry);
+        b
     }
 
     /// The diagram's ID.
@@ -121,19 +206,13 @@ impl<'e> Builder<'e> {
         &self.id
     }
 
-    /// The subject file.
-    #[must_use]
-    pub const fn entry(&self) -> &'e Entry {
-        self.entry
-    }
-
-    /// The ID of a synthetic node of this diagram.
+    /// The ID of a node of this diagram with no element of its own.
     #[must_use]
     pub fn synthetic(&self, role: &str) -> String {
         format!("{}~{role}", self.id)
     }
 
-    /// Records another file the diagram's spans point into.
+    /// Records a file the diagram's spans point into, with its version.
     pub fn uses(&mut self, entry: &Entry) {
         self.files
             .insert(entry.path.clone(), Hash::of_bytes(entry.text.as_bytes()));
@@ -145,7 +224,13 @@ impl<'e> Builder<'e> {
         self.nodes.iter().any(|n| n.id == id)
     }
 
-    /// Adds a node and gives its ID.
+    /// Whether an edge of this ID exists.
+    #[must_use]
+    pub fn has_edge(&self, id: &str) -> bool {
+        self.edges.iter().any(|e| e.id == id)
+    }
+
+    /// Adds a node.
     pub fn node(&mut self, id: String, kind: NodeKind, name: &str) -> NodeHandle<'_> {
         self.nodes.push(Node {
             id,
@@ -159,13 +244,12 @@ impl<'e> Builder<'e> {
             source: None,
             hash: blank(),
         });
-        let i = self.nodes.len() - 1;
         NodeHandle {
-            node: &mut self.nodes[i],
+            node: self.nodes.last_mut(),
         }
     }
 
-    /// Adds an element's node, with its source and title.
+    /// Adds the node of the element at `pointer` of `entry`, with its source and title.
     pub fn element(
         &mut self,
         entry: &Entry,
@@ -176,9 +260,8 @@ impl<'e> Builder<'e> {
     ) -> NodeHandle<'_> {
         let id = element_id(entry, pointer);
         let src = source(entry, pointer);
-        let h = self.node(id, kind, name);
-        h.node.title = Some(title.to_owned());
-        h.node.source = Some(src);
+        let mut h = self.node(id, kind, name);
+        h.title(title).source(src);
         h
     }
 
@@ -202,19 +285,33 @@ impl<'e> Builder<'e> {
             source: None,
             hash: blank(),
         });
-        let i = self.edges.len() - 1;
         EdgeHandle {
-            edge: &mut self.edges[i],
+            edge: self.edges.last_mut(),
         }
     }
 
     /// Adds an edge with a generated ID `<from>-><to>:<kind>:<cause>`.
     pub fn link(&mut self, kind: EdgeKind, from: &str, to: &str, cause: &str) -> EdgeHandle<'_> {
-        let id = format!("{from}->{to}:{}:{cause}", edge_word(kind));
+        let id = format!("{from}->{to}:{}:{cause}", kind.word());
         self.edge(id, kind, EdgeEnd::at(from), EdgeEnd::at(to))
     }
 
-    /// Adds a group.
+    /// Adds an edge with a generated ID unless one of that ID exists; `None` when it does.
+    pub fn link_once(
+        &mut self,
+        kind: EdgeKind,
+        from: &str,
+        to: &str,
+        cause: &str,
+    ) -> Option<EdgeHandle<'_>> {
+        let id = format!("{from}->{to}:{}:{cause}", kind.word());
+        if self.has_edge(&id) {
+            return None;
+        }
+        Some(self.edge(id, kind, EdgeEnd::at(from), EdgeEnd::at(to)))
+    }
+
+    /// Adds a group, once.
     pub fn group(
         &mut self,
         id: &str,
@@ -245,12 +342,11 @@ impl<'e> Builder<'e> {
     /// The finished diagram, with every hash.
     #[must_use]
     pub fn finish(self) -> Diagram {
-        let header = self.entry.ir.header();
         let nodes: Vec<Node> = self
             .nodes
             .into_iter()
             .map(|mut n| {
-                n.hash = hash_value(&n);
+                n.hash = node_hash(&n);
                 n
             })
             .collect();
@@ -258,7 +354,7 @@ impl<'e> Builder<'e> {
             .edges
             .into_iter()
             .map(|mut e| {
-                e.hash = hash_value(&e);
+                e.hash = edge_hash(&e);
                 e
             })
             .collect();
@@ -266,11 +362,7 @@ impl<'e> Builder<'e> {
             id: self.id,
             kind: self.kind,
             title: self.title,
-            subject: Subject {
-                ir: header.id.clone(),
-                version: header.version.to_string(),
-                element: self.element,
-            },
+            subject: self.subject,
             source: self
                 .files
                 .into_iter()
@@ -282,126 +374,106 @@ impl<'e> Builder<'e> {
             diagnostics: self.diagnostics,
             hash: blank(),
         };
-        d.hash = hash_value(&d);
+        d.hash = diagram_hash(&d);
         d
-    }
-}
-
-/// The word of an edge kind in a generated edge ID.
-const fn edge_word(kind: EdgeKind) -> &'static str {
-    match kind {
-        EdgeKind::Association => "association",
-        EdgeKind::Composition => "composition",
-        EdgeKind::Dependency => "dependency",
-        EdgeKind::Transition => "transition",
-        EdgeKind::ControlFlow => "flow",
-        EdgeKind::ExceptionFlow => "exception",
-        EdgeKind::Message => "message",
-        EdgeKind::Assembly => "assembly",
-        EdgeKind::Delegation => "delegation",
-        EdgeKind::Provides => "provides",
-        EdgeKind::Requires => "requires",
-        EdgeKind::Deployment => "deployment",
-        EdgeKind::Anchor => "anchor",
     }
 }
 
 /// A node being built.
 pub struct NodeHandle<'b> {
-    node: &'b mut Node,
+    node: Option<&'b mut Node>,
 }
 
 impl NodeHandle<'_> {
-    /// Adds stereotypes.
-    pub fn stereotypes(&mut self, s: &[Stereotype]) -> &mut Self {
-        self.node.stereotypes.extend_from_slice(s);
-        self
-    }
-
-    /// Adds a compartment when it has members.
-    pub fn compartment(&mut self, kind: CompartmentKind, members: Vec<Member>) -> &mut Self {
-        if !members.is_empty() {
-            self.node.compartments.push(Compartment { kind, members });
+    fn with(&mut self, f: impl FnOnce(&mut Node)) -> &mut Self {
+        if let Some(n) = self.node.as_deref_mut() {
+            f(n);
         }
         self
     }
 
+    /// Adds stereotypes.
+    pub fn stereotypes(&mut self, s: &[Stereotype]) -> &mut Self {
+        self.with(|n| n.stereotypes.extend_from_slice(s))
+    }
+
+    /// Adds a compartment when it has members.
+    pub fn compartment(&mut self, kind: CompartmentKind, members: Vec<Member>) -> &mut Self {
+        if members.is_empty() {
+            return self;
+        }
+        self.with(|n| n.compartments.push(Compartment { kind, members }))
+    }
+
     /// Adds a tag.
     pub fn tag(&mut self, name: &str, value: impl Into<String>) -> &mut Self {
-        self.node.tags.push(tag(name, value));
-        self
+        let t = tag(name, value);
+        self.with(|n| n.tags.push(t))
     }
 
     /// Puts the node in a group.
     pub fn group(&mut self, group: &str) -> &mut Self {
-        self.node.group = Some(group.to_owned());
-        self
+        self.with(|n| n.group = Some(group.to_owned()))
     }
 
     /// Sets its title.
     pub fn title(&mut self, title: &str) -> &mut Self {
-        self.node.title = Some(title.to_owned());
-        self
+        self.with(|n| n.title = Some(title.to_owned()))
     }
 
     /// Sets its source.
     pub fn source(&mut self, source: SourceRef) -> &mut Self {
-        self.node.source = Some(source);
-        self
+        self.with(|n| n.source = Some(source))
     }
 
     /// Its ID.
     #[must_use]
     pub fn id(&self) -> String {
-        self.node.id.clone()
+        self.node.as_ref().map_or_default(|n| n.id.clone())
     }
 }
 
 /// An edge being built.
 pub struct EdgeHandle<'b> {
-    edge: &'b mut Edge,
+    edge: Option<&'b mut Edge>,
 }
 
 impl EdgeHandle<'_> {
+    fn with(&mut self, f: impl FnOnce(&mut Edge)) -> &mut Self {
+        if let Some(e) = self.edge.as_deref_mut() {
+            f(e);
+        }
+        self
+    }
+
     /// Sets the label.
     pub fn label(&mut self, label: Label) -> &mut Self {
-        self.edge.label = Some(label);
-        self
+        self.with(|e| e.label = Some(label))
     }
 
     /// Adds stereotypes.
     pub fn stereotypes(&mut self, s: &[Stereotype]) -> &mut Self {
-        self.edge.stereotypes.extend_from_slice(s);
-        self
+        self.with(|e| e.stereotypes.extend_from_slice(s))
     }
 
     /// Adds a tag.
     pub fn tag(&mut self, name: &str, value: impl Into<String>) -> &mut Self {
-        self.edge.tags.push(tag(name, value));
-        self
+        let t = tag(name, value);
+        self.with(|e| e.tags.push(t))
     }
 
     /// Sets the order.
     pub fn order(&mut self, n: u32) -> &mut Self {
-        self.edge.order = Some(n);
-        self
+        self.with(|e| e.order = Some(n))
     }
 
     /// Sets the source.
     pub fn source(&mut self, source: SourceRef) -> &mut Self {
-        self.edge.source = Some(source);
-        self
+        self.with(|e| e.source = Some(source))
     }
 
-    /// Sets the target end.
-    pub fn to_end(&mut self, end: EdgeEnd) -> &mut Self {
-        self.edge.to = end;
-        self
-    }
-
-    /// Sets the source end.
-    pub fn from_end(&mut self, end: EdgeEnd) -> &mut Self {
-        self.edge.from = end;
-        self
+    /// Attaches the start to a member of its node.
+    pub fn from_member(&mut self, member: String) -> &mut Self {
+        self.with(|e| e.from.member = Some(member))
     }
 }

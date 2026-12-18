@@ -1,0 +1,492 @@
+@startuml
+title lend: trace
+rectangle "lend.app" {
+card "start" as n38
+card "loansFeature" as n39
+card "friendsFeature" as n40
+card "toFriends" as n41
+card "friendsAndBack" as n42
+card "oneStore" as n43
+card "reminderService" as n44
+card "clockService" as n45
+card "contactPicker" as n46
+}
+rectangle "lend.clock" {
+card "Unavailable" as n47
+card "now" as n48
+card "ready" as n49
+card "nowAnyTime" as n50
+}
+rectangle "lend.contacts" {
+card "Denied" as n51
+card "Cancelled" as n52
+card "pick" as n53
+card "idle" as n54
+card "pickWhenIdle" as n55
+card "Picked" as n56
+}
+rectangle "lend.domain" {
+card "InvalidLoan" as n57
+card "LoanLifecycle" as n58
+card "Loan" as n59
+card "thingNamed" as n60
+card "noteShort" as n61
+card "dueAfterLent" as n62
+card "Friend" as n63
+card "nameShort" as n64
+card "LoanStatus" as n65
+}
+rectangle "lend.friends" {
+card "friendsText" as n66
+card "friendLayout" as n67
+card "LoadFailed" as n68
+card "ContactsDenied" as n69
+card "PickCancelled" as n70
+card "InvalidName" as n71
+card "DuplicateName" as n72
+card "SaveFailed" as n73
+card "main" as n74
+card "openAdd" as n75
+card "closeAdd" as n76
+card "addFromContacts" as n77
+card "contactsRefused" as n78
+card "closeAddFriend" as n79
+card "friendStoreUnavailable" as n80
+card "pickerClosed" as n81
+card "sameNameTwice" as n82
+card "nameTooLong" as n83
+card "friendNotSaved" as n84
+card "friendsNotRead" as n85
+card "retryFriends" as n86
+card "typingClearsContact" as n87
+card "saveNeedsName" as n88
+card "FriendList" as n89
+card "AddFriend" as n90
+usecase "loadFriends" as n91
+usecase "pickContact" as n92
+usecase "addFriend" as n93
+}
+rectangle "lend.loan-store" {
+card "Unavailable" as n94
+card "TimedOut" as n95
+card "listLoans" as n96
+card "saveLoan" as n97
+card "listFriends" as n98
+card "saveFriend" as n99
+card "ready" as n100
+card "listLoansAnyTime" as n101
+card "saveLoanAnyTime" as n102
+card "listFriendsAnyTime" as n103
+card "saveFriendAnyTime" as n104
+}
+rectangle "lend.loans" {
+card "loansText" as n105
+card "motionTokens" as n106
+card "screenLayout" as n107
+card "LoadFailed" as n108
+card "InvalidLoan" as n109
+card "SaveFailed" as n110
+card "SaveUncertain" as n111
+card "NotOnLoan" as n112
+card "ReminderFailed" as n113
+card "dueBadgeStyle" as n114
+card "main" as n115
+card "openFriends" as n116
+card "openLoan" as n117
+card "openNew" as n118
+card "backToList" as n119
+card "closeNew" as n120
+card "listFast" as n121
+card "lendOne" as n122
+card "saveTimesOut" as n123
+card "retryLoans" as n124
+card "friendsNotReadInForm" as n125
+card "dueSooner" as n126
+card "dueAtEarliest" as n127
+card "dueLater" as n128
+card "dueAtLatest" as n129
+card "saveNeedsFriend" as n130
+card "clockUnavailable" as n131
+card "reminderNotScheduled" as n132
+card "returnNotSaved" as n133
+card "saveFails" as n134
+card "loseNotLent" as n135
+card "lostTimesOut" as n136
+card "lostNotSaved" as n137
+card "lostReminderStays" as n138
+card "friendsFromList" as n139
+card "thingTooLong" as n140
+card "noFriendYet" as n141
+card "loansNotRead" as n142
+card "returnOne" as n143
+card "loseOne" as n144
+card "closedTwice" as n145
+card "reminderNotCancelled" as n146
+card "LoanList" as n147
+card "LoanDetail" as n148
+card "AddLoan" as n149
+usecase "loadLoans" as n150
+usecase "loadFriends" as n151
+usecase "lendThing" as n152
+usecase "returnLoan" as n153
+usecase "loseLoan" as n154
+}
+rectangle "lend.reminders" {
+card "Unavailable" as n155
+card "schedule" as n156
+card "cancel" as n157
+card "ready" as n158
+card "scheduleAnyTime" as n159
+card "cancelAnyTime" as n160
+}
+rectangle "R-1" as n0
+rectangle "R-2" as n1
+rectangle "R-3" as n2
+rectangle "R-4" as n3
+rectangle "R-5" as n4
+rectangle "R-6" as n5
+rectangle "R-7" as n6
+rectangle "R-8" as n7
+rectangle "R-9" as n8
+rectangle "R-10" as n9
+rectangle "R-11" as n10
+rectangle "R-12" as n11
+rectangle "R-13" as n12
+rectangle "R-14" as n13
+rectangle "G-1" as n14
+rectangle "G-2" as n15
+rectangle "G-3" as n16
+rectangle "G-4" as n17
+rectangle "G-5" as n18
+rectangle "X-1" as n19
+rectangle "X-2" as n20
+rectangle "X-3" as n21
+rectangle "X-4" as n22
+rectangle "X-5" as n23
+rectangle "N-1" as n24
+rectangle "N-2" as n25
+rectangle "N-3" as n26
+rectangle "N-4" as n27
+rectangle "N-5" as n28
+rectangle "A-1" as n29
+rectangle "A-2" as n30
+rectangle "A-3" as n31
+rectangle "A-4" as n32
+rectangle "A-5" as n33
+rectangle "A-6" as n34
+rectangle "A-7" as n35
+rectangle "A-8" as n36
+rectangle "A-9" as n37
+n38 ..> n31 : <<trace>>
+n39 ..> n35 : <<trace>>
+n40 ..> n35 : <<trace>>
+n41 ..> n6 : <<trace>>
+n42 ..> n6 : <<trace>>
+n43 ..> n35 : <<trace>>
+n44 ..> n34 : <<trace>>
+n45 ..> n34 : <<trace>>
+n46 ..> n30 : <<trace>>
+n47 ..> n34 : <<trace>>
+n48 ..> n1 : <<trace>>
+n51 ..> n8 : <<trace>>
+n52 ..> n7 : <<trace>>
+n53 ..> n7 : <<trace>>
+n56 ..> n30 : <<trace>>
+n57 ..> n1 : <<trace>>
+n58 ..> n2 : <<trace>>
+n58 ..> n4 : <<trace>>
+n59 ..> n1 : <<trace>>
+n60 ..> n14 : <<trace>>
+n61 ..> n16 : <<trace>>
+n62 ..> n17 : <<trace>>
+n63 ..> n7 : <<trace>>
+n64 ..> n15 : <<trace>>
+n65 ..> n2 : <<trace>>
+n67 ..> n6 : <<trace>>
+n68 ..> n9 : <<trace>>
+n69 ..> n8 : <<trace>>
+n70 ..> n7 : <<trace>>
+n71 ..> n7 : <<trace>>
+n72 ..> n13 : <<trace>>
+n73 ..> n9 : <<trace>>
+n74 ..> n6 : <<trace>>
+n75 ..> n7 : <<trace>>
+n76 ..> n7 : <<trace>>
+n77 ..> n7 : <<trace>>
+n78 ..> n8 : <<trace>>
+n81 ..> n7 : <<trace>>
+n82 ..> n13 : <<trace>>
+n83 ..> n7 : <<trace>>
+n84 ..> n9 : <<trace>>
+n85 ..> n9 : <<trace>>
+n89 ..> n6 : <<trace>>
+n90 ..> n7 : <<trace>>
+n90 ..> n8 : <<trace>>
+n91 ..> n6 : <<trace>>
+n92 ..> n7 : <<trace>>
+n93 ..> n7 : <<trace>>
+n93 ..> n13 : <<trace>>
+n94 ..> n9 : <<trace>>
+n95 ..> n10 : <<trace>>
+n96 ..> n0 : <<trace>>
+n97 ..> n1 : <<trace>>
+n97 ..> n10 : <<trace>>
+n98 ..> n6 : <<trace>>
+n99 ..> n7 : <<trace>>
+n107 ..> n0 : <<trace>>
+n108 ..> n9 : <<trace>>
+n109 ..> n1 : <<trace>>
+n110 ..> n9 : <<trace>>
+n111 ..> n10 : <<trace>>
+n112 ..> n4 : <<trace>>
+n113 ..> n5 : <<trace>>
+n114 ..> n0 : <<trace>>
+n115 ..> n0 : <<trace>>
+n116 ..> n6 : <<trace>>
+n117 ..> n3 : <<trace>>
+n118 ..> n1 : <<trace>>
+n119 ..> n4 : <<trace>>
+n120 ..> n1 : <<trace>>
+n120 ..> n10 : <<trace>>
+n121 ..> n0 : <<trace>>
+n122 ..> n1 : <<trace>>
+n123 ..> n10 : <<trace>>
+n134 ..> n9 : <<trace>>
+n139 ..> n6 : <<trace>>
+n140 ..> n1 : <<trace>>
+n141 ..> n12 : <<trace>>
+n142 ..> n9 : <<trace>>
+n143 ..> n4 : <<trace>>
+n144 ..> n4 : <<trace>>
+n145 ..> n4 : <<trace>>
+n146 ..> n5 : <<trace>>
+n147 ..> n0 : <<trace>>
+n148 ..> n3 : <<trace>>
+n148 ..> n4 : <<trace>>
+n149 ..> n1 : <<trace>>
+n149 ..> n12 : <<trace>>
+n150 ..> n0 : <<trace>>
+n151 ..> n1 : <<trace>>
+n151 ..> n12 : <<trace>>
+n152 ..> n1 : <<trace>>
+n152 ..> n5 : <<trace>>
+n153 ..> n4 : <<trace>>
+n154 ..> n4 : <<trace>>
+n155 ..> n11 : <<trace>>
+n156 ..> n5 : <<trace>>
+n157 ..> n5 : <<trace>>
+n42 ..> n41 : <<verify>>
+n77 ..> n91 : <<verify>>
+n77 ..> n92 : <<verify>>
+n77 ..> n93 : <<verify>>
+n78 ..> n69 : <<verify>>
+n81 ..> n70 : <<verify>>
+n82 ..> n72 : <<verify>>
+n83 ..> n71 : <<verify>>
+n84 ..> n73 : <<verify>>
+n85 ..> n68 : <<verify>>
+n86 ..> n91 : <<verify>>
+n86 ..> n68 : <<verify>>
+n87 ..> n92 : <<verify>>
+n88 ..> n92 : <<verify>>
+n88 ..> n69 : <<verify>>
+n79 ..> n92 : <<verify>>
+n80 ..> n92 : <<verify>>
+n80 ..> n93 : <<verify>>
+n80 ..> n73 : <<verify>>
+n122 ..> n152 : <<verify>>
+n122 ..> n151 : <<verify>>
+n122 ..> n150 : <<verify>>
+n123 ..> n152 : <<verify>>
+n123 ..> n111 : <<verify>>
+n134 ..> n110 : <<verify>>
+n140 ..> n109 : <<verify>>
+n141 ..> n151 : <<verify>>
+n142 ..> n150 : <<verify>>
+n142 ..> n108 : <<verify>>
+n143 ..> n153 : <<verify>>
+n144 ..> n154 : <<verify>>
+n145 ..> n112 : <<verify>>
+n146 ..> n113 : <<verify>>
+n124 ..> n150 : <<verify>>
+n124 ..> n108 : <<verify>>
+n125 ..> n151 : <<verify>>
+n125 ..> n108 : <<verify>>
+n126 ..> n151 : <<verify>>
+n127 ..> n151 : <<verify>>
+n128 ..> n151 : <<verify>>
+n129 ..> n150 : <<verify>>
+n129 ..> n108 : <<verify>>
+n129 ..> n151 : <<verify>>
+n129 ..> n153 : <<verify>>
+n129 ..> n111 : <<verify>>
+n130 ..> n151 : <<verify>>
+n131 ..> n151 : <<verify>>
+n131 ..> n152 : <<verify>>
+n131 ..> n110 : <<verify>>
+n132 ..> n150 : <<verify>>
+n132 ..> n151 : <<verify>>
+n132 ..> n152 : <<verify>>
+n132 ..> n113 : <<verify>>
+n133 ..> n153 : <<verify>>
+n133 ..> n110 : <<verify>>
+n135 ..> n154 : <<verify>>
+n135 ..> n112 : <<verify>>
+n136 ..> n154 : <<verify>>
+n136 ..> n111 : <<verify>>
+n137 ..> n154 : <<verify>>
+n137 ..> n110 : <<verify>>
+n138 ..> n154 : <<verify>>
+n138 ..> n113 : <<verify>>
+n139 ..> n150 : <<verify>>
+note as diag0
+trace/uncited-entry
+end note
+note as diag1
+trace/uncited-entry
+end note
+note as diag2
+trace/uncited-entry
+end note
+note as diag3
+trace/uncited-entry
+end note
+note as diag4
+trace/uncited-entry
+end note
+note as diag5
+trace/uncited-entry
+end note
+note as diag6
+trace/uncited-entry
+end note
+note as diag7
+trace/uncited-entry
+end note
+note as diag8
+trace/uncited-entry
+end note
+note as diag9
+trace/uncited-entry
+end note
+note as diag10
+trace/uncited-entry
+end note
+note as diag11
+trace/uncited-entry
+end note
+note as diag12
+trace/uncited-entry
+end note
+note as diag13
+trace/uncited-entry
+end note
+note as diag14
+trace/uncited-entry
+end note
+note as diag15
+trace/uncited-entry
+end note
+note as diag16
+trace/uncited-element
+end note
+note as diag17
+trace/uncited-element
+end note
+note as diag18
+trace/uncited-element
+end note
+note as diag19
+trace/uncited-element
+end note
+note as diag20
+trace/uncited-element
+end note
+note as diag21
+trace/uncited-element
+end note
+note as diag22
+trace/uncited-element
+end note
+note as diag23
+trace/uncited-element
+end note
+note as diag24
+trace/uncited-element
+end note
+note as diag25
+trace/uncited-element
+end note
+note as diag26
+trace/uncited-element
+end note
+note as diag27
+trace/uncited-element
+end note
+note as diag28
+trace/uncited-element
+end note
+note as diag29
+trace/uncited-element
+end note
+note as diag30
+trace/uncited-element
+end note
+note as diag31
+trace/uncited-element
+end note
+note as diag32
+trace/uncited-element
+end note
+note as diag33
+trace/uncited-element
+end note
+note as diag34
+trace/uncited-element
+end note
+note as diag35
+trace/uncited-element
+end note
+note as diag36
+trace/uncited-element
+end note
+note as diag37
+trace/uncited-element
+end note
+note as diag38
+trace/uncited-element
+end note
+note as diag39
+trace/uncited-element
+end note
+note as diag40
+trace/uncited-element
+end note
+note as diag41
+trace/uncited-element
+end note
+note as diag42
+trace/uncited-element
+end note
+note as diag43
+trace/uncited-element
+end note
+note as diag44
+trace/uncited-element
+end note
+note as diag45
+trace/uncited-element
+end note
+note as diag46
+trace/uncited-element
+end note
+note as diag47
+trace/uncited-element
+end note
+note as diag48
+trace/uncited-element
+end note
+note as diag49
+trace/uncited-element
+end note
+@enduml

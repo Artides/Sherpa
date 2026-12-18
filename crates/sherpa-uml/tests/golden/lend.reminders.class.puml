@@ -1,5 +1,9 @@
 @startuml
 title Reminders: interface
+package "domain (lend.domain)" {
+class "domain.Loan" as n2 <<entity>> <<imported>> {
+}
+}
 interface "lend.reminders" as n0 <<interface>> {
   schedule(loan: domain.Loan) : bool
   cancel(loanId: string) : unit
@@ -8,6 +12,7 @@ interface "lend.reminders" as n0 <<interface>> {
 }
 class "Unavailable" as n1 <<error>> {
 }
+n0 ..> n2 : schedule
 n0 ..> n1 : <<raises>>
 n0 ..> n1 : <<raises>>
 @enduml

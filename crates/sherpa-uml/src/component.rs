@@ -34,7 +34,7 @@ fn feature_node(entry: &Entry, body: &CompositionBody, name: &str) -> Option<Str
 #[must_use]
 pub fn components(entry: &Entry) -> Option<Diagram> {
     let body = body(entry)?;
-    let mut b = Builder::new(
+    let mut b = Builder::of(
         entry,
         DiagramKind::Component,
         None,
@@ -83,19 +83,20 @@ pub fn components(entry: &Entry) -> Option<Diagram> {
             .source(src);
         }
     }
-    let start = b.synthetic("entry");
-    b.node(start.clone(), NodeKind::EntryPoint, &body.entry.meta.id)
-        .title(&body.entry.meta.title);
+    let start = b
+        .element(
+            entry,
+            "/entry",
+            NodeKind::EntryPoint,
+            &body.entry.meta.id,
+            &body.entry.meta.title,
+        )
+        .id();
     if let Some(to) = feature_node(entry, body, &body.entry.to) {
         let src = source(entry, "/entry");
-        b.edge(
-            element_id(entry, "/entry"),
-            EdgeKind::Delegation,
-            EdgeEnd::at(start),
-            EdgeEnd::at(to),
-        )
-        .label(Label::text(body.entry.to.clone()))
-        .source(src);
+        b.link(EdgeKind::Delegation, &start, &to, "entry")
+            .label(Label::text(body.entry.to.clone()))
+            .source(src);
     }
     for (i, l) in body.navigation.iter().enumerate() {
         let p = join("/navigation", i);
@@ -123,7 +124,7 @@ pub fn components(entry: &Entry) -> Option<Diagram> {
 #[must_use]
 pub fn deployment(entry: &Entry, links: &Links<'_>) -> Option<Diagram> {
     let body = body(entry)?;
-    let mut b = Builder::new(
+    let mut b = Builder::of(
         entry,
         DiagramKind::Deployment,
         None,
@@ -169,7 +170,7 @@ pub fn deployment(entry: &Entry, links: &Links<'_>) -> Option<Diagram> {
                     ]
                     .into_iter()
                     .collect();
-                    b.diagnostic(&node, "port/no-implementation", params);
+                    b.diagnostic(&node, crate::rules::PORT_NO_IMPLEMENTATION.as_str(), params);
                 }
                 None => {}
             }
@@ -182,7 +183,7 @@ pub fn deployment(entry: &Entry, links: &Links<'_>) -> Option<Diagram> {
 #[must_use]
 pub fn packages(entry: &Entry, snapshot: &Snapshot) -> Option<Diagram> {
     let app = body(entry)?;
-    let mut b = Builder::new(
+    let mut b = Builder::of(
         entry,
         DiagramKind::Package,
         None,

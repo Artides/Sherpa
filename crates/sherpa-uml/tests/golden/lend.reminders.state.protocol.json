@@ -15,7 +15,7 @@
   ],
   "nodes": [
     {
-      "id": "lend.reminders#/protocol/states/0",
+      "id": "lend.reminders#/protocol/states/ready",
       "kind": "state",
       "name": "ready",
       "title": "Ready",
@@ -52,25 +52,25 @@
           }
         }
       },
-      "hash": "sha256:dfd6fb51e601c2fc4e0e7b77aac9bcacb972cc0db826481a93c2f63c0d8b1b57"
+      "hash": "sha256:7e961304eff3cbd877b8ed7ee102b92fcf305df335ce787d63ed87f2303c99f3"
     },
     {
       "id": "lend.reminders#state/protocol~initial",
       "kind": "initial",
       "name": "initial",
-      "hash": "sha256:60c4e0c9b28857e5179a2d52457e76f3ec571367fc6c597e925d50ad8531465e"
+      "hash": "sha256:5f5b554e7840a1d351ce382a2194a106026851bc41e44aba25fb72e452224f82"
     }
   ],
   "edges": [
     {
-      "id": "lend.reminders#state/protocol~initial->lend.reminders#/protocol/states/0:transition:initial",
+      "id": "lend.reminders#state/protocol~initial->lend.reminders#/protocol/states/ready:transition:initial",
       "kind": "transition",
       "from": {
         "node": "lend.reminders#state/protocol~initial",
         "navigable": true
       },
       "to": {
-        "node": "lend.reminders#/protocol/states/0",
+        "node": "lend.reminders#/protocol/states/ready",
         "navigable": true
       },
       "source": {
@@ -92,17 +92,17 @@
           }
         }
       },
-      "hash": "sha256:b2587d1931bbba99c8e880295c5a1fa748d7f31b95e0e1df72b0de8a66ea0625"
+      "hash": "sha256:2e70b83bae7a5396c47961c3256b10efdbb292580c2852e7738f0cce6971c319"
     },
     {
-      "id": "lend.reminders#/protocol/transitions/0",
+      "id": "lend.reminders#/protocol/transitions/scheduleAnyTime",
       "kind": "transition",
       "from": {
-        "node": "lend.reminders#/protocol/states/0",
+        "node": "lend.reminders#/protocol/states/ready",
         "navigable": true
       },
       "to": {
-        "node": "lend.reminders#/protocol/states/0",
+        "node": "lend.reminders#/protocol/states/ready",
         "navigable": true
       },
       "label": {
@@ -147,17 +147,17 @@
           }
         }
       },
-      "hash": "sha256:25c1157709f6918dcf6e251b761838ea03304d9e6e424bdd39d52ac46a9600c9"
+      "hash": "sha256:bf8cfd299640087624d399de162e3a751f389d8e9df6aa40150df9812fc28d9e"
     },
     {
-      "id": "lend.reminders#/protocol/transitions/1",
+      "id": "lend.reminders#/protocol/transitions/cancelAnyTime",
       "kind": "transition",
       "from": {
-        "node": "lend.reminders#/protocol/states/0",
+        "node": "lend.reminders#/protocol/states/ready",
         "navigable": true
       },
       "to": {
-        "node": "lend.reminders#/protocol/states/0",
+        "node": "lend.reminders#/protocol/states/ready",
         "navigable": true
       },
       "label": {
@@ -202,10 +202,10 @@
           }
         }
       },
-      "hash": "sha256:7c2f4757c7c1aa4bfb93dee24e2fcf951e47e1b198edf6734fab3d12448510d2"
+      "hash": "sha256:92fe9d5dbb715531ecab04afb0f9328f8ecaccc8bcb4f52d24147f2c64a74ec5"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:337e5a8d120a28102e1b17098e07d7633b478bf18ae6a212d328952fa356e1ab"
+  "hash": "sha256:edeb007a9e098cdbabcfaa126ac71a1439967986e3e3a90538c04587a10af295"
 }

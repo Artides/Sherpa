@@ -15,7 +15,7 @@
   ],
   "nodes": [
     {
-      "id": "lend.domain#/lifecycles/0/states/0",
+      "id": "lend.domain#/lifecycles/LoanLifecycle/states/lent",
       "kind": "state",
       "name": "lent",
       "title": "Lent",
@@ -52,10 +52,10 @@
           }
         }
       },
-      "hash": "sha256:69ee15b5b5ceae00224d4d14ecb56eccbbbc76333e47a3dc0eb9f8480565357a"
+      "hash": "sha256:76f119c7b740a9fce0789c98ddfd28a7255c2e0e5bf4c64f6e3a200e1bbddf0c"
     },
     {
-      "id": "lend.domain#/lifecycles/0/states/1",
+      "id": "lend.domain#/lifecycles/LoanLifecycle/states/due",
       "kind": "state",
       "name": "due",
       "title": "Due",
@@ -64,7 +64,7 @@
           "kind": "internal",
           "members": [
             {
-              "id": "lend.domain#/lifecycles/0/states/1/lifecycles/0/ignored/0/reachDue",
+              "id": "lend.domain#/lifecycles/LoanLifecycle/states/due/ignored/reachDue",
               "name": "reachDue",
               "text": "A due loan stays due.",
               "source": {
@@ -123,10 +123,10 @@
           }
         }
       },
-      "hash": "sha256:0011531599db2e0c576325fa1664a476aebd35fb4ccdc17600da08487cf254f8"
+      "hash": "sha256:5fda875acc06af88d7685e6fe8b3571e2568893c7c01004d66a201fc7e11a466"
     },
     {
-      "id": "lend.domain#/lifecycles/0/states/2",
+      "id": "lend.domain#/lifecycles/LoanLifecycle/states/returned",
       "kind": "final",
       "name": "returned",
       "title": "Returned",
@@ -163,10 +163,10 @@
           }
         }
       },
-      "hash": "sha256:534cfa075aa680a00b2d2d70a53562f099358da6f36bd9ca558485be107e0e78"
+      "hash": "sha256:bdb8274e797e5e1604e5aa4f07a85f29c5a3302036db565505eb7af9160d6d5b"
     },
     {
-      "id": "lend.domain#/lifecycles/0/states/3",
+      "id": "lend.domain#/lifecycles/LoanLifecycle/states/lost",
       "kind": "final",
       "name": "lost",
       "title": "Lost",
@@ -203,25 +203,25 @@
           }
         }
       },
-      "hash": "sha256:b9943f245c2f670d9ef15e7f2a3c86b9ce4cff28887b875d950e7be40bcbc089"
+      "hash": "sha256:cb2671fd9925cfb7f73a616e3808986e60de95cbdf1cefb5bd5d43b5ea634975"
     },
     {
       "id": "lend.domain#state/LoanLifecycle~initial",
       "kind": "initial",
       "name": "initial",
-      "hash": "sha256:4a226f90b89c517049f46ae6fa47f9c5a53ddd55c6506b3ff46ddd8c661dfddc"
+      "hash": "sha256:6bac8812a5cbf2c3ba600843bf74fc487826593fd413f97f02f550eddcc4048c"
     }
   ],
   "edges": [
     {
-      "id": "lend.domain#state/LoanLifecycle~initial->lend.domain#/lifecycles/0/states/0:transition:initial",
+      "id": "lend.domain#state/LoanLifecycle~initial->lend.domain#/lifecycles/LoanLifecycle/states/lent:transition:initial",
       "kind": "transition",
       "from": {
         "node": "lend.domain#state/LoanLifecycle~initial",
         "navigable": true
       },
       "to": {
-        "node": "lend.domain#/lifecycles/0/states/0",
+        "node": "lend.domain#/lifecycles/LoanLifecycle/states/lent",
         "navigable": true
       },
       "source": {
@@ -243,17 +243,17 @@
           }
         }
       },
-      "hash": "sha256:9572220cd3fb7b0096260b3789a4e4f0495f6bddfcde839ca23d16a4cd0edad3"
+      "hash": "sha256:8ca9f62f870dab517680da4cd51fb58ff8b5e35858d44860b519cfc068bbfe21"
     },
     {
-      "id": "lend.domain#/lifecycles/0/transitions/0",
+      "id": "lend.domain#/lifecycles/LoanLifecycle/transitions/fallsDue",
       "kind": "transition",
       "from": {
-        "node": "lend.domain#/lifecycles/0/states/0",
+        "node": "lend.domain#/lifecycles/LoanLifecycle/states/lent",
         "navigable": true
       },
       "to": {
-        "node": "lend.domain#/lifecycles/0/states/1",
+        "node": "lend.domain#/lifecycles/LoanLifecycle/states/due",
         "navigable": true
       },
       "label": {
@@ -298,17 +298,17 @@
           }
         }
       },
-      "hash": "sha256:ffccd95b01ecc2bad5a25dddeeb230f7e45a8963c6462841e5d6bdb1a67a69e9"
+      "hash": "sha256:a25de9245f0b39c45c7d7797fcc71d13558ebb391d835e46d6c666eb189e4c41"
     },
     {
-      "id": "lend.domain#/lifecycles/0/transitions/1/from/0",
+      "id": "lend.domain#/lifecycles/LoanLifecycle/transitions/comesBack/from/lent",
       "kind": "transition",
       "from": {
-        "node": "lend.domain#/lifecycles/0/states/0",
+        "node": "lend.domain#/lifecycles/LoanLifecycle/states/lent",
         "navigable": true
       },
       "to": {
-        "node": "lend.domain#/lifecycles/0/states/2",
+        "node": "lend.domain#/lifecycles/LoanLifecycle/states/returned",
         "navigable": true
       },
       "label": {
@@ -353,17 +353,17 @@
           }
         }
       },
-      "hash": "sha256:6e4a952bb99dc8e123fb9f11d9fbef97c278950670c1aa4b08bd32b701a01822"
+      "hash": "sha256:49d7ae4a91753d13d7f26991b0ee17a56e276237b9b5ab5022a672dcd6f5875e"
     },
     {
-      "id": "lend.domain#/lifecycles/0/transitions/1/from/1",
+      "id": "lend.domain#/lifecycles/LoanLifecycle/transitions/comesBack/from/due",
       "kind": "transition",
       "from": {
-        "node": "lend.domain#/lifecycles/0/states/1",
+        "node": "lend.domain#/lifecycles/LoanLifecycle/states/due",
         "navigable": true
       },
       "to": {
-        "node": "lend.domain#/lifecycles/0/states/2",
+        "node": "lend.domain#/lifecycles/LoanLifecycle/states/returned",
         "navigable": true
       },
       "label": {
@@ -408,17 +408,17 @@
           }
         }
       },
-      "hash": "sha256:2362f4945a7a7466a7d82fc1fab05cbc9e721b369e57806b4b950fa4f968eb66"
+      "hash": "sha256:b130073ea2f2f69e31d123562a37ef93debd735599913e89a23ee4b943f7c54b"
     },
     {
-      "id": "lend.domain#/lifecycles/0/transitions/2/from/0",
+      "id": "lend.domain#/lifecycles/LoanLifecycle/transitions/isLost/from/lent",
       "kind": "transition",
       "from": {
-        "node": "lend.domain#/lifecycles/0/states/0",
+        "node": "lend.domain#/lifecycles/LoanLifecycle/states/lent",
         "navigable": true
       },
       "to": {
-        "node": "lend.domain#/lifecycles/0/states/3",
+        "node": "lend.domain#/lifecycles/LoanLifecycle/states/lost",
         "navigable": true
       },
       "label": {
@@ -463,17 +463,17 @@
           }
         }
       },
-      "hash": "sha256:f16bd6413801e04bdedc882210dcd32fecdfa2279946bafca8e14932c410da3b"
+      "hash": "sha256:9dd2cb3712cd97e8e0213f55ef8f77c402ac44a1fa855ad97adc12d106a9eef3"
     },
     {
-      "id": "lend.domain#/lifecycles/0/transitions/2/from/1",
+      "id": "lend.domain#/lifecycles/LoanLifecycle/transitions/isLost/from/due",
       "kind": "transition",
       "from": {
-        "node": "lend.domain#/lifecycles/0/states/1",
+        "node": "lend.domain#/lifecycles/LoanLifecycle/states/due",
         "navigable": true
       },
       "to": {
-        "node": "lend.domain#/lifecycles/0/states/3",
+        "node": "lend.domain#/lifecycles/LoanLifecycle/states/lost",
         "navigable": true
       },
       "label": {
@@ -518,17 +518,17 @@
           }
         }
       },
-      "hash": "sha256:c431bcadaf72c6e8a5a3f6bc00b9dc67e293faf52aa4fd00a5a6c1d981eeb98e"
+      "hash": "sha256:d6fb13812b217a5177dd0fcb29af23cb0703b4a18e78e5c683b83a8f47d35076"
     },
     {
-      "id": "lend.domain#/lifecycles/0/transitions/3/from/0",
+      "id": "lend.domain#/lifecycles/LoanLifecycle/transitions/extended/from/lent",
       "kind": "transition",
       "from": {
-        "node": "lend.domain#/lifecycles/0/states/0",
+        "node": "lend.domain#/lifecycles/LoanLifecycle/states/lent",
         "navigable": true
       },
       "to": {
-        "node": "lend.domain#/lifecycles/0/states/0",
+        "node": "lend.domain#/lifecycles/LoanLifecycle/states/lent",
         "navigable": true
       },
       "label": {
@@ -573,17 +573,17 @@
           }
         }
       },
-      "hash": "sha256:4228f6b5639f00cf5329ee52f525845d110c80b10cebc299bf2aecac9e23dec4"
+      "hash": "sha256:368ad06437da810a384e3fe335329f9d2f6fa3f2e120ef1559742c79724bdbdd"
     },
     {
-      "id": "lend.domain#/lifecycles/0/transitions/3/from/1",
+      "id": "lend.domain#/lifecycles/LoanLifecycle/transitions/extended/from/due",
       "kind": "transition",
       "from": {
-        "node": "lend.domain#/lifecycles/0/states/1",
+        "node": "lend.domain#/lifecycles/LoanLifecycle/states/due",
         "navigable": true
       },
       "to": {
-        "node": "lend.domain#/lifecycles/0/states/0",
+        "node": "lend.domain#/lifecycles/LoanLifecycle/states/lent",
         "navigable": true
       },
       "label": {
@@ -628,10 +628,10 @@
           }
         }
       },
-      "hash": "sha256:8a38f41ce2decf57c55d381ba1e9417859f58e4909fd4eed165fe27b05e8c63d"
+      "hash": "sha256:3e2dd4acfa822e1e44e6032f892f8cd2120be9e299633bcc127f91fc64b17a42"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:042ef730ab637084310576bca8dcb52e074d95c5d2dba53723ffd4b604637a09"
+  "hash": "sha256:da3036c66d92df5ec330d4b025768f8aecd60fc3badecc066d080feb6341e4b6"
 }

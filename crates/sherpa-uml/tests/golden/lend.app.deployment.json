@@ -39,7 +39,7 @@
           "value": "ios"
         }
       ],
-      "hash": "sha256:80a5ffa8f138a5aec15ef945c5fcc13a98cdc8e1fa0e9adb038ce5549b4ac0cf"
+      "hash": "sha256:b3a3a931d072a7ea1a52ac3d24fb528914123b11e1390da08ec86362e0cddd4f"
     },
     {
       "id": "lend.app#deployment~artifact/ios/loans",
@@ -52,7 +52,7 @@
         }
       ],
       "group": "lend.app#deployment~target/ios",
-      "hash": "sha256:fedba56bc8b60360ef6bdea6476e98629e6cce07aac15e75392d19958b9f3ab0"
+      "hash": "sha256:fef08ab94e7a1f8ef9d40a48bef101dd7c5bcb90dc86004947423c3e7f8c4d24"
     },
     {
       "id": "lend.app#deployment~artifact/ios/friends",
@@ -65,7 +65,7 @@
         }
       ],
       "group": "lend.app#deployment~target/ios",
-      "hash": "sha256:adb228fef703b720da5a3a673e8ebd20850d226d0571b36f84e4124a028bc854"
+      "hash": "sha256:b424d5fd7acdf21229b6e09704cae1545d7a6c21712482102db4e02c19c1e415"
     },
     {
       "id": "lend.app#deployment~artifact/ios/store",
@@ -101,7 +101,7 @@
           }
         }
       },
-      "hash": "sha256:0277496f4682de62b8ee817df8a339500982b69d662ffb8148345234f2d8b20f"
+      "hash": "sha256:fe400fd24cf4b521fdf6ed9edff89a3cf96b674c3c066f12c39eb5cb06ec0e25"
     },
     {
       "id": "lend.app#deployment~artifact/ios/reminders",
@@ -137,7 +137,7 @@
           }
         }
       },
-      "hash": "sha256:4ce52a6ec7b1d07cc8ec59c2f4780323fba7bb5d62ca496ed3d8b493f292ba0c"
+      "hash": "sha256:4a0b4e400896ac1892dfeca4fae63532d7fc7a6349479a42ed8cdb7c3c237bbe"
     },
     {
       "id": "lend.app#deployment~artifact/ios/clock",
@@ -173,7 +173,7 @@
           }
         }
       },
-      "hash": "sha256:a148adae62611d170898297bfbf62a9f8bc6be86b8e0f290b758e062865c4751"
+      "hash": "sha256:435f9696431cf930610a5a595118d0521bf200f8d9ea851fbe2dc17b3e2f6b09"
     },
     {
       "id": "lend.app#deployment~artifact/ios/contacts",
@@ -209,7 +209,7 @@
           }
         }
       },
-      "hash": "sha256:1073c955e64a36587a0295a20739e6861e6f388c229aa53905604a29f2e0dadb"
+      "hash": "sha256:ff17b7b633df99c6fcc5d33b9a687e106ace9e64f69384027f9ee1a0ce7ea697"
     },
     {
       "id": "lend.app#deployment~target/android",
@@ -221,7 +221,7 @@
           "value": "android"
         }
       ],
-      "hash": "sha256:ebb9d896a2842118b5da4390d944cafa7494b123ebf9e282979e66867b030314"
+      "hash": "sha256:a9f1fd8016f2d5f12b5567775041ea93dd570186cc85f8d55df1e345bbe7b5f9"
     },
     {
       "id": "lend.app#deployment~artifact/android/loans",
@@ -234,7 +234,7 @@
         }
       ],
       "group": "lend.app#deployment~target/android",
-      "hash": "sha256:24d3e7f042c4a93e72d8983ca85a96cee2b33a88fb809aa3d3ec37d2050ad9eb"
+      "hash": "sha256:255bb1a83d1803d218460b66f835c2ff0d7db291635471e78450f5f25c5e2125"
     },
     {
       "id": "lend.app#deployment~artifact/android/friends",
@@ -247,7 +247,7 @@
         }
       ],
       "group": "lend.app#deployment~target/android",
-      "hash": "sha256:5ccf7dbaed2bf83ea742d5a09eac38a554d3d1a141d8b09b11b6096c50853cf3"
+      "hash": "sha256:963ff83c68a11c8b20201468fa3774c66323183acbecdd64ff7711aa83b797b0"
     },
     {
       "id": "lend.app#deployment~artifact/android/store",
@@ -283,7 +283,7 @@
           }
         }
       },
-      "hash": "sha256:fad64c17974947866d5c88fa270e9c6b6c0e32e447d5c6a61992502ce88e54ae"
+      "hash": "sha256:fbbe6c83f398fb0e39a0bada868781ae88eba66b5de5d7d84913045f891fca4a"
     },
     {
       "id": "lend.app#deployment~artifact/android/reminders",
@@ -319,7 +319,7 @@
           }
         }
       },
-      "hash": "sha256:09f54fe0f0c57bce57309fc8371b5c272f3241655a80b37bfbb37a6ac9ce64d7"
+      "hash": "sha256:eabcf1aa014d457354a4b83cf9f8f6e9e2f2f7fef54530c834d6e22c658d1451"
     },
     {
       "id": "lend.app#deployment~artifact/android/clock",
@@ -355,7 +355,7 @@
           }
         }
       },
-      "hash": "sha256:4488c9edcb047c590202969da7fa3cbe79fc9ea01eb58f40e31fe3a0f6192633"
+      "hash": "sha256:3c34a82a37d3f4b9e05a4d56adb643297b029b8a88fa203c5714fc60369c6ed3"
     },
     {
       "id": "lend.app#deployment~artifact/android/contacts",
@@ -391,7 +391,7 @@
           }
         }
       },
-      "hash": "sha256:43ea0b8ec7eb014747fcb63e1321acb6127e1013335482bfaa08954fc9418cf4"
+      "hash": "sha256:116c4e03d43136ac7adb853592a97b1f3e1f1f3a8296c4d69600ef2b960948b8"
     }
   ],
   "edges": [
@@ -406,7 +406,7 @@
         "node": "lend.app#deployment~target/ios",
         "navigable": true
       },
-      "hash": "sha256:c5131b5ab4faabd8479d321e6780ad5f4a61260929734b6cffc7825069a9dae3"
+      "hash": "sha256:a736c5b5da36a042f6bb84787f22a924f01589dd803393662a7881c30ed6e6f3"
     },
     {
       "id": "lend.app#deployment~artifact/ios/friends->lend.app#deployment~target/ios:deployment:generated",
@@ -419,7 +419,7 @@
         "node": "lend.app#deployment~target/ios",
         "navigable": true
       },
-      "hash": "sha256:000dcf5845326c9b06f5b4f21b908f8adb61c4818900a6eb250f9696c274291d"
+      "hash": "sha256:06e5b6564d111957d6799b07b8e7d9e603d22546ab5d3b924355cce97a69d9c7"
     },
     {
       "id": "lend.app#deployment~artifact/ios/store->lend.app#deployment~target/ios:deployment:native",
@@ -432,7 +432,7 @@
         "node": "lend.app#deployment~target/ios",
         "navigable": true
       },
-      "hash": "sha256:9eeea667bd01ff0ea1320d76a2abc589eacc959a65e7885387e731df976b2602"
+      "hash": "sha256:bbadc420bf1c9c9c6f4865fa511b9be217c3c0da9bcc099fb1921d1ecfef1c0a"
     },
     {
       "id": "lend.app#deployment~artifact/ios/reminders->lend.app#deployment~target/ios:deployment:native",
@@ -445,7 +445,7 @@
         "node": "lend.app#deployment~target/ios",
         "navigable": true
       },
-      "hash": "sha256:17362ae532633c269c9eecbc2642eec55d0ea278225239d5a8a02a5962ebe34f"
+      "hash": "sha256:e147db05d2ac1cf0ba35bb2736f6c6b62005c498e63c2206b6eedc24c5acf92a"
     },
     {
       "id": "lend.app#deployment~artifact/ios/clock->lend.app#deployment~target/ios:deployment:native",
@@ -458,7 +458,7 @@
         "node": "lend.app#deployment~target/ios",
         "navigable": true
       },
-      "hash": "sha256:f0f69085cfada8096bd547051b0e793e3b73c5c385ce6853ff47658918622d4b"
+      "hash": "sha256:fc9e4e8f5ae17498283be17a7b6036abf290571110ce83abf54d76410eb528fd"
     },
     {
       "id": "lend.app#deployment~artifact/ios/contacts->lend.app#deployment~target/ios:deployment:native",
@@ -471,7 +471,7 @@
         "node": "lend.app#deployment~target/ios",
         "navigable": true
       },
-      "hash": "sha256:6e17377b4a32ebde0725b8559abae21e43fca560ee0340edea1527d3cc0b5954"
+      "hash": "sha256:b3149ae71c329421d250bfeee4b10868761fce8b5fd55068b5a7b3da8756b06b"
     },
     {
       "id": "lend.app#deployment~artifact/android/loans->lend.app#deployment~target/android:deployment:generated",
@@ -484,7 +484,7 @@
         "node": "lend.app#deployment~target/android",
         "navigable": true
       },
-      "hash": "sha256:a75f489e4b07da0d4fb4b8dd54c027e39728f62441d9fd54a1931b66c5391359"
+      "hash": "sha256:4dda5e12390262d7e82140338db99dedc0b7e6fd24c0862b2b6087cbfb71beab"
     },
     {
       "id": "lend.app#deployment~artifact/android/friends->lend.app#deployment~target/android:deployment:generated",
@@ -497,7 +497,7 @@
         "node": "lend.app#deployment~target/android",
         "navigable": true
       },
-      "hash": "sha256:1f67bde822486ea215f3a5bb64f1d7f7410cbd6daed333686b2aeea8915b67ba"
+      "hash": "sha256:7f294004d59d6022c9a670152a36e8f12b88681b209ec0d3c74b588a104034b7"
     },
     {
       "id": "lend.app#deployment~artifact/android/store->lend.app#deployment~target/android:deployment:native",
@@ -510,7 +510,7 @@
         "node": "lend.app#deployment~target/android",
         "navigable": true
       },
-      "hash": "sha256:fd8f34c7a8254dd632823298ebf1062feaf18be75cfe5f87c09ee1cc68a0455c"
+      "hash": "sha256:6c8ca1bf6ea072f6d83400f72f8605141fa2e2df745ae7db20490a0db82b44cb"
     },
     {
       "id": "lend.app#deployment~artifact/android/reminders->lend.app#deployment~target/android:deployment:native",
@@ -523,7 +523,7 @@
         "node": "lend.app#deployment~target/android",
         "navigable": true
       },
-      "hash": "sha256:72137f4f00ad93b95679210a61505c173692a2d85457772129734946a863eb05"
+      "hash": "sha256:24cc45a80ffa0dd6c4770cd646f5e7556144febfe409bbf6179eff4459ae5ed3"
     },
     {
       "id": "lend.app#deployment~artifact/android/clock->lend.app#deployment~target/android:deployment:native",
@@ -536,7 +536,7 @@
         "node": "lend.app#deployment~target/android",
         "navigable": true
       },
-      "hash": "sha256:20401515ce7a813042667c58bd576a56d0813aa950fc0e5326ac8ae725226a85"
+      "hash": "sha256:c5c1484d126cb06c37595014f395a55420694261fb2d670a1a73b56398ea7fbe"
     },
     {
       "id": "lend.app#deployment~artifact/android/contacts->lend.app#deployment~target/android:deployment:native",
@@ -549,7 +549,7 @@
         "node": "lend.app#deployment~target/android",
         "navigable": true
       },
-      "hash": "sha256:526435a3e3094ef2e978d633315e5ee47bc2b33315f634db9c38d2a716a90e3b"
+      "hash": "sha256:54120c2cdbbcfd5e9358517b95f15a9a5f5bc0d97ee396ea83a622ff1811aeb1"
     }
   ],
   "groups": [
@@ -563,5 +563,5 @@
     }
   ],
   "diagnostics": [],
-  "hash": "sha256:a5326075eb78cbde6c77889cfcab16acb2aa5c55866f59ada728a3384955189c"
+  "hash": "sha256:79f644c4145f9267ca1045897f062e77c763cf71ae4ace2f13500fd0632733fe"
 }

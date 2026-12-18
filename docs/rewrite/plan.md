@@ -133,7 +133,8 @@ One Cargo workspace at the root. Edges point downward only; a `cargo metadata` t
 | 2 | `sherpa-sign` | Acts, optional SSH signatures |
 | 3 | `sherpa-engine` | Modules `spec`, `gates`, `flow`, `generate`, `hand`, `release`, `eval`; the use cases over a `Ctx` |
 | 4 | `sherpa-protocol` | The method table, wire types, events, errors, exits. Depends on `serde` and the public types of layers 0–2 only. The IDE depends on it. |
-| 5 | `sherpa-server`, `sherpa-cli` | Transports, write queue, cancellation, watcher; the `sherpa` binary |
+| 5 | `sherpa-server` | Transports, write queue, cancellation, watcher |
+| 6 | `sherpa-cli` | The `sherpa` binary; `sherpa serve` starts the server (amended 2026-12-18 at M9: spec 14 FS-PROTO-13 and FS-PROTO-16 make the binary start the server, so the CLI ranks above it; the server never depends on the CLI) |
 | dev | `sherpa-testkit`, `xtask` | Stand-ins, the scripted developer, failpoints, generators (`protocol`, `ir-reference`, `trace`, `ci`) |
 
 ### 3.2 The IR: redesigned as format 1.0, with today's concepts as input
@@ -311,6 +312,7 @@ interview(functional) → interview(architecture | proposals) → ir(clarify ⇄
 - `sherpa-protocol` declares each method once: `trait Method { const NAME; const READS; const LONG; const SIGNS; const BASE; type Params; type Result; }`. From the table come `rpc.describe`, the CLI grammar and usage text, and `docs/protocol.md`.
 - **Events are an enum with `seq` from the start (S6-05):** `Flow { id, phase, step, waiting }`, `Stage`, `Progress`, `Finding`, `Approval`, `Waiting`, `Workspace`, `Inbox`, `Release`, `Log`. `rpc.since {seq}` replays after a reconnect. `log` and `progress` are coalesced past a per-subscriber threshold.
 - **Server:** stdio and WebSocket (token, origin and loopback checks); `rpc.hello` first; reads answered from a snapshot while a write runs; one write queue; per-call cancel; `base` conflicts; a signing call from another machine refused; key material in a parameter refused.
+  - *Amended 2026-12-18 (M9, decision 0210; spec 14 Q-PROTO-3, Q-PROTO-5):* the server is local only: standard input and output, or a Unix file socket at mode 0600 in a 0700 folder (`.sherpa/run/`), same user only by peer credentials; no WebSocket, no TCP port, no token, origin or loopback checks, and so no signing call from another machine to refuse. Reads answer from disk, crash-consistent, not from an in-memory snapshot. The method table is a `const` table of `Method` records rather than a trait per method.
 - **CLI:** every method has a command; `--json` everywhere; `--now`, `SHERPA_SEED`, `SHERPA_RECORDING`, `SHERPA_TOOLS` for tests.
 - **Logging:** `tracing` to stderr or a machine file, never stdout.
 

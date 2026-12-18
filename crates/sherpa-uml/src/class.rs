@@ -9,10 +9,10 @@ use sherpa_ir::model::port::PortBody;
 use sherpa_ir::project::Entry;
 use sherpa_ir::report::join;
 
-use crate::build::{Builder, element_id, member, source};
+use crate::build::{Builder, element_id, member, member_id, source};
 use crate::model::{
-    CompartmentKind, Diagram, DiagramKind, EdgeEnd, EdgeKind, Member, Multiplicity, NodeKind,
-    Param, Stereotype,
+    CompartmentKind, Diagram, DiagramKind, EdgeEnd, EdgeKind, Label, Member, Multiplicity,
+    NodeKind, Param, Stereotype,
 };
 
 /// A value's serde word: `"user-content"` gives `user-content`.
@@ -120,19 +120,13 @@ fn type_pointer(list: &str, index: usize, def: &TypeDef) -> String {
 }
 
 /// The attributes of fields.
-fn attributes(
-    entry: &Entry,
-    node: &str,
-    base: &str,
-    fields: &[Field],
-    identity: Option<&str>,
-) -> Vec<Member> {
+fn attributes(entry: &Entry, base: &str, fields: &[Field], identity: Option<&str>) -> Vec<Member> {
     fields
         .iter()
         .enumerate()
         .map(|(i, f)| {
             let p = join(&join(base, "fields"), i);
-            let mut m = member(node, &p, &f.meta.id, Some(&f.ty), Some(source(entry, &p)));
+            let mut m = member(entry, base, &p, &f.meta.id, Some(&f.ty));
             if identity == Some(f.meta.id.as_str()) {
                 m.text = Some("{id}".to_owned());
             }
@@ -142,14 +136,11 @@ fn attributes(
 }
 
 /// Draws the types of a file (`list` is the pointer of their list).
-fn draw_types(b: &mut Builder<'_>, links: &Links<'_>, list: &str, types: &[TypeDef]) {
-    let entry = b.entry();
+fn draw_types(b: &mut Builder, entry: &Entry, links: &Links<'_>, list: &str, types: &[TypeDef]) {
     for (i, def) in types.iter().enumerate() {
         let p = type_pointer(list, i, def);
-        let id = element_id(entry, &p);
         let attrs = attributes(
             entry,
-            &id,
             &p,
             def.fields(),
             match def {
@@ -163,7 +154,7 @@ fn draw_types(b: &mut Builder<'_>, links: &Links<'_>, list: &str, types: &[TypeD
             .enumerate()
             .map(|(j, c)| {
                 let cp = join(&join(&p, "invariants"), j);
-                let mut m = member(&id, &cp, &c.meta.id, None, Some(source(entry, &cp)));
+                let mut m = member(entry, &p, &cp, &c.meta.id, None);
                 m.text = Some(c.expr.clone());
                 m
             })
@@ -175,7 +166,7 @@ fn draw_types(b: &mut Builder<'_>, links: &Links<'_>, list: &str, types: &[TypeD
                 .enumerate()
                 .map(|(j, v)| {
                     let vp = join(&join(&p, "values"), j);
-                    member(&id, &vp, &v.id, None, Some(source(entry, &vp)))
+                    member(entry, &p, &vp, &v.id, None)
                 })
                 .collect(),
             _ => Vec::new(),
@@ -196,30 +187,36 @@ fn draw_types(b: &mut Builder<'_>, links: &Links<'_>, list: &str, types: &[TypeD
         let p = type_pointer(list, i, def);
         for (j, f) in def.fields().iter().enumerate() {
             let fp = join(&join(&p, "fields"), j);
-            relate(b, links, list, types, &element_id(entry, &p), &fp, f);
+            relate(b, entry, links, list, types, &p, &fp, f);
         }
     }
 }
 
 /// The edge a field draws to the type it names, if that type is a class of this file or another.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "a field's edge needs its file, its type list and both pointers"
+)]
 fn relate(
-    b: &mut Builder<'_>,
+    b: &mut Builder,
+    entry: &Entry,
     links: &Links<'_>,
     list: &str,
     types: &[TypeDef],
-    from: &str,
+    tp: &str,
     fp: &str,
     f: &Field,
 ) {
-    let entry = b.entry();
+    let from = element_id(entry, tp);
     let s = shape(&f.ty);
-    let target = if let Some(k) = types.iter().position(|t| t.meta().id == s.inner) {
-        Some((
-            element_id(entry, &type_pointer(list, k, &types[k])),
-            &types[k],
-        ))
+    let local = types
+        .iter()
+        .enumerate()
+        .find(|(_, t)| t.meta().id == s.inner);
+    let target = if let Some((k, def)) = local {
+        Some((element_id(entry, &type_pointer(list, k, def)), def))
     } else if let Some((alias, name)) = s.inner.split_once('.') {
-        imported(b, links, alias, name)
+        imported(b, entry, links, alias, name)
     } else {
         None
     };
@@ -235,7 +232,7 @@ fn relate(
     end.role = Some(f.meta.id.clone());
     end.multiplicity = Some(s.multiplicity);
     let mut from_end = EdgeEnd::at(from);
-    from_end.member = Some(format!("{from}{fp}"));
+    from_end.member = Some(member_id(entry, tp, fp));
     from_end.navigable = false;
     let src = source(entry, fp);
     let mut e = b.edge(element_id(entry, fp), kind, from_end, end);
@@ -247,20 +244,22 @@ fn relate(
 
 /// The node of a type another file declares, in that file's package frame.
 fn imported<'s>(
-    b: &mut Builder<'_>,
+    b: &mut Builder,
+    entry: &Entry,
     links: &Links<'s>,
     alias: &str,
     name: &str,
 ) -> Option<(String, &'s TypeDef)> {
-    let entry = b.entry();
     let provider = links.of(&entry.ir.header().id)?.get(alias)?.provider;
     let (list, types): (&str, &[TypeDef]) = match &provider.ir {
         IrFile::Domain(d) => ("/types", &d.body.types),
         IrFile::Port(p) => ("/types", &p.body.types),
         _ => return None,
     };
-    let k = types.iter().position(|t| t.meta().id == name)?;
-    let def = &types[k];
+    let (k, def) = types
+        .iter()
+        .enumerate()
+        .find(|(_, t)| t.meta().id == name)?;
     let id = element_id(provider, &type_pointer(list, k, def));
     if !b.has(&id) {
         let group = b.synthetic(&format!("package/{alias}"));
@@ -282,12 +281,16 @@ fn imported<'s>(
 }
 
 /// Draws errors or events as classes.
-fn draw_fielded(b: &mut Builder<'_>, list: &str, items: &[Fielded], stereotype: Stereotype) {
-    let entry = b.entry();
+fn draw_fielded(
+    b: &mut Builder,
+    entry: &Entry,
+    list: &str,
+    items: &[Fielded],
+    stereotype: Stereotype,
+) {
     for (i, item) in items.iter().enumerate() {
         let p = join(list, i);
-        let id = element_id(entry, &p);
-        let attrs = attributes(entry, &id, &p, &item.fields, None);
+        let attrs = attributes(entry, &p, &item.fields, None);
         b.element(entry, &p, NodeKind::Class, &item.meta.id, &item.meta.title)
             .stereotypes(&[stereotype])
             .compartment(CompartmentKind::Attributes, attrs);
@@ -300,29 +303,23 @@ pub fn domain(entry: &Entry, links: &Links<'_>) -> Option<Diagram> {
     let IrFile::Domain(d) = &entry.ir else {
         return None;
     };
-    let mut b = Builder::new(
+    let mut b = Builder::of(
         entry,
         DiagramKind::Class,
         None,
         format!("{}: types", d.header.title),
     );
-    draw_types(&mut b, links, "/types", &d.body.types);
-    draw_fielded(&mut b, "/errors", &d.body.errors, Stereotype::Error);
-    draw_fielded(&mut b, "/events", &d.body.events, Stereotype::Signal);
+    draw_types(&mut b, entry, links, "/types", &d.body.types);
+    draw_fielded(&mut b, entry, "/errors", &d.body.errors, Stereotype::Error);
+    draw_fielded(&mut b, entry, "/events", &d.body.events, Stereotype::Signal);
     Some(b.finish())
 }
 
 /// The port's notes: capabilities and data use.
-fn notes(entry: &Entry, node: &str, body: &PortBody) -> Vec<Member> {
+fn notes(entry: &Entry, body: &PortBody) -> Vec<Member> {
     let caps = body.capabilities.iter().enumerate().map(|(i, c)| {
         let p = join("/capabilities", i);
-        let mut m = member(
-            node,
-            &p,
-            &word(&c.capability),
-            None,
-            Some(source(entry, &p)),
-        );
+        let mut m = member(entry, "", &p, &word(&c.capability), None);
         m.text = c
             .purpose
             .get("en")
@@ -332,7 +329,7 @@ fn notes(entry: &Entry, node: &str, body: &PortBody) -> Vec<Member> {
     });
     let data = body.data.iter().enumerate().map(|(i, d)| {
         let p = join("/data", i);
-        member(node, &p, &word(&d.kind), None, Some(source(entry, &p)))
+        member(entry, "", &p, &word(&d.kind), None)
     });
     caps.chain(data).collect()
 }
@@ -344,7 +341,7 @@ pub fn port(entry: &Entry, links: &Links<'_>) -> Option<Diagram> {
         return None;
     };
     let body = &d.body;
-    let mut b = Builder::new(
+    let mut b = Builder::of(
         entry,
         DiagramKind::Class,
         None,
@@ -357,13 +354,7 @@ pub fn port(entry: &Entry, links: &Links<'_>) -> Option<Diagram> {
         .enumerate()
         .map(|(i, op)| {
             let p = join("/operations", i);
-            let mut m = member(
-                &port_id,
-                &p,
-                &op.meta.id,
-                Some(&op.output),
-                Some(source(entry, &p)),
-            );
+            let mut m = member(entry, "", &p, &op.meta.id, Some(&op.output));
             m.params = op
                 .input
                 .iter()
@@ -375,7 +366,7 @@ pub fn port(entry: &Entry, links: &Links<'_>) -> Option<Diagram> {
             m
         })
         .collect();
-    let port_notes = notes(entry, &port_id, body);
+    let port_notes = notes(entry, body);
     {
         let mut n = b.node(port_id.clone(), NodeKind::Class, &d.header.id);
         n.stereotypes(&[Stereotype::Interface])
@@ -391,17 +382,45 @@ pub fn port(entry: &Entry, links: &Links<'_>) -> Option<Diagram> {
             n.tag("optional", "true");
         }
     }
-    draw_types(&mut b, links, "/types", &body.types);
-    draw_fielded(&mut b, "/errors", &body.errors, Stereotype::Error);
-    draw_fielded(&mut b, "/events", &body.events, Stereotype::Signal);
+    draw_types(&mut b, entry, links, "/types", &body.types);
+    draw_fielded(&mut b, entry, "/errors", &body.errors, Stereotype::Error);
+    draw_fielded(&mut b, entry, "/events", &body.events, Stereotype::Signal);
     for (i, op) in body.operations.iter().enumerate() {
+        let op_pointer = join("/operations", i);
+        let named = op
+            .input
+            .iter()
+            .map(|f| f.ty.as_str())
+            .chain(std::iter::once(op.output.as_str()));
+        for ty in named {
+            let inner = shape(ty).inner;
+            let local = body
+                .types
+                .iter()
+                .enumerate()
+                .find(|(_, t)| t.meta().id == inner);
+            let target = if let Some((k, def)) = local {
+                Some(element_id(entry, &type_pointer("/types", k, def)))
+            } else if let Some((alias, name)) = inner.split_once('.') {
+                imported(&mut b, entry, links, alias, name).map(|(id, _)| id)
+            } else {
+                None
+            };
+            let Some(to) = target else { continue };
+            let src = source(entry, &op_pointer);
+            if let Some(mut e) = b.link_once(EdgeKind::Dependency, &port_id, &to, &op.meta.id) {
+                e.source(src)
+                    .label(Label::text(op.meta.id.clone()))
+                    .from_member(member_id(entry, "", &op_pointer));
+            }
+        }
         for (j, r) in op.raises.iter().enumerate() {
             let Some(k) = body.errors.iter().position(|e| e.meta.id == r.error) else {
                 continue;
             };
             let rp = join(&join(&join("/operations", i), "raises"), j);
             let mut from = EdgeEnd::at(&port_id);
-            from.member = Some(format!("{port_id}{}", join("/operations", i)));
+            from.member = Some(member_id(entry, "", &join("/operations", i)));
             let src = source(entry, &rp);
             b.edge(
                 element_id(entry, &rp),

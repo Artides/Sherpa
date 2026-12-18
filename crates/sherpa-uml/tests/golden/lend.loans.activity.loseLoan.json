@@ -19,10 +19,10 @@
       "kind": "initial",
       "name": "initial",
       "group": "lend.loans#activity/loseLoan~partition/loseLoan",
-      "hash": "sha256:4dd3e79ca49f6b039c44c79593df5dbf15c4bb42cc0d0630ae86f2813fd26645"
+      "hash": "sha256:3d3661e9f67ea076f1081aa35eb34738ee07062598aff86f8a8ca9cb78ccdd52"
     },
     {
-      "id": "lend.loans#/useCases/4/steps/0/apply",
+      "id": "lend.loans#/useCases/loseLoan/steps/giveUp",
       "kind": "action",
       "name": "giveUp",
       "title": "Give it up",
@@ -34,7 +34,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.loans#/useCases/4/steps/0/apply",
+              "id": "lend.loans#/useCases/loseLoan/steps/giveUp/apply",
               "name": "apply",
               "text": "domain.LoanLifecycle markLost to loan"
             }
@@ -75,7 +75,7 @@
           }
         }
       },
-      "hash": "sha256:0aa4f9fa227bca8a116f2d6b7200272abfe968ffbdbdfba7beed247140d27c29"
+      "hash": "sha256:1a697b8f1c6fd1c76ff51ca0adb26aac31a19f7374d5d48c092116af1cd21938"
     },
     {
       "id": "lend.loans#activity/loseLoan~error/NotOnLoan",
@@ -85,10 +85,10 @@
         "error"
       ],
       "group": "lend.loans#activity/loseLoan~partition/loseLoan",
-      "hash": "sha256:ae9f4f22e0bb1524753b160d5f19d78ed223647886ded831f4a95f7ce1489cb1"
+      "hash": "sha256:55b84f23743d430d7f31eeafe4530bda5f5a4dfd0f659868abdb412f4efcfa42"
     },
     {
-      "id": "lend.loans#/useCases/4/steps/1/call",
+      "id": "lend.loans#/useCases/loseLoan/steps/storeLost",
       "kind": "action",
       "name": "storeLost",
       "title": "Store the lost loan",
@@ -100,7 +100,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.loans#/useCases/4/steps/1/call",
+              "id": "lend.loans#/useCases/loseLoan/steps/storeLost/call",
               "name": "call",
               "text": "store.saveLoan"
             }
@@ -141,7 +141,7 @@
           }
         }
       },
-      "hash": "sha256:518d6a700690920cf801db003e80e80ebdc0272ed08bfb7984c7a66cf98d72aa"
+      "hash": "sha256:c097cec03f4eb49b5908f1d5d94e6e7b45bb716d62851b4668ba8229bb93bdba"
     },
     {
       "id": "lend.loans#activity/loseLoan~error/SaveUncertain",
@@ -151,7 +151,7 @@
         "error"
       ],
       "group": "lend.loans#activity/loseLoan~partition/loseLoan",
-      "hash": "sha256:78619b891d99d8f607d7a605bc87e100fffd46d560916668595c0913ebbc6568"
+      "hash": "sha256:3b09a059af51b5233e70beb9caae7ebdd82455adf28b7806ad397f140a55b278"
     },
     {
       "id": "lend.loans#activity/loseLoan~error/SaveFailed",
@@ -161,10 +161,10 @@
         "error"
       ],
       "group": "lend.loans#activity/loseLoan~partition/loseLoan",
-      "hash": "sha256:ca2a4baf74d9de3e3b06c5f2e89883002e7a46bacb402054c923989beb57e524"
+      "hash": "sha256:e2a5882dd2c71bf39ab5bd079a88f39dac6bd18227714da9c2db7e0cf927bd24"
     },
     {
-      "id": "lend.loans#/useCases/4/steps/2/call",
+      "id": "lend.loans#/useCases/loseLoan/steps/cancelLost",
       "kind": "action",
       "name": "cancelLost",
       "title": "Cancel the reminder",
@@ -176,7 +176,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.loans#/useCases/4/steps/2/call",
+              "id": "lend.loans#/useCases/loseLoan/steps/cancelLost/call",
               "name": "call",
               "text": "reminders.cancel"
             }
@@ -217,7 +217,7 @@
           }
         }
       },
-      "hash": "sha256:cc46360fcdffc53d72961b9b16451e26c4288b7e86b68aff7d8a4aad354a15df"
+      "hash": "sha256:bfc24f79b894295c62c868caaa3ddfd2658e675534da623f3038ade3ade16359"
     },
     {
       "id": "lend.loans#activity/loseLoan~error/ReminderFailed",
@@ -227,10 +227,10 @@
         "error"
       ],
       "group": "lend.loans#activity/loseLoan~partition/loseLoan",
-      "hash": "sha256:26beb61f669455d33b945465e40802bfd70f8e961aab31381075b7a8b1df1741"
+      "hash": "sha256:d3eb011992204807c4a60ca94f647502a78a4eb7081877a78dc3f45c517c29e3"
     },
     {
-      "id": "lend.loans#/useCases/4/steps/3/return",
+      "id": "lend.loans#/useCases/loseLoan/steps/giveLost",
       "kind": "action",
       "name": "giveLost",
       "title": "Give the lost loan",
@@ -239,7 +239,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.loans#/useCases/4/steps/3/return",
+              "id": "lend.loans#/useCases/loseLoan/steps/giveLost/return",
               "name": "return",
               "text": "saved"
             }
@@ -280,35 +280,35 @@
           }
         }
       },
-      "hash": "sha256:498871e91ced00166e83c64459968ed85b1e0f812f43c95c65e8ef7f23dbf463"
+      "hash": "sha256:8815487978a5845a938f83f2c2a7cbb27cfad59e0d4b574039dd165d31019075"
     },
     {
       "id": "lend.loans#activity/loseLoan~final",
       "kind": "activity-final",
       "name": "final",
       "group": "lend.loans#activity/loseLoan~partition/loseLoan",
-      "hash": "sha256:4690534aad8a20bc2c284f8ffaca9f5ee91c184af1692c7605a10655d0dac9a2"
+      "hash": "sha256:e10add9d807bd42b9a3e2ddec6f34a3c3fa60f836769b67135080672f56caf8c"
     }
   ],
   "edges": [
     {
-      "id": "lend.loans#activity/loseLoan~initial->lend.loans#/useCases/4/steps/0/apply:flow:next",
+      "id": "lend.loans#activity/loseLoan~initial->lend.loans#/useCases/loseLoan/steps/giveUp:control-flow:next",
       "kind": "control-flow",
       "from": {
         "node": "lend.loans#activity/loseLoan~initial",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/useCases/4/steps/0/apply",
+        "node": "lend.loans#/useCases/loseLoan/steps/giveUp",
         "navigable": true
       },
-      "hash": "sha256:cd5c4f255426a17f7b55c2caae53391e9e5c3b08950567d1b8307e722a743238"
+      "hash": "sha256:d3a5a7e2cfcf115eac6195333460cba1a0549a5d3d30ca6d13ce52003948517b"
     },
     {
-      "id": "lend.loans#/useCases/4/steps/0/apply->lend.loans#activity/loseLoan~error/NotOnLoan:flow:else",
+      "id": "lend.loans#/useCases/loseLoan/steps/giveUp->lend.loans#activity/loseLoan~error/NotOnLoan:control-flow:else",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/4/steps/0/apply",
+        "node": "lend.loans#/useCases/loseLoan/steps/giveUp",
         "navigable": true
       },
       "to": {
@@ -318,26 +318,26 @@
       "label": {
         "text": "[else]"
       },
-      "hash": "sha256:3dfaa6c440b3f77806ecb9a28b90bf170bd42c880de262b03ebc4848bd4ac273"
+      "hash": "sha256:0b119193ae8d34dd2d3da0a227d2537a1f5d7371f546396c9b42b0ac77f71257"
     },
     {
-      "id": "lend.loans#/useCases/4/steps/0/apply->lend.loans#/useCases/4/steps/1/call:flow:next",
+      "id": "lend.loans#/useCases/loseLoan/steps/giveUp->lend.loans#/useCases/loseLoan/steps/storeLost:control-flow:next",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/4/steps/0/apply",
+        "node": "lend.loans#/useCases/loseLoan/steps/giveUp",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/useCases/4/steps/1/call",
+        "node": "lend.loans#/useCases/loseLoan/steps/storeLost",
         "navigable": true
       },
-      "hash": "sha256:f60067cea04685d1d7e83f0d3c06f0ef1117c91eebc5ce54f2874ceaf8bba2f4"
+      "hash": "sha256:481a25a87d80707616c9ec65b5614520b0eacc31064fde532c6bebe3d4c12095"
     },
     {
-      "id": "lend.loans#/useCases/4/steps/1/call->lend.loans#activity/loseLoan~error/SaveUncertain:exception:TimedOut",
+      "id": "lend.loans#/useCases/loseLoan/steps/storeLost->lend.loans#activity/loseLoan~error/SaveUncertain:exception-flow:TimedOut",
       "kind": "exception-flow",
       "from": {
-        "node": "lend.loans#/useCases/4/steps/1/call",
+        "node": "lend.loans#/useCases/loseLoan/steps/storeLost",
         "navigable": true
       },
       "to": {
@@ -347,13 +347,13 @@
       "label": {
         "text": "[TimedOut]"
       },
-      "hash": "sha256:f8b25cedeb8aca1bd3b48e7703b1cc7a8f22f67cdf7590d0fe7197a063d0cdc2"
+      "hash": "sha256:f294cf6acb7ab57ce345cc6bbc6207396c5965cfbda5f963159f39c641b30be4"
     },
     {
-      "id": "lend.loans#/useCases/4/steps/1/call->lend.loans#activity/loseLoan~error/SaveFailed:exception:Unavailable",
+      "id": "lend.loans#/useCases/loseLoan/steps/storeLost->lend.loans#activity/loseLoan~error/SaveFailed:exception-flow:Unavailable",
       "kind": "exception-flow",
       "from": {
-        "node": "lend.loans#/useCases/4/steps/1/call",
+        "node": "lend.loans#/useCases/loseLoan/steps/storeLost",
         "navigable": true
       },
       "to": {
@@ -363,26 +363,26 @@
       "label": {
         "text": "[Unavailable]"
       },
-      "hash": "sha256:236ccc6d1b673ca08a04aa50e5a4b2ef6798e5aababf6f90f6c7e115a79d9387"
+      "hash": "sha256:4c4c2b17fd6847daea53663e2c514aeba9ac6bb15b7acc8b5e205b5069eb32d9"
     },
     {
-      "id": "lend.loans#/useCases/4/steps/1/call->lend.loans#/useCases/4/steps/2/call:flow:next",
+      "id": "lend.loans#/useCases/loseLoan/steps/storeLost->lend.loans#/useCases/loseLoan/steps/cancelLost:control-flow:next",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/4/steps/1/call",
+        "node": "lend.loans#/useCases/loseLoan/steps/storeLost",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/useCases/4/steps/2/call",
+        "node": "lend.loans#/useCases/loseLoan/steps/cancelLost",
         "navigable": true
       },
-      "hash": "sha256:05d7ac604ba17388b52e98f639d3827a58447aee47245a5b4acdaa1599e6a12f"
+      "hash": "sha256:753609f04d57a636b920b75b882cc03184602151e755c623f92f572c9c79ece1"
     },
     {
-      "id": "lend.loans#/useCases/4/steps/2/call->lend.loans#activity/loseLoan~error/ReminderFailed:exception:Unavailable",
+      "id": "lend.loans#/useCases/loseLoan/steps/cancelLost->lend.loans#activity/loseLoan~error/ReminderFailed:exception-flow:Unavailable",
       "kind": "exception-flow",
       "from": {
-        "node": "lend.loans#/useCases/4/steps/2/call",
+        "node": "lend.loans#/useCases/loseLoan/steps/cancelLost",
         "navigable": true
       },
       "to": {
@@ -392,33 +392,33 @@
       "label": {
         "text": "[Unavailable]"
       },
-      "hash": "sha256:e1d2344074949052851459a476a787af064c1e43a591b1b660ff66353b2101d8"
+      "hash": "sha256:c0b253825b65d458a11a7ba56e8e88a92ed8a1b7b361acb5499d040c96824daa"
     },
     {
-      "id": "lend.loans#/useCases/4/steps/2/call->lend.loans#/useCases/4/steps/3/return:flow:next",
+      "id": "lend.loans#/useCases/loseLoan/steps/cancelLost->lend.loans#/useCases/loseLoan/steps/giveLost:control-flow:next",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/4/steps/2/call",
+        "node": "lend.loans#/useCases/loseLoan/steps/cancelLost",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/useCases/4/steps/3/return",
+        "node": "lend.loans#/useCases/loseLoan/steps/giveLost",
         "navigable": true
       },
-      "hash": "sha256:def3ab8283bab3016b88d9398653b023cdd7aea1c3883ca5b9e2373ca15b3785"
+      "hash": "sha256:920a7e0002b40820d4f9afcc0788759b72235ca9695b1266e7125399c3a63e8f"
     },
     {
-      "id": "lend.loans#/useCases/4/steps/3/return->lend.loans#activity/loseLoan~final:flow:return",
+      "id": "lend.loans#/useCases/loseLoan/steps/giveLost->lend.loans#activity/loseLoan~final:control-flow:return",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/4/steps/3/return",
+        "node": "lend.loans#/useCases/loseLoan/steps/giveLost",
         "navigable": true
       },
       "to": {
         "node": "lend.loans#activity/loseLoan~final",
         "navigable": true
       },
-      "hash": "sha256:0ba767dcccfc0f72a94085c4a2ca9305ec78a39dbc24ac5cbf015898a4ae94c7"
+      "hash": "sha256:ddaddefcf129789ef5c31de3150987a3e5ce909aa2d9568e06500cf611e07279"
     }
   ],
   "groups": [
@@ -436,5 +436,5 @@
     }
   ],
   "diagnostics": [],
-  "hash": "sha256:0365ad716a68f536061d859e072972ad9b1768db4ed5576f5dc323ad30de6c9f"
+  "hash": "sha256:d3ed8498da7dca026eb2cc86695919e99320b67a7270dd690e2acd2b736577d4"
 }

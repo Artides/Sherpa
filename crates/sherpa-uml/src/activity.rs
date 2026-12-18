@@ -8,15 +8,17 @@ use sherpa_ir::report::join;
 use sherpa_sem::program::Program;
 use sherpa_sem::record::MessageKind;
 use sherpa_sem::views::sequence_of;
+use sherpa_sem::walks::Walks;
 
 use crate::build::{Builder, element_id, member, source};
 use crate::class::word;
 use crate::model::{
-    CompartmentKind, Diagram, DiagramKind, EdgeKind, Label, Member, NodeKind, Stereotype,
+    CompartmentKind, Diagram, DiagramKind, EdgeEnd, EdgeKind, Label, Member, NodeKind, Stereotype,
 };
+use crate::path::escape;
 
 /// The flow-final node of an error, made once.
-fn error_end(b: &mut Builder<'_>, group: &str, error: &str) -> String {
+fn error_end(b: &mut Builder, group: &str, error: &str) -> String {
     let id = b.synthetic(&format!("error/{error}"));
     if !b.has(&id) {
         b.node(id.clone(), NodeKind::FlowFinal, error)
@@ -27,7 +29,7 @@ fn error_end(b: &mut Builder<'_>, group: &str, error: &str) -> String {
 }
 
 /// A note holding conditions, when there are any.
-fn conditions(b: &mut Builder<'_>, role: &str, members: Vec<Member>, group: &str) {
+fn conditions(b: &mut Builder, role: &str, members: Vec<Member>, group: &str) {
     if members.is_empty() {
         return;
     }
@@ -39,13 +41,13 @@ fn conditions(b: &mut Builder<'_>, role: &str, members: Vec<Member>, group: &str
 
 /// The node of one step and the errors it can end with, by the edge's cause.
 fn step_node(
-    b: &mut Builder<'_>,
+    b: &mut Builder,
+    entry: &Entry,
     sp: &str,
     step: &Step,
     own: &str,
     port_group: &dyn Fn(&str) -> String,
 ) -> (String, Vec<(String, String)>) {
-    let entry = b.entry();
     let meta = step.meta();
     let (kind, stereotypes, group, errors): (
         NodeKind,
@@ -99,7 +101,9 @@ fn step_node(
     };
     let id = element_id(entry, sp);
     let body: Vec<Member> = text.map_or_else(Vec::new, |t| {
-        let mut m = member(&id, "", step.tag(), None, None);
+        let mut m = member(entry, sp, sp, step.tag(), None);
+        m.id = format!("{id}/{}", step.tag());
+        m.source = None;
         m.text = Some(t);
         vec![m]
     });
@@ -112,7 +116,7 @@ fn step_node(
 
 /// D4: the activity of one use case.
 fn use_case(entry: &Entry, index: usize, u: &UseCase, title: &str) -> Diagram {
-    let mut b = Builder::new(
+    let mut b = Builder::of(
         entry,
         DiagramKind::Activity,
         Some(&u.meta.id),
@@ -147,7 +151,8 @@ fn use_case(entry: &Entry, index: usize, u: &UseCase, title: &str) -> Diagram {
                 .enumerate()
                 .map(|(j, c)| {
                     let p = join(&join(&base, list), j);
-                    let mut m = member(node, &p, &c.meta.id, None, Some(source(entry, &p)));
+                    let mut m = member(entry, &base, &p, &c.meta.id, None);
+                    m.id = format!("{node}/{}", escape(&c.meta.id));
                     m.text = Some(c.expr.clone());
                     m
                 })
@@ -173,7 +178,7 @@ fn use_case(entry: &Entry, index: usize, u: &UseCase, title: &str) -> Diagram {
     let mut previous = initial;
     for (j, step) in u.steps.iter().enumerate() {
         let sp = join(&join(&join(&base, "steps"), j), step.tag());
-        let (id, errors) = step_node(&mut b, &sp, step, &own, &port_group);
+        let (id, errors) = step_node(&mut b, entry, &sp, step, &own, &port_group);
         b.link(EdgeKind::ControlFlow, &previous, &id, "next");
         for (cause, error) in errors {
             let end = error_end(&mut b, &own, &error);
@@ -227,25 +232,42 @@ fn message_text(kind: MessageKind, label: &serde_json::Map<String, Json>) -> Str
     }
 }
 
-/// D5: the sequence of a written scenario, run in memory; `None` when the feature has no such
-/// scenario.
+/// `<ir>#<pointer>` as `<ir>#<ID path>`, when it points into `entry`.
+fn stable(entry: &Entry, element: &str) -> String {
+    let ir = &entry.ir.header().id;
+    match element.split_once('#') {
+        Some((i, p)) if i == ir => format!("{ir}#{}", crate::path::id_path(&entry.data, p)),
+        _ => element.to_owned(),
+    }
+}
+
+/// D5: the sequence of a written scenario or, given the feature's walks, of a walk, run in memory
+/// (FS-UML-11); `None` when the feature has no such run.
 #[must_use]
-pub fn sequence(prog: &Program<'_>, scenario: &str) -> Option<Diagram> {
+pub fn sequence(prog: &Program<'_>, run: &str, walks: Option<&Walks>) -> Option<Diagram> {
     let entry = prog.entry();
     let body = prog.feature()?;
-    let index = body.scenarios.iter().position(|s| s.meta.id == scenario)?;
-    let s = sequence_of(prog, scenario, None)?;
-    let title = format!(
-        "{}: {}",
-        entry.ir.header().title,
-        body.scenarios[index].meta.title
-    );
-    let mut b = Builder::new(entry, DiagramKind::Sequence, Some(scenario), title);
+    let run_title = body
+        .scenarios
+        .iter()
+        .find(|s| s.meta.id == run)
+        .map(|s| s.meta.title.clone())
+        .or_else(|| {
+            walks?
+                .walks
+                .iter()
+                .find(|w| w.id == run)
+                .map(|w| w.title.clone())
+        })?;
+    let s = sequence_of(prog, run, walks)?;
+    let title = format!("{}: {run_title}", entry.ir.header().title);
+    let mut b = Builder::of(entry, DiagramKind::Sequence, Some(run), title);
     for line in &s.lifelines {
         let id = b.synthetic(line);
         b.node(id, NodeKind::Lifeline, line);
     }
     let ir = format!("{}#", entry.ir.header().id);
+    let mut last = None;
     for m in &s.messages {
         let from = b.synthetic(&m.from);
         let to = b.synthetic(&m.to);
@@ -258,11 +280,12 @@ pub fn sequence(prog: &Program<'_>, scenario: &str) -> Option<Diagram> {
                 .and_then(Json::as_str)
                 .map(str::to_owned);
         }
+        let id = format!("{from}->{to}:{}:{}", EdgeKind::Message.word(), m.n);
         let mut e = b.edge(
-            m.id.clone(),
+            id.clone(),
             EdgeKind::Message,
-            crate::model::EdgeEnd::at(from),
-            crate::model::EdgeEnd::at(to),
+            EdgeEnd::at(from),
+            EdgeEnd::at(to),
         );
         e.label(label)
             .tag("kind", word(&m.kind))
@@ -271,15 +294,13 @@ pub fn sequence(prog: &Program<'_>, scenario: &str) -> Option<Diagram> {
         if let Some(src) = src {
             e.source(src);
         }
+        last = Some(id);
     }
     if let Some(f) = &s.failure {
-        let target = s
-            .messages
-            .last()
-            .map_or_else(|| b.synthetic("person"), |m| m.id.clone());
+        let target = last.unwrap_or_else(|| b.synthetic("person"));
         let params = [
             ("step".to_owned(), f.step.to_string()),
-            ("element".to_owned(), f.element.clone()),
+            ("element".to_owned(), stable(entry, &f.element)),
         ]
         .into_iter()
         .collect();

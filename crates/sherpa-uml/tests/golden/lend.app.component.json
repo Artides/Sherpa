@@ -14,7 +14,7 @@
   ],
   "nodes": [
     {
-      "id": "lend.app#/features/0",
+      "id": "lend.app#/features/loansFeature",
       "kind": "component",
       "name": "loans",
       "title": "Loans",
@@ -55,10 +55,10 @@
           }
         }
       },
-      "hash": "sha256:b7dfa608176b06527ec47e0d14887aee08bc715149ffdecc590fdb4701cb15e9"
+      "hash": "sha256:98f22e7b8cc2dd20bfa95edc94dadd6ff1f06f697f51481e1346bf5d95ded19d"
     },
     {
-      "id": "lend.app#/features/1",
+      "id": "lend.app#/features/friendsFeature",
       "kind": "component",
       "name": "friends",
       "title": "Friends",
@@ -99,7 +99,7 @@
           }
         }
       },
-      "hash": "sha256:3b18f680f89cc475d75953104f554b9553cd75138206b0821be8d221a4d7ae70"
+      "hash": "sha256:02837f8b212ff2e39e884749e27be22c6587405ee8f0da2b5ffd522470881b51"
     },
     {
       "id": "lend.app#component~port/store",
@@ -108,10 +108,10 @@
       "stereotypes": [
         "interface"
       ],
-      "hash": "sha256:d48482fbe6291ab04420efd0617e08aa228207fc2e882e5e31ce99c80f9936f6"
+      "hash": "sha256:70839e984c252115db94e94be2feebf8de8453504d3659a232ab0647aa59bdbf"
     },
     {
-      "id": "lend.app#/wiring/0",
+      "id": "lend.app#/wiring/oneStore",
       "kind": "interface",
       "name": "store",
       "title": "One store",
@@ -148,7 +148,7 @@
           }
         }
       },
-      "hash": "sha256:96eb405b669714ff86a6a1ae67bf4dd38c9696098fe95ef43bbcb89f09f1206f"
+      "hash": "sha256:15f486cdc52ceb51c5cce30f6a378d2e637532fc3c4876884dd7993c52036d6e"
     },
     {
       "id": "lend.app#component~port/reminders",
@@ -157,10 +157,10 @@
       "stereotypes": [
         "interface"
       ],
-      "hash": "sha256:45e8905604d8fba2cc977386570ecb8c4736728ae5f9bc85cb83982338afc708"
+      "hash": "sha256:0a6be79564559798783d251a56d568963c670f6dd2314de5c81d0b053210b1b8"
     },
     {
-      "id": "lend.app#/wiring/1",
+      "id": "lend.app#/wiring/reminderService",
       "kind": "interface",
       "name": "reminders",
       "title": "Reminders",
@@ -197,7 +197,7 @@
           }
         }
       },
-      "hash": "sha256:9d17627b447b62763045b37f1eae24ac740a5c300ecb3f1eefd0d9132ab76800"
+      "hash": "sha256:b0873e7e1f3c3eb351b168c84e8d31ca3038aea8862e5c1153b7bbd2b0a7ab5c"
     },
     {
       "id": "lend.app#component~port/clock",
@@ -206,10 +206,10 @@
       "stereotypes": [
         "interface"
       ],
-      "hash": "sha256:912985ffd37802f5aeb9187a646f2a90cb40f7e5f125a3c2d4f00925de680a1e"
+      "hash": "sha256:cd057986faf572638dc11768f069ffa8b11fee69f51aab78f558b642fd3684c9"
     },
     {
-      "id": "lend.app#/wiring/2",
+      "id": "lend.app#/wiring/clockService",
       "kind": "interface",
       "name": "clock",
       "title": "Clock",
@@ -246,7 +246,7 @@
           }
         }
       },
-      "hash": "sha256:116f69104559a063e9e70c082575b7fdb0467b5a944a465c01c0b60cacff0dd5"
+      "hash": "sha256:54d2b4fdcdab6213ba28844c023b2695c4cec748d89b5ecc2c9efc88e430cd3d"
     },
     {
       "id": "lend.app#component~port/contacts",
@@ -255,10 +255,10 @@
       "stereotypes": [
         "interface"
       ],
-      "hash": "sha256:e03fb264b3b66fcd0d50cc1992b810afe2234355f5042a4157d142c34b2de690"
+      "hash": "sha256:8128cc448a20fb89fbbdcdb2e6e63c08027f286db6f29bffcf1cda27eebd122f"
     },
     {
-      "id": "lend.app#/wiring/3",
+      "id": "lend.app#/wiring/contactPicker",
       "kind": "interface",
       "name": "contacts",
       "title": "Contact picker",
@@ -295,26 +295,59 @@
           }
         }
       },
-      "hash": "sha256:04fe4be14774773a2bccc1b2d882651babaf3ff284d0064b05a6609b67f4c797"
+      "hash": "sha256:b32d6a4437c028f155bfbbe560cd01839074d0d95255c61c009406484f8eb507"
     },
     {
-      "id": "lend.app#component~entry",
+      "id": "lend.app#/entry",
       "kind": "entry-point",
       "name": "start",
       "title": "Start",
-      "hash": "sha256:c20201e319028b36c834bd37dc594d97736a7e857344f7c371e9e738d1a616db"
+      "source": {
+        "file": ".sherpa/ir/lend.app.yaml",
+        "ir": "lend.app",
+        "element": "/entry",
+        "span": {
+          "start": {
+            "byte": 1628,
+            "line": 72,
+            "column": 3,
+            "utf16": 3
+          },
+          "end": {
+            "byte": 1749,
+            "line": 78,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1632,
+            "line": 72,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 1637,
+            "line": 72,
+            "column": 12,
+            "utf16": 12
+          }
+        }
+      },
+      "hash": "sha256:32665e617a63bdc6097b2b658edd2fe2aec14426d1a35c156d00242ef06e5a5f"
     }
   ],
   "edges": [
     {
-      "id": "lend.app#component~port/store->lend.app#/wiring/0:provides:provides",
+      "id": "lend.app#component~port/store->lend.app#/wiring/oneStore:provides:provides",
       "kind": "provides",
       "from": {
         "node": "lend.app#component~port/store",
         "navigable": true
       },
       "to": {
-        "node": "lend.app#/wiring/0",
+        "node": "lend.app#/wiring/oneStore",
         "navigable": true
       },
       "source": {
@@ -350,17 +383,17 @@
           }
         }
       },
-      "hash": "sha256:f6268990246043919186c5d406f37d3f60ae8ed39f2c917ce64b895efbf6284f"
+      "hash": "sha256:9eb471d6a70f5535bab369f074af8f694958c3a8b43c76da0958c623609933a4"
     },
     {
-      "id": "lend.app#/wiring/0/consumers/0",
+      "id": "lend.app#/wiring/oneStore/consumers/loans",
       "kind": "assembly",
       "from": {
-        "node": "lend.app#/features/0",
+        "node": "lend.app#/features/loansFeature",
         "navigable": true
       },
       "to": {
-        "node": "lend.app#/wiring/0",
+        "node": "lend.app#/wiring/oneStore",
         "navigable": true
       },
       "tags": [
@@ -388,17 +421,17 @@
           }
         }
       },
-      "hash": "sha256:bfdb5ba93f7d46c1234989e1abe72ed30cf803e6dbcb4c2eccf011e1a4c2f6e2"
+      "hash": "sha256:e213038d0b71601c85f5eba1a5b209376011c4fe34743730b2078f4bc0a14dc4"
     },
     {
-      "id": "lend.app#/wiring/0/consumers/1",
+      "id": "lend.app#/wiring/oneStore/consumers/friends",
       "kind": "assembly",
       "from": {
-        "node": "lend.app#/features/1",
+        "node": "lend.app#/features/friendsFeature",
         "navigable": true
       },
       "to": {
-        "node": "lend.app#/wiring/0",
+        "node": "lend.app#/wiring/oneStore",
         "navigable": true
       },
       "tags": [
@@ -426,17 +459,17 @@
           }
         }
       },
-      "hash": "sha256:2f1931a9ed0afa13fa50f403a471e422ac2219ec8b2c8e27a203a2244d9b0f5b"
+      "hash": "sha256:9f5580f260a5bea2ee3bdc88a230e5fa4d79ffac5c2644df652877ba7b8d8094"
     },
     {
-      "id": "lend.app#component~port/reminders->lend.app#/wiring/1:provides:provides",
+      "id": "lend.app#component~port/reminders->lend.app#/wiring/reminderService:provides:provides",
       "kind": "provides",
       "from": {
         "node": "lend.app#component~port/reminders",
         "navigable": true
       },
       "to": {
-        "node": "lend.app#/wiring/1",
+        "node": "lend.app#/wiring/reminderService",
         "navigable": true
       },
       "source": {
@@ -472,17 +505,17 @@
           }
         }
       },
-      "hash": "sha256:8f186e61e2035839005284a83942beb02f1ae8e431b30593e0b75b2b53172290"
+      "hash": "sha256:552fa35124486abe205b73c100d891beccfbc088337bf75d61daa50ec26a44bc"
     },
     {
-      "id": "lend.app#/wiring/1/consumers/0",
+      "id": "lend.app#/wiring/reminderService/consumers/loans",
       "kind": "assembly",
       "from": {
-        "node": "lend.app#/features/0",
+        "node": "lend.app#/features/loansFeature",
         "navigable": true
       },
       "to": {
-        "node": "lend.app#/wiring/1",
+        "node": "lend.app#/wiring/reminderService",
         "navigable": true
       },
       "tags": [
@@ -510,17 +543,17 @@
           }
         }
       },
-      "hash": "sha256:73a54388eb0cc64391fe38ecc29bcd85884a57660d03d786a1a81dbede2a9454"
+      "hash": "sha256:ab2bad4ceb963edaede7babe53892938a9e287c1667a19d71246c9ff3ce62890"
     },
     {
-      "id": "lend.app#component~port/clock->lend.app#/wiring/2:provides:provides",
+      "id": "lend.app#component~port/clock->lend.app#/wiring/clockService:provides:provides",
       "kind": "provides",
       "from": {
         "node": "lend.app#component~port/clock",
         "navigable": true
       },
       "to": {
-        "node": "lend.app#/wiring/2",
+        "node": "lend.app#/wiring/clockService",
         "navigable": true
       },
       "source": {
@@ -556,17 +589,17 @@
           }
         }
       },
-      "hash": "sha256:802924a7d3535a8c7920b05c3066d6a1eeabac16dd6f1adde2390f56bcb9aca0"
+      "hash": "sha256:151a6d840147594a1b04ccc3d515467e912f49efa3ed43cbba6373596ecd6b68"
     },
     {
-      "id": "lend.app#/wiring/2/consumers/0",
+      "id": "lend.app#/wiring/clockService/consumers/loans",
       "kind": "assembly",
       "from": {
-        "node": "lend.app#/features/0",
+        "node": "lend.app#/features/loansFeature",
         "navigable": true
       },
       "to": {
-        "node": "lend.app#/wiring/2",
+        "node": "lend.app#/wiring/clockService",
         "navigable": true
       },
       "tags": [
@@ -594,17 +627,17 @@
           }
         }
       },
-      "hash": "sha256:bbd308b3915bc0d133e4782a0b01e8714c6a9636033a60c7fd6672c54189d9f2"
+      "hash": "sha256:cff377163f01618264fc21473fbd2f928df620551fe6fd4e5b453e271ff16502"
     },
     {
-      "id": "lend.app#component~port/contacts->lend.app#/wiring/3:provides:provides",
+      "id": "lend.app#component~port/contacts->lend.app#/wiring/contactPicker:provides:provides",
       "kind": "provides",
       "from": {
         "node": "lend.app#component~port/contacts",
         "navigable": true
       },
       "to": {
-        "node": "lend.app#/wiring/3",
+        "node": "lend.app#/wiring/contactPicker",
         "navigable": true
       },
       "source": {
@@ -640,17 +673,17 @@
           }
         }
       },
-      "hash": "sha256:9d47b5187bc0679c000e4b1f777f48979ebf47378c7fadab71940884f06d40bb"
+      "hash": "sha256:0eeb6aadfdc9bb05328b51c73ba45e78f243587b52d76e5ca36b1451e76121af"
     },
     {
-      "id": "lend.app#/wiring/3/consumers/0",
+      "id": "lend.app#/wiring/contactPicker/consumers/friends",
       "kind": "assembly",
       "from": {
-        "node": "lend.app#/features/1",
+        "node": "lend.app#/features/friendsFeature",
         "navigable": true
       },
       "to": {
-        "node": "lend.app#/wiring/3",
+        "node": "lend.app#/wiring/contactPicker",
         "navigable": true
       },
       "tags": [
@@ -678,17 +711,17 @@
           }
         }
       },
-      "hash": "sha256:ff1b419071e406e7606e68585ee4dc998631da6359a82115b42429ebdc7e5ff4"
+      "hash": "sha256:28897ab3eceb27eaf893370ff96ea5fc5d5a8a5946f99455bff52a9a746eb100"
     },
     {
-      "id": "lend.app#/entry",
+      "id": "lend.app#/entry->lend.app#/features/loansFeature:delegation:entry",
       "kind": "delegation",
       "from": {
-        "node": "lend.app#component~entry",
+        "node": "lend.app#/entry",
         "navigable": true
       },
       "to": {
-        "node": "lend.app#/features/0",
+        "node": "lend.app#/features/loansFeature",
         "navigable": true
       },
       "label": {
@@ -727,17 +760,17 @@
           }
         }
       },
-      "hash": "sha256:98b491b2f4062face2021c8df9d259f0773ebad7c76ef96c215ecf8b9880ebe4"
+      "hash": "sha256:aff96711c6e96c8edd4b1109c4add1199ae95f4737a04a51cca5462fca9b191e"
     },
     {
-      "id": "lend.app#/navigation/0",
+      "id": "lend.app#/navigation/toFriends",
       "kind": "dependency",
       "from": {
-        "node": "lend.app#/features/0",
+        "node": "lend.app#/features/loansFeature",
         "navigable": true
       },
       "to": {
-        "node": "lend.app#/features/1",
+        "node": "lend.app#/features/friendsFeature",
         "navigable": true
       },
       "label": {
@@ -779,7 +812,7 @@
           }
         }
       },
-      "hash": "sha256:100062ec09abe15f6cff3b32aee809b3926191a36c38f8a5a51b2beb99d4ded5"
+      "hash": "sha256:e3b517502f03226703b79b6e0f356d6fdfaa9d7770db84696da6a948915003b3"
     }
   ],
   "groups": [
@@ -792,5 +825,5 @@
     }
   ],
   "diagnostics": [],
-  "hash": "sha256:eddb1e3583967fcdbed209c0e178d50b87a46bc78e426d0fb4cdc59a5246fda6"
+  "hash": "sha256:3157532ffe8e61fb8090f73f1b68962281a4fe6d70bfbac0b43d56aec734bb6b"
 }

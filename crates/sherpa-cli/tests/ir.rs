@@ -76,15 +76,12 @@ fn stdout(o: &Output) -> String {
     String::from_utf8_lossy(&o.stdout).into_owned()
 }
 
-/// Every file under `root` but the check cache, with its bytes.
+/// Every file under `root`, with its bytes.
 fn tree(root: &Path) -> Vec<(PathBuf, Vec<u8>)> {
     fn walk(dir: &Path, root: &Path, out: &mut Vec<(PathBuf, Vec<u8>)>) {
         for e in fs::read_dir(dir).unwrap() {
             let path = e.unwrap().path();
             let rel = path.strip_prefix(root).unwrap().to_owned();
-            if rel.starts_with(".sherpa/cache/checks") {
-                continue;
-            }
             if path.is_dir() {
                 walk(&path, root, out);
             } else {
@@ -98,15 +95,16 @@ fn tree(root: &Path) -> Vec<(PathBuf, Vec<u8>)> {
     out
 }
 
-// spec: FS-IR-83
+// spec: FS-IR-83, FS-PROTO-05
 #[test]
-fn ir_check_passes_and_writes_only_its_cache() {
+fn ir_check_passes_and_writes_nothing() {
+    // Q-PROTO-1: a read writes nothing, not even the check cache.
     let p = lend();
     let before = tree(p.path());
     let o = sherpa(p.path(), &["ir", "check"]);
     assert_eq!(o.status.code(), Some(0), "{}", stdout(&o));
     assert_eq!(tree(p.path()), before);
-    assert!(p.path().join(".sherpa/cache/checks").is_dir());
+    assert!(!p.path().join(".sherpa/cache/checks").exists());
 }
 
 // spec: FS-IR-75
@@ -119,6 +117,7 @@ fn ir_check_reports_a_hand_edit() {
     let o = sherpa(p.path(), &["ir", "check", "--json"]);
     assert_eq!(o.status.code(), Some(1));
     let found: Value = serde_json::from_str(&stdout(&o)).unwrap();
+    let found = &found["result"]["diagnostics"];
     assert!(
         found
             .as_array()
@@ -136,7 +135,7 @@ fn ir_refs_lists_every_place() {
     let o = sherpa(p.path(), &["ir", "refs", "lend.domain", "Loan", "--json"]);
     assert_eq!(o.status.code(), Some(0));
     let found: Value = serde_json::from_str(&stdout(&o)).unwrap();
-    let files: Vec<&str> = found
+    let files: Vec<&str> = found["refs"]
         .as_array()
         .unwrap()
         .iter()

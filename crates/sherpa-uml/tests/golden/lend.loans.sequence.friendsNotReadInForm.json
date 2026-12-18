@@ -18,30 +18,30 @@
       "id": "lend.loans#sequence/friendsNotReadInForm~person",
       "kind": "lifeline",
       "name": "person",
-      "hash": "sha256:4615e0703881c506b1275705d71452a3e7be13283b70ba4dedcc9c1b33775352"
+      "hash": "sha256:874961e2ba9a984c1f96a24c8c09f57fb2e16415d56ddff43082371d4c5293c6"
     },
     {
       "id": "lend.loans#sequence/friendsNotReadInForm~screen:AddLoan",
       "kind": "lifeline",
       "name": "screen:AddLoan",
-      "hash": "sha256:51630267ac43ccdd66bb87f6f12a17ecc669d58a86ba1b5c380e36f1a90d2a2c"
+      "hash": "sha256:4e8c89c843958218e38e51a16bed51f21e67750d2f312eb6c9c4d9e2f0b8a2ff"
     },
     {
       "id": "lend.loans#sequence/friendsNotReadInForm~useCase:loadFriends",
       "kind": "lifeline",
       "name": "useCase:loadFriends",
-      "hash": "sha256:3b3cf01f04785ff303139c629f6bd0abe4605c08cca24653443e3485f51f7eac"
+      "hash": "sha256:29df0e865a8c8325b3acdf4254623a71833d19c29e71eb655152145a34ed0b55"
     },
     {
       "id": "lend.loans#sequence/friendsNotReadInForm~port:store",
       "kind": "lifeline",
       "name": "port:store",
-      "hash": "sha256:507231f0133b41e0427aed54fea9a902f0814f6cf68f8c58f7184f29f74010ab"
+      "hash": "sha256:88c5eaf199a71d851c7518e3172f843fb45029174f5d9e267cb662e381d05456"
     }
   ],
   "edges": [
     {
-      "id": "friendsNotReadInForm#1",
+      "id": "lend.loans#sequence/friendsNotReadInForm~person->lend.loans#sequence/friendsNotReadInForm~screen:AddLoan:message:1",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/friendsNotReadInForm~person",
@@ -84,10 +84,10 @@
           }
         }
       },
-      "hash": "sha256:a1b4d5ac277a53752fff739cd63d0ddc9326d469c64684f7dcfbad5d9bd38e7c"
+      "hash": "sha256:0a337e42a058432d86b0dd9dc2b39e0878876f935e52773a45ec289c71fe6737"
     },
     {
-      "id": "friendsNotReadInForm#2",
+      "id": "lend.loans#sequence/friendsNotReadInForm~screen:AddLoan->lend.loans#sequence/friendsNotReadInForm~useCase:loadFriends:message:2",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/friendsNotReadInForm~screen:AddLoan",
@@ -130,10 +130,10 @@
           }
         }
       },
-      "hash": "sha256:b4937e471b70cb012cd2a48e6659fcd15df7b8577bcce024ce2f2e8a8d50e5cb"
+      "hash": "sha256:26e248cb5e84f25b4ed362db9c911b487a657afefa9a3c548809699cdc96fe71"
     },
     {
-      "id": "friendsNotReadInForm#3",
+      "id": "lend.loans#sequence/friendsNotReadInForm~useCase:loadFriends->lend.loans#sequence/friendsNotReadInForm~port:store:message:3",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/friendsNotReadInForm~useCase:loadFriends",
@@ -190,10 +190,10 @@
           }
         }
       },
-      "hash": "sha256:7089e92b9001687df21e474d3629f57f40528ad64159f7d4e49689925d953609"
+      "hash": "sha256:2f897c9b8a1eb77100671d7bcad3b27ba7aaee5f45858e73af7d817a594b7201"
     },
     {
-      "id": "friendsNotReadInForm#4",
+      "id": "lend.loans#sequence/friendsNotReadInForm~port:store->lend.loans#sequence/friendsNotReadInForm~useCase:loadFriends:message:4",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/friendsNotReadInForm~port:store",
@@ -250,10 +250,10 @@
           }
         }
       },
-      "hash": "sha256:19ad14c8de0135821f964107308dc2050004d61705d576be2e1a31fab756b5eb"
+      "hash": "sha256:30070eb786f3561a2d16edeb502f41be9fcaa1a353153fab36b9500779fed224"
     },
     {
-      "id": "friendsNotReadInForm#5",
+      "id": "lend.loans#sequence/friendsNotReadInForm~useCase:loadFriends->lend.loans#sequence/friendsNotReadInForm~screen:AddLoan:message:5",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/friendsNotReadInForm~useCase:loadFriends",
@@ -310,10 +310,10 @@
           }
         }
       },
-      "hash": "sha256:d7c60807948d1f870ebf5665f9d135677521f6bdb5275247dc8f274ba1e210dc"
+      "hash": "sha256:34946d9f50b753b75c2fbbd9d0f6bb33c76ec3eee5a150f1dc341b6e5069fc62"
     },
     {
-      "id": "friendsNotReadInForm#6",
+      "id": "lend.loans#sequence/friendsNotReadInForm~screen:AddLoan->lend.loans#sequence/friendsNotReadInForm~screen:AddLoan:message:6",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/friendsNotReadInForm~screen:AddLoan",
@@ -370,10 +370,10 @@
           }
         }
       },
-      "hash": "sha256:7a5a358d2b7c0b4620b94572252ad1c94857a8ea989f89ec26bd0c2dd78f45f6"
+      "hash": "sha256:14911147187d1645bd129ffdf78393b9f593fe2d691d9fa789dbc7430bc95a6b"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:258eb4d82dd68384bd79a1c38dcf95d0bcaba39fd9b1c1dc305b0194f0b54414"
+  "hash": "sha256:8032f55914135e7f0866cc0a02e9ab269bc53e0d97f22fe1e74b1353ee73f29f"
 }

@@ -9,5 +9,8 @@ classDiagram
   n0 : notifications To remind you when a loan is due.
   class n1["Unavailable"]
   <<error>> n1
+  class n2["domain.Loan"]
+  <<entity>> n2
+  n0 ..> n2 : schedule
   n0 ..> n1 : ‹‹raises››
   n0 ..> n1 : ‹‹raises››

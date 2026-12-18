@@ -1,0 +1,343 @@
+---
+title: lend: trace
+---
+flowchart TB
+  subgraph g0["lend.app"]
+  n38["start"]
+  n39["loansFeature"]
+  n40["friendsFeature"]
+  n41["toFriends"]
+  n42["friendsAndBack"]
+  n43["oneStore"]
+  n44["reminderService"]
+  n45["clockService"]
+  n46["contactPicker"]
+  end
+  subgraph g1["lend.clock"]
+  n47["Unavailable"]
+  n48["now"]
+  n49["ready"]
+  n50["nowAnyTime"]
+  end
+  subgraph g2["lend.contacts"]
+  n51["Denied"]
+  n52["Cancelled"]
+  n53["pick"]
+  n54["idle"]
+  n55["pickWhenIdle"]
+  n56["Picked"]
+  end
+  subgraph g3["lend.domain"]
+  n57["InvalidLoan"]
+  n58["LoanLifecycle"]
+  n59["Loan"]
+  n60["thingNamed"]
+  n61["noteShort"]
+  n62["dueAfterLent"]
+  n63["Friend"]
+  n64["nameShort"]
+  n65["LoanStatus"]
+  end
+  subgraph g4["lend.friends"]
+  n66["friendsText"]
+  n67["friendLayout"]
+  n68["LoadFailed"]
+  n69["ContactsDenied"]
+  n70["PickCancelled"]
+  n71["InvalidName"]
+  n72["DuplicateName"]
+  n73["SaveFailed"]
+  n74["main"]
+  n75["openAdd"]
+  n76["closeAdd"]
+  n77["addFromContacts"]
+  n78["contactsRefused"]
+  n79["closeAddFriend"]
+  n80["friendStoreUnavailable"]
+  n81["pickerClosed"]
+  n82["sameNameTwice"]
+  n83["nameTooLong"]
+  n84["friendNotSaved"]
+  n85["friendsNotRead"]
+  n86["retryFriends"]
+  n87["typingClearsContact"]
+  n88["saveNeedsName"]
+  n89["FriendList"]
+  n90["AddFriend"]
+  n91["loadFriends"]
+  n92["pickContact"]
+  n93["addFriend"]
+  end
+  subgraph g5["lend.loan-store"]
+  n94["Unavailable"]
+  n95["TimedOut"]
+  n96["listLoans"]
+  n97["saveLoan"]
+  n98["listFriends"]
+  n99["saveFriend"]
+  n100["ready"]
+  n101["listLoansAnyTime"]
+  n102["saveLoanAnyTime"]
+  n103["listFriendsAnyTime"]
+  n104["saveFriendAnyTime"]
+  end
+  subgraph g6["lend.loans"]
+  n105["loansText"]
+  n106["motionTokens"]
+  n107["screenLayout"]
+  n108["LoadFailed"]
+  n109["InvalidLoan"]
+  n110["SaveFailed"]
+  n111["SaveUncertain"]
+  n112["NotOnLoan"]
+  n113["ReminderFailed"]
+  n114["dueBadgeStyle"]
+  n115["main"]
+  n116["openFriends"]
+  n117["openLoan"]
+  n118["openNew"]
+  n119["backToList"]
+  n120["closeNew"]
+  n121["listFast"]
+  n122["lendOne"]
+  n123["saveTimesOut"]
+  n124["retryLoans"]
+  n125["friendsNotReadInForm"]
+  n126["dueSooner"]
+  n127["dueAtEarliest"]
+  n128["dueLater"]
+  n129["dueAtLatest"]
+  n130["saveNeedsFriend"]
+  n131["clockUnavailable"]
+  n132["reminderNotScheduled"]
+  n133["returnNotSaved"]
+  n134["saveFails"]
+  n135["loseNotLent"]
+  n136["lostTimesOut"]
+  n137["lostNotSaved"]
+  n138["lostReminderStays"]
+  n139["friendsFromList"]
+  n140["thingTooLong"]
+  n141["noFriendYet"]
+  n142["loansNotRead"]
+  n143["returnOne"]
+  n144["loseOne"]
+  n145["closedTwice"]
+  n146["reminderNotCancelled"]
+  n147["LoanList"]
+  n148["LoanDetail"]
+  n149["AddLoan"]
+  n150["loadLoans"]
+  n151["loadFriends"]
+  n152["lendThing"]
+  n153["returnLoan"]
+  n154["loseLoan"]
+  end
+  subgraph g7["lend.reminders"]
+  n155["Unavailable"]
+  n156["schedule"]
+  n157["cancel"]
+  n158["ready"]
+  n159["scheduleAnyTime"]
+  n160["cancelAnyTime"]
+  end
+  n0["R-1"]
+  n1["R-2"]
+  n2["R-3"]
+  n3["R-4"]
+  n4["R-5"]
+  n5["R-6"]
+  n6["R-7"]
+  n7["R-8"]
+  n8["R-9"]
+  n9["R-10"]
+  n10["R-11"]
+  n11["R-12"]
+  n12["R-13"]
+  n13["R-14"]
+  n14["G-1"]
+  n15["G-2"]
+  n16["G-3"]
+  n17["G-4"]
+  n18["G-5"]
+  n19["X-1"]
+  n20["X-2"]
+  n21["X-3"]
+  n22["X-4"]
+  n23["X-5"]
+  n24["N-1"]
+  n25["N-2"]
+  n26["N-3"]
+  n27["N-4"]
+  n28["N-5"]
+  n29["A-1"]
+  n30["A-2"]
+  n31["A-3"]
+  n32["A-4"]
+  n33["A-5"]
+  n34["A-6"]
+  n35["A-7"]
+  n36["A-8"]
+  n37["A-9"]
+  n38 -.->|"<<trace>>"| n31
+  n39 -.->|"<<trace>>"| n35
+  n40 -.->|"<<trace>>"| n35
+  n41 -.->|"<<trace>>"| n6
+  n42 -.->|"<<trace>>"| n6
+  n43 -.->|"<<trace>>"| n35
+  n44 -.->|"<<trace>>"| n34
+  n45 -.->|"<<trace>>"| n34
+  n46 -.->|"<<trace>>"| n30
+  n47 -.->|"<<trace>>"| n34
+  n48 -.->|"<<trace>>"| n1
+  n51 -.->|"<<trace>>"| n8
+  n52 -.->|"<<trace>>"| n7
+  n53 -.->|"<<trace>>"| n7
+  n56 -.->|"<<trace>>"| n30
+  n57 -.->|"<<trace>>"| n1
+  n58 -.->|"<<trace>>"| n2
+  n58 -.->|"<<trace>>"| n4
+  n59 -.->|"<<trace>>"| n1
+  n60 -.->|"<<trace>>"| n14
+  n61 -.->|"<<trace>>"| n16
+  n62 -.->|"<<trace>>"| n17
+  n63 -.->|"<<trace>>"| n7
+  n64 -.->|"<<trace>>"| n15
+  n65 -.->|"<<trace>>"| n2
+  n67 -.->|"<<trace>>"| n6
+  n68 -.->|"<<trace>>"| n9
+  n69 -.->|"<<trace>>"| n8
+  n70 -.->|"<<trace>>"| n7
+  n71 -.->|"<<trace>>"| n7
+  n72 -.->|"<<trace>>"| n13
+  n73 -.->|"<<trace>>"| n9
+  n74 -.->|"<<trace>>"| n6
+  n75 -.->|"<<trace>>"| n7
+  n76 -.->|"<<trace>>"| n7
+  n77 -.->|"<<trace>>"| n7
+  n78 -.->|"<<trace>>"| n8
+  n81 -.->|"<<trace>>"| n7
+  n82 -.->|"<<trace>>"| n13
+  n83 -.->|"<<trace>>"| n7
+  n84 -.->|"<<trace>>"| n9
+  n85 -.->|"<<trace>>"| n9
+  n89 -.->|"<<trace>>"| n6
+  n90 -.->|"<<trace>>"| n7
+  n90 -.->|"<<trace>>"| n8
+  n91 -.->|"<<trace>>"| n6
+  n92 -.->|"<<trace>>"| n7
+  n93 -.->|"<<trace>>"| n7
+  n93 -.->|"<<trace>>"| n13
+  n94 -.->|"<<trace>>"| n9
+  n95 -.->|"<<trace>>"| n10
+  n96 -.->|"<<trace>>"| n0
+  n97 -.->|"<<trace>>"| n1
+  n97 -.->|"<<trace>>"| n10
+  n98 -.->|"<<trace>>"| n6
+  n99 -.->|"<<trace>>"| n7
+  n107 -.->|"<<trace>>"| n0
+  n108 -.->|"<<trace>>"| n9
+  n109 -.->|"<<trace>>"| n1
+  n110 -.->|"<<trace>>"| n9
+  n111 -.->|"<<trace>>"| n10
+  n112 -.->|"<<trace>>"| n4
+  n113 -.->|"<<trace>>"| n5
+  n114 -.->|"<<trace>>"| n0
+  n115 -.->|"<<trace>>"| n0
+  n116 -.->|"<<trace>>"| n6
+  n117 -.->|"<<trace>>"| n3
+  n118 -.->|"<<trace>>"| n1
+  n119 -.->|"<<trace>>"| n4
+  n120 -.->|"<<trace>>"| n1
+  n120 -.->|"<<trace>>"| n10
+  n121 -.->|"<<trace>>"| n0
+  n122 -.->|"<<trace>>"| n1
+  n123 -.->|"<<trace>>"| n10
+  n134 -.->|"<<trace>>"| n9
+  n139 -.->|"<<trace>>"| n6
+  n140 -.->|"<<trace>>"| n1
+  n141 -.->|"<<trace>>"| n12
+  n142 -.->|"<<trace>>"| n9
+  n143 -.->|"<<trace>>"| n4
+  n144 -.->|"<<trace>>"| n4
+  n145 -.->|"<<trace>>"| n4
+  n146 -.->|"<<trace>>"| n5
+  n147 -.->|"<<trace>>"| n0
+  n148 -.->|"<<trace>>"| n3
+  n148 -.->|"<<trace>>"| n4
+  n149 -.->|"<<trace>>"| n1
+  n149 -.->|"<<trace>>"| n12
+  n150 -.->|"<<trace>>"| n0
+  n151 -.->|"<<trace>>"| n1
+  n151 -.->|"<<trace>>"| n12
+  n152 -.->|"<<trace>>"| n1
+  n152 -.->|"<<trace>>"| n5
+  n153 -.->|"<<trace>>"| n4
+  n154 -.->|"<<trace>>"| n4
+  n155 -.->|"<<trace>>"| n11
+  n156 -.->|"<<trace>>"| n5
+  n157 -.->|"<<trace>>"| n5
+  n42 -.->|"<<verify>>"| n41
+  n77 -.->|"<<verify>>"| n91
+  n77 -.->|"<<verify>>"| n92
+  n77 -.->|"<<verify>>"| n93
+  n78 -.->|"<<verify>>"| n69
+  n81 -.->|"<<verify>>"| n70
+  n82 -.->|"<<verify>>"| n72
+  n83 -.->|"<<verify>>"| n71
+  n84 -.->|"<<verify>>"| n73
+  n85 -.->|"<<verify>>"| n68
+  n86 -.->|"<<verify>>"| n91
+  n86 -.->|"<<verify>>"| n68
+  n87 -.->|"<<verify>>"| n92
+  n88 -.->|"<<verify>>"| n92
+  n88 -.->|"<<verify>>"| n69
+  n79 -.->|"<<verify>>"| n92
+  n80 -.->|"<<verify>>"| n92
+  n80 -.->|"<<verify>>"| n93
+  n80 -.->|"<<verify>>"| n73
+  n122 -.->|"<<verify>>"| n152
+  n122 -.->|"<<verify>>"| n151
+  n122 -.->|"<<verify>>"| n150
+  n123 -.->|"<<verify>>"| n152
+  n123 -.->|"<<verify>>"| n111
+  n134 -.->|"<<verify>>"| n110
+  n140 -.->|"<<verify>>"| n109
+  n141 -.->|"<<verify>>"| n151
+  n142 -.->|"<<verify>>"| n150
+  n142 -.->|"<<verify>>"| n108
+  n143 -.->|"<<verify>>"| n153
+  n144 -.->|"<<verify>>"| n154
+  n145 -.->|"<<verify>>"| n112
+  n146 -.->|"<<verify>>"| n113
+  n124 -.->|"<<verify>>"| n150
+  n124 -.->|"<<verify>>"| n108
+  n125 -.->|"<<verify>>"| n151
+  n125 -.->|"<<verify>>"| n108
+  n126 -.->|"<<verify>>"| n151
+  n127 -.->|"<<verify>>"| n151
+  n128 -.->|"<<verify>>"| n151
+  n129 -.->|"<<verify>>"| n150
+  n129 -.->|"<<verify>>"| n108
+  n129 -.->|"<<verify>>"| n151
+  n129 -.->|"<<verify>>"| n153
+  n129 -.->|"<<verify>>"| n111
+  n130 -.->|"<<verify>>"| n151
+  n131 -.->|"<<verify>>"| n151
+  n131 -.->|"<<verify>>"| n152
+  n131 -.->|"<<verify>>"| n110
+  n132 -.->|"<<verify>>"| n150
+  n132 -.->|"<<verify>>"| n151
+  n132 -.->|"<<verify>>"| n152
+  n132 -.->|"<<verify>>"| n113
+  n133 -.->|"<<verify>>"| n153
+  n133 -.->|"<<verify>>"| n110
+  n135 -.->|"<<verify>>"| n154
+  n135 -.->|"<<verify>>"| n112
+  n136 -.->|"<<verify>>"| n154
+  n136 -.->|"<<verify>>"| n111
+  n137 -.->|"<<verify>>"| n154
+  n137 -.->|"<<verify>>"| n110
+  n138 -.->|"<<verify>>"| n154
+  n138 -.->|"<<verify>>"| n113
+  n139 -.->|"<<verify>>"| n150

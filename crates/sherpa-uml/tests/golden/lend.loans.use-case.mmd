@@ -1,0 +1,35 @@
+---
+title: Loans: use cases
+---
+flowchart TB
+  subgraph g0["Loans"]
+  n1["loadLoans"]
+  n3["loadFriends"]
+  n6["lendThing"]
+  n10["returnLoan"]
+  n12["loseLoan"]
+  end
+  n0["person"]
+  n2["R-1"]
+  n4["R-2"]
+  n5["R-13"]
+  n7["The phone's clock"]
+  n8["The phone's notification service"]
+  n9["R-6"]
+  n11["R-5"]
+  n0 --> n1
+  n1 -.->|"<<trace>>"| n2
+  n0 --> n3
+  n3 -.->|"<<trace>>"| n4
+  n3 -.->|"<<trace>>"| n5
+  n0 --> n6
+  n6 --> n7
+  n6 --> n8
+  n6 -.->|"<<trace>>"| n4
+  n6 -.->|"<<trace>>"| n9
+  n0 --> n10
+  n10 --> n8
+  n10 -.->|"<<trace>>"| n11
+  n0 --> n12
+  n12 --> n8
+  n12 -.->|"<<trace>>"| n11

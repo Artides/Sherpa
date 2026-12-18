@@ -1,5 +1,11 @@
 @startuml
 title Loan store: interface
+package "domain (lend.domain)" {
+class "domain.Loan" as n3 <<entity>> <<imported>> {
+}
+class "domain.Friend" as n4 <<entity>> <<imported>> {
+}
+}
 interface "lend.loan-store" as n0 <<interface>> {
   listLoans() : list<domain.Loan>
   saveLoan(loan: domain.Loan) : domain.Loan
@@ -13,9 +19,13 @@ class "Unavailable" as n1 <<error>> {
 }
 class "TimedOut" as n2 <<error>> {
 }
+n0 ..> n3 : listLoans
 n0 ..> n1 : <<raises>>
+n0 ..> n3 : saveLoan
 n0 ..> n1 : <<raises>>
 n0 ..> n2 : <<raises>>
+n0 ..> n4 : listFriends
 n0 ..> n1 : <<raises>>
+n0 ..> n4 : saveFriend
 n0 ..> n1 : <<raises>>
 @enduml

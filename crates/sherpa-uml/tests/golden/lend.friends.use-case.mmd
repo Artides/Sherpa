@@ -1,0 +1,22 @@
+---
+title: Friends: use cases
+---
+flowchart TB
+  subgraph g0["Friends"]
+  n1["loadFriends"]
+  n3["pickContact"]
+  n6["addFriend"]
+  end
+  n0["person"]
+  n2["R-7"]
+  n4["The phone's contact picker"]
+  n5["R-8"]
+  n7["R-14"]
+  n0 --> n1
+  n1 -.->|"<<trace>>"| n2
+  n0 --> n3
+  n3 --> n4
+  n3 -.->|"<<trace>>"| n5
+  n0 --> n6
+  n6 -.->|"<<trace>>"| n5
+  n6 -.->|"<<trace>>"| n7

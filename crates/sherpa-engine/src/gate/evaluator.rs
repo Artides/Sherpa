@@ -145,7 +145,20 @@ pub struct Outcome {
 ///
 /// [`GateError`] when the project or a record does not read.
 pub fn inputs(root: &Path, brief: &Brief, irs: &[String]) -> Result<(Vec<Block>, Hash), GateError> {
-    let snapshot = Snapshot::read(root)?;
+    inputs_in(root, &Snapshot::read(root)?, brief, irs)
+}
+
+/// [`inputs`] on a snapshot the caller read.
+///
+/// # Errors
+///
+/// [`GateError`] when a record does not read or a text does not render.
+fn inputs_in(
+    root: &Path,
+    snapshot: &Snapshot,
+    brief: &Brief,
+    irs: &[String],
+) -> Result<(Vec<Block>, Hash), GateError> {
     let mut blocks = vec![
         Block::Text {
             text: "The brief:".into(),
@@ -492,8 +505,14 @@ impl Evaluator<'_> {
 /// # Errors
 ///
 /// [`GateError`] when the project or a record does not read.
-pub fn ran(root: &Path, flow: &RecordId, brief: &Brief, irs: &[String]) -> Result<bool, GateError> {
-    let (_, hash) = inputs(root, brief, irs)?;
+pub fn ran(
+    root: &Path,
+    snapshot: &Snapshot,
+    flow: &RecordId,
+    brief: &Brief,
+    irs: &[String],
+) -> Result<bool, GateError> {
+    let (_, hash) = inputs_in(root, snapshot, brief, irs)?;
     Ok(records::read_verdict(root, Gate::G2, &subject(flow), &hash)?.is_some())
 }
 

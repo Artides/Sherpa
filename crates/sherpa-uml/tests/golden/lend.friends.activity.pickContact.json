@@ -19,10 +19,10 @@
       "kind": "initial",
       "name": "initial",
       "group": "lend.friends#activity/pickContact~partition/pickContact",
-      "hash": "sha256:e9d792cb790b98cddbaebafc0c0bfbf572d23f0f93c2ae2783ca9513f2008770"
+      "hash": "sha256:1c164aa24ec6ac46a5aabee8b6702f62d468477441608256403d8c467a8b36b0"
     },
     {
-      "id": "lend.friends#/useCases/1/steps/0/call",
+      "id": "lend.friends#/useCases/pickContact/steps/showPicker",
       "kind": "action",
       "name": "showPicker",
       "title": "Show the picker",
@@ -34,7 +34,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.friends#/useCases/1/steps/0/call",
+              "id": "lend.friends#/useCases/pickContact/steps/showPicker/call",
               "name": "call",
               "text": "contacts.pick"
             }
@@ -75,7 +75,7 @@
           }
         }
       },
-      "hash": "sha256:9a56145b9a3f76873ea851fc183aa09188662155143f028b639e5b9df4201bd8"
+      "hash": "sha256:acb3d555be99190937ad5fbeba118487ffd5f2366dd966992f433c36bafcecfe"
     },
     {
       "id": "lend.friends#activity/pickContact~error/PickCancelled",
@@ -85,7 +85,7 @@
         "error"
       ],
       "group": "lend.friends#activity/pickContact~partition/pickContact",
-      "hash": "sha256:9772257d73aa52a211cf917a0e4a198d823bbacd4dccecb1eb4f04743f0cd7a7"
+      "hash": "sha256:beac84a6f787a1bf8e6308d9e41f1aedbea4ee4631b38e6d27afd85292940460"
     },
     {
       "id": "lend.friends#activity/pickContact~error/ContactsDenied",
@@ -95,10 +95,10 @@
         "error"
       ],
       "group": "lend.friends#activity/pickContact~partition/pickContact",
-      "hash": "sha256:249e38dce24bd765e33477ed00f2b8b2707cbc4def7523a2510cd64775270aef"
+      "hash": "sha256:1b78a62689dc4ed97eabb819dd6a6244c336b208aa20d3b56beeca356d7e49bd"
     },
     {
-      "id": "lend.friends#/useCases/1/steps/1/return",
+      "id": "lend.friends#/useCases/pickContact/steps/givePicked",
       "kind": "action",
       "name": "givePicked",
       "title": "Give the contact",
@@ -107,7 +107,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.friends#/useCases/1/steps/1/return",
+              "id": "lend.friends#/useCases/pickContact/steps/givePicked/return",
               "name": "return",
               "text": "picked"
             }
@@ -148,35 +148,35 @@
           }
         }
       },
-      "hash": "sha256:f86fe232c9f0c9dd649385676527ca4ae50740eb471f78ce0eafc689b15f36ce"
+      "hash": "sha256:2766b6c839224477d2ea07cfbf31219016ee33ce70ab16972cd06e1dbfe644b8"
     },
     {
       "id": "lend.friends#activity/pickContact~final",
       "kind": "activity-final",
       "name": "final",
       "group": "lend.friends#activity/pickContact~partition/pickContact",
-      "hash": "sha256:a9a835fecdcd0404bcda0212f048184e6b6826aca2c8b81f9b7ff1586934da84"
+      "hash": "sha256:2622b8af7598014929ce2a16f6ec82b69d7013213e2cb5d2b7761acd50be3aef"
     }
   ],
   "edges": [
     {
-      "id": "lend.friends#activity/pickContact~initial->lend.friends#/useCases/1/steps/0/call:flow:next",
+      "id": "lend.friends#activity/pickContact~initial->lend.friends#/useCases/pickContact/steps/showPicker:control-flow:next",
       "kind": "control-flow",
       "from": {
         "node": "lend.friends#activity/pickContact~initial",
         "navigable": true
       },
       "to": {
-        "node": "lend.friends#/useCases/1/steps/0/call",
+        "node": "lend.friends#/useCases/pickContact/steps/showPicker",
         "navigable": true
       },
-      "hash": "sha256:b14e94680213cea28604a987dec132dd48130b67ecee94d0ba5a1f9428ec1dd5"
+      "hash": "sha256:480a752310dc774ca4ccf975c032eee2b9ca8c231f2f1cb3fc9c6b623e2be7c9"
     },
     {
-      "id": "lend.friends#/useCases/1/steps/0/call->lend.friends#activity/pickContact~error/PickCancelled:exception:Cancelled",
+      "id": "lend.friends#/useCases/pickContact/steps/showPicker->lend.friends#activity/pickContact~error/PickCancelled:exception-flow:Cancelled",
       "kind": "exception-flow",
       "from": {
-        "node": "lend.friends#/useCases/1/steps/0/call",
+        "node": "lend.friends#/useCases/pickContact/steps/showPicker",
         "navigable": true
       },
       "to": {
@@ -186,13 +186,13 @@
       "label": {
         "text": "[Cancelled]"
       },
-      "hash": "sha256:f59bdae606044a9342643ef53ebea2d6615e12f1f27f53eb116394adf2087809"
+      "hash": "sha256:e3f6e27177f1dc2f6571cc1e5c8b39264b3e7dfd6eb0a528e5d960aa6abc7a36"
     },
     {
-      "id": "lend.friends#/useCases/1/steps/0/call->lend.friends#activity/pickContact~error/ContactsDenied:exception:Denied",
+      "id": "lend.friends#/useCases/pickContact/steps/showPicker->lend.friends#activity/pickContact~error/ContactsDenied:exception-flow:Denied",
       "kind": "exception-flow",
       "from": {
-        "node": "lend.friends#/useCases/1/steps/0/call",
+        "node": "lend.friends#/useCases/pickContact/steps/showPicker",
         "navigable": true
       },
       "to": {
@@ -202,33 +202,33 @@
       "label": {
         "text": "[Denied]"
       },
-      "hash": "sha256:5084ab185eecacd18c2edd5f72e533b90bcfd91dd7d0895d824950c5cb50b211"
+      "hash": "sha256:4b03435faf8c0306ee3af555d78d968a81c7f33b1dce70593cca5b164640000b"
     },
     {
-      "id": "lend.friends#/useCases/1/steps/0/call->lend.friends#/useCases/1/steps/1/return:flow:next",
+      "id": "lend.friends#/useCases/pickContact/steps/showPicker->lend.friends#/useCases/pickContact/steps/givePicked:control-flow:next",
       "kind": "control-flow",
       "from": {
-        "node": "lend.friends#/useCases/1/steps/0/call",
+        "node": "lend.friends#/useCases/pickContact/steps/showPicker",
         "navigable": true
       },
       "to": {
-        "node": "lend.friends#/useCases/1/steps/1/return",
+        "node": "lend.friends#/useCases/pickContact/steps/givePicked",
         "navigable": true
       },
-      "hash": "sha256:540c47188ee68fff27f3661e4c75e7bac2967e91d0fb3697d058439f83222844"
+      "hash": "sha256:bafa7d1da42d24150c7c780157ac8359070afd9ae875897715a59f8d28642437"
     },
     {
-      "id": "lend.friends#/useCases/1/steps/1/return->lend.friends#activity/pickContact~final:flow:return",
+      "id": "lend.friends#/useCases/pickContact/steps/givePicked->lend.friends#activity/pickContact~final:control-flow:return",
       "kind": "control-flow",
       "from": {
-        "node": "lend.friends#/useCases/1/steps/1/return",
+        "node": "lend.friends#/useCases/pickContact/steps/givePicked",
         "navigable": true
       },
       "to": {
         "node": "lend.friends#activity/pickContact~final",
         "navigable": true
       },
-      "hash": "sha256:230ceb6c739e4dda3171e91d41d3886b68a86fd2f4d4e0294856c3cbfe6b9cb5"
+      "hash": "sha256:a8f4cf2f851bfd0cbf7439a300c777336a19d5924aec47dbdeb3969c4040dccd"
     }
   ],
   "groups": [
@@ -242,5 +242,5 @@
     }
   ],
   "diagnostics": [],
-  "hash": "sha256:78cae85c594320ee07329ebaca210d19e7a1d10eebfecf0539fbeba1561a0064"
+  "hash": "sha256:17d190ed168de99094def0c621b93d22f04df77216813f970ab26b7a67792c22"
 }

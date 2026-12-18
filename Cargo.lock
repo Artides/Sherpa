@@ -1117,6 +1117,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
+name = "memoffset"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a"
+dependencies = [
+ "autocfg",
+]
+
+[[package]]
 name = "micromap"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1174,6 +1183,19 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "tempfile",
+]
+
+[[package]]
+name = "nix"
+version = "0.32.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77730ed34f01f4990cb2ea67fec715ecebc6fab9a6396cf83c5529b13f581bdc"
+dependencies = [
+ "bitflags",
+ "cfg-if",
+ "cfg_aliases",
+ "libc",
+ "memoffset",
 ]
 
 [[package]]
@@ -1852,11 +1874,21 @@ dependencies = [
 name = "sherpa-cli"
 version = "0.1.0"
 dependencies = [
- "anyhow",
  "serde_json",
  "sherpa-base",
+ "sherpa-brief",
+ "sherpa-engine",
  "sherpa-ir",
+ "sherpa-model",
+ "sherpa-pack",
+ "sherpa-protocol",
+ "sherpa-server",
+ "sherpa-testkit",
+ "sherpa-text",
+ "sherpa-tools",
+ "signal-hook",
  "tempfile",
+ "uuid",
 ]
 
 [[package]]
@@ -1961,6 +1993,21 @@ dependencies = [
 [[package]]
 name = "sherpa-protocol"
 version = "0.1.0"
+dependencies = [
+ "base64",
+ "serde",
+ "serde_json",
+ "sherpa-base",
+ "sherpa-brief",
+ "sherpa-engine",
+ "sherpa-ir",
+ "sherpa-sem",
+ "sherpa-store",
+ "sherpa-text",
+ "sherpa-tools",
+ "sherpa-uml",
+ "tempfile",
+]
 
 [[package]]
 name = "sherpa-sem"
@@ -1980,6 +2027,22 @@ dependencies = [
 [[package]]
 name = "sherpa-server"
 version = "0.1.0"
+dependencies = [
+ "nix",
+ "rustix",
+ "serde",
+ "serde_json",
+ "sherpa-base",
+ "sherpa-brief",
+ "sherpa-engine",
+ "sherpa-model",
+ "sherpa-protocol",
+ "sherpa-testkit",
+ "sherpa-text",
+ "tempfile",
+ "thiserror",
+ "uuid",
+]
 
 [[package]]
 name = "sherpa-sign"
@@ -2057,8 +2120,12 @@ dependencies = [
  "serde",
  "serde_json",
  "sherpa-base",
+ "sherpa-brief",
  "sherpa-ir",
  "sherpa-sem",
+ "sherpa-testkit",
+ "tempfile",
+ "thiserror",
 ]
 
 [[package]]
@@ -2066,6 +2133,26 @@ name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+
+[[package]]
+name = "signal-hook"
+version = "0.3.18"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d881a16cf4426aa584979d30bd82cb33429027e42122b169753d6ef1085ed6e2"
+dependencies = [
+ "libc",
+ "signal-hook-registry",
+]
+
+[[package]]
+name = "signal-hook-registry"
+version = "1.4.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e8688983a5d291cd2220e0f2823aa7b29a2c221ae7066b5815408ea3a3808a34"
+dependencies = [
+ "errno",
+ "libc",
+]
 
 [[package]]
 name = "signature"

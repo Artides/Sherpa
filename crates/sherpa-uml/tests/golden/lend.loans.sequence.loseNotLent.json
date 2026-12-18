@@ -18,24 +18,24 @@
       "id": "lend.loans#sequence/loseNotLent~person",
       "kind": "lifeline",
       "name": "person",
-      "hash": "sha256:42807ccdae8431dd334dfdba55b3535ac0dacbb961a9e9f4da5bff4508fdda86"
+      "hash": "sha256:2920bda6fd65b21b544f99d02d62186f110801de9cdff04b4fdbaa1869ad2a3c"
     },
     {
       "id": "lend.loans#sequence/loseNotLent~screen:LoanDetail",
       "kind": "lifeline",
       "name": "screen:LoanDetail",
-      "hash": "sha256:ac4dbef766cb52349e967c297871c3a0b44e0f6b43fb1c63c52b178146048f75"
+      "hash": "sha256:eb966c4bd287781bf779064331e0bac5fecca7e22702b394315117b0b87cfeac"
     },
     {
       "id": "lend.loans#sequence/loseNotLent~useCase:loseLoan",
       "kind": "lifeline",
       "name": "useCase:loseLoan",
-      "hash": "sha256:09044801598b9cbccc85dcc6763b1c6d446df51f20a43cf7bbba7fa1b00c44a5"
+      "hash": "sha256:82826f6ec04a60a50df38de6f9e6dd20f656972f25c12a83d2d608c2cfa7fc39"
     }
   ],
   "edges": [
     {
-      "id": "loseNotLent#1",
+      "id": "lend.loans#sequence/loseNotLent~person->lend.loans#sequence/loseNotLent~screen:LoanDetail:message:1",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseNotLent~person",
@@ -78,10 +78,10 @@
           }
         }
       },
-      "hash": "sha256:8acaad5854c9b4e3050d9eb14bb7c2468eee86dc19414404ae88b217601cf8b9"
+      "hash": "sha256:bcd4d0f4e4df2a58048cad372278d4cb35e9c25bd3bf5c635a848778e403ab4a"
     },
     {
-      "id": "loseNotLent#2",
+      "id": "lend.loans#sequence/loseNotLent~person->lend.loans#sequence/loseNotLent~screen:LoanDetail:message:2",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseNotLent~person",
@@ -125,10 +125,10 @@
           }
         }
       },
-      "hash": "sha256:d8eb2b3b9cc3df62f50cc666397e758b43086616d739402fee61acf0e0109fcb"
+      "hash": "sha256:28f53dc5802705892e1afadfd3f20c4276edcfdf28d2dc480ecd2d5040357cc9"
     },
     {
-      "id": "loseNotLent#3",
+      "id": "lend.loans#sequence/loseNotLent~screen:LoanDetail->lend.loans#sequence/loseNotLent~screen:LoanDetail:message:3",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseNotLent~screen:LoanDetail",
@@ -185,10 +185,10 @@
           }
         }
       },
-      "hash": "sha256:18c65ea0aa0659469edc8b46c9ce59fa43ec2fa0458026a48ab58db4f154f0f6"
+      "hash": "sha256:8cf53011bd5ce182697fd3cd496d9d0569c99c55b075a372bf52c4c9bd46c69a"
     },
     {
-      "id": "loseNotLent#4",
+      "id": "lend.loans#sequence/loseNotLent~screen:LoanDetail->lend.loans#sequence/loseNotLent~useCase:loseLoan:message:4",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseNotLent~screen:LoanDetail",
@@ -231,10 +231,10 @@
           }
         }
       },
-      "hash": "sha256:88784c19f012b2a293d57970767943b2e84b3db9314b408a0a47057219439e21"
+      "hash": "sha256:fa0f4fac4e5eca4c46f48375e383d802c449cb6c8ec07a3c5781d929d68d7dcc"
     },
     {
-      "id": "loseNotLent#5",
+      "id": "lend.loans#sequence/loseNotLent~useCase:loseLoan->lend.loans#sequence/loseNotLent~useCase:loseLoan:message:5",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseNotLent~useCase:loseLoan",
@@ -291,10 +291,10 @@
           }
         }
       },
-      "hash": "sha256:048dd4c8af18c4f57aeafab0cd6a3cb81c5a3d23a41c837c4ef564aa34683c77"
+      "hash": "sha256:7325e87a7a0cea8f2d91f62e44fb8a49b25e76d2b6c80f1289bc1a270159aaf6"
     },
     {
-      "id": "loseNotLent#6",
+      "id": "lend.loans#sequence/loseNotLent~useCase:loseLoan->lend.loans#sequence/loseNotLent~screen:LoanDetail:message:6",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseNotLent~useCase:loseLoan",
@@ -351,10 +351,10 @@
           }
         }
       },
-      "hash": "sha256:01503e19450603d1643a3f65506761f7237a9579d8e97f8cea0f049a8c47a6da"
+      "hash": "sha256:08f259009a4a8487e0292f2a0fa1ef7b9204139e3227a10dc72c393530506d8e"
     },
     {
-      "id": "loseNotLent#7",
+      "id": "lend.loans#sequence/loseNotLent~screen:LoanDetail->lend.loans#sequence/loseNotLent~screen:LoanDetail:message:7",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/loseNotLent~screen:LoanDetail",
@@ -411,10 +411,10 @@
           }
         }
       },
-      "hash": "sha256:f0d7106774b52d0df4b056483acdc350fe39a24585eb8ee5f9ba094230038cb6"
+      "hash": "sha256:7a5bacb78f807d5cf69e95a986e7da99acf3310d14bdc324c12c3889499506fc"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:da6bdfb97efd7cc8ae4f87121137fc0786e15a56f807858143f327efb0c735c5"
+  "hash": "sha256:9854a3666757b625c1ac7a10fa9203e07a6ab240d2b48d10a06a98b905874cd5"
 }

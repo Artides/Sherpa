@@ -1,6 +1,6 @@
 [package]
 name = "sherpa-protocol"
-description = "The wire contract shared with clients"
+description = "The wire contract shared with clients, and the dispatch of methods onto the engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,3 +11,18 @@ rust-version.workspace = true
 workspace = true
 
 [dependencies]
+base64.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sherpa-base = { path = "../sherpa-base" }
+sherpa-brief = { path = "../sherpa-brief" }
+sherpa-engine = { path = "../sherpa-engine" }
+sherpa-ir = { path = "../sherpa-ir" }
+sherpa-sem = { path = "../sherpa-sem" }
+sherpa-store = { path = "../sherpa-store" }
+sherpa-text = { path = "../sherpa-text" }
+sherpa-tools = { path = "../sherpa-tools" }
+sherpa-uml = { path = "../sherpa-uml" }
+
+[dev-dependencies]
+tempfile.workspace = true

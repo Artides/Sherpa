@@ -16,7 +16,7 @@ use std::path::PathBuf;
 use sherpa_base::Diagnostic;
 use sherpa_expr::{TypeExpr, TypePlace};
 
-pub use cache::{CACHE_DIR, Cached, check_cached};
+pub use cache::{CACHE_DIR, Cached, check_cached, check_reading};
 pub use exprs::{Typing, locate, lower_first, state_enum};
 
 use crate::link::{Links, link};

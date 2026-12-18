@@ -12,6 +12,7 @@ use crate::class::word;
 use crate::model::{
     CompartmentKind, Diagram, DiagramKind, EdgeEnd, EdgeKind, Label, Member, NodeKind, Stereotype,
 };
+use crate::path::escape;
 
 /// An effect in words.
 fn effect(e: &Effect) -> String {
@@ -42,8 +43,7 @@ struct Parts<'m> {
     ignored: &'m [Ignored],
 }
 
-fn draw(b: &mut Builder<'_>, m: &Parts<'_>) {
-    let entry = b.entry();
+fn draw(b: &mut Builder, entry: &Entry, m: &Parts<'_>) {
     let state_id = |k: usize| element_id(entry, &join(&join(&m.base, "states"), k));
     for (k, s) in m.states.iter().enumerate() {
         let sp = join(&join(&m.base, "states"), k);
@@ -54,7 +54,7 @@ fn draw(b: &mut Builder<'_>, m: &Parts<'_>) {
             .enumerate()
             .map(|(j, e)| {
                 let ep = join(&join(&sp, "entry"), j);
-                let mut mm = member(&id, &ep, &effect(e), None, Some(source(entry, &ep)));
+                let mut mm = member(entry, &sp, &ep, &effect(e), None);
                 mm.text = Some(effect(e));
                 mm
             })
@@ -67,14 +67,10 @@ fn draw(b: &mut Builder<'_>, m: &Parts<'_>) {
             .flat_map(|(j, ig)| {
                 let ip = join(&join(&m.base, "ignored"), j);
                 let id = id.clone();
+                let sp = sp.clone();
                 ig.events.iter().map(move |ev| {
-                    let mut mm = member(
-                        &id,
-                        &format!("{ip}/{ev}"),
-                        ev,
-                        None,
-                        Some(source(entry, &ip)),
-                    );
+                    let mut mm = member(entry, &sp, &ip, ev, None);
+                    mm.id = format!("{id}/ignored/{}", escape(ev));
                     mm.text = Some(ig.rationale.clone());
                     mm
                 })
@@ -137,8 +133,8 @@ pub fn machines(entry: &Entry) -> Vec<Diagram> {
     let title = &entry.ir.header().title;
     let mut out = Vec::new();
     let mut one = |element: &str, name: String, parts: Parts<'_>| {
-        let mut b = Builder::new(entry, DiagramKind::StateMachine, Some(element), name);
-        draw(&mut b, &parts);
+        let mut b = Builder::of(entry, DiagramKind::StateMachine, Some(element), name);
+        draw(&mut b, entry, &parts);
         out.push(b.finish());
     };
     match &entry.ir {
@@ -199,7 +195,7 @@ pub fn navigation(entry: &Entry) -> Option<Diagram> {
         return None;
     };
     let body = &f.body;
-    let mut b = Builder::new(
+    let mut b = Builder::of(
         entry,
         DiagramKind::Navigation,
         None,

@@ -18,30 +18,30 @@
       "id": "lend.loans#sequence/noFriendYet~person",
       "kind": "lifeline",
       "name": "person",
-      "hash": "sha256:801a13f4fe26a62316600bf3f8c8ecfb596b7fb4c165ce76884a0cc7b58274a3"
+      "hash": "sha256:0a1aca420a4e4588add7cdce04b46c52d3244f112e48dd3eb70715f6aefe5f55"
     },
     {
       "id": "lend.loans#sequence/noFriendYet~screen:AddLoan",
       "kind": "lifeline",
       "name": "screen:AddLoan",
-      "hash": "sha256:e1a45d437d752429a2c15e855ff6f0dde01d381ad5bbb95842e7364fbd9244d3"
+      "hash": "sha256:6de90f5b67e5a0ad34d57f79ab269b79cc8e3594ebeafd2c8edba5598bd50a98"
     },
     {
       "id": "lend.loans#sequence/noFriendYet~useCase:loadFriends",
       "kind": "lifeline",
       "name": "useCase:loadFriends",
-      "hash": "sha256:694ca61454a15d3bf3606ce703a9c9a6edab78513ea7701cee6878adfd9cc5f0"
+      "hash": "sha256:629b5f7b5e60bcaf1239f5529bcde8527ae03f7cafff7603d65993d7c737a233"
     },
     {
       "id": "lend.loans#sequence/noFriendYet~port:store",
       "kind": "lifeline",
       "name": "port:store",
-      "hash": "sha256:045390b15ed86ec750febb139ee56459c47184e829099c56c7b8a2eff4811224"
+      "hash": "sha256:c9a6451709ce7771f6429e2aa366d2aa2cfacfdd017fa2dfdb425e956b66c284"
     }
   ],
   "edges": [
     {
-      "id": "noFriendYet#1",
+      "id": "lend.loans#sequence/noFriendYet~person->lend.loans#sequence/noFriendYet~screen:AddLoan:message:1",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/noFriendYet~person",
@@ -84,10 +84,10 @@
           }
         }
       },
-      "hash": "sha256:70244e38ad3370f45930de8e492ffff702bba0c11754d8387b25409ba4c05231"
+      "hash": "sha256:6f82b6b593e4a7d93e617f3f68111693dcbb6d53d7833dd9d5d92d733e1c93bb"
     },
     {
-      "id": "noFriendYet#2",
+      "id": "lend.loans#sequence/noFriendYet~screen:AddLoan->lend.loans#sequence/noFriendYet~useCase:loadFriends:message:2",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/noFriendYet~screen:AddLoan",
@@ -130,10 +130,10 @@
           }
         }
       },
-      "hash": "sha256:0fc0b855816e2b65d292b8598a9e301401620ec1e29571031cec1325db8a4af5"
+      "hash": "sha256:e7620033e08043a906b3c33569075e5cdeca882cca195de0b9d403140cbcaa0f"
     },
     {
-      "id": "noFriendYet#3",
+      "id": "lend.loans#sequence/noFriendYet~useCase:loadFriends->lend.loans#sequence/noFriendYet~port:store:message:3",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/noFriendYet~useCase:loadFriends",
@@ -190,10 +190,10 @@
           }
         }
       },
-      "hash": "sha256:bc96547b46955aa70087d118cf90452da4bb97c90b84898895198bde0dc3bf9c"
+      "hash": "sha256:d7c47a94518f446357557f331538bd3776f40e5a87336b5c31a38b13cad3c1ef"
     },
     {
-      "id": "noFriendYet#4",
+      "id": "lend.loans#sequence/noFriendYet~port:store->lend.loans#sequence/noFriendYet~useCase:loadFriends:message:4",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/noFriendYet~port:store",
@@ -250,10 +250,10 @@
           }
         }
       },
-      "hash": "sha256:a57789cb6bb4d95d6698bae9de34a642035b4b78745713725955dc3b590d2277"
+      "hash": "sha256:ff21e512a6736a9f28ed438880e81b161733df69795241198310468179bedcf4"
     },
     {
-      "id": "noFriendYet#5",
+      "id": "lend.loans#sequence/noFriendYet~useCase:loadFriends->lend.loans#sequence/noFriendYet~screen:AddLoan:message:5",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/noFriendYet~useCase:loadFriends",
@@ -310,10 +310,10 @@
           }
         }
       },
-      "hash": "sha256:00c6b8a67e01017c77a1bc6820862dd0f77a0ed936f3153e843bf823590b30dd"
+      "hash": "sha256:493aeac49b83280fe5bc9e6b529195829312cc9701865774ee9f5adc942d7e38"
     },
     {
-      "id": "noFriendYet#6",
+      "id": "lend.loans#sequence/noFriendYet~screen:AddLoan->lend.loans#sequence/noFriendYet~screen:AddLoan:message:6",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/noFriendYet~screen:AddLoan",
@@ -370,10 +370,10 @@
           }
         }
       },
-      "hash": "sha256:569570cb800d6435e7f9746b2f0cfd279fb1b2202d302aab21c0432a349f851a"
+      "hash": "sha256:5e3d536832b0e3885d1f87a8da41579e3dba903c9871d12b684c721553004507"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:ee903b941be71ef858c1fe89f929f50decd925d972d8b28c1c5b3ab264a5e057"
+  "hash": "sha256:6c8b15fc86b7f498be620b1d843dae37360dfe95daa50502f6a682392e297078"
 }

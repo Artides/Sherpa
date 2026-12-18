@@ -18,42 +18,42 @@
       "id": "lend.friends#sequence/sameNameTwice~person",
       "kind": "lifeline",
       "name": "person",
-      "hash": "sha256:42d7caca0170f9ce17742686b48b476d595c5202e22fdffdd09daab4b036de6e"
+      "hash": "sha256:dc8e5a99f6e1fc8ff42b6eb80b1288aa10dcc1779147475151efdc7788f464a4"
     },
     {
       "id": "lend.friends#sequence/sameNameTwice~screen:AddFriend",
       "kind": "lifeline",
       "name": "screen:AddFriend",
-      "hash": "sha256:5385523a37e136bb46ac794b4c69e6b125f8f938426403a3006c3667e9ed3989"
+      "hash": "sha256:ee050b7d4efc00dd77b69a9b13e9461fa9913d591c9bc2cda5a0dd99bdb2c4bb"
     },
     {
       "id": "lend.friends#sequence/sameNameTwice~useCase:pickContact",
       "kind": "lifeline",
       "name": "useCase:pickContact",
-      "hash": "sha256:142e9e6eef446b20b8911e397384c6353c1e3a7db2c1ca140aeae2e4ebfe2216"
+      "hash": "sha256:217d272d1146b110d1c1ac6636292f37a55a3119b2062fde6704a8ee966ff235"
     },
     {
       "id": "lend.friends#sequence/sameNameTwice~port:contacts",
       "kind": "lifeline",
       "name": "port:contacts",
-      "hash": "sha256:cdac0e82f43c1dbff0e67ea405883d60ea49ceb26183d2bfdc439e7af2c52f22"
+      "hash": "sha256:0a7469d9981595c58e106311d89d96556092a3a0a7f12350332487cb9c30a9db"
     },
     {
       "id": "lend.friends#sequence/sameNameTwice~useCase:addFriend",
       "kind": "lifeline",
       "name": "useCase:addFriend",
-      "hash": "sha256:b48ad900c8de2ca88141413890ecca2562c200a52c6dc2fd2c366b94da370048"
+      "hash": "sha256:25e586b5cf6299e3a860c12cef6e8ea6a98132a283890398547f0c85b12a7a85"
     },
     {
       "id": "lend.friends#sequence/sameNameTwice~port:store",
       "kind": "lifeline",
       "name": "port:store",
-      "hash": "sha256:8f731b04e7c1234e70c564da9b7eef813d9f60285fe0e7f0e242383f72795e6e"
+      "hash": "sha256:93f35afbd387f45dc7d64f3e6c5f666bdc1187b64a199e9c69c9e6d215569367"
     }
   ],
   "edges": [
     {
-      "id": "sameNameTwice#1",
+      "id": "lend.friends#sequence/sameNameTwice~person->lend.friends#sequence/sameNameTwice~screen:AddFriend:message:1",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/sameNameTwice~person",
@@ -96,10 +96,10 @@
           }
         }
       },
-      "hash": "sha256:3443901bf67ea008eaa489f9dabcb8ac3e8a10eec08b8c90822426c5a5af41be"
+      "hash": "sha256:820eab762cf8fa65d813a5e68bf421990228403758cb3ccbff37f5f37198c1f7"
     },
     {
-      "id": "sameNameTwice#2",
+      "id": "lend.friends#sequence/sameNameTwice~screen:AddFriend->lend.friends#sequence/sameNameTwice~useCase:pickContact:message:2",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/sameNameTwice~screen:AddFriend",
@@ -142,10 +142,10 @@
           }
         }
       },
-      "hash": "sha256:29053e9ac4374493b76fe31aa2559c54bf6e9078a279989a59f9567e926446dd"
+      "hash": "sha256:f6e0a666020f2682c04341a0b45d0d2d4125efe78569eea34417ca13726cf20c"
     },
     {
-      "id": "sameNameTwice#3",
+      "id": "lend.friends#sequence/sameNameTwice~useCase:pickContact->lend.friends#sequence/sameNameTwice~port:contacts:message:3",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/sameNameTwice~useCase:pickContact",
@@ -202,10 +202,10 @@
           }
         }
       },
-      "hash": "sha256:62371d37497897e9a97eb6445f6fb4b8f5afa4115be18248e7be8938f50c9f24"
+      "hash": "sha256:0017e6bfbaf112b90f2be2af8ff9a0570df306901eb659c37ebeace82dce2a02"
     },
     {
-      "id": "sameNameTwice#4",
+      "id": "lend.friends#sequence/sameNameTwice~port:contacts->lend.friends#sequence/sameNameTwice~useCase:pickContact:message:4",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/sameNameTwice~port:contacts",
@@ -262,10 +262,10 @@
           }
         }
       },
-      "hash": "sha256:8784858ad77f3a75e23a9ffac911112cf4beb7fbf3e75ee01e813c754acdc860"
+      "hash": "sha256:b26f59348996038900474e5c8fd838ebace7e530e9944d6f1be8f53da8997f91"
     },
     {
-      "id": "sameNameTwice#5",
+      "id": "lend.friends#sequence/sameNameTwice~useCase:pickContact->lend.friends#sequence/sameNameTwice~screen:AddFriend:message:5",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/sameNameTwice~useCase:pickContact",
@@ -322,10 +322,10 @@
           }
         }
       },
-      "hash": "sha256:7b076060c195d5a6a9dc8b15c3bd7f985244fb9b363277d5ae081274da5a43d5"
+      "hash": "sha256:887696c013e3fc132513b2d0f58439b274fcccb8275b5bdff8967d6b5ae0f69e"
     },
     {
-      "id": "sameNameTwice#6",
+      "id": "lend.friends#sequence/sameNameTwice~screen:AddFriend->lend.friends#sequence/sameNameTwice~screen:AddFriend:message:6",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/sameNameTwice~screen:AddFriend",
@@ -382,10 +382,10 @@
           }
         }
       },
-      "hash": "sha256:cc7d8416905e67bb3eb3011ad2a39035e4c628170e8dadd2380d02c251c43516"
+      "hash": "sha256:310380bca444a3ba648351e244e7d71b9bdb73f32bd512a25f9796716bf296a2"
     },
     {
-      "id": "sameNameTwice#7",
+      "id": "lend.friends#sequence/sameNameTwice~person->lend.friends#sequence/sameNameTwice~screen:AddFriend:message:7",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/sameNameTwice~person",
@@ -429,10 +429,10 @@
           }
         }
       },
-      "hash": "sha256:8c2207ca0b30e3f4bba335a2ab131fb8db3df1b38ed9b16eb2bf29509e2d3f92"
+      "hash": "sha256:9feae651307be78bb9b07bdd0da75b64859a0335449290ac2cf198afa71ed314"
     },
     {
-      "id": "sameNameTwice#8",
+      "id": "lend.friends#sequence/sameNameTwice~screen:AddFriend->lend.friends#sequence/sameNameTwice~screen:AddFriend:message:8",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/sameNameTwice~screen:AddFriend",
@@ -489,10 +489,10 @@
           }
         }
       },
-      "hash": "sha256:23293ba16090d313348ec7d90d8652e15a2239323c71b899f4583af5edb532d9"
+      "hash": "sha256:923d590fc824f67d0ed8b9a2577fb625567e88516cff06232def5505ff3740d1"
     },
     {
-      "id": "sameNameTwice#9",
+      "id": "lend.friends#sequence/sameNameTwice~person->lend.friends#sequence/sameNameTwice~screen:AddFriend:message:9",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/sameNameTwice~person",
@@ -536,10 +536,10 @@
           }
         }
       },
-      "hash": "sha256:1ed2f73ef1db752ef059dc0a68a03820f1418de70b11443c5cd305a50b356cc4"
+      "hash": "sha256:0811c48be57246133d78278d20f0f02b32e4ef478137c7d6aade6d2593c3bab0"
     },
     {
-      "id": "sameNameTwice#10",
+      "id": "lend.friends#sequence/sameNameTwice~screen:AddFriend->lend.friends#sequence/sameNameTwice~screen:AddFriend:message:10",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/sameNameTwice~screen:AddFriend",
@@ -596,10 +596,10 @@
           }
         }
       },
-      "hash": "sha256:bae186f0ee57a8698ad6a8d02cce8abbee1dd5da3ebe44e97e80c9d1aa4ca490"
+      "hash": "sha256:0dc80225bdd864f53055456bae48dda453b4c5b33eb8f1eac9ebbfe8a184c34b"
     },
     {
-      "id": "sameNameTwice#11",
+      "id": "lend.friends#sequence/sameNameTwice~screen:AddFriend->lend.friends#sequence/sameNameTwice~useCase:addFriend:message:11",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/sameNameTwice~screen:AddFriend",
@@ -642,10 +642,10 @@
           }
         }
       },
-      "hash": "sha256:25cece7ce84ac55d71d8786f991e9c384bde0b84b0f833ec99c404cc5fce89ff"
+      "hash": "sha256:091b8e5070c53f881672fef0278230927b150de8a990ee53b3d7d5f3f6fe9703"
     },
     {
-      "id": "sameNameTwice#12",
+      "id": "lend.friends#sequence/sameNameTwice~useCase:addFriend->lend.friends#sequence/sameNameTwice~port:store:message:12",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/sameNameTwice~useCase:addFriend",
@@ -702,10 +702,10 @@
           }
         }
       },
-      "hash": "sha256:5c6eebb1c682d44305b59e3402dbf2420d332bd6d0db0929217dcd8e90c3f8ce"
+      "hash": "sha256:30ce03328f474309ee75dd230d82d1a7e6ae0fb5f68d1c15e3859ad7829853b2"
     },
     {
-      "id": "sameNameTwice#13",
+      "id": "lend.friends#sequence/sameNameTwice~port:store->lend.friends#sequence/sameNameTwice~useCase:addFriend:message:13",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/sameNameTwice~port:store",
@@ -762,10 +762,10 @@
           }
         }
       },
-      "hash": "sha256:acf960bfd020b9ee03a3131c9c0934d8019eefbe6f6783537a16813191fe8128"
+      "hash": "sha256:7fe065ed593fd7b07fc36a4af2beeeb80d4635b93fc1383696e6406511e86271"
     },
     {
-      "id": "sameNameTwice#14",
+      "id": "lend.friends#sequence/sameNameTwice~useCase:addFriend->lend.friends#sequence/sameNameTwice~useCase:addFriend:message:14",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/sameNameTwice~useCase:addFriend",
@@ -822,10 +822,10 @@
           }
         }
       },
-      "hash": "sha256:5f96e268c6e0f509bb567d373527f1505e673bc5818942b110760a8904eab2b7"
+      "hash": "sha256:39b45989ff0d089e8d8b16f7c8124178ca52797fce1948566ec7cfdb729ecafd"
     },
     {
-      "id": "sameNameTwice#15",
+      "id": "lend.friends#sequence/sameNameTwice~useCase:addFriend->lend.friends#sequence/sameNameTwice~screen:AddFriend:message:15",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/sameNameTwice~useCase:addFriend",
@@ -882,10 +882,10 @@
           }
         }
       },
-      "hash": "sha256:4736d603a0a847484b86acd7fbf952bb6a985b6b13e33f03cb666f54444539bd"
+      "hash": "sha256:fc427765d6f210a020512198ca8b4ff6a2c940fd8e5433ee1d732373f79be2d5"
     },
     {
-      "id": "sameNameTwice#16",
+      "id": "lend.friends#sequence/sameNameTwice~screen:AddFriend->lend.friends#sequence/sameNameTwice~screen:AddFriend:message:16",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/sameNameTwice~screen:AddFriend",
@@ -942,10 +942,10 @@
           }
         }
       },
-      "hash": "sha256:84d233eeecf1942fae734753339797f24a35f2a6c2eb8b91bf84c0f7aead3478"
+      "hash": "sha256:1a34a995ce8825c6955c0b49cd2237f61752574f5438f1ab4ea7c38e44398b79"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:1c9e14db48516229216be4a19513b55e369239fc1493fe188a21583f880f9706"
+  "hash": "sha256:ffa469e6acf6ebcb98aabd33ebd58252a3535bc1881450f63ed9db76edd105f7"
 }

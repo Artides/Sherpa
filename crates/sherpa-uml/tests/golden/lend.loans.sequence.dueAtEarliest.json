@@ -18,30 +18,30 @@
       "id": "lend.loans#sequence/dueAtEarliest~person",
       "kind": "lifeline",
       "name": "person",
-      "hash": "sha256:b625611957fce2ecf558ce8bbea19613f8123b1a164dc5049508e31d274bea8a"
+      "hash": "sha256:a33c33943fb069d494bb0442544acd6cb92a5c25f2cf4a5cd531500a3236e625"
     },
     {
       "id": "lend.loans#sequence/dueAtEarliest~screen:AddLoan",
       "kind": "lifeline",
       "name": "screen:AddLoan",
-      "hash": "sha256:b71ad8d50604e80ac38cb55ba29b165aff77366e1c37552a1dfee5feff3fded8"
+      "hash": "sha256:18ea8befdca060d09d79154e5240217c2f3379ef981d23c1d710eeae1df3ce04"
     },
     {
       "id": "lend.loans#sequence/dueAtEarliest~useCase:loadFriends",
       "kind": "lifeline",
       "name": "useCase:loadFriends",
-      "hash": "sha256:f36068eaf88e039744bdd4a19302ffb6900d1d8e80c99761b67953a78c8da3b8"
+      "hash": "sha256:3c35cda12210eb29a5e0acc4cf59b92328e596d3ceeb8002567472bf250af3bd"
     },
     {
       "id": "lend.loans#sequence/dueAtEarliest~port:store",
       "kind": "lifeline",
       "name": "port:store",
-      "hash": "sha256:5605bdd9fb8b37d1f995cc79d64a1953a106993ce6859f057f95414b70235cf1"
+      "hash": "sha256:961ae616b71d0241118fa7b0d10463f018bd4c48e9f72d2fe01d2f6adc7e36f9"
     }
   ],
   "edges": [
     {
-      "id": "dueAtEarliest#1",
+      "id": "lend.loans#sequence/dueAtEarliest~person->lend.loans#sequence/dueAtEarliest~screen:AddLoan:message:1",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/dueAtEarliest~person",
@@ -84,10 +84,10 @@
           }
         }
       },
-      "hash": "sha256:b5fcd890cd6e4a7a02a24f395883f19169ae18b4d91833c0453f161f85af4d5d"
+      "hash": "sha256:47f69a2020eadceb1ae445dcebe17a6e5a8bebc1ef8aa654f3d01105fb97a8f3"
     },
     {
-      "id": "dueAtEarliest#2",
+      "id": "lend.loans#sequence/dueAtEarliest~screen:AddLoan->lend.loans#sequence/dueAtEarliest~useCase:loadFriends:message:2",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/dueAtEarliest~screen:AddLoan",
@@ -130,10 +130,10 @@
           }
         }
       },
-      "hash": "sha256:cf2da71a29fa8645351faa155676d2247d220b41692af3aee127dd4cd2c9dce9"
+      "hash": "sha256:e0d2405649d985eaaa5336278af3c3b956f4d7d0d3731e22be14e6dbfafd1c60"
     },
     {
-      "id": "dueAtEarliest#3",
+      "id": "lend.loans#sequence/dueAtEarliest~useCase:loadFriends->lend.loans#sequence/dueAtEarliest~port:store:message:3",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/dueAtEarliest~useCase:loadFriends",
@@ -190,10 +190,10 @@
           }
         }
       },
-      "hash": "sha256:6c0c5a2574d0d970020062ebff9ac19307ef6a2d97b4610e5e387fc4d1f110f0"
+      "hash": "sha256:c85cd67678a8fdd083f5fb4733101df1976e4f70c20e8dae70eb82d71c15ce5a"
     },
     {
-      "id": "dueAtEarliest#4",
+      "id": "lend.loans#sequence/dueAtEarliest~port:store->lend.loans#sequence/dueAtEarliest~useCase:loadFriends:message:4",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/dueAtEarliest~port:store",
@@ -250,10 +250,10 @@
           }
         }
       },
-      "hash": "sha256:45fcad86f348d79c6eeaa8d0278bff45f42e726fda92f0672f1a582374c91161"
+      "hash": "sha256:8a4140d68d2b617764f9ad85d7f448b145d70af72325b777ebbb0d3d3f99d69e"
     },
     {
-      "id": "dueAtEarliest#5",
+      "id": "lend.loans#sequence/dueAtEarliest~useCase:loadFriends->lend.loans#sequence/dueAtEarliest~screen:AddLoan:message:5",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/dueAtEarliest~useCase:loadFriends",
@@ -310,10 +310,10 @@
           }
         }
       },
-      "hash": "sha256:2af959aa0cb357848b80718a345b40eee0c0a98e1254ccb1bce4d6df8641c486"
+      "hash": "sha256:007c447d0de64bfe5b73ca6e4ee9e491ef4425af3cf2324532dd2dbc104b3885"
     },
     {
-      "id": "dueAtEarliest#6",
+      "id": "lend.loans#sequence/dueAtEarliest~screen:AddLoan->lend.loans#sequence/dueAtEarliest~screen:AddLoan:message:6",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/dueAtEarliest~screen:AddLoan",
@@ -370,10 +370,10 @@
           }
         }
       },
-      "hash": "sha256:513ddefc2fad284c3b2cf1e48f6703958a9479c1fc803d1ee2b93a1182605c4c"
+      "hash": "sha256:0e8d5700bbf3f0af058b05f610a7e9e50a758bae9b699ff9a3e36a1c47052d92"
     },
     {
-      "id": "dueAtEarliest#7",
+      "id": "lend.loans#sequence/dueAtEarliest~person->lend.loans#sequence/dueAtEarliest~screen:AddLoan:message:7",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/dueAtEarliest~person",
@@ -417,10 +417,10 @@
           }
         }
       },
-      "hash": "sha256:c6bf669e1b86b5bd15ec7b3dd5ba05eb2f6da274a12ed989aa065cc58775e2b0"
+      "hash": "sha256:c276927ad83fa4dd4741bb4d7aefe2bba994d4b7072d7442089fb4b810ed9de0"
     },
     {
-      "id": "dueAtEarliest#8",
+      "id": "lend.loans#sequence/dueAtEarliest~screen:AddLoan->lend.loans#sequence/dueAtEarliest~screen:AddLoan:message:8",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/dueAtEarliest~screen:AddLoan",
@@ -477,10 +477,10 @@
           }
         }
       },
-      "hash": "sha256:07cd6894d037a04a7bba6691dfd82f30afcee83bfd26c1d881d8ae9fa1d4d27b"
+      "hash": "sha256:7a1d37082f9a80ca9896942d6887f44b5f26eb65302d3f96cc8f9fc58d4f3827"
     },
     {
-      "id": "dueAtEarliest#9",
+      "id": "lend.loans#sequence/dueAtEarliest~person->lend.loans#sequence/dueAtEarliest~screen:AddLoan:message:9",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/dueAtEarliest~person",
@@ -524,10 +524,10 @@
           }
         }
       },
-      "hash": "sha256:2947485070f570f0769f80b99a584854f2de4c18d6a512ad87cb55dce1b5e50b"
+      "hash": "sha256:72a17e6bdcde46f83f848eb859ca7cb4ad16c59633d6af88fbef9b0e0e94258e"
     },
     {
-      "id": "dueAtEarliest#10",
+      "id": "lend.loans#sequence/dueAtEarliest~screen:AddLoan->lend.loans#sequence/dueAtEarliest~screen:AddLoan:message:10",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/dueAtEarliest~screen:AddLoan",
@@ -584,10 +584,10 @@
           }
         }
       },
-      "hash": "sha256:621a7539818bb79730befd48c5057111d87fa181cbc880247a4c431c4ac64afa"
+      "hash": "sha256:e80c3a0ab9ee0a04a7d4fd2263e368e019726f816af20e372e7e582c2fa800d5"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:2be08b65f8db8df190a043d96951510dc827bd94f5c89b423d52ca3014bc2669"
+  "hash": "sha256:6f68c0cb7d40cb30d75a8e97a8ecd12cc77de940e3c3642c7947435b68c136d7"
 }

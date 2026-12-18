@@ -8,6 +8,10 @@
   },
   "source": [
     {
+      "file": ".sherpa/ir/lend.domain.yaml",
+      "hash": "sha256:31c3e81d7c5b846e3784d5e88307ce4ed07b3b70346dda8499552b5567ff1bf5"
+    },
+    {
       "file": ".sherpa/ir/lend.loan-store.yaml",
       "hash": "sha256:d26f5994e7762b32b875b26d3475517bfe6a52324d11608e181b9083c85c5669"
     }
@@ -26,7 +30,7 @@
           "kind": "operations",
           "members": [
             {
-              "id": "lend.loan-store#/operations/0",
+              "id": "lend.loan-store#/operations/listLoans",
               "name": "listLoans",
               "type": "list<domain.Loan>",
               "source": {
@@ -64,7 +68,7 @@
               }
             },
             {
-              "id": "lend.loan-store#/operations/1",
+              "id": "lend.loan-store#/operations/saveLoan",
               "name": "saveLoan",
               "type": "domain.Loan",
               "params": [
@@ -108,7 +112,7 @@
               }
             },
             {
-              "id": "lend.loan-store#/operations/2",
+              "id": "lend.loan-store#/operations/listFriends",
               "name": "listFriends",
               "type": "list<domain.Friend>",
               "source": {
@@ -146,7 +150,7 @@
               }
             },
             {
-              "id": "lend.loan-store#/operations/3",
+              "id": "lend.loan-store#/operations/saveFriend",
               "name": "saveFriend",
               "type": "domain.Friend",
               "params": [
@@ -195,7 +199,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.loan-store#/data/0",
+              "id": "lend.loan-store#/data/user-content",
               "name": "user-content",
               "source": {
                 "file": ".sherpa/ir/lend.loan-store.yaml",
@@ -218,7 +222,7 @@
               }
             },
             {
-              "id": "lend.loan-store#/data/1",
+              "id": "lend.loan-store#/data/name",
               "name": "name",
               "source": {
                 "file": ".sherpa/ir/lend.loan-store.yaml",
@@ -282,10 +286,10 @@
           }
         }
       },
-      "hash": "sha256:6e04b206bb2e77e9be7101b2d98b7525ad4d33c0d7d08f881f33a3b8d8a23a0e"
+      "hash": "sha256:bfeec4e00d6030f4f8db912aa400191e86e942830a4889e02ed8064aa13a6acf"
     },
     {
-      "id": "lend.loan-store#/errors/0",
+      "id": "lend.loan-store#/errors/Unavailable",
       "kind": "class",
       "name": "Unavailable",
       "title": "Unavailable",
@@ -325,10 +329,10 @@
           }
         }
       },
-      "hash": "sha256:cac369720a6db4b234689d2e67438dd161c14c324bd3b3e76f9c9e840d1c1b35"
+      "hash": "sha256:6b2ebdca6ced304a96b80c99adb3a7e1961d7b377bc7f16b820bc15d2465d251"
     },
     {
-      "id": "lend.loan-store#/errors/1",
+      "id": "lend.loan-store#/errors/TimedOut",
       "kind": "class",
       "name": "TimedOut",
       "title": "Timed out",
@@ -368,20 +372,160 @@
           }
         }
       },
-      "hash": "sha256:a8765232d99263db04e83bdcadba01a150fb2af81492fdc9608043c2a477946e"
+      "hash": "sha256:117cf373148859376036a6c388fd3629352328decad3c8351fd3cdcfdd8141a9"
+    },
+    {
+      "id": "lend.domain#/types/Loan",
+      "kind": "class",
+      "name": "domain.Loan",
+      "title": "Loan",
+      "stereotypes": [
+        "entity",
+        "imported"
+      ],
+      "group": "lend.loan-store#class~package/domain",
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/types/0/entity",
+        "span": {
+          "start": {
+            "byte": 350,
+            "line": 23,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 2182,
+            "line": 77,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 354,
+            "line": 23,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 358,
+            "line": 23,
+            "column": 15,
+            "utf16": 15
+          }
+        }
+      },
+      "hash": "sha256:db41b2e0a88644be3a1951b86de3438b09393f61952ce1dd3f8d255ac2ab639b"
+    },
+    {
+      "id": "lend.domain#/types/Friend",
+      "kind": "class",
+      "name": "domain.Friend",
+      "title": "Friend",
+      "stereotypes": [
+        "entity",
+        "imported"
+      ],
+      "group": "lend.loan-store#class~package/domain",
+      "source": {
+        "file": ".sherpa/ir/lend.domain.yaml",
+        "ir": "lend.domain",
+        "element": "/types/1/entity",
+        "span": {
+          "start": {
+            "byte": 2198,
+            "line": 78,
+            "column": 7,
+            "utf16": 7
+          },
+          "end": {
+            "byte": 3083,
+            "line": 104,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2202,
+            "line": 78,
+            "column": 11,
+            "utf16": 11
+          },
+          "end": {
+            "byte": 2208,
+            "line": 78,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:1c83002b5f07e26843a10f42f06b4609ffbe36acc0060ec2a7931a54fc4fc04e"
     }
   ],
   "edges": [
     {
-      "id": "lend.loan-store#/operations/0/raises/0",
+      "id": "lend.loan-store#->lend.domain#/types/Loan:dependency:listLoans",
       "kind": "dependency",
       "from": {
         "node": "lend.loan-store#",
-        "member": "lend.loan-store#/operations/0",
+        "member": "lend.loan-store#/operations/listLoans",
         "navigable": true
       },
       "to": {
-        "node": "lend.loan-store#/errors/0",
+        "node": "lend.domain#/types/Loan",
+        "navigable": true
+      },
+      "label": {
+        "text": "listLoans"
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.loan-store.yaml",
+        "ir": "lend.loan-store",
+        "element": "/operations/0",
+        "span": {
+          "start": {
+            "byte": 1091,
+            "line": 51,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1448,
+            "line": 68,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1095,
+            "line": 51,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1104,
+            "line": 51,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:91a4b379029a610b3c737359405c9f9fdc3ae09c41cad39a2e04081c586f0e22"
+    },
+    {
+      "id": "lend.loan-store#/operations/listLoans/raises/Unavailable",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.loan-store#",
+        "member": "lend.loan-store#/operations/listLoans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loan-store#/errors/Unavailable",
         "navigable": true
       },
       "stereotypes": [
@@ -412,18 +556,68 @@
           }
         }
       },
-      "hash": "sha256:9875d97261814ca5877bf5079e0fc294929c7b0ddd218747860e2453c999f1ee"
+      "hash": "sha256:544ae8753ae8025572feb7a81a9dc14a276182c253cd6a0cf4e47b4339cd87ec"
     },
     {
-      "id": "lend.loan-store#/operations/1/raises/0",
+      "id": "lend.loan-store#->lend.domain#/types/Loan:dependency:saveLoan",
       "kind": "dependency",
       "from": {
         "node": "lend.loan-store#",
-        "member": "lend.loan-store#/operations/1",
+        "member": "lend.loan-store#/operations/saveLoan",
         "navigable": true
       },
       "to": {
-        "node": "lend.loan-store#/errors/0",
+        "node": "lend.domain#/types/Loan",
+        "navigable": true
+      },
+      "label": {
+        "text": "saveLoan"
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.loan-store.yaml",
+        "ir": "lend.loan-store",
+        "element": "/operations/1",
+        "span": {
+          "start": {
+            "byte": 1450,
+            "line": 68,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2293,
+            "line": 101,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1454,
+            "line": 68,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1462,
+            "line": 68,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:9f1057b329dc816218e6c0e26c1f3e10fe0df5bfc600cde4751563bbe423147e"
+    },
+    {
+      "id": "lend.loan-store#/operations/saveLoan/raises/Unavailable",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.loan-store#",
+        "member": "lend.loan-store#/operations/saveLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loan-store#/errors/Unavailable",
         "navigable": true
       },
       "stereotypes": [
@@ -454,18 +648,18 @@
           }
         }
       },
-      "hash": "sha256:fff97b0411fa62b782727b36bcd7a6feb87e189a110810ea1e0064484cf180a2"
+      "hash": "sha256:5de8a171dbb5bf46dfaa686f044afd988293afc4dedf3ab59795aea5ca60988a"
     },
     {
-      "id": "lend.loan-store#/operations/1/raises/1",
+      "id": "lend.loan-store#/operations/saveLoan/raises/TimedOut",
       "kind": "dependency",
       "from": {
         "node": "lend.loan-store#",
-        "member": "lend.loan-store#/operations/1",
+        "member": "lend.loan-store#/operations/saveLoan",
         "navigable": true
       },
       "to": {
-        "node": "lend.loan-store#/errors/1",
+        "node": "lend.loan-store#/errors/TimedOut",
         "navigable": true
       },
       "stereotypes": [
@@ -496,18 +690,68 @@
           }
         }
       },
-      "hash": "sha256:5f24ce2638877879f8e0dc17ba1416887e781ad1cbe2d975baf0a5a27cfedcf0"
+      "hash": "sha256:c2b447fdd1b8ba231b80a33d333b31406627ff4abb09f7b6fb10ff0084b3e64a"
     },
     {
-      "id": "lend.loan-store#/operations/2/raises/0",
+      "id": "lend.loan-store#->lend.domain#/types/Friend:dependency:listFriends",
       "kind": "dependency",
       "from": {
         "node": "lend.loan-store#",
-        "member": "lend.loan-store#/operations/2",
+        "member": "lend.loan-store#/operations/listFriends",
         "navigable": true
       },
       "to": {
-        "node": "lend.loan-store#/errors/0",
+        "node": "lend.domain#/types/Friend",
+        "navigable": true
+      },
+      "label": {
+        "text": "listFriends"
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.loan-store.yaml",
+        "ir": "lend.loan-store",
+        "element": "/operations/2",
+        "span": {
+          "start": {
+            "byte": 2295,
+            "line": 101,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2660,
+            "line": 118,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2299,
+            "line": 101,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2310,
+            "line": 101,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:3a167d3499bd34092d860aeefdd4116cae914db11b6ddc5cb2802a6c20dbfe94"
+    },
+    {
+      "id": "lend.loan-store#/operations/listFriends/raises/Unavailable",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.loan-store#",
+        "member": "lend.loan-store#/operations/listFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loan-store#/errors/Unavailable",
         "navigable": true
       },
       "stereotypes": [
@@ -538,18 +782,68 @@
           }
         }
       },
-      "hash": "sha256:056aff808141180385c3699063c86d5fc20533d83267aef27e14cae7e7eac24e"
+      "hash": "sha256:978c017f6a53402a03c2c7b5681b0893208f58f15b71653c52e4aa7a3bc4a9b4"
     },
     {
-      "id": "lend.loan-store#/operations/3/raises/0",
+      "id": "lend.loan-store#->lend.domain#/types/Friend:dependency:saveFriend",
       "kind": "dependency",
       "from": {
         "node": "lend.loan-store#",
-        "member": "lend.loan-store#/operations/3",
+        "member": "lend.loan-store#/operations/saveFriend",
         "navigable": true
       },
       "to": {
-        "node": "lend.loan-store#/errors/0",
+        "node": "lend.domain#/types/Friend",
+        "navigable": true
+      },
+      "label": {
+        "text": "saveFriend"
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.loan-store.yaml",
+        "ir": "lend.loan-store",
+        "element": "/operations/3",
+        "span": {
+          "start": {
+            "byte": 2662,
+            "line": 118,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 3311,
+            "line": 144,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2666,
+            "line": 118,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2676,
+            "line": 118,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:e7e58c5d0e2e7504c49003508c451adae5944dd84df0cf6f9024c4d627676cd7"
+    },
+    {
+      "id": "lend.loan-store#/operations/saveFriend/raises/Unavailable",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.loan-store#",
+        "member": "lend.loan-store#/operations/saveFriend",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loan-store#/errors/Unavailable",
         "navigable": true
       },
       "stereotypes": [
@@ -580,10 +874,15 @@
           }
         }
       },
-      "hash": "sha256:60150cfc91b6e5ff5b6a08ec0b0411614e1003422bf9edd6c2204fd99874ef56"
+      "hash": "sha256:674916e4f30fad7d92ff7c3170288075e0778c4e475354c800c91283bcc27284"
     }
   ],
-  "groups": [],
+  "groups": [
+    {
+      "id": "lend.loan-store#class~package/domain",
+      "name": "domain (lend.domain)"
+    }
+  ],
   "diagnostics": [],
-  "hash": "sha256:74422b957f80e76dff49694d38daf9831ba760e66282ec89c7f95535e5b0d83e"
+  "hash": "sha256:adddfed2eead579c3ef9e89a958a118caea18af7936ca6d68027c75f84c65805"
 }

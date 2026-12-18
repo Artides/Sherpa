@@ -1,0 +1,68 @@
+lend.domain#class	class	Loans and friends: types
+lend.domain#state/LoanLifecycle	state-machine	Loans and friends: Life of a loan
+lend.clock#class	class	Clock: interface
+lend.clock#state/protocol	state-machine	Clock: protocol
+lend.contacts#class	class	Contacts: interface
+lend.contacts#state/protocol	state-machine	Contacts: protocol
+lend.loan-store#class	class	Loan store: interface
+lend.loan-store#state/protocol	state-machine	Loan store: protocol
+lend.reminders#class	class	Reminders: interface
+lend.reminders#state/protocol	state-machine	Reminders: protocol
+lend.friends#state/FriendList	state-machine	Friends: Friend list
+lend.friends#state/AddFriend	state-machine	Friends: Add friend
+lend.friends#activity/loadFriends	activity	Friends: Load the friends
+lend.friends#activity/pickContact	activity	Friends: Pick a contact
+lend.friends#activity/addFriend	activity	Friends: Add a friend
+lend.friends#sequence/addFromContacts	sequence	Friends: A friend added from contacts keeps only the name
+lend.friends#sequence/contactsRefused	sequence	Friends: With contacts refused the name is typed
+lend.friends#sequence/pickerClosed	sequence	Friends: Closing the picker lets the name be typed
+lend.friends#sequence/sameNameTwice	sequence	Friends: Two friends cannot share a name
+lend.friends#sequence/nameTooLong	sequence	Friends: A name has at most 60 characters
+lend.friends#sequence/friendNotSaved	sequence	Friends: A failed save keeps the name
+lend.friends#sequence/friendsNotRead	sequence	Friends: The list says when the friends cannot be read
+lend.friends#sequence/retryFriends	sequence	Friends: Retrying after a failed load
+lend.friends#sequence/typingClearsContact	sequence	Friends: Typing a name drops the picked contact
+lend.friends#sequence/saveNeedsName	sequence	Friends: Saving needs a name
+lend.friends#sequence/closeAddFriend	sequence	Friends: Closing the add form
+lend.friends#sequence/friendStoreUnavailable	sequence	Friends: The store is unavailable when adding
+lend.friends#navigation	navigation	Friends: navigation
+lend.friends#use-case	use-case	Friends: use cases
+lend.loans#state/LoanList	state-machine	Loans: Loan list
+lend.loans#state/LoanDetail	state-machine	Loans: Loan detail
+lend.loans#state/AddLoan	state-machine	Loans: Lend form
+lend.loans#activity/loadLoans	activity	Loans: Load the open loans
+lend.loans#activity/loadFriends	activity	Loans: Load the friends
+lend.loans#activity/lendThing	activity	Loans: Lend a thing
+lend.loans#activity/returnLoan	activity	Loans: Mark returned
+lend.loans#activity/loseLoan	activity	Loans: Mark lost
+lend.loans#sequence/lendOne	sequence	Loans: Lending a thing adds it to the list
+lend.loans#sequence/saveTimesOut	sequence	Loans: A save that times out leaves the user unsure
+lend.loans#sequence/saveFails	sequence	Loans: A failed save keeps what was typed
+lend.loans#sequence/thingTooLong	sequence	Loans: A loan's thing has at most 80 characters
+lend.loans#sequence/noFriendYet	sequence	Loans: The lend form asks for a friend first
+lend.loans#sequence/loansNotRead	sequence	Loans: The list says when the loans cannot be read
+lend.loans#sequence/returnOne	sequence	Loans: Returning a loan takes it off the list
+lend.loans#sequence/loseOne	sequence	Loans: Losing a loan takes it off the list
+lend.loans#sequence/closedTwice	sequence	Loans: A loan closed elsewhere says so
+lend.loans#sequence/reminderNotCancelled	sequence	Loans: A reminder that cannot be cancelled is said
+lend.loans#sequence/retryLoans	sequence	Loans: Retrying after a failed load
+lend.loans#sequence/friendsNotReadInForm	sequence	Loans: The form cannot read the friends
+lend.loans#sequence/dueSooner	sequence	Loans: Moving the due date sooner
+lend.loans#sequence/dueAtEarliest	sequence	Loans: The due date stops at one week
+lend.loans#sequence/dueLater	sequence	Loans: Moving the due date later
+lend.loans#sequence/dueAtLatest	sequence	Loans: The due date stops at one year
+lend.loans#sequence/saveNeedsFriend	sequence	Loans: Saving needs a friend
+lend.loans#sequence/clockUnavailable	sequence	Loans: The clock is unavailable when lending
+lend.loans#sequence/reminderNotScheduled	sequence	Loans: The reminder cannot be scheduled
+lend.loans#sequence/returnNotSaved	sequence	Loans: Marking returned cannot be saved
+lend.loans#sequence/loseNotLent	sequence	Loans: Losing a loan that is not lent
+lend.loans#sequence/lostTimesOut	sequence	Loans: Marking lost times out
+lend.loans#sequence/lostNotSaved	sequence	Loans: Marking lost cannot be saved
+lend.loans#sequence/lostReminderStays	sequence	Loans: The reminder of a lost loan stays
+lend.loans#sequence/friendsFromList	sequence	Loans: The friends open from the list
+lend.loans#navigation	navigation	Loans: navigation
+lend.loans#use-case	use-case	Loans: use cases
+lend.app#component	component	Lend: components
+lend.app#deployment	deployment	Lend: deployment
+lend.app#package	package	Lend: packages
+brief:lend#trace	trace	lend: trace

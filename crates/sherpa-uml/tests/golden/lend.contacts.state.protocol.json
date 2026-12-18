@@ -15,7 +15,7 @@
   ],
   "nodes": [
     {
-      "id": "lend.contacts#/protocol/states/0",
+      "id": "lend.contacts#/protocol/states/idle",
       "kind": "state",
       "name": "idle",
       "title": "Idle",
@@ -52,25 +52,25 @@
           }
         }
       },
-      "hash": "sha256:246c2c506e1476d3bd099160f15259180bdd32437dbff82527018d382cae9285"
+      "hash": "sha256:5c71348c2540c904805a49cb1b18e6f20451e6957ea5d7abdda40e64b6fb0a04"
     },
     {
       "id": "lend.contacts#state/protocol~initial",
       "kind": "initial",
       "name": "initial",
-      "hash": "sha256:8ca588cb3457ad77b79978639387cc6e55fdad67ef8cbb86143cd841e7f894e8"
+      "hash": "sha256:69a9d8a2ab1088e70b6cae80dc3abecfb7e07ff66c0172ee0d9300175c31fcd6"
     }
   ],
   "edges": [
     {
-      "id": "lend.contacts#state/protocol~initial->lend.contacts#/protocol/states/0:transition:initial",
+      "id": "lend.contacts#state/protocol~initial->lend.contacts#/protocol/states/idle:transition:initial",
       "kind": "transition",
       "from": {
         "node": "lend.contacts#state/protocol~initial",
         "navigable": true
       },
       "to": {
-        "node": "lend.contacts#/protocol/states/0",
+        "node": "lend.contacts#/protocol/states/idle",
         "navigable": true
       },
       "source": {
@@ -92,17 +92,17 @@
           }
         }
       },
-      "hash": "sha256:626bff1cd6610f3adc10866b1748a7219347d6bc8aba8769346a1e5570e84e3f"
+      "hash": "sha256:41aed37e55bfbfca0d8890dc55cd008e8f97d219f068598c44fe4b46336f1abc"
     },
     {
-      "id": "lend.contacts#/protocol/transitions/0",
+      "id": "lend.contacts#/protocol/transitions/pickWhenIdle",
       "kind": "transition",
       "from": {
-        "node": "lend.contacts#/protocol/states/0",
+        "node": "lend.contacts#/protocol/states/idle",
         "navigable": true
       },
       "to": {
-        "node": "lend.contacts#/protocol/states/0",
+        "node": "lend.contacts#/protocol/states/idle",
         "navigable": true
       },
       "label": {
@@ -147,10 +147,10 @@
           }
         }
       },
-      "hash": "sha256:608486792e3bcc5902d39fefbfb70d813ddb559ce858633ca021eb7ac290aee8"
+      "hash": "sha256:3ea9ccf0f535e0efa5ed22eee947e2558112b03df555f1015631abf4a0cd5ea4"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:f0814cfc40782c24acb7625d3af45df98576c9b9d587caf9c2f3ee7ffdd95fbd"
+  "hash": "sha256:627e031b37594f7f157dd51fec64432816073812981e3af24072dc4b8adfbb8d"
 }

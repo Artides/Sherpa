@@ -18,30 +18,30 @@
       "id": "lend.friends#sequence/typingClearsContact~person",
       "kind": "lifeline",
       "name": "person",
-      "hash": "sha256:198dcd47b71d48cda2c9670d2e61f41aecd5e7cd2eee7cfbf1aa9d07bb9e4cfe"
+      "hash": "sha256:c256c8bd55208b6632dac1885cd2d81794b040e158f7ba32c1be3c1fae0160d5"
     },
     {
       "id": "lend.friends#sequence/typingClearsContact~screen:AddFriend",
       "kind": "lifeline",
       "name": "screen:AddFriend",
-      "hash": "sha256:76cd2be7b2d966af91ad687c0d8cadfe8f36035aa913eb7664a0ec3482bb075d"
+      "hash": "sha256:c7568fdce333546630b4b866afd32d7e418050ade6b26e0a1f3a28b5684315a0"
     },
     {
       "id": "lend.friends#sequence/typingClearsContact~useCase:pickContact",
       "kind": "lifeline",
       "name": "useCase:pickContact",
-      "hash": "sha256:bfaeaa5aa310061e8152e8a21ae46e88843e14249740002b7c1d1a77bda62ae2"
+      "hash": "sha256:f367f688c13deaa72f78d83473116f5d5c43d0123f8348717375cd0a990f0aa9"
     },
     {
       "id": "lend.friends#sequence/typingClearsContact~port:contacts",
       "kind": "lifeline",
       "name": "port:contacts",
-      "hash": "sha256:29a1761dada58fce0861692cae78e3cd809e7e49a295756ec453ea92cc1a21e4"
+      "hash": "sha256:86bad3a9d3e4f378a3b61360a62d16faf6e2bd3b31d851f0077c1c7ef46e0670"
     }
   ],
   "edges": [
     {
-      "id": "typingClearsContact#1",
+      "id": "lend.friends#sequence/typingClearsContact~person->lend.friends#sequence/typingClearsContact~screen:AddFriend:message:1",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/typingClearsContact~person",
@@ -84,10 +84,10 @@
           }
         }
       },
-      "hash": "sha256:01e58ed1c9bed362f23f0e711929ee04037606afffafbd6d1b6e4d12c3254cde"
+      "hash": "sha256:f8b438f16341f3fbb6641be6efcfa5404e4cabe516538f0183a90a19457a4045"
     },
     {
-      "id": "typingClearsContact#2",
+      "id": "lend.friends#sequence/typingClearsContact~screen:AddFriend->lend.friends#sequence/typingClearsContact~useCase:pickContact:message:2",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/typingClearsContact~screen:AddFriend",
@@ -130,10 +130,10 @@
           }
         }
       },
-      "hash": "sha256:8ff355b05ca597d978beda2a75b3af8bb65584605e09ad824be006008b6596b5"
+      "hash": "sha256:afdf16c8f85457a035e6843731eafb51fe361bec4b2b1218a071ede4e16eaf31"
     },
     {
-      "id": "typingClearsContact#3",
+      "id": "lend.friends#sequence/typingClearsContact~useCase:pickContact->lend.friends#sequence/typingClearsContact~port:contacts:message:3",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/typingClearsContact~useCase:pickContact",
@@ -190,10 +190,10 @@
           }
         }
       },
-      "hash": "sha256:93ae76825b19f3d5a8a4a85320e652c40b06a3b5f3346ee01db72aeefe56803c"
+      "hash": "sha256:1cb56ce9a6691e4c09a01ebe5600307abfa368a28675100443fab48afc77677d"
     },
     {
-      "id": "typingClearsContact#4",
+      "id": "lend.friends#sequence/typingClearsContact~port:contacts->lend.friends#sequence/typingClearsContact~useCase:pickContact:message:4",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/typingClearsContact~port:contacts",
@@ -250,10 +250,10 @@
           }
         }
       },
-      "hash": "sha256:7bb7e3c0f870ac117f30974517a9b349c4cb513146abe0dfa4bd486d3ddda59c"
+      "hash": "sha256:319bcd5cfec4123f1058600e53957732b7c91666894d86b522809a477bee2c90"
     },
     {
-      "id": "typingClearsContact#5",
+      "id": "lend.friends#sequence/typingClearsContact~useCase:pickContact->lend.friends#sequence/typingClearsContact~screen:AddFriend:message:5",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/typingClearsContact~useCase:pickContact",
@@ -310,10 +310,10 @@
           }
         }
       },
-      "hash": "sha256:6b2a477d37be08d0efe119ba33803a9c94b3912a00422629fd23948bd1123a5c"
+      "hash": "sha256:e4a3e76ec40c4bde963f6090d61177fbc50e3a7411cc5a85fe263efed0258605"
     },
     {
-      "id": "typingClearsContact#6",
+      "id": "lend.friends#sequence/typingClearsContact~screen:AddFriend->lend.friends#sequence/typingClearsContact~screen:AddFriend:message:6",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/typingClearsContact~screen:AddFriend",
@@ -370,10 +370,10 @@
           }
         }
       },
-      "hash": "sha256:3e2476e7539b2c7d1352640def6932b43b0b93f7d1ddd08704765dce29158073"
+      "hash": "sha256:e1dfa1f50fa01cb5faf117153e84ff12331b467e0e2670b03ac4eb4016d1c490"
     },
     {
-      "id": "typingClearsContact#7",
+      "id": "lend.friends#sequence/typingClearsContact~person->lend.friends#sequence/typingClearsContact~screen:AddFriend:message:7",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/typingClearsContact~person",
@@ -417,10 +417,10 @@
           }
         }
       },
-      "hash": "sha256:57d9e611bbaa8051fef4d73cecae2248682c0ff19a64b90426e95337f1fbf6b4"
+      "hash": "sha256:95b72475c7ad97da32a4d0293cb9d31b74f850541757b13a7e7065c42cf56119"
     },
     {
-      "id": "typingClearsContact#8",
+      "id": "lend.friends#sequence/typingClearsContact~screen:AddFriend->lend.friends#sequence/typingClearsContact~screen:AddFriend:message:8",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/typingClearsContact~screen:AddFriend",
@@ -477,10 +477,10 @@
           }
         }
       },
-      "hash": "sha256:642604fac3d02b69176d2996f7bb851534182e39f9fdd312f2e9cfd347daebfe"
+      "hash": "sha256:5634406b957b3b67bbe94c2d21119faa3690d693f479c936db2f0bf4d8463db1"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:1c4d9143c9436b725d0606ff29dea6dd62c01eb4ba836a8f890c49f9a3a3a52e"
+  "hash": "sha256:db4bf2c2f04e81798c917fbf4f45b0c5f60027ee06fd3548527cbab22fe026f3"
 }

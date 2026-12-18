@@ -223,6 +223,8 @@ On each new connection the server reads the peer's credentials from the operatin
 
 `sherpa serve --stdio` serves one connection on its standard input and output: the process that started it. It reads one JSON-RPC message per line and writes one per line, UTF-8, with no line break inside a message. When its input ends, it answers the calls already received, cancels the queued ones (exit 4), and exits 0. It creates no socket and writes `server.json` only to describe itself (with no socket path), so FS-PROTO-17 still finds it.
 
+> **Note 2026-12-18 (M9, plan §3.1 amended):** because `sherpa serve` starts the server, the `sherpa` binary (`sherpa-cli`) ranks one layer above `sherpa-server`; the server never depends on the CLI.
+
 - **Source:** plan §3.13 (stdio transport); old docs `docs/protocol.md` §1 (stdio; ends when the input ends and every call has been answered).
 - **Acceptance:**
   - `fs_proto_16_stdio_ends_after_input`: *Given* `sherpa serve --stdio` sent `rpc.hello`, `flow.status` and `flow.next` and then end of input, *when* it runs, *then* it answers all three and exits 0.

@@ -242,6 +242,8 @@ A file the lock records that no unit plans is listed for removal (FS-GEN-26) and
 
 `drift --restore {target?, paths?}` is a write that puts back, for `edited` and `missing` files whose lock entry was validated under the plan's key, the bytes the engine knows without a model: a program unit is rendered again; a model unit is taken from the unit cache when the cached body has the lock's `content`; a person unit is taken from its canonical copy (FS-GEN-36). Restored files are written through an apply with their header lines. Every other drift (an `unknown` file, a model unit with no cache entry, a file whose entry is not validated under the plan's key) is left as it is and named. Restore never changes the lock, never calls a model and never removes a file. It exits 0 when nothing blocking is left, 1 otherwise.
 
+> **Note 2026-12-18 (M9, Q-PROTO-8 of [14-protocol.md](14-protocol.md)):** `drift --restore` in this file names the method `drift.restore`; the command line spells it `sherpa drift restore` (one spelling per command, from the method table). The rule is otherwise unchanged.
+
 - **Source:** decision 0030 (`--restore`); observed behaviour (ts-oracle-2 `src/core/generate/drift.ts` `restoreDrift`: unknown files are left for a person; a restore limited to given paths).
 - **Acceptance:**
   - `fs_gen_18_template_file_is_restored`: *Given* an edited template unit of Lend, *when* `drift --restore` runs, *then* the file has its engine bytes again, the lock is unchanged, and `drift` exits 0.

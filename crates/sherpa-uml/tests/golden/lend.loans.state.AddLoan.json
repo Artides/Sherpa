@@ -15,7 +15,7 @@
   ],
   "nodes": [
     {
-      "id": "lend.loans#/screens/2/machine/states/0",
+      "id": "lend.loans#/screens/AddLoan/machine/states/loading",
       "kind": "state",
       "name": "loading",
       "title": "Loading",
@@ -24,7 +24,7 @@
           "kind": "entry",
           "members": [
             {
-              "id": "lend.loans#/screens/2/machine/states/0/screens/2/machine/states/0/entry/0",
+              "id": "lend.loans#/screens/AddLoan/machine/states/loading/entry/run:loadFriends",
               "name": "run loadFriends",
               "text": "run loadFriends",
               "source": {
@@ -53,7 +53,7 @@
           "kind": "internal",
           "members": [
             {
-              "id": "lend.loans#/screens/2/machine/states/0/screens/2/machine/ignored/0/thingChanged",
+              "id": "lend.loans#/screens/AddLoan/machine/states/loading/ignored/thingChanged",
               "name": "thingChanged",
               "text": "The form waits for the friends.",
               "source": {
@@ -77,7 +77,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/0/screens/2/machine/ignored/0/friendPicked",
+              "id": "lend.loans#/screens/AddLoan/machine/states/loading/ignored/friendPicked",
               "name": "friendPicked",
               "text": "The form waits for the friends.",
               "source": {
@@ -101,7 +101,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/0/screens/2/machine/ignored/0/soonerTapped",
+              "id": "lend.loans#/screens/AddLoan/machine/states/loading/ignored/soonerTapped",
               "name": "soonerTapped",
               "text": "The form waits for the friends.",
               "source": {
@@ -125,7 +125,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/0/screens/2/machine/ignored/0/laterTapped",
+              "id": "lend.loans#/screens/AddLoan/machine/states/loading/ignored/laterTapped",
               "name": "laterTapped",
               "text": "The form waits for the friends.",
               "source": {
@@ -149,7 +149,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/0/screens/2/machine/ignored/0/saveTapped",
+              "id": "lend.loans#/screens/AddLoan/machine/states/loading/ignored/saveTapped",
               "name": "saveTapped",
               "text": "The form waits for the friends.",
               "source": {
@@ -173,7 +173,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/0/screens/2/machine/ignored/0/saved",
+              "id": "lend.loans#/screens/AddLoan/machine/states/loading/ignored/saved",
               "name": "saved",
               "text": "The form waits for the friends.",
               "source": {
@@ -197,7 +197,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/0/screens/2/machine/ignored/0/saveFailed",
+              "id": "lend.loans#/screens/AddLoan/machine/states/loading/ignored/saveFailed",
               "name": "saveFailed",
               "text": "The form waits for the friends.",
               "source": {
@@ -221,7 +221,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/0/screens/2/machine/ignored/0/closeTapped",
+              "id": "lend.loans#/screens/AddLoan/machine/states/loading/ignored/closeTapped",
               "name": "closeTapped",
               "text": "The form waits for the friends.",
               "source": {
@@ -280,10 +280,10 @@
           }
         }
       },
-      "hash": "sha256:46b24d14e168fbeb814a03981c34971a13eccc26c782053fe842dc933bd04883"
+      "hash": "sha256:ff9f0b744d1660a8b234589aa819fff99e451ccc0285d9b351181fefe7de87e2"
     },
     {
-      "id": "lend.loans#/screens/2/machine/states/1",
+      "id": "lend.loans#/screens/AddLoan/machine/states/editing",
       "kind": "state",
       "name": "editing",
       "title": "Editing",
@@ -292,7 +292,7 @@
           "kind": "internal",
           "members": [
             {
-              "id": "lend.loans#/screens/2/machine/states/1/screens/2/machine/ignored/1/friendsLoaded",
+              "id": "lend.loans#/screens/AddLoan/machine/states/editing/ignored/friendsLoaded",
               "name": "friendsLoaded",
               "text": "Nothing is being read or stored.",
               "source": {
@@ -316,7 +316,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/1/screens/2/machine/ignored/1/friendsFailed",
+              "id": "lend.loans#/screens/AddLoan/machine/states/editing/ignored/friendsFailed",
               "name": "friendsFailed",
               "text": "Nothing is being read or stored.",
               "source": {
@@ -340,7 +340,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/1/screens/2/machine/ignored/1/saved",
+              "id": "lend.loans#/screens/AddLoan/machine/states/editing/ignored/saved",
               "name": "saved",
               "text": "Nothing is being read or stored.",
               "source": {
@@ -364,7 +364,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/1/screens/2/machine/ignored/1/saveFailed",
+              "id": "lend.loans#/screens/AddLoan/machine/states/editing/ignored/saveFailed",
               "name": "saveFailed",
               "text": "Nothing is being read or stored.",
               "source": {
@@ -423,10 +423,10 @@
           }
         }
       },
-      "hash": "sha256:6e828cac68eeb452e81a1a5d2fdb33179ff2bca417c99a8e992881bf780e3417"
+      "hash": "sha256:895e77bad2d75e5e473cfc5a6355fe51d7b7fe7b4c383f5ac7f262827b92904e"
     },
     {
-      "id": "lend.loans#/screens/2/machine/states/2",
+      "id": "lend.loans#/screens/AddLoan/machine/states/saving",
       "kind": "state",
       "name": "saving",
       "title": "Saving",
@@ -435,7 +435,7 @@
           "kind": "internal",
           "members": [
             {
-              "id": "lend.loans#/screens/2/machine/states/2/screens/2/machine/ignored/2/friendsLoaded",
+              "id": "lend.loans#/screens/AddLoan/machine/states/saving/ignored/friendsLoaded",
               "name": "friendsLoaded",
               "text": "The form waits for the store.",
               "source": {
@@ -459,7 +459,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/2/screens/2/machine/ignored/2/friendsFailed",
+              "id": "lend.loans#/screens/AddLoan/machine/states/saving/ignored/friendsFailed",
               "name": "friendsFailed",
               "text": "The form waits for the store.",
               "source": {
@@ -483,7 +483,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/2/screens/2/machine/ignored/2/thingChanged",
+              "id": "lend.loans#/screens/AddLoan/machine/states/saving/ignored/thingChanged",
               "name": "thingChanged",
               "text": "The form waits for the store.",
               "source": {
@@ -507,7 +507,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/2/screens/2/machine/ignored/2/friendPicked",
+              "id": "lend.loans#/screens/AddLoan/machine/states/saving/ignored/friendPicked",
               "name": "friendPicked",
               "text": "The form waits for the store.",
               "source": {
@@ -531,7 +531,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/2/screens/2/machine/ignored/2/soonerTapped",
+              "id": "lend.loans#/screens/AddLoan/machine/states/saving/ignored/soonerTapped",
               "name": "soonerTapped",
               "text": "The form waits for the store.",
               "source": {
@@ -555,7 +555,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/2/screens/2/machine/ignored/2/laterTapped",
+              "id": "lend.loans#/screens/AddLoan/machine/states/saving/ignored/laterTapped",
               "name": "laterTapped",
               "text": "The form waits for the store.",
               "source": {
@@ -579,7 +579,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/2/screens/2/machine/ignored/2/saveTapped",
+              "id": "lend.loans#/screens/AddLoan/machine/states/saving/ignored/saveTapped",
               "name": "saveTapped",
               "text": "The form waits for the store.",
               "source": {
@@ -603,7 +603,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/2/screens/2/machine/ignored/2/closeTapped",
+              "id": "lend.loans#/screens/AddLoan/machine/states/saving/ignored/closeTapped",
               "name": "closeTapped",
               "text": "The form waits for the store.",
               "source": {
@@ -662,10 +662,10 @@
           }
         }
       },
-      "hash": "sha256:57e7cf98b8761e44731801b21ee4aada3b0b2cfe27a2422f63dd978fe1c7a688"
+      "hash": "sha256:b33b2af3917ace20d1125d72cf6386b2ad9e9f29fd39d264dceee827fcae49a2"
     },
     {
-      "id": "lend.loans#/screens/2/machine/states/3",
+      "id": "lend.loans#/screens/AddLoan/machine/states/settled",
       "kind": "state",
       "name": "settled",
       "title": "Settled",
@@ -674,7 +674,7 @@
           "kind": "internal",
           "members": [
             {
-              "id": "lend.loans#/screens/2/machine/states/3/screens/2/machine/ignored/3/friendsLoaded",
+              "id": "lend.loans#/screens/AddLoan/machine/states/settled/ignored/friendsLoaded",
               "name": "friendsLoaded",
               "text": "Only closing is left.",
               "source": {
@@ -698,7 +698,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/3/screens/2/machine/ignored/3/friendsFailed",
+              "id": "lend.loans#/screens/AddLoan/machine/states/settled/ignored/friendsFailed",
               "name": "friendsFailed",
               "text": "Only closing is left.",
               "source": {
@@ -722,7 +722,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/3/screens/2/machine/ignored/3/thingChanged",
+              "id": "lend.loans#/screens/AddLoan/machine/states/settled/ignored/thingChanged",
               "name": "thingChanged",
               "text": "Only closing is left.",
               "source": {
@@ -746,7 +746,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/3/screens/2/machine/ignored/3/friendPicked",
+              "id": "lend.loans#/screens/AddLoan/machine/states/settled/ignored/friendPicked",
               "name": "friendPicked",
               "text": "Only closing is left.",
               "source": {
@@ -770,7 +770,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/3/screens/2/machine/ignored/3/soonerTapped",
+              "id": "lend.loans#/screens/AddLoan/machine/states/settled/ignored/soonerTapped",
               "name": "soonerTapped",
               "text": "Only closing is left.",
               "source": {
@@ -794,7 +794,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/3/screens/2/machine/ignored/3/laterTapped",
+              "id": "lend.loans#/screens/AddLoan/machine/states/settled/ignored/laterTapped",
               "name": "laterTapped",
               "text": "Only closing is left.",
               "source": {
@@ -818,7 +818,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/3/screens/2/machine/ignored/3/saveTapped",
+              "id": "lend.loans#/screens/AddLoan/machine/states/settled/ignored/saveTapped",
               "name": "saveTapped",
               "text": "Only closing is left.",
               "source": {
@@ -842,7 +842,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/3/screens/2/machine/ignored/3/saved",
+              "id": "lend.loans#/screens/AddLoan/machine/states/settled/ignored/saved",
               "name": "saved",
               "text": "Only closing is left.",
               "source": {
@@ -866,7 +866,7 @@
               }
             },
             {
-              "id": "lend.loans#/screens/2/machine/states/3/screens/2/machine/ignored/3/saveFailed",
+              "id": "lend.loans#/screens/AddLoan/machine/states/settled/ignored/saveFailed",
               "name": "saveFailed",
               "text": "Only closing is left.",
               "source": {
@@ -925,10 +925,10 @@
           }
         }
       },
-      "hash": "sha256:8bcee55bf46612f6eaeb017457465d7f02f824aaf4cfbfbdac4fb878637a2b3d"
+      "hash": "sha256:af1ee97bdc567d23867c2e9980c5272a5f3456d9db63423da17d081b0a1c62ce"
     },
     {
-      "id": "lend.loans#/screens/2/machine/states/4",
+      "id": "lend.loans#/screens/AddLoan/machine/states/closed",
       "kind": "final",
       "name": "closed",
       "title": "Closed",
@@ -965,25 +965,25 @@
           }
         }
       },
-      "hash": "sha256:6e7900ba8d4d42bbb981d60f34f61f8e2fd13b459e498933bf227cbf7de269a5"
+      "hash": "sha256:c5752ecbcd6e1d4b482e45454a5bc284d23881be7399bb61d100c57950731f27"
     },
     {
       "id": "lend.loans#state/AddLoan~initial",
       "kind": "initial",
       "name": "initial",
-      "hash": "sha256:ee4e2f4d5c36fdaa9ada46683c15e0f4148fb034ae88a25ea39f8b67ba54b0d3"
+      "hash": "sha256:bc759f4d4fc519a9ca50c7fed198af6476baa4b6a1f327137a82048ae1d2485b"
     }
   ],
   "edges": [
     {
-      "id": "lend.loans#state/AddLoan~initial->lend.loans#/screens/2/machine/states/0:transition:initial",
+      "id": "lend.loans#state/AddLoan~initial->lend.loans#/screens/AddLoan/machine/states/loading:transition:initial",
       "kind": "transition",
       "from": {
         "node": "lend.loans#state/AddLoan~initial",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2/machine/states/0",
+        "node": "lend.loans#/screens/AddLoan/machine/states/loading",
         "navigable": true
       },
       "source": {
@@ -1005,17 +1005,17 @@
           }
         }
       },
-      "hash": "sha256:625f15891a12d08e8b11e839e163023b82d53f3fc93d037e880fbee91a640e29"
+      "hash": "sha256:66dddcfed75ef3e43de47bdbf61c19d130ff22fd8a3ada9142077cc4d311cb41"
     },
     {
-      "id": "lend.loans#/screens/2/machine/transitions/0",
+      "id": "lend.loans#/screens/AddLoan/machine/transitions/gotFriends",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/2/machine/states/0",
+        "node": "lend.loans#/screens/AddLoan/machine/states/loading",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "label": {
@@ -1061,17 +1061,17 @@
           }
         }
       },
-      "hash": "sha256:984363a262c45b910de00a566a16dbc76472324ddff1c3d41fab2d4950dc6c5a"
+      "hash": "sha256:2329586264023e10d9ab1457253951f1ca0cb16bd944a7640117a786f7c2c7a3"
     },
     {
-      "id": "lend.loans#/screens/2/machine/transitions/1",
+      "id": "lend.loans#/screens/AddLoan/machine/transitions/noFriends",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/2/machine/states/0",
+        "node": "lend.loans#/screens/AddLoan/machine/states/loading",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2/machine/states/3",
+        "node": "lend.loans#/screens/AddLoan/machine/states/settled",
         "navigable": true
       },
       "label": {
@@ -1117,17 +1117,17 @@
           }
         }
       },
-      "hash": "sha256:61b57a61e0968bfe3bd03db90b36f895a90f6302e74cf70f225fb26abe564d8a"
+      "hash": "sha256:d964926c96b418b0ad26d1c796d8ac5ce1214c568e7d3b1c5ab0a0a167ee6d7f"
     },
     {
-      "id": "lend.loans#/screens/2/machine/transitions/2",
+      "id": "lend.loans#/screens/AddLoan/machine/transitions/edit",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "label": {
@@ -1173,17 +1173,17 @@
           }
         }
       },
-      "hash": "sha256:afdb433d70e03cb9a28527f14b40781f8c4ae65293200af11caded0e24383a81"
+      "hash": "sha256:1d559691cd0d736158f8b842592ed0ead04642019ee7c085460fae23261de28f"
     },
     {
-      "id": "lend.loans#/screens/2/machine/transitions/3",
+      "id": "lend.loans#/screens/AddLoan/machine/transitions/pick",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "label": {
@@ -1229,17 +1229,17 @@
           }
         }
       },
-      "hash": "sha256:7eac8009bd36db6311f33c350eb7efdacd7d34b12c8cdcfed33745a90ea46694"
+      "hash": "sha256:3d3dbc5b66ed7a493a30ef93136f152b197a20aab3a0f9ac1f729ea5eb652026"
     },
     {
-      "id": "lend.loans#/screens/2/machine/transitions/4",
+      "id": "lend.loans#/screens/AddLoan/machine/transitions/sooner",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "label": {
@@ -1286,17 +1286,17 @@
           }
         }
       },
-      "hash": "sha256:37af8bab07ea78131f9cd4787c52461248cf07f9f0bf091036d0fca2917abcc2"
+      "hash": "sha256:02f5e283fc761f36ae2eadf2320b25420fa0934debe6a448f11d8b469772fd37"
     },
     {
-      "id": "lend.loans#/screens/2/machine/transitions/5",
+      "id": "lend.loans#/screens/AddLoan/machine/transitions/notSooner",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "label": {
@@ -1341,17 +1341,17 @@
           }
         }
       },
-      "hash": "sha256:9a88bc433c6d6e6db1e00d15db210ccf7f2dc4af31a79f9c12e6b9221c261e53"
+      "hash": "sha256:7995cfee82d187ffa0275476bba07b2ed17f4d4f2c4cdf37fb78e3644181080f"
     },
     {
-      "id": "lend.loans#/screens/2/machine/transitions/6",
+      "id": "lend.loans#/screens/AddLoan/machine/transitions/later",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "label": {
@@ -1398,17 +1398,17 @@
           }
         }
       },
-      "hash": "sha256:3a0fc0e503807ff4147cbf5146c10ef373e3492e3de74616f0a42c0348fea442"
+      "hash": "sha256:45fa5f7d41870b5596571aa7b11a6ba7725bd24cfc7436a55a47abc719f28a8b"
     },
     {
-      "id": "lend.loans#/screens/2/machine/transitions/7",
+      "id": "lend.loans#/screens/AddLoan/machine/transitions/notLater",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "label": {
@@ -1453,17 +1453,17 @@
           }
         }
       },
-      "hash": "sha256:e2139f0f81cb4b2c08fba32ba7ad45925533c1d41f5fbc39408b677fc6650a8a"
+      "hash": "sha256:59059ea834003f5766049bf7a171d31875f45b82ee6f55cdc2888628ff104d3f"
     },
     {
-      "id": "lend.loans#/screens/2/machine/transitions/8",
+      "id": "lend.loans#/screens/AddLoan/machine/transitions/save",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2/machine/states/2",
+        "node": "lend.loans#/screens/AddLoan/machine/states/saving",
         "navigable": true
       },
       "label": {
@@ -1510,17 +1510,17 @@
           }
         }
       },
-      "hash": "sha256:dd3d1005e8b4da81b8125e2e56281bd3a3cf07e93743959ff4d56337429ba4cb"
+      "hash": "sha256:9b9a462198008d67e35043dcbebb931e462bac8a09b3cbc772a66cdfcb031d47"
     },
     {
-      "id": "lend.loans#/screens/2/machine/transitions/9",
+      "id": "lend.loans#/screens/AddLoan/machine/transitions/notYet",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "label": {
@@ -1565,17 +1565,17 @@
           }
         }
       },
-      "hash": "sha256:07328279ae9bd814c484aff10c57a5fe25c253e025e1e5564d2d56e397903e3d"
+      "hash": "sha256:7415073bf745bd2faed304685f7a2c73052edb1b0fd015cec24cc1d827ba67dd"
     },
     {
-      "id": "lend.loans#/screens/2/machine/transitions/10",
+      "id": "lend.loans#/screens/AddLoan/machine/transitions/finish",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/2/machine/states/2",
+        "node": "lend.loans#/screens/AddLoan/machine/states/saving",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2/machine/states/4",
+        "node": "lend.loans#/screens/AddLoan/machine/states/closed",
         "navigable": true
       },
       "label": {
@@ -1621,17 +1621,17 @@
           }
         }
       },
-      "hash": "sha256:58fd175e70e7cffd52b2be1dc6a5ba5b7e98d74c69263a9d6f408eb9f4891f6a"
+      "hash": "sha256:6bde1dc727e281a392c97faf65b22dee738e66c0b4ef840345bb5fc1b2cb8d97"
     },
     {
-      "id": "lend.loans#/screens/2/machine/transitions/11",
+      "id": "lend.loans#/screens/AddLoan/machine/transitions/retryable",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/2/machine/states/2",
+        "node": "lend.loans#/screens/AddLoan/machine/states/saving",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "label": {
@@ -1678,17 +1678,17 @@
           }
         }
       },
-      "hash": "sha256:2725d940ffa79c988293808ab061e96b44141e8f1d307a203b7bda5797b8bf77"
+      "hash": "sha256:2c789136f8c455b8931162153ceaf3b5b3d93c69180aa7b2d95ebe6bad424d5a"
     },
     {
-      "id": "lend.loans#/screens/2/machine/transitions/12",
+      "id": "lend.loans#/screens/AddLoan/machine/transitions/unsure",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/2/machine/states/2",
+        "node": "lend.loans#/screens/AddLoan/machine/states/saving",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2/machine/states/3",
+        "node": "lend.loans#/screens/AddLoan/machine/states/settled",
         "navigable": true
       },
       "label": {
@@ -1734,17 +1734,17 @@
           }
         }
       },
-      "hash": "sha256:ecc211ae5537f10d7269efe36903eb0ba7f710759fb427e814f34acb07ba4315"
+      "hash": "sha256:8697d6b4b530c476f066b862ff89cdb2e7a7d6d9ae6e881486236c730e81da4d"
     },
     {
-      "id": "lend.loans#/screens/2/machine/transitions/13/from/0",
+      "id": "lend.loans#/screens/AddLoan/machine/transitions/close/from/editing",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/2/machine/states/1",
+        "node": "lend.loans#/screens/AddLoan/machine/states/editing",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2/machine/states/4",
+        "node": "lend.loans#/screens/AddLoan/machine/states/closed",
         "navigable": true
       },
       "label": {
@@ -1790,17 +1790,17 @@
           }
         }
       },
-      "hash": "sha256:d2c376e016c44ae337dd35fdea2c7666d2634ac4988d8199f82ecd64b1d3a284"
+      "hash": "sha256:2dff789c21a54b98ca808cd2b6fecfb87156b1a210b6c9d9f2a0dd09b0c15cb3"
     },
     {
-      "id": "lend.loans#/screens/2/machine/transitions/13/from/1",
+      "id": "lend.loans#/screens/AddLoan/machine/transitions/close/from/settled",
       "kind": "transition",
       "from": {
-        "node": "lend.loans#/screens/2/machine/states/3",
+        "node": "lend.loans#/screens/AddLoan/machine/states/settled",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/screens/2/machine/states/4",
+        "node": "lend.loans#/screens/AddLoan/machine/states/closed",
         "navigable": true
       },
       "label": {
@@ -1846,10 +1846,10 @@
           }
         }
       },
-      "hash": "sha256:b15d65016fb2c5ba27305ae5d05ff42850e3b2244f8d0306ec38a9e638cbdf80"
+      "hash": "sha256:11d99a895b46a646f36603b77dde806676d943c4d78db104eec4388dd3bc5f9a"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:b5330078cdd5edd5bbd2cff95b3836092e74afb11890874244fb51e1f9a8cf61"
+  "hash": "sha256:a5291d3902dbf819882548b9ef58a25dafc09d817ce7719cc2cc25f2ba16b715"
 }

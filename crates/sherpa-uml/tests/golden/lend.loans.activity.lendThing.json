@@ -19,10 +19,10 @@
       "kind": "initial",
       "name": "initial",
       "group": "lend.loans#activity/lendThing~partition/lendThing",
-      "hash": "sha256:671a10c9e31f9ad40e54eeb6ca3afbbe248addc340fc4defb0db2cc0b6e87303"
+      "hash": "sha256:d997023cb4a2598d58bedfec9b063fff5347669749bf63285c96c669827e8e66"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/0/call",
+      "id": "lend.loans#/useCases/lendThing/steps/readClock",
       "kind": "action",
       "name": "readClock",
       "title": "Read the time",
@@ -34,7 +34,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.loans#/useCases/2/steps/0/call",
+              "id": "lend.loans#/useCases/lendThing/steps/readClock/call",
               "name": "call",
               "text": "clock.now"
             }
@@ -75,7 +75,7 @@
           }
         }
       },
-      "hash": "sha256:90fb26e0776e66fbb8f07259d3d14d6732ce72a6f7044d4933c4fdbbff7f9a9e"
+      "hash": "sha256:b196ae37f74482650c66721b1b5d697a231945a87bd41a5b775acd3f651cf6bf"
     },
     {
       "id": "lend.loans#activity/lendThing~error/SaveFailed",
@@ -85,10 +85,10 @@
         "error"
       ],
       "group": "lend.loans#activity/lendThing~partition/lendThing",
-      "hash": "sha256:269b603d4c53024a93bc4683c2402793a01e5b84886d105214e86d6a2e51fb6f"
+      "hash": "sha256:3ff930a23ee31ad117014bed8fba45fe4bc34a4a71d9d2cd13303d6ac2dd4b80"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/1/let",
+      "id": "lend.loans#/useCases/lendThing/steps/makeDraft",
       "kind": "action",
       "name": "makeDraft",
       "title": "Make the loan",
@@ -97,7 +97,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.loans#/useCases/2/steps/1/let",
+              "id": "lend.loans#/useCases/lendThing/steps/makeDraft/let",
               "name": "let",
               "text": "draft := domain.Loan{id: \"\", thing: thing, friend: friend, lentOn: now, dueOn: now + duration(string(dueDays * 24) + \"h\"), status: \"lent\"}"
             }
@@ -138,10 +138,10 @@
           }
         }
       },
-      "hash": "sha256:6c718f79db0a37cee51fb9e359ff61dd803a3aee309b4f9fbf2f40a8a589a64a"
+      "hash": "sha256:71fdc264be645486ad6cdc5f2a3e6c07aba21cff031ee61a7197f061e4768de6"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/2/check",
+      "id": "lend.loans#/useCases/lendThing/steps/validDraft",
       "kind": "decision",
       "name": "validDraft",
       "title": "The loan keeps its rules",
@@ -150,7 +150,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.loans#/useCases/2/steps/2/check",
+              "id": "lend.loans#/useCases/lendThing/steps/validDraft/check",
               "name": "check",
               "text": "draft is domain.Loan"
             }
@@ -191,7 +191,7 @@
           }
         }
       },
-      "hash": "sha256:ddab173d718f307100f7846f96f312751689b3dbe35c712628907fa643aaf3f7"
+      "hash": "sha256:45a050751adfaf8a7248d94f2e7ba770a9189316dd0db31e1b6217ec93e39d6e"
     },
     {
       "id": "lend.loans#activity/lendThing~error/InvalidLoan",
@@ -201,10 +201,10 @@
         "error"
       ],
       "group": "lend.loans#activity/lendThing~partition/lendThing",
-      "hash": "sha256:fe102eb60c051d4b2f978462d445d1e2333af6bcd1ac699083cf3da5096545be"
+      "hash": "sha256:13357a542af25cc2ad9c8990bda3defb82a3a4e728e025f8495301a51e672826"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/3/call",
+      "id": "lend.loans#/useCases/lendThing/steps/storeIt",
       "kind": "action",
       "name": "storeIt",
       "title": "Store the loan",
@@ -216,7 +216,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.loans#/useCases/2/steps/3/call",
+              "id": "lend.loans#/useCases/lendThing/steps/storeIt/call",
               "name": "call",
               "text": "store.saveLoan"
             }
@@ -257,7 +257,7 @@
           }
         }
       },
-      "hash": "sha256:91a2591cc9da10ed8db5736d7896c0b924fa0bd46878a46f501bf1b815653641"
+      "hash": "sha256:2d42eb67d22dd1497d45cccfb54a53b33bb30b8f8adcba13f907021af35344fa"
     },
     {
       "id": "lend.loans#activity/lendThing~error/SaveUncertain",
@@ -267,10 +267,10 @@
         "error"
       ],
       "group": "lend.loans#activity/lendThing~partition/lendThing",
-      "hash": "sha256:e8c59ad98d29fc8609e1bf8dcf75f23b09590501b142079e0318dd8ab4ff297c"
+      "hash": "sha256:4db90228df4df3b6b8c56b945ae103864c9ac66af43af69d070ee31267b4395a"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/4/call",
+      "id": "lend.loans#/useCases/lendThing/steps/remind",
       "kind": "action",
       "name": "remind",
       "title": "Ask for the reminder",
@@ -282,7 +282,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.loans#/useCases/2/steps/4/call",
+              "id": "lend.loans#/useCases/lendThing/steps/remind/call",
               "name": "call",
               "text": "reminders.schedule"
             }
@@ -323,7 +323,7 @@
           }
         }
       },
-      "hash": "sha256:3f66b6d753bf6ce398e2b5a2535578840608a62fc1d73b176e3afdabb7a0bc2c"
+      "hash": "sha256:41931915a8011a8f9b07ce5393233af0dc3589257b0e3b04b8dd03347e3074c4"
     },
     {
       "id": "lend.loans#activity/lendThing~error/ReminderFailed",
@@ -333,10 +333,10 @@
         "error"
       ],
       "group": "lend.loans#activity/lendThing~partition/lendThing",
-      "hash": "sha256:0877b38f39d94cf6256717d2625277d9d5a35e8eb3a37551f4c4cb26b557c456"
+      "hash": "sha256:6b5d48ac56f6506cf3649cef09ed9f2995347594805b219747f6acf08476f906"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/5/return",
+      "id": "lend.loans#/useCases/lendThing/steps/giveSaved",
       "kind": "action",
       "name": "giveSaved",
       "title": "Give the stored loan",
@@ -345,7 +345,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.loans#/useCases/2/steps/5/return",
+              "id": "lend.loans#/useCases/lendThing/steps/giveSaved/return",
               "name": "return",
               "text": "saved"
             }
@@ -386,35 +386,35 @@
           }
         }
       },
-      "hash": "sha256:d0dfa68c82476759a1fae98c39d7e76cf5a58bda5906eda7ab954ca7c9edddd8"
+      "hash": "sha256:303edd104aa2849c26329daeb4f4c37358c7b9319323aed6320e8ff7a790b115"
     },
     {
       "id": "lend.loans#activity/lendThing~final",
       "kind": "activity-final",
       "name": "final",
       "group": "lend.loans#activity/lendThing~partition/lendThing",
-      "hash": "sha256:1f1124607de4456914696a7755ebe410536d0676f5ea7481ee8146ae212db3b7"
+      "hash": "sha256:027ed341c81ed9ab23f2f6600dc9eb25431d91e5052b8381169bd8c8ba93409d"
     }
   ],
   "edges": [
     {
-      "id": "lend.loans#activity/lendThing~initial->lend.loans#/useCases/2/steps/0/call:flow:next",
+      "id": "lend.loans#activity/lendThing~initial->lend.loans#/useCases/lendThing/steps/readClock:control-flow:next",
       "kind": "control-flow",
       "from": {
         "node": "lend.loans#activity/lendThing~initial",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/useCases/2/steps/0/call",
+        "node": "lend.loans#/useCases/lendThing/steps/readClock",
         "navigable": true
       },
-      "hash": "sha256:f7a9314b8c350326c0c9a9fe946bd879d9d46bda31bc2ac2ead648e6c1866515"
+      "hash": "sha256:2e6e56ce1b903caa044e655808f0e6dd905d6bfb6efa7d3be6a066889c2ac15b"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/0/call->lend.loans#activity/lendThing~error/SaveFailed:exception:Unavailable",
+      "id": "lend.loans#/useCases/lendThing/steps/readClock->lend.loans#activity/lendThing~error/SaveFailed:exception-flow:Unavailable",
       "kind": "exception-flow",
       "from": {
-        "node": "lend.loans#/useCases/2/steps/0/call",
+        "node": "lend.loans#/useCases/lendThing/steps/readClock",
         "navigable": true
       },
       "to": {
@@ -424,39 +424,39 @@
       "label": {
         "text": "[Unavailable]"
       },
-      "hash": "sha256:faa2370be581858b1319a04e2a0d68458a70784d24081774eb4ec3f3ef9c5ee5"
+      "hash": "sha256:851d5ded460e34176ecf15adafb899e1a80a5bc8414c40aa65145308a234e8df"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/0/call->lend.loans#/useCases/2/steps/1/let:flow:next",
+      "id": "lend.loans#/useCases/lendThing/steps/readClock->lend.loans#/useCases/lendThing/steps/makeDraft:control-flow:next",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/2/steps/0/call",
+        "node": "lend.loans#/useCases/lendThing/steps/readClock",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/useCases/2/steps/1/let",
+        "node": "lend.loans#/useCases/lendThing/steps/makeDraft",
         "navigable": true
       },
-      "hash": "sha256:913ccf84a74a0d07c93e41fc7a0dbd1aec61107b9f88f8db92e458b32dad2250"
+      "hash": "sha256:0799f070e742d9e3fc10db4dce61d5d2ece5f1a22432c119d43d3dcf2db5a927"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/1/let->lend.loans#/useCases/2/steps/2/check:flow:next",
+      "id": "lend.loans#/useCases/lendThing/steps/makeDraft->lend.loans#/useCases/lendThing/steps/validDraft:control-flow:next",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/2/steps/1/let",
+        "node": "lend.loans#/useCases/lendThing/steps/makeDraft",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/useCases/2/steps/2/check",
+        "node": "lend.loans#/useCases/lendThing/steps/validDraft",
         "navigable": true
       },
-      "hash": "sha256:64facf68b43217d30441286ddf7b60a30eba49a47d4713397e2dbe3cc0f00d93"
+      "hash": "sha256:060fef8fd17337b605bcdd5e63b35fa6c990488b3aee8ceae2d9e29f2ad4d41f"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/2/check->lend.loans#activity/lendThing~error/InvalidLoan:flow:else",
+      "id": "lend.loans#/useCases/lendThing/steps/validDraft->lend.loans#activity/lendThing~error/InvalidLoan:control-flow:else",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/2/steps/2/check",
+        "node": "lend.loans#/useCases/lendThing/steps/validDraft",
         "navigable": true
       },
       "to": {
@@ -466,26 +466,26 @@
       "label": {
         "text": "[else]"
       },
-      "hash": "sha256:9ddc8762e81b3aa9a857c2e0c35da051424957602b1a76f52166bddd7173f3e5"
+      "hash": "sha256:d94c26540fe9d9287f0265b7d8ec8b94f3a9df766f49af88fbbfaff05d40c70c"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/2/check->lend.loans#/useCases/2/steps/3/call:flow:next",
+      "id": "lend.loans#/useCases/lendThing/steps/validDraft->lend.loans#/useCases/lendThing/steps/storeIt:control-flow:next",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/2/steps/2/check",
+        "node": "lend.loans#/useCases/lendThing/steps/validDraft",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/useCases/2/steps/3/call",
+        "node": "lend.loans#/useCases/lendThing/steps/storeIt",
         "navigable": true
       },
-      "hash": "sha256:f89e561a8af5994fff45b9e8cabe36eb24365f9fc1a52e5fa4bf706323b5c5e8"
+      "hash": "sha256:cffa47bec198dc26d028c09dcd71c252d2b41e1d09d21b139a6566c59641448f"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/3/call->lend.loans#activity/lendThing~error/SaveUncertain:exception:TimedOut",
+      "id": "lend.loans#/useCases/lendThing/steps/storeIt->lend.loans#activity/lendThing~error/SaveUncertain:exception-flow:TimedOut",
       "kind": "exception-flow",
       "from": {
-        "node": "lend.loans#/useCases/2/steps/3/call",
+        "node": "lend.loans#/useCases/lendThing/steps/storeIt",
         "navigable": true
       },
       "to": {
@@ -495,13 +495,13 @@
       "label": {
         "text": "[TimedOut]"
       },
-      "hash": "sha256:13b12aba970dbb99fa55ae868fd2d3c4d7fd731056c93d068ab523bf9a6eb286"
+      "hash": "sha256:75adc53f185e260e964ff31cd10557e56b308f0a1f32c62dac9310c553cd206b"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/3/call->lend.loans#activity/lendThing~error/SaveFailed:exception:Unavailable",
+      "id": "lend.loans#/useCases/lendThing/steps/storeIt->lend.loans#activity/lendThing~error/SaveFailed:exception-flow:Unavailable",
       "kind": "exception-flow",
       "from": {
-        "node": "lend.loans#/useCases/2/steps/3/call",
+        "node": "lend.loans#/useCases/lendThing/steps/storeIt",
         "navigable": true
       },
       "to": {
@@ -511,26 +511,26 @@
       "label": {
         "text": "[Unavailable]"
       },
-      "hash": "sha256:617d84ac8ce554bf155e8ac6c0321f409153e7ac7066f5de2fedd8f4e677d2be"
+      "hash": "sha256:340686c7162f503da3cba1df4c6c38beee490da8a8304db6d42670b46c7b2a50"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/3/call->lend.loans#/useCases/2/steps/4/call:flow:next",
+      "id": "lend.loans#/useCases/lendThing/steps/storeIt->lend.loans#/useCases/lendThing/steps/remind:control-flow:next",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/2/steps/3/call",
+        "node": "lend.loans#/useCases/lendThing/steps/storeIt",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/useCases/2/steps/4/call",
+        "node": "lend.loans#/useCases/lendThing/steps/remind",
         "navigable": true
       },
-      "hash": "sha256:cd2ee9128be3430f279296fbe8af92acf92ddddd864d7be535a1f2286269f287"
+      "hash": "sha256:edeb5a4d27e0a64f9c81967b767533f2415dcf9293d2a54e2e657baa86dc9031"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/4/call->lend.loans#activity/lendThing~error/ReminderFailed:exception:Unavailable",
+      "id": "lend.loans#/useCases/lendThing/steps/remind->lend.loans#activity/lendThing~error/ReminderFailed:exception-flow:Unavailable",
       "kind": "exception-flow",
       "from": {
-        "node": "lend.loans#/useCases/2/steps/4/call",
+        "node": "lend.loans#/useCases/lendThing/steps/remind",
         "navigable": true
       },
       "to": {
@@ -540,33 +540,33 @@
       "label": {
         "text": "[Unavailable]"
       },
-      "hash": "sha256:65f8c45632a445f5dc00a0d64006b86e61b5908511a094d945a064a4fa1bcbce"
+      "hash": "sha256:406515667511b05e50fb52595291a18414fe08e42e350cc5b6f09eba0c4dc435"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/4/call->lend.loans#/useCases/2/steps/5/return:flow:next",
+      "id": "lend.loans#/useCases/lendThing/steps/remind->lend.loans#/useCases/lendThing/steps/giveSaved:control-flow:next",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/2/steps/4/call",
+        "node": "lend.loans#/useCases/lendThing/steps/remind",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/useCases/2/steps/5/return",
+        "node": "lend.loans#/useCases/lendThing/steps/giveSaved",
         "navigable": true
       },
-      "hash": "sha256:d8edd4a4d75a0d49ffd0995de4e6aa1237e2c9ef39df696b2ffcaa97a488b773"
+      "hash": "sha256:fe1051bb590c4e1f7f5d0441c6a3caf5f23ea561ca1656dbded8be8a3b86b8c7"
     },
     {
-      "id": "lend.loans#/useCases/2/steps/5/return->lend.loans#activity/lendThing~final:flow:return",
+      "id": "lend.loans#/useCases/lendThing/steps/giveSaved->lend.loans#activity/lendThing~final:control-flow:return",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/2/steps/5/return",
+        "node": "lend.loans#/useCases/lendThing/steps/giveSaved",
         "navigable": true
       },
       "to": {
         "node": "lend.loans#activity/lendThing~final",
         "navigable": true
       },
-      "hash": "sha256:c62041c0d7c2be11bc43a2370e20ee5d2bc2572f2110a6533a31c7333f0be7f5"
+      "hash": "sha256:295c106fa8b2744039c88b2af443fd5fa7263f0c0e33a463b84f43e760e2f07d"
     }
   ],
   "groups": [
@@ -588,5 +588,5 @@
     }
   ],
   "diagnostics": [],
-  "hash": "sha256:b89813758b81c96a37cf20ab6b2b8424690d00ef0f47be922b0ad4688415a68c"
+  "hash": "sha256:fd0f97a527c71d3bb0cdbc2f0106fc5fb87a137546eb328643aa19136d17425f"
 }

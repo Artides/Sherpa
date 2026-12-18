@@ -430,6 +430,8 @@ At the engine's clock, a floor that takes effect within 90 days and a signing ma
 
 E10 runs on Lend after E01: `target.link` of the iOS team and app IDs and the Android app ID and upload certificate with `app: lend.app`; machine values for the simulator, emulator and keystore path; `target.secret` of the keystore password as an `env:` reference; Q-1 answered; `release.cut lend.app 1.0.0`; G5 on both targets through every layer to the packet; one release approval per target; G5 passing. Then the same composition delivered as a library on Android, cut at the least version FS-REL-33 gives, through G5. E11 runs `approvers.simulate` on a copy, then E04 with every act signed and verified, and checks that a forged signature counts as absent.
 
+> **Note 2026-12-18 (M9, Q-APP-9 of [16-reference-app.md](16-reference-app.md)):** "the same composition delivered as a library on Android" is read as Q-APP-9 decides: in the same project, after 1.0.0, a brief flow amends the brief's `delivery` entry for Android (FS-APP-58's words), which regenerates the Android tree from the library block; the two versions then sit in one release record without `delivery/mismatch` (FS-REL-30).
+
 - **Source:** plan §4.4 (E10, E11); [16-reference-app.md](16-reference-app.md).
 - **Acceptance:**
   - `fs_rel_46_e10_release_end_to_end`: *Given* Lend after E01, the tool recordings of the checks and packages, and the secret's value in the test's environment only, *when* E10 runs, *then* `.sherpa/release/lend.app/` holds two versions, `.sherpa/approvals/` holds one `RL-` record per target, both G5 runs pass, and no file under the project holds the secret's value.

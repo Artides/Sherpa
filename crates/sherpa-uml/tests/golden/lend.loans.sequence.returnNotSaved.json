@@ -18,30 +18,30 @@
       "id": "lend.loans#sequence/returnNotSaved~person",
       "kind": "lifeline",
       "name": "person",
-      "hash": "sha256:ab2858cd99ef2ccc8ed39d6fc1afbdea2489bd4a38886622cee62122c53fdc7f"
+      "hash": "sha256:af9a90bee2d4437ba351a96348b7df3d1639eeb9f3c06e8737e68fdc0c4cd4e0"
     },
     {
       "id": "lend.loans#sequence/returnNotSaved~screen:LoanDetail",
       "kind": "lifeline",
       "name": "screen:LoanDetail",
-      "hash": "sha256:10b47cc6646794ffc6adc5a47e40416d9f18b3057a98afcbcceb339a64d6d358"
+      "hash": "sha256:cc5a8df84bd6d867fcd5a5d2f9388f0a521b16120fef33f943dd47b10f6fd754"
     },
     {
       "id": "lend.loans#sequence/returnNotSaved~useCase:returnLoan",
       "kind": "lifeline",
       "name": "useCase:returnLoan",
-      "hash": "sha256:4cfecb27f865b4f545f3899bfbee0e63f83697062a038ce56ce057289fddc65e"
+      "hash": "sha256:ed2d8df04ec1b945106e92a583d0e92200f52c5a0fc6ca23bc7f30953862ad69"
     },
     {
       "id": "lend.loans#sequence/returnNotSaved~port:store",
       "kind": "lifeline",
       "name": "port:store",
-      "hash": "sha256:91a4e8d5ac2c9a3c9fdbef0ab7b35d30ecaf2eb23da5466f5f646ecce55bdb60"
+      "hash": "sha256:45419194fecca69e31dfa1fa0738b5db44c2bf8b1c74fca0131e69d39103180a"
     }
   ],
   "edges": [
     {
-      "id": "returnNotSaved#1",
+      "id": "lend.loans#sequence/returnNotSaved~person->lend.loans#sequence/returnNotSaved~screen:LoanDetail:message:1",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/returnNotSaved~person",
@@ -84,10 +84,10 @@
           }
         }
       },
-      "hash": "sha256:f6cc2c2028552e1d92fce732e69b9389812e43c32b10bbcf75225e913e2ca1a5"
+      "hash": "sha256:2775f129f4b1316275cb30d69184d83832a26a028403b7c5b8d347af82f293ab"
     },
     {
-      "id": "returnNotSaved#2",
+      "id": "lend.loans#sequence/returnNotSaved~person->lend.loans#sequence/returnNotSaved~screen:LoanDetail:message:2",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/returnNotSaved~person",
@@ -131,10 +131,10 @@
           }
         }
       },
-      "hash": "sha256:c4c25779ccc6650e13c737f9e046ddab6f12e511d8d504f247d4084af61fa601"
+      "hash": "sha256:d4b7a470c070e014ab959a011e845f27a4a46a4773798b20c3806caaca85d249"
     },
     {
-      "id": "returnNotSaved#3",
+      "id": "lend.loans#sequence/returnNotSaved~screen:LoanDetail->lend.loans#sequence/returnNotSaved~screen:LoanDetail:message:3",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/returnNotSaved~screen:LoanDetail",
@@ -191,10 +191,10 @@
           }
         }
       },
-      "hash": "sha256:c9af993be874be15c59b8cdc80f23d8b344f6f76aa6a461ed532b008c3fd3a19"
+      "hash": "sha256:98b4bfdfe6ac166dac12798c630f504361c21abdad3b19cd9e53bbcfbcb1611b"
     },
     {
-      "id": "returnNotSaved#4",
+      "id": "lend.loans#sequence/returnNotSaved~screen:LoanDetail->lend.loans#sequence/returnNotSaved~useCase:returnLoan:message:4",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/returnNotSaved~screen:LoanDetail",
@@ -237,10 +237,10 @@
           }
         }
       },
-      "hash": "sha256:43a2ddf4139f7d3ee73a211d68141a7d0710d886c1079cfde665b5b7240d2225"
+      "hash": "sha256:b553cd5e6ef1511388e0252ecdf3380901a3c459a4176b51d1e9135a744ae604"
     },
     {
-      "id": "returnNotSaved#5",
+      "id": "lend.loans#sequence/returnNotSaved~useCase:returnLoan->lend.loans#sequence/returnNotSaved~useCase:returnLoan:message:5",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/returnNotSaved~useCase:returnLoan",
@@ -297,10 +297,10 @@
           }
         }
       },
-      "hash": "sha256:3006743109ecdf458c65322ea2df97b2b77b0cc093b0717ffd5eb25676a39d81"
+      "hash": "sha256:e943554b592d588965c4ba634aa991406471c10032952dd7fc41aac77e33155e"
     },
     {
-      "id": "returnNotSaved#6",
+      "id": "lend.loans#sequence/returnNotSaved~useCase:returnLoan->lend.loans#sequence/returnNotSaved~port:store:message:6",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/returnNotSaved~useCase:returnLoan",
@@ -357,10 +357,10 @@
           }
         }
       },
-      "hash": "sha256:04ec1df2a5fe94140453bef55ad7a1c996baa8e59736bb2a47361abbb0a9bc41"
+      "hash": "sha256:efcec288f84da77de54244da3cada858decfdc79db97b3f88c5a2cb0b28cfbba"
     },
     {
-      "id": "returnNotSaved#7",
+      "id": "lend.loans#sequence/returnNotSaved~port:store->lend.loans#sequence/returnNotSaved~useCase:returnLoan:message:7",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/returnNotSaved~port:store",
@@ -417,10 +417,10 @@
           }
         }
       },
-      "hash": "sha256:cb6ef9a36638da0febe49bb07e05ae044ad411ce1fc8cb2d1bc483f258fa88f3"
+      "hash": "sha256:16adec0b10fd24a7159b21b5dcc9982f84ce0e225d18bd8ed68d133f04278a42"
     },
     {
-      "id": "returnNotSaved#8",
+      "id": "lend.loans#sequence/returnNotSaved~useCase:returnLoan->lend.loans#sequence/returnNotSaved~screen:LoanDetail:message:8",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/returnNotSaved~useCase:returnLoan",
@@ -477,10 +477,10 @@
           }
         }
       },
-      "hash": "sha256:72cd0ef7cbe95f5d88b0f1092a27377e5dce5a3a2005e1c9045af449b2ebcc13"
+      "hash": "sha256:8956c68b8ca75709caf1ce306f4e41a4caabe7adb598cffbac336aa1c88cd69e"
     },
     {
-      "id": "returnNotSaved#9",
+      "id": "lend.loans#sequence/returnNotSaved~screen:LoanDetail->lend.loans#sequence/returnNotSaved~screen:LoanDetail:message:9",
       "kind": "message",
       "from": {
         "node": "lend.loans#sequence/returnNotSaved~screen:LoanDetail",
@@ -537,10 +537,10 @@
           }
         }
       },
-      "hash": "sha256:b577b650f3711b2fb608f96b04af7f51f510ab042256508e2341ae7ea22adab2"
+      "hash": "sha256:19a7294b4abb322e6fbe554c4cccd2b0e5cfbd096b77ea554cff52a6923d2e6f"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:1160d046140d39f6de58dfa70d82f174cbed37af1001de5d02e1d389f4cb8ab4"
+  "hash": "sha256:2ed5057f08c38f7aea6d5be355b537c41477bb81286b610b73c1c4cf539b9b71"
 }

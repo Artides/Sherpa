@@ -19,10 +19,10 @@
       "kind": "initial",
       "name": "initial",
       "group": "lend.loans#activity/returnLoan~partition/returnLoan",
-      "hash": "sha256:14b2999a914f30b3cc1af45e231f8216119bdc081ac94ed1a678039f843b0720"
+      "hash": "sha256:28cdadee600b64ea0ba2a7c2384eeec056256125fd69d754010c8b30f3bdc3c8"
     },
     {
-      "id": "lend.loans#/useCases/3/steps/0/apply",
+      "id": "lend.loans#/useCases/returnLoan/steps/giveBack",
       "kind": "action",
       "name": "giveBack",
       "title": "Give it back",
@@ -34,7 +34,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.loans#/useCases/3/steps/0/apply",
+              "id": "lend.loans#/useCases/returnLoan/steps/giveBack/apply",
               "name": "apply",
               "text": "domain.LoanLifecycle markReturned to loan"
             }
@@ -75,7 +75,7 @@
           }
         }
       },
-      "hash": "sha256:c07cb7e3e8aa4fd3538b5f09ec865ec11b9b271124c053234221b6713d75d27a"
+      "hash": "sha256:2d66aade81c2cfb8f7cc93f8a8cb3da782e756537730b5f6ab234912776d5495"
     },
     {
       "id": "lend.loans#activity/returnLoan~error/NotOnLoan",
@@ -85,10 +85,10 @@
         "error"
       ],
       "group": "lend.loans#activity/returnLoan~partition/returnLoan",
-      "hash": "sha256:8647c8fb89e0f27e587e966a05a4070677d894b8b72c95a934cbf5b8bf9d3257"
+      "hash": "sha256:6d51422f11e77f7b066e80fbe4423995b9d350c9e3866ce72d3d331d89c5db96"
     },
     {
-      "id": "lend.loans#/useCases/3/steps/1/call",
+      "id": "lend.loans#/useCases/returnLoan/steps/storeReturned",
       "kind": "action",
       "name": "storeReturned",
       "title": "Store the returned loan",
@@ -100,7 +100,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.loans#/useCases/3/steps/1/call",
+              "id": "lend.loans#/useCases/returnLoan/steps/storeReturned/call",
               "name": "call",
               "text": "store.saveLoan"
             }
@@ -141,7 +141,7 @@
           }
         }
       },
-      "hash": "sha256:b84981b481e2b90c58603cde3195a1f5eb6aabbba1af2846c43a7ea34a309d83"
+      "hash": "sha256:ed275bdf84d99571c2dc958e5ba3a62a2ab2e9c73fea6600c31cbf26b2f0c126"
     },
     {
       "id": "lend.loans#activity/returnLoan~error/SaveUncertain",
@@ -151,7 +151,7 @@
         "error"
       ],
       "group": "lend.loans#activity/returnLoan~partition/returnLoan",
-      "hash": "sha256:cdba04f9bd810ef6c217e5195511f015a137a4a0c5a513ca1f12ae61c7504363"
+      "hash": "sha256:77af4891e37afe985e36c2ae69049a0fb5df47adfb73bb470092432697ce3608"
     },
     {
       "id": "lend.loans#activity/returnLoan~error/SaveFailed",
@@ -161,10 +161,10 @@
         "error"
       ],
       "group": "lend.loans#activity/returnLoan~partition/returnLoan",
-      "hash": "sha256:3b3a30ff5ca0158489c139865d8a9e04ffadaef9365f7c282a7d96968d4ec1f4"
+      "hash": "sha256:589a6e9147bf4c76fdc6395d5a714988a12fbc81466295b778b0896e62c26048"
     },
     {
-      "id": "lend.loans#/useCases/3/steps/2/call",
+      "id": "lend.loans#/useCases/returnLoan/steps/cancelReturned",
       "kind": "action",
       "name": "cancelReturned",
       "title": "Cancel the reminder",
@@ -176,7 +176,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.loans#/useCases/3/steps/2/call",
+              "id": "lend.loans#/useCases/returnLoan/steps/cancelReturned/call",
               "name": "call",
               "text": "reminders.cancel"
             }
@@ -217,7 +217,7 @@
           }
         }
       },
-      "hash": "sha256:6ad34d5345b02b72400080a51e7093e8070567a88a0cf046c3a18896f3616298"
+      "hash": "sha256:d954e22b1960fe88d988aa5b777aca34bf3032d80b4f000ed037496d6479c55c"
     },
     {
       "id": "lend.loans#activity/returnLoan~error/ReminderFailed",
@@ -227,10 +227,10 @@
         "error"
       ],
       "group": "lend.loans#activity/returnLoan~partition/returnLoan",
-      "hash": "sha256:40ad0ebed129f94cb4d3ce6c89c7f51c09a3d0fa59d6a2954def9a4a931ffaa5"
+      "hash": "sha256:9a34838912db4a7760d961ab908e112f3c32b610733ae7464c1e827ce1cd1e94"
     },
     {
-      "id": "lend.loans#/useCases/3/steps/3/return",
+      "id": "lend.loans#/useCases/returnLoan/steps/giveReturned",
       "kind": "action",
       "name": "giveReturned",
       "title": "Give the returned loan",
@@ -239,7 +239,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.loans#/useCases/3/steps/3/return",
+              "id": "lend.loans#/useCases/returnLoan/steps/giveReturned/return",
               "name": "return",
               "text": "saved"
             }
@@ -280,35 +280,35 @@
           }
         }
       },
-      "hash": "sha256:4e444c2842733440a261f51673a4b231c3a4539062d16ad219c1b264432c218c"
+      "hash": "sha256:abc2a519e830e0dfb58c1c179d2646b63c63646a441a24b039497b9eb17f964c"
     },
     {
       "id": "lend.loans#activity/returnLoan~final",
       "kind": "activity-final",
       "name": "final",
       "group": "lend.loans#activity/returnLoan~partition/returnLoan",
-      "hash": "sha256:37b7b67a80c372bd6c16deca0c21346403d4c2e83036603826ec59c73dea8fd9"
+      "hash": "sha256:74ffe3fbcf76979adf6c335cb96add8aba91c8bcf25ef7389bea71f04ae2518d"
     }
   ],
   "edges": [
     {
-      "id": "lend.loans#activity/returnLoan~initial->lend.loans#/useCases/3/steps/0/apply:flow:next",
+      "id": "lend.loans#activity/returnLoan~initial->lend.loans#/useCases/returnLoan/steps/giveBack:control-flow:next",
       "kind": "control-flow",
       "from": {
         "node": "lend.loans#activity/returnLoan~initial",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/useCases/3/steps/0/apply",
+        "node": "lend.loans#/useCases/returnLoan/steps/giveBack",
         "navigable": true
       },
-      "hash": "sha256:7df9867bb466709d4f1af3e5c3793a1a9c25d2b00621862f9f9d13e706622d32"
+      "hash": "sha256:a3ac5bb742d6d1f85cc2ebddfd39dfae32de202a844f5046c51ce07f95cde201"
     },
     {
-      "id": "lend.loans#/useCases/3/steps/0/apply->lend.loans#activity/returnLoan~error/NotOnLoan:flow:else",
+      "id": "lend.loans#/useCases/returnLoan/steps/giveBack->lend.loans#activity/returnLoan~error/NotOnLoan:control-flow:else",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/3/steps/0/apply",
+        "node": "lend.loans#/useCases/returnLoan/steps/giveBack",
         "navigable": true
       },
       "to": {
@@ -318,26 +318,26 @@
       "label": {
         "text": "[else]"
       },
-      "hash": "sha256:e6a13fc3f08b30cd1296130d207eaf892a42dd404ac8873a7103dfb1bc0390c1"
+      "hash": "sha256:b7121c0726f652b705c80bbed39d6d5aa64f93acca5240657be6c50bb9c7e43b"
     },
     {
-      "id": "lend.loans#/useCases/3/steps/0/apply->lend.loans#/useCases/3/steps/1/call:flow:next",
+      "id": "lend.loans#/useCases/returnLoan/steps/giveBack->lend.loans#/useCases/returnLoan/steps/storeReturned:control-flow:next",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/3/steps/0/apply",
+        "node": "lend.loans#/useCases/returnLoan/steps/giveBack",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/useCases/3/steps/1/call",
+        "node": "lend.loans#/useCases/returnLoan/steps/storeReturned",
         "navigable": true
       },
-      "hash": "sha256:db0b17eb076e9b35f822c0ff13db4aa6960b77fef6b40819d7b8fbc868be5370"
+      "hash": "sha256:bc3b452f97e9bbb7a2ab6f6ff6c7e222b94513843c76c216bdec33ad808faf49"
     },
     {
-      "id": "lend.loans#/useCases/3/steps/1/call->lend.loans#activity/returnLoan~error/SaveUncertain:exception:TimedOut",
+      "id": "lend.loans#/useCases/returnLoan/steps/storeReturned->lend.loans#activity/returnLoan~error/SaveUncertain:exception-flow:TimedOut",
       "kind": "exception-flow",
       "from": {
-        "node": "lend.loans#/useCases/3/steps/1/call",
+        "node": "lend.loans#/useCases/returnLoan/steps/storeReturned",
         "navigable": true
       },
       "to": {
@@ -347,13 +347,13 @@
       "label": {
         "text": "[TimedOut]"
       },
-      "hash": "sha256:ab70fb31dc9619484676b6c5f8189158a006e46b947189824699e9e6e9f3d50f"
+      "hash": "sha256:e222936f0f21faad1f5db7034ea8b2039f572f6b0ea7cc6f27ba31036b1c0a1d"
     },
     {
-      "id": "lend.loans#/useCases/3/steps/1/call->lend.loans#activity/returnLoan~error/SaveFailed:exception:Unavailable",
+      "id": "lend.loans#/useCases/returnLoan/steps/storeReturned->lend.loans#activity/returnLoan~error/SaveFailed:exception-flow:Unavailable",
       "kind": "exception-flow",
       "from": {
-        "node": "lend.loans#/useCases/3/steps/1/call",
+        "node": "lend.loans#/useCases/returnLoan/steps/storeReturned",
         "navigable": true
       },
       "to": {
@@ -363,26 +363,26 @@
       "label": {
         "text": "[Unavailable]"
       },
-      "hash": "sha256:e4b1a377a2e1db02b66b14d287656123c7f8a9e096f6f4db598dfef5f11ec968"
+      "hash": "sha256:743d6bdd927343f7352a25d488d4289f43f4d20ee3ae9ed8edbd48effbe51fef"
     },
     {
-      "id": "lend.loans#/useCases/3/steps/1/call->lend.loans#/useCases/3/steps/2/call:flow:next",
+      "id": "lend.loans#/useCases/returnLoan/steps/storeReturned->lend.loans#/useCases/returnLoan/steps/cancelReturned:control-flow:next",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/3/steps/1/call",
+        "node": "lend.loans#/useCases/returnLoan/steps/storeReturned",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/useCases/3/steps/2/call",
+        "node": "lend.loans#/useCases/returnLoan/steps/cancelReturned",
         "navigable": true
       },
-      "hash": "sha256:a19b19dd737948e42f94ed599af57fb8b42e6a5339bfd55f4fbee2ea34b18a31"
+      "hash": "sha256:90e7cd0699968bd86a184998c2a2b20124171f3b24bd18b583de727e58a7fa8e"
     },
     {
-      "id": "lend.loans#/useCases/3/steps/2/call->lend.loans#activity/returnLoan~error/ReminderFailed:exception:Unavailable",
+      "id": "lend.loans#/useCases/returnLoan/steps/cancelReturned->lend.loans#activity/returnLoan~error/ReminderFailed:exception-flow:Unavailable",
       "kind": "exception-flow",
       "from": {
-        "node": "lend.loans#/useCases/3/steps/2/call",
+        "node": "lend.loans#/useCases/returnLoan/steps/cancelReturned",
         "navigable": true
       },
       "to": {
@@ -392,33 +392,33 @@
       "label": {
         "text": "[Unavailable]"
       },
-      "hash": "sha256:b68dd70528df9b1b3751d63c5b1f0c6cc089ff137c92c40aabdd74087550ea45"
+      "hash": "sha256:b6264f2494e8d0afdb52e51a3a04b1f4db9016e2b18256fa9078e0444a579347"
     },
     {
-      "id": "lend.loans#/useCases/3/steps/2/call->lend.loans#/useCases/3/steps/3/return:flow:next",
+      "id": "lend.loans#/useCases/returnLoan/steps/cancelReturned->lend.loans#/useCases/returnLoan/steps/giveReturned:control-flow:next",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/3/steps/2/call",
+        "node": "lend.loans#/useCases/returnLoan/steps/cancelReturned",
         "navigable": true
       },
       "to": {
-        "node": "lend.loans#/useCases/3/steps/3/return",
+        "node": "lend.loans#/useCases/returnLoan/steps/giveReturned",
         "navigable": true
       },
-      "hash": "sha256:1e9d3e7531e61ecd42be4e0586a844feae1961991aa285b4810cba880942d307"
+      "hash": "sha256:6b634ad95864df38c9552b4137ba89b61a58a29bd4d20368ab5a7ef63975ecc1"
     },
     {
-      "id": "lend.loans#/useCases/3/steps/3/return->lend.loans#activity/returnLoan~final:flow:return",
+      "id": "lend.loans#/useCases/returnLoan/steps/giveReturned->lend.loans#activity/returnLoan~final:control-flow:return",
       "kind": "control-flow",
       "from": {
-        "node": "lend.loans#/useCases/3/steps/3/return",
+        "node": "lend.loans#/useCases/returnLoan/steps/giveReturned",
         "navigable": true
       },
       "to": {
         "node": "lend.loans#activity/returnLoan~final",
         "navigable": true
       },
-      "hash": "sha256:feccbf731a62352935a46cf67727c1f2231ab4ff8caabb9c6b6dbff437bcfa1c"
+      "hash": "sha256:ae999f534c8d9d081e65807039226d81c9085914334a8a5f64b055a9fe555a35"
     }
   ],
   "groups": [
@@ -436,5 +436,5 @@
     }
   ],
   "diagnostics": [],
-  "hash": "sha256:9b789643648744b9d35b83ccb3b9d0dcf4935dca96467635f91f850d41fbfc1b"
+  "hash": "sha256:206374f28d33ac57077cf609fa1729f7968c35a3b63e6c063a9f2244c0815fb3"
 }

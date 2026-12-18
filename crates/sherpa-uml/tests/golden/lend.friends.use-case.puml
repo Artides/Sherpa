@@ -1,0 +1,21 @@
+@startuml
+title Friends: use cases
+rectangle "Friends" {
+usecase "loadFriends" as n1
+usecase "pickContact" as n3
+usecase "addFriend" as n6
+}
+actor "person" as n0
+rectangle "R-7" as n2
+actor "The phone's contact picker" as n4
+rectangle "R-8" as n5
+rectangle "R-14" as n7
+n0 --> n1
+n1 ..> n2 : <<trace>>
+n0 --> n3
+n3 --> n4
+n3 ..> n5 : <<trace>>
+n0 --> n6
+n6 ..> n5 : <<trace>>
+n6 ..> n7 : <<trace>>
+@enduml

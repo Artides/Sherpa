@@ -172,6 +172,9 @@ fn skipped(rel: &str) -> bool {
         || rel.starts_with(".sherpa/apply/")
         || rel.starts_with(".sherpa/changes/")
         || rel == ".sherpa/changes"
+        // A live server's socket and description (01 `run/`, 14 FS-PROTO-14): not the project's.
+        || rel == ".sherpa/run"
+        || rel.starts_with(".sherpa/run/")
         || rel == super::lock::LOCK
 }
 

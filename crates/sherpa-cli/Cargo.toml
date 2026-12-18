@@ -15,10 +15,20 @@ path = "src/main.rs"
 workspace = true
 
 [dependencies]
-anyhow.workspace = true
 serde_json.workspace = true
 sherpa-base = { path = "../sherpa-base" }
-sherpa-ir = { path = "../sherpa-ir" }
+sherpa-brief = { path = "../sherpa-brief" }
+sherpa-engine = { path = "../sherpa-engine" }
+sherpa-model = { path = "../sherpa-model" }
+sherpa-protocol = { path = "../sherpa-protocol" }
+sherpa-server = { path = "../sherpa-server" }
+sherpa-text = { path = "../sherpa-text" }
+signal-hook.workspace = true
 
 [dev-dependencies]
+sherpa-ir = { path = "../sherpa-ir" }
+sherpa-pack = { path = "../sherpa-pack" }
+sherpa-testkit = { path = "../sherpa-testkit" }
+sherpa-tools = { path = "../sherpa-tools" }
 tempfile.workspace = true
+uuid.workspace = true

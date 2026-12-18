@@ -1,0 +1,532 @@
+//! The flow methods: the reads of 08 and the acts that drive a flow.
+
+use std::collections::BTreeMap;
+
+use serde_json::{Value, json};
+use sherpa_base::{Cancel, Hash, RecordId};
+use sherpa_engine::flow::{self, acts, drive, inbox, life, survivors};
+use sherpa_engine::gate::decide::Decision;
+use sherpa_engine::interview::{self, Acted, Env, InterviewError, Status};
+
+use super::{Host, from_error, to_value};
+use crate::catalogue;
+use crate::outcome::Outcome;
+use crate::params::Params;
+use crate::table::Method;
+
+fn flow_id(params: &Params) -> Result<RecordId, Box<Outcome>> {
+    params
+        .flow_id("id")
+        .ok_or_else(|| Box::new(Outcome::rule(&catalogue::PARAMS).with("param", "id")))
+}
+
+fn record(host: &dyn Host, id: &RecordId) -> Result<flow::FlowRecord, Box<Outcome>> {
+    flow::read(host.root(), id).map_err(|e| Box::new(from_error(&InterviewError::from(e))))
+}
+
+/// The status of a flow as the wire gives it: the engine's status, with the flow's ID, kind,
+/// entry, title and state.
+pub(crate) fn status_value(record: &flow::FlowRecord, st: &Status) -> Result<Value, Box<Outcome>> {
+    let mut v = to_value(st)?;
+    if let Value::Object(o) = &mut v {
+        o.insert("flow".to_owned(), json!(record.id.to_string()));
+        o.insert("kind".to_owned(), to_value(&record.kind)?);
+        o.insert("entry".to_owned(), to_value(&record.entry)?);
+        o.insert("title".to_owned(), json!(record.title));
+        o.insert("flowState".to_owned(), to_value(&record.state)?);
+    }
+    Ok(v)
+}
+
+fn status_of(host: &dyn Host, id: &RecordId) -> Result<(flow::FlowRecord, Status), Box<Outcome>> {
+    let record = record(host, id)?;
+    let st = drive::status(host.root(), &record, host.settings())
+        .map_err(|e| Box::new(from_error(&e)))?;
+    Ok((record, st))
+}
+
+/// The outcome carrying a flow's status: exit 3 when a person must act (FS-FLOW-09,
+/// FS-PROTO-10: a wait is an error that keeps the status).
+fn with_status(host: &dyn Host, id: &RecordId) -> Outcome {
+    match status_of(host, id) {
+        Ok((record, st)) => match status_value(&record, &st) {
+            Ok(v) => {
+                if interview::exit_of(&st) == 3 {
+                    let act = st.waiting.as_ref().map(|w| to_value(&w.acts));
+                    let mut out = Outcome::failed(3, "flow/waiting").producing(v);
+                    if let Some(Ok(acts)) = act {
+                        out = out.with("acts", acts);
+                    }
+                    out.with("flow", id.to_string())
+                } else {
+                    Outcome::ok(v)
+                }
+            }
+            Err(o) => *o,
+        },
+        Err(o) => *o,
+    }
+}
+
+/// `flow.status` (FS-FLOW-07): a read, exit 0 whether or not it waits.
+pub fn status(host: &dyn Host, params: &Params) -> Outcome {
+    let run = || -> Result<Outcome, Box<Outcome>> {
+        let id = flow_id(params)?;
+        let (record, st) = status_of(host, &id)?;
+        Ok(Outcome::ok(status_value(&record, &st)?))
+    };
+    run().unwrap_or_else(|o| *o)
+}
+
+/// `flow.show` (FS-PROTO-36): the record as data and its packets by hash.
+pub fn show(host: &dyn Host, params: &Params) -> Outcome {
+    let run = || -> Result<Outcome, Box<Outcome>> {
+        let id = flow_id(params)?;
+        let record = record(host, &id)?;
+        let dir = host
+            .root()
+            .join(sherpa_engine::gate::CHANGES_DIR)
+            .join(id.to_string())
+            .join("packets");
+        let mut packets: Vec<String> = std::fs::read_dir(&dir).map_or_default(|d| {
+            d.filter_map(Result::ok)
+                .filter_map(|e| {
+                    let name = e.file_name().to_string_lossy().into_owned();
+                    let stem = name.split('.').next().unwrap_or_default().to_owned();
+                    Some(format!("sha256:{stem}")).filter(|h| h.parse::<Hash>().is_ok())
+                })
+                .collect()
+        });
+        packets.sort();
+        packets.dedup();
+        Ok(Outcome::ok(
+            json!({"record": to_value(&record)?, "packets": packets}),
+        ))
+    };
+    run().unwrap_or_else(|o| *o)
+}
+
+/// `flow.cost` (FS-FLOW-70): the people's counts.
+pub fn cost(host: &dyn Host, params: &Params) -> Outcome {
+    let run = || -> Result<Outcome, Box<Outcome>> {
+        let id = flow_id(params)?;
+        let record = record(host, &id)?;
+        Ok(Outcome::ok(to_value(&inbox::counts(&record))?))
+    };
+    run().unwrap_or_else(|o| *o)
+}
+
+/// `flow.packetText` (FS-GATE-48): the exact text of a green-light packet kept by hash.
+pub fn packet_text(host: &dyn Host, params: &Params) -> Outcome {
+    let run = || -> Result<Outcome, Box<Outcome>> {
+        let id = flow_id(params)?;
+        let hash: Hash = params
+            .text("packet")
+            .and_then(|t| t.parse().ok())
+            .ok_or_else(|| Box::new(Outcome::rule(&catalogue::PARAMS).with("param", "packet")))?;
+        let Some(packet) = flow::packet::read(host.root(), &id, &hash) else {
+            return Ok(Outcome::failed(2, "packet/unknown").with("packet", hash.to_string()));
+        };
+        Ok(Outcome::ok(
+            json!({"packet": hash.to_string(), "text": packet.text()}),
+        ))
+    };
+    run().unwrap_or_else(|o| *o)
+}
+
+/// `flow.preview` (FS-FLOW-20): a rename's preview before it starts.
+pub fn preview(host: &dyn Host, params: &Params) -> Outcome {
+    let (Some(ir), Some(element), Some(to)) =
+        (params.text("ir"), params.text("element"), params.text("to"))
+    else {
+        return Outcome::rule(&catalogue::PARAMS);
+    };
+    match flow::spec::preview(host.root(), None, ir, element, to) {
+        Ok(p) => to_value(&p).map_or_else(|o| *o, Outcome::ok),
+        Err(e) => from_error(&e),
+    }
+}
+
+/// `inbox.list` (FS-FLOW-68).
+pub fn inbox_list(host: &dyn Host) -> Outcome {
+    match inbox::list(host.root(), host.settings(), host.now()) {
+        Ok(groups) => to_value(&groups).map_or_else(|o| *o, |v| Outcome::ok(json!({"groups": v}))),
+        Err(e) => from_error(&e),
+    }
+}
+
+/// The acts and `flow.next`: each runs in the host's environment and answers with what it did and
+/// the flow's status after it.
+pub fn write(host: &dyn Host, method: &Method, params: &Params, cancel: &Cancel) -> Outcome {
+    let author = host.author();
+    let mut run = |env: &Env<'_>| -> Outcome {
+        let out = match act(env, host, method.name, params, &author) {
+            Ok(out) => out,
+            Err(e) => *e,
+        };
+        // 15 FS-UML-28 (Q-UML-7): the Markdown view of each IR file is written with its file. A
+        // refused call (2) and a stopped or locked one (4) leave the project as it was.
+        if !matches!(out.exit, 2 | 4)
+            && let Ok(_held) = flow::lock::hold(env, format!("{} views", method.name))
+            && let Err(why) = super::uml::write_views(host.root())
+        {
+            return Outcome::failed(1, "write/failed").with("why", why);
+        }
+        out
+    };
+    host.with_env(cancel, &mut run)
+}
+
+fn engine<T>(r: Result<T, InterviewError>) -> Result<T, Box<Outcome>> {
+    r.map_err(|e| Box::new(from_error(&e)))
+}
+
+fn hash_param(params: &Params, name: &str) -> Result<Hash, Box<Outcome>> {
+    params
+        .text(name)
+        .and_then(|t| t.parse().ok())
+        .ok_or_else(|| Box::new(Outcome::rule(&catalogue::PARAMS).with("param", name)))
+}
+
+fn text_param<'a>(params: &'a Params, name: &str) -> Result<&'a str, Box<Outcome>> {
+    params
+        .text(name)
+        .ok_or_else(|| Box::new(Outcome::rule(&catalogue::PARAMS).with("param", name)))
+}
+
+fn acted(host: &dyn Host, id: &RecordId, did: Acted) -> Outcome {
+    let out = with_status(host, id);
+    let repeated = did == Acted::Repeated;
+    let mut out = out;
+    if let Some(Value::Object(o)) = out.result.as_mut() {
+        o.insert("repeated".to_owned(), json!(repeated));
+    }
+    out
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "one arm per act, each a direct call onto the engine"
+)]
+fn act(
+    env: &Env<'_>,
+    host: &dyn Host,
+    name: &str,
+    params: &Params,
+    author: &str,
+) -> Result<Outcome, Box<Outcome>> {
+    match name {
+        "flow.start" => {
+            let kind = match params.text("kind") {
+                Some("create") => Some(flow::Kind::Create),
+                Some("spec") => Some(flow::Kind::Spec),
+                Some("code") => Some(flow::Kind::Code),
+                _ => None,
+            };
+            let request = flow::start::Request {
+                kind,
+                brief: params.text("brief").map(str::to_owned),
+                request: params.text("request").map(str::to_owned),
+                ir: params.text("ir").map(str::to_owned),
+                intent: params.text("intent").map(str::to_owned),
+                element: params.text("element").map(str::to_owned),
+                to: params.text("to").map(str::to_owned),
+                derived: params.list("derived"),
+                asset: params.text("asset").map(str::to_owned),
+                target: params.text("target").map(str::to_owned),
+                diff: params.text("diff").map(str::to_owned),
+                path: params.text("path").map(str::to_owned),
+                branch: params.flag("branch"),
+                author: author.to_owned(),
+            };
+            let id = engine(flow::start::start(env, &request))?;
+            let mut out = with_status(host, &id);
+            if let Some(Value::Object(o)) = out.result.as_mut() {
+                o.insert("id".to_owned(), json!(id.to_string()));
+            }
+            Ok(out)
+        }
+        "flow.next" => {
+            let id = flow_id(params)?;
+            engine(drive::next(env, &id))?;
+            Ok(with_status(host, &id))
+        }
+        "flow.answer" => {
+            let id = flow_id(params)?;
+            let text = text_param(params, "text")?;
+            let question = params.text("question").map(str::to_owned);
+            let (_, st) = status_of(host, &id)?;
+            let interview_question = question.is_none()
+                && st
+                    .waiting
+                    .as_ref()
+                    .is_some_and(|w| w.flow_question.is_none() && w.question.is_some());
+            let did = if interview_question {
+                engine(interview::answer(env, &id, text, author))?
+            } else {
+                engine(acts::answer(
+                    env,
+                    &id,
+                    &acts::Answer {
+                        question,
+                        text: text.to_owned(),
+                        author: author.to_owned(),
+                    },
+                ))?
+            };
+            Ok(acted(host, &id, did))
+        }
+        "flow.review" => {
+            let id = flow_id(params)?;
+            let (_, st) = status_of(host, &id)?;
+            let phase = st
+                .interview
+                .ok_or_else(|| Box::new(Outcome::failed(5, "flow/not-waiting")))?;
+            let did = engine(interview::acts::review(env, &id, phase, author))?;
+            Ok(acted(host, &id, did))
+        }
+        "flow.propose" => {
+            let id = flow_id(params)?;
+            let did = engine(interview::acts::propose(env, &id, author))?;
+            Ok(acted(host, &id, did))
+        }
+        "flow.ready" => {
+            let id = flow_id(params)?;
+            let phase = match text_param(params, "phase")? {
+                "functional" => sherpa_brief::Phase::Functional,
+                _ => sherpa_brief::Phase::Architecture,
+            };
+            let then = match params.text("then") {
+                Some("interview") => Some(sherpa_brief::model::Then::Interview),
+                Some("propose") => Some(sherpa_brief::model::Then::Propose),
+                Some("unchanged") => Some(sherpa_brief::model::Then::Unchanged),
+                _ => None,
+            };
+            let did = engine(interview::acts::ready(
+                env,
+                &id,
+                &interview::Ready {
+                    phase,
+                    packet: hash_param(params, "packet")?,
+                    then,
+                    author: author.to_owned(),
+                },
+            ))?;
+            Ok(acted(host, &id, did))
+        }
+        "flow.accept" => {
+            let id = flow_id(params)?;
+            let named = params
+                .list("named")
+                .iter()
+                .map(|n| {
+                    n.parse().map_err(|_| {
+                        Box::new(
+                            Outcome::failed(2, interview::acts::UNKNOWN_PROPOSAL.as_str())
+                                .with("proposal", n.clone()),
+                        )
+                    })
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            let change = changes(params)?;
+            let did = engine(interview::acts::accept(
+                env,
+                &id,
+                &interview::Accept {
+                    packet: hash_param(params, "packet")?,
+                    all: params.flag("all"),
+                    named,
+                    change,
+                    author: author.to_owned(),
+                },
+            ))?;
+            Ok(acted(host, &id, did))
+        }
+        "flow.amend" => {
+            let id = flow_id(params)?;
+            let about = params
+                .list("about")
+                .iter()
+                .map(|a| {
+                    a.parse().map_err(|_| {
+                        Box::new(Outcome::rule(&catalogue::PARAMS).with("param", "about"))
+                    })
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            let packet = match params.text("packet") {
+                Some(_) => Some(hash_param(params, "packet")?),
+                None => None,
+            };
+            let did = engine(interview::acts::amend(
+                env,
+                &id,
+                &interview::Amend {
+                    text: text_param(params, "text")?.to_owned(),
+                    about,
+                    packet,
+                    author: author.to_owned(),
+                },
+            ))?;
+            Ok(acted(host, &id, did))
+        }
+        "flow.intent" => {
+            let id = flow_id(params)?;
+            let did = engine(flow::spec::intent(
+                env,
+                &id,
+                text_param(params, "text")?,
+                params.flag("neutral"),
+                author,
+            ))?;
+            Ok(acted(host, &id, did))
+        }
+        "flow.confirm" => {
+            let id = flow_id(params)?;
+            let did = engine(flow::spec::confirm(
+                env,
+                &id,
+                &hash_param(params, "packet")?,
+                author,
+            ))?;
+            Ok(acted(host, &id, did))
+        }
+        "flow.acceptScenarios" => {
+            let id = flow_id(params)?;
+            let accept = params.list("accept");
+            let accept = if accept.iter().any(|a| a == "all") {
+                survivors::Accept::All
+            } else {
+                survivors::Accept::These(accept)
+            };
+            let mut equivalent = BTreeMap::new();
+            for e in params
+                .json("equivalent")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                if let (Some(m), Some(r)) = (e["mutant"].as_str(), e["reason"].as_str()) {
+                    equivalent.insert(m.to_owned(), r.to_owned());
+                }
+            }
+            let did = engine(survivors::accept_scenarios(
+                env,
+                &id,
+                &survivors::ScenariosAct {
+                    ir: text_param(params, "ir")?.to_owned(),
+                    packet: hash_param(params, "packet")?,
+                    accept,
+                    names: BTreeMap::new(),
+                    equivalent,
+                    change: params.text("change").map(str::to_owned),
+                    author: author.to_owned(),
+                },
+            ))?;
+            Ok(acted(host, &id, did))
+        }
+        "flow.greenLight" => {
+            let id = flow_id(params)?;
+            let did = engine(flow::green::give(
+                env,
+                &id,
+                &hash_param(params, "packet")?,
+                author,
+            ))?;
+            Ok(acted(host, &id, did))
+        }
+        "flow.decide" => {
+            let id = flow_id(params)?;
+            let choice: life::Choice = text_param(params, "choice")?
+                .parse()
+                .map_err(|e: InterviewError| Box::new(from_error(&e)))?;
+            let packet = match params.text("packet") {
+                Some(_) => Some(hash_param(params, "packet")?),
+                None => None,
+            };
+            let did = engine(life::decide(env, &id, choice, packet.as_ref(), author))?;
+            Ok(acted(host, &id, did))
+        }
+        "flow.resume" => {
+            let id = flow_id(params)?;
+            let did = engine(life::resume(env, &id, author))?;
+            Ok(acted(host, &id, did))
+        }
+        "flow.rebase" => {
+            let id = flow_id(params)?;
+            let did = engine(life::rebase(env, &id, author))?;
+            Ok(acted(host, &id, did))
+        }
+        "finding.decide" => {
+            let id = params
+                .flow_id("flow")
+                .ok_or_else(|| Box::new(Outcome::rule(&catalogue::PARAMS).with("param", "flow")))?;
+            let decided = engine(sherpa_engine::write::verify::decide(
+                env,
+                &id,
+                &Decision {
+                    finding: text_param(params, "finding")?.to_owned(),
+                    chose: text_param(params, "chose")?.to_owned(),
+                    reason: params.text("reason").map(str::to_owned),
+                    author: author.to_owned(),
+                },
+            ))?;
+            let mut out = with_status(host, &id);
+            if let Some(Value::Object(o)) = out.result.as_mut() {
+                o.insert("decision".to_owned(), json!(decided.id.to_string()));
+                o.insert("key".to_owned(), json!(decided.key));
+            }
+            Ok(out)
+        }
+        "inbox.notify" => {
+            let Some(home) = host.home() else {
+                return Ok(Outcome::ok(json!({"notified": []})));
+            };
+            let home = sherpa_engine::release::home::Home::at(home);
+            let process = sherpa_tools::ProcessRunner::new(host.root());
+            let tools: &dyn sherpa_tools::ToolRunner = match env.code {
+                Some(code) => code.tools,
+                None => &process,
+            };
+            let notified = engine(inbox::notify(
+                host.root(),
+                host.settings(),
+                &home,
+                tools,
+                host.now(),
+            ))?;
+            Ok(Outcome::ok(to_value(&notified)?))
+        }
+        other => Ok(Outcome::rule(&catalogue::UNBOUND).with("method", other)),
+    }
+}
+
+/// The proposals changed in an accept: `[{proposal, option}]` or `[{proposal, text}]`.
+fn changes(params: &Params) -> Result<Vec<interview::AcceptChange>, Box<Outcome>> {
+    let mut out = Vec::new();
+    for c in params
+        .json("change")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let bad = || Box::new(Outcome::rule(&catalogue::PARAMS).with("param", "change"));
+        let id = c["proposal"]
+            .as_str()
+            .and_then(|p| p.parse().ok())
+            .ok_or_else(bad)?;
+        if let Some(option) = c["option"].as_u64() {
+            out.push(interview::AcceptChange::Pick {
+                id,
+                option: usize::try_from(option).map_err(|_| bad())?,
+            });
+        } else if let Some(text) = c["text"].as_str() {
+            out.push(interview::AcceptChange::Words {
+                id,
+                text: text.to_owned(),
+            });
+        } else {
+            return Err(bad());
+        }
+    }
+    Ok(out)
+}

@@ -26,7 +26,7 @@
           "kind": "operations",
           "members": [
             {
-              "id": "lend.contacts#/operations/0",
+              "id": "lend.contacts#/operations/pick",
               "name": "pick",
               "type": "Picked",
               "source": {
@@ -69,7 +69,7 @@
           "kind": "notes",
           "members": [
             {
-              "id": "lend.contacts#/capabilities/0",
+              "id": "lend.contacts#/capabilities/contacts",
               "name": "contacts",
               "text": "To add a friend from your contacts. Only the name is kept.",
               "source": {
@@ -93,7 +93,7 @@
               }
             },
             {
-              "id": "lend.contacts#/data/0",
+              "id": "lend.contacts#/data/name",
               "name": "name",
               "source": {
                 "file": ".sherpa/ir/lend.contacts.yaml",
@@ -157,10 +157,10 @@
           }
         }
       },
-      "hash": "sha256:75c6687265020154f69973aee6d135d04e8393ec42444bfaf4844fd2feb18d21"
+      "hash": "sha256:70560afc37eece35446c7ef2c749c53988a5b6321206658aa5c8622c3d6098ac"
     },
     {
-      "id": "lend.contacts#/types/0/value",
+      "id": "lend.contacts#/types/Picked",
       "kind": "class",
       "name": "Picked",
       "title": "Picked contact",
@@ -172,7 +172,7 @@
           "kind": "attributes",
           "members": [
             {
-              "id": "lend.contacts#/types/0/value/types/0/value/fields/0",
+              "id": "lend.contacts#/types/Picked/fields/name",
               "name": "name",
               "type": "string",
               "source": {
@@ -210,7 +210,7 @@
               }
             },
             {
-              "id": "lend.contacts#/types/0/value/types/0/value/fields/1",
+              "id": "lend.contacts#/types/Picked/fields/reference",
               "name": "reference",
               "type": "string",
               "source": {
@@ -283,10 +283,10 @@
           }
         }
       },
-      "hash": "sha256:d5fd717bea8ce74c83c2322cf47798ede84abece2bc3fc93c85f5d2cebb5e66c"
+      "hash": "sha256:6b4a6bc813304aea8d51f4ad240770f5377d7f4e835983f27a514546596c451c"
     },
     {
-      "id": "lend.contacts#/errors/0",
+      "id": "lend.contacts#/errors/Denied",
       "kind": "class",
       "name": "Denied",
       "title": "Access refused",
@@ -326,10 +326,10 @@
           }
         }
       },
-      "hash": "sha256:bfa404b3b71fd12ee7857f024ac46ef5ce531bd8a55d1325e3a053a0c514bb7b"
+      "hash": "sha256:f249a7bc0f2e203bf86021b25c460336f8b110b99705d167b80fec94660066e6"
     },
     {
-      "id": "lend.contacts#/errors/1",
+      "id": "lend.contacts#/errors/Cancelled",
       "kind": "class",
       "name": "Cancelled",
       "title": "Cancelled",
@@ -369,20 +369,70 @@
           }
         }
       },
-      "hash": "sha256:6304c978d742c6789cfb2f0aa24c5e5cee87d97b8dee38dacd3ac53b22dd7e34"
+      "hash": "sha256:1501339fee489c40b8568e3c38fdef1132414f650edf7c6ec81ec106f375672e"
     }
   ],
   "edges": [
     {
-      "id": "lend.contacts#/operations/0/raises/0",
+      "id": "lend.contacts#->lend.contacts#/types/Picked:dependency:pick",
       "kind": "dependency",
       "from": {
         "node": "lend.contacts#",
-        "member": "lend.contacts#/operations/0",
+        "member": "lend.contacts#/operations/pick",
         "navigable": true
       },
       "to": {
-        "node": "lend.contacts#/errors/0",
+        "node": "lend.contacts#/types/Picked",
+        "navigable": true
+      },
+      "label": {
+        "text": "pick"
+      },
+      "source": {
+        "file": ".sherpa/ir/lend.contacts.yaml",
+        "ir": "lend.contacts",
+        "element": "/operations/0",
+        "span": {
+          "start": {
+            "byte": 1358,
+            "line": 60,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 1775,
+            "line": 79,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1362,
+            "line": 60,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1366,
+            "line": 60,
+            "column": 13,
+            "utf16": 13
+          }
+        }
+      },
+      "hash": "sha256:7ffa049cee7d7da0aff31383263cbb414d0b6e3ef285ffcdce09b51fe74e0c7c"
+    },
+    {
+      "id": "lend.contacts#/operations/pick/raises/Denied",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.contacts#",
+        "member": "lend.contacts#/operations/pick",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.contacts#/errors/Denied",
         "navigable": true
       },
       "stereotypes": [
@@ -413,18 +463,18 @@
           }
         }
       },
-      "hash": "sha256:71c017f451dd05b84453c55b47f97645ee68def0382ac0432c6a1f57eb9efc8d"
+      "hash": "sha256:b991e170cc049c7fb0129f1fc826d5bb8f10ba145a1c5d5c310032be8be1893a"
     },
     {
-      "id": "lend.contacts#/operations/0/raises/1",
+      "id": "lend.contacts#/operations/pick/raises/Cancelled",
       "kind": "dependency",
       "from": {
         "node": "lend.contacts#",
-        "member": "lend.contacts#/operations/0",
+        "member": "lend.contacts#/operations/pick",
         "navigable": true
       },
       "to": {
-        "node": "lend.contacts#/errors/1",
+        "node": "lend.contacts#/errors/Cancelled",
         "navigable": true
       },
       "stereotypes": [
@@ -455,10 +505,10 @@
           }
         }
       },
-      "hash": "sha256:2dde97fb9700746d5d40a5f0488777473c601c8a09d3d1fec1c59f6b711f992d"
+      "hash": "sha256:5e03dc4d8efcc84a4ac54bcae2a891cbb9065aa4beb7655692a24a8eb12265bd"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:577d6beeb9c0d62c67ae4b1256c132eeca00c01090eae417f7de51e9a5b4705f"
+  "hash": "sha256:6560240750aa4674e0584f84d63a051fb0987f79f5adb7b9a1034a890385378e"
 }

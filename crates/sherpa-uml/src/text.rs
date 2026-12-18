@@ -10,6 +10,26 @@ use crate::model::{
     CompartmentKind, Diagram, DiagramKind, Edge, EdgeKind, Member, Node, NodeKind, Stereotype,
 };
 
+/// An export format.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Format {
+    /// PlantUML: every kind.
+    Plantuml,
+    /// Mermaid: class, state, navigation and sequence; the rest as a flowchart.
+    Mermaid,
+}
+
+/// `ir.diagramText`: the diagram as text in `format`, with what the format could not say
+/// (FS-UML-18).
+#[must_use]
+pub fn export(d: &Diagram, format: Format) -> Text {
+    match format {
+        Format::Plantuml => plantuml(d),
+        Format::Mermaid => mermaid(d),
+    }
+}
+
 /// A text export.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -164,6 +184,9 @@ fn plantuml_node(d: &Diagram, n: &Node, alias: &str) -> String {
         (_, NodeKind::Artifact) => format!("artifact \"{name}\" as {alias}\n"),
         (_, NodeKind::Package) => format!("package \"{name}\" as {alias} {{\n}}\n"),
         (_, NodeKind::Decision) => format!("hexagon \"{name}\" as {alias}\n"),
+        (_, NodeKind::Actor) => format!("actor \"{name}\" as {alias}{st}\n"),
+        (_, NodeKind::UseCase) => format!("usecase \"{name}\" as {alias}{st}\n"),
+        (_, NodeKind::Requirement) => format!("rectangle \"{name}\" as {alias}{st}\n"),
         (
             _,
             NodeKind::Initial
@@ -248,10 +271,10 @@ pub fn plantuml(d: &Diagram) -> Text {
         let deployed = names
             .get(g.id.as_str())
             .filter(|_| d.kind == DiagramKind::Deployment);
-        let keyword = if d.kind == DiagramKind::Deployment {
-            "node"
-        } else {
-            "package"
+        let keyword = match d.kind {
+            DiagramKind::Deployment => "node",
+            DiagramKind::UseCase | DiagramKind::Trace => "rectangle",
+            _ => "package",
         };
         match deployed {
             Some(alias) => {

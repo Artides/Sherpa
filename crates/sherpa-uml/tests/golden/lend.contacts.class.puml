@@ -14,6 +14,7 @@ class "Denied" as n2 <<error>> {
 }
 class "Cancelled" as n3 <<error>> {
 }
+n0 ..> n1 : pick
 n0 ..> n2 : <<raises>>
 n0 ..> n3 : <<raises>>
 @enduml

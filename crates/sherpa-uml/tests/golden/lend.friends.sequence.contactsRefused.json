@@ -18,30 +18,30 @@
       "id": "lend.friends#sequence/contactsRefused~person",
       "kind": "lifeline",
       "name": "person",
-      "hash": "sha256:3aa35fffd110c869fdb408680bcdd5a93b918e442505ebd26a54c1f8517cca27"
+      "hash": "sha256:0619d7bad18aa16e5aace094998ad7278f9198cf36f635229e13281665c2c82a"
     },
     {
       "id": "lend.friends#sequence/contactsRefused~screen:AddFriend",
       "kind": "lifeline",
       "name": "screen:AddFriend",
-      "hash": "sha256:c828a89cd1203f5f250e4fe2515368e1a12a3d4038f2520faf538e39740eb405"
+      "hash": "sha256:1ca5c92861e154b0a34883364feb5f979e64d675f79097d0e53212f91e8a32d6"
     },
     {
       "id": "lend.friends#sequence/contactsRefused~useCase:pickContact",
       "kind": "lifeline",
       "name": "useCase:pickContact",
-      "hash": "sha256:3824ec66a90dffa03977e7970a5ca378b853582b99b4a5b3dd9f45430e1a51b7"
+      "hash": "sha256:a09a54b4abdbda1f8589646f8a71f22d3aed05ca377838003e334f199646bc96"
     },
     {
       "id": "lend.friends#sequence/contactsRefused~port:contacts",
       "kind": "lifeline",
       "name": "port:contacts",
-      "hash": "sha256:96460dc4f14b5e3c05b01810445dd364cbc80287eea710d68b7dfc0e795a570d"
+      "hash": "sha256:34ce40b0f934f102881d8f83d9e4185b74b1212ee8dcce1d3c1a9ca01058af8e"
     }
   ],
   "edges": [
     {
-      "id": "contactsRefused#1",
+      "id": "lend.friends#sequence/contactsRefused~person->lend.friends#sequence/contactsRefused~screen:AddFriend:message:1",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/contactsRefused~person",
@@ -84,10 +84,10 @@
           }
         }
       },
-      "hash": "sha256:a9c82a303e729f1daa8e048ce863399fe0be1f34ab84837bcbace3b01bab629c"
+      "hash": "sha256:f61ba2a10283f2549cb17d7d3cdac24fa4e5d595ec91612a6284b50bc37b9ea2"
     },
     {
-      "id": "contactsRefused#2",
+      "id": "lend.friends#sequence/contactsRefused~screen:AddFriend->lend.friends#sequence/contactsRefused~useCase:pickContact:message:2",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/contactsRefused~screen:AddFriend",
@@ -130,10 +130,10 @@
           }
         }
       },
-      "hash": "sha256:af5b41da707b7b0d34308fe2ff5e1279926313786c8232536d49f1571f2dc596"
+      "hash": "sha256:9f8856bab950232f018efa0e668ca48cdb6965a41dd02142c3326540e3614dee"
     },
     {
-      "id": "contactsRefused#3",
+      "id": "lend.friends#sequence/contactsRefused~useCase:pickContact->lend.friends#sequence/contactsRefused~port:contacts:message:3",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/contactsRefused~useCase:pickContact",
@@ -190,10 +190,10 @@
           }
         }
       },
-      "hash": "sha256:66c8aaaa77e069de24c5b5a0249356dd812587ab64620802df08e406c05001ed"
+      "hash": "sha256:7d8c8e993b3c472ee556c9d5f9142c30a3e44060b99e5e2c006632a12ef1541e"
     },
     {
-      "id": "contactsRefused#4",
+      "id": "lend.friends#sequence/contactsRefused~port:contacts->lend.friends#sequence/contactsRefused~useCase:pickContact:message:4",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/contactsRefused~port:contacts",
@@ -250,10 +250,10 @@
           }
         }
       },
-      "hash": "sha256:41b457eba398784be77dd60421eb0c3c465e26784baccc552d4bbe962463d58d"
+      "hash": "sha256:36bf5f263394b29befdabd8e8c87fb25ab55a3fd5d871c65ff743fdf28fd52b8"
     },
     {
-      "id": "contactsRefused#5",
+      "id": "lend.friends#sequence/contactsRefused~useCase:pickContact->lend.friends#sequence/contactsRefused~screen:AddFriend:message:5",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/contactsRefused~useCase:pickContact",
@@ -310,10 +310,10 @@
           }
         }
       },
-      "hash": "sha256:59b60cff8d01d7a62d30b9d91f9542a18fe5664b04ac1a0de09f5534f0b80e52"
+      "hash": "sha256:b6ec6ae99ff30e3ff22c594f611dbbe4b7f4e5c3f8ca3558a1e7cb7e1223bafc"
     },
     {
-      "id": "contactsRefused#6",
+      "id": "lend.friends#sequence/contactsRefused~screen:AddFriend->lend.friends#sequence/contactsRefused~screen:AddFriend:message:6",
       "kind": "message",
       "from": {
         "node": "lend.friends#sequence/contactsRefused~screen:AddFriend",
@@ -370,10 +370,10 @@
           }
         }
       },
-      "hash": "sha256:ac49c7ee9740a798f80fd5ee5f888d4a43802da991d34d6ca1ae2839a0af94c3"
+      "hash": "sha256:7a72535c1d41087553f0f84b44559309b9dc855dff6c05715d24f6cdb5c41971"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:2be0aa480224709d8c043b0bae4bcdf079f93878409997548c7d330f9e971738"
+  "hash": "sha256:2edb964412d487076213447dc39310bd11cd9360cd115191f90c72078465131c"
 }

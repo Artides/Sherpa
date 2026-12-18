@@ -26,6 +26,10 @@ pub enum DiagramKind {
     Deployment,
     /// D9.
     Package,
+    /// D10.
+    UseCase,
+    /// D11.
+    Trace,
 }
 
 impl DiagramKind {
@@ -41,24 +45,45 @@ impl DiagramKind {
             Self::Component => "component",
             Self::Deployment => "deployment",
             Self::Package => "package",
+            Self::UseCase => "use-case",
+            Self::Trace => "trace",
         }
     }
 }
 
-/// What a diagram is about.
+/// What a diagram is about: an element or the whole of an IR file at a version, or a brief.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Subject {
-    /// The IR file.
-    pub ir: String,
-    /// Its version.
-    pub version: String,
-    /// The element, when the diagram draws one.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub element: Option<String>,
+#[serde(untagged)]
+pub enum Subject {
+    /// An IR file, or one of its elements.
+    Ir {
+        /// The IR file.
+        ir: String,
+        /// Its version.
+        version: String,
+        /// The element, when the diagram draws one.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        element: Option<String>,
+    },
+    /// A brief (D11).
+    Brief {
+        /// The brief's name.
+        brief: String,
+    },
 }
 
-/// A file the diagram's spans point into, with its content hash.
+impl Subject {
+    /// The subject's name in a diagram ID: the IR ID, or `brief:<name>`.
+    #[must_use]
+    pub fn name(&self) -> String {
+        match self {
+            Self::Ir { ir, .. } => ir.clone(),
+            Self::Brief { brief } => format!("brief:{brief}"),
+        }
+    }
+}
+
+/// A file the diagram's spans point into, with its version (the hash of its bytes).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FileVersion {
@@ -72,7 +97,7 @@ pub struct FileVersion {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Diagram {
-    /// `<irId>#<kind>[/<element>]`.
+    /// `<subject>#<kind>[/<element>]` (FS-UML-03).
     pub id: String,
     /// What it draws.
     pub kind: DiagramKind,
@@ -133,6 +158,14 @@ pub enum NodeKind {
     Package,
     /// A note.
     Note,
+    /// An actor (D10).
+    Actor,
+    /// A use case (D10).
+    UseCase,
+    /// A brief statement (D10, D11).
+    Requirement,
+    /// A scenario (D11).
+    Scenario,
 }
 
 /// A UML stereotype.
@@ -170,6 +203,12 @@ pub enum Stereotype {
     Call,
     /// «send».
     Send,
+    /// «trace».
+    Trace,
+    /// «verify».
+    Verify,
+    /// «derive».
+    Derive,
 }
 
 impl Stereotype {
@@ -192,6 +231,9 @@ impl Stereotype {
             Self::Imported => "imported",
             Self::Call => "call",
             Self::Send => "send",
+            Self::Trace => "trace",
+            Self::Verify => "verify",
+            Self::Derive => "derive",
         }
     }
 }
@@ -252,7 +294,7 @@ pub struct Param {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Member {
-    /// The node ID and the member's path.
+    /// The node's ID, `/`, and the member's ID path relative to the node.
     pub id: String,
     /// Its name.
     pub name: String,
@@ -277,7 +319,7 @@ pub struct Member {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Node {
-    /// `<irId>#<elementPath>`, or `<diagramId>~<role>` for a synthetic node.
+    /// `<irId>#<ID path>`, or `<diagramId>~<role>` for a node with no element of its own.
     pub id: String,
     /// What it is.
     pub kind: NodeKind,
@@ -336,6 +378,28 @@ pub enum EdgeKind {
     Deployment,
     /// A note's anchor.
     Anchor,
+}
+
+impl EdgeKind {
+    /// The kind's word, as on the wire and in a generated edge ID.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Association => "association",
+            Self::Composition => "composition",
+            Self::Dependency => "dependency",
+            Self::Transition => "transition",
+            Self::ControlFlow => "control-flow",
+            Self::ExceptionFlow => "exception-flow",
+            Self::Message => "message",
+            Self::Assembly => "assembly",
+            Self::Delegation => "delegation",
+            Self::Provides => "provides",
+            Self::Requires => "requires",
+            Self::Deployment => "deployment",
+            Self::Anchor => "anchor",
+        }
+    }
 }
 
 /// An end of an edge.
@@ -432,7 +496,7 @@ impl Label {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Edge {
-    /// The element's path when the edge is an element, else `<from>-><to>:<kind>:<cause>`.
+    /// The node-ID form of the element it draws, else `<from>-><to>:<kind>:<cause>`.
     pub id: String,
     /// What it is.
     pub kind: EdgeKind,

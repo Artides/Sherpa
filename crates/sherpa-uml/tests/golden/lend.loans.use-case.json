@@ -1,0 +1,591 @@
+{
+  "id": "lend.loans#use-case",
+  "kind": "use-case",
+  "title": "Loans: use cases",
+  "subject": {
+    "ir": "lend.loans",
+    "version": "0.1.0"
+  },
+  "source": [
+    {
+      "file": ".sherpa/ir/lend.clock.yaml",
+      "hash": "sha256:55bb2c9204797b97b74203d058b8c5393fef36bcc5444ee4b950f06737c10890"
+    },
+    {
+      "file": ".sherpa/ir/lend.loans.yaml",
+      "hash": "sha256:62cc70c90aa793af6bb673da111e421ba868a77231d6ad35ba9b8d1a670a8ea7"
+    },
+    {
+      "file": ".sherpa/ir/lend.reminders.yaml",
+      "hash": "sha256:2d2c22de2a8e02c5632336308d0e9a2244a0bdeaf935c529fea01e1d61d53280"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lend.loans#use-case~person",
+      "kind": "actor",
+      "name": "person",
+      "hash": "sha256:6e6b65125dbca744012b0abbf683436ff677088cd43499e84c38ca057eea1985"
+    },
+    {
+      "id": "lend.loans#/useCases/loadLoans",
+      "kind": "use-case",
+      "name": "loadLoans",
+      "title": "Load the open loans",
+      "group": "lend.loans#use-case~boundary",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/0",
+        "span": {
+          "start": {
+            "byte": 1820,
+            "line": 70,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 2493,
+            "line": 94,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 1824,
+            "line": 70,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 1833,
+            "line": 70,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:2447c0c028b4abb4050ad29b43a15ed7d7895dcb528d5d44b88adf80247b821e"
+    },
+    {
+      "id": "lend.loans#use-case~entry/R-1",
+      "kind": "requirement",
+      "name": "R-1",
+      "hash": "sha256:9595f423947765023b4e4d8a6f3dfcbb256d582b235df6fa6c8812259bf096a2"
+    },
+    {
+      "id": "lend.loans#/useCases/loadFriends",
+      "kind": "use-case",
+      "name": "loadFriends",
+      "title": "Load the friends",
+      "group": "lend.loans#use-case~boundary",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/1",
+        "span": {
+          "start": {
+            "byte": 2495,
+            "line": 94,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 3153,
+            "line": 119,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 2499,
+            "line": 94,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 2510,
+            "line": 94,
+            "column": 20,
+            "utf16": 20
+          }
+        }
+      },
+      "hash": "sha256:86e08ee57b001a61328a430dbeb52ddfa51d3a14a927d27383594d4d2b42b91c"
+    },
+    {
+      "id": "lend.loans#use-case~entry/R-2",
+      "kind": "requirement",
+      "name": "R-2",
+      "hash": "sha256:89f9a028878ca8b317381b404e031f0102c117242938bb2365f75cea0e7518b0"
+    },
+    {
+      "id": "lend.loans#use-case~entry/R-13",
+      "kind": "requirement",
+      "name": "R-13",
+      "hash": "sha256:6183d49adac501c483287def519555e6a8387068938846c30359c3b2bdab810f"
+    },
+    {
+      "id": "lend.loans#/useCases/lendThing",
+      "kind": "use-case",
+      "name": "lendThing",
+      "title": "Lend a thing",
+      "group": "lend.loans#use-case~boundary",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/2",
+        "span": {
+          "start": {
+            "byte": 3155,
+            "line": 119,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 5397,
+            "line": 194,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 3159,
+            "line": 119,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 3168,
+            "line": 119,
+            "column": 18,
+            "utf16": 18
+          }
+        }
+      },
+      "hash": "sha256:2d2dd42bd0b829e68b71dbb918cf5bf4b321045d3122312584d62e1fff959a09"
+    },
+    {
+      "id": "lend.loans#use-case~actor/The phone's clock",
+      "kind": "actor",
+      "name": "The phone's clock",
+      "tags": [
+        {
+          "name": "party",
+          "value": "platform"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.clock.yaml",
+        "ir": "lend.clock",
+        "element": "/owner",
+        "span": {
+          "start": {
+            "byte": 684,
+            "line": 33,
+            "column": 3,
+            "utf16": 3
+          },
+          "end": {
+            "byte": 726,
+            "line": 35,
+            "column": 1,
+            "utf16": 1
+          }
+        }
+      },
+      "hash": "sha256:d00c7f24a4fe278c174dbbfcefb142d23d4a11b28062d9d3d496908bb4a08fac"
+    },
+    {
+      "id": "lend.loans#use-case~actor/The phone's notification service",
+      "kind": "actor",
+      "name": "The phone's notification service",
+      "tags": [
+        {
+          "name": "party",
+          "value": "platform"
+        }
+      ],
+      "source": {
+        "file": ".sherpa/ir/lend.reminders.yaml",
+        "ir": "lend.reminders",
+        "element": "/owner",
+        "span": {
+          "start": {
+            "byte": 883,
+            "line": 39,
+            "column": 3,
+            "utf16": 3
+          },
+          "end": {
+            "byte": 940,
+            "line": 41,
+            "column": 1,
+            "utf16": 1
+          }
+        }
+      },
+      "hash": "sha256:3b2775682877c33d65d199ba8a1649c64a3a87bd38319a7a5e101bc8c6e02f27"
+    },
+    {
+      "id": "lend.loans#use-case~entry/R-6",
+      "kind": "requirement",
+      "name": "R-6",
+      "hash": "sha256:1e110110c6ff58412a3b5a478c6c4d0fa3e13cf6365211c77fb5094a6fa21f72"
+    },
+    {
+      "id": "lend.loans#/useCases/returnLoan",
+      "kind": "use-case",
+      "name": "returnLoan",
+      "title": "Mark returned",
+      "group": "lend.loans#use-case~boundary",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/3",
+        "span": {
+          "start": {
+            "byte": 5399,
+            "line": 194,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 6811,
+            "line": 245,
+            "column": 3,
+            "utf16": 3
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 5403,
+            "line": 194,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 5413,
+            "line": 194,
+            "column": 19,
+            "utf16": 19
+          }
+        }
+      },
+      "hash": "sha256:b2724eaac941af0c5fe60025b2a1b48ba89b3e8a6bdebfe57594f68907d65a6d"
+    },
+    {
+      "id": "lend.loans#use-case~entry/R-5",
+      "kind": "requirement",
+      "name": "R-5",
+      "hash": "sha256:8a3b187388192e46ed7f1088cbc5ed74caf9d8b31a124b6779f3cd93c023f9e3"
+    },
+    {
+      "id": "lend.loans#/useCases/loseLoan",
+      "kind": "use-case",
+      "name": "loseLoan",
+      "title": "Mark lost",
+      "group": "lend.loans#use-case~boundary",
+      "source": {
+        "file": ".sherpa/ir/lend.loans.yaml",
+        "ir": "lend.loans",
+        "element": "/useCases/4",
+        "span": {
+          "start": {
+            "byte": 6813,
+            "line": 245,
+            "column": 5,
+            "utf16": 5
+          },
+          "end": {
+            "byte": 8176,
+            "line": 296,
+            "column": 1,
+            "utf16": 1
+          }
+        },
+        "nameSpan": {
+          "start": {
+            "byte": 6817,
+            "line": 245,
+            "column": 9,
+            "utf16": 9
+          },
+          "end": {
+            "byte": 6825,
+            "line": 245,
+            "column": 17,
+            "utf16": 17
+          }
+        }
+      },
+      "hash": "sha256:7a95c504b17c6412f0f7bb0c535b952e71a1e58b6d5345eef93d657ef2871c5d"
+    }
+  ],
+  "edges": [
+    {
+      "id": "lend.loans#use-case~person->lend.loans#/useCases/loadLoans:association:runs",
+      "kind": "association",
+      "from": {
+        "node": "lend.loans#use-case~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/loadLoans",
+        "navigable": true
+      },
+      "hash": "sha256:d6bacca05d963e4698d61b82cd8ccd055774770794e49f013a1b6e9bbfd3cb6e"
+    },
+    {
+      "id": "lend.loans#/useCases/loadLoans->lend.loans#use-case~entry/R-1:dependency:trace",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.loans#/useCases/loadLoans",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#use-case~entry/R-1",
+        "navigable": true
+      },
+      "stereotypes": [
+        "trace"
+      ],
+      "hash": "sha256:73d37a56e4fe936788a8f961648ac51b996412fbb0090f6d98ac2ca2d9758bb5"
+    },
+    {
+      "id": "lend.loans#use-case~person->lend.loans#/useCases/loadFriends:association:runs",
+      "kind": "association",
+      "from": {
+        "node": "lend.loans#use-case~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/loadFriends",
+        "navigable": true
+      },
+      "hash": "sha256:18684c0e78df2ee83e207e8a4801c43fe16cd157caf6bc1a68383794842e4e72"
+    },
+    {
+      "id": "lend.loans#/useCases/loadFriends->lend.loans#use-case~entry/R-2:dependency:trace",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.loans#/useCases/loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#use-case~entry/R-2",
+        "navigable": true
+      },
+      "stereotypes": [
+        "trace"
+      ],
+      "hash": "sha256:bf5eaea34c0955902a1eb9f37a1c4ff89920b40fd4d4a2953dfaade50fce007c"
+    },
+    {
+      "id": "lend.loans#/useCases/loadFriends->lend.loans#use-case~entry/R-13:dependency:trace",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.loans#/useCases/loadFriends",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#use-case~entry/R-13",
+        "navigable": true
+      },
+      "stereotypes": [
+        "trace"
+      ],
+      "hash": "sha256:c972a34bb46c432f0429b0600dfaff559fff1b1b1c096d24d2cc208f7e44a11e"
+    },
+    {
+      "id": "lend.loans#use-case~person->lend.loans#/useCases/lendThing:association:runs",
+      "kind": "association",
+      "from": {
+        "node": "lend.loans#use-case~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/lendThing",
+        "navigable": true
+      },
+      "hash": "sha256:de557484bdbd6713ce5993080951c9505738330f175bf40c84d22314f2a1b948"
+    },
+    {
+      "id": "lend.loans#/useCases/lendThing->lend.loans#use-case~actor/The phone's clock:association:secondary",
+      "kind": "association",
+      "from": {
+        "node": "lend.loans#/useCases/lendThing",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#use-case~actor/The phone's clock",
+        "navigable": true
+      },
+      "tags": [
+        {
+          "name": "port",
+          "value": "clock"
+        }
+      ],
+      "hash": "sha256:4464b8bed1b587d519d6c64ccd628eff4579ddd63489b7cedc76b70e228bff1f"
+    },
+    {
+      "id": "lend.loans#/useCases/lendThing->lend.loans#use-case~actor/The phone's notification service:association:secondary",
+      "kind": "association",
+      "from": {
+        "node": "lend.loans#/useCases/lendThing",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#use-case~actor/The phone's notification service",
+        "navigable": true
+      },
+      "tags": [
+        {
+          "name": "port",
+          "value": "reminders"
+        }
+      ],
+      "hash": "sha256:3a93f46a6c45e6d9f75f7e22077b6864e6e6157075c2dfc2a24939dc295706cf"
+    },
+    {
+      "id": "lend.loans#/useCases/lendThing->lend.loans#use-case~entry/R-2:dependency:trace",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.loans#/useCases/lendThing",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#use-case~entry/R-2",
+        "navigable": true
+      },
+      "stereotypes": [
+        "trace"
+      ],
+      "hash": "sha256:e3f9ba2fdc5b5d50a6a91d6eacdfb9d6bb595c6a40ce497180b5b03467a4a0c5"
+    },
+    {
+      "id": "lend.loans#/useCases/lendThing->lend.loans#use-case~entry/R-6:dependency:trace",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.loans#/useCases/lendThing",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#use-case~entry/R-6",
+        "navigable": true
+      },
+      "stereotypes": [
+        "trace"
+      ],
+      "hash": "sha256:c5fd295ddf3454d36e0374b838401e6c9b0694ba7a888c967885fa0af241ef1c"
+    },
+    {
+      "id": "lend.loans#use-case~person->lend.loans#/useCases/returnLoan:association:runs",
+      "kind": "association",
+      "from": {
+        "node": "lend.loans#use-case~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/returnLoan",
+        "navigable": true
+      },
+      "hash": "sha256:de2b08d5dc584a31660d3298a6e45c2f91ede2611d2b13129b662b8b1f9cceac"
+    },
+    {
+      "id": "lend.loans#/useCases/returnLoan->lend.loans#use-case~actor/The phone's notification service:association:secondary",
+      "kind": "association",
+      "from": {
+        "node": "lend.loans#/useCases/returnLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#use-case~actor/The phone's notification service",
+        "navigable": true
+      },
+      "tags": [
+        {
+          "name": "port",
+          "value": "reminders"
+        }
+      ],
+      "hash": "sha256:375324a09365037bbb28106d176b68cb634e411b929a331b65a21b791ab0d97a"
+    },
+    {
+      "id": "lend.loans#/useCases/returnLoan->lend.loans#use-case~entry/R-5:dependency:trace",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.loans#/useCases/returnLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#use-case~entry/R-5",
+        "navigable": true
+      },
+      "stereotypes": [
+        "trace"
+      ],
+      "hash": "sha256:6be2c0adabc26ab933b56583c4a80430ab7774fd7a867e829d0c09751287521b"
+    },
+    {
+      "id": "lend.loans#use-case~person->lend.loans#/useCases/loseLoan:association:runs",
+      "kind": "association",
+      "from": {
+        "node": "lend.loans#use-case~person",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#/useCases/loseLoan",
+        "navigable": true
+      },
+      "hash": "sha256:1ad2f8d9db03abce18bf0b630a7dbd8c58a9d0c9bfd1e35fa0c852a09a5d5528"
+    },
+    {
+      "id": "lend.loans#/useCases/loseLoan->lend.loans#use-case~actor/The phone's notification service:association:secondary",
+      "kind": "association",
+      "from": {
+        "node": "lend.loans#/useCases/loseLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#use-case~actor/The phone's notification service",
+        "navigable": true
+      },
+      "tags": [
+        {
+          "name": "port",
+          "value": "reminders"
+        }
+      ],
+      "hash": "sha256:6bbbd3ab0cf28a1dec79c8569e05d243459aa92a81af2a4351a8cd2aa05d64d0"
+    },
+    {
+      "id": "lend.loans#/useCases/loseLoan->lend.loans#use-case~entry/R-5:dependency:trace",
+      "kind": "dependency",
+      "from": {
+        "node": "lend.loans#/useCases/loseLoan",
+        "navigable": true
+      },
+      "to": {
+        "node": "lend.loans#use-case~entry/R-5",
+        "navigable": true
+      },
+      "stereotypes": [
+        "trace"
+      ],
+      "hash": "sha256:0ac1ca194e3bc752f74a7e438e8148a41050740ec971107b596ab6c1dc0a4f16"
+    }
+  ],
+  "groups": [
+    {
+      "id": "lend.loans#use-case~boundary",
+      "name": "Loans"
+    }
+  ],
+  "diagnostics": [],
+  "hash": "sha256:12c2b21cd0dfa4d7f5739a421af25cbb50ad585fa99668c34e67bcd522bf89a8"
+}

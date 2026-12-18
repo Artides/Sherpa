@@ -1,0 +1,1442 @@
+usage: sherpa <command> [operands] [options]
+       sherpa serve [--stdio] [--watch <seconds>]
+       sherpa --version
+
+Groups (sherpa <group> --help lists their commands):
+  approvers
+  brief
+  delivery
+  diagram
+  drift
+  eval
+  file
+  finding
+  flow
+  gate
+  gc
+  generate
+  hand
+  hook
+  inbox
+  ir
+  library
+  pack
+  records
+  release
+  target
+  trace
+  vectors
+  verdict
+  walks
+  workspace
+
+Commands:
+  init                         Creates a project's records in the current folder.
+  check                        Runs every check of the project.
+  gc                           Removes the machine files past their limits.
+  generate                     Generates the code of the targets.
+  drift                        Finds generated files edited by hand.
+  replay                       Replays generation from the cache.
+  run                          Builds and runs the app on a target.
+
+usage: sherpa approvers <command> …
+
+Commands:
+  approvers list               Lists the release approvers.
+  approvers simulate           Sets up simulated approvers in a copy.
+  approvers trust              Trusts an approver's key.
+  approvers sign               Signs a release packet.
+
+usage: sherpa brief <command> …
+
+Commands:
+  brief read                   Reads a brief and its chain of links.
+  brief answer                 Answers a brief's open question outside a flow.
+
+usage: sherpa delivery <command> …
+
+Commands:
+  delivery show                Reads how an app is delivered.
+
+usage: sherpa diagram <command> …
+
+Commands:
+  diagram positions            Reads the positions a person gave to a diagram's nodes.
+  diagram layout               Keeps positions of a diagram's nodes.
+
+usage: sherpa drift <command> …
+
+Commands:
+  drift restore                Restores generated files edited by hand.
+
+usage: sherpa eval <command> …
+
+Commands:
+  eval check                   Checks the evaluation suite.
+  eval calibration             Reads the judges' calibration.
+  eval run                     Runs the evaluation suite.
+  eval canary                  Runs the canary cases.
+  eval stability               Measures the stability of the judges.
+  eval accept                  Accepts an evaluation run as the new baseline.
+
+usage: sherpa file <command> …
+
+Commands:
+  file read                    Reads a file of the project.
+  file provenance              Says where a generated file comes from.
+  file engine                  Reads what the engine would write for a generated file.
+
+usage: sherpa finding <command> …
+
+Commands:
+  finding decide               Decides a finding or a gate's question.
+
+usage: sherpa flow <command> …
+
+Commands:
+  flow start                   Starts a flow.
+  flow status                  Says where a flow stands and what it waits for.
+  flow show                    Reads a flow's record.
+  flow cost                    Says what a flow cost its people.
+  flow packet-text             Reads the text of a flow's packet.
+  flow brief-diff              Shows what a flow changed in its brief.
+  flow preview                 Previews a rename before it starts.
+  flow next                    Runs one machine step of a flow.
+  flow answer                  Answers a question of a flow.
+  flow review                  Asks for the review of the brief's open phase.
+  flow ready                   Closes a phase of the brief.
+  flow propose                 Asks the engine to propose the rest of a phase.
+  flow accept                  Accepts proposals of a packet.
+  flow amend                   Amends the brief of a flow.
+  flow intent                  Gives the intent of a change.
+  flow confirm                 Confirms the scenarios of an intent.
+  flow accept-scenarios        Accepts proposed scenarios for survivors.
+  flow green-light             Gives the one green light of a flow.
+  flow decide                  Continues, parks or closes a flow.
+  flow resume                  Resumes a parked flow.
+  flow rebase                  Moves a flow onto the project's new base.
+
+usage: sherpa gate <command> …
+
+Commands:
+  gate results                 Reads the gates' results.
+  gate run                     Runs a gate.
+  gate approve                 Approves a G5 packet.
+
+usage: sherpa gc <command> …
+
+Commands:
+  gc plan                      Lists the machine files past their limits.
+
+usage: sherpa generate <command> …
+
+Commands:
+  generate cold                Generates a target's code with no cache.
+  generate cold-proof          Proves a cold generation reproduces the tree.
+  generate reuse               Writes the cached units of a target again.
+  generate plan                Plans a generation.
+
+usage: sherpa hand <command> …
+
+Commands:
+  hand list                    Lists the code people keep.
+
+usage: sherpa hook <command> …
+
+Commands:
+  hook install                 Installs the commit hook that guards generated code.
+
+usage: sherpa inbox <command> …
+
+Commands:
+  inbox list                   Lists the questions waiting for people.
+  inbox notify                 Runs the notify command for new and overdue questions.
+
+usage: sherpa ir <command> …
+
+Commands:
+  ir read                      Reads an IR file.
+  ir refs                      Lists the references to an element.
+  ir vectors                   Reads the test vectors of a feature.
+  ir views                     Reads the view trees a feature's scenarios reach.
+  ir check                     Checks the IR files.
+  ir replay                    Replays the IR's operation logs.
+  ir outline                   Reads the outline of an IR file.
+  ir diagrams                  Lists the diagrams.
+  ir diagram                   Reads one diagram.
+  ir diagram-text              Exports a diagram as PlantUML or Mermaid.
+  ir storyboard                Reads a storyboard.
+
+usage: sherpa library <command> …
+
+Commands:
+  library surface              Reads a library's public surface.
+
+usage: sherpa pack <command> …
+
+Commands:
+  pack list                    Lists the installed packs.
+  pack check                   Checks a pack.
+  pack install                 Installs a pack.
+
+usage: sherpa records <command> …
+
+Commands:
+  records normalize            Rewrites committed records in canonical layout.
+
+usage: sherpa release <command> …
+
+Commands:
+  release show                 Reads the release record.
+  release packet-text          Reads the text of a G5 packet.
+  release cut                  Cuts a release.
+
+usage: sherpa target <command> …
+
+Commands:
+  target show                  Reads the targets.
+  target link                  Links a target to an app.
+  target unlink                Unlinks a target from an app.
+  target secret                Records where a target's secret is kept.
+  target check                 Checks a target's settings and tools.
+
+usage: sherpa trace <command> …
+
+Commands:
+  trace matrix                 Reads the trace matrix.
+
+usage: sherpa vectors <command> …
+
+Commands:
+  vectors write                Writes the test vectors of a feature.
+
+usage: sherpa verdict <command> …
+
+Commands:
+  verdict read                 Reads a gate's verdict records on a subject.
+
+usage: sherpa walks <command> …
+
+Commands:
+  walks write                  Writes the walks of a feature.
+
+usage: sherpa workspace <command> …
+
+Commands:
+  workspace state              Reads the project's whole state at once.
+
+usage: sherpa init [--flow <flow-id>]
+
+Creates a project's records in the current folder.
+
+Method init, a write.
+Exits: 0, 2, 5.
+
+Parameters:
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa workspace state [--flow <flow-id>]
+
+Reads the project's whole state at once.
+
+Method workspace.state, a read: it changes nothing.
+Exits: 0, 1.
+
+Parameters:
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa check [--flow <flow-id>]
+
+Runs every check of the project.
+
+Method check, a read: it changes nothing, long (cancellable).
+Exits: 0, 1.
+
+Parameters:
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa gc plan [--flow <flow-id>]
+
+Lists the machine files past their limits.
+
+Method gc.plan, a read: it changes nothing.
+Exits: 0, 1.
+
+Parameters:
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa gc [--flow <flow-id>]
+
+Removes the machine files past their limits.
+
+Method gc, a write.
+Exits: 0, 1, 4.
+
+Parameters:
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa records normalize [--paths <string-list>] [--flow <flow-id>]
+
+Rewrites committed records in canonical layout.
+
+Method records.normalize, a write.
+Exits: 0, 1, 4.
+
+Parameters:
+  --paths                Only these records; every record when omitted. (string-list)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa hook install [--flow <flow-id>]
+
+Installs the commit hook that guards generated code.
+
+Method hook.install, a write.
+Exits: 0, 1, 4.
+
+Parameters:
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa brief read <brief> [--flow <flow-id>]
+
+Reads a brief and its chain of links.
+
+Method brief.read, a read: it changes nothing.
+Exits: 0, 2.
+
+Parameters:
+  <brief>                The brief's name. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa brief answer <brief> <question> --answer <string> [--key <key-path>] [--flow <flow-id>]
+
+Answers a brief's open question outside a flow.
+
+Method brief.answer, a write, records a person's act.
+Exits: 0, 2, 4, 5.
+
+Parameters:
+  <brief>                The brief's name. (string)
+  <question>             The open question, `Q-n`. (string)
+  --answer               The person's words. (string)
+  --key                  The path of the signing key, when the project signs. (key-path)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow start [--kind <create|spec|code>] [--brief <string>] [--request <string>] [--ir <string>] [--intent <string>] [--element <string>] [--to <string>] [--derived <string-list>] [--asset <path>] [--target <string>] [--diff <string>] [--path <path>] [--branch] [--key <key-path>]
+
+Starts a flow.
+
+Method flow.start, a write, records a person's act.
+Exits: 0, 2, 3, 4, 5.
+
+Parameters:
+  --kind                 The kind of flow. (create|spec|code)
+  --brief                The brief (create, feature). (string)
+  --request              The person's request (create, feature). (string)
+  --ir                   The frozen IR file (intent, refactor). (string)
+  --intent               The person's intent (intent). (string)
+  --element              The element to rename (refactor). (string)
+  --to                   The element's new name (refactor). (string)
+  --derived              The derived names the person ticked (refactor). (string-list)
+  --asset                The asset a person changed (asset). (path)
+  --target               The target (diff, unit). (string)
+  --diff                 The unified diff of generated code (diff). (string)
+  --path                 The person unit's path (unit). (path)
+  --branch               Starts a branch `flow/<id>` in git. (boolean)
+  --key                  The path of the signing key, when the project signs. (key-path)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow status <id>
+
+Says where a flow stands and what it waits for.
+
+Method flow.status, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow show <id>
+
+Reads a flow's record.
+
+Method flow.show, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow cost <id>
+
+Says what a flow cost its people.
+
+Method flow.cost, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow packet-text <id> --packet <hash>
+
+Reads the text of a flow's packet.
+
+Method flow.packetText, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+  --packet               The hash of the packet the person saw. (hash)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow brief-diff <id>
+
+Shows what a flow changed in its brief.
+
+Method flow.briefDiff, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow preview --ir <string> --element <string> --to <string>
+
+Previews a rename before it starts.
+
+Method flow.preview, a read: it changes nothing.
+Exits: 0, 2, 5.
+
+Parameters:
+  --ir                   The frozen IR file. (string)
+  --element              The element to rename. (string)
+  --to                   Its new name. (string)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow next <id>
+
+Runs one machine step of a flow.
+
+Method flow.next, a write, long (cancellable).
+Exits: 0, 1, 2, 3, 4, 5.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow answer <id> [--question <string>] --text <string> [--key <key-path>]
+
+Answers a question of a flow.
+
+Method flow.answer, a write, records a person's act.
+Exits: 0, 2, 3, 4, 5.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+  --question             The question; the first waiting when omitted. (string)
+  --text                 The answer: an option, or the person's words. (string)
+  --key                  The path of the signing key, when the project signs. (key-path)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow review <id> [--key <key-path>]
+
+Asks for the review of the brief's open phase.
+
+Method flow.review, a write, records a person's act.
+Exits: 0, 2, 3, 4, 5.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+  --key                  The path of the signing key, when the project signs. (key-path)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow ready <id> --phase <functional|architecture> --packet <hash> [--then <interview|propose|unchanged>] [--key <key-path>]
+
+Closes a phase of the brief.
+
+Method flow.ready, a write, records a person's act.
+Exits: 0, 2, 3, 4, 5.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+  --phase                The phase the person closes. (functional|architecture)
+  --packet               The hash of the packet the person saw. (hash)
+  --then                 What follows a functional link. (interview|propose|unchanged)
+  --key                  The path of the signing key, when the project signs. (key-path)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow propose <id> [--key <key-path>]
+
+Asks the engine to propose the rest of a phase.
+
+Method flow.propose, a write, records a person's act.
+Exits: 0, 2, 3, 4, 5.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+  --key                  The path of the signing key, when the project signs. (key-path)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow accept <id> --packet <hash> [--all] [--named <string-list>] [--change <json>] [--key <key-path>]
+
+Accepts proposals of a packet.
+
+Method flow.accept, a write, records a person's act.
+Exits: 0, 2, 3, 4, 5.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+  --packet               The hash of the packet the person saw. (hash)
+  --all                  Accepts every proposal not named otherwise. (boolean)
+  --named                The proposals accepted by name. (string-list)
+  --change               Proposals changed: `[{proposal, text}]`. (json)
+  --key                  The path of the signing key, when the project signs. (key-path)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow amend <id> --text <string> [--about <string-list>] [--packet <hash>] [--key <key-path>]
+
+Amends the brief of a flow.
+
+Method flow.amend, a write, records a person's act.
+Exits: 0, 2, 3, 4, 5.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+  --text                 The amendment, in the person's words. (string)
+  --about                The brief entries it is about. (string-list)
+  --packet               The packet the person saw. (hash)
+  --key                  The path of the signing key, when the project signs. (key-path)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow intent <id> --text <string> [--neutral] [--key <key-path>]
+
+Gives the intent of a change.
+
+Method flow.intent, a write, records a person's act.
+Exits: 0, 2, 3, 4, 5.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+  --text                 The intent, in the person's words. (string)
+  --neutral              The change keeps behaviour as it is. (boolean)
+  --key                  The path of the signing key, when the project signs. (key-path)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow confirm <id> --packet <hash> [--key <key-path>]
+
+Confirms the scenarios of an intent.
+
+Method flow.confirm, a write, records a person's act.
+Exits: 0, 2, 3, 4, 5.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+  --packet               The hash of the packet the person saw. (hash)
+  --key                  The path of the signing key, when the project signs. (key-path)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow accept-scenarios <id> --ir <string> --packet <hash> [--accept <string-list>] [--equivalent <json>] [--change <string>] [--key <key-path>]
+
+Accepts proposed scenarios for survivors.
+
+Method flow.acceptScenarios, a write, records a person's act.
+Exits: 0, 2, 3, 4, 5.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+  --ir                   The IR file the proposals are for. (string)
+  --packet               The hash of the packet the person saw. (hash)
+  --accept               The proposals accepted; `all` for every one. (string-list)
+  --equivalent           Survivors declared equivalent: `[{mutant, reason}]`. (json)
+  --change               A change asked for, in the person's words. (string)
+  --key                  The path of the signing key, when the project signs. (key-path)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow green-light <id> --packet <hash> [--key <key-path>]
+
+Gives the one green light of a flow.
+
+Method flow.greenLight, a write, records a person's act.
+Exits: 0, 2, 3, 4, 5.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+  --packet               The hash of the packet the person saw. (hash)
+  --key                  The path of the signing key, when the project signs. (key-path)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow decide <id> --choice <continue|park|close> [--packet <hash>] [--key <key-path>]
+
+Continues, parks or closes a flow.
+
+Method flow.decide, a write, records a person's act.
+Exits: 0, 2, 3, 4, 5.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+  --choice               What becomes of the flow. (continue|park|close)
+  --packet               The packet the person saw. (hash)
+  --key                  The path of the signing key, when the project signs. (key-path)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow resume <id> [--key <key-path>]
+
+Resumes a parked flow.
+
+Method flow.resume, a write, records a person's act.
+Exits: 0, 2, 3, 4, 5.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+  --key                  The path of the signing key, when the project signs. (key-path)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa flow rebase <id> [--key <key-path>]
+
+Moves a flow onto the project's new base.
+
+Method flow.rebase, a write, records a person's act.
+Exits: 0, 2, 3, 4, 5.
+
+Parameters:
+  <id>                   The flow. (flow-id)
+  --key                  The path of the signing key, when the project signs. (key-path)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa inbox list [--flow <flow-id>]
+
+Lists the questions waiting for people.
+
+Method inbox.list, a read: it changes nothing.
+Exits: 0, 1.
+
+Parameters:
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa inbox notify [--flow <flow-id>]
+
+Runs the notify command for new and overdue questions.
+
+Method inbox.notify, a write.
+Exits: 0, 1, 4.
+
+Parameters:
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa gate results [--gate <G1|G2|G3|G4|G5>] [--subject <string>] [--flow <flow-id>]
+
+Reads the gates' results.
+
+Method gate.results, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  --gate                 One gate; every gate when omitted. (G1|G2|G3|G4|G5)
+  --subject              One subject; every subject when omitted. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa verdict read --gate <G1|G2|G3|G4|G5> --subject <string> [--flow <flow-id>]
+
+Reads a gate's verdict records on a subject.
+
+Method verdict.read, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  --gate                 The gate. (G1|G2|G3|G4|G5)
+  --subject              The subject. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa gate run --gate <G1|G2|G3|G4|G5> [--subject <string>] [--target <string>] [--flow <flow-id>]
+
+Runs a gate.
+
+Method gate.run, a write, long (cancellable).
+Exits: 0, 1, 2, 3, 4, 5.
+
+Parameters:
+  --gate                 The gate. (G1|G2|G3|G4|G5)
+  --subject              One subject; every subject when omitted. (string)
+  --target               One target; every target when omitted. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa gate approve [--app <string>] --packet <hash> [--key <key-path>] [--flow <flow-id>]
+
+Approves a G5 packet.
+
+Method gate.approve, a write, records a person's act.
+Exits: 0, 2, 4, 5.
+
+Parameters:
+  --app                  The app; the project's only app when omitted. (string)
+  --packet               The hash of the packet the person saw. (hash)
+  --key                  The path of the signing key, when the project signs. (key-path)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa finding decide <finding> --flow <flow-id> --chose <string> [--reason <string>] [--key <key-path>]
+
+Decides a finding or a gate's question.
+
+Method finding.decide, a write, records a person's act.
+Exits: 0, 2, 3, 4, 5.
+
+Parameters:
+  --flow                 The flow the finding belongs to. (flow-id)
+  <finding>              The finding or question. (string)
+  --chose                The option chosen. (string)
+  --reason               Why, in the person's words. (string)
+  --key                  The path of the signing key, when the project signs. (key-path)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa ir read <id> [--version <string>] [--view <yaml|markdown>] [--flow <flow-id>]
+
+Reads an IR file.
+
+Method ir.read, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <id>                   The IR file's ID. (string)
+  --version              A frozen version, read from its copy. (string)
+  --view                 The YAML text (default) or the Markdown view. (yaml|markdown)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa ir refs <ir> <element> [--flow <flow-id>]
+
+Lists the references to an element.
+
+Method ir.refs, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <ir>                   The IR file. (string)
+  <element>              The element. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa ir vectors <id> [--version <string>] [--flow <flow-id>]
+
+Reads the test vectors of a feature.
+
+Method ir.vectors, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <id>                   The IR file's ID. (string)
+  --version              A frozen version, read from its copy. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa ir views <id> [--version <string>] [--flow <flow-id>]
+
+Reads the view trees a feature's scenarios reach.
+
+Method ir.views, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <id>                   The IR file's ID. (string)
+  --version              A frozen version, read from its copy. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa trace matrix [--brief <string>] [--flow <flow-id>]
+
+Reads the trace matrix.
+
+Method trace.matrix, a read: it changes nothing.
+Exits: 0, 1.
+
+Parameters:
+  --brief                One brief; every brief when omitted. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa ir check [--id <string>] [--flow <flow-id>]
+
+Checks the IR files.
+
+Method ir.check, a read: it changes nothing, long (cancellable).
+Exits: 0, 1.
+
+Parameters:
+  --id                   One IR file; every file when omitted. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa ir replay [--flow <flow-id>]
+
+Replays the IR's operation logs.
+
+Method ir.replay, a read: it changes nothing, long (cancellable).
+Exits: 0, 1.
+
+Parameters:
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa ir outline <id> [--version <string>] [--flow <flow-id>]
+
+Reads the outline of an IR file.
+
+Method ir.outline, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <id>                   The IR file's ID. (string)
+  --version              A frozen version, read from its copy. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa ir diagrams [--id <string>] [--version <string>] [--flow <flow-id>]
+
+Lists the diagrams.
+
+Method ir.diagrams, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  --id                   One IR file or brief; every subject when omitted. (string)
+  --version              A frozen version, read from its copy. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa ir diagram <diagram> [--version <string>] [--known <hash>] [--flow <flow-id>]
+
+Reads one diagram.
+
+Method ir.diagram, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <diagram>              The diagram's ID. (string)
+  --version              A frozen version, read from its copy. (string)
+  --known                The hash the client holds; answered `unchanged` when equal. (hash)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa ir diagram-text <diagram> --format <plantuml|mermaid> [--version <string>] [--flow <flow-id>]
+
+Exports a diagram as PlantUML or Mermaid.
+
+Method ir.diagramText, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <diagram>              The diagram's ID. (string)
+  --format               The text format. (plantuml|mermaid)
+  --version              A frozen version, read from its copy. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa ir storyboard <id> [--version <string>] [--flow <flow-id>]
+
+Reads a storyboard.
+
+Method ir.storyboard, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <id>                   The IR file's ID. (string)
+  --version              A frozen version, read from its copy. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa diagram positions <diagram> [--flow <flow-id>]
+
+Reads the positions a person gave to a diagram's nodes.
+
+Method diagram.positions, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <diagram>              The diagram's ID. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa diagram layout <diagram> --positions <json> [--base <hash>] [--flow <flow-id>]
+
+Keeps positions of a diagram's nodes.
+
+Method diagram.layout, a write.
+Exits: 0, 2, 4, 5.
+
+Parameters:
+  <diagram>              The diagram's ID. (string)
+  --positions            The positions: `{<node ID>: {x, y}}`; null removes one. (json)
+  --base                 The version of the file as the client read it. (hash)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa vectors write <id> [--flow <flow-id>]
+
+Writes the test vectors of a feature.
+
+Method vectors.write, a write.
+Exits: 0, 1, 2, 4.
+
+Parameters:
+  <id>                   The IR file's ID. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa walks write <id> [--flow <flow-id>]
+
+Writes the walks of a feature.
+
+Method walks.write, a write.
+Exits: 0, 1, 2, 4.
+
+Parameters:
+  <id>                   The IR file's ID. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa generate [--target <string>] [--flow <flow-id>]
+
+Generates the code of the targets.
+
+Method generate, a write, long (cancellable).
+Exits: 0, 1, 2, 4, 5.
+
+Parameters:
+  --target               One target; every target when omitted. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa generate cold <target> [--flow <flow-id>]
+
+Generates a target's code with no cache.
+
+Method generate.cold, a write, long (cancellable).
+Exits: 0, 1, 2, 4, 5.
+
+Parameters:
+  <target>               The target. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa generate cold-proof <target> [--flow <flow-id>]
+
+Proves a cold generation reproduces the tree.
+
+Method generate.coldProof, a write, long (cancellable).
+Exits: 0, 1, 2, 4, 5.
+
+Parameters:
+  <target>               The target. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa generate reuse <target> [--flow <flow-id>]
+
+Writes the cached units of a target again.
+
+Method generate.reuse, a write.
+Exits: 0, 1, 2, 4, 5.
+
+Parameters:
+  <target>               The target. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa drift restore [--target <string>] [--path <path>] [--flow <flow-id>]
+
+Restores generated files edited by hand.
+
+Method drift.restore, a write.
+Exits: 0, 1, 2, 4, 5.
+
+Parameters:
+  --target               One target; every target when omitted. (string)
+  --path                 One file; every drifted file when omitted. (path)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa generate plan [--target <string>] [--flow <flow-id>]
+
+Plans a generation.
+
+Method generate.plan, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  --target               One target; every target when omitted. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa drift [--target <string>] [--flow <flow-id>]
+
+Finds generated files edited by hand.
+
+Method drift, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  --target               One target; every target when omitted. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa hand list [--target <string>] [--flow <flow-id>]
+
+Lists the code people keep.
+
+Method hand.list, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  --target               One target; every target when omitted. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa file read <path> [--flow <flow-id>]
+
+Reads a file of the project.
+
+Method file.read, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <path>                 A path relative to the project's root. (path)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa file provenance <path> [--flow <flow-id>]
+
+Says where a generated file comes from.
+
+Method file.provenance, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <path>                 A path relative to the project's root. (path)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa file engine <path> [--flow <flow-id>]
+
+Reads what the engine would write for a generated file.
+
+Method file.engine, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <path>                 A path relative to the project's root. (path)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa replay [--target <string>] [--flow <flow-id>]
+
+Replays generation from the cache.
+
+Method replay, a read: it changes nothing, long (cancellable).
+Exits: 0, 1, 2.
+
+Parameters:
+  --target               One target; every target when omitted. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa pack list [--flow <flow-id>]
+
+Lists the installed packs.
+
+Method pack.list, a read: it changes nothing.
+Exits: 0, 1.
+
+Parameters:
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa pack check <pack> [--flow <flow-id>]
+
+Checks a pack.
+
+Method pack.check, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <pack>                 The pack's target or folder. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa library surface <target> [--flow <flow-id>]
+
+Reads a library's public surface.
+
+Method library.surface, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  <target>               The target. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa pack install <from> --target <string> [--flow <flow-id>]
+
+Installs a pack.
+
+Method pack.install, a write.
+Exits: 0, 1, 2, 4, 5.
+
+Parameters:
+  <from>                 The pack's folder. (path)
+  --target               The target it serves. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa target show [--target <string>] [--flow <flow-id>]
+
+Reads the targets.
+
+Method target.show, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  --target               One target; every target when omitted. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa release show [--app <string>] [--flow <flow-id>]
+
+Reads the release record.
+
+Method release.show, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  --app                  The app; the project's only app when omitted. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa release packet-text [--app <string>] --packet <hash> [--flow <flow-id>]
+
+Reads the text of a G5 packet.
+
+Method release.packetText, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  --app                  The app; the project's only app when omitted. (string)
+  --packet               The hash of the packet the person saw. (hash)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa delivery show [--app <string>] [--flow <flow-id>]
+
+Reads how an app is delivered.
+
+Method delivery.show, a read: it changes nothing.
+Exits: 0, 1, 2.
+
+Parameters:
+  --app                  The app; the project's only app when omitted. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa approvers list [--flow <flow-id>]
+
+Lists the release approvers.
+
+Method approvers.list, a read: it changes nothing.
+Exits: 0, 1.
+
+Parameters:
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa target link <target> [--app <string>] [--key <key-path>] [--base <hash>] [--flow <flow-id>]
+
+Links a target to an app.
+
+Method target.link, a write, records a person's act.
+Exits: 0, 1, 2, 4, 5.
+
+Parameters:
+  <target>               The target. (string)
+  --app                  The app; the project's only app when omitted. (string)
+  --key                  The path of the signing key, when the project signs. (key-path)
+  --base                 The version of the file as the client read it. (hash)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa target unlink <target> [--app <string>] [--key <key-path>] [--base <hash>] [--flow <flow-id>]
+
+Unlinks a target from an app.
+
+Method target.unlink, a write, records a person's act.
+Exits: 0, 1, 2, 4, 5.
+
+Parameters:
+  <target>               The target. (string)
+  --app                  The app; the project's only app when omitted. (string)
+  --key                  The path of the signing key, when the project signs. (key-path)
+  --base                 The version of the file as the client read it. (hash)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa target secret <target> --name <string> --ref <string> [--flow <flow-id>]
+
+Records where a target's secret is kept.
+
+Method target.secret, a write.
+Exits: 0, 1, 2, 4, 5.
+
+Parameters:
+  <target>               The target. (string)
+  --name                 The secret's name. (string)
+  --ref                  Where the secret's value is kept, never the value. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa approvers simulate [--flow <flow-id>]
+
+Sets up simulated approvers in a copy.
+
+Method approvers.simulate, a write.
+Exits: 0, 1, 4, 5.
+
+Parameters:
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa approvers trust <name> --key <key-path> [--flow <flow-id>]
+
+Trusts an approver's key.
+
+Method approvers.trust, a write.
+Exits: 0, 1, 2, 4, 5.
+
+Parameters:
+  <name>                 The approver. (string)
+  --key                  The path of the approver's public key. (key-path)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa target check [--target <string>] [--flow <flow-id>]
+
+Checks a target's settings and tools.
+
+Method target.check, a write, long (cancellable).
+Exits: 0, 1, 2, 4, 5.
+
+Parameters:
+  --target               One target; every target when omitted. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa run <target> [--flow <flow-id>]
+
+Builds and runs the app on a target.
+
+Method run, a write, long (cancellable).
+Exits: 0, 1, 2, 4, 5.
+
+Parameters:
+  <target>               The target. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa release cut [--app <string>] --version <string> [--key <key-path>] [--flow <flow-id>]
+
+Cuts a release.
+
+Method release.cut, a write, records a person's act.
+Exits: 0, 1, 2, 3, 4, 5.
+
+Parameters:
+  --app                  The app; the project's only app when omitted. (string)
+  --version              The release's version. (string)
+  --key                  The path of the signing key, when the project signs. (key-path)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa approvers sign [--app <string>] --packet <hash> [--key <key-path>] [--flow <flow-id>]
+
+Signs a release packet.
+
+Method approvers.sign, a write, records a person's act.
+Exits: 0, 1, 2, 4, 5.
+
+Parameters:
+  --app                  The app; the project's only app when omitted. (string)
+  --packet               The hash of the packet the person saw. (hash)
+  --key                  The path of the signing key, when the project signs. (key-path)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa eval check [--flow <flow-id>]
+
+Checks the evaluation suite.
+
+Method eval.check, a read: it changes nothing.
+Exits: 0, 1.
+
+Parameters:
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa eval calibration [--flow <flow-id>]
+
+Reads the judges' calibration.
+
+Method eval.calibration, a read: it changes nothing.
+Exits: 0, 1.
+
+Parameters:
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa eval run [--case <string-list>] [--role <string>] [--flow <flow-id>]
+
+Runs the evaluation suite.
+
+Method eval.run, a write, long (cancellable).
+Exits: 0, 1, 2, 4, 5.
+
+Parameters:
+  --case                 Only these cases; every case when omitted. (string-list)
+  --role                 Only this role's cases. (string)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa eval canary [--flow <flow-id>]
+
+Runs the canary cases.
+
+Method eval.canary, a write, long (cancellable).
+Exits: 0, 1, 4, 5.
+
+Parameters:
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa eval stability [--flow <flow-id>]
+
+Measures the stability of the judges.
+
+Method eval.stability, a write, long (cancellable).
+Exits: 0, 1, 4, 5.
+
+Parameters:
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
+
+usage: sherpa eval accept <run> [--key <key-path>] [--flow <flow-id>]
+
+Accepts an evaluation run as the new baseline.
+
+Method eval.accept, a write, records a person's act.
+Exits: 0, 2, 4, 5.
+
+Parameters:
+  <run>                  The run accepted. (string)
+  --key                  The path of the signing key, when the project signs. (key-path)
+  --flow                 Runs the call on the worktree where this flow lives. (flow-id)
+
+Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.

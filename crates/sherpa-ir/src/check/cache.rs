@@ -95,9 +95,21 @@ fn key(entry: &Entry, links: &Links<'_>, context: &Context) -> Option<Hash> {
 }
 
 /// Checks `snapshot` as [`super::check`] does, reusing each file's diagnostics from `cache` when its
-/// key is unchanged and storing the ones it computes. Writes only under `cache`.
+/// key is unchanged and storing the ones it computes. Writes only under `cache`. Only a write may
+/// call it (14 FS-PROTO-05, Q-PROTO-1); a read calls [`check_reading`].
 #[must_use]
 pub fn check_cached(snapshot: &Snapshot, context: &Context, cache: &Path) -> Cached {
+    checked(snapshot, context, cache, true)
+}
+
+/// Checks `snapshot` as [`check_cached`] does, reusing what `cache` holds and computing the rest in
+/// memory, but writing nothing: what a read uses (14 FS-PROTO-05, Q-PROTO-1).
+#[must_use]
+pub fn check_reading(snapshot: &Snapshot, context: &Context, cache: &Path) -> Cached {
+    checked(snapshot, context, cache, false)
+}
+
+fn checked(snapshot: &Snapshot, context: &Context, cache: &Path, store: bool) -> Cached {
     let mut out = snapshot.diagnostics.clone();
     let links = link(snapshot, &mut out);
     let mut rechecked = BTreeSet::new();
@@ -115,7 +127,8 @@ pub fn check_cached(snapshot: &Snapshot, context: &Context, cache: &Path) -> Cac
         let mut checker = Checker::new(snapshot, &links, entry, context);
         checker.run();
         let found = checker.finish();
-        if let Some(p) = path
+        if store
+            && let Some(p) = path
             && let Ok(bytes) = sherpa_base::to_canonical_bytes(&found)
         {
             // A cache that cannot be written only costs time.

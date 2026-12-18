@@ -14,8 +14,12 @@ workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sherpa-base = { path = "../sherpa-base" }
+sherpa-brief = { path = "../sherpa-brief" }
 sherpa-ir = { path = "../sherpa-ir" }
 sherpa-sem = { path = "../sherpa-sem" }
+thiserror.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+sherpa-testkit = { path = "../sherpa-testkit" }
+tempfile.workspace = true

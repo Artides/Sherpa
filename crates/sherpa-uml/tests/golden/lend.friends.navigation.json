@@ -14,7 +14,7 @@
   ],
   "nodes": [
     {
-      "id": "lend.friends#/screens/0",
+      "id": "lend.friends#/screens/FriendList",
       "kind": "state",
       "name": "FriendList",
       "title": "Friend list",
@@ -54,10 +54,10 @@
           }
         }
       },
-      "hash": "sha256:c205df3cf6b9c7fb5d81dbf5b47413d07dc6641267dc17f2e8fbb4146e25b57d"
+      "hash": "sha256:f2eaaf29760d346fb6683bf6218703882f07aac4958d3cca5aec37b0b835eddf"
     },
     {
-      "id": "lend.friends#/screens/1",
+      "id": "lend.friends#/screens/AddFriend",
       "kind": "state",
       "name": "AddFriend",
       "title": "Add friend",
@@ -97,10 +97,10 @@
           }
         }
       },
-      "hash": "sha256:739041c4a2523160e1762f6e78c7a0a383407a5241c5a4f9c67afdfce077f4ae"
+      "hash": "sha256:ff3899820a9ee13a9e6b1667c49a631e4fbefc65340856ae919d2fbc86a68ec6"
     },
     {
-      "id": "lend.friends#/navigation/entries/0",
+      "id": "lend.friends#/navigation/entries/main",
       "kind": "entry-point",
       "name": "main",
       "title": "Friends",
@@ -137,19 +137,19 @@
           }
         }
       },
-      "hash": "sha256:1302364ae1029a1f8e81e26f02b00b99b0fcafa9c34d081199aa5dd506f1e511"
+      "hash": "sha256:e896f1dcfe69654f349737f92f401389ffe6327e63a937d61054768712123962"
     }
   ],
   "edges": [
     {
-      "id": "lend.friends#/navigation/entries/0->lend.friends#/screens/0:transition:entry",
+      "id": "lend.friends#/navigation/entries/main->lend.friends#/screens/FriendList:transition:entry",
       "kind": "transition",
       "from": {
-        "node": "lend.friends#/navigation/entries/0",
+        "node": "lend.friends#/navigation/entries/main",
         "navigable": true
       },
       "to": {
-        "node": "lend.friends#/screens/0",
+        "node": "lend.friends#/screens/FriendList",
         "navigable": true
       },
       "source": {
@@ -185,17 +185,17 @@
           }
         }
       },
-      "hash": "sha256:3b38d5de1d39974c8f195e391bd9ac433cc8f9980c778c49c623a79360e95470"
+      "hash": "sha256:7bd28da6e2aa9a3a6b7e7b0a67611d18caad38a5ec24e25ef5d88aaa477acf9f"
     },
     {
-      "id": "lend.friends#/navigation/routes/0",
+      "id": "lend.friends#/navigation/routes/openAdd",
       "kind": "transition",
       "from": {
-        "node": "lend.friends#/screens/0",
+        "node": "lend.friends#/screens/FriendList",
         "navigable": true
       },
       "to": {
-        "node": "lend.friends#/screens/1",
+        "node": "lend.friends#/screens/AddFriend",
         "navigable": true
       },
       "label": {
@@ -240,17 +240,17 @@
           }
         }
       },
-      "hash": "sha256:75b3a03e220cba3562f2f540018ed664630e0415e84f9d8f3db7697b8f3cc009"
+      "hash": "sha256:a97ba1ce9becfb52c635b1e8d899ac5c33b1709f85770cbd93568ae4c617182e"
     },
     {
-      "id": "lend.friends#/navigation/routes/1",
+      "id": "lend.friends#/navigation/routes/closeAdd",
       "kind": "transition",
       "from": {
-        "node": "lend.friends#/screens/1",
+        "node": "lend.friends#/screens/AddFriend",
         "navigable": true
       },
       "to": {
-        "node": "lend.friends#/screens/0",
+        "node": "lend.friends#/screens/FriendList",
         "navigable": true
       },
       "label": {
@@ -296,10 +296,10 @@
           }
         }
       },
-      "hash": "sha256:1da9d11ab375317b6e3721aee8b286d087c8f064162ca2d31263fef602211257"
+      "hash": "sha256:faadfda99db13f8d5d75b7e755cae36cff52c1da6d90bfa9926bf1cf30302a0c"
     }
   ],
   "groups": [],
   "diagnostics": [],
-  "hash": "sha256:d70f840adef9f8f0c911757bdd6c59a69db6201c9fd774dec42878aa570f2772"
+  "hash": "sha256:1f183f5d60c11e48b309a56c794cdf021f2287531be3536bbf95cbe3d396d645"
 }
