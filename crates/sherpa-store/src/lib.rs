@@ -6,7 +6,7 @@
 
 pub mod apply;
 mod atomic;
-mod flush;
+pub mod flush;
 mod jsonl;
 mod lock;
 pub mod secrets;

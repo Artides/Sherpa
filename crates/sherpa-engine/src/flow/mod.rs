@@ -22,6 +22,7 @@ pub mod drive;
 pub mod green;
 pub mod inbox;
 pub mod life;
+pub mod lock;
 pub mod packet;
 pub mod spec;
 pub mod stage;

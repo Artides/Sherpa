@@ -856,3 +856,81 @@ impl Outcome {
         self.result.layer(name)
     }
 }
+
+/// Takes the questions G3's judges asked on `subject` in the staging copy at `copy` into the
+/// project at `root`, as questions of flow `flow` (FS-GATE-40, Q-GATE-2): the copy's findings
+/// record replaces the project's, each open question marked asked of the flow. Returns whether
+/// a question is open.
+///
+/// # Errors
+///
+/// [`GateError`] when a record does not read or cannot be written.
+pub fn ask_of_flow(
+    root: &Path,
+    copy: &Path,
+    subject: &str,
+    flow: RecordId,
+) -> Result<bool, GateError> {
+    let Some(mut record) = records::read_findings(copy, Gate::G3, subject)? else {
+        return Ok(false);
+    };
+    let mut asked = false;
+    for e in &mut record.findings {
+        if e.finding.severity == Severity::Question
+            && matches!(
+                e.state,
+                super::finding::State::Open | super::finding::State::Asked
+            )
+        {
+            e.state = super::finding::State::Asked;
+            e.flow = Some(flow);
+            asked = true;
+        }
+    }
+    records::write_findings(root, &record)?;
+    Ok(asked)
+}
+
+/// The questions of G3's judges asked of flow `flow` and not answered (FS-GATE-40), by subject
+/// `<ir>@<target>` in name order, each in the order raised.
+///
+/// # Errors
+///
+/// [`GateError`] when a findings record does not read.
+pub fn open_of_flow(
+    root: &Path,
+    flow: &RecordId,
+) -> Result<Vec<(String, records::Entry)>, GateError> {
+    let prefix = format!("{}-", Gate::G3.as_str());
+    let Ok(dir) = std::fs::read_dir(root.join(super::FINDINGS_DIR)) else {
+        return Ok(Vec::new());
+    };
+    let mut subjects: Vec<String> = dir
+        .filter_map(Result::ok)
+        .filter_map(|e| e.file_name().to_str().map(str::to_owned))
+        .filter_map(|n| {
+            n.strip_prefix(&prefix)
+                .and_then(|s| s.strip_suffix(".yaml"))
+                .map(str::to_owned)
+        })
+        .collect();
+    subjects.sort();
+    let mut out = Vec::new();
+    for s in subjects {
+        let Some(record) = records::read_findings(root, Gate::G3, &s)? else {
+            continue;
+        };
+        out.extend(
+            record
+                .findings
+                .into_iter()
+                .filter(|e| {
+                    e.finding.severity == Severity::Question
+                        && e.state == super::finding::State::Asked
+                        && e.flow.as_ref() == Some(flow)
+                })
+                .map(|e| (s.clone(), e)),
+        );
+    }
+    Ok(out)
+}

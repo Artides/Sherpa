@@ -635,6 +635,10 @@ pub fn snapshot(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
         };
         for entry in entries {
             let path = entry.unwrap().path();
+            // The writer lock is a machine file every write takes (08 FS-FLOW-63).
+            if path.ends_with(".sherpa/lock") {
+                continue;
+            }
             if path.is_dir() {
                 stack.push(path);
             } else {

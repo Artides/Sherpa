@@ -1051,10 +1051,10 @@ fn fs_flow_36_accept_takes_the_proposal() {
     );
 }
 
-// spec: FS-FLOW-51, FS-FLOW-02
-#[test]
-fn fs_flow_51_escalation_flow_accepts() {
-    let mut f = after_adoption(g2_support::none());
+/// E09 after the adoption, and a `generate` on iOS outside a flow that escalated the adopted
+/// unit with `contract`: a new implementer prompt changes every key, and the adopted unit no
+/// longer passes its tests. Returns the bytes on disk before it.
+fn escalated_outside(f: &mut Flow) -> Vec<u8> {
     // A regeneration outside a flow: a new implementer prompt changes every key, and the adopted
     // unit no longer passes its tests.
     f.plan
@@ -1092,6 +1092,14 @@ fn fs_flow_51_escalation_flow_accepts() {
         std::fs::read(f.root().join("generated/ios").join(LOAN_LIST)).unwrap(),
         before
     );
+    before
+}
+
+// spec: FS-FLOW-51, FS-FLOW-02
+#[test]
+fn fs_flow_51_escalation_flow_accepts() {
+    let mut f = after_adoption(g2_support::none());
+    let _ = escalated_outside(&mut f);
     // The person settles it with a code flow on that file.
     f.start(flow::start::Request {
         kind: Some(Kind::Code),
@@ -1436,4 +1444,48 @@ fn fs_flow_65_kill_at_every_failpoint_neutral_kept() {
     flow_support::same_end(f.root(), reference.root());
     let units = person_units(&f, "ios");
     assert!(units.units.contains_key(LOAN_LIST));
+}
+
+/// The code flow with entry `unit` on the escalated loan list.
+fn unit_request() -> flow::start::Request {
+    flow::start::Request {
+        kind: Some(Kind::Code),
+        target: Some("ios".to_owned()),
+        path: Some(LOAN_LIST.to_owned()),
+        ..flow::start::Request::default()
+    }
+}
+
+// spec: FS-FLOW-65, FS-FLOW-51, FS-FLOW-36
+#[test]
+fn fs_flow_65_kill_at_every_failpoint_escalation() {
+    let run = |killed: bool| -> (Flow, Vec<String>) {
+        let mut f = after_adoption(g2_support::none());
+        let _ = escalated_outside(&mut f);
+        f.code_answers
+            .lock()
+            .unwrap()
+            .insert("escalation".to_owned(), "accept".to_owned());
+        *f.fails_cleared_on.lock().unwrap() = Some("escalation".to_owned());
+        if killed {
+            let stopped = f.drive_killed(|f| f.start(unit_request()));
+            (f, stopped)
+        } else {
+            f.drive_clean(|f| f.start(unit_request()));
+            (f, Vec::new())
+        }
+    };
+    let (reference, _) = run(false);
+    let (f, stopped) = run(true);
+    for point in [
+        "start.record",
+        "step.running",
+        "stage.frozen",
+        "apply.journal",
+    ] {
+        assert!(stopped.iter().any(|p| p == point), "{point}: {stopped:?}");
+    }
+    flow_support::same_end(f.root(), reference.root());
+    let units = person_units(&f, "ios");
+    assert!(units.retired.iter().any(|r| r.path == LOAN_LIST));
 }

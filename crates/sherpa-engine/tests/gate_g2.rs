@@ -1450,3 +1450,183 @@ fn fs_flow_24_change_goes_to_the_reviser() {
         })
     );
 }
+
+// --- FS-FLOW-22, FS-FLOW-27: the flow's waits before the green light --------------------------
+
+// spec: FS-FLOW-22
+#[test]
+fn fs_flow_22_reviser_bound_ends_in_a_wait() {
+    let w = world(
+        Arc::new(|r: &Request| {
+            let l = r.label.as_str();
+            if l.starts_with("g2.rule:lend.loans:TR-1:") {
+                return Some(rule_break());
+            }
+            l.starts_with("ir.revise:lend.loans:").then(|| {
+                let round = l.rsplit(':').next().unwrap();
+                json!({
+                    "operations": [{"file": "lend.loans", "op": "replace", "at": "screens/LoanList/description", "value": format!("The loans, take {round}.")}],
+                    "answers": [{"finding": "g2.rule:TR-1:LoanDetail", "answer": "patch"}]
+                })
+            })
+        }),
+        Settings {
+            g2_reviews: 10,
+            ..Settings::default()
+        },
+    );
+    with_rules(&w);
+    let st = run_until(&w, |_| false);
+    // The bound ends in a wait for a person, never in a failure: the flow is still open.
+    assert_eq!(exit_of(&st), 3);
+    assert!(st.next.is_none());
+    let flow = write_support::record(&w);
+    assert_eq!(flow.state, sherpa_engine::flow::State::Open);
+    let waiting = st.waiting.unwrap();
+    assert!(
+        waiting.why.contains("findingRounds") && waiting.why.contains("lend.loans"),
+        "{}",
+        waiting.why
+    );
+    // The blocking diagnostic is the one question waiting, in words, about the draft.
+    assert_eq!(waiting.acts, [Act::Decide]);
+    assert_eq!(waiting.list.len(), 1, "{waiting:?}");
+    let q = &waiting.list[0];
+    assert_eq!(Some(q.id.clone()), waiting.finding.map(|f| f.to_string()));
+    assert!(
+        q.question.contains("A word is written inside the screen."),
+        "{q:?}"
+    );
+    assert_eq!(q.about, ["lend.loans"]);
+    assert_eq!(calls_to(&w, "ir.revise:lend.loans:").len(), 3);
+}
+
+// spec: FS-FLOW-27
+#[test]
+fn fs_flow_27_evaluator_question_waits() {
+    let w = world_with(
+        vec![("gate.evaluate:", not_confident_r11())],
+        Settings::default(),
+    );
+    let st = run_until(&w, |_| false);
+    assert_eq!(exit_of(&st), 3);
+    let waiting = st.waiting.unwrap();
+    assert_eq!(waiting.acts, [Act::Decide]);
+    let asked: Vec<_> = waiting
+        .list
+        .iter()
+        .filter(|q| q.by == "evaluator")
+        .collect();
+    assert_eq!(asked.len(), 1, "{:?}", waiting.list);
+    assert_eq!(asked[0].proposed.as_deref(), Some("yes"));
+    assert!(
+        asked[0].question.contains("could not confirm"),
+        "{:?}",
+        asked[0]
+    );
+    // No packet waits.
+    assert!(waiting.packet.is_none());
+    assert_eq!(write_support::record(&w).staged.len(), 0);
+}
+
+// spec: FS-FLOW-27
+#[test]
+fn fs_flow_27_no_returns_to_the_reviser() {
+    let w = world(
+        Arc::new(|r: &Request| {
+            let l = r.label.as_str();
+            if l.starts_with("gate.evaluate:") {
+                return Some(if text(r).contains("reload after a slow save") {
+                    json!({"items": [], "verdict": "confident"})
+                } else {
+                    not_confident_r11()
+                });
+            }
+            l.starts_with("ir.revise:lend.loans:").then(|| json!({
+                "operations": [{"file": "lend.loans", "op": "replace", "at": "screens/LoanDetail/description", "value": "One loan, with actions to mark it returned or lost; the list will reload after a slow save."}],
+                "answers": []
+            }))
+        }),
+        Settings::default(),
+    );
+    run_until(&w, |_| false);
+    let e = waiting_finding(&w);
+    decide(
+        &w,
+        &e.id.to_string(),
+        "no",
+        Some("The list must reload after a slow save, as R-11 says."),
+    );
+    let st = run_until(&w, |_| false);
+    // The reviser ran on the upheld finding, then Verify, before any packet.
+    let labels: Vec<String> = captured(w.machine.path())
+        .into_iter()
+        .filter_map(|c| c["label"].as_str().map(str::to_owned))
+        .collect();
+    let revise = labels
+        .iter()
+        .position(|l| l.starts_with("ir.revise:lend.loans:"))
+        .unwrap();
+    assert!(
+        labels[revise..].iter().any(|l| l.starts_with("g2.")),
+        "no Verify after the reviser: {labels:?}"
+    );
+    assert_eq!(write_support::record(&w).staged.len(), 0);
+    assert_eq!(st.next, Some(Next::Stage), "{st:?}");
+}
+
+// spec: FS-FLOW-65, FS-FLOW-24, FS-FLOW-25
+#[test]
+fn fs_flow_65_kill_at_every_failpoint_accept_scenarios() {
+    // The act with a declaration and a taken proposal, given again after each stop as a client
+    // would after a crash, ends as the act given once.
+    let act_on = |p: &survivors::Packet| {
+        let mut a = act(p);
+        a.accept = Accept::These(vec!["proposed1".into()]);
+        a.equivalent.insert(
+            "swapError:returnLoan.giveBack".into(),
+            "Both errors read the same to a person.".into(),
+        );
+        a
+    };
+    let reference = world(g2_support::none(), no_threshold());
+    two_proposals(&reference);
+    let first = packet(&reference).unwrap();
+    survivors::accept_scenarios(&reference.env(), &reference.flow(), &act_on(&first)).unwrap();
+    let w = world(g2_support::none(), no_threshold());
+    two_proposals(&w);
+    let p = packet(&w).unwrap();
+    assert_eq!(p.hash, first.hash);
+    w.kill.every_site();
+    let mut done = false;
+    for _ in 0..50 {
+        match survivors::accept_scenarios(&w.env(), &w.flow(), &act_on(&p)) {
+            Ok(_) => {
+                done = true;
+                break;
+            }
+            Err(sherpa_engine::interview::InterviewError::Killed(_)) => {}
+            Err(e) => panic!("{e:?}"),
+        }
+    }
+    w.kill.off();
+    assert!(done, "the act never ended");
+    let stopped: Vec<String> = w.kill.stopped().into_iter().map(|(p, _)| p).collect();
+    assert!(
+        stopped.iter().any(|p| p == "scenarios.declared"),
+        "{stopped:?}"
+    );
+    assert_eq!(scenario_ids(&w), scenario_ids(&reference));
+    assert_eq!(
+        record::log_of(w.root(), "lend.loans").lines.len(),
+        record::log_of(reference.root(), "lend.loans").lines.len()
+    );
+    let declared = |x: &World| {
+        sherpa_engine::gate::mutants::read(x.root(), "lend.loans")
+            .unwrap()
+            .into_iter()
+            .map(|d| (d.mutant, d.by, d.packet))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(declared(&w), declared(&reference));
+}

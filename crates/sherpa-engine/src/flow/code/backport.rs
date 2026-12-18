@@ -181,7 +181,7 @@ pub fn open(env: &Env<'_>, id: &RecordId, ir: &str) -> Result<(), InterviewError
         .answer
         .as_ref()
         .map_or_else(String::new, |a| a.author.clone());
-    crate::flow::acts::upheld_on(env, id, ir, &q, &proposal, &author)?;
+    crate::flow::acts::upheld_on(env, id, ir, &q.question, &proposal, &author)?;
     env.fail("open.proposal")?;
     Ok(())
 }

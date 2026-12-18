@@ -862,3 +862,110 @@ fn fs_flow_23_change_on_a_dependent_joins_the_flow() {
     let held = flow::start::holder(f.root(), "lend.app").unwrap();
     assert_eq!(held.id, f.id());
 }
+
+// spec: FS-FLOW-60, FS-FLOW-06
+#[test]
+fn fs_flow_60_branch_is_created() {
+    let f = Flow::after_e01(e04_over());
+    let commit = flow_support::committed(f.root());
+    let id = f
+        .start(flow::start::Request {
+            kind: Some(Kind::Spec),
+            ir: Some("lend.loans".to_owned()),
+            intent: Some(E04_INTENT.to_owned()),
+            branch: true,
+            ..flow::start::Request::default()
+        })
+        .unwrap();
+    let head = flow_support::git(f.root(), &["rev-parse", "--abbrev-ref", "HEAD"]);
+    assert_eq!(head.trim(), format!("flow/{id}"));
+    let record = f.record();
+    assert!(record.params.branch);
+    assert_eq!(record.base.commit.as_deref(), Some(commit.as_str()));
+    // The engine never commits, merges or moves another branch.
+    let main = flow_support::git(f.root(), &["rev-parse", "main"]);
+    assert_eq!(main.trim(), commit);
+}
+
+// spec: FS-FLOW-60
+#[test]
+fn fs_flow_60_branch_outside_git_is_refused() {
+    let f = Flow::after_e01(e04_over());
+    let before = project_files(f.root());
+    let e = f
+        .start(flow::start::Request {
+            kind: Some(Kind::Spec),
+            ir: Some("lend.loans".to_owned()),
+            intent: Some(E04_INTENT.to_owned()),
+            branch: true,
+            ..flow::start::Request::default()
+        })
+        .unwrap_err();
+    assert_eq!((e.exit(), e.rule().as_deref()), (5, Some("flow/no-git")));
+    assert_eq!(project_files(f.root()), before);
+}
+
+/// E04 with the intent judge's question on the bumped `lend.app` until its draft says a friend is
+/// added first, and the reviser that says so (FS-FLOW-23).
+fn join_over() -> g2_support::Over {
+    g2_support::combine(
+        e04_over(),
+        std::sync::Arc::new(|r: &sherpa_model::Request| {
+            let l = r.label.as_str();
+            if l.starts_with("g2.intent:lend.app:") && !g2_support::text(r).contains("added first")
+            {
+                return Some(serde_json::json!({"entries": [{
+                    "entry": "R-13", "verdict": "absent",
+                    "quoteBrief": "the lend form says to add a friend first",
+                    "why": "Nothing says it."
+                }]}));
+            }
+            l.starts_with("ir.revise:lend.app:").then(|| {
+                serde_json::json!({
+                    "operations": [{"file": "lend.app", "op": "replace", "at": "description",
+                        "value": "The Lend app. A friend is added first."}],
+                    "answers": []
+                })
+            })
+        }),
+    )
+}
+
+fn e04_request() -> flow::start::Request {
+    flow::start::Request {
+        kind: Some(Kind::Spec),
+        ir: Some("lend.loans".to_owned()),
+        intent: Some(E04_INTENT.to_owned()),
+        ..flow::start::Request::default()
+    }
+}
+
+// spec: FS-FLOW-65, FS-FLOW-23, FS-FLOW-28
+#[test]
+fn fs_flow_65_kill_at_every_failpoint_join() {
+    let run = |killed: bool| -> (Flow, Vec<String>) {
+        let f = Flow::after_e01(join_over());
+        if killed {
+            let stopped = f.drive_killed(|f| f.start(e04_request()));
+            (f, stopped)
+        } else {
+            f.drive_clean(|f| f.start(e04_request()));
+            (f, Vec::new())
+        }
+    };
+    let (reference, _) = run(false);
+    // The dependent joined the flow and froze at its next minor version.
+    assert_eq!(draft_version(&reference, "lend.app"), "0.2.0");
+    assert!(reference.record().irs.iter().any(|h| h.ir == "lend.app"));
+    let (f, stopped) = run(true);
+    for point in [
+        "start.record",
+        "step.running",
+        "join.bump",
+        "stage.frozen",
+        "apply.journal",
+    ] {
+        assert!(stopped.iter().any(|p| p == point), "{point}: {stopped:?}");
+    }
+    flow_support::same_end(f.root(), reference.root());
+}

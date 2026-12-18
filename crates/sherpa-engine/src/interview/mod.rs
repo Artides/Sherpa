@@ -147,6 +147,9 @@ pub enum InterviewError {
     /// A person cancelled the step (exit 4, 08 FS-FLOW-35, FS-FLOW-58).
     #[error("cancelled")]
     Cancelled,
+    /// Another process holds the writer lock (`write/locked`, exit 4, 08 FS-FLOW-63).
+    #[error("the project is being changed by another process: {}", .0.rule)]
+    Locked(Box<Diagnostic>),
 }
 
 impl From<sherpa_ir::ops::OpError> for InterviewError {
@@ -195,7 +198,7 @@ impl InterviewError {
             | Self::Ir(_)
             | Self::Io(_)
             | Self::Killed(_) => 1,
-            Self::Cancelled => 4,
+            Self::Cancelled | Self::Locked(_) => 4,
         }
     }
 
@@ -203,7 +206,9 @@ impl InterviewError {
     #[must_use]
     pub fn rule(&self) -> Option<String> {
         match self {
-            Self::Usage(d) | Self::Refused(d) | Self::Record(d) => Some(d.rule.to_string()),
+            Self::Usage(d) | Self::Refused(d) | Self::Record(d) | Self::Locked(d) => {
+                Some(d.rule.to_string())
+            }
             Self::Leak(_) => Some(ANSWER_LEAK.to_string()),
             Self::Stopped(s) => Some(s.diagnostic.rule.to_string()),
             Self::Gate(e) => e.rule(),

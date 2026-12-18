@@ -279,6 +279,13 @@ fn open_status(
     if st.next != Some(Next::Stage) {
         return Ok(st);
     }
+    // 07 FS-GATE-40: a question G3's judges asked at the staging waits before a new staging.
+    if let Some((_, e)) = crate::gate::g3::open_of_flow(root, &record.id)?.first() {
+        st.next = None;
+        st.phase = Phase::GreenLight;
+        st.waiting = Some(crate::write::verify::decide_wait(e));
+        return Ok(st);
+    }
     // Ready for the packet: the brief's questions due before the release first (FS-FLOW-30).
     let asked = brief_questions(root, record)?;
     if let Some(first) = asked.first() {
@@ -324,7 +331,10 @@ fn waiting_phase(
         return Ok(Phase::GreenLight);
     }
     if let Some(f) = w.finding {
-        let evaluator = evaluator::open(root, &record.id)?.iter().any(|e| e.id == f);
+        let evaluator = evaluator::open(root, &record.id)?.iter().any(|e| e.id == f)
+            || crate::gate::g3::open_of_flow(root, &record.id)?
+                .iter()
+                .any(|(_, e)| e.id == f);
         return Ok(if evaluator {
             Phase::GreenLight
         } else {
@@ -365,12 +375,23 @@ fn listed(root: &Path, record: &FlowRecord, w: &Waiting) -> Result<Vec<Asked>, I
         } else {
             w.questions.clone()
         };
-        let clarify = crate::interview::view::View::load(root, record)?
-            .links
-            .iter()
-            .any(|l| &l.id == link && l.kind == sherpa_brief::model::LinkKind::Clarify);
-        let by = if clarify { "irWriter" } else { "interviewer" };
+        let view = crate::interview::view::View::load(root, record)?;
+        let found = view.links.iter().find(|l| &l.id == link);
+        let clarify = found.is_some_and(|l| l.kind == sherpa_brief::model::LinkKind::Clarify);
         for n in turns {
+            // A question harmonise asked in a clarify link is harmonise's (FS-FLOW-12).
+            let harmonise = found.is_some_and(|l| {
+                l.turns
+                    .iter()
+                    .any(|t| t.n == n && t.by == sherpa_brief::model::By::Harmonise)
+            });
+            let by = if harmonise {
+                "harmonise"
+            } else if clarify {
+                "irWriter"
+            } else {
+                "interviewer"
+            };
             out.push(Asked {
                 id: format!("{link}:{n}"),
                 by: by.to_owned(),
@@ -399,6 +420,9 @@ fn listed(root: &Path, record: &FlowRecord, w: &Waiting) -> Result<Vec<Asked>, I
         for e in entries {
             out.push(asked_finding(&subject, "judge", &e));
         }
+    }
+    for (subject, e) in crate::gate::g3::open_of_flow(root, &record.id)? {
+        out.push(asked_finding(&subject, "judge", &e));
     }
     for e in evaluator::open(root, &record.id)? {
         let subject = e.finding.about.first().cloned().unwrap_or_default();
@@ -486,6 +510,7 @@ fn done(env: &Env<'_>, id: &RecordId) -> Result<(), InterviewError> {
 ///
 /// [`InterviewError`] from the step; a step that ends in a wait for a person returns normally.
 pub fn next(env: &Env<'_>, id: &RecordId) -> Result<(Ran, Status), InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("flow.next {id}"))?;
     let record = env.record(id)?;
     if record.finished() {
         return Ok((Ran::Waits, status(env.root, &record, env.settings)?));

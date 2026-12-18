@@ -177,3 +177,116 @@ pub fn counts(record: &FlowRecord) -> Counts {
         interactions: u32::try_from(answers + confirmations + intents).unwrap_or(u32::MAX),
     }
 }
+
+/// When a person is reminded of a question still open, when their settings say nothing (days).
+pub const NOTIFY_AFTER_DAYS: i64 = 3;
+
+/// What `inbox.notify` did (FS-FLOW-69).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Notified {
+    /// The command's runs, as `(event, question)`, in the order run.
+    pub events: Vec<(String, String)>,
+    /// The runs that failed, by question.
+    pub failed: Vec<String>,
+}
+
+/// The file of the settings folder that keeps what was notified for the project at `root`.
+fn notified_file(root: &Path) -> String {
+    format!("notified/{}.yaml", crate::release::home::project_key(root))
+}
+
+fn ids_at(doc: &serde_json::Value, key: &str) -> std::collections::BTreeSet<String> {
+    doc[key]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|v| v.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// `inbox.notify` (FS-FLOW-69): runs the person's notify command, from their settings folder
+/// `home` and never from a project file, once for each question born since the last notification
+/// (event `born`) and once for each question open longer than `notify.afterDays` (event
+/// `waiting`), with the event, the subject, the question's ID and its words in its environment
+/// (`SHERPA_EVENT`, `SHERPA_SUBJECT`, `SHERPA_QUESTION`, `SHERPA_TEXT`). What was notified is
+/// kept in the settings folder, so each happens once per person and machine. A question already
+/// past the days when first seen is notified once, as `waiting`. With no command set, nothing
+/// runs.
+///
+/// # Errors
+///
+/// [`InterviewError`] when a flow's status does not read or the settings folder cannot be
+/// written.
+pub fn notify(
+    root: &Path,
+    settings: &Settings,
+    home: &crate::release::home::Home,
+    tools: &dyn sherpa_tools::ToolRunner,
+    now: Timestamp,
+) -> Result<Notified, InterviewError> {
+    let config = home.read("settings.yaml");
+    let command: Vec<String> = match &config["notify"]["command"] {
+        serde_json::Value::String(s) if !s.trim().is_empty() => vec![s.clone()],
+        serde_json::Value::Array(a) => a
+            .iter()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect(),
+        _ => Vec::new(),
+    };
+    let mut out = Notified::default();
+    let Some((program, args)) = command.split_first() else {
+        return Ok(out);
+    };
+    let after = config["notify"]["afterDays"]
+        .as_i64()
+        .unwrap_or(NOTIFY_AFTER_DAYS);
+    let file = notified_file(root);
+    let kept = home.read(&file);
+    let mut born = ids_at(&kept, "born");
+    let mut waiting = ids_at(&kept, "waiting");
+    for group in list(root, settings, now)? {
+        for item in group.items {
+            let id = item.question.id.clone();
+            let overdue = item.age_days.is_some_and(|d| d > after);
+            let event = if overdue && !waiting.contains(&id) {
+                "waiting"
+            } else if !overdue && !born.contains(&id) {
+                "born"
+            } else {
+                continue;
+            };
+            let mut call = sherpa_tools::ToolCall::new(
+                program.clone(),
+                args.iter().cloned(),
+                std::time::Duration::from_secs(60),
+            );
+            call.env = BTreeMap::from([
+                ("SHERPA_EVENT".to_owned(), event.to_owned()),
+                ("SHERPA_SUBJECT".to_owned(), group.subject.clone()),
+                ("SHERPA_QUESTION".to_owned(), id.clone()),
+                ("SHERPA_TEXT".to_owned(), item.question.question.clone()),
+            ]);
+            let ran = tools.run(&call, &sherpa_base::Cancel::new());
+            if !ran.is_ok_and(|o| o.exit == sherpa_tools::Exit::Code(0)) {
+                out.failed.push(id.clone());
+            }
+            out.events.push((event.to_owned(), id.clone()));
+            born.insert(id.clone());
+            if event == "waiting" {
+                waiting.insert(id);
+            }
+        }
+    }
+    let list = |s: &std::collections::BTreeSet<String>| {
+        serde_json::Value::Array(s.iter().cloned().map(serde_json::Value::String).collect())
+    };
+    home.set(&file, &["born"], Some(list(&born)))
+        .and_then(|()| home.set(&file, &["waiting"], Some(list(&waiting))))
+        .map_err(|e| {
+            InterviewError::Record(Box::new(
+                sherpa_base::Diagnostic::error(super::UNREADABLE).with("reason", e.to_string()),
+            ))
+        })?;
+    Ok(out)
+}

@@ -454,7 +454,7 @@ pub fn start(env: &Env<'_>, r: &Request, entry: Entry) -> Result<RecordId, Inter
     } else {
         format!("A change of the generated code of {target}")
     };
-    let mut record = open_record(env, entry, &title, &brief, params, &r.author)?;
+    let mut record = open_record(env, entry, &title, &brief, params, r)?;
     // FS-FLOW-48: code of no feature, or of several, goes at once to the exception packet.
     let exception = (entry == Entry::Diff && irs.len() != 1).then(|| exception::Exception {
         reason: if irs.is_empty() {
@@ -905,7 +905,7 @@ pub(crate) fn before_answer(
                     ),
                     ..q.clone()
                 };
-                super::acts::upheld_on(env, id, &ir, &fq, words, author)?;
+                super::acts::upheld_on(env, id, &ir, &fq.question, words, author)?;
             }
             Ok(None)
         }
@@ -921,7 +921,7 @@ pub(crate) fn before_answer(
                     return Err(InterviewError::refused(Diagnostic::error(super::NO_DRAFT)));
                 }
                 for d in drafts {
-                    super::acts::upheld_on(env, id, &d, q, words, author)?;
+                    super::acts::upheld_on(env, id, &d, &q.question, words, author)?;
                 }
             }
             Ok(None)

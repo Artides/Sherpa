@@ -10,6 +10,7 @@
 
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::time::Duration;
 
 use sherpa_base::{Diagnostic, RecordId, RecordKind};
 use sherpa_ir::model::Status as IrStatus;
@@ -20,6 +21,8 @@ use crate::interview::{Env, InterviewError};
 
 /// A branch or worktree asked outside a git repository (FS-FLOW-60, exit 5).
 pub const NO_GIT: sherpa_base::RuleId = sherpa_base::RuleId::new("flow/no-git");
+/// A git command the flow needs failed (exit 5).
+pub const GIT: sherpa_base::RuleId = sherpa_base::RuleId::new("flow/git");
 
 /// The parameters of `flow.start`, as a client gives them: the kind, and the parameters of exactly
 /// one entry (FS-FLOW-02).
@@ -304,16 +307,11 @@ fn brief_exists(root: &Path, brief: &str) -> bool {
 /// `brief/busy`, a refused rename, `diff/paths`, `diff/no-unit`, `answer/leak` (exit 5); a write
 /// error.
 pub fn start(env: &Env<'_>, r: &Request) -> Result<RecordId, InterviewError> {
+    let _held = crate::flow::lock::hold(env, "flow.start")?;
     let entry = entry_of(r)?;
-    if r.branch {
-        // FS-FLOW-60: a branch outside a git repository is refused. Creating the branch needs
-        // git, which this engine does not run in a flow yet: the start is refused either way.
-        if git_dir(env.root).is_none() {
-            return Err(InterviewError::refused(Diagnostic::error(NO_GIT)));
-        }
-        return Err(InterviewError::Usage(Box::new(
-            Diagnostic::error(super::ENTRY).with("given", "branch"),
-        )));
+    // FS-FLOW-60: a branch outside a git repository is refused.
+    if r.branch && git_dir(env.root).is_none() {
+        return Err(InterviewError::refused(Diagnostic::error(NO_GIT)));
     }
     if sherpa_sign::Author::parse(&r.author).is_none() {
         return Err(InterviewError::refused(Diagnostic::error(
@@ -329,7 +327,7 @@ pub fn start(env: &Env<'_>, r: &Request) -> Result<RecordId, InterviewError> {
                     Diagnostic::error(super::BRIEF).with("brief", brief),
                 ));
             }
-            crate::interview::acts::start(
+            let id = crate::interview::acts::start(
                 env,
                 &crate::interview::acts::Start {
                     brief,
@@ -337,7 +335,17 @@ pub fn start(env: &Env<'_>, r: &Request) -> Result<RecordId, InterviewError> {
                     author: r.author.clone(),
                     kind: entry.kind(),
                 },
-            )
+            )?;
+            if r.branch {
+                // The interview's start writes its own record: the branch follows at once, from
+                // the same `HEAD`, and the record names it.
+                branch(env, &id)?;
+                let mut record = env.record(&id)?;
+                record.params.branch = true;
+                record.base = base_of(env.root)?;
+                super::write(env.root, &record)?;
+            }
+            Ok(id)
         }
         Entry::Intent => start_intent(env, r),
         Entry::Refactor => super::spec::start_refactor(env, r),
@@ -353,12 +361,58 @@ pub(crate) fn open_record(
     title: &str,
     brief: &str,
     params: Params,
-    author: &str,
+    r: &Request,
 ) -> Result<FlowRecord, InterviewError> {
-    let mut record = new_record(env, entry, title, brief, author);
+    let mut record = new_record(env, entry, title, brief, &r.author);
     record.params = params;
+    if r.branch {
+        // FS-FLOW-60: the branch is made and checked out before the record is written.
+        branch(env, &record.id)?;
+        record.params.branch = true;
+    }
     record.base = base_of(env.root)?;
     Ok(record)
+}
+
+/// The branch of flow `id` (FS-FLOW-60).
+#[must_use]
+pub fn branch_name(id: &RecordId) -> String {
+    format!("flow/{id}")
+}
+
+/// Creates the branch of flow `id` from `HEAD` and checks it out (FS-FLOW-60). The engine never
+/// merges, rebases, deletes or pushes a branch.
+fn branch(env: &Env<'_>, id: &RecordId) -> Result<(), InterviewError> {
+    git(env, &["checkout", "-b", &branch_name(id)]).map(|_| ())
+}
+
+/// Runs git in the project with `args`, through the code side's tools when given.
+///
+/// # Errors
+///
+/// `flow/git` (exit 5) when git fails, with its words.
+pub(crate) fn git(env: &Env<'_>, args: &[&str]) -> Result<String, InterviewError> {
+    let call = sherpa_tools::ToolCall::new("git", args.iter().copied(), Duration::from_secs(60));
+    let local;
+    let (tools, cancel): (&dyn sherpa_tools::ToolRunner, sherpa_base::Cancel) =
+        if let Some(c) = env.code {
+            (c.tools, c.cancel.clone())
+        } else {
+            local = sherpa_tools::ProcessRunner::new(env.root);
+            (&local, sherpa_base::Cancel::new())
+        };
+    let refused = |words: String| {
+        InterviewError::refused(
+            Diagnostic::error(GIT)
+                .with("git", args.join(" "))
+                .with("reason", words),
+        )
+    };
+    match tools.run(&call, &cancel) {
+        Ok(o) if o.exit == sherpa_tools::Exit::Code(0) => Ok(o.stdout),
+        Ok(o) => Err(refused(o.stderr.trim().to_owned())),
+        Err(e) => Err(refused(e.to_string())),
+    }
 }
 
 fn start_intent(env: &Env<'_>, r: &Request) -> Result<RecordId, InterviewError> {
@@ -379,7 +433,7 @@ fn start_intent(env: &Env<'_>, r: &Request) -> Result<RecordId, InterviewError> 
         intent: Some(text.clone()),
         ..Params::default()
     };
-    let mut record = open_record(env, Entry::Intent, &text, &brief, params, &r.author)?;
+    let mut record = open_record(env, Entry::Intent, &text, &brief, params, r)?;
     let from = snapshot
         .working
         .get(&ir)

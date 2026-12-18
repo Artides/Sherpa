@@ -65,6 +65,7 @@ pub fn decide(
     packet: Option<&Hash>,
     author: &str,
 ) -> Result<Acted, InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("flow.decide {id}"))?;
     let record = env.record(id)?;
     if record.finished() {
         if choice == Choice::Close && record.state == State::Closed {
@@ -130,6 +131,7 @@ pub fn decide(
 ///
 /// `flow/finished`, `flow/not-waiting` (exit 5); a write error.
 pub fn resume(env: &Env<'_>, id: &RecordId, author: &str) -> Result<Acted, InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("flow.resume {id}"))?;
     let record = env.record(id)?;
     if record.finished() {
         return Err(refused(super::FINISHED));
@@ -289,6 +291,7 @@ pub fn behind(root: &std::path::Path, record: &FlowRecord) -> Result<Vec<String>
 ///
 /// `flow/finished`, `flow/not-waiting` (exit 5); a write error.
 pub fn rebase(env: &Env<'_>, id: &RecordId, author: &str) -> Result<Acted, InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("flow.rebase {id}"))?;
     let record = env.record(id)?;
     if record.finished() {
         return Err(refused(super::FINISHED));

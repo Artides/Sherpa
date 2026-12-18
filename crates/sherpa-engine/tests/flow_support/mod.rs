@@ -58,8 +58,32 @@ const RECIPES: &str = r#"recipes:
 
 /// The test pack for `target`, with the comment syntax of its sources.
 pub fn test_pack(target: &str) -> Pack {
-    let recipes = RECIPES.replace("TARGET", target);
+    test_pack_with(target, "")
+}
+
+/// The test pack for `target` with `more` recipes after its own (`TARGET` names the target).
+pub fn test_pack_with(target: &str, more: &str) -> Pack {
+    test_pack_files(target, more, &[])
+}
+
+/// The test pack for `target` with one checklist statement on use cases (07 FS-GATE-42).
+pub fn test_pack_checklist(target: &str) -> Pack {
+    test_pack_files(
+        target,
+        "checklist: checklist.yaml\n",
+        &[(
+            "checklist.yaml",
+            "items:\n  - {id: T-1, topic: idioms, units: [useCase], statement: \"A use case returns only through its result.\"}\n",
+        )],
+    )
+}
+
+fn test_pack_files(target: &str, more: &str, extra: &[(&str, &str)]) -> Pack {
+    let recipes = format!("{RECIPES}{more}").replace("TARGET", target);
     let mut files = pack::files(pack::UNITS, &recipes, pack::TEMPLATES);
+    for (name, text) in extra {
+        files.insert((*name).to_owned(), text.as_bytes().to_vec());
+    }
     let manifest = String::from_utf8(files["pack.yaml"].clone()).unwrap();
     let manifest = manifest.replace(
         "  mark: '^// trace:(?<id>\\S+)'\n",
@@ -83,6 +107,20 @@ pub struct Lab {
     /// for every scenario that reaches it, while set.
     /// Only the scenarios named, when any are.
     pub diverge: Mutex<Option<(String, String, Vec<String>)>>,
+    /// Cancel this signal at the n-th call (from 1) whose arguments are these, as a person
+    /// pressing stop.
+    pub cancel_on: Mutex<Option<(String, usize, Cancel)>>,
+    /// At the first call of this stage: say so on the sender, then wait on the receiver.
+    #[expect(clippy::type_complexity, reason = "a test's rendezvous")]
+    pub pause_at: Mutex<
+        Option<(
+            String,
+            std::sync::mpsc::Sender<()>,
+            std::sync::mpsc::Receiver<()>,
+        )>,
+    >,
+    /// Runs whose first argument is one of these exit 1.
+    pub fail_stages: Mutex<std::collections::BTreeSet<String>>,
 }
 
 impl Lab {
@@ -93,6 +131,9 @@ impl Lab {
             calls: Mutex::new(Vec::new()),
             cancel_at: Mutex::new(None),
             diverge: Mutex::new(None),
+            cancel_on: Mutex::new(None),
+            pause_at: Mutex::new(None),
+            fail_stages: Mutex::new(std::collections::BTreeSet::new()),
         }
     }
 
@@ -171,13 +212,40 @@ fn outcome(code: i32, stdout: String) -> ToolOutcome {
 }
 
 impl ToolRunner for Lab {
-    fn run(&self, call: &ToolCall, _cancel: &Cancel) -> Result<ToolOutcome, ToolError> {
+    fn run(&self, call: &ToolCall, cancel: &Cancel) -> Result<ToolOutcome, ToolError> {
+        // git is the one real program the flows run in tests (08 FS-FLOW-60).
+        if call.program == "git" {
+            return sherpa_tools::ProcessRunner::new(&self.root).run(call, cancel);
+        }
         self.calls.lock().unwrap().push(call.args.join(" "));
         let stage = call.args.first().map_or("", String::as_str);
         if let Some((at, cancel)) = self.cancel_at.lock().unwrap().as_ref()
             && at == stage
         {
             cancel.cancel();
+        }
+        if let Some((args, n, cancel)) = self.cancel_on.lock().unwrap().as_mut()
+            && *args == call.args.join(" ")
+        {
+            if *n == 1 {
+                cancel.cancel();
+            }
+            *n = n.saturating_sub(1);
+        }
+        let pause = {
+            let mut p = self.pause_at.lock().unwrap();
+            if p.as_ref().is_some_and(|(at, _, _)| at == stage) {
+                p.take()
+            } else {
+                None
+            }
+        };
+        if let Some((_, reached, go)) = pause {
+            reached.send(()).unwrap();
+            go.recv().unwrap();
+        }
+        if self.fail_stages.lock().unwrap().contains(stage) {
+            return Ok(outcome(1, String::new()));
         }
         if stage == "test" {
             let subject = call.args.get(1).cloned().unwrap_or_default();
@@ -268,6 +336,8 @@ pub struct Flow {
     /// The answers a driven flow gives to its own questions, by the question's step, before the
     /// proposed answer.
     pub code_answers: Mutex<BTreeMap<String, String>>,
+    /// When a driven flow's question of this step is answered, the failing tests pass from then.
+    pub fails_cleared_on: Mutex<Option<String>>,
 }
 
 static DONE: OnceLock<crate::write_support::Stage> = OnceLock::new();
@@ -356,6 +426,7 @@ impl Flow {
             chosen: Mutex::new(None),
             code_intent: Mutex::new(None),
             code_answers: Mutex::new(BTreeMap::new()),
+            fails_cleared_on: Mutex::new(None),
             w,
         }
     }
@@ -474,6 +545,31 @@ impl Flow {
             }
         }
         panic!("no packet: {:?}", self.status());
+    }
+
+    /// Runs E01 from Verify as [`Flow::to_packet`] does, but returns at the first wait that is
+    /// not a G2 judge's or the evaluator's question: a packet, a flow question, a G3 question.
+    pub fn to_wait(&self) -> Status {
+        for _ in 0..20 {
+            let st = self.run();
+            let Some(w) = &st.waiting else {
+                return st;
+            };
+            if w.acts != [Act::Decide] {
+                return st;
+            }
+            let g3 = sherpa_engine::gate::g3::open_of_flow(self.root(), &self.id()).unwrap();
+            if g3.iter().any(|(_, e)| Some(e.id) == w.finding) {
+                return st;
+            }
+            let open = evaluator::open(self.root(), &self.id()).unwrap();
+            if open.iter().any(|e| Some(e.id) == w.finding) {
+                self.decide(evaluator::YES, Some("It is intended."));
+            } else {
+                self.decide("change", Some(&keyed_judge_answer()));
+            }
+        }
+        panic!("no wait: {:?}", self.status());
     }
 
     /// The green light on `packet`.
@@ -616,8 +712,24 @@ impl Flow {
         &self,
         start: impl Fn(&Self) -> Result<RecordId, InterviewError>,
     ) -> Vec<String> {
+        self.drive_with(start, true)
+    }
+
+    /// Drives a flow from its start to `done` as [`Flow::drive_killed`] does, with no failpoint:
+    /// the reference end.
+    pub fn drive_clean(&self, start: impl Fn(&Self) -> Result<RecordId, InterviewError>) {
+        self.drive_with(start, false);
+    }
+
+    fn drive_with(
+        &self,
+        start: impl Fn(&Self) -> Result<RecordId, InterviewError>,
+        kill: bool,
+    ) -> Vec<String> {
         let known: Vec<RecordId> = flow::all(self.root()).iter().map(|r| r.id).collect();
-        self.w.kill.every_site();
+        if kill {
+            self.w.kill.every_site();
+        }
         loop {
             match start(self) {
                 Ok(_) => break,
@@ -662,18 +774,27 @@ impl Flow {
                         .cloned()
                         .or_else(|| q.proposed.clone())
                         .unwrap_or_else(|| q.options[0].text.clone());
-                    self.with_env(|env| {
-                        flow::acts::answer(
-                            env,
-                            &id,
-                            &flow::acts::Answer {
-                                question: Some(q.id.to_string()),
-                                text,
-                                author: AUTHOR.to_owned(),
-                            },
-                        )
-                    })
-                    .map(|_| ())
+                    let step = q.step.clone();
+                    let answered = self
+                        .with_env(|env| {
+                            flow::acts::answer(
+                                env,
+                                &id,
+                                &flow::acts::Answer {
+                                    question: Some(q.id.to_string()),
+                                    text,
+                                    author: AUTHOR.to_owned(),
+                                },
+                            )
+                        })
+                        .map(|_| ());
+                    // The person changes what made the tests fail once they answered (an
+                    // answer cut by a failpoint may already be recorded).
+                    let given = matches!(answered, Ok(()) | Err(InterviewError::Killed(_)));
+                    if given && *self.fails_cleared_on.lock().unwrap() == Some(step) {
+                        self.lab.test_fails.lock().unwrap().clear();
+                    }
+                    answered
                 }
                 Some(w) if w.acts.contains(&Act::Intent) => {
                     let (text, neutral) = self.code_intent.lock().unwrap().clone().unwrap();
@@ -725,4 +846,38 @@ pub fn same_end(got: &Path, want: &Path) {
     for (p, bytes) in a.iter().filter(|(p, _)| p.starts_with("generated/")) {
         assert_eq!(Some(bytes), b.get(p), "{p}");
     }
+}
+
+/// Runs git in `root` with a fixed test identity; its output.
+pub fn git(root: &Path, args: &[&str]) -> String {
+    let out = std::process::Command::new("git")
+        .current_dir(root)
+        .args([
+            "-c",
+            "user.name=Test Person",
+            "-c",
+            "user.email=test@example.org",
+        ])
+        .args(args)
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout).unwrap()
+}
+
+/// Makes the project at `root` a git repository with everything committed; the commit.
+pub fn committed(root: &Path) -> String {
+    git(root, &["init", "-q", "-b", "main"]);
+    std::fs::write(
+        root.join(".gitignore"),
+        ".sherpa/cache/\n.sherpa/lock\n.sherpa/runs/\n",
+    )
+    .unwrap();
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "-q", "-m", "Lend after E01"]);
+    git(root, &["rev-parse", "HEAD"]).trim().to_owned()
 }

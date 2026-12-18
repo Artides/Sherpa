@@ -66,6 +66,12 @@ fn option_of(q: &Question, text: &str) -> Option<String> {
 /// `failure/no-draft` (exit 5); `flow/not-waiting` (exit 5) when the question is not open; a
 /// write error.
 pub fn answer(env: &Env<'_>, id: &RecordId, act: &Answer) -> Result<Acted, InterviewError> {
+    // 08 FS-FLOW-63: the act holds the writer lock for its whole write.
+    let _held = crate::flow::lock::hold(env, format!("flow.answer {id}"))?;
+    answer_held(env, id, act)
+}
+
+fn answer_held(env: &Env<'_>, id: &RecordId, act: &Answer) -> Result<Acted, InterviewError> {
     if act.text.trim().is_empty() {
         return Err(InterviewError::usage(crate::interview::acts::EMPTY));
     }
@@ -212,7 +218,7 @@ fn failure_spec(
         return Err(InterviewError::refused(Diagnostic::error(super::NO_DRAFT)));
     }
     for draft in chosen {
-        upheld_on(env, id, draft, q, &act.text, &act.author)?;
+        upheld_on(env, id, draft, &q.question, &act.text, &act.author)?;
     }
     Ok(())
 }
@@ -223,11 +229,11 @@ pub(crate) fn upheld_on(
     env: &Env<'_>,
     id: &RecordId,
     draft: &str,
-    q: &Question,
+    question: &str,
     words: &str,
     author: &str,
 ) -> Result<(), InterviewError> {
-    let why = format!("{} The person asked: {}", q.question, words.trim());
+    let why = format!("{question} The person asked: {}", words.trim());
     let finding = crate::gate::g3::program_finding("failure/spec", &[draft], draft, why);
     let mut g2 = records::read_findings(env.root, Gate::G2, draft)?
         .unwrap_or_else(|| FindingsRecord::new(Gate::G2, draft, sherpa_base::Hash::of_bytes(b"")));
@@ -250,7 +256,7 @@ pub(crate) fn upheld_on(
         answers: vec![given],
         flow: Some(*id),
         routed: None,
-        question: Some(q.question.clone()),
+        question: Some(question.to_owned()),
         rounds: 0,
         reviser: None,
         escalated: false,

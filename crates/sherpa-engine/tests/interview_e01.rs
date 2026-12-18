@@ -1290,3 +1290,69 @@ fn fs_brief_39_e03_unchanged_opens_no_architecture_link() {
         Some(Next::Clarify)
     );
 }
+
+// spec: FS-FLOW-15
+#[test]
+fn fs_flow_15_ready_architecture_moves_to_ir() {
+    let world = World::new(e01_answers());
+    run(&world, "e01", at_packet(Phase::Architecture));
+    let st = world.status();
+    assert_eq!(st.phase, sherpa_engine::interview::status::Phase::Interview);
+    let packet = packet_of(&st).unwrap();
+    let brief_hash = world.brief().hash().unwrap();
+    // The developer's ready on the architecture packet is the brief's confirmation.
+    run(&world, "e01", confirmed);
+    let record = flow::read(world.root(), &world.flow()).unwrap();
+    let c = record.confirmed.unwrap();
+    assert_eq!((c.brief, c.packet), (brief_hash, packet));
+    let st = world.status();
+    assert_eq!(st.phase, sherpa_engine::interview::status::Phase::Ir);
+    assert_eq!(st.next, Some(Next::Clarify));
+}
+
+// spec: FS-FLOW-15, FS-PRIN-12
+#[test]
+fn fs_flow_15_long_interview_never_stops() {
+    // An interviewer that always asks one more question, each in new words: E01's first
+    // question, reworded.
+    let link = sherpa_brief::load::read_link(&fixture_text("lend.1.functional.yaml"), "x")
+        .value
+        .unwrap();
+    let first = link.turns.iter().find_map(interviewer_answer).unwrap();
+    let world = World::with_answerer(
+        Box::new(move |r: &sherpa_model::Request| {
+            let n = r.label.as_str().strip_prefix("interview.turn:lend.1:")?;
+            let mut v = first.clone();
+            v["question"] = json!(format!("What else should a loan record, point {n}?"));
+            Some(v)
+        }),
+        "",
+        interview::Settings::default(),
+    );
+    world.start();
+    for i in 0..200u32 {
+        let (ran, st) = interview::next(&world.env(), &world.flow()).unwrap();
+        assert!(
+            matches!(ran, interview::Ran::Step(Next::Ask { .. })),
+            "{i}: {ran:?}"
+        );
+        assert_eq!(interview::exit_of(&st), 3, "{i}");
+        assert_eq!(st.interview, Some(Phase::Functional), "{i}");
+        assert!(
+            st.waiting.as_ref().is_some_and(|w| w.question.is_some()),
+            "{i}: {st:?}"
+        );
+        let last = world.link(1).last();
+        world.clock.turn(last + 1);
+        acts::answer(
+            &world.env(),
+            &world.flow(),
+            &format!("Its note, number {i}."),
+            AUTHOR,
+        )
+        .unwrap();
+    }
+    let st = world.status();
+    assert_eq!(st.phase, sherpa_engine::interview::status::Phase::Interview);
+    assert_eq!(world.calls().len(), 200);
+}

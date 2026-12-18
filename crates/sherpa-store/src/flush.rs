@@ -9,7 +9,11 @@ use std::fs::File;
 use std::io;
 
 /// Flushes `file`'s data and metadata.
-pub(crate) fn all(file: &File) -> io::Result<()> {
+///
+/// # Errors
+///
+/// The file system's error when the flush fails.
+pub fn all(file: &File) -> io::Result<()> {
     if cfg!(feature = "unflushed-tests") {
         return Ok(());
     }
@@ -17,7 +21,11 @@ pub(crate) fn all(file: &File) -> io::Result<()> {
 }
 
 /// Flushes `file`'s data.
-pub(crate) fn data(file: &File) -> io::Result<()> {
+///
+/// # Errors
+///
+/// The file system's error when the flush fails.
+pub fn data(file: &File) -> io::Result<()> {
     if cfg!(feature = "unflushed-tests") {
         return Ok(());
     }

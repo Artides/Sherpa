@@ -686,3 +686,49 @@ fn fs_write_19_existing_row_keeps_its_bytes() {
         "key,en,it\nclose,Close,Chiudi\ndueIn,Due in {days} days,Scade tra {days} giorni\n"
     );
 }
+
+// spec: FS-FLOW-16, FS-FLOW-12
+#[test]
+fn fs_flow_16_harmonise_question_blocks_writing() {
+    let world = world_at(confirmed());
+    run_ir(&world, |st| matches!(st.next, Some(Next::Harmonise { .. })));
+    // Harmonise runs after the merge and asks about the new due-date entry.
+    next(&world.env(), &world.flow()).unwrap();
+    let st = world.status();
+    let w = st.waiting.clone().unwrap();
+    assert!(w.list.iter().any(|q| q.by == "harmonise"), "{:?}", w.list);
+    // While it is open, `flow.next` writes no kind.
+    let before = interview_support::snapshot(world.root());
+    let calls = world.calls().len();
+    let (ran, st) = next(&world.env(), &world.flow()).unwrap();
+    assert_eq!(ran, Ran::Waits);
+    assert_eq!(sherpa_engine::interview::exit_of(&st), 3);
+    assert_eq!(world.calls().len(), calls);
+    assert_eq!(calls_to(&world, "ir.write:").len(), 0);
+    assert_eq!(interview_support::snapshot(world.root()), before);
+}
+
+// spec: FS-FLOW-16, FS-BRIEF-38
+#[test]
+fn fs_flow_16_amend_after_write_is_refused() {
+    let world = world_at(confirmed());
+    // The pre-flight clarification's call is the IR writer's first.
+    let (ran, _) = next(&world.env(), &world.flow()).unwrap();
+    assert_eq!(ran, Ran::Step(Next::Clarify));
+    assert!(record(&world).ir_started);
+    let e = sherpa_engine::interview::acts::amend(
+        &world.env(),
+        &world.flow(),
+        &sherpa_engine::interview::acts::Amend {
+            text: "Remind me at eight in the morning, not nine.".into(),
+            about: vec![id("R-6")],
+            packet: None,
+            author: interview_support::AUTHOR.into(),
+        },
+    )
+    .unwrap_err();
+    assert_eq!(
+        (e.exit(), e.rule().as_deref()),
+        (5, Some("amend/after-write"))
+    );
+}

@@ -172,6 +172,7 @@ fn skipped(rel: &str) -> bool {
         || rel.starts_with(".sherpa/apply/")
         || rel.starts_with(".sherpa/changes/")
         || rel == ".sherpa/changes"
+        || rel == super::lock::LOCK
 }
 
 /// Every file of the tree at `root` that a copy holds, by project-relative path.
@@ -856,6 +857,8 @@ pub fn programs(
         targets: targets(code),
         ..Checked::default()
     };
+    // 07 FS-GATE-40, Q-GATE-2: the questions G3's judges ask at staging are the flow's.
+    let mut asked = false;
     for target in &checked.targets.clone() {
         let Some(pack) = code.packs.get(target) else {
             continue;
@@ -890,6 +893,17 @@ pub fn programs(
                 rerun: true,
             }
             .run(&ir, target, when)?;
+            // FS-FLOW-35, FS-FLOW-58: a cancelled run is never a failure.
+            if code.cancel.is_cancelled() {
+                return Err(InterviewError::Cancelled);
+            }
+            if matches!(moment, Moment::Staging)
+                && out.result.status == crate::gate::Status::Waits
+                && crate::gate::g3::ask_of_flow(env.root, &copy, &subject, record.id)?
+            {
+                asked = true;
+                continue;
+            }
             if out.result.status != crate::gate::Status::Pass {
                 let layer = out
                     .result
@@ -932,6 +946,9 @@ pub fn programs(
             }
         }
     }
+    if asked {
+        return Ok(Built::Asked);
+    }
     env.fail("stage.g3")?;
     let compositions: Vec<String> = view
         .snapshot
@@ -973,6 +990,9 @@ pub fn programs(
             },
         }
         .run(&c)?;
+        if code.cancel.is_cancelled() {
+            return Err(InterviewError::Cancelled);
+        }
         if !out.complete {
             let layer = out
                 .result

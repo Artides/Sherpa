@@ -330,7 +330,7 @@ pub fn preflight_call(
 ///
 /// `write/brief-unconfirmed`, a refused context, a stopped call, a write error.
 pub fn preflight(env: &Env<'_>, id: &RecordId) -> Result<(), InterviewError> {
-    let record = env.record(id)?;
+    let mut record = env.record(id)?;
     super::check_may_clarify(&record, false)?;
     let brief = require_confirmed(env, &record)?;
     let hash = brief.hash()?;
@@ -339,7 +339,13 @@ pub fn preflight(env: &Env<'_>, id: &RecordId) -> Result<(), InterviewError> {
     let start =
         crate::interview::rounds_answered(&record, &step_name) * env.settings.writer_attempts + 1;
     let answered = ask::answered_asks(&clarify_links(&view));
-    match preflight_call(env, &brief, &answered, start)? {
+    let called = preflight_call(env, &brief, &answered, start)?;
+    // 08 FS-FLOW-16, 05 FS-BRIEF-38: the IR writer's first call is made; no amendment from now.
+    if !record.ir_started {
+        record.ir_started = true;
+        crate::flow::write(env.root, &record)?;
+    }
+    match called {
         Preflight::Asks { label, filtered } => {
             open(env, &record, &view, &brief, hash, &label, &filtered)
         }

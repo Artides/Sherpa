@@ -127,7 +127,7 @@ fn is_mutation(e: &records::Entry) -> bool {
         .is_some_and(|p| p.starts_with("ir/scenario/mutation"))
 }
 
-fn decide_wait(e: &records::Entry) -> Waiting {
+pub(crate) fn decide_wait(e: &records::Entry) -> Waiting {
     Waiting {
         acts: vec![Act::Decide],
         link: None,
@@ -466,11 +466,12 @@ pub fn decide(
     id: &RecordId,
     decision: &Decision,
 ) -> Result<Decided, InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("finding.decide {id}"))?;
     let record = env.record(id)?;
     let mut subjects = drafts(&record);
     subjects.extend(dependents(&record));
     subjects.push(evaluator::subject(id));
-    let Some((subject, entry)) = subjects.iter().find_map(|s| {
+    let found = subjects.iter().find_map(|s| {
         records::read_findings(env.root, Gate::G2, s)
             .ok()
             .flatten()
@@ -481,7 +482,17 @@ pub fn decide(
                 })
             })
             .map(|e| (s.clone(), e))
-    }) else {
+    });
+    if found.is_none()
+        && let Some((subject, entry)) = crate::gate::g3::open_of_flow(env.root, id)?
+            .into_iter()
+            .find(|(_, e)| {
+                e.finding.key.as_str() == decision.finding || e.id.to_string() == decision.finding
+            })
+    {
+        return decide_g3(env, id, &record, &subject, &entry, decision);
+    }
+    let Some((subject, entry)) = found else {
         return Err(GateError::Usage(Box::new(
             sherpa_base::Diagnostic::error(decide::NO_FINDING)
                 .with("finding", decision.finding.clone()),
@@ -515,5 +526,60 @@ pub fn decide(
         &subject,
         decision,
     )?;
+    Ok(decided)
+}
+
+/// `finding.decide` on a question G3's judges asked at the staging (07 FS-GATE-40, FS-GATE-14):
+/// `keep` holds while the code is unchanged, so the next staging passes it; `change` is a change
+/// of the specification a person asked for, made by the reviser on the IR's draft, else on every
+/// draft of the flow (as a `failure` answered `spec`, 08 FS-FLOW-34).
+fn decide_g3(
+    env: &Env<'_>,
+    id: &RecordId,
+    record: &crate::flow::FlowRecord,
+    subject: &str,
+    entry: &records::Entry,
+    decision: &Decision,
+) -> Result<Decided, InterviewError> {
+    let mut chosen = Vec::new();
+    if decision.chose == crate::gate::finding::CHANGE {
+        let snapshot = Snapshot::read(env.root)?;
+        let drafts: Vec<String> = crate::flow::stage::held(env.root, record)?
+            .into_iter()
+            .filter(|d| {
+                snapshot
+                    .working
+                    .get(d)
+                    .is_some_and(|e| e.ir.header().status != sherpa_ir::model::Status::Frozen)
+            })
+            .collect();
+        let ir = subject.split('@').next().unwrap_or_default();
+        chosen = if drafts.iter().any(|d| d == ir) {
+            vec![ir.to_owned()]
+        } else {
+            drafts
+        };
+        if chosen.is_empty() {
+            return Err(InterviewError::refused(sherpa_base::Diagnostic::error(
+                crate::flow::NO_DRAFT,
+            )));
+        }
+    }
+    let decided = decide::decide(
+        env.root,
+        env.runner.config(),
+        env.ids,
+        Gate::G3,
+        subject,
+        decision,
+    )?;
+    let question = entry
+        .question
+        .clone()
+        .unwrap_or_else(|| entry.finding.evidence.why.clone());
+    let words = decision.reason.clone().unwrap_or_default();
+    for draft in chosen {
+        crate::flow::acts::upheld_on(env, id, &draft, &question, &words, &decision.author)?;
+    }
     Ok(decided)
 }

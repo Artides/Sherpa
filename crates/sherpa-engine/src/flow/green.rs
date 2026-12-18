@@ -116,6 +116,7 @@ pub fn give(
     packet: &Hash,
     author: &str,
 ) -> Result<Acted, InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("flow.greenLight {id}"))?;
     let record = env.record(id)?;
     if record.finished() {
         return Err(refused(super::FINISHED));

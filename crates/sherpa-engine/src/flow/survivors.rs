@@ -102,6 +102,7 @@ pub fn accept_scenarios(
     id: &RecordId,
     act: &ScenariosAct,
 ) -> Result<Acted, InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("flow.acceptScenarios {id}"))?;
     let taking = !matches!(&act.accept, Accept::These(v) if v.is_empty());
     let change = act
         .change

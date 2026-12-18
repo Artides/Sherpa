@@ -895,6 +895,7 @@ pub fn confirm(
     packet: &Hash,
     author: &str,
 ) -> Result<Acted, InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("flow.confirm {id}"))?;
     let record = env.record(id)?;
     if record.finished() {
         return Err(InterviewError::refused(Diagnostic::error(super::FINISHED)));
@@ -964,6 +965,7 @@ pub fn correct(
     words: &str,
     author: &str,
 ) -> Result<Acted, InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("flow.answer {id}"))?;
     crate::interview::acts::person_text(env, words)?;
     let record = env.record(id)?;
     let Some(ir) = feature_of(&record) else {
@@ -1016,6 +1018,7 @@ pub fn intent(
     neutral: bool,
     author: &str,
 ) -> Result<Acted, InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("flow.intent {id}"))?;
     if text.trim().is_empty() {
         return Err(InterviewError::usage(crate::interview::acts::EMPTY));
     }
@@ -1170,7 +1173,7 @@ pub fn version_answered(
         question: format!("{} The person said no.", q.question),
         ..q.clone()
     };
-    super::acts::upheld_on(env, id, &ir, &fq, words, author)
+    super::acts::upheld_on(env, id, &ir, &fq.question, words, author)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1626,7 +1629,7 @@ pub(crate) fn start_refactor(env: &Env<'_>, r: &Request) -> Result<RecordId, Int
         derived: r.derived.clone(),
         ..Params::default()
     };
-    let record = open_record(env, Entry::Refactor, &title, &brief, params, &r.author)?;
+    let record = open_record(env, Entry::Refactor, &title, &brief, params, r)?;
     super::write(env.root, &record)?;
     env.fail("start.record")?;
     Ok(record.id)
@@ -1745,7 +1748,7 @@ pub(crate) fn start_asset(env: &Env<'_>, r: &Request) -> Result<RecordId, Interv
         .find(|a| a.path == path)
         .map_or_else(|| "An asset".to_owned(), |a| a.meta.title.clone());
     let title = format!("{named} changed");
-    let record = open_record(env, Entry::Asset, &title, &brief, params, &r.author)?;
+    let record = open_record(env, Entry::Asset, &title, &brief, params, r)?;
     super::write(env.root, &record)?;
     env.fail("start.record")?;
     Ok(record.id)

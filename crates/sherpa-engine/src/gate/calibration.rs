@@ -89,7 +89,7 @@ pub fn append(root: &Path, path: &str, entry: &Entry) -> Result<(), GateError> {
         .append(true)
         .open(&file)?;
     f.write_all(text.as_bytes())?;
-    f.sync_all()?;
+    sherpa_store::flush::all(&f)?;
     Ok(())
 }
 

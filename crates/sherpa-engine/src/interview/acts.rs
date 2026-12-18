@@ -186,6 +186,7 @@ pub(crate) fn person_text(env: &Env<'_>, text: &str) -> Result<(), InterviewErro
 /// `act/empty` (exit 2), `answer/leak` (exit 5), `brief/busy` (exit 5) when another flow holds the
 /// brief (FS-BRIEF-40), or a write error.
 pub fn start(env: &Env<'_>, start: &Start) -> Result<RecordId, InterviewError> {
+    let _held = crate::flow::lock::hold(env, "flow.start")?;
     person_text(env, &start.request)?;
     // spec: FS-BRIEF-40
     if let Some(holder) = flow::all(env.root).into_iter().find(|f| {
@@ -280,6 +281,7 @@ pub fn answer(
     text: &str,
     author: &str,
 ) -> Result<Acted, InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("flow.answer {id}"))?;
     if text.trim().is_empty() {
         return Err(InterviewError::usage(EMPTY));
     }
@@ -350,6 +352,7 @@ pub fn review(
     phase: Phase,
     author: &str,
 ) -> Result<Acted, InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("flow.review {id}"))?;
     let (view, status) = here(env, id)?;
     let link = open_link(&view)?;
     if let Some(last) = link.turns.last()
@@ -443,6 +446,7 @@ fn check_packet(
 /// `ready/then` or `act/phase` (exit 2); `packet/unseen`, `packet/stale`, `ready/not-passing` or
 /// `flow/not-waiting` (exit 5); a write error.
 pub fn ready(env: &Env<'_>, id: &RecordId, act: &Ready) -> Result<Acted, InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("flow.ready {id}"))?;
     let record = env.record(id)?;
     let before = View::load(env.root, &record)?;
     let repeated = before.flow_links().flat_map(|l| &l.turns).any(|t| {
@@ -517,6 +521,7 @@ pub fn ready(env: &Env<'_>, id: &RecordId, act: &Ready) -> Result<Acted, Intervi
 ///
 /// `flow/not-waiting` (exit 5) or a write error.
 pub fn propose(env: &Env<'_>, id: &RecordId, author: &str) -> Result<Acted, InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("flow.propose {id}"))?;
     let (view, status) = here(env, id)?;
     let link = open_link(&view)?;
     if link
@@ -575,6 +580,7 @@ fn quote(
     reason = "the accept act: its checks, its turns and its write, in order"
 )]
 pub fn accept(env: &Env<'_>, id: &RecordId, act: &Accept) -> Result<Acted, InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("flow.accept {id}"))?;
     let (view, status) = here(env, id)?;
     let repeated = view
         .flow_links()
@@ -693,6 +699,7 @@ pub fn accept(env: &Env<'_>, id: &RecordId, act: &Accept) -> Result<Acted, Inter
 /// `act/empty` (exit 2); `answer/leak`, `amend/after-write`, `packet/unseen`, `packet/stale` or
 /// `flow/not-waiting` (exit 5); a write error.
 pub fn amend(env: &Env<'_>, id: &RecordId, act: &Amend) -> Result<Acted, InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("flow.amend {id}"))?;
     person_text(env, &act.text)?;
     let (view, status) = here(env, id)?;
     let link = open_link(&view)?;
