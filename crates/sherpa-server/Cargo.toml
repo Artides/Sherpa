@@ -26,6 +26,7 @@ uuid.workspace = true
 serde_json.workspace = true
 sherpa-brief = { path = "../sherpa-brief" }
 sherpa-model = { path = "../sherpa-model" }
+sherpa-store = { path = "../sherpa-store" }
 sherpa-testkit = { path = "../sherpa-testkit" }
 sherpa-text = { path = "../sherpa-text" }
 tempfile.workspace = true

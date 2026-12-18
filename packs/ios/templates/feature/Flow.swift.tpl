@@ -148,7 +148,13 @@ public final class {{ name }}Flow {
       observed["screen"] = .string({{ s.id | literal }})
 {% endfor %}
     case nil:
-      break
+      // With no screen open, the flow shows nothing: the vectors record no screen, no state and
+      // empty members.
+      observed["screen"] = .null
+      observed["state"] = .null
+      observed["fields"] = .object([:])
+      observed["derived"] = .object([:])
+      observed["visible"] = .object([:])
     }
     return observed
   }

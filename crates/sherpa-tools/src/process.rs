@@ -42,7 +42,7 @@ impl ProcessRunner {
 
 impl ToolRunner for ProcessRunner {
     fn run(&self, call: &ToolCall, cancel: &Cancel) -> Result<ToolOutcome, ToolError> {
-        let call = &self.places.expand_call(call);
+        let call = &self.places.merged(Places::of_call(call)).expand_call(call);
         let io = |source| ToolError::Io {
             program: call.program.clone(),
             source,

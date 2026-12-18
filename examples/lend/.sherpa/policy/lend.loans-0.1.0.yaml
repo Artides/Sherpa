@@ -1,0 +1,13 @@
+ir: lend.loans
+version: 0.1.0
+hash: sha256:3a17df5cc4a2f19a432db2caa758c6a4ebfed301349be1c1cd42fbc50650fed0
+conditions:
+  P1: holds
+  P2: fails
+  P3: holds
+  P4: holds
+  P5: holds
+  P6: holds
+  P7: unmeasured
+  P8: holds
+verdict: not-confident

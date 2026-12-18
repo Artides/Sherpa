@@ -1,0 +1,8 @@
+record: findings
+gate: G2
+subject: lend.domain
+subjectHash: sha256:b55678799a1f00a6023bfdf62842ffe8ebfae2cf176b5cb1e8ddda25767fadd2
+findings: []
+reviews:
+  - version: 0.1.0
+    hash: sha256:b55678799a1f00a6023bfdf62842ffe8ebfae2cf176b5cb1e8ddda25767fadd2

@@ -1,0 +1,13 @@
+ir: lend.reminders
+version: 0.1.0
+hash: sha256:2e20b82c0764b5a0eb34e49bf563275e90c81dc70a96b092e904e4e8f9946958
+conditions:
+  P1: holds
+  P2: holds
+  P3: holds
+  P4: holds
+  P5: holds
+  P6: holds
+  P7: unmeasured
+  P8: holds
+verdict: unmeasured

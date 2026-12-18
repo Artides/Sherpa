@@ -59,6 +59,9 @@ impl Host for FlowHost {
     fn home(&self) -> Option<&Path> {
         None
     }
+    fn env_vars(&self) -> BTreeMap<String, String> {
+        self.0.vars.lock().unwrap().clone()
+    }
     fn with_env(&self, cancel: &Cancel, f: &mut dyn FnMut(&Env<'_>) -> Outcome) -> Outcome {
         let f0 = &self.0;
         let code = Code {
@@ -195,6 +198,8 @@ pub struct Dev<'a> {
     /// Failpoints stop acts and steps: an exit 1 `write/killed` is taken as the engine's tests
     /// take `InterviewError::Killed`.
     pub killing: bool,
+    /// The key every act is given with (13 FS-REL-17), when the project signs.
+    pub key: Option<String>,
 }
 
 impl<'a> Dev<'a> {
@@ -204,10 +209,16 @@ impl<'a> Dev<'a> {
             f,
             calls: Vec::new(),
             killing: false,
+            key: None,
         }
     }
 
-    pub fn call(&mut self, m: &str, p: Value) -> (u8, Value) {
+    pub fn call(&mut self, m: &str, mut p: Value) -> (u8, Value) {
+        if let Some(key) = &self.key
+            && sherpa_protocol::table::method(m).is_some_and(|x| x.act)
+        {
+            p["key"] = json!(key);
+        }
         let (exit, v) = self.front.call(m, p);
         self.calls.push((m.to_owned(), exit));
         (exit, v)

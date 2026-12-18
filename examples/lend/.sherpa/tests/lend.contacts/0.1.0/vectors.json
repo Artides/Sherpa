@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "calls": [
+        {
+          "operation": "pick",
+          "with": {}
+        }
+      ],
+      "id": "pick-1"
+    }
+  ],
+  "hash": "sha256:6ebf7def43983e1515cc8b1dff887431af8bb7980e62fa073a8fc73d6af1b0ab",
+  "ir": "lend.contacts",
+  "machines": [
+    {
+      "event": "pick",
+      "machine": "protocol",
+      "outcomes": [
+        {
+          "to": "idle",
+          "transition": "pickWhenIdle"
+        }
+      ],
+      "state": "idle"
+    }
+  ],
+  "oracle": "1.0.0",
+  "samples": [
+    {
+      "type": "Picked",
+      "value": {
+        "name": "Sample",
+        "reference": "Sample"
+      }
+    }
+  ],
+  "version": "0.1.0"
+}

@@ -199,19 +199,15 @@ impl Picture {
     /// new approval record, as recorded during the call; then `workspace`, `flow` and `inbox`.
     #[must_use]
     pub fn events(&self, after: &Self, by: &str) -> Vec<Event> {
-        let mut out = Vec::new();
-        for (id, f) in &after.findings {
-            if self.findings.get(id) != Some(f) {
-                out.push(Event::new("finding", f.clone()));
-            }
-        }
-        for (id, f) in &self.findings {
-            if !after.findings.contains_key(id) {
-                let mut closed = f.clone();
-                closed["status"] = json!("closed");
-                out.push(Event::new("finding", closed));
-            }
-        }
+        self.events_after(after, by, &Raised::from_picture(self))
+    }
+
+    /// [`Self::events`], less the findings and approvals `raised` already sent while the call
+    /// ran: findings are compared with what was last sent, and an approval sent is not sent
+    /// again.
+    #[must_use]
+    pub fn events_after(&self, after: &Self, by: &str, raised: &Raised) -> Vec<Event> {
+        let mut out = finding_events(&raised.findings, &after.findings);
         let mut changed = Vec::new();
         let paths: BTreeSet<&String> = self.files.keys().chain(after.files.keys()).collect();
         let mut approvals = Vec::new();
@@ -220,7 +216,10 @@ impl Picture {
             let is = after.files.get(p).map(|s| &s.version);
             if was != is {
                 changed.push(json!({"path": p, "version": is}));
-                if was.is_none() && p.starts_with(".sherpa/approvals/") {
+                if was.is_none()
+                    && p.starts_with(".sherpa/approvals/")
+                    && !raised.approvals.contains(p.as_str())
+                {
                     approvals.push(p.clone());
                 }
             }
@@ -229,15 +228,7 @@ impl Picture {
             let id = Path::new(&p)
                 .file_stem()
                 .map_or_default(|s| s.to_string_lossy().into_owned());
-            let kind = if id.starts_with("RL-") {
-                "release"
-            } else {
-                "green-light"
-            };
-            out.push(Event::new(
-                "approval",
-                json!({"kind": kind, "id": id, "by": by}),
-            ));
+            out.push(approval_event(&id, by));
         }
         if !changed.is_empty() {
             out.push(Event::new(
@@ -263,6 +254,90 @@ impl Picture {
             .collect();
         if !born.is_empty() || !closed.is_empty() {
             out.push(Event::new("inbox", json!({"born": born, "closed": closed})));
+        }
+        out
+    }
+}
+
+/// The `finding` events that lead from `was` to `is`: each finding new or changed, then each
+/// gone from its record, with status `closed`.
+fn finding_events(was: &BTreeMap<String, Value>, is: &BTreeMap<String, Value>) -> Vec<Event> {
+    let mut out = Vec::new();
+    for (id, f) in is {
+        if was.get(id) != Some(f) {
+            out.push(Event::new("finding", f.clone()));
+        }
+    }
+    for (id, f) in was {
+        if !is.contains_key(id) {
+            let mut closed = f.clone();
+            closed["status"] = json!("closed");
+            out.push(Event::new("finding", closed));
+        }
+    }
+    out
+}
+
+/// The `approval` event of approval record `id`.
+fn approval_event(id: &str, by: &str) -> Event {
+    let kind = if id.starts_with("RL-") {
+        "release"
+    } else {
+        "green-light"
+    };
+    Event::new("approval", json!({"kind": kind, "id": id, "by": by}))
+}
+
+/// The approval records under `root`, by project-relative path.
+fn approval_paths(root: &Path) -> BTreeSet<String> {
+    std::fs::read_dir(root.join(".sherpa/approvals")).map_or_default(|d| {
+        d.filter_map(Result::ok)
+            .filter_map(|e| {
+                let name = e.file_name().to_str()?.to_owned();
+                (!name.ends_with(".sherpa-tmp")).then(|| format!(".sherpa/approvals/{name}"))
+            })
+            .collect()
+    })
+}
+
+/// What a write recorded while it ran (FS-PROTO-26): the findings as last sent, and the approval
+/// records seen. A write's findings and approvals are sent as they are recorded, not when the
+/// call returns, and the events after the call leave out what was sent already.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Raised {
+    findings: BTreeMap<String, Value>,
+    approvals: BTreeSet<String>,
+}
+
+impl Raised {
+    /// What `picture` shows before the call: nothing is sent for it.
+    #[must_use]
+    pub fn from_picture(picture: &Picture) -> Self {
+        Self {
+            findings: picture.findings.clone(),
+            approvals: picture
+                .files
+                .keys()
+                .filter(|p| p.starts_with(".sherpa/approvals/"))
+                .cloned()
+                .collect(),
+        }
+    }
+
+    /// Reads the findings and approval records under `root` again, and returns a `finding` event
+    /// for each finding raised, changed or closed since the last read, and an `approval` event
+    /// for each new approval record, by `by`.
+    pub fn poll(&mut self, root: &Path, by: &str) -> Vec<Event> {
+        let now = findings(root);
+        let mut out = finding_events(&self.findings, &now);
+        self.findings = now;
+        for p in approval_paths(root) {
+            if self.approvals.insert(p.clone()) {
+                let id = Path::new(&p)
+                    .file_stem()
+                    .map_or_default(|s| s.to_string_lossy().into_owned());
+                out.push(approval_event(&id, by));
+            }
         }
         out
     }

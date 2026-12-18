@@ -1,0 +1,43 @@
+record: verdict
+gate: G3
+subject: lend.loan-store@android
+subjectHash: sha256:5763c2ca6f1978cf568f5352bc7a50205c5d362f0d5c9a8103849073cbcb9e75
+results:
+  run:
+    gate: G3
+    subject: lend.loan-store@android
+    subjectHash: sha256:5763c2ca6f1978cf568f5352bc7a50205c5d362f0d5c9a8103849073cbcb9e75
+    status: pass
+    layers:
+      - name: check
+        kind: tool
+        status: pass
+        provenance: tool
+      - name: skill
+        kind: judge
+        status: pass
+        provenance: sampled (0/0)
+      - name: risk
+        kind: judge
+        status: pass
+        provenance: sampled (0/1)
+checks:
+  - check: g3.risk
+    part: lend.loan-store@android
+    key: sha256:57c1b1002ff25250acd3aafd17c851ed33d46967c30ee63c6e2de7f8b6363580
+    role: highRiskReviewer
+    aggregate: any
+    samples:
+      - label: g3.risk:lend.loan-store:android:5763c2ca
+        callKey: sha256:35f09f75133440b87470a61a2810e21217c54294b70e183c964d2952a8c057aa
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+code:
+  ir: lend.loan-store
+  target: android
+  code: sha256:5763c2ca6f1978cf568f5352bc7a50205c5d362f0d5c9a8103849073cbcb9e75
+  version: 0.1.0
+  dataHash: sha256:c8afefdd29905c1f117d6e47cece845238ed5129811554da410f47ce8947f695
+  greenLight: GL-01a2dfed-4a80-7000-8000-1170fae1aaa7
+  packet: sha256:cb5cff58330396544cd753e37053c02bebc805f3c32cf9b4ec47a23a0c260cda

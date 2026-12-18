@@ -134,6 +134,7 @@ impl Host for TestHost {
             vocabulary: &self.vocabulary,
             failpoints: &NoFailpoints,
             code: None,
+            acts: None,
         };
         f(&env)
     }

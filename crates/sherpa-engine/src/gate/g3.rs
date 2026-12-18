@@ -459,11 +459,32 @@ impl G3<'_> {
     ///
     /// [`GateError`] when the project or a record does not read, a call stops, or a record cannot
     /// be written.
+    pub fn run(&self, ir: &str, target: &str, when: When) -> Result<Outcome, GateError> {
+        self.run_as(ir, target, when, super::Records::All)
+    }
+
+    /// Runs G3 on `ir` at `target` outside any flow (a person's `gate.run`), as at staging:
+    /// nothing asked, no findings record written, and a verdict record only when a judge check
+    /// was called ([`super::Records::Called`]).
+    ///
+    /// # Errors
+    ///
+    /// As [`G3::run`].
+    pub fn check(&self, ir: &str, target: &str) -> Result<Outcome, GateError> {
+        self.run_as(ir, target, When::Staging, super::Records::Called)
+    }
+
     #[expect(
         clippy::too_many_lines,
         reason = "the three layers in order, then the settling and recording of their findings"
     )]
-    pub fn run(&self, ir: &str, target: &str, when: When) -> Result<Outcome, GateError> {
+    fn run_as(
+        &self,
+        ir: &str,
+        target: &str,
+        when: When,
+        records_mode: super::Records,
+    ) -> Result<Outcome, GateError> {
         let snapshot = Snapshot::read(self.root)?;
         let view = frozen_view(&snapshot);
         let subject = subject(ir, target);
@@ -761,8 +782,12 @@ impl G3<'_> {
             overdue: Vec::new(),
             layers: layer_results,
         };
-        records::write_findings(self.root, &record)?;
-        if let (Some(code), Some(entry)) = (code, entry) {
+        if records_mode.findings() {
+            records::write_findings(self.root, &record)?;
+        }
+        if let (Some(code), Some(entry)) = (code, entry)
+            && records_mode.verdict(&result)
+        {
             let frozen_data = sherpa_ir::hash::data_hash(&entry.data)?;
             let (green_light, packet) = match when {
                 When::Apply {

@@ -19,9 +19,7 @@ use sherpa_engine::generate::model::{ModelImplementer, prompt_versions};
 use sherpa_model::{CallCache, ModelConfig, Providers, Recording, Role, RunLog, Runner, Unbound};
 
 const CONFIG: &str = "
-targets:
-  ios: {}
-  android: {}
+targets: [ios, android]
 providers:
   sub: {kind: claude-code}
 models:

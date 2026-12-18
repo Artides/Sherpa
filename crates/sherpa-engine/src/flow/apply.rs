@@ -36,6 +36,12 @@ fn approved(env: &Env<'_>, record: &FlowRecord) -> Result<(RecordId, Approved), 
             Diagnostic::error(super::UNREADABLE).with("approval", gl.to_string()),
         ))
     })?;
+    // 13 FS-REL-19: an approval whose signature does not verify applies nothing.
+    if let Some(acts) = env.acts
+        && !super::seal::approval_counts(acts, &record.id, &approval)
+    {
+        return Err(super::seal::invalid(&gl.to_string()));
+    }
     Ok((
         gl,
         Approved {

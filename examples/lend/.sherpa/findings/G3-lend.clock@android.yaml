@@ -1,0 +1,5 @@
+record: findings
+gate: G3
+subject: lend.clock@android
+subjectHash: sha256:97d17a0326f465e99754695e6e997374c69999046c4da90c830ee3ecaec84868
+findings: []

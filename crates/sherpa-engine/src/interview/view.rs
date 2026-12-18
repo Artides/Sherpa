@@ -82,8 +82,12 @@ impl View {
     ///
     /// # Errors
     ///
-    /// [`InterviewError::Record`] when a link or a packet does not read.
+    /// [`InterviewError::Record`] when a link or a packet does not read; `signing/invalid` when
+    /// the record, as it counts, has a person's link turn that does not verify.
     pub fn load(root: &Path, record: &FlowRecord) -> Result<Self, InterviewError> {
+        // 13 FS-REL-19: a person's turn that does not count cannot be given again in an
+        // append-only link; the interview stops on it.
+        crate::flow::seal::refuse_uncounted(record)?;
         let mut view = Self {
             record: record.clone(),
             links: read_links(root, &record.brief)?,

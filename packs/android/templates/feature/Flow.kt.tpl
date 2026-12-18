@@ -13,6 +13,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 {{ m.imports(file) }}import app.runtime.*
 
@@ -142,7 +144,16 @@ public class {{ name }}Flow(
     override fun testObserved(): Map<String, JsonElement> {
         val screens = JsonArray(entries.map { JsonPrimitive(it.screen.id) })
         val observed = mutableMapOf<String, JsonElement>("stack" to screens)
-        val top = entries.lastOrNull()?.screen ?: return observed
+        // With no screen open, the flow shows nothing: the vectors record no screen, no state and
+        // empty members.
+        val top =
+            entries.lastOrNull()?.screen ?: return observed.apply {
+                put("screen", JsonNull)
+                put("state", JsonNull)
+                put("fields", JsonObject(emptyMap()))
+                put("derived", JsonObject(emptyMap()))
+                put("visible", JsonObject(emptyMap()))
+            }
         observed +=
             when (top) {
 {% for s in file.data.screens %}

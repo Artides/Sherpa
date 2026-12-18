@@ -12,9 +12,7 @@ const AUTHOR: &str = "Lend Developer <developer@lend.example>";
 
 /// The configuration: Lend's targets and the model tiers a write's environment needs (no call is
 /// made).
-const CONFIG: &str = "targets:
-  ios: {}
-  android: {}
+const CONFIG: &str = "targets: [ios, android]
 providers:
   sub: {kind: claude-code}
 models:
@@ -396,4 +394,68 @@ fn fs_uml_24_preview_lists_node_ids() {
         screen.iter().any(|b| !b.ends_with("LoanList")),
         "{screen:?}"
     );
+}
+
+// spec: FS-REL-15, FS-REL-19, FS-PROTO-38
+#[test]
+fn fs_rel_19_brief_answer_is_sealed_in_the_log() {
+    let (_dir, root) = lend();
+    std::fs::create_dir_all(root.join("../home")).unwrap();
+    let simulated = sherpa(&root, &["approvers", "simulate", "--json"]);
+    assert_eq!(
+        simulated.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&simulated.stdout)
+    );
+    let key = json(&simulated)["key"].as_str().unwrap().to_owned();
+    let words = "Kept on the phone, never shown in the app.";
+    let answer = |words: &str| {
+        sherpa(
+            &root,
+            &[
+                "brief", "answer", "lend", "Q-1", "--answer", words, "--key", &key, "--json",
+            ],
+        )
+    };
+    let o = answer(words);
+    assert_eq!(
+        o.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&o.stdout)
+    );
+    // The decision's seal is in the log, signed under `sherpa-answer`, and it counts.
+    let log = decisions(&root);
+    let acts = log["acts"].as_array().unwrap();
+    assert_eq!(acts.len(), 1, "{log}");
+    let id = log["entries"][0]["id"].as_str().unwrap();
+    assert_eq!(acts[0]["about"], format!("lend#decision:{id}"));
+    assert_eq!(acts[0]["signature"]["namespace"], "sherpa-answer");
+    let read = |root: &Path| {
+        let path = ".sherpa/decisions/lend.yaml";
+        let text = std::fs::read_to_string(root.join(path)).unwrap();
+        let log = sherpa_brief::load::read_decisions(&text, path)
+            .value
+            .unwrap();
+        sherpa_engine::flow::seal::log_counted(root, log)
+    };
+    assert_eq!(read(&root).entries.len(), 1);
+    assert_eq!(json(&answer(words))["repeated"], true);
+    // The decision's words altered on disk after it was sealed: its readers find Q-1 open, and
+    // the question stops on it, since the log is append-only.
+    let path = root.join(".sherpa/decisions/lend.yaml");
+    let text = std::fs::read_to_string(&path).unwrap();
+    let tampered = text.replacen("never shown in the app", "shown to friends", 1);
+    assert_ne!(tampered, text);
+    std::fs::write(&path, &tampered).unwrap();
+    assert!(
+        read(&root).entries.is_empty(),
+        "a tampered decision was read"
+    );
+    let o = answer("Shown to friends.");
+    assert_eq!(o.status.code(), Some(5));
+    let v = json(&o);
+    assert_eq!(v["rule"], "signing/invalid", "{v}");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), tampered);
 }

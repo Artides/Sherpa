@@ -1863,6 +1863,7 @@ dependencies = [
  "sherpa-base",
  "sherpa-ir",
  "sherpa-model",
+ "sherpa-sign",
  "sherpa-store",
  "sherpa-testkit",
  "sherpa-text",
@@ -1874,6 +1875,7 @@ dependencies = [
 name = "sherpa-cli"
 version = "0.1.0"
 dependencies = [
+ "rustix",
  "serde_json",
  "sherpa-base",
  "sherpa-brief",
@@ -2041,6 +2043,7 @@ dependencies = [
  "sherpa-engine",
  "sherpa-model",
  "sherpa-protocol",
+ "sherpa-store",
  "sherpa-testkit",
  "sherpa-text",
  "tempfile",
@@ -2052,6 +2055,7 @@ dependencies = [
 name = "sherpa-sign"
 version = "0.1.0"
 dependencies = [
+ "schemars",
  "serde",
  "serde_json",
  "sherpa-base",

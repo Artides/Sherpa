@@ -19,6 +19,7 @@ serde_json.workspace = true
 sherpa-base = { path = "../sherpa-base" }
 sherpa-ir = { path = "../sherpa-ir" }
 sherpa-model = { path = "../sherpa-model" }
+sherpa-sign = { path = "../sherpa-sign" }
 sherpa-store = { path = "../sherpa-store" }
 sherpa-text = { path = "../sherpa-text" }
 thiserror.workspace = true

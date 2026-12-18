@@ -1,0 +1,400 @@
+target: ios
+files:
+  lend.app:
+    outcome: generated
+  lend.clock:
+    outcome: generated
+  lend.contacts:
+    outcome: generated
+  lend.domain:
+    outcome: generated
+  lend.friends:
+    outcome: generated
+  lend.loan-store:
+    outcome: generated
+  lend.loans:
+    outcome: generated
+  lend.reminders:
+    outcome: generated
+units:
+  - unit: workspace/runtimePackage
+    path: AppRuntime/Package.swift
+    before: new
+    came: program
+  - unit: workspace/runtimeWire
+    path: AppRuntime/Sources/AppRuntime/Wire.swift
+    before: new
+    came: program
+  - unit: workspace/runtimeTesting
+    path: AppRuntime/Sources/AppTesting/Script.swift
+    before: new
+    came: program
+  - unit: lend.app/appPackage
+    path: LendApp/Package.swift
+    before: new
+    came: program
+  - unit: lend.app/root
+    path: LendApp/Sources/LendApp/Root.swift
+    before: new
+    came: program
+  - unit: lend.app/endToEndTests/friendsFeature
+    path: LendApp/Tests/LendAppTests/FriendsEndToEndTests.swift
+    before: new
+    came: program
+  - unit: lend.app/endToEndTests/loansFeature
+    path: LendApp/Tests/LendAppTests/LoansEndToEndTests.swift
+    before: new
+    came: program
+  - unit: lend.app/endToEndVectors/friendsFeature
+    path: LendApp/Tests/LendAppTests/friends.vectors.json
+    before: new
+    came: program
+  - unit: lend.app/endToEndVectors/loansFeature
+    path: LendApp/Tests/LendAppTests/loans.vectors.json
+    before: new
+    came: program
+  - unit: lend.clock/portPackage
+    path: LendClock/Package.swift
+    before: new
+    came: program
+  - unit: lend.clock/port
+    path: LendClock/Sources/LendClock/LendClockPort.swift
+    before: new
+    came: program
+  - unit: lend.clock/timed
+    path: LendClock/Sources/LendClock/TimedLendClockPort.swift
+    before: new
+    came: program
+  - unit: lend.clock/contract
+    path: LendClock/Sources/LendClockContract/LendClockContract.swift
+    before: new
+    came: program
+  - unit: lend.clock/contractCases
+    path: LendClock/Sources/LendClockContract/cases.json
+    before: new
+    came: program
+  - unit: lend.clock/fake
+    path: LendClock/Sources/LendClockTesting/FakeLendClockPort.swift
+    before: new
+    came: program
+  - unit: lend.clock/conformancePackage
+    path: LendClockConformance/Package.swift
+    before: new
+    came: program
+  - unit: lend.clock/conformanceTests
+    path: LendClockConformance/Tests/LendClockConformanceTests/ConformanceTests.swift
+    before: new
+    came: program
+  - unit: lend.contacts/portPackage
+    path: LendContacts/Package.swift
+    before: new
+    came: program
+  - unit: lend.contacts/port
+    path: LendContacts/Sources/LendContacts/LendContactsPort.swift
+    before: new
+    came: program
+  - unit: lend.contacts/portType/Picked
+    path: LendContacts/Sources/LendContacts/Picked.swift
+    before: new
+    came: program
+  - unit: lend.contacts/timed
+    path: LendContacts/Sources/LendContacts/TimedLendContactsPort.swift
+    before: new
+    came: program
+  - unit: lend.contacts/contract
+    path: LendContacts/Sources/LendContactsContract/LendContactsContract.swift
+    before: new
+    came: program
+  - unit: lend.contacts/contractCases
+    path: LendContacts/Sources/LendContactsContract/cases.json
+    before: new
+    came: program
+  - unit: lend.contacts/fake
+    path: LendContacts/Sources/LendContactsTesting/FakeLendContactsPort.swift
+    before: new
+    came: program
+  - unit: lend.contacts/conformancePackage
+    path: LendContactsConformance/Package.swift
+    before: new
+    came: program
+  - unit: lend.contacts/conformanceTests
+    path: LendContactsConformance/Tests/LendContactsConformanceTests/ConformanceTests.swift
+    before: new
+    came: program
+  - unit: lend.domain/domainPackage
+    path: LendDomain/Package.swift
+    before: new
+    came: program
+  - unit: lend.domain/invariants/Friend
+    path: LendDomain/Sources/LendDomain/Friend+Invariants.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.domain/type/Friend
+    path: LendDomain/Sources/LendDomain/Friend.swift
+    before: new
+    came: program
+  - unit: lend.domain/domainError/InvalidLoan
+    path: LendDomain/Sources/LendDomain/InvalidLoan.swift
+    before: new
+    came: program
+  - unit: lend.domain/invariants/Loan
+    path: LendDomain/Sources/LendDomain/Loan+Invariants.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.domain/type/Loan
+    path: LendDomain/Sources/LendDomain/Loan.swift
+    before: new
+    came: program
+  - unit: lend.domain/lifecycle/LoanLifecycle
+    path: LendDomain/Sources/LendDomain/LoanLifecycle.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.domain/type/LoanStatus
+    path: LendDomain/Sources/LendDomain/LoanStatus.swift
+    before: new
+    came: program
+  - unit: lend.domain/domainTests
+    path: LendDomain/Tests/LendDomainTests/DomainTests.swift
+    before: new
+    came: program
+  - unit: lend.domain/domainVectors
+    path: LendDomain/Tests/LendDomainTests/vectors.json
+    before: new
+    came: program
+  - unit: lend.friends/featurePackage
+    path: LendFriends/Package.swift
+    before: new
+    came: program
+  - unit: lend.friends/useCase/addFriend
+    path: LendFriends/Sources/LendFriends/AddFriend.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.friends/screenModel/AddFriend
+    path: LendFriends/Sources/LendFriends/AddFriendModel.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.friends/screenView/AddFriend
+    path: LendFriends/Sources/LendFriends/AddFriendView.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.friends/contracts
+    path: LendFriends/Sources/LendFriends/Contracts.swift
+    before: new
+    came: program
+  - unit: lend.friends/flow
+    path: LendFriends/Sources/LendFriends/Flow.swift
+    before: new
+    came: program
+  - unit: lend.friends/screenModel/FriendList
+    path: LendFriends/Sources/LendFriends/FriendListModel.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.friends/screenView/FriendList
+    path: LendFriends/Sources/LendFriends/FriendListView.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.friends/featureErrors
+    path: LendFriends/Sources/LendFriends/LendFriendsError.swift
+    before: new
+    came: program
+  - unit: lend.friends/useCase/loadFriends
+    path: LendFriends/Sources/LendFriends/LoadFriends.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.friends/useCase/pickContact
+    path: LendFriends/Sources/LendFriends/PickContact.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.friends/stringTable/en
+    path: LendFriends/Sources/LendFriends/Resources/en.lproj/Localizable.strings
+    before: new
+    came: program
+  - unit: lend.friends/stringTable/it
+    path: LendFriends/Sources/LendFriends/Resources/it.lproj/Localizable.strings
+    before: new
+    came: program
+  - unit: lend.friends/strings
+    path: LendFriends/Sources/LendFriends/Strings.swift
+    before: new
+    came: program
+  - unit: lend.friends/scenarioTests
+    path: LendFriends/Tests/LendFriendsTests/ScenarioTests.swift
+    before: new
+    came: program
+  - unit: lend.friends/featureVectors
+    path: LendFriends/Tests/LendFriendsTests/vectors.json
+    before: new
+    came: program
+  - unit: lend.loan-store/portPackage
+    path: LendLoanStore/Package.swift
+    before: new
+    came: program
+  - unit: lend.loan-store/port
+    path: LendLoanStore/Sources/LendLoanStore/LendLoanStorePort.swift
+    before: new
+    came: program
+  - unit: lend.loan-store/timed
+    path: LendLoanStore/Sources/LendLoanStore/TimedLendLoanStorePort.swift
+    before: new
+    came: program
+  - unit: lend.loan-store/contract
+    path: LendLoanStore/Sources/LendLoanStoreContract/LendLoanStoreContract.swift
+    before: new
+    came: program
+  - unit: lend.loan-store/contractCases
+    path: LendLoanStore/Sources/LendLoanStoreContract/cases.json
+    before: new
+    came: program
+  - unit: lend.loan-store/fake
+    path: LendLoanStore/Sources/LendLoanStoreTesting/FakeLendLoanStorePort.swift
+    before: new
+    came: program
+  - unit: lend.loan-store/conformancePackage
+    path: LendLoanStoreConformance/Package.swift
+    before: new
+    came: program
+  - unit: lend.loan-store/conformanceTests
+    path: LendLoanStoreConformance/Tests/LendLoanStoreConformanceTests/ConformanceTests.swift
+    before: new
+    came: program
+  - unit: lend.loans/featurePackage
+    path: LendLoans/Package.swift
+    before: new
+    came: program
+  - unit: lend.loans/screenModel/AddLoan
+    path: LendLoans/Sources/LendLoans/AddLoanModel.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/screenView/AddLoan
+    path: LendLoans/Sources/LendLoans/AddLoanView.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/contracts
+    path: LendLoans/Sources/LendLoans/Contracts.swift
+    before: new
+    came: program
+  - unit: lend.loans/flow
+    path: LendLoans/Sources/LendLoans/Flow.swift
+    before: new
+    came: program
+  - unit: lend.loans/hooks
+    path: LendLoans/Sources/LendLoans/Hooks.swift
+    before: new
+    came: program
+  - unit: lend.loans/featureErrors
+    path: LendLoans/Sources/LendLoans/LendLoansError.swift
+    before: new
+    came: program
+  - unit: lend.loans/useCase/lendThing
+    path: LendLoans/Sources/LendLoans/LendThing.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/useCase/loadFriends
+    path: LendLoans/Sources/LendLoans/LoadFriends.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/useCase/loadLoans
+    path: LendLoans/Sources/LendLoans/LoadLoans.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/screenModel/LoanDetail
+    path: LendLoans/Sources/LendLoans/LoanDetailModel.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/screenView/LoanDetail
+    path: LendLoans/Sources/LendLoans/LoanDetailView.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/screenModel/LoanList
+    path: LendLoans/Sources/LendLoans/LoanListModel.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/screenView/LoanList
+    path: LendLoans/Sources/LendLoans/LoanListView.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/useCase/loseLoan
+    path: LendLoans/Sources/LendLoans/LoseLoan.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/stringTable/en
+    path: LendLoans/Sources/LendLoans/Resources/en.lproj/Localizable.strings
+    before: new
+    came: program
+  - unit: lend.loans/stringTable/it
+    path: LendLoans/Sources/LendLoans/Resources/it.lproj/Localizable.strings
+    before: new
+    came: program
+  - unit: lend.loans/useCase/returnLoan
+    path: LendLoans/Sources/LendLoans/ReturnLoan.swift
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/strings
+    path: LendLoans/Sources/LendLoans/Strings.swift
+    before: new
+    came: program
+  - unit: lend.loans/scenarioTests
+    path: LendLoans/Tests/LendLoansTests/ScenarioTests.swift
+    before: new
+    came: program
+  - unit: lend.loans/featureVectors
+    path: LendLoans/Tests/LendLoansTests/vectors.json
+    before: new
+    came: program
+  - unit: lend.reminders/portPackage
+    path: LendReminders/Package.swift
+    before: new
+    came: program
+  - unit: lend.reminders/portDefault
+    path: LendReminders/Sources/LendReminders/DefaultLendRemindersPort.swift
+    before: new
+    came: program
+  - unit: lend.reminders/port
+    path: LendReminders/Sources/LendReminders/LendRemindersPort.swift
+    before: new
+    came: program
+  - unit: lend.reminders/timed
+    path: LendReminders/Sources/LendReminders/TimedLendRemindersPort.swift
+    before: new
+    came: program
+  - unit: lend.reminders/contract
+    path: LendReminders/Sources/LendRemindersContract/LendRemindersContract.swift
+    before: new
+    came: program
+  - unit: lend.reminders/contractCases
+    path: LendReminders/Sources/LendRemindersContract/cases.json
+    before: new
+    came: program
+  - unit: lend.reminders/fake
+    path: LendReminders/Sources/LendRemindersTesting/FakeLendRemindersPort.swift
+    before: new
+    came: program
+  - unit: lend.reminders/conformancePackage
+    path: LendRemindersConformance/Package.swift
+    before: new
+    came: program
+  - unit: lend.reminders/conformanceTests
+    path: LendRemindersConformance/Tests/LendRemindersConformanceTests/ConformanceTests.swift
+    before: new
+    came: program

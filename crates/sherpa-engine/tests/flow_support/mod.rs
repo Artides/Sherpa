@@ -213,8 +213,9 @@ fn outcome(code: i32, stdout: String) -> ToolOutcome {
 
 impl ToolRunner for Lab {
     fn run(&self, call: &ToolCall, cancel: &Cancel) -> Result<ToolOutcome, ToolError> {
-        // git is the one real program the flows run in tests (08 FS-FLOW-60).
-        if call.program == "git" {
+        // git and ssh-keygen are the real programs the flows run in tests (08 FS-FLOW-60, 13
+        // FS-REL-17: a signature is made by `ssh-keygen` itself).
+        if call.program == "git" || call.program == "ssh-keygen" {
             return sherpa_tools::ProcessRunner::new(&self.root).run(call, cancel);
         }
         self.calls.lock().unwrap().push(call.args.join(" "));
@@ -338,6 +339,8 @@ pub struct Flow {
     pub code_answers: Mutex<BTreeMap<String, String>>,
     /// When a driven flow's question of this step is answered, the failing tests pass from then.
     pub fails_cleared_on: Mutex<Option<String>>,
+    /// The process environment a protocol host on this flow gives (`SHERPA_HOME`, …).
+    pub vars: Mutex<BTreeMap<String, String>>,
 }
 
 static DONE: OnceLock<crate::write_support::Stage> = OnceLock::new();
@@ -427,6 +430,7 @@ impl Flow {
             code_intent: Mutex::new(None),
             code_answers: Mutex::new(BTreeMap::new()),
             fails_cleared_on: Mutex::new(None),
+            vars: Mutex::new(BTreeMap::new()),
             w,
         }
     }

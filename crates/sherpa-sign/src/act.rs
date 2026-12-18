@@ -21,7 +21,7 @@ pub enum Mode {
 }
 
 /// The kind of an act; it decides the act's namespace (FS-REL-18).
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum ActKind {
     /// Answers, confirmations, readies, accepts, amendments, intents, decisions, proposal groups.
@@ -89,7 +89,7 @@ impl ActKind {
 
 /// An act record (FS-REL-16, FS-REL-17): who gave which act on what, when; with `ssh`, its
 /// signature over the canonical JSON of every other field.
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Act {
     /// The act's kind.
@@ -97,12 +97,14 @@ pub struct Act {
     /// What it is about: a flow, a question, a packet, a release record, an artifact.
     pub about: String,
     /// The hash of the packet or record it was given on.
+    #[schemars(with = "String")]
     pub hash: Hash,
     /// The person's name, as git gives it.
     pub person: String,
     /// `name <email>`, as git gives it.
     pub author: String,
     /// When.
+    #[schemars(with = "String")]
     pub at: Timestamp,
     /// With `ssh`: the approvers chain version that was the head when the act was given, so a
     /// reader verifies the signer against that version (FS-REL-19).

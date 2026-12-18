@@ -221,6 +221,7 @@ impl World {
             env: &self.env,
             packs: &self.packs,
             tools: &self.desk,
+            local: &self.desk,
             clock: &self.clock,
             ids: &self.ids,
             cancel: &self.cancel,
@@ -407,6 +408,33 @@ fn fs_rel_01_unknown_target_is_usage() {
     let w = World::new();
     let e = rsettings::show(&w.ctx(), "web", None, Environment::Debug).expect_err("refused");
     assert_eq!(e.exit(), 2);
+    assert_eq!(rules(&e), vec!["target/unknown"]);
+}
+
+// spec: FS-REL-01
+#[test]
+fn fs_rel_01_targets_are_a_list_for_every_reader() {
+    let w = World::new();
+    let path = w.root().join(".sherpa/config.yaml");
+    let listed = std::fs::read_to_string(&path).expect("reads");
+    assert!(listed.contains("targets:"), "Lend names its targets");
+    let config = |text: &str| {
+        std::fs::write(&path, text).expect("writes");
+        let c = sherpa_engine::release::config::ProjectConfig::read(w.root());
+        let code = sherpa_engine::generate::installed::targets(&c.config);
+        let found: Vec<String> = c.diagnostics.iter().map(|d| d.rule.to_string()).collect();
+        (c.targets, code, found)
+    };
+    // The list: both readers name the same targets, in order, and nothing is reported.
+    let (release, code, found) = config("targets: [android, ios]\n");
+    assert_eq!(release, ["android", "ios"]);
+    assert_eq!(code, release);
+    assert_eq!(found, Vec::<String>::new());
+    // A map is not the list: neither reader names a target, and the release side reports it.
+    let (release, code, found) = config("targets:\n  ios: {}\n  android: {}\n");
+    assert!(release.is_empty() && code.is_empty());
+    assert_eq!(found, ["config/targets"]);
+    let e = rsettings::show(&w.ctx(), "ios", None, Environment::Debug).expect_err("refused");
     assert_eq!(rules(&e), vec!["target/unknown"]);
 }
 
@@ -924,6 +952,34 @@ fn fs_rel_22_simulate_on_a_copy() {
         acts::counts(&w.ctx(), &forged).is_err(),
         "a forged act counts as absent"
     );
+}
+
+/// Tools that answer nothing: a replay with no entry for any program.
+struct Unrecorded;
+
+impl ToolRunner for Unrecorded {
+    fn run(&self, call: &ToolCall, _: &Cancel) -> Result<ToolOutcome, ToolError> {
+        Err(ToolError::Unrecorded(call.program.clone()))
+    }
+}
+
+// spec: FS-REL-19
+#[test]
+fn fs_rel_19_acts_sign_with_local_programs_under_a_replay() {
+    let w = World::new();
+    let mut ctx = w.ctx();
+    ctx.tools = &Unrecorded;
+    // The chain, the key and every signature come from `git` and `ssh-keygen` run here; the
+    // tool recording is never asked.
+    acts::simulate(&ctx).expect("simulates");
+    let act = acts::give(&ctx, ActKind::Answer, "Q-1", Hash::of_bytes(b"x")).expect("given");
+    assert!(act.signature.is_some());
+    assert!(acts::counts(&ctx, &act).is_ok());
+    // With no local programs, nothing is signed, whatever the recording holds.
+    let mut ctx = w.ctx();
+    ctx.local = &Unrecorded;
+    let e = acts::give(&ctx, ActKind::Answer, "Q-2", Hash::of_bytes(b"y")).expect_err("refused");
+    assert_ne!(e.exit(), 0);
 }
 
 // spec: FS-REL-22

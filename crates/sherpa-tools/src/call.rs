@@ -25,6 +25,10 @@ pub struct ToolCall {
     /// shown or compared.
     #[serde(skip)]
     pub secrets: Secrets,
+    /// The places its placeholders stand for, when it was made portable (FS-PACK-37): never
+    /// written or compared.
+    #[serde(skip)]
+    pub places: crate::places::Placed,
     /// How long the program may run.
     #[serde(with = "seconds")]
     pub timeout: Duration,
@@ -43,6 +47,7 @@ impl ToolCall {
             cwd: String::new(),
             env: BTreeMap::new(),
             secrets: Secrets::default(),
+            places: crate::places::Placed::default(),
             timeout,
         }
     }

@@ -1,0 +1,13 @@
+ir: lend.clock
+version: 0.1.0
+hash: sha256:45c6dbddd17c409fb7dc3b23c973fd3627b3e09e4256b9b20c5f4202d6583b9b
+conditions:
+  P1: holds
+  P2: holds
+  P3: holds
+  P4: holds
+  P5: holds
+  P6: fails
+  P7: unmeasured
+  P8: holds
+verdict: not-confident

@@ -1,0 +1,15 @@
+/* The texts of lend.friends in it. A key with no text here shows its text in en. */
+"addFriend" = "Aggiungi un amico";
+"addFriendTitle" = "Nuovo amico";
+"close" = "Chiudi";
+"friendsTitle" = "Amici";
+"loadFailed" = "Non è stato possibile leggere gli amici.";
+"loading" = "Caricamento";
+"nameInvalid" = "Un nome ha da 1 a 60 caratteri.";
+"nameLabel" = "Nome";
+"nameTaken" = "Un altro amico ha già questo nome.";
+"retry" = "Riprova";
+"save" = "Salva";
+"saveFailed" = "Non salvato. Riprova.";
+"saving" = "Salvataggio";
+"typeInstead" = "Nessun contatto scelto. Scrivi il nome.";

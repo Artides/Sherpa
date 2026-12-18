@@ -24,10 +24,12 @@ pub mod inbox;
 pub mod life;
 pub mod lock;
 pub mod packet;
+pub mod seal;
 pub mod spec;
 pub mod stage;
 pub mod start;
 pub mod survivors;
+pub mod worktree;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -622,6 +624,15 @@ pub struct FlowRecord {
     /// The person's decisions on the flow as a whole: `park`, `close`, `continue` (FS-FLOW-70).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub decided: Vec<Decided>,
+    /// The signed acts of a project that signs (13 FS-REL-17; reading of 2026-12-18 (M10)): one per
+    /// act the record holds, naming the entry and the hash of what the person gave. Empty when the
+    /// project does not sign, so an unsigned record keeps every byte.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub acts: Vec<sherpa_sign::Act>,
+    /// The person's link turns of the flow that do not count, as [`seal::counted`] found them
+    /// (`<flow>#turn:<link>/<n>`); never written.
+    #[serde(skip)]
+    pub uncounted: Vec<String>,
 }
 
 fn is_default<T: Default + PartialEq>(v: &T) -> bool {

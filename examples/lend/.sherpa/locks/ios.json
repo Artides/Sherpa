@@ -1,0 +1,1094 @@
+{
+  "files": {
+    "AppRuntime/Package.swift": {
+      "content": "sha256:c97bbfef9a02fc8e6a756187c1f27038eb24e37902d865ade5a5cfe4e851cbf6",
+      "key": "sha256:4dfce5fbafc3501caa019fd220858b544a2edf4e1feea75981e69314d2458f08",
+      "origin": "engine",
+      "unit": "workspace/runtimePackage",
+      "validatedUnder": "sha256:4dfce5fbafc3501caa019fd220858b544a2edf4e1feea75981e69314d2458f08",
+      "writer": "template"
+    },
+    "AppRuntime/Sources/AppRuntime/Wire.swift": {
+      "content": "sha256:c29c0a9293fb71e74b80d4399001f00db5b15d74307dbdbd996713d4796eb619",
+      "key": "sha256:3b9b41b933286bcd418200a4566e2ff83e76fffdf8c53e0e10b05d0582db8c3c",
+      "origin": "engine",
+      "unit": "workspace/runtimeWire",
+      "validatedUnder": "sha256:3b9b41b933286bcd418200a4566e2ff83e76fffdf8c53e0e10b05d0582db8c3c",
+      "writer": "template"
+    },
+    "AppRuntime/Sources/AppTesting/Script.swift": {
+      "content": "sha256:d35ccf50874acaa05edc8caccfd3e9c7e2c699521ae02a0ddd35cab464a1f6d7",
+      "key": "sha256:882b46ce78fbda57f72910b2e588b311748e05a2b6401768a016f1ecef52fc8e",
+      "origin": "engine",
+      "unit": "workspace/runtimeTesting",
+      "validatedUnder": "sha256:882b46ce78fbda57f72910b2e588b311748e05a2b6401768a016f1ecef52fc8e",
+      "writer": "template"
+    },
+    "LendApp/Package.swift": {
+      "content": "sha256:446db9c06be0efbd59aa8b257804645f6562956b21dba5ae66927e513c226cd7",
+      "ir": "lend.app",
+      "key": "sha256:dca0baf271ab25ecdc34753fd4276ccf735e95dbc7566a1dbcadd54ab66786b1",
+      "origin": "engine",
+      "unit": "lend.app/appPackage",
+      "validatedUnder": "sha256:dca0baf271ab25ecdc34753fd4276ccf735e95dbc7566a1dbcadd54ab66786b1",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendApp/Sources/LendApp/Root.swift": {
+      "content": "sha256:c79de6988070a1179474c031acd5f709671bc4c1afbe11c646e7136f3da87717",
+      "ir": "lend.app",
+      "key": "sha256:6375d8d53bc27534f917d3fadddc9f34d0274071c265647f160fa368c0e99fe3",
+      "origin": "engine",
+      "unit": "lend.app/root",
+      "validatedUnder": "sha256:6375d8d53bc27534f917d3fadddc9f34d0274071c265647f160fa368c0e99fe3",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendApp/Tests/LendAppTests/FriendsEndToEndTests.swift": {
+      "content": "sha256:1a5eb9ba3296d66f4b778d8afd5f8487d9f687ef42f48710359999f834f44722",
+      "ir": "lend.app",
+      "key": "sha256:4bef96f66b5fa94a6b26327e2c3a8d4414d111e575d0a1a1e50b0a85eeab44d6",
+      "origin": "engine",
+      "unit": "lend.app/endToEndTests/friendsFeature",
+      "validatedUnder": "sha256:4bef96f66b5fa94a6b26327e2c3a8d4414d111e575d0a1a1e50b0a85eeab44d6",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendApp/Tests/LendAppTests/LoansEndToEndTests.swift": {
+      "content": "sha256:91b5b1fabb23a96e354b7a155fb767ce357069f3e49720b146d765aa45d30856",
+      "ir": "lend.app",
+      "key": "sha256:d6714714d3cc3bf4096017ea55e9f8945d3dd081c1a868b26717f87d64fc3874",
+      "origin": "engine",
+      "unit": "lend.app/endToEndTests/loansFeature",
+      "validatedUnder": "sha256:d6714714d3cc3bf4096017ea55e9f8945d3dd081c1a868b26717f87d64fc3874",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendApp/Tests/LendAppTests/friends.vectors.json": {
+      "content": "sha256:1e46eaefbf258c2d6a3b216a15f35a3ef20f8f23c25b56ee6abaead0a38a5514",
+      "ir": "lend.app",
+      "key": "sha256:f3f6646b7fff315e2113deb711a5487db06c348a984bff21a0937f3d11622a03",
+      "origin": "engine",
+      "unit": "lend.app/endToEndVectors/friendsFeature",
+      "validatedUnder": "sha256:f3f6646b7fff315e2113deb711a5487db06c348a984bff21a0937f3d11622a03",
+      "version": "0.1.0",
+      "writer": "data"
+    },
+    "LendApp/Tests/LendAppTests/loans.vectors.json": {
+      "content": "sha256:c2ad8af314c423b0340b36f9cf5c01a7ed1a64aafb987bfd8561582b29a6cc9a",
+      "ir": "lend.app",
+      "key": "sha256:3993fe67a9483ecd7ec49f8fb89c695bace9b73a5d3f427507278ed3b5b5e290",
+      "origin": "engine",
+      "unit": "lend.app/endToEndVectors/loansFeature",
+      "validatedUnder": "sha256:3993fe67a9483ecd7ec49f8fb89c695bace9b73a5d3f427507278ed3b5b5e290",
+      "version": "0.1.0",
+      "writer": "data"
+    },
+    "LendClock/Package.swift": {
+      "content": "sha256:c39273b4d63281fe4c1c10db39d13f3b719a74d5a2c98b5a793c30bf6f0f6b7b",
+      "ir": "lend.clock",
+      "key": "sha256:e63e0d0e794ebcf7bd0ab64f15f6e316fa0d4fa9b476378c2909274dfd409ce0",
+      "origin": "engine",
+      "unit": "lend.clock/portPackage",
+      "validatedUnder": "sha256:e63e0d0e794ebcf7bd0ab64f15f6e316fa0d4fa9b476378c2909274dfd409ce0",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendClock/Sources/LendClock/LendClockPort.swift": {
+      "content": "sha256:cd3ca1e00ac2b31c71fd6e62f015e59b59e5ccc8ce55bc8ada4064857b5dcf3c",
+      "ir": "lend.clock",
+      "key": "sha256:294dea58d2b0e82ff9412ead9353617cc2f4d0fe44393d4fff7f3e0915575204",
+      "origin": "engine",
+      "unit": "lend.clock/port",
+      "validatedUnder": "sha256:294dea58d2b0e82ff9412ead9353617cc2f4d0fe44393d4fff7f3e0915575204",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendClock/Sources/LendClock/TimedLendClockPort.swift": {
+      "content": "sha256:02e7cf711635807f1ed32f561d25dfeb4246ed0cdeb2e18cbe7159b7896fe1ca",
+      "ir": "lend.clock",
+      "key": "sha256:7082fbec3c39cf4986279e69f7102c9160bb44bb9fec4ea2b52afa1de7682fbe",
+      "origin": "engine",
+      "unit": "lend.clock/timed",
+      "validatedUnder": "sha256:7082fbec3c39cf4986279e69f7102c9160bb44bb9fec4ea2b52afa1de7682fbe",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendClock/Sources/LendClockContract/LendClockContract.swift": {
+      "content": "sha256:5e01f43cc4c0d90231e3f247b6f69cfbeabdc091d6d48846ac8753baf060d603",
+      "ir": "lend.clock",
+      "key": "sha256:fa71879643cc575b0725e4bacff79ac225702668e8fea32060d536184a199cf8",
+      "origin": "engine",
+      "unit": "lend.clock/contract",
+      "validatedUnder": "sha256:fa71879643cc575b0725e4bacff79ac225702668e8fea32060d536184a199cf8",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendClock/Sources/LendClockContract/cases.json": {
+      "content": "sha256:11d9a90725d3b917c1ea664ff889fa178cdcc2e71ad6aac7b2f1e2227d817328",
+      "ir": "lend.clock",
+      "key": "sha256:786f9ce9366917d83921b9834e796887a77b81422bad9416108021df86ef4039",
+      "origin": "engine",
+      "unit": "lend.clock/contractCases",
+      "validatedUnder": "sha256:786f9ce9366917d83921b9834e796887a77b81422bad9416108021df86ef4039",
+      "version": "0.1.0",
+      "writer": "data"
+    },
+    "LendClock/Sources/LendClockTesting/FakeLendClockPort.swift": {
+      "content": "sha256:0aeba753fec51cdd79c3e01c12973954d7b86d973150056a9ce68bca60e37998",
+      "ir": "lend.clock",
+      "key": "sha256:ba51afbba2fd663c3f163d493c9d6977b7eedaaa798cce685f647b26b04fffbf",
+      "origin": "engine",
+      "unit": "lend.clock/fake",
+      "validatedUnder": "sha256:ba51afbba2fd663c3f163d493c9d6977b7eedaaa798cce685f647b26b04fffbf",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendClockConformance/Package.swift": {
+      "content": "sha256:a13d75b87e983a02a1b7fa5b78149f7486533dead74494ea6b69c1d12abcc5e8",
+      "ir": "lend.clock",
+      "key": "sha256:2b9498ba3a54b3d500278b594d851d8781cf9858a4d928e77ece586c4afa29ef",
+      "origin": "engine",
+      "unit": "lend.clock/conformancePackage",
+      "validatedUnder": "sha256:2b9498ba3a54b3d500278b594d851d8781cf9858a4d928e77ece586c4afa29ef",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendClockConformance/Tests/LendClockConformanceTests/ConformanceTests.swift": {
+      "content": "sha256:f142eebbabb6367808ebe04a6c4deee8c8ad577af741a17fe15768aca7259a3a",
+      "ir": "lend.clock",
+      "key": "sha256:70a8d88ac29656b076c805f267a63306727418b2532c63abc78fb49da0a446c4",
+      "origin": "engine",
+      "unit": "lend.clock/conformanceTests",
+      "validatedUnder": "sha256:70a8d88ac29656b076c805f267a63306727418b2532c63abc78fb49da0a446c4",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendContacts/Package.swift": {
+      "content": "sha256:97f05accba592b46a5425c0b0b35b50adb717a62b4ce32a44f11961aacf87ea8",
+      "ir": "lend.contacts",
+      "key": "sha256:cb371f9ab9709b2b536762e154c366c715be352ee29ac89de26a65c4c032f748",
+      "origin": "engine",
+      "unit": "lend.contacts/portPackage",
+      "validatedUnder": "sha256:cb371f9ab9709b2b536762e154c366c715be352ee29ac89de26a65c4c032f748",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendContacts/Sources/LendContacts/LendContactsPort.swift": {
+      "content": "sha256:b0ce7a1c794dfabd515c646421742f9ba6a69047cb7fde1e550a53e9ef73a8ff",
+      "ir": "lend.contacts",
+      "key": "sha256:430d608d41bd23bd38d51fc1e43196c97b02ac2108179669765a3ad09a6435d7",
+      "origin": "engine",
+      "unit": "lend.contacts/port",
+      "validatedUnder": "sha256:430d608d41bd23bd38d51fc1e43196c97b02ac2108179669765a3ad09a6435d7",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendContacts/Sources/LendContacts/Picked.swift": {
+      "content": "sha256:b5b43e567d602b4b7dce88415d8f9aa447cec08df66f4cafe53d6b58e6c04647",
+      "ir": "lend.contacts",
+      "key": "sha256:d343ecbda63ebfd8d8fca729d424d7024dd970dd2bde7d394a59971361c0cee4",
+      "origin": "engine",
+      "unit": "lend.contacts/portType/Picked",
+      "validatedUnder": "sha256:d343ecbda63ebfd8d8fca729d424d7024dd970dd2bde7d394a59971361c0cee4",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendContacts/Sources/LendContacts/TimedLendContactsPort.swift": {
+      "content": "sha256:7aac6aeefa17c2594f0011843fd0a0c0b8d47570c61548d5943cfd24e9b308b8",
+      "ir": "lend.contacts",
+      "key": "sha256:396b7c881312b6b30ba60d000b1c4e7430cb5160a78d97e5e8ee3cf5ce9f6cf6",
+      "origin": "engine",
+      "unit": "lend.contacts/timed",
+      "validatedUnder": "sha256:396b7c881312b6b30ba60d000b1c4e7430cb5160a78d97e5e8ee3cf5ce9f6cf6",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendContacts/Sources/LendContactsContract/LendContactsContract.swift": {
+      "content": "sha256:5ec02f14580b4c28f5d8bc6504d3fd85eb710da4107bf8158db005bf4e3058b2",
+      "ir": "lend.contacts",
+      "key": "sha256:8ad1b78d024d9e45c237b9e10f7d2366f0750719478f43bce42a0e9e248778c8",
+      "origin": "engine",
+      "unit": "lend.contacts/contract",
+      "validatedUnder": "sha256:8ad1b78d024d9e45c237b9e10f7d2366f0750719478f43bce42a0e9e248778c8",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendContacts/Sources/LendContactsContract/cases.json": {
+      "content": "sha256:1c1aad1e8bb4bb45826695af480db1a72bf2fee9c488908e524530ffa3efe46f",
+      "ir": "lend.contacts",
+      "key": "sha256:b41232110036ddfbb31253d26c82e93ceb0e33d831662ab5f0dd7611dbb21702",
+      "origin": "engine",
+      "unit": "lend.contacts/contractCases",
+      "validatedUnder": "sha256:b41232110036ddfbb31253d26c82e93ceb0e33d831662ab5f0dd7611dbb21702",
+      "version": "0.1.0",
+      "writer": "data"
+    },
+    "LendContacts/Sources/LendContactsTesting/FakeLendContactsPort.swift": {
+      "content": "sha256:cd715cbbd4b64523e244525398e905e2d5dbd5ef392820e8ce5807efc4bfe5fe",
+      "ir": "lend.contacts",
+      "key": "sha256:641508293bcb741ffbe86668ffb74fa321041af07887e61eda8eee412958c2d0",
+      "origin": "engine",
+      "unit": "lend.contacts/fake",
+      "validatedUnder": "sha256:641508293bcb741ffbe86668ffb74fa321041af07887e61eda8eee412958c2d0",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendContactsConformance/Package.swift": {
+      "content": "sha256:0632534fa115a87369085d14dfebf2cac71cfa5208ae7aeaecf240d024beaaf2",
+      "ir": "lend.contacts",
+      "key": "sha256:70e660dc78db593846c0e142e62691bd57607dde15b80306e0665189e254d9d3",
+      "origin": "engine",
+      "unit": "lend.contacts/conformancePackage",
+      "validatedUnder": "sha256:70e660dc78db593846c0e142e62691bd57607dde15b80306e0665189e254d9d3",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendContactsConformance/Tests/LendContactsConformanceTests/ConformanceTests.swift": {
+      "content": "sha256:588331a81ceaf2d277e19aba7084d9226bd71c97fa730768b4d1511b702f6278",
+      "ir": "lend.contacts",
+      "key": "sha256:0cc5ca78cb3abb081e66bddd791d4930f4f0ce1947f9447b01c6871c0459a30c",
+      "origin": "engine",
+      "unit": "lend.contacts/conformanceTests",
+      "validatedUnder": "sha256:0cc5ca78cb3abb081e66bddd791d4930f4f0ce1947f9447b01c6871c0459a30c",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendDomain/Package.swift": {
+      "content": "sha256:4157ead29f7f2b44f8085f25db2e3c1d7364e50c65b256e13d18c3edc32e19a3",
+      "ir": "lend.domain",
+      "key": "sha256:45984dff402b38dbdebf6eb6945e0c098fcf9a32a901652cf55b2ed912c546d2",
+      "origin": "engine",
+      "unit": "lend.domain/domainPackage",
+      "validatedUnder": "sha256:45984dff402b38dbdebf6eb6945e0c098fcf9a32a901652cf55b2ed912c546d2",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendDomain/Sources/LendDomain/Friend+Invariants.swift": {
+      "content": "sha256:3ef31eeb1d793de983c9bfa75d8d2beb6b69f8d4b2599c1af624b301a73074f5",
+      "inputs": "sha256:f5adeb83a60a814b0f2001616ca8893e1275a5e09c469102a2acfbd33efdf897",
+      "ir": "lend.domain",
+      "key": "sha256:1fb1707105eafe750a09f31c2f7096835d747bcf8c6a13a640d0ee7faa1e2d0f",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:3ec0bdf825442bec25bba40988840f467b174e625ed2bbae9cd1daa5c26fb169",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.domain/invariants/Friend",
+      "validatedUnder": "sha256:1fb1707105eafe750a09f31c2f7096835d747bcf8c6a13a640d0ee7faa1e2d0f",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendDomain/Sources/LendDomain/Friend.swift": {
+      "content": "sha256:1fed9a3894217f813297d8104a8288bcb87bdf6131f921e032b6e8a64d911822",
+      "ir": "lend.domain",
+      "key": "sha256:0ea28aab704918973b83bac448a4d7babb07b9da1770120e57d2bad51302b933",
+      "origin": "engine",
+      "unit": "lend.domain/type/Friend",
+      "validatedUnder": "sha256:0ea28aab704918973b83bac448a4d7babb07b9da1770120e57d2bad51302b933",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendDomain/Sources/LendDomain/InvalidLoan.swift": {
+      "content": "sha256:cd591acb154cb29d0cf6a75907f2734ec2cdc25fdb7849a49234889c72945473",
+      "ir": "lend.domain",
+      "key": "sha256:ee270f70b4d28c895cd0a4ecc89b59bd591ad9508f0bd982cab230d5d07f8ccc",
+      "origin": "engine",
+      "unit": "lend.domain/domainError/InvalidLoan",
+      "validatedUnder": "sha256:ee270f70b4d28c895cd0a4ecc89b59bd591ad9508f0bd982cab230d5d07f8ccc",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendDomain/Sources/LendDomain/Loan+Invariants.swift": {
+      "content": "sha256:68f07cf6b2f53d2b4598e63c8480c68d7c006b781bb1c2525375038e963fa76e",
+      "inputs": "sha256:c0ffe22569d3dbe9bae526ac5646622bc01f926874a165d1bdea465ae1d166e6",
+      "ir": "lend.domain",
+      "key": "sha256:12533b8b28453ec05cf394109a3804a6f51c795ff2a84cf763a18d29b12c5b57",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:65a5730add073fded03bb51e6bc668555ab60b1f1d57bed031c72af289c74bc1",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.domain/invariants/Loan",
+      "validatedUnder": "sha256:12533b8b28453ec05cf394109a3804a6f51c795ff2a84cf763a18d29b12c5b57",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendDomain/Sources/LendDomain/Loan.swift": {
+      "content": "sha256:bcc6eae6bb62357443c32c553e3a0112d613511f2c57e23262a00bed186505b2",
+      "ir": "lend.domain",
+      "key": "sha256:d5a9084d3374c898dce1bc5728b7ce47872c30db82044ee437fd9977b77d32e5",
+      "origin": "engine",
+      "unit": "lend.domain/type/Loan",
+      "validatedUnder": "sha256:d5a9084d3374c898dce1bc5728b7ce47872c30db82044ee437fd9977b77d32e5",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendDomain/Sources/LendDomain/LoanLifecycle.swift": {
+      "content": "sha256:470bed9270988709fb358dca1aae952b35245eab0704498c9ad305252d6a88f7",
+      "inputs": "sha256:744948f8a0ce5f53c913fdb6af3c379643ab780de4acbf7650ed550ce00b3e1e",
+      "ir": "lend.domain",
+      "key": "sha256:7a0e04b08fb8aeba9dabc50a1bc166c31495572f9b72413e139e1414cfcba430",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:5e59a4a32eccaccd1d98ce302ddb2fa660d4b769ce1a277e7e931844bdc2ae88",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.domain/lifecycle/LoanLifecycle",
+      "validatedUnder": "sha256:7a0e04b08fb8aeba9dabc50a1bc166c31495572f9b72413e139e1414cfcba430",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendDomain/Sources/LendDomain/LoanStatus.swift": {
+      "content": "sha256:182a7cd25d57057514aed113f8b0581a01504d97d7888c8d58ba1bae8f386acf",
+      "ir": "lend.domain",
+      "key": "sha256:f8d1a1224f83d2a83fc22b256f3059087fa70fc6738b5b7b207073fc5752450d",
+      "origin": "engine",
+      "unit": "lend.domain/type/LoanStatus",
+      "validatedUnder": "sha256:f8d1a1224f83d2a83fc22b256f3059087fa70fc6738b5b7b207073fc5752450d",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendDomain/Tests/LendDomainTests/DomainTests.swift": {
+      "content": "sha256:ca58322028fa8652cc24205af906f84e22f7ade6f8a1436c03d60a9242decdaf",
+      "ir": "lend.domain",
+      "key": "sha256:1eb5bd6a77a0bc120bcb485c4dfffc2c8d1b017750818a225f7a28b2b9caae79",
+      "origin": "engine",
+      "unit": "lend.domain/domainTests",
+      "validatedUnder": "sha256:1eb5bd6a77a0bc120bcb485c4dfffc2c8d1b017750818a225f7a28b2b9caae79",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendDomain/Tests/LendDomainTests/vectors.json": {
+      "content": "sha256:d18a97f8286655d1148bd99390c75d4163c68d8c86388212b610365d0ba42c98",
+      "ir": "lend.domain",
+      "key": "sha256:3eaecc878d5a90203f259ce0b6d237c8fbf1d0e4e1806109e4d555a13402a25a",
+      "origin": "engine",
+      "unit": "lend.domain/domainVectors",
+      "validatedUnder": "sha256:3eaecc878d5a90203f259ce0b6d237c8fbf1d0e4e1806109e4d555a13402a25a",
+      "version": "0.1.0",
+      "writer": "data"
+    },
+    "LendFriends/Package.swift": {
+      "content": "sha256:79bc4bb28d8e3666eb46c4005061a9b01d1618196bc3ef77db269e07b2edb8f1",
+      "ir": "lend.friends",
+      "key": "sha256:bfbcd239db54b4257b49402eff6d47e998d754d1c0b4274e0b95f52c2b9ac961",
+      "origin": "engine",
+      "unit": "lend.friends/featurePackage",
+      "validatedUnder": "sha256:bfbcd239db54b4257b49402eff6d47e998d754d1c0b4274e0b95f52c2b9ac961",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendFriends/Sources/LendFriends/AddFriend.swift": {
+      "content": "sha256:95dc73831b3b0816b76de0e82dd1a8d30eb2a061e0d5d35c4a311cbdb79f0fd9",
+      "inputs": "sha256:d441705d7fa75191b34f527577b994f0239121f5fb0c0c668f3f3e08cc765d6b",
+      "ir": "lend.friends",
+      "key": "sha256:59cf292191936d5e2868867d880e11bf6fc1fac77e7f919e6d8b07777c325366",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:e760bc38881ac36c9b0e091d5405a1ace22d6ccff693a72116284347f3e007db",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.friends/useCase/addFriend",
+      "validatedUnder": "sha256:59cf292191936d5e2868867d880e11bf6fc1fac77e7f919e6d8b07777c325366",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendFriends/Sources/LendFriends/AddFriendModel.swift": {
+      "content": "sha256:106542b0217e3ab036cf17aa1e3133acc97f982c918959869ca6cc55531a2bfb",
+      "inputs": "sha256:12555c6ff003fc5f0548314009dde7ec79eedcb0c927dfe925080a8153efff8f",
+      "ir": "lend.friends",
+      "key": "sha256:57d2b7143ccb9ea4f6b6f07bb5e5eb20a90cfb0c125349284c1e4d989022e40c",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:71140e16ebbf3c562e93fdcdb364d0751daf13e9cb9ab12155fe0b5ea5cac8ae",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.friends/screenModel/AddFriend",
+      "validatedUnder": "sha256:57d2b7143ccb9ea4f6b6f07bb5e5eb20a90cfb0c125349284c1e4d989022e40c",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendFriends/Sources/LendFriends/AddFriendView.swift": {
+      "content": "sha256:cb48c2f63ab8851c8a5443b177514e484858106c0df7b7f8d3fb1cb11935bc89",
+      "inputs": "sha256:59893ae37e6b0ca271e1af43f65af2e972bc0362efe924e649c0bf88eae38613",
+      "ir": "lend.friends",
+      "key": "sha256:1a4f7ef72a40511a5e03a054ab966f0cfb7e7813492cfb81f80d91a460a0377d",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:2c2712bda458138d85ffc07672e1620029bc9104d13115c30420f6025efe7ffc",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.friends/screenView/AddFriend",
+      "validatedUnder": "sha256:1a4f7ef72a40511a5e03a054ab966f0cfb7e7813492cfb81f80d91a460a0377d",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendFriends/Sources/LendFriends/Contracts.swift": {
+      "content": "sha256:796bc2f1f36513aacc2f67a894eeb7b57057b65286f751a39524fa3130e72aef",
+      "ir": "lend.friends",
+      "key": "sha256:a79be5e2557b2fe2b8285b4f528e33d1d78e67bae2c5aed0bce7e75f34eb7018",
+      "origin": "engine",
+      "unit": "lend.friends/contracts",
+      "validatedUnder": "sha256:a79be5e2557b2fe2b8285b4f528e33d1d78e67bae2c5aed0bce7e75f34eb7018",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendFriends/Sources/LendFriends/Flow.swift": {
+      "content": "sha256:51979d14a1b889ed23e9b4c5db8ff76bde7356db3f248ced2e607117bff54586",
+      "ir": "lend.friends",
+      "key": "sha256:b6a4e377e4cae3377f060e1fd6f86b8632314f2a9376dc40e215b8d290c73588",
+      "origin": "engine",
+      "unit": "lend.friends/flow",
+      "validatedUnder": "sha256:b6a4e377e4cae3377f060e1fd6f86b8632314f2a9376dc40e215b8d290c73588",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendFriends/Sources/LendFriends/FriendListModel.swift": {
+      "content": "sha256:7d1c527e64ce3319129078fada7f918cdba07ee3f949e5d08258bbc3054314f4",
+      "inputs": "sha256:ea79807402bc4b430fea73d4080d19f2a8555d69330db8470c9cb80ea2985776",
+      "ir": "lend.friends",
+      "key": "sha256:d1f13594621b20bdf5396b71c7db2b67b2835497e22712903896182e51eb71c6",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:677a7c068122ef9ef4d3d4cc90b53710a9ab6254108c1ebc70b6ebb717b5520d",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.friends/screenModel/FriendList",
+      "validatedUnder": "sha256:d1f13594621b20bdf5396b71c7db2b67b2835497e22712903896182e51eb71c6",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendFriends/Sources/LendFriends/FriendListView.swift": {
+      "content": "sha256:cf6895411316531d637e57c5a6bd2dd664c77a3f32e40c9edf4e7ae6b1d2a661",
+      "inputs": "sha256:d568703822ca039ba62da2097a7c08cd158ec3a0ad23467a123b1fb1281df608",
+      "ir": "lend.friends",
+      "key": "sha256:2a1674217ac11a4dc1809b9323725bc24a57f2f86cf8d8c73ac7db5b6c214b11",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:4f35d57f5c0eac96161353225c70842f9abace388960fb3e36a1fc47a65de567",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.friends/screenView/FriendList",
+      "validatedUnder": "sha256:2a1674217ac11a4dc1809b9323725bc24a57f2f86cf8d8c73ac7db5b6c214b11",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendFriends/Sources/LendFriends/LendFriendsError.swift": {
+      "content": "sha256:8ab870e259f44708d2bcb88e75335ef638d4b2819fbec35c43b913f02fafd225",
+      "ir": "lend.friends",
+      "key": "sha256:cb19adeb496a5c347d1b11c37e3075d45c62710235a14cda8bdd0ff32b2e6d84",
+      "origin": "engine",
+      "unit": "lend.friends/featureErrors",
+      "validatedUnder": "sha256:cb19adeb496a5c347d1b11c37e3075d45c62710235a14cda8bdd0ff32b2e6d84",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendFriends/Sources/LendFriends/LoadFriends.swift": {
+      "content": "sha256:d7a654c58d930d0a43c5f20fa7e2b11aae7833859124f2d4c680aae1e33f4ec2",
+      "inputs": "sha256:6eec97968699a3ed9f475650fa673bb2bd5bb37f46e5b539e60b0a48e2fb46a6",
+      "ir": "lend.friends",
+      "key": "sha256:ab36e968dedf2ef6623fa39daec29165e0a2f5e5d8c698ce0f05c575823f9315",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:18b310e76cc44532a2e73577cfa6daee9f842086d43858fe59935d0d3be91352",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.friends/useCase/loadFriends",
+      "validatedUnder": "sha256:ab36e968dedf2ef6623fa39daec29165e0a2f5e5d8c698ce0f05c575823f9315",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendFriends/Sources/LendFriends/PickContact.swift": {
+      "content": "sha256:2b886e0cdc9c81738970677cb03c2f7021715ce85b3401b52b8d5ce9e9781737",
+      "inputs": "sha256:eab3615dbb5cfe62ad5cca9b260bf815645b2ce3bef8aba477df209c1214ff50",
+      "ir": "lend.friends",
+      "key": "sha256:61d1569cdb9f9fa858538f30bbcc789ab88b283dff8df2be5edb3b7963932bfd",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:a2398234518a5e259893febb3348d3d7a68e56f8ae34fb1d613895ea1c31d377",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.friends/useCase/pickContact",
+      "validatedUnder": "sha256:61d1569cdb9f9fa858538f30bbcc789ab88b283dff8df2be5edb3b7963932bfd",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendFriends/Sources/LendFriends/Resources/en.lproj/Localizable.strings": {
+      "content": "sha256:199b828a9d63f4313cdab3ec1c67b0c8b68c4ae16466da12a5a742b560c5ee58",
+      "ir": "lend.friends",
+      "key": "sha256:c7b44b0ae5b71d482e0ce4d49178b2030e0b1573fa3357931cdd1a79f5b37eaa",
+      "origin": "engine",
+      "unit": "lend.friends/stringTable/en",
+      "validatedUnder": "sha256:c7b44b0ae5b71d482e0ce4d49178b2030e0b1573fa3357931cdd1a79f5b37eaa",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendFriends/Sources/LendFriends/Resources/it.lproj/Localizable.strings": {
+      "content": "sha256:e37041f7c93d55881fd1893585e495985c50981b21fce595fe4f879e89cf9ee7",
+      "ir": "lend.friends",
+      "key": "sha256:e353411b645a3e5cca1ccdd381aebe599901e7b8e68bf1b9e5a786426b85b160",
+      "origin": "engine",
+      "unit": "lend.friends/stringTable/it",
+      "validatedUnder": "sha256:e353411b645a3e5cca1ccdd381aebe599901e7b8e68bf1b9e5a786426b85b160",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendFriends/Sources/LendFriends/Strings.swift": {
+      "content": "sha256:bbba7f716d93127eb7bdafd5de0315429e629151fe7b690dd51634bf84df2e25",
+      "ir": "lend.friends",
+      "key": "sha256:dded998db22f8fd034e361805122a4b1b5125105c4d745023f0f3ba83baa87fa",
+      "origin": "engine",
+      "unit": "lend.friends/strings",
+      "validatedUnder": "sha256:dded998db22f8fd034e361805122a4b1b5125105c4d745023f0f3ba83baa87fa",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendFriends/Tests/LendFriendsTests/ScenarioTests.swift": {
+      "content": "sha256:635932fb2ec32f5351c4662d4371fc10674ef35dae2e7e9602440c9005e12df5",
+      "ir": "lend.friends",
+      "key": "sha256:8b06f1a07686b1e8e9f758b07da20a4f40dfd0ee98510bba458009333d44ff0b",
+      "origin": "engine",
+      "unit": "lend.friends/scenarioTests",
+      "validatedUnder": "sha256:8b06f1a07686b1e8e9f758b07da20a4f40dfd0ee98510bba458009333d44ff0b",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendFriends/Tests/LendFriendsTests/vectors.json": {
+      "content": "sha256:1e46eaefbf258c2d6a3b216a15f35a3ef20f8f23c25b56ee6abaead0a38a5514",
+      "ir": "lend.friends",
+      "key": "sha256:424480eb78203cd3a84c7cfd9b809f13db8ef83d3537363c41c39d6aefeb1af7",
+      "origin": "engine",
+      "unit": "lend.friends/featureVectors",
+      "validatedUnder": "sha256:424480eb78203cd3a84c7cfd9b809f13db8ef83d3537363c41c39d6aefeb1af7",
+      "version": "0.1.0",
+      "writer": "data"
+    },
+    "LendLoanStore/Package.swift": {
+      "content": "sha256:1490091b2f92ea42d02c23e2d188ce3ca105a18abe25bad5c67587f4e3897c7d",
+      "ir": "lend.loan-store",
+      "key": "sha256:fc1bc52363676d2d3c244f9e989778678320519bd828575811ab4b5bd602c533",
+      "origin": "engine",
+      "unit": "lend.loan-store/portPackage",
+      "validatedUnder": "sha256:fc1bc52363676d2d3c244f9e989778678320519bd828575811ab4b5bd602c533",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendLoanStore/Sources/LendLoanStore/LendLoanStorePort.swift": {
+      "content": "sha256:4419a92c30e300cb50a5cf879f7b4297bf9e7815b65223288afcd6720403d7c5",
+      "ir": "lend.loan-store",
+      "key": "sha256:124bad819fe79a43a508c7e4a461f143c3afab1ee20d5432ec52fa534096ba75",
+      "origin": "engine",
+      "unit": "lend.loan-store/port",
+      "validatedUnder": "sha256:124bad819fe79a43a508c7e4a461f143c3afab1ee20d5432ec52fa534096ba75",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendLoanStore/Sources/LendLoanStore/TimedLendLoanStorePort.swift": {
+      "content": "sha256:cbb60af68867bdc9191b098b574d019f98a5e49c5082cf5ea3c4ebb4972d3549",
+      "ir": "lend.loan-store",
+      "key": "sha256:7a85ea1cbbcfb556c57615dfec432f4903f6e04bfb34d569995b55b07e1e81c9",
+      "origin": "engine",
+      "unit": "lend.loan-store/timed",
+      "validatedUnder": "sha256:7a85ea1cbbcfb556c57615dfec432f4903f6e04bfb34d569995b55b07e1e81c9",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendLoanStore/Sources/LendLoanStoreContract/LendLoanStoreContract.swift": {
+      "content": "sha256:13d93f37322079f9f1c1b0f60d70984bca300409b1ec49e91cf6c91caa9e2ada",
+      "ir": "lend.loan-store",
+      "key": "sha256:a7c824b19855a25f7ccea8c33aaf6e724f80048bc3ab2e35aa13c7db2b31bb4e",
+      "origin": "engine",
+      "unit": "lend.loan-store/contract",
+      "validatedUnder": "sha256:a7c824b19855a25f7ccea8c33aaf6e724f80048bc3ab2e35aa13c7db2b31bb4e",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendLoanStore/Sources/LendLoanStoreContract/cases.json": {
+      "content": "sha256:546ebcf175ff6324edcb10ee4b5bad11b38ea356df2387312163ab99b1d2f7b4",
+      "ir": "lend.loan-store",
+      "key": "sha256:0efd376d4e13ed04ca6e7187e1a522542f2f13a0f35d574a24d51e0824468605",
+      "origin": "engine",
+      "unit": "lend.loan-store/contractCases",
+      "validatedUnder": "sha256:0efd376d4e13ed04ca6e7187e1a522542f2f13a0f35d574a24d51e0824468605",
+      "version": "0.1.0",
+      "writer": "data"
+    },
+    "LendLoanStore/Sources/LendLoanStoreTesting/FakeLendLoanStorePort.swift": {
+      "content": "sha256:67e98b0774456e15266bb83ffec303b377d130bb9a1dca86f37b6210ffbb8616",
+      "ir": "lend.loan-store",
+      "key": "sha256:49fb4e1bc48cdbe93ee52b5d35147f9e602ffaa022a2abc3af95e7cfe816e31c",
+      "origin": "engine",
+      "unit": "lend.loan-store/fake",
+      "validatedUnder": "sha256:49fb4e1bc48cdbe93ee52b5d35147f9e602ffaa022a2abc3af95e7cfe816e31c",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendLoanStoreConformance/Package.swift": {
+      "content": "sha256:043041c125462ce43b536e6ce4dd7af33d5d69ffd42b12154a1bd9b99e5050bc",
+      "ir": "lend.loan-store",
+      "key": "sha256:053f8022b5db8a03c88adbe49251c1d4b2867f6cbddaf7c8f1adfceeefaa3462",
+      "origin": "engine",
+      "unit": "lend.loan-store/conformancePackage",
+      "validatedUnder": "sha256:053f8022b5db8a03c88adbe49251c1d4b2867f6cbddaf7c8f1adfceeefaa3462",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendLoanStoreConformance/Tests/LendLoanStoreConformanceTests/ConformanceTests.swift": {
+      "content": "sha256:44c3314ed4fc16c549b96e50afb34f3686cb5cd4f825663ecbb865db20cbf154",
+      "ir": "lend.loan-store",
+      "key": "sha256:ebb4ed29de11116358ed3de60c57aad798e5a5688056dd00bdd70afb045b0d4c",
+      "origin": "engine",
+      "unit": "lend.loan-store/conformanceTests",
+      "validatedUnder": "sha256:ebb4ed29de11116358ed3de60c57aad798e5a5688056dd00bdd70afb045b0d4c",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendLoans/Package.swift": {
+      "content": "sha256:ba6a2058c1524443a466f20de4b2fd4883cb1cd079cc58b39658dea78ea58ead",
+      "ir": "lend.loans",
+      "key": "sha256:ffd3c36ae91233b6000d58f69f02060a75d3631d0e957f73a4602ce9a9faac07",
+      "origin": "engine",
+      "unit": "lend.loans/featurePackage",
+      "validatedUnder": "sha256:ffd3c36ae91233b6000d58f69f02060a75d3631d0e957f73a4602ce9a9faac07",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendLoans/Sources/LendLoans/AddLoanModel.swift": {
+      "content": "sha256:716f710285f6858bc5b89e966f530fe94f3c32fc787d42655bf7622c467985c8",
+      "inputs": "sha256:6039641ada05f66906142b9d39800c182dd2ef9ea10d10d9bde286d8f1784b02",
+      "ir": "lend.loans",
+      "key": "sha256:5c1d17a377506c74e2f9857c0d46a943568330b33bc2ffc1f18ccbaca5a0ed1e",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:79b6091469de1fce4c9d209f401735218786917b44789f4f9d72878e5efbdc5b",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.loans/screenModel/AddLoan",
+      "validatedUnder": "sha256:5c1d17a377506c74e2f9857c0d46a943568330b33bc2ffc1f18ccbaca5a0ed1e",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendLoans/Sources/LendLoans/AddLoanView.swift": {
+      "content": "sha256:d31a4f79bc6b2b5bfc3ade4790d3aa11b95c1044906fc3addf37cd2a25c7288d",
+      "inputs": "sha256:aa8e41102a2123aaa3826c8a5bc745ec7e350ac2a1a2abb7759b31584fbc33f5",
+      "ir": "lend.loans",
+      "key": "sha256:b013f3e47ab258a7f2da0d9150502299d6ef71bab30fb3243c879f321e634eda",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:33fceb508424a2e425398928b157f0eb0dc4b74922ee94653bbc5a80e9e20e7d",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.loans/screenView/AddLoan",
+      "validatedUnder": "sha256:b013f3e47ab258a7f2da0d9150502299d6ef71bab30fb3243c879f321e634eda",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendLoans/Sources/LendLoans/Contracts.swift": {
+      "content": "sha256:2760c9d3df9fbae4ebf8314ce8915e4c9dfb0aa98df95986761cb0c3c94fd392",
+      "ir": "lend.loans",
+      "key": "sha256:31c6d852e736344223da058aed0c87040b63ac7d569270586068702301e2866c",
+      "origin": "engine",
+      "unit": "lend.loans/contracts",
+      "validatedUnder": "sha256:31c6d852e736344223da058aed0c87040b63ac7d569270586068702301e2866c",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendLoans/Sources/LendLoans/Flow.swift": {
+      "content": "sha256:5e8f944812f58bba1f4853d5880a29723ec16a70cf7565c729ad0cb7262f536c",
+      "ir": "lend.loans",
+      "key": "sha256:481133a26470a586361a4ea18f6539b4c040e5e9bb3836b828afc1539330de07",
+      "origin": "engine",
+      "unit": "lend.loans/flow",
+      "validatedUnder": "sha256:481133a26470a586361a4ea18f6539b4c040e5e9bb3836b828afc1539330de07",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendLoans/Sources/LendLoans/Hooks.swift": {
+      "content": "sha256:c90fd7fca1515c3c1489d078427c27b1bc484f3113c7b144bcdaca0009537507",
+      "ir": "lend.loans",
+      "key": "sha256:af27b7f66691a566984ed9e08899f12c02d55a803807adb5dc9cb3cadaf6940a",
+      "origin": "engine",
+      "unit": "lend.loans/hooks",
+      "validatedUnder": "sha256:af27b7f66691a566984ed9e08899f12c02d55a803807adb5dc9cb3cadaf6940a",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendLoans/Sources/LendLoans/LendLoansError.swift": {
+      "content": "sha256:d929daba5be8d0ecf4ea5c31cebdc3935b5f1d5207733f975d7a7e67e010de6c",
+      "ir": "lend.loans",
+      "key": "sha256:f8e25d852d55554106cc17eb786b212333b738870688b3a6bbcab4510706333d",
+      "origin": "engine",
+      "unit": "lend.loans/featureErrors",
+      "validatedUnder": "sha256:f8e25d852d55554106cc17eb786b212333b738870688b3a6bbcab4510706333d",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendLoans/Sources/LendLoans/LendThing.swift": {
+      "content": "sha256:df9828fd7123bbc869ac5a8a78512bbf8a3e1565246a30dda918c05284049d21",
+      "inputs": "sha256:950fafa1ace871de503299442c649fdcc1d2545f0a4813a7f36bd6bacf7d74c3",
+      "ir": "lend.loans",
+      "key": "sha256:b05f245f424a69d0604e9d682450677ce594ad63ad2ade39614ea01f2850bfcf",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:fe16c7d157dbf9e0f638d72fbc43be5d711c662d2dc7a8b3c698af9f2d9cc640",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.loans/useCase/lendThing",
+      "validatedUnder": "sha256:b05f245f424a69d0604e9d682450677ce594ad63ad2ade39614ea01f2850bfcf",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendLoans/Sources/LendLoans/LoadFriends.swift": {
+      "content": "sha256:d644f468ffb0b2830cbd18f4babdb9381a3bd053f203ec66a4f9c64ad757eaec",
+      "inputs": "sha256:f41679bbb3a8bac5e18e20a294406d67ce33859dddbdf2ce1976b5f34d004c0a",
+      "ir": "lend.loans",
+      "key": "sha256:6f1741d1df8866e00d83ea6bc26bb70c8cc84ec80706b1e1610dec97d597681c",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:63d6b5894391c0cca5c01e65ba90517dd42fde61f88df98ce5d735a3be9a4ac1",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.loans/useCase/loadFriends",
+      "validatedUnder": "sha256:6f1741d1df8866e00d83ea6bc26bb70c8cc84ec80706b1e1610dec97d597681c",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendLoans/Sources/LendLoans/LoadLoans.swift": {
+      "content": "sha256:9879435fadb0ab3a3a8df3ecd3d5f03978a7a417751c197ec2e0327c7dd77ba4",
+      "inputs": "sha256:ace27e7849e0c508c0802adfc7ba5719365dacc9ba7d04c198a212492c4ad1fe",
+      "ir": "lend.loans",
+      "key": "sha256:e6a73cf36865bbc7ca04d35c7b6d6c88ddbec755ab622701cfec9698e7c85bc0",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:fecb492e57d127a3fc0aad7a4ae22b12887ada8d9d47e4a04ed6ff319d12b65c",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.loans/useCase/loadLoans",
+      "validatedUnder": "sha256:e6a73cf36865bbc7ca04d35c7b6d6c88ddbec755ab622701cfec9698e7c85bc0",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendLoans/Sources/LendLoans/LoanDetailModel.swift": {
+      "content": "sha256:3e20588596d28f843da7de70b078be60b57f674cd7025f2a4e908a52dd253f95",
+      "inputs": "sha256:dc7ec222607e866a865999fd39858259a4b4566538e29e37fdaff8398b946086",
+      "ir": "lend.loans",
+      "key": "sha256:43f36e9349474538933ea62534c4b0edcb04b4ad2314a1574b01832e207b8f30",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:b93e77beaefc30f7a2e88b8c2febd98eb4307b6cde986eeacffdc69c264cc1f4",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.loans/screenModel/LoanDetail",
+      "validatedUnder": "sha256:43f36e9349474538933ea62534c4b0edcb04b4ad2314a1574b01832e207b8f30",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendLoans/Sources/LendLoans/LoanDetailView.swift": {
+      "content": "sha256:3d476f05d2991fcdb81b7b412bdb41541f175b81c56a313a02761a9e04d054b2",
+      "inputs": "sha256:434cd6059ad075f2d992df8f436f94351e916320cd52abcb407a088f93093ccd",
+      "ir": "lend.loans",
+      "key": "sha256:d3759fa1a5bd897ad0ed0e148dac5c3f8836fcf0b2be414084d21d1b93ee3f7e",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:38c67b2c2f6d1a05671434f0bb3979d1a2f72266b508b18a879168f8607d635b",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.loans/screenView/LoanDetail",
+      "validatedUnder": "sha256:d3759fa1a5bd897ad0ed0e148dac5c3f8836fcf0b2be414084d21d1b93ee3f7e",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendLoans/Sources/LendLoans/LoanListModel.swift": {
+      "content": "sha256:01ad04d29c5613692cf2339592f01fe198e4b3ffca83cae686e6ca775e75cf74",
+      "inputs": "sha256:5310b915a2567f5d9a5a37c080b6a49c8a92f9c9fb368b3661fd270ec4728485",
+      "ir": "lend.loans",
+      "key": "sha256:aa8492903a795ecff3ad3a0823addd4023b06ab71cf5371be987c836a2d5a685",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:fc1d660902e25b2a60e79cb0e940d8974a1299455b09158154a5c6232eadc340",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.loans/screenModel/LoanList",
+      "validatedUnder": "sha256:aa8492903a795ecff3ad3a0823addd4023b06ab71cf5371be987c836a2d5a685",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendLoans/Sources/LendLoans/LoanListView.swift": {
+      "content": "sha256:9b9ba5f026da11674031912f78e645f8e15f671dcaa8541fe513b40e0dc8ab5d",
+      "inputs": "sha256:922a29fddb62773aab8336031125343a2205172d61c7acc6397040171e3f7230",
+      "ir": "lend.loans",
+      "key": "sha256:11be2ee4b870e3d46cbe0111aaafcae879676af260f5c86b3ecdc67c184f0abb",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:331d43b9c719c3ca3173817bfc87df8f4824ceb89a0ce309018fde7cc71a2569",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.loans/screenView/LoanList",
+      "validatedUnder": "sha256:11be2ee4b870e3d46cbe0111aaafcae879676af260f5c86b3ecdc67c184f0abb",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendLoans/Sources/LendLoans/LoseLoan.swift": {
+      "content": "sha256:a94ec2f7e4fead962c8702cbf6bb28a082e5ef0d8038733ade47ca6611eacbb0",
+      "inputs": "sha256:594e75c5dcebd8ea8986b0066a3a1d09b9c6913b01d7c4220b3816d78a2d7578",
+      "ir": "lend.loans",
+      "key": "sha256:f32bb6057b524fa0aab86ab600f6c8b51b16ba1acbced7fcf53542657ac8a6e4",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:c6badb7856ad4357e33bbf0baed21712ab004b378a91b85a1c74ce9e9d6cdf69",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.loans/useCase/loseLoan",
+      "validatedUnder": "sha256:f32bb6057b524fa0aab86ab600f6c8b51b16ba1acbced7fcf53542657ac8a6e4",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendLoans/Sources/LendLoans/Resources/en.lproj/Localizable.strings": {
+      "content": "sha256:294d10e3d4067128f4e08fe23d18d9649ff3c4830da2e70871cf2cd5f69b14a9",
+      "ir": "lend.loans",
+      "key": "sha256:63d9987892aa47306df2c6d33bcdea7e8785f9f0b9c3442f43327aff2bc1c2cb",
+      "origin": "engine",
+      "unit": "lend.loans/stringTable/en",
+      "validatedUnder": "sha256:63d9987892aa47306df2c6d33bcdea7e8785f9f0b9c3442f43327aff2bc1c2cb",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendLoans/Sources/LendLoans/Resources/it.lproj/Localizable.strings": {
+      "content": "sha256:eac181bea9b908fb10f3c557166b7c5920d9dd741ff054630a66992acf0e20bb",
+      "ir": "lend.loans",
+      "key": "sha256:4623b40e3764d97f1b230607a6e3b2daf63165eacf2c2580e253782f18619210",
+      "origin": "engine",
+      "unit": "lend.loans/stringTable/it",
+      "validatedUnder": "sha256:4623b40e3764d97f1b230607a6e3b2daf63165eacf2c2580e253782f18619210",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendLoans/Sources/LendLoans/ReturnLoan.swift": {
+      "content": "sha256:a0ecea9dccbbfe35b687e89173ee7f7c48e0c7dabd4c3edbba5beb2e8daf5629",
+      "inputs": "sha256:67c461df655d276a16fb76c1088b4fc630331c13985b729c51ccaf4b4cf0e6fa",
+      "ir": "lend.loans",
+      "key": "sha256:c1530d883f5cbb1437645159b67d69bee7434c677edf4dcb67e3d37333794424",
+      "origin": "engine",
+      "process": "sha256:0a392ac6afde21eaf4807e60402f3186d7d0560aa470cb03f4cb68dc6d010c18",
+      "provenance": {
+        "call": "sha256:9992d58658a1dc8074d3604205bdc9d31b5e04c028a69cd6b0a25e4ee71eb147",
+        "effort": "low",
+        "model": "claude-haiku-5-5",
+        "provider": "subscription",
+        "repairs": 0
+      },
+      "unit": "lend.loans/useCase/returnLoan",
+      "validatedUnder": "sha256:c1530d883f5cbb1437645159b67d69bee7434c677edf4dcb67e3d37333794424",
+      "version": "0.1.0",
+      "writer": "model"
+    },
+    "LendLoans/Sources/LendLoans/Strings.swift": {
+      "content": "sha256:46117a32a55372f8b9e492b901473ca78227a6dc683643a25c90ab3dde23d496",
+      "ir": "lend.loans",
+      "key": "sha256:142588cff60c0807c901f6ea23ce22340a1dea2cba8eafc1553c9d4c8e9be1ea",
+      "origin": "engine",
+      "unit": "lend.loans/strings",
+      "validatedUnder": "sha256:142588cff60c0807c901f6ea23ce22340a1dea2cba8eafc1553c9d4c8e9be1ea",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendLoans/Tests/LendLoansTests/ScenarioTests.swift": {
+      "content": "sha256:241a3b08112983deb23880994d8a3b7e3bc7de6062f1fb2afbfb6a8d0fb2b1c5",
+      "ir": "lend.loans",
+      "key": "sha256:1a3860618b495bfd788dc30b7846f82285b00cc0de727bc4455818cbf4836eb3",
+      "origin": "engine",
+      "unit": "lend.loans/scenarioTests",
+      "validatedUnder": "sha256:1a3860618b495bfd788dc30b7846f82285b00cc0de727bc4455818cbf4836eb3",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendLoans/Tests/LendLoansTests/vectors.json": {
+      "content": "sha256:c2ad8af314c423b0340b36f9cf5c01a7ed1a64aafb987bfd8561582b29a6cc9a",
+      "ir": "lend.loans",
+      "key": "sha256:328ebd2aa4b4eb2050659895ab910acd4fce40d7bcda0c35304939c105b353dc",
+      "origin": "engine",
+      "unit": "lend.loans/featureVectors",
+      "validatedUnder": "sha256:328ebd2aa4b4eb2050659895ab910acd4fce40d7bcda0c35304939c105b353dc",
+      "version": "0.1.0",
+      "writer": "data"
+    },
+    "LendReminders/Package.swift": {
+      "content": "sha256:101b3c92549ae7b9b0f847c3ad6d813c89f43c796225905268a5ef01d29d057b",
+      "ir": "lend.reminders",
+      "key": "sha256:a6246b75a8104c6a0359712c0d1afcb4d7fa712af112ffe0607e5f1993a74782",
+      "origin": "engine",
+      "unit": "lend.reminders/portPackage",
+      "validatedUnder": "sha256:a6246b75a8104c6a0359712c0d1afcb4d7fa712af112ffe0607e5f1993a74782",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendReminders/Sources/LendReminders/DefaultLendRemindersPort.swift": {
+      "content": "sha256:b7839b42e4b3209d1f7205e57e0907f62345f2ae0fd29430c21d18c19df2ff16",
+      "ir": "lend.reminders",
+      "key": "sha256:ceca41c5d1d86fe66aa27f3c3a2ecab67ca83aba920267773c70a2b9ca327cab",
+      "origin": "engine",
+      "unit": "lend.reminders/portDefault",
+      "validatedUnder": "sha256:ceca41c5d1d86fe66aa27f3c3a2ecab67ca83aba920267773c70a2b9ca327cab",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendReminders/Sources/LendReminders/LendRemindersPort.swift": {
+      "content": "sha256:5c0f22e337ad4ef33d555f339aa0e877ac8a2a7b5f7199d62deede8739b262ef",
+      "ir": "lend.reminders",
+      "key": "sha256:74248d5fa66a3900c71e166eef22793582d9a6d52369e8d081adeebc8d9c2889",
+      "origin": "engine",
+      "unit": "lend.reminders/port",
+      "validatedUnder": "sha256:74248d5fa66a3900c71e166eef22793582d9a6d52369e8d081adeebc8d9c2889",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendReminders/Sources/LendReminders/TimedLendRemindersPort.swift": {
+      "content": "sha256:fbc8330354b42404cfdce31368bc938dfac8be3a33487b21e7b6a853a3a91057",
+      "ir": "lend.reminders",
+      "key": "sha256:e098d4c15c4a091e98ce42bce95973d9d0264c3683c29dfac165799ed80be0ea",
+      "origin": "engine",
+      "unit": "lend.reminders/timed",
+      "validatedUnder": "sha256:e098d4c15c4a091e98ce42bce95973d9d0264c3683c29dfac165799ed80be0ea",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendReminders/Sources/LendRemindersContract/LendRemindersContract.swift": {
+      "content": "sha256:ff826d177f86621ae49aac6b3a8d257f801249ecb71eabcd84a2d1b652bbd5e0",
+      "ir": "lend.reminders",
+      "key": "sha256:dc788a9f7fa9c6544657194c2a0874b8aa40771bf91d2eba68ea623dc122ac7f",
+      "origin": "engine",
+      "unit": "lend.reminders/contract",
+      "validatedUnder": "sha256:dc788a9f7fa9c6544657194c2a0874b8aa40771bf91d2eba68ea623dc122ac7f",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendReminders/Sources/LendRemindersContract/cases.json": {
+      "content": "sha256:48cf9364f95ed903734f28f7ce417bcac7ce0f3e0e1ae9a93c0965727ebfb3fb",
+      "ir": "lend.reminders",
+      "key": "sha256:cd49bc152e7020bf95d3f6b247b2f5f406f513f8e4ff52efda174b7d0b54582f",
+      "origin": "engine",
+      "unit": "lend.reminders/contractCases",
+      "validatedUnder": "sha256:cd49bc152e7020bf95d3f6b247b2f5f406f513f8e4ff52efda174b7d0b54582f",
+      "version": "0.1.0",
+      "writer": "data"
+    },
+    "LendReminders/Sources/LendRemindersTesting/FakeLendRemindersPort.swift": {
+      "content": "sha256:5935d4db03125de98aeaa5582a20727b6431dd8ee3ba4bb87c08d77262e48dda",
+      "ir": "lend.reminders",
+      "key": "sha256:5b5a02ac70913d2f1b2ffa0c18723651d04748acbd22aa5d8b610b0c6e8f41d4",
+      "origin": "engine",
+      "unit": "lend.reminders/fake",
+      "validatedUnder": "sha256:5b5a02ac70913d2f1b2ffa0c18723651d04748acbd22aa5d8b610b0c6e8f41d4",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendRemindersConformance/Package.swift": {
+      "content": "sha256:e83827d97f1f177c41b833d8d2c46fe8a277a7184e1abe11830b30fc3bc54d71",
+      "ir": "lend.reminders",
+      "key": "sha256:3a1141172c6eab33deb0c130f76960692c9edd5dca8769056ef1bd3f9b3b50a4",
+      "origin": "engine",
+      "unit": "lend.reminders/conformancePackage",
+      "validatedUnder": "sha256:3a1141172c6eab33deb0c130f76960692c9edd5dca8769056ef1bd3f9b3b50a4",
+      "version": "0.1.0",
+      "writer": "template"
+    },
+    "LendRemindersConformance/Tests/LendRemindersConformanceTests/ConformanceTests.swift": {
+      "content": "sha256:a975818bed20737d53a1c317ec791870a975149114bd8b31de9676ba0e514391",
+      "ir": "lend.reminders",
+      "key": "sha256:b571bfcc85b9c9653c209809921761fe7e0be727d8e2a0af2c47ec1ab92e35bd",
+      "origin": "engine",
+      "unit": "lend.reminders/conformanceTests",
+      "validatedUnder": "sha256:b571bfcc85b9c9653c209809921761fe7e0be727d8e2a0af2c47ec1ab92e35bd",
+      "version": "0.1.0",
+      "writer": "template"
+    }
+  },
+  "format": 1,
+  "pack": {
+    "hash": "sha256:22c5a27a8a4c8dffe9bd10e4be09d74e9d505565fd4f46f0b7d679e3bbdd461f",
+    "target": "ios",
+    "version": "1.0.0"
+  },
+  "target": "ios"
+}

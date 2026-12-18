@@ -1,5 +1,89 @@
 {
   "$defs": {
+    "Act": {
+      "additionalProperties": false,
+      "description": "An act record (FS-REL-16, FS-REL-17): who gave which act on what, when; with `ssh`, its\nsignature over the canonical JSON of every other field.",
+      "properties": {
+        "about": {
+          "description": "What it is about: a flow, a question, a packet, a release record, an artifact.",
+          "type": "string"
+        },
+        "approvers": {
+          "description": "With `ssh`: the approvers chain version that was the head when the act was given, so a\nreader verifies the signer against that version (FS-REL-19).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "at": {
+          "description": "When.",
+          "type": "string"
+        },
+        "author": {
+          "description": "`name <email>`, as git gives it.",
+          "type": "string"
+        },
+        "hash": {
+          "description": "The hash of the packet or record it was given on.",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ActKind",
+          "description": "The act's kind."
+        },
+        "person": {
+          "description": "The person's name, as git gives it.",
+          "type": "string"
+        },
+        "signature": {
+          "$ref": "#/$defs/Signature",
+          "description": "With `ssh`: the signature."
+        }
+      },
+      "required": [
+        "kind",
+        "about",
+        "hash",
+        "person",
+        "author",
+        "at"
+      ],
+      "type": "object"
+    },
+    "ActKind": {
+      "description": "The kind of an act; it decides the act's namespace (FS-REL-18).",
+      "oneOf": [
+        {
+          "const": "answer",
+          "description": "Answers, confirmations, readies, accepts, amendments, intents, decisions, proposal groups.",
+          "type": "string"
+        },
+        {
+          "const": "green-light",
+          "description": "A flow's green light.",
+          "type": "string"
+        },
+        {
+          "const": "release-approval",
+          "description": "A release approval of a G5 packet.",
+          "type": "string"
+        },
+        {
+          "const": "release",
+          "description": "A version of a release record.",
+          "type": "string"
+        },
+        {
+          "const": "approvers",
+          "description": "A version of the approvers chain.",
+          "type": "string"
+        },
+        {
+          "const": "baseline",
+          "description": "A G0 baseline.",
+          "type": "string"
+        }
+      ]
+    },
     "Decision": {
       "additionalProperties": false,
       "description": "One decision (FS-BRIEF-44).",
@@ -117,6 +201,21 @@
       "description": "The format of every record of this crate, written `sherpa: \"1.0\"`.",
       "type": "string"
     },
+    "KeySource": {
+      "description": "Where the signing key came from (FS-REL-17).",
+      "oneOf": [
+        {
+          "const": "given",
+          "description": "The act's `key` parameter.",
+          "type": "string"
+        },
+        {
+          "const": "settings",
+          "description": "`signing.key` in the person's settings.",
+          "type": "string"
+        }
+      ]
+    },
     "Side": {
       "description": "Which readers a decision is for (decision 0052).",
       "oneOf": [
@@ -131,6 +230,35 @@
           "type": "string"
         }
       ]
+    },
+    "Signature": {
+      "additionalProperties": false,
+      "description": "A signature of an act (FS-REL-17).",
+      "properties": {
+        "armor": {
+          "description": "The armoured SSH signature.",
+          "type": "string"
+        },
+        "fingerprint": {
+          "description": "The signer's public key fingerprint (`SHA256:…`).",
+          "type": "string"
+        },
+        "keySource": {
+          "$ref": "#/$defs/KeySource",
+          "description": "Where the key came from."
+        },
+        "namespace": {
+          "description": "The namespace it was made under.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "namespace",
+        "fingerprint",
+        "keySource",
+        "armor"
+      ],
+      "type": "object"
     }
   },
   "$id": "sherpa://schemas/brief/1.0/decisions.schema.json",
@@ -138,6 +266,13 @@
   "additionalProperties": false,
   "description": "The decision log of a brief, `.sherpa/decisions/<brief>.yaml`.",
   "properties": {
+    "acts": {
+      "description": "In a project that signs, the seal of each decision taken outside a flow\n(13-targets-release.md FS-REL-19; reading of 2026-12-18 (M10)): an act about\n`<brief>#decision:<D-id>` on the hash of the decision. Append-only like the decisions;\nempty, and not written, when the project does not sign.",
+      "items": {
+        "$ref": "#/$defs/Act"
+      },
+      "type": "array"
+    },
     "brief": {
       "description": "The brief whose log it is.",
       "pattern": "^[a-z][a-z0-9-]*$",

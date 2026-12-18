@@ -1,0 +1,8 @@
+record: findings
+gate: G2
+subject: lend.clock
+subjectHash: sha256:45c6dbddd17c409fb7dc3b23c973fd3627b3e09e4256b9b20c5f4202d6583b9b
+findings: []
+reviews:
+  - version: 0.1.0
+    hash: sha256:45c6dbddd17c409fb7dc3b23c973fd3627b3e09e4256b9b20c5f4202d6583b9b

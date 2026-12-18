@@ -140,7 +140,30 @@ impl G1<'_> {
     /// [`GateError`] when the brief does not read, a call stops, a question fails the language rule
     /// or a record cannot be written. On a language failure nothing is written.
     pub fn review(&self, brief: &str, link: &LinkId) -> Result<Outcome, GateError> {
-        self.run(brief, link, Mode::Review, &HarmoniseInputs::default())
+        self.run(
+            brief,
+            Some(link),
+            Mode::Review,
+            &HarmoniseInputs::default(),
+            super::Records::All,
+        )
+    }
+
+    /// Runs G1's review layers on brief `brief` as the project holds it, outside any flow (a
+    /// person's `gate.run`): nothing is asked, no findings record is written, and a verdict record
+    /// only when a judge check was called ([`super::Records::Called`]).
+    ///
+    /// # Errors
+    ///
+    /// As [`G1::review`].
+    pub fn check(&self, brief: &str) -> Result<Outcome, GateError> {
+        self.run(
+            brief,
+            None,
+            Mode::Review,
+            &HarmoniseInputs::default(),
+            super::Records::Called,
+        )
     }
 
     /// Runs G1 in harmonise mode on brief `brief` after a merge of the clarify link `link`
@@ -157,15 +180,22 @@ impl G1<'_> {
         inputs: &HarmoniseInputs<'_>,
     ) -> Result<Outcome, GateError> {
         independence(self.runner)?;
-        self.run(brief, link, Mode::Harmonise, inputs)
+        self.run(
+            brief,
+            Some(link),
+            Mode::Harmonise,
+            inputs,
+            super::Records::All,
+        )
     }
 
     fn run(
         &self,
         brief_id: &str,
-        link_id: &LinkId,
+        link_id: Option<&LinkId>,
         mode: Mode,
         inputs: &HarmoniseInputs<'_>,
+        records_mode: super::Records,
     ) -> Result<Outcome, GateError> {
         let loaded = load::load(self.root, brief_id, self.context);
         let Some(brief) = loaded.brief.clone() else {
@@ -221,7 +251,10 @@ impl G1<'_> {
             .filter(|f| f.state == Some(State::Open))
             .cloned()
             .collect();
-        let asked = self.ask(&mut record, &loaded, &brief, link_id, mode, &to_ask)?;
+        let asked = match link_id {
+            Some(link_id) => self.ask(&mut record, &loaded, &brief, link_id, mode, &to_ask)?,
+            None => Vec::new(),
+        };
         set_states(&record, run.layers.done_mut(), &mut overdue);
         run.layers.restatus();
         let layer_results = run.layers.into_layers();
@@ -239,8 +272,12 @@ impl G1<'_> {
             .layers
             .iter()
             .all(|l| l.findings.is_empty() && l.status == Status::Pass);
-        records::write_findings(self.root, &record)?;
-        self.write_verdict(&result, run.entries, mode, clean)?;
+        if records_mode.findings() {
+            records::write_findings(self.root, &record)?;
+        }
+        if records_mode.verdict(&result) {
+            self.write_verdict(&result, run.entries, mode, clean)?;
+        }
         Ok(Outcome {
             result,
             asked,
@@ -810,7 +847,8 @@ pub(crate) fn overdue(root: &Path, brief: &Brief, gate: sherpa_brief::model::Gat
     let path = sherpa_brief::write::decisions_path(&brief.id);
     let log = std::fs::read_to_string(root.join(&path))
         .ok()
-        .and_then(|t| load::read_decisions(&t, &path).value);
+        .and_then(|t| load::read_decisions(&t, &path).value)
+        .map(|l| crate::flow::seal::log_counted(root, l));
     let reports: Vec<Report> = brief
         .open_questions
         .iter()

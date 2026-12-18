@@ -1,0 +1,8 @@
+record: findings
+gate: G2
+subject: lend.reminders
+subjectHash: sha256:2e20b82c0764b5a0eb34e49bf563275e90c81dc70a96b092e904e4e8f9946958
+findings: []
+reviews:
+  - version: 0.1.0
+    hash: sha256:2e20b82c0764b5a0eb34e49bf563275e90c81dc70a96b092e904e4e8f9946958

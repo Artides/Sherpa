@@ -20,8 +20,81 @@ fn flow_id(params: &Params) -> Result<RecordId, Box<Outcome>> {
         .ok_or_else(|| Box::new(Outcome::rule(&catalogue::PARAMS).with("param", "id")))
 }
 
+/// Flow `id`'s record as it counts (13 FS-REL-19): in a project that signs, an act whose seal does
+/// not verify is taken out, so the status waits for it again.
 fn record(host: &dyn Host, id: &RecordId) -> Result<flow::FlowRecord, Box<Outcome>> {
-    flow::read(host.root(), id).map_err(|e| Box::new(from_error(&InterviewError::from(e))))
+    record_in(host, id, None)
+}
+
+/// Flow `id` as it counts: by `acts` within an act's call (what the call gave counts until it is
+/// sealed), else by the project's signer.
+fn record_in(
+    host: &dyn Host,
+    id: &RecordId,
+    acts: Option<&dyn flow::seal::Acts>,
+) -> Result<flow::FlowRecord, Box<Outcome>> {
+    let record =
+        flow::read(host.root(), id).map_err(|e| Box::new(from_error(&InterviewError::from(e))))?;
+    if let Some(acts) = acts {
+        return Ok(flow::seal::counted(host.root(), Some(acts), record));
+    }
+    Ok(super::release::read(host, |ctx| {
+        let signer = sherpa_engine::release::acts::Signer { ctx };
+        flow::seal::counted(host.root(), Some(&signer), record)
+    }))
+}
+
+/// The signer of one act call (13 FS-REL-17, FS-REL-19): the project's signer, and what every flow
+/// held before the call, so what the call gives counts within it until it is sealed.
+struct CallActs<'a> {
+    signer: sherpa_engine::release::acts::Signer<'a>,
+    before: Vec<flow::seal::Entry>,
+}
+
+impl flow::seal::Acts for CallActs<'_> {
+    fn signed(&self) -> bool {
+        self.signer.signed()
+    }
+    fn give(
+        &self,
+        kind: sherpa_sign::ActKind,
+        about: &str,
+        hash: Hash,
+        author: &str,
+    ) -> Result<sherpa_sign::Act, InterviewError> {
+        self.signer.give(kind, about, hash, author)
+    }
+    fn counts(&self, act: &sherpa_sign::Act) -> bool {
+        self.signer.counts(act)
+    }
+    fn ready(&self) -> Result<(), InterviewError> {
+        self.signer.ready()
+    }
+    fn given_now(&self, entry: &flow::seal::Entry) -> bool {
+        !self.before.contains(entry)
+    }
+}
+
+/// What every flow of the project holds now: its entries and approvals.
+fn held_entries(root: &std::path::Path) -> Vec<flow::seal::Entry> {
+    flow::all(root)
+        .iter()
+        .flat_map(|r| flow::seal::before(root, r))
+        .collect()
+}
+
+/// The flow an act names: `id`, or the scope `flow`, or the one `flow.start` answered with.
+fn acted_flow(params: &Params, out: &Outcome) -> Option<RecordId> {
+    params
+        .flow_id("id")
+        .or_else(|| params.flow_id("flow"))
+        .or_else(|| {
+            out.result
+                .as_ref()
+                .and_then(|r| r.get("id"))
+                .and_then(Value::as_str)
+                .and_then(|t| t.parse().ok())
+        })
 }
 
 /// The status of a flow as the wire gives it: the engine's status, with the flow's ID, kind,
@@ -39,7 +112,15 @@ pub(crate) fn status_value(record: &flow::FlowRecord, st: &Status) -> Result<Val
 }
 
 fn status_of(host: &dyn Host, id: &RecordId) -> Result<(flow::FlowRecord, Status), Box<Outcome>> {
-    let record = record(host, id)?;
+    status_in(host, id, None)
+}
+
+fn status_in(
+    host: &dyn Host,
+    id: &RecordId,
+    acts: Option<&dyn flow::seal::Acts>,
+) -> Result<(flow::FlowRecord, Status), Box<Outcome>> {
+    let record = record_in(host, id, acts)?;
     let st = drive::status(host.root(), &record, host.settings())
         .map_err(|e| Box::new(from_error(&e)))?;
     Ok((record, st))
@@ -48,7 +129,11 @@ fn status_of(host: &dyn Host, id: &RecordId) -> Result<(flow::FlowRecord, Status
 /// The outcome carrying a flow's status: exit 3 when a person must act (FS-FLOW-09,
 /// FS-PROTO-10: a wait is an error that keeps the status).
 fn with_status(host: &dyn Host, id: &RecordId) -> Outcome {
-    match status_of(host, id) {
+    with_status_in(host, id, None)
+}
+
+fn with_status_in(host: &dyn Host, id: &RecordId, acts: Option<&dyn flow::seal::Acts>) -> Outcome {
+    match status_in(host, id, acts) {
         Ok((record, st)) => match status_value(&record, &st) {
             Ok(v) => {
                 if interview::exit_of(&st) == 3 {
@@ -180,11 +265,63 @@ pub fn inbox_list(host: &dyn Host) -> Outcome {
 /// the flow's status after it.
 pub fn write(host: &dyn Host, method: &Method, params: &Params, cancel: &Cancel) -> Outcome {
     let author = host.author();
+    let home = super::release::home_of(host);
+    let vars = host.env_vars();
+    let key = params.text("key");
     let mut run = |env: &Env<'_>| -> Outcome {
-        let out = match act(env, host, method.name, params, &author) {
+        // 13 FS-REL-17: acts are signed on this machine, by `ssh-keygen` itself, never a stand-in.
+        let signing = sherpa_tools::ProcessRunner::new(host.root());
+        let ctx = sherpa_engine::release::Release {
+            root: host.root(),
+            home: home.as_ref(),
+            env: &vars,
+            packs: env.code.map_or_else(
+                || host.packs().unwrap_or(&super::release::NO_PACKS),
+                |c| c.packs,
+            ),
+            tools: &signing,
+            local: &signing,
+            clock: env.clock,
+            ids: env.ids,
+            cancel,
+            allow_env: host.allow_env(),
+            key,
+        };
+        let signer = sherpa_engine::release::acts::Signer { ctx: &ctx };
+        // What every flow held before the call, read only in a project that signs.
+        let before = if flow::seal::Acts::signed(&signer) {
+            held_entries(host.root())
+        } else {
+            Vec::new()
+        };
+        let acts = CallActs { signer, before };
+        // A project that signs refuses an act it could not sign before anything is written.
+        if method.act
+            && let Err(e) = flow::seal::Acts::ready(&acts)
+        {
+            return from_error(&e);
+        }
+        let env = &Env {
+            acts: Some(&acts),
+            ..*env
+        };
+        let mut out = match act(env, host, method.name, params, &author) {
             Ok(out) => out,
             Err(e) => *e,
         };
+        // FS-REL-17: what the act gave is sealed in its own call, then the status is read again.
+        if method.act
+            && matches!(out.exit, 0 | 3)
+            && flow::seal::Acts::signed(&acts)
+            && let Some(id) = acted_flow(params, &out)
+        {
+            let sealed = flow::lock::hold(env, format!("{} seal", method.name))
+                .and_then(|_held| flow::seal::seal(env.root, &acts, &id, &acts.before, &author));
+            if let Err(e) = sealed {
+                return from_error(&e);
+            }
+            out = restatus(host, &id, out);
+        }
         // 15 FS-UML-28 (Q-UML-7): the Markdown view of each IR file is written with its file. A
         // refused call (2) and a stopped or locked one (4) leave the project as it was.
         if !matches!(out.exit, 2 | 4)
@@ -201,6 +338,25 @@ pub fn write(host: &dyn Host, method: &Method, params: &Params, cancel: &Cancel)
         out
     };
     host.with_env(cancel, &mut run)
+}
+
+/// `out` with the status of flow `id` read again, keeping what the act added beside it.
+fn restatus(host: &dyn Host, id: &RecordId, out: Outcome) -> Outcome {
+    let Some(Value::Object(old)) = out.result.as_ref() else {
+        return out;
+    };
+    if !old.contains_key("flow") {
+        return out;
+    }
+    let keep: Vec<(String, Value)> = ["id", "repeated"]
+        .iter()
+        .filter_map(|k| old.get(*k).map(|v| ((*k).to_owned(), v.clone())))
+        .collect();
+    let mut fresh = with_status(host, id);
+    if let Some(Value::Object(o)) = fresh.result.as_mut() {
+        o.extend(keep);
+    }
+    fresh
 }
 
 fn engine<T>(r: Result<T, InterviewError>) -> Result<T, Box<Outcome>> {
@@ -220,8 +376,8 @@ fn text_param<'a>(params: &'a Params, name: &str) -> Result<&'a str, Box<Outcome
         .ok_or_else(|| Box::new(Outcome::rule(&catalogue::PARAMS).with("param", name)))
 }
 
-fn acted(host: &dyn Host, id: &RecordId, did: Acted) -> Outcome {
-    let out = with_status(host, id);
+fn acted(env: &Env<'_>, host: &dyn Host, id: &RecordId, did: Acted) -> Outcome {
+    let out = with_status_in(host, id, env.acts);
     let repeated = did == Acted::Repeated;
     let mut out = out;
     if let Some(Value::Object(o)) = out.result.as_mut() {
@@ -263,10 +419,22 @@ fn act(
                 diff: params.text("diff").map(str::to_owned),
                 path: params.text("path").map(str::to_owned),
                 branch: params.flag("branch"),
+                worktree: params.text("worktree").map(str::to_owned),
                 author: author.to_owned(),
             };
             let id = engine(flow::start::start(env, &request))?;
-            let mut out = with_status(host, &id);
+            // FS-FLOW-61: a flow started in a worktree answers with its status there.
+            let mut out = match request.worktree.as_deref() {
+                Some(folder) => with_status_in(
+                    &super::scope::Scoped {
+                        inner: host,
+                        root: flow::worktree::folder_of(host.root(), folder),
+                    },
+                    &id,
+                    env.acts,
+                ),
+                None => with_status_in(host, &id, env.acts),
+            };
             if let Some(Value::Object(o)) = out.result.as_mut() {
                 o.insert("id".to_owned(), json!(id.to_string()));
             }
@@ -275,13 +443,13 @@ fn act(
         "flow.next" => {
             let id = flow_id(params)?;
             engine(drive::next(env, &id))?;
-            Ok(with_status(host, &id))
+            Ok(with_status_in(host, &id, env.acts))
         }
         "flow.answer" => {
             let id = flow_id(params)?;
             let text = text_param(params, "text")?;
             let question = params.text("question").map(str::to_owned);
-            let (_, st) = status_of(host, &id)?;
+            let (_, st) = status_in(host, &id, env.acts)?;
             let interview_question = question.is_none()
                 && st
                     .waiting
@@ -300,21 +468,21 @@ fn act(
                     },
                 ))?
             };
-            Ok(acted(host, &id, did))
+            Ok(acted(env, host, &id, did))
         }
         "flow.review" => {
             let id = flow_id(params)?;
-            let (_, st) = status_of(host, &id)?;
+            let (_, st) = status_in(host, &id, env.acts)?;
             let phase = st
                 .interview
                 .ok_or_else(|| Box::new(Outcome::failed(5, "flow/not-waiting")))?;
             let did = engine(interview::acts::review(env, &id, phase, author))?;
-            Ok(acted(host, &id, did))
+            Ok(acted(env, host, &id, did))
         }
         "flow.propose" => {
             let id = flow_id(params)?;
             let did = engine(interview::acts::propose(env, &id, author))?;
-            Ok(acted(host, &id, did))
+            Ok(acted(env, host, &id, did))
         }
         "flow.ready" => {
             let id = flow_id(params)?;
@@ -338,7 +506,7 @@ fn act(
                     author: author.to_owned(),
                 },
             ))?;
-            Ok(acted(host, &id, did))
+            Ok(acted(env, host, &id, did))
         }
         "flow.accept" => {
             let id = flow_id(params)?;
@@ -366,7 +534,7 @@ fn act(
                     author: author.to_owned(),
                 },
             ))?;
-            Ok(acted(host, &id, did))
+            Ok(acted(env, host, &id, did))
         }
         "flow.amend" => {
             let id = flow_id(params)?;
@@ -393,7 +561,7 @@ fn act(
                     author: author.to_owned(),
                 },
             ))?;
-            Ok(acted(host, &id, did))
+            Ok(acted(env, host, &id, did))
         }
         "flow.intent" => {
             let id = flow_id(params)?;
@@ -404,7 +572,7 @@ fn act(
                 params.flag("neutral"),
                 author,
             ))?;
-            Ok(acted(host, &id, did))
+            Ok(acted(env, host, &id, did))
         }
         "flow.confirm" => {
             let id = flow_id(params)?;
@@ -414,7 +582,7 @@ fn act(
                 &hash_param(params, "packet")?,
                 author,
             ))?;
-            Ok(acted(host, &id, did))
+            Ok(acted(env, host, &id, did))
         }
         "flow.acceptScenarios" => {
             let id = flow_id(params)?;
@@ -448,7 +616,7 @@ fn act(
                     author: author.to_owned(),
                 },
             ))?;
-            Ok(acted(host, &id, did))
+            Ok(acted(env, host, &id, did))
         }
         "flow.greenLight" => {
             let id = flow_id(params)?;
@@ -458,7 +626,7 @@ fn act(
                 &hash_param(params, "packet")?,
                 author,
             ))?;
-            Ok(acted(host, &id, did))
+            Ok(acted(env, host, &id, did))
         }
         "flow.decide" => {
             let id = flow_id(params)?;
@@ -470,17 +638,17 @@ fn act(
                 None => None,
             };
             let did = engine(life::decide(env, &id, choice, packet.as_ref(), author))?;
-            Ok(acted(host, &id, did))
+            Ok(acted(env, host, &id, did))
         }
         "flow.resume" => {
             let id = flow_id(params)?;
             let did = engine(life::resume(env, &id, author))?;
-            Ok(acted(host, &id, did))
+            Ok(acted(env, host, &id, did))
         }
         "flow.rebase" => {
             let id = flow_id(params)?;
             let did = engine(life::rebase(env, &id, author))?;
-            Ok(acted(host, &id, did))
+            Ok(acted(env, host, &id, did))
         }
         "finding.decide" => {
             let id = params
@@ -496,7 +664,7 @@ fn act(
                     author: author.to_owned(),
                 },
             ))?;
-            let mut out = with_status(host, &id);
+            let mut out = with_status_in(host, &id, env.acts);
             if let Some(Value::Object(o)) = out.result.as_mut() {
                 o.insert("decision".to_owned(), json!(decided.id.to_string()));
                 o.insert("key".to_owned(), json!(decided.key));

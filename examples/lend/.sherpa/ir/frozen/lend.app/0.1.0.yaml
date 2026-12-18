@@ -1,0 +1,159 @@
+sherpa: "1.0"
+kind: composition
+id: lend.app
+version: 0.1.0
+status: frozen
+title: Lend
+description: The Lend app.
+origin:
+  - brief: R-1
+  - brief: A-7
+requires:
+  - ir: lend.loans
+    as: loans
+    version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:0c2afa2e2a13cd244999e6c67e86fff8f59d7a5251bf88888b111fbf849f3c5b
+  - ir: lend.friends
+    as: friends
+    version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:8fac14c2b7ab98a973977e61b1b3eb29682455163b5a3d4870158d48817d86d4
+  - ir: lend.loan-store
+    as: store
+    version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:44b7609ed29406652b99093b69d674631d5e1d104c32c56a04c1b04658c51c90
+  - ir: lend.reminders
+    as: reminders
+    version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:aa65e683ac9035b2a31c3e9dabd15d3878c7a83f4caa678eb0bdedbab2a01c39
+  - ir: lend.contacts
+    as: contacts
+    version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:aa65e683ac9035b2a31c3e9dabd15d3878c7a83f4caa678eb0bdedbab2a01c39
+  - ir: lend.clock
+    as: clock
+    version: ^0.1.0
+    pinned:
+      version: 0.1.0
+      interface: sha256:aa65e683ac9035b2a31c3e9dabd15d3878c7a83f4caa678eb0bdedbab2a01c39
+provides: []
+risk:
+  level: medium
+  reasons:
+    - personal-data
+frozen:
+  hash: sha256:c3e923f0b48818dbf193e9b58b8f55ab81fc3fc34702b658434d90c1171d2ffc
+  act: GL-01a2dfed-4a80-7000-8000-1170fae1aaa7
+  at: 2027-01-04T09:00:00Z
+app:
+  name: Lend
+  targets:
+    - ios
+    - android
+features:
+  - id: loansFeature
+    title: Loans
+    description: The loans feature.
+    origin:
+      - brief: A-7
+    feature: loans
+  - id: friendsFeature
+    title: Friends
+    description: The friends feature.
+    origin:
+      - brief: A-7
+    feature: friends
+entry:
+  id: start
+  title: Start
+  description: The app opens straight to the loans.
+  origin:
+    - brief: A-3
+  to: loans.main
+wiring:
+  - id: oneStore
+    title: One store
+    description: One loan store for the life of the app, shared by both features.
+    origin:
+      - brief: A-7
+    port: store
+    consumers:
+      - loans
+      - friends
+    scope: app
+  - id: reminderService
+    title: Reminders
+    description: The reminders, for the loans.
+    origin:
+      - brief: A-6
+    port: reminders
+    consumers:
+      - loans
+    scope: app
+  - id: clockService
+    title: Clock
+    description: The clock, for the loans.
+    origin:
+      - brief: A-6
+    port: clock
+    consumers:
+      - loans
+    scope: app
+  - id: contactPicker
+    title: Contact picker
+    description: The contact picker, for the friends.
+    origin:
+      - brief: A-2
+    port: contacts
+    consumers:
+      - friends
+    scope: feature
+navigation:
+  - id: toFriends
+    title: To friends
+    description: The loans open the friends.
+    origin:
+      - brief: R-7
+    from: loans.openFriends
+    to: friends.main
+scenarios:
+  - id: friendsAndBack
+    title: The friends open over the loans and close back to them
+    description: The user taps Friends on the loan list, sees the friends, and goes back to the loans.
+    origin:
+      - brief: R-7
+    covers:
+      - toFriends
+    start:
+      entry: start
+    ports:
+      - operation: store.listLoans
+        answer:
+          returns: "[]"
+      - operation: store.listFriends
+        answer:
+          returns: "[]"
+    steps:
+      - expect:
+          screen: loans.LoanList
+          state: ready
+          visible:
+            - friendsButton
+      - send:
+          event: friendsTapped
+      - expect:
+          screen: friends.FriendList
+          state: ready
+      - back: {}
+      - expect:
+          screen: loans.LoanList
+          state: ready

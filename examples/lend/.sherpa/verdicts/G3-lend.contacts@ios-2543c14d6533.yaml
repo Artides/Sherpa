@@ -1,0 +1,43 @@
+record: verdict
+gate: G3
+subject: lend.contacts@ios
+subjectHash: sha256:2543c14d6533dc215da12aa3b5fa31e79d9bb7e102d3573f8af1f5ffe5482735
+results:
+  run:
+    gate: G3
+    subject: lend.contacts@ios
+    subjectHash: sha256:2543c14d6533dc215da12aa3b5fa31e79d9bb7e102d3573f8af1f5ffe5482735
+    status: pass
+    layers:
+      - name: check
+        kind: tool
+        status: pass
+        provenance: tool
+      - name: skill
+        kind: judge
+        status: pass
+        provenance: sampled (0/0)
+      - name: risk
+        kind: judge
+        status: pass
+        provenance: sampled (0/1)
+checks:
+  - check: g3.risk
+    part: lend.contacts@ios
+    key: sha256:70479aaba1953663632038d00fac088d1a48dbe89f6a6e49ae289a89b2931855
+    role: highRiskReviewer
+    aggregate: any
+    samples:
+      - label: g3.risk:lend.contacts:ios:2543c14d
+        callKey: sha256:3d3aa683db2521ab53c1c856e7b8a0dab1bc8ce57a9a5d6c7930b9cb6a47fd37
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+code:
+  ir: lend.contacts
+  target: ios
+  code: sha256:2543c14d6533dc215da12aa3b5fa31e79d9bb7e102d3573f8af1f5ffe5482735
+  version: 0.1.0
+  dataHash: sha256:8536dc6c9f0e9b8b20e6cc4f7eaf27f1749cf3bce3f40a1c77e56e525f3ee36e
+  greenLight: GL-01a2dfed-4a80-7000-8000-1170fae1aaa7
+  packet: sha256:cb5cff58330396544cd753e37053c02bebc805f3c32cf9b4ec47a23a0c260cda

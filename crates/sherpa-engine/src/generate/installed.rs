@@ -78,19 +78,19 @@ pub fn limits(config: &Value) -> Limits {
     }
 }
 
-/// The configuration's `targets` (13 FS-REL-01): a list of target names; a map's keys are read
-/// as that list, in order.
+/// The configuration's `targets` (13 FS-REL-01): a list of target names, in order. Any other
+/// form names no target (reading of 2026-12-18 (M10)); the release side reports it.
 #[must_use]
 pub fn targets(config: &Value) -> Vec<String> {
-    match &config["targets"] {
-        Value::Array(a) => a
-            .iter()
-            .filter_map(Value::as_str)
-            .map(str::to_owned)
-            .collect(),
-        Value::Object(m) => m.keys().cloned().collect(),
-        _ => Vec::new(),
-    }
+    config
+        .get("targets")
+        .and_then(Value::as_array)
+        .map_or_default(|a| {
+            a.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect()
+        })
 }
 
 /// The plan's settings on a project (FS-GEN-10's process half): the configuration's targets, the

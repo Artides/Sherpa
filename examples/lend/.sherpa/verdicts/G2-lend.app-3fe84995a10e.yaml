@@ -1,0 +1,39 @@
+record: verdict
+gate: G2
+subject: lend.app
+subjectHash: sha256:3fe84995a10e401551265323163158191014ab6621d3e014c34ccf475e6d7aac
+results:
+  run:
+    gate: G2
+    subject: lend.app
+    subjectHash: sha256:3fe84995a10e401551265323163158191014ab6621d3e014c34ccf475e6d7aac
+    status: pass
+    layers:
+      - name: program
+        kind: program
+        status: pass
+        provenance: deterministic
+      - name: intent
+        kind: judge
+        status: pass
+        provenance: sampled (0/1)
+      - name: risk
+        kind: judge
+        status: pass
+        provenance: deterministic
+checks:
+  - check: g2.intent
+    part: lend.app
+    key: sha256:34243dc75eeab4949394ac130d5a239991e8ed861d8f387cc326ca278f6e2d1f
+    role: intentJudge
+    aggregate: any
+    samples:
+      - label: g2.intent:lend.app:cb45e760
+        callKey: sha256:97458336fd49c9547304ba9a4af9345cf87e19e8f4c79ce212b285d5bf8d7ee1
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+program:
+  killed: 3
+  countable: 3
+  brief: sha256:a4b880c1634cb8346661b287f43432e2a445b03dcc703864088f145c49b17257

@@ -1,0 +1,416 @@
+target: android
+files:
+  lend.app:
+    outcome: generated
+  lend.clock:
+    outcome: generated
+  lend.contacts:
+    outcome: generated
+  lend.domain:
+    outcome: generated
+  lend.friends:
+    outcome: generated
+  lend.loan-store:
+    outcome: generated
+  lend.loans:
+    outcome: generated
+  lend.reminders:
+    outcome: generated
+units:
+  - unit: workspace/editorconfig
+    path: .editorconfig
+    before: new
+    came: program
+  - unit: workspace/runtimeBuild
+    path: app-runtime/build.gradle.kts
+    before: new
+    came: program
+  - unit: workspace/runtimeWire
+    path: app-runtime/src/main/kotlin/app/runtime/Wire.kt
+    before: new
+    came: program
+  - unit: workspace/runtimeTesting
+    path: app-runtime/src/testFixtures/kotlin/app/runtime/testing/Script.kt
+    before: new
+    came: program
+  - unit: workspace/rootBuild
+    path: build.gradle.kts
+    before: new
+    came: program
+  - unit: workspace/properties
+    path: gradle.properties
+    before: new
+    came: program
+  - unit: lend.app/appBuild
+    path: lend-app/build.gradle.kts
+    before: new
+    came: program
+  - unit: lend.app/root
+    path: lend-app/src/main/kotlin/lend/app/LendAppRoot.kt
+    before: new
+    came: program
+  - unit: lend.app/endToEndTests/friendsFeature
+    path: lend-app/src/test/kotlin/lend/app/FriendsEndToEndTests.kt
+    before: new
+    came: program
+  - unit: lend.app/endToEndTests/loansFeature
+    path: lend-app/src/test/kotlin/lend/app/LoansEndToEndTests.kt
+    before: new
+    came: program
+  - unit: lend.app/endToEndVectors/friendsFeature
+    path: lend-app/src/test/resources/friends.vectors.json
+    before: new
+    came: program
+  - unit: lend.app/endToEndVectors/loansFeature
+    path: lend-app/src/test/resources/loans.vectors.json
+    before: new
+    came: program
+  - unit: lend.clock/conformanceBuild
+    path: lend-clock-conformance/build.gradle.kts
+    before: new
+    came: program
+  - unit: lend.clock/conformanceTests
+    path: lend-clock-conformance/src/test/kotlin/lend/clock/conformance/ConformanceTests.kt
+    before: new
+    came: program
+  - unit: lend.clock/portBuild
+    path: lend-clock/build.gradle.kts
+    before: new
+    came: program
+  - unit: lend.clock/port
+    path: lend-clock/src/main/kotlin/lend/clock/LendClockPort.kt
+    before: new
+    came: program
+  - unit: lend.clock/timed
+    path: lend-clock/src/main/kotlin/lend/clock/TimedLendClockPort.kt
+    before: new
+    came: program
+  - unit: lend.clock/fake
+    path: lend-clock/src/testFixtures/kotlin/lend/clock/FakeLendClockPort.kt
+    before: new
+    came: program
+  - unit: lend.clock/contract
+    path: lend-clock/src/testFixtures/kotlin/lend/clock/LendClockContract.kt
+    before: new
+    came: program
+  - unit: lend.clock/contractCases
+    path: lend-clock/src/testFixtures/resources/lend/clock/cases.json
+    before: new
+    came: program
+  - unit: lend.contacts/conformanceBuild
+    path: lend-contacts-conformance/build.gradle.kts
+    before: new
+    came: program
+  - unit: lend.contacts/conformanceTests
+    path: lend-contacts-conformance/src/test/kotlin/lend/contacts/conformance/ConformanceTests.kt
+    before: new
+    came: program
+  - unit: lend.contacts/portBuild
+    path: lend-contacts/build.gradle.kts
+    before: new
+    came: program
+  - unit: lend.contacts/port
+    path: lend-contacts/src/main/kotlin/lend/contacts/LendContactsPort.kt
+    before: new
+    came: program
+  - unit: lend.contacts/portType/Picked
+    path: lend-contacts/src/main/kotlin/lend/contacts/Picked.kt
+    before: new
+    came: program
+  - unit: lend.contacts/timed
+    path: lend-contacts/src/main/kotlin/lend/contacts/TimedLendContactsPort.kt
+    before: new
+    came: program
+  - unit: lend.contacts/fake
+    path: lend-contacts/src/testFixtures/kotlin/lend/contacts/FakeLendContactsPort.kt
+    before: new
+    came: program
+  - unit: lend.contacts/contract
+    path: lend-contacts/src/testFixtures/kotlin/lend/contacts/LendContactsContract.kt
+    before: new
+    came: program
+  - unit: lend.contacts/contractCases
+    path: lend-contacts/src/testFixtures/resources/lend/contacts/cases.json
+    before: new
+    came: program
+  - unit: lend.domain/domainBuild
+    path: lend-domain/build.gradle.kts
+    before: new
+    came: program
+  - unit: lend.domain/type/Friend
+    path: lend-domain/src/main/kotlin/lend/domain/Friend.kt
+    before: new
+    came: program
+  - unit: lend.domain/invariants/Friend
+    path: lend-domain/src/main/kotlin/lend/domain/FriendInvariants.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.domain/domainError/InvalidLoan
+    path: lend-domain/src/main/kotlin/lend/domain/InvalidLoan.kt
+    before: new
+    came: program
+  - unit: lend.domain/type/Loan
+    path: lend-domain/src/main/kotlin/lend/domain/Loan.kt
+    before: new
+    came: program
+  - unit: lend.domain/invariants/Loan
+    path: lend-domain/src/main/kotlin/lend/domain/LoanInvariants.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.domain/lifecycle/LoanLifecycle
+    path: lend-domain/src/main/kotlin/lend/domain/LoanLifecycle.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.domain/type/LoanStatus
+    path: lend-domain/src/main/kotlin/lend/domain/LoanStatus.kt
+    before: new
+    came: program
+  - unit: lend.domain/domainTests
+    path: lend-domain/src/test/kotlin/lend/domain/DomainTests.kt
+    before: new
+    came: program
+  - unit: lend.domain/domainVectors
+    path: lend-domain/src/test/resources/vectors.json
+    before: new
+    came: program
+  - unit: lend.friends/featureBuild
+    path: lend-friends/build.gradle.kts
+    before: new
+    came: program
+  - unit: lend.friends/useCase/addFriend
+    path: lend-friends/src/main/kotlin/lend/friends/AddFriend.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.friends/screenModel/AddFriend
+    path: lend-friends/src/main/kotlin/lend/friends/AddFriendModel.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.friends/screenView/AddFriend
+    path: lend-friends/src/main/kotlin/lend/friends/AddFriendView.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.friends/contracts
+    path: lend-friends/src/main/kotlin/lend/friends/Contracts.kt
+    before: new
+    came: program
+  - unit: lend.friends/flow
+    path: lend-friends/src/main/kotlin/lend/friends/Flow.kt
+    before: new
+    came: program
+  - unit: lend.friends/screenModel/FriendList
+    path: lend-friends/src/main/kotlin/lend/friends/FriendListModel.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.friends/screenView/FriendList
+    path: lend-friends/src/main/kotlin/lend/friends/FriendListView.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.friends/featureErrors
+    path: lend-friends/src/main/kotlin/lend/friends/LendFriendsError.kt
+    before: new
+    came: program
+  - unit: lend.friends/useCase/loadFriends
+    path: lend-friends/src/main/kotlin/lend/friends/LoadFriends.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.friends/useCase/pickContact
+    path: lend-friends/src/main/kotlin/lend/friends/PickContact.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.friends/strings
+    path: lend-friends/src/main/kotlin/lend/friends/Strings.kt
+    before: new
+    came: program
+  - unit: lend.friends/stringTable/it
+    path: lend-friends/src/main/res/values-it/strings.xml
+    before: new
+    came: program
+  - unit: lend.friends/stringTable/en
+    path: lend-friends/src/main/res/values/strings.xml
+    before: new
+    came: program
+  - unit: lend.friends/scenarioTests
+    path: lend-friends/src/test/kotlin/lend/friends/ScenarioTests.kt
+    before: new
+    came: program
+  - unit: lend.friends/featureVectors
+    path: lend-friends/src/test/resources/vectors.json
+    before: new
+    came: program
+  - unit: lend.loan-store/conformanceBuild
+    path: lend-loan-store-conformance/build.gradle.kts
+    before: new
+    came: program
+  - unit: lend.loan-store/conformanceTests
+    path: lend-loan-store-conformance/src/test/kotlin/lend/loanstore/conformance/ConformanceTests.kt
+    before: new
+    came: program
+  - unit: lend.loan-store/portBuild
+    path: lend-loan-store/build.gradle.kts
+    before: new
+    came: program
+  - unit: lend.loan-store/port
+    path: lend-loan-store/src/main/kotlin/lend/loanstore/LendLoanStorePort.kt
+    before: new
+    came: program
+  - unit: lend.loan-store/timed
+    path: lend-loan-store/src/main/kotlin/lend/loanstore/TimedLendLoanStorePort.kt
+    before: new
+    came: program
+  - unit: lend.loan-store/fake
+    path: lend-loan-store/src/testFixtures/kotlin/lend/loanstore/FakeLendLoanStorePort.kt
+    before: new
+    came: program
+  - unit: lend.loan-store/contract
+    path: lend-loan-store/src/testFixtures/kotlin/lend/loanstore/LendLoanStoreContract.kt
+    before: new
+    came: program
+  - unit: lend.loan-store/contractCases
+    path: lend-loan-store/src/testFixtures/resources/lend/loanstore/cases.json
+    before: new
+    came: program
+  - unit: lend.loans/featureBuild
+    path: lend-loans/build.gradle.kts
+    before: new
+    came: program
+  - unit: lend.loans/screenModel/AddLoan
+    path: lend-loans/src/main/kotlin/lend/loans/AddLoanModel.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/screenView/AddLoan
+    path: lend-loans/src/main/kotlin/lend/loans/AddLoanView.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/contracts
+    path: lend-loans/src/main/kotlin/lend/loans/Contracts.kt
+    before: new
+    came: program
+  - unit: lend.loans/flow
+    path: lend-loans/src/main/kotlin/lend/loans/Flow.kt
+    before: new
+    came: program
+  - unit: lend.loans/hooks
+    path: lend-loans/src/main/kotlin/lend/loans/Hooks.kt
+    before: new
+    came: program
+  - unit: lend.loans/featureErrors
+    path: lend-loans/src/main/kotlin/lend/loans/LendLoansError.kt
+    before: new
+    came: program
+  - unit: lend.loans/useCase/lendThing
+    path: lend-loans/src/main/kotlin/lend/loans/LendThing.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/useCase/loadFriends
+    path: lend-loans/src/main/kotlin/lend/loans/LoadFriends.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/useCase/loadLoans
+    path: lend-loans/src/main/kotlin/lend/loans/LoadLoans.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/screenModel/LoanDetail
+    path: lend-loans/src/main/kotlin/lend/loans/LoanDetailModel.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/screenView/LoanDetail
+    path: lend-loans/src/main/kotlin/lend/loans/LoanDetailView.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/screenModel/LoanList
+    path: lend-loans/src/main/kotlin/lend/loans/LoanListModel.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/screenView/LoanList
+    path: lend-loans/src/main/kotlin/lend/loans/LoanListView.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/useCase/loseLoan
+    path: lend-loans/src/main/kotlin/lend/loans/LoseLoan.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/useCase/returnLoan
+    path: lend-loans/src/main/kotlin/lend/loans/ReturnLoan.kt
+    before: new
+    came: cache
+    model: claude-haiku-5-5
+  - unit: lend.loans/strings
+    path: lend-loans/src/main/kotlin/lend/loans/Strings.kt
+    before: new
+    came: program
+  - unit: lend.loans/stringTable/it
+    path: lend-loans/src/main/res/values-it/strings.xml
+    before: new
+    came: program
+  - unit: lend.loans/stringTable/en
+    path: lend-loans/src/main/res/values/strings.xml
+    before: new
+    came: program
+  - unit: lend.loans/scenarioTests
+    path: lend-loans/src/test/kotlin/lend/loans/ScenarioTests.kt
+    before: new
+    came: program
+  - unit: lend.loans/featureVectors
+    path: lend-loans/src/test/resources/vectors.json
+    before: new
+    came: program
+  - unit: lend.reminders/conformanceBuild
+    path: lend-reminders-conformance/build.gradle.kts
+    before: new
+    came: program
+  - unit: lend.reminders/conformanceTests
+    path: lend-reminders-conformance/src/test/kotlin/lend/reminders/conformance/ConformanceTests.kt
+    before: new
+    came: program
+  - unit: lend.reminders/portBuild
+    path: lend-reminders/build.gradle.kts
+    before: new
+    came: program
+  - unit: lend.reminders/portDefault
+    path: lend-reminders/src/main/kotlin/lend/reminders/DefaultLendRemindersPort.kt
+    before: new
+    came: program
+  - unit: lend.reminders/port
+    path: lend-reminders/src/main/kotlin/lend/reminders/LendRemindersPort.kt
+    before: new
+    came: program
+  - unit: lend.reminders/timed
+    path: lend-reminders/src/main/kotlin/lend/reminders/TimedLendRemindersPort.kt
+    before: new
+    came: program
+  - unit: lend.reminders/fake
+    path: lend-reminders/src/testFixtures/kotlin/lend/reminders/FakeLendRemindersPort.kt
+    before: new
+    came: program
+  - unit: lend.reminders/contract
+    path: lend-reminders/src/testFixtures/kotlin/lend/reminders/LendRemindersContract.kt
+    before: new
+    came: program
+  - unit: lend.reminders/contractCases
+    path: lend-reminders/src/testFixtures/resources/lend/reminders/cases.json
+    before: new
+    came: program
+  - unit: workspace/settings
+    path: settings.gradle.kts
+    before: new
+    came: program

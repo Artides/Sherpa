@@ -13,7 +13,7 @@ use crate::act::Act;
 use crate::{FAILED, INVALID, NO_KEY, SECRET_VALUE, SignError};
 
 /// Where the signing key came from (FS-REL-17).
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum KeySource {
     /// The act's `key` parameter.
@@ -33,7 +33,7 @@ pub struct Key {
 }
 
 /// A signature of an act (FS-REL-17).
-#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Signature {
     /// The namespace it was made under.

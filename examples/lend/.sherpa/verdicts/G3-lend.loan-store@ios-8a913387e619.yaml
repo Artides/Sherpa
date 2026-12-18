@@ -1,0 +1,43 @@
+record: verdict
+gate: G3
+subject: lend.loan-store@ios
+subjectHash: sha256:8a913387e619b57108302f27be26d2760e46a24644231218290108b16f247d48
+results:
+  run:
+    gate: G3
+    subject: lend.loan-store@ios
+    subjectHash: sha256:8a913387e619b57108302f27be26d2760e46a24644231218290108b16f247d48
+    status: pass
+    layers:
+      - name: check
+        kind: tool
+        status: pass
+        provenance: tool
+      - name: skill
+        kind: judge
+        status: pass
+        provenance: sampled (0/0)
+      - name: risk
+        kind: judge
+        status: pass
+        provenance: sampled (0/1)
+checks:
+  - check: g3.risk
+    part: lend.loan-store@ios
+    key: sha256:aa8d717525ddfb7557f578e09074d5a509764bd54799228b9ca22ae6258d4b0e
+    role: highRiskReviewer
+    aggregate: any
+    samples:
+      - label: g3.risk:lend.loan-store:ios:8a913387
+        callKey: sha256:83f90ce0cc23b65a73c71cfa5d6bf62d0418c5d712f8ae0a41cc686439584232
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+code:
+  ir: lend.loan-store
+  target: ios
+  code: sha256:8a913387e619b57108302f27be26d2760e46a24644231218290108b16f247d48
+  version: 0.1.0
+  dataHash: sha256:c8afefdd29905c1f117d6e47cece845238ed5129811554da410f47ce8947f695
+  greenLight: GL-01a2dfed-4a80-7000-8000-1170fae1aaa7
+  packet: sha256:cb5cff58330396544cd753e37053c02bebc805f3c32cf9b4ec47a23a0c260cda

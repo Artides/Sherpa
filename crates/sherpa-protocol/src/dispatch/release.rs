@@ -24,7 +24,7 @@ use crate::outcome::Outcome;
 use crate::params::Params;
 
 /// The tools of a read: none runs.
-struct NoTools;
+pub(super) struct NoTools;
 
 impl ToolRunner for NoTools {
     fn run(&self, call: &ToolCall, _: &Cancel) -> Result<ToolOutcome, ToolError> {
@@ -35,7 +35,7 @@ impl ToolRunner for NoTools {
     }
 }
 
-static NO_PACKS: BTreeMap<String, Pack> = BTreeMap::new();
+pub(super) static NO_PACKS: BTreeMap<String, Pack> = BTreeMap::new();
 
 /// The outcome of a release error: its exit, its first rule and that rule's parameters.
 pub(crate) fn from_release(e: &ReleaseError) -> Outcome {
@@ -65,12 +65,12 @@ pub(crate) fn from_release(e: &ReleaseError) -> Outcome {
 
 /// The person's settings folder: `$SHERPA_HOME` or `~/.config/sherpa` as the process's
 /// environment says, else the host's.
-fn home_of(host: &dyn Host) -> Option<Home> {
+pub(super) fn home_of(host: &dyn Host) -> Option<Home> {
     Home::from_env(&host.env_vars()).or_else(|| host.home().map(Home::at))
 }
 
 /// Runs `f` on a read's release context: the host's packs, no tool, the host's clock.
-fn read<T>(host: &dyn Host, f: impl FnOnce(&Release<'_>) -> T) -> T {
+pub(super) fn read<T>(host: &dyn Host, f: impl FnOnce(&Release<'_>) -> T) -> T {
     let home = home_of(host);
     let env = host.env_vars();
     let clock = FixedClock::new(host.now());
@@ -81,6 +81,7 @@ fn read<T>(host: &dyn Host, f: impl FnOnce(&Release<'_>) -> T) -> T {
         env: &env,
         packs: host.packs().unwrap_or(&NO_PACKS),
         tools: &NoTools,
+        local: &NoTools,
         clock: &clock,
         ids: &SystemIds,
         cancel: &cancel,
@@ -107,12 +108,16 @@ fn write(
             Some(c) => (c.packs, c.tools),
             None => (host.packs().unwrap_or(&NO_PACKS), &NoTools),
         };
+        // 13 FS-REL-19 (reading of 2026-12-18 (M10)): `git` and `ssh-keygen` run here, whatever
+        // answers the recipes.
+        let local = sherpa_tools::ProcessRunner::new(host.root());
         let ctx = Release {
             root: host.root(),
             home: home.as_ref(),
             env: &vars,
             packs,
             tools,
+            local: &local,
             clock: env.clock,
             ids: env.ids,
             cancel,
@@ -352,15 +357,82 @@ pub fn target_unlink(host: &dyn Host, params: &Params, cancel: &Cancel) -> Outco
     })
 }
 
-/// `target.secret {target, field, ref}` (FS-REL-12): a reference only.
-pub fn target_secret(host: &dyn Host, params: &Params, cancel: &Cancel) -> Outcome {
-    let (Some(target), Some(field), Some(reference)) = (
-        params.text("target"),
-        params.text("field"),
-        params.text("ref"),
-    ) else {
+/// Standard input is not a terminal, or the front has none, for `--prompt` (FS-REL-12, exit 2).
+pub const NO_TERMINAL: &str = "secret/no-terminal";
+
+/// The credential store's item a prompted secret of `target`'s `field` goes to, in the project at
+/// `root`: service `sherpa.<project key>`, account `<target>.<field>` (13 FS-REL-12, reading of
+/// 2026-12-18).
+#[must_use]
+pub fn prompted_item(root: &std::path::Path, target: &str, field: &str) -> (String, String) {
+    (
+        format!("sherpa.{}", sherpa_engine::release::home::project_key(root)),
+        format!("{target}.{field}"),
+    )
+}
+
+/// `target.secret {target, field, ref | prompt}` (FS-REL-12): a reference only; with `prompt`,
+/// on a front with a terminal, the value read without echo goes to the credential store and its
+/// `keychain:` reference is recorded. The value is never written, returned or sent.
+pub fn target_secret(
+    host: &dyn Host,
+    params: &Params,
+    cancel: &Cancel,
+    prompt: Option<super::Prompt<'_>>,
+) -> Outcome {
+    let (Some(target), Some(field)) = (params.text("target"), params.text("field")) else {
         return Outcome::rule(&catalogue::PARAMS);
     };
+    let asked = params.flag("prompt");
+    match (params.text("ref"), asked) {
+        (Some(_), true) | (None, false) => {
+            return Outcome::rule(&catalogue::PARAMS).with("param", "ref");
+        }
+        _ => {}
+    }
+    if asked {
+        // Refused before anything runs: no terminal, no prompt.
+        let Some(prompt) = prompt.filter(|p| p.terminal.is_terminal()) else {
+            return Outcome::failed(2, NO_TERMINAL);
+        };
+        return write(host, params, cancel, "target.secret", &mut |ctx, _| {
+            release::settings::secret_field(ctx, target, field)?;
+            let (service, account) = prompted_item(ctx.root, target, field);
+            let reference = format!("keychain:{service}/{account}");
+            let value = prompt
+                .terminal
+                .read_hidden(&format!("{target} {field}: "))
+                .map_err(|e| {
+                    ReleaseError::Usage(Box::new(
+                        Diagnostic::error(sherpa_base::RuleId::new(NO_TERMINAL))
+                            .with("reason", e.to_string()),
+                    ))
+                })?;
+            // Nothing typed, or the store refused (the person declined its prompt): it waits for
+            // the person, as a reference that does not resolve (FS-REL-11).
+            let unresolved = |why: Option<String>| {
+                let mut d = Diagnostic::error(sherpa_pack::settings::SECRET_UNRESOLVED)
+                    .with("field", field)
+                    .with("reference", reference.clone());
+                if let Some(w) = why {
+                    d = d.with("reason", w);
+                }
+                ReleaseError::Waits(vec![d])
+            };
+            if value.is_empty() {
+                return Err(unresolved(None));
+            }
+            // Known to the process from now on: nothing it keeps or sends holds it.
+            sherpa_store::secrets::register(&value);
+            prompt
+                .store
+                .store(&service, &account, &value)
+                .map_err(|why| unresolved(Some(why)))?;
+            release::settings::secret(ctx, target, field, &reference)
+                .map(|()| Outcome::ok(json!({"target": target, "field": field, "ref": reference})))
+        });
+    }
+    let reference = params.text("ref").unwrap_or_default();
     write(host, params, cancel, "target.secret", &mut |ctx, _| {
         release::settings::secret(ctx, target, field, reference)
             .map(|()| Outcome::ok(json!({"target": target, "field": field, "ref": reference})))
@@ -503,13 +575,11 @@ fn gate_outcome(result: &sherpa_engine::gate::result::GateResult, extra: Value) 
 }
 
 /// `gate.run {gate: G5, subject}` (FS-REL-34): `subject` is the artifact,
-/// `<composition>@<target>[:<env>]`. G1 to G4 run as steps of their flows; their run on a
-/// person's command is not bound yet (`method/unbound`).
+/// `<composition>@<target>[:<env>]`. G1 to G4 outside a flow are a check of committed state
+/// ([`super::gates`]).
 pub fn gate_run(host: &dyn Host, params: &Params, cancel: &Cancel) -> Outcome {
     if params.text("gate") != Some("G5") {
-        return Outcome::rule(&catalogue::UNBOUND)
-            .with("method", "gate.run")
-            .with("gate", params.text("gate").unwrap_or_default());
+        return super::gates::run(host, params, cancel);
     }
     let Some((app, target, env)) = params.text("subject").and_then(artifact) else {
         return Outcome::rule(&catalogue::PARAMS).with("param", "subject");

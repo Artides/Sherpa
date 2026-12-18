@@ -52,6 +52,7 @@ fn recording(program: &str, args: &[&str], files: &[(&str, &[u8])]) -> Recording
                 .map(|(p, b)| ((*p).to_owned(), b.to_vec()))
                 .collect(),
         },
+        skipped: Vec::new(),
     }
 }
 

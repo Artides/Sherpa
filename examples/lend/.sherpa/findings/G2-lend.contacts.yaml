@@ -1,0 +1,8 @@
+record: findings
+gate: G2
+subject: lend.contacts
+subjectHash: sha256:5593fddd0c534167866cae74e54834e524585eafec803fffb12f708de5b7a34c
+findings: []
+reviews:
+  - version: 0.1.0
+    hash: sha256:5593fddd0c534167866cae74e54834e524585eafec803fffb12f708de5b7a34c

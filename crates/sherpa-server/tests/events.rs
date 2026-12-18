@@ -40,6 +40,8 @@ struct Busy {
     entries: u64,
     finding: Option<Value>,
     secret_entry: bool,
+    /// When set, the write waits after its findings record until this file exists.
+    pause: Option<PathBuf>,
 }
 
 impl Busy {
@@ -73,7 +75,15 @@ impl Busy {
             let text = sherpa_text::to_yaml(record).unwrap();
             let path = self.inner.root.join(".sherpa/findings/G2-lend.loans.yaml");
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, text).unwrap();
+            sherpa_store::write_atomic(&path, text.as_bytes()).unwrap();
+        }
+        if let Some(gate) = &self.pause {
+            for _ in 0..2000 {
+                if gate.exists() {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
         }
     }
 }
@@ -146,6 +156,7 @@ fn fs_proto_26_long_write_sends_log_and_progress() {
         entries: 300,
         finding: None,
         secret_entry: false,
+        pause: None,
     };
     let s = listen(Arc::new(host), options()).unwrap();
     let mut c = Client::hello(&s.socket);
@@ -195,6 +206,7 @@ fn fs_proto_26_read_sends_no_event_while_the_log_grows() {
         entries: 20,
         finding: None,
         secret_entry: false,
+        pause: None,
     };
     let s = listen(Arc::new(host), options()).unwrap();
     let mut c = Client::hello(&s.socket);
@@ -221,6 +233,7 @@ fn fs_proto_25_finding_events_follow_the_record() {
             entries: 0,
             finding: Some(record("open")),
             secret_entry: false,
+            pause: None,
         }),
         options(),
     )
@@ -251,6 +264,7 @@ fn fs_proto_25_finding_events_follow_the_record() {
             entries: 0,
             finding: Some(record("toChange")),
             secret_entry: false,
+            pause: None,
         }),
         options(),
     )
@@ -268,6 +282,60 @@ fn fs_proto_25_finding_events_follow_the_record() {
     s.stop();
 }
 
+// spec: FS-PROTO-26, FS-PROTO-25
+#[test]
+fn fs_proto_26_finding_is_sent_when_it_is_raised() {
+    let p = lend();
+    let gate = p.path().join("go-on");
+    let s = listen(
+        Arc::new(Busy {
+            inner: TestHost::new(p.path()),
+            entries: 0,
+            finding: Some(record("open")),
+            secret_entry: false,
+            pause: Some(gate.clone()),
+        }),
+        options(),
+    )
+    .unwrap();
+    let mut c = Client::hello(&s.socket);
+    let d = c.call("ir.diagram", json!({"diagram": "lend.loans#navigation"}));
+    let node = d["result"]["nodes"][0]["id"].as_str().unwrap().to_owned();
+    let id = c.send(
+        "diagram.layout",
+        json!({"diagram": "lend.loans#navigation", "positions": {node: {"x": 1, "y": 1}}}),
+    );
+    // The write is still running, held after it wrote its findings record: the finding is sent.
+    let mut seen = false;
+    for _ in 0..500 {
+        if c.events().iter().any(|e| e["type"] == "finding") {
+            seen = true;
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(seen, "no finding while the write ran: {:?}", c.events());
+    let k = kinds(&c.events());
+    assert_eq!(k.first().map(String::as_str), Some("stage"), "{k:?}");
+    assert_eq!(k.iter().filter(|t| *t == "stage").count(), 1, "{k:?}");
+    assert!(!k.contains(&"workspace".to_owned()), "{k:?}");
+    assert!(c.answers.lock().unwrap().get(&id.to_string()).is_none());
+    std::fs::write(&gate, b"").unwrap();
+    assert!(c.answer(&id).get("result").is_some());
+    std::thread::sleep(Duration::from_millis(200));
+    // Sent once: the events after the call leave it out; then workspace and stage finished.
+    let events = c.events();
+    let k = kinds(&events);
+    assert_eq!(k.iter().filter(|t| *t == "finding").count(), 1, "{k:?}");
+    let f = k.iter().position(|t| t == "finding").unwrap();
+    let w = k.iter().position(|t| t == "workspace").unwrap();
+    assert!(f < w, "{k:?}");
+    assert_eq!(k.last().map(String::as_str), Some("stage"));
+    let seqs: Vec<u64> = events.iter().map(|e| e["seq"].as_u64().unwrap()).collect();
+    assert!(seqs.windows(2).all(|w| w[1] == w[0] + 1), "{seqs:?}");
+    s.stop();
+}
+
 // spec: FS-PROTO-29, FS-PROTO-25
 #[test]
 fn fs_proto_29_secret_in_a_log_entry_is_withheld() {
@@ -280,6 +348,7 @@ fn fs_proto_29_secret_in_a_log_entry_is_withheld() {
             entries: 5,
             finding: None,
             secret_entry: true,
+            pause: None,
         }),
         options(),
     )
@@ -319,6 +388,7 @@ fn fs_proto_28_slow_reader_gets_merged_run_log() {
             entries: 1000,
             finding: None,
             secret_entry: false,
+            pause: None,
         }),
         options(),
     )

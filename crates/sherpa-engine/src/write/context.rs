@@ -154,7 +154,7 @@ fn decision_block(
         return Ok(None);
     };
     let read = sherpa_brief::load::read_decisions(&text, &path);
-    let Some(mut log) = read.value else {
+    let Some(mut log) = read.value.map(|l| crate::flow::seal::log_counted(root, l)) else {
         return Err(InterviewError::Record(Box::new(
             read.diagnostics
                 .into_iter()
@@ -211,7 +211,7 @@ pub(crate) fn decisions_text(root: &Path, brief: &str) -> Option<String> {
     let path = decisions_path(brief);
     let text = std::fs::read_to_string(root.join(&path)).ok()?;
     let log = sherpa_brief::load::read_decisions(&text, &path).value?;
-    prompt_text(&log).ok()
+    prompt_text(&crate::flow::seal::log_counted(root, log)).ok()
 }
 
 /// The project's asset files, `path (format)`, sorted.

@@ -1,0 +1,53 @@
+record: findings
+gate: G2
+subject: lend.loans
+subjectHash: sha256:3a17df5cc4a2f19a432db2caa758c6a4ebfed301349be1c1cd42fbc50650fed0
+findings:
+  - id: F-01a2dfed-4a80-7000-8000-03d7764b0911
+    title: An implementer would have to guess
+    finding:
+      key: g2.guess:LoanDetail
+      role: probe
+      elements:
+        - LoanDetail
+      evidence:
+        elements:
+          - id: LoanDetail
+            exists: true
+        why: Whether the other button works while a mark is saving.
+      verified: false
+      severity: question
+      raised: 1/4
+      merged: 0
+      about:
+        - lend.loans
+      options:
+        - keep
+        - change
+      proposed: keep
+    state: resolved
+    elementHash: sha256:05f297c1031dd7a031acaea867bdbc7d40e32542d3d23d25c2908d6ee16cbebb
+    answers:
+      - chose: change
+        elementHash: sha256:05f297c1031dd7a031acaea867bdbc7d40e32542d3d23d25c2908d6ee16cbebb
+        reason: "No: while it's saving, both buttons are off."
+        author: Lend Developer <developer@lend.example>
+        id: A-01a2dfed-4a80-7000-8000-043880a3f30f
+    flow: CH-01a2dfed-4a80-7000-8000-01458c107ed2
+    question: |
+      A reviewer of the specification asked about one of its parts. Whether the other button works while a mark is saving.
+
+      References
+      - finding: g2.guess:LoanDetail
+      - about: lend.loans
+      - elements: LoanDetail
+      - judge: probe
+      - evidence: unverified
+      - raised: 1/4; merged: 0
+      - options: keep, change; proposed: keep
+    rounds: 1
+    reviser:
+      answer: patch
+reviews:
+  - version: 0.1.0
+    hash: sha256:3a17df5cc4a2f19a432db2caa758c6a4ebfed301349be1c1cd42fbc50650fed0

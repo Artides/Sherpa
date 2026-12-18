@@ -1,0 +1,8 @@
+record: findings
+gate: G2
+subject: lend.loan-store
+subjectHash: sha256:0cd22b08c1655ca31373643265b83ae7d74ed6fbbd509e19392161ee1fc2dd90
+findings: []
+reviews:
+  - version: 0.1.0
+    hash: sha256:0cd22b08c1655ca31373643265b83ae7d74ed6fbbd509e19392161ee1fc2dd90

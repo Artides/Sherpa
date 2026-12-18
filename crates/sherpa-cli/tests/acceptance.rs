@@ -885,9 +885,7 @@ const STANDING: &str = "2026-12-24T10:00:00.000Z";
 
 /// A model configuration with providers and tiers, for a recording to answer through.
 const MODELS: &str = "sherpa: \"1.0\"
-targets:
-  ios: {}
-  android: {}
+targets: [ios, android]
 providers:
   sub: {kind: claude-code}
 models:

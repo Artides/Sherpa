@@ -25,6 +25,7 @@ sherpa-protocol = { path = "../sherpa-protocol" }
 sherpa-server = { path = "../sherpa-server" }
 sherpa-text = { path = "../sherpa-text" }
 sherpa-tools = { path = "../sherpa-tools" }
+rustix = { workspace = true, features = ["termios"] }
 signal-hook.workspace = true
 
 [dev-dependencies]

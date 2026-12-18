@@ -1,0 +1,5 @@
+record: findings
+gate: G3
+subject: lend.reminders@ios
+subjectHash: sha256:b59bf3a768687a98fb3f1809f13d6d7a31cdadb0da620f7a0cd452298bbd5e3e
+findings: []

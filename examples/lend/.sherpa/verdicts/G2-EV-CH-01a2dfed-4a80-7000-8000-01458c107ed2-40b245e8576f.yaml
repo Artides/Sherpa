@@ -1,0 +1,27 @@
+record: verdict
+gate: G2
+subject: EV-CH-01a2dfed-4a80-7000-8000-01458c107ed2
+subjectHash: sha256:40b245e8576fd9b5340e733b868e2949a5a5b15b550bf1d02dc51276cfb094b7
+results:
+  run:
+    gate: G2
+    subject: EV-CH-01a2dfed-4a80-7000-8000-01458c107ed2
+    subjectHash: sha256:40b245e8576fd9b5340e733b868e2949a5a5b15b550bf1d02dc51276cfb094b7
+    status: pass
+    layers:
+      - name: evaluator
+        kind: judge
+        status: pass
+        provenance: sampled (0/1)
+checks:
+  - check: gate.evaluate
+    part: CH-01a2dfed-4a80-7000-8000-01458c107ed2
+    key: sha256:912bc8c9c805f1df2bdaf982369cc6e296a38eae024048aed40fa30b27ceaf5e
+    role: evaluator
+    aggregate: any
+    samples:
+      - label: gate.evaluate:CH-01a2dfed-4a80-7000-8000-01458c107ed2:40b245e8
+        callKey: sha256:0224e43b9db533ceb483f6eaafb738eb7e439fa5c2f50c3902bab232062d3b98
+        reports: []
+    findings: []
+    provenance: sampled (0/1)

@@ -107,6 +107,7 @@ fn closed(root: &Path, brief: &str) -> Vec<String> {
     std::fs::read_to_string(root.join(&p))
         .ok()
         .and_then(|t| sherpa_brief::load::read_decisions(&t, &p).value)
+        .map(|log| crate::flow::seal::log_counted(root, log))
         .map_or_else(Vec::new, |log| {
             log.entries.into_iter().filter_map(|d| d.closes).collect()
         })

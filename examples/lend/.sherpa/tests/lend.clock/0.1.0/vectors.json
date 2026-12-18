@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "calls": [
+        {
+          "operation": "now",
+          "with": {}
+        }
+      ],
+      "id": "now-1"
+    }
+  ],
+  "hash": "sha256:8cb53b6fa715bd2bbe4a907fdfcf961efb6b1264279850cad17b6833ab4d986a",
+  "ir": "lend.clock",
+  "machines": [
+    {
+      "event": "now",
+      "machine": "protocol",
+      "outcomes": [
+        {
+          "to": "ready",
+          "transition": "nowAnyTime"
+        }
+      ],
+      "state": "ready"
+    }
+  ],
+  "oracle": "1.0.0",
+  "version": "0.1.0"
+}

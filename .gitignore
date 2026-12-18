@@ -30,3 +30,15 @@ node_modules/
 
 # Spike builds (M0).
 spikes/**/target/
+
+# Build output of the old IDE and its spikes; the IDE's sources return at the IDE rewrite.
+ide/**/target/
+
+# Build output of the old TypeScript engine (removed at the rewrite, 0206).
+/dist/
+
+# Per machine, written by Android Studio, Gradle and Xcode: SDK paths and personal state (FS-PRIN-16).
+local.properties
+xcuserdata/
+DerivedData/
+*.xcuserstate

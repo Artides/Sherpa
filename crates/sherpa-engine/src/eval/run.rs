@@ -256,6 +256,7 @@ impl Copy {
             vocabulary: h.vocabulary,
             failpoints: &NoFailpoints,
             code: None,
+            acts: None,
         }
     }
 }

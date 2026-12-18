@@ -95,6 +95,8 @@ The table holds exactly these methods. **R** read, **W** write; flags: **L** lon
 
 > **Note 2026-12-18 (M9, part 3): what is not bound yet.** `gate.run` on G1 to G4 on a person's command answers `method/unbound`: the engine runs those gates only as flow steps so far, and 07 does not say which brief and drafts a G2 run outside a flow rests on. `eval.run`, `eval.canary`, `eval.stability` and `eval.accept` answer `method/unbound`: a production suite run needs the reference app as case material and its scripts (M10), and the canary, stability and acceptance have no engine function yet. Flow acts record no signature yet: only the release acts (`gate.approve`, `release.cut`, `target.link` and `target.unlink` with `app`, `approvers.sign`) take `key` to the engine.
 
+> **Note 2026-12-18 (M10):** `gate.run` on G1 to G4 is bound as 07 FS-GATE-05's M10 note reads it; flow acts take `key` and are signed in a project that signs (13 FS-REL-19's M10 note); `flow.start` takes `worktree` (08 FS-FLOW-61's M10 note); `target.secret` takes `prompt` on the command line (13 FS-REL-12's M10 note).
+
 - **Source:** the acts and reads of [05](05-interview-brief.md)–[13](13-targets-release.md) and [15](15-diagrams.md); plan §7.6 (the reads the IDE relies on, the acts); old docs `docs/protocol.md` §12 (99 methods; the retired ones are listed in Deliberate differences).
 - **Acceptance:**
   - `fs_proto_02_table_lists_exactly_these_methods`: *Given* the method table, *when* its names, kinds and flags are listed, *then* they equal the table above, row for row.
@@ -346,6 +348,8 @@ For a write call, the server sends: `stage` started; while it runs, `progress` a
   - `fs_proto_26_read_sends_nothing`: *Given* a subscribed client, *when* every read method runs, *then* no event is sent.
 
 > **Note 2026-12-18 (M9, part 3):** while a write runs, the server reads the run log the host's calls append to (the process's `.sherpa/runs/R-<pid>.jsonl`) from where it ended when the call started, and reads it once more after the call returns, so no entry is missed. Each entry appended is one `log {entry}` and one `progress {call, method, flow?, step, done, calls, inputTokens, outputTokens, costUsd}`: `step` is the flow's next step as last seen (the method's name for a call not on a flow), `done` the entries appended so far, the figures FS-MODEL-38's (uncached calls only, cached ones count zero); `of` is not sent, because no step knows its total in advance. A `finding` event is sent for each findings record entry (keyed by its record ID) that is new or whose key, severity or state changed, and with `status: closed` for one gone from its record; findings and approvals are read from the records the call wrote, after it returns and before `workspace`. A call on a flow in a worktree (08 FS-FLOW-62) sends the worktree's `workspace` changes with `flow` and paths relative to the worktree, and the main tree's own changes (its stub) as for any call.
+
+> **Note 2026-12-18 (M10): findings sent as they are raised.** While a write runs, the server reads the findings and approval records of the call's tree every 25 ms, and once more after the call returns, and sends a `finding` (or approval) event as soon as it is recorded, keeping the order and seq rules; the events after the call leave out what was already sent. This replaces the part of the M9 note above that sends findings and approvals after the call returns.
 
 #### FS-PROTO-27 `rpc.since` replays after a dropped connection
 

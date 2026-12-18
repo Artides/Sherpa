@@ -6,6 +6,7 @@
 
 mod files;
 mod flows;
+mod gates;
 mod gc;
 mod generation;
 mod more;
@@ -27,6 +28,7 @@ use crate::params::Params;
 use crate::table::{Kind, Method};
 
 pub use gc::Limits as GcLimits;
+pub use release::{NO_TERMINAL, prompted_item};
 
 /// What the engine needs from the process that runs a call.
 pub trait Host: Send + Sync {
@@ -78,6 +80,46 @@ pub trait Host: Send + Sync {
     }
 }
 
+/// The person's terminal, for the one method that reads from it: `target.secret --prompt`
+/// (13-targets-release.md FS-REL-12). Only the command line has one; the server never does.
+pub trait Terminal: Send + Sync {
+    /// Whether standard input is a terminal.
+    fn is_terminal(&self) -> bool;
+    /// Shows `prompt` and reads one line without echo; the line end is not part of it.
+    ///
+    /// # Errors
+    ///
+    /// The terminal's error.
+    fn read_hidden(&self, prompt: &str) -> std::io::Result<String>;
+}
+
+/// The operating system's credential store (13-targets-release.md FS-REL-11, FS-REL-12).
+pub trait SecretStore: Send + Sync {
+    /// Stores `value` under `service` and `account`, replacing an item there, with an empty list
+    /// of trusted applications, so that every later read asks the person.
+    ///
+    /// # Errors
+    ///
+    /// Why the store refused, in words that never hold the value.
+    fn store(&self, service: &str, account: &str, value: &str) -> Result<(), String>;
+}
+
+/// What the command line lends a call that may prompt the person: its terminal and the store a
+/// prompted secret goes to.
+#[derive(Clone, Copy)]
+pub struct Prompt<'a> {
+    /// The terminal.
+    pub terminal: &'a dyn Terminal,
+    /// The credential store.
+    pub store: &'a dyn SecretStore,
+}
+
+impl std::fmt::Debug for Prompt<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Prompt").finish_non_exhaustive()
+    }
+}
+
 /// The outcome of an engine error (FS-PROTO-10): its exit and its rule, and the diagnostic's
 /// parameters when it has one.
 #[must_use]
@@ -119,6 +161,18 @@ pub(crate) fn to_value<T: serde::Serialize>(value: &T) -> Result<Value, Box<Outc
 /// Runs `method` with checked `params` (FS-PROTO-03 ran already). `cancel` stops a long call.
 #[must_use]
 pub fn call(host: &dyn Host, method: &Method, params: &Params, cancel: &Cancel) -> Outcome {
+    call_prompted(host, method, params, cancel, None)
+}
+
+/// [`call`] from a front that can prompt the person (the command line, FS-REL-12).
+#[must_use]
+pub fn call_prompted(
+    host: &dyn Host,
+    method: &Method,
+    params: &Params,
+    cancel: &Cancel,
+    prompt: Option<Prompt<'_>>,
+) -> Outcome {
     if cancel.is_cancelled() {
         return Outcome::rule(&catalogue::CANCELLED).with("started", false);
     }
@@ -127,15 +181,21 @@ pub fn call(host: &dyn Host, method: &Method, params: &Params, cancel: &Cancel) 
         Err(refused) => return *refused,
         Ok(Some(root)) => {
             let scoped = scope::Scoped { inner: host, root };
-            return run(&scoped, method, params, cancel);
+            return run(&scoped, method, params, cancel, prompt);
         }
         Ok(None) => {}
     }
-    run(host, method, params, cancel)
+    run(host, method, params, cancel, prompt)
 }
 
 /// Runs `method` on `host`'s tree.
-fn run(host: &dyn Host, method: &Method, params: &Params, cancel: &Cancel) -> Outcome {
+fn run(
+    host: &dyn Host,
+    method: &Method,
+    params: &Params,
+    cancel: &Cancel,
+    prompt: Option<Prompt<'_>>,
+) -> Outcome {
     let out = match method.name {
         "workspace.state" => reads::workspace_state(host),
         "check" => reads::check(host),
@@ -173,7 +233,7 @@ fn run(host: &dyn Host, method: &Method, params: &Params, cancel: &Cancel) -> Ou
         "approvers.list" => release::approvers_list(host),
         "target.link" => release::target_link(host, params, cancel),
         "target.unlink" => release::target_unlink(host, params, cancel),
-        "target.secret" => release::target_secret(host, params, cancel),
+        "target.secret" => release::target_secret(host, params, cancel, prompt),
         "approvers.simulate" => release::approvers_simulate(host, params, cancel),
         "approvers.trust" => release::approvers_trust(host, params, cancel),
         "approvers.sign" => release::approvers_sign(host, params, cancel),

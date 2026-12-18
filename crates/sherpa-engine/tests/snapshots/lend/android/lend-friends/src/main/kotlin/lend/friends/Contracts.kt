@@ -1,4 +1,4 @@
-// Generated lend.friends/contracts from lend.friends@0.1.0 key bd38650464ae by android@1.0.0. Do not edit.
+// Generated lend.friends/contracts from lend.friends@0.1.0 key 35ea7527d8a0 by android@1.0.0. Do not edit.
 package lend.friends
 
 import kotlinx.serialization.json.JsonElement
@@ -36,7 +36,7 @@ public enum class FriendListPhase(public val id: String) {
 /** The events of the screen FriendList. */
 public sealed interface FriendListEvent {
     /** The friends were read. */
-    public data class Loaded(public val result: List<Friend>) : FriendListEvent
+    public data class Loaded(public val result: List<lend.domain.Friend>) : FriendListEvent
 
     /** The friends could not be read. */
     public data class LoadFailed(public val error: String) : FriendListEvent
@@ -59,7 +59,7 @@ public sealed interface FriendListEvent {
             return when (name) {
                 "loaded" ->
                     Loaded(
-                        result = Wire.decode<List<Friend>>(with.at("result")) { return null },
+                        result = Wire.decode<List<lend.domain.Friend>>(with.at("result")) { return null },
                     )
                 "loadFailed" ->
                     LoadFailed(
@@ -145,7 +145,7 @@ public enum class AddFriendPhase(public val id: String) {
 /** The events of the screen AddFriend. */
 public sealed interface AddFriendEvent {
     /** A contact was picked. */
-    public data class Picked(public val result: Picked) : AddFriendEvent
+    public data class Picked(public val result: lend.contacts.Picked) : AddFriendEvent
 
     /** No contact was picked. */
     public data class PickFailed(public val error: String) : AddFriendEvent
@@ -157,7 +157,7 @@ public sealed interface AddFriendEvent {
     public data object SaveTapped : AddFriendEvent
 
     /** The friend was stored. */
-    public data class Saved(public val result: Friend) : AddFriendEvent
+    public data class Saved(public val result: lend.domain.Friend) : AddFriendEvent
 
     /** The save ended with an error. */
     public data class SaveFailed(public val error: String) : AddFriendEvent
@@ -174,7 +174,7 @@ public sealed interface AddFriendEvent {
             return when (name) {
                 "picked" ->
                     Picked(
-                        result = Wire.decode<Picked>(with.at("result")) { return null },
+                        result = Wire.decode<lend.contacts.Picked>(with.at("result")) { return null },
                     )
                 "pickFailed" ->
                     PickFailed(
@@ -187,7 +187,7 @@ public sealed interface AddFriendEvent {
                 "saveTapped" -> SaveTapped
                 "saved" ->
                     Saved(
-                        result = Wire.decode<Friend>(with.at("result")) { return null },
+                        result = Wire.decode<lend.domain.Friend>(with.at("result")) { return null },
                     )
                 "saveFailed" ->
                     SaveFailed(

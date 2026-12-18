@@ -405,10 +405,23 @@ pub fn answer_outside(
         .and_then(|t| sherpa_brief::load::read_decisions(&t, &path).value)
         .unwrap_or_else(|| DecisionLog::new(found.id.clone()));
     if let Some(d) = log.closing(q) {
+        // 13 FS-REL-19: the log is append-only, so a decision that does not count is not
+        // replaced; the question stops on it.
+        if crate::flow::seal::uncounted_decisions(env.root, &log).contains(&d.id) {
+            return Err(crate::flow::seal::invalid(&format!(
+                "{}#decision:{}",
+                log.brief, d.id
+            )));
+        }
         if d.decision == text && d.author == author && d.flow.is_none() {
             return Ok((Acted::Repeated, d.id));
         }
         return Err(closed());
+    }
+    // A project that signs refuses an act it could not sign before anything is written.
+    let acts = env.acts.filter(|a| a.signed());
+    if let Some(acts) = acts {
+        acts.ready()?;
     }
     if open.high_risk
         && open
@@ -439,6 +452,27 @@ pub fn answer_outside(
     .map_err(|e| {
         InterviewError::refused(Diagnostic::error(QUESTION_CLOSED).with("reason", e.to_string()))
     })?;
+    if let Some(acts) = acts {
+        seal_last(acts, &mut log, author)?;
+    }
     sherpa_brief::write::write_decisions(env.root, &log)?;
     Ok((Acted::Written, id))
+}
+
+/// Seals the last decision of `log` in the log itself, before it is written (13 FS-REL-17;
+/// 05 FS-BRIEF-44's reading of 2026-12-18 (M10)).
+fn seal_last(
+    acts: &dyn crate::flow::seal::Acts,
+    log: &mut DecisionLog,
+    author: &str,
+) -> Result<(), InterviewError> {
+    if let Some(e) = log
+        .entries
+        .last()
+        .and_then(|d| crate::flow::seal::log_entry(&log.brief, d))
+    {
+        let act = acts.give(sherpa_sign::ActKind::Answer, &e.about, e.hash, author)?;
+        log.acts.push(act);
+    }
+    Ok(())
 }

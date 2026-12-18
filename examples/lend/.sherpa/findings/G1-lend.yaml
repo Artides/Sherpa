@@ -1,0 +1,45 @@
+record: findings
+gate: G1
+subject: lend
+subjectHash: sha256:a4b880c1634cb8346661b287f43432e2a445b03dcc703864088f145c49b17257
+findings:
+  - id: F-01a2dfed-4a80-7000-8000-021cb6a4c259
+    title: An entry no longer fits another after the latest change
+    finding:
+      key: g1.harmonise:R-15~G-4:underspecified
+      role: harmoniseJudge
+      elements:
+        - R-15
+        - G-4
+      evidence:
+        quotes:
+          - source: R-15
+            text: The user can push the due date later
+            found: true
+          - source: G-4
+            text: at most 365 days after it
+            found: true
+        elements:
+          - id: R-15
+            exists: true
+          - id: G-4
+            exists: true
+        why: Pushing the date later does not say whether the year limit holds for the new date.
+      verified: true
+      severity: question
+      raised: 3/3
+      merged: 2
+      about:
+        - R-15
+        - G-4
+      options:
+        - The user can push the due date later on a lent or due loan, and the loan is then lent again.
+        - The due date is not before the lent date and at most 365 days after it.
+    state: gone
+    elementHash: sha256:022635742c3fec5ff9d4bd6e3166b6a3b7c10c137c6a43ed722dfe77c7943e8c
+    asked:
+      link: lend.3
+      turn: 61
+    answers:
+      - turn: 62
+        elementHash: sha256:022635742c3fec5ff9d4bd6e3166b6a3b7c10c137c6a43ed722dfe77c7943e8c

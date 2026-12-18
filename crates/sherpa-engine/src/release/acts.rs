@@ -56,6 +56,22 @@ pub fn give(
     about: &str,
     hash: Hash,
 ) -> Result<Act, ReleaseError> {
+    give_by(ctx, kind, about, hash, None)
+}
+
+/// As [`give`], by `author` when given (a flow act names the person its call names, 08
+/// FS-FLOW-11), else by the person git names.
+///
+/// # Errors
+///
+/// As [`give`].
+pub fn give_by(
+    ctx: &Release<'_>,
+    kind: ActKind,
+    about: &str,
+    hash: Hash,
+    author: Option<&sherpa_sign::Author>,
+) -> Result<Act, ReleaseError> {
     let config = ctx.config();
     if let Some(d) = config.diagnostics.first() {
         return Err(ReleaseError::refused(d.clone()));
@@ -65,14 +81,17 @@ pub fn give(
         let settings_key = ctx.home.and_then(super::home::Home::signing_key);
         sherpa_sign::choose_key(ctx.key, settings_key.as_deref())?;
     }
-    let author = sherpa_sign::author(ctx.tools, ctx.cancel)?;
+    let author = match author {
+        Some(a) => a.clone(),
+        None => sherpa_sign::author(ctx.local, ctx.cancel)?,
+    };
     let mut act = Act::new(kind, about, hash, &author, ctx.clock.now());
     if config.signing == Mode::Ssh {
         let chain = chain(ctx)?;
         let settings_key = ctx.home.and_then(super::home::Home::signing_key);
         let key = sherpa_sign::choose_key(ctx.key, settings_key.as_deref())?;
         act.approvers = Some(chain.head_number());
-        sherpa_sign::sign(&mut act, &key, &ctx.work("sign"), ctx.tools, ctx.cancel)?;
+        sherpa_sign::sign(&mut act, &key, &ctx.work("sign"), ctx.local, ctx.cancel)?;
         chain.verify(&act).map_err(ReleaseError::Refused)?;
     }
     Ok(act)
@@ -93,6 +112,71 @@ pub fn counts(ctx: &Release<'_>, act: &Act) -> Result<(), Box<Diagnostic>> {
         other => Box::new(Diagnostic::error(sherpa_sign::CHAIN).with("reason", other.to_string())),
     })?;
     chain.verify(act).map(|_| ())
+}
+
+/// The signer of a project's flow acts on a release context (13 FS-REL-17…21,
+/// [`crate::flow::seal`]): the mode, key, chain and trusted roots of `ctx`.
+pub struct Signer<'a> {
+    /// The release context: the project, the person's settings folder, the tools that run
+    /// `ssh-keygen` and the act's `key`.
+    pub ctx: &'a Release<'a>,
+}
+
+impl crate::flow::seal::Acts for Signer<'_> {
+    fn signed(&self) -> bool {
+        self.ctx.config().signing == Mode::Ssh
+    }
+
+    fn give(
+        &self,
+        kind: ActKind,
+        about: &str,
+        hash: Hash,
+        author: &str,
+    ) -> Result<Act, crate::interview::InterviewError> {
+        let person = sherpa_sign::Author::parse(author).ok_or_else(|| {
+            crate::interview::InterviewError::refused(Diagnostic::error(sherpa_sign::NO_AUTHOR))
+        })?;
+        give_by(self.ctx, kind, about, hash, Some(&person)).map_err(|e| match e {
+            ReleaseError::Refused(d) => crate::interview::InterviewError::Refused(d),
+            ReleaseError::Usage(d) => crate::interview::InterviewError::Usage(d),
+            other => {
+                let rule = other
+                    .rules()
+                    .into_iter()
+                    .next()
+                    .unwrap_or_else(|| sherpa_sign::FAILED.to_string());
+                let d = Diagnostic::error(RuleId::owned(rule)).with("reason", other.to_string());
+                if other.exit() == 2 {
+                    crate::interview::InterviewError::Usage(Box::new(d))
+                } else {
+                    crate::interview::InterviewError::refused(d)
+                }
+            }
+        })
+    }
+
+    fn counts(&self, act: &Act) -> bool {
+        counts(self.ctx, act).is_ok()
+    }
+
+    fn ready(&self) -> Result<(), crate::interview::InterviewError> {
+        if !self.signed() {
+            return Ok(());
+        }
+        let refused = |e: ReleaseError| match e {
+            ReleaseError::Refused(d) => crate::interview::InterviewError::Refused(d),
+            ReleaseError::Usage(d) => crate::interview::InterviewError::Usage(d),
+            other => crate::interview::InterviewError::refused(
+                Diagnostic::error(sherpa_sign::FAILED).with("reason", other.to_string()),
+            ),
+        };
+        let settings_key = self.ctx.home.and_then(super::home::Home::signing_key);
+        sherpa_sign::choose_key(self.ctx.key, settings_key.as_deref())
+            .map_err(|e| refused(ReleaseError::from(e)))?;
+        chain(self.ctx).map_err(refused)?;
+        Ok(())
+    }
 }
 
 /// What `approvers.simulate` made.
@@ -121,9 +205,9 @@ pub fn simulate(ctx: &Release<'_>) -> Result<Simulated, ReleaseError> {
     if has_chain || config.config.get("signing").is_some() {
         return Err(ReleaseError::refused(Diagnostic::error(SIMULATE_REAL)));
     }
-    let author = sherpa_sign::author(ctx.tools, ctx.cancel)?;
+    let author = sherpa_sign::author(ctx.local, ctx.cancel)?;
     let key_path = home.dir.join("keys").join(SIMULATED);
-    let line = sherpa_sign::keygen(&key_path, SIMULATED, ctx.tools, ctx.cancel)?;
+    let line = sherpa_sign::keygen(&key_path, SIMULATED, ctx.local, ctx.cancel)?;
     let key = sherpa_sign::Key {
         path: key_path.clone(),
         source: sherpa_sign::KeySource::Settings,
@@ -139,7 +223,7 @@ pub fn simulate(ctx: &Release<'_>) -> Result<Simulated, ReleaseError> {
         at: ctx.clock.now(),
         key: &key,
         work: &ctx.work("sign"),
-        tools: ctx.tools,
+        tools: ctx.local,
         cancel: ctx.cancel,
     })?;
     let mut settings = config.settings;
@@ -224,7 +308,7 @@ pub fn sign(ctx: &Release<'_>, add: Vec<Person>, remove: &[String]) -> Result<u3
     }
     let settings_key = ctx.home.and_then(super::home::Home::signing_key);
     let key = sherpa_sign::choose_key(ctx.key, settings_key.as_deref())?;
-    let author = sherpa_sign::author(ctx.tools, ctx.cancel)?;
+    let author = sherpa_sign::author(ctx.local, ctx.cancel)?;
     let number = approvers::write_next(&Next {
         root: ctx.root,
         people,
@@ -232,7 +316,7 @@ pub fn sign(ctx: &Release<'_>, add: Vec<Person>, remove: &[String]) -> Result<u3
         at: ctx.clock.now(),
         key: &key,
         work: &ctx.work("sign"),
-        tools: ctx.tools,
+        tools: ctx.local,
         cancel: ctx.cancel,
     })?;
     if let Err(mut found) = Chain::read(ctx.root) {

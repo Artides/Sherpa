@@ -339,7 +339,7 @@ impl FindingsRecord {
     }
 }
 
-fn answered_state(given: &Given) -> State {
+pub(crate) fn answered_state(given: &Given) -> State {
     // `no` to an evaluator or policy question asks for a change too (FS-GATE-38).
     // `describe` on a survivor hands the person's scenario to the reviser (08 FS-FLOW-24).
     if matches!(
@@ -537,7 +537,8 @@ pub(crate) fn write_yaml<T: Serialize>(
     Ok(())
 }
 
-/// Reads the findings record of `gate` on `subject`, when there is one.
+/// Reads the findings record of `gate` on `subject`, when there is one, as it counts
+/// ([`crate::flow::seal::findings_counted`]).
 ///
 /// # Errors
 ///
@@ -547,7 +548,9 @@ pub fn read_findings(
     gate: Gate,
     subject: &str,
 ) -> Result<Option<FindingsRecord>, GateError> {
-    read_yaml(root, &findings_path(gate, subject))
+    // 13 FS-REL-19: in a project that signs, a decision whose seal does not verify is not read.
+    Ok(read_yaml(root, &findings_path(gate, subject))?
+        .map(|r| crate::flow::seal::findings_counted(root, r)))
 }
 
 /// Writes the findings record, unless its bytes are already those.

@@ -1,0 +1,388 @@
+{
+  "cases": [
+    {
+      "calls": [
+        {
+          "operation": "schedule",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "schedule-1"
+    },
+    {
+      "calls": [
+        {
+          "operation": "schedule",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "note": "Sample",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "schedule-2"
+    },
+    {
+      "calls": [
+        {
+          "operation": "schedule",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "due",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "schedule-3"
+    },
+    {
+      "calls": [
+        {
+          "operation": "schedule",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "returned",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "schedule-4"
+    },
+    {
+      "calls": [
+        {
+          "operation": "schedule",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lost",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "schedule-5"
+    },
+    {
+      "calls": [
+        {
+          "operation": "schedule",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05.250Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "schedule-6"
+    },
+    {
+      "calls": [
+        {
+          "operation": "schedule",
+          "with": {
+            "loan": {
+              "dueOn": "1970-01-01T00:00:00Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "1970-01-01T00:00:00Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "schedule-7"
+    },
+    {
+      "calls": [
+        {
+          "operation": "schedule",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05.250Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05.250Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "schedule-8"
+    },
+    {
+      "calls": [
+        {
+          "operation": "schedule",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lent",
+              "thing": "a"
+            }
+          }
+        }
+      ],
+      "id": "schedule-9"
+    },
+    {
+      "calls": [
+        {
+          "operation": "schedule",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "schedule-10"
+    },
+    {
+      "calls": [
+        {
+          "operation": "schedule",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": " ",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "schedule-11"
+    },
+    {
+      "calls": [
+        {
+          "operation": "schedule",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": " ",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "schedule-12"
+    },
+    {
+      "calls": [
+        {
+          "operation": "schedule",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "a",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        }
+      ],
+      "id": "schedule-13"
+    },
+    {
+      "calls": [
+        {
+          "operation": "cancel",
+          "with": {
+            "loanId": "Sample"
+          }
+        }
+      ],
+      "id": "cancel-1"
+    },
+    {
+      "calls": [
+        {
+          "operation": "cancel",
+          "with": {
+            "loanId": ""
+          }
+        }
+      ],
+      "id": "cancel-2"
+    },
+    {
+      "calls": [
+        {
+          "operation": "cancel",
+          "with": {
+            "loanId": " "
+          }
+        }
+      ],
+      "id": "cancel-3"
+    },
+    {
+      "calls": [
+        {
+          "operation": "cancel",
+          "with": {
+            "loanId": " "
+          }
+        }
+      ],
+      "id": "cancel-4"
+    },
+    {
+      "calls": [
+        {
+          "operation": "cancel",
+          "with": {
+            "loanId": "a"
+          }
+        }
+      ],
+      "id": "cancel-5"
+    },
+    {
+      "calls": [
+        {
+          "operation": "schedule",
+          "with": {
+            "loan": {
+              "dueOn": "2026-01-02T03:04:05Z",
+              "friend": {
+                "id": "Sample",
+                "name": "Sample"
+              },
+              "id": "Sample",
+              "lentOn": "2026-01-02T03:04:05Z",
+              "status": "lent",
+              "thing": "Sample"
+            }
+          }
+        },
+        {
+          "operation": "cancel",
+          "with": {
+            "loanId": "Sample"
+          }
+        }
+      ],
+      "id": "in-order"
+    }
+  ],
+  "hash": "sha256:ac0afe5b11563a71a706d1073185157a8751cff2648cd1ef24852490e760a30a",
+  "ir": "lend.reminders",
+  "machines": [
+    {
+      "event": "schedule",
+      "machine": "protocol",
+      "outcomes": [
+        {
+          "to": "ready",
+          "transition": "scheduleAnyTime"
+        }
+      ],
+      "state": "ready"
+    },
+    {
+      "event": "cancel",
+      "machine": "protocol",
+      "outcomes": [
+        {
+          "to": "ready",
+          "transition": "cancelAnyTime"
+        }
+      ],
+      "state": "ready"
+    }
+  ],
+  "oracle": "1.0.0",
+  "version": "0.1.0"
+}

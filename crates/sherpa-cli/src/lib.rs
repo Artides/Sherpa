@@ -3,6 +3,7 @@
 //! fronts print the same bytes. `sherpa serve` starts the local server.
 
 pub mod host;
+pub mod secret;
 
 include!(concat!(env!("OUT_DIR"), "/engine_packs.rs"));
 
@@ -102,11 +103,30 @@ pub fn print(outcome: &Outcome, json: bool, out: &mut dyn Write) {
     let _ = out.write_all(text.as_bytes());
 }
 
-/// Runs one command line (the words after `sherpa`) in folder `cwd`; returns the exit.
+/// Runs one command line (the words after `sherpa`) in folder `cwd`; returns the exit. A call that
+/// prompts the person reads the process's terminal and stores into the system's credential store
+/// ([`secret`]).
 pub fn run(
     args: &[String],
     cwd: &Path,
     make: &MakeHost<'_>,
+    cancel: &Cancel,
+    out: &mut dyn Write,
+    err: &mut dyn Write,
+) -> u8 {
+    let prompt = dispatch::Prompt {
+        terminal: &secret::Tty,
+        store: &secret::Keychain,
+    };
+    run_with(args, cwd, make, prompt, cancel, out, err)
+}
+
+/// [`run`] with the terminal and credential store `prompt` lends (tests give stand-ins).
+pub fn run_with(
+    args: &[String],
+    cwd: &Path,
+    make: &MakeHost<'_>,
+    prompt: dispatch::Prompt<'_>,
     cancel: &Cancel,
     out: &mut dyn Write,
     err: &mut dyn Write,
@@ -163,7 +183,7 @@ pub fn run(
                     return 2;
                 }
             };
-            let o = dispatch::call(host.as_ref(), method, &checked, cancel);
+            let o = dispatch::call_prompted(host.as_ref(), method, &checked, cancel, Some(prompt));
             print(&o, globals.json, out);
             o.exit
         }

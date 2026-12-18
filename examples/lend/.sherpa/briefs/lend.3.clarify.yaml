@@ -1,0 +1,77 @@
+sherpa: "1.0"
+record: link
+id: lend.3
+brief: lend
+kind: clarify
+flow: CH-01a2dfed-4a80-7000-8000-01458c107ed2
+from: 57
+turns:
+  - n: 57
+    by: irWriter
+    kind: question
+    text: |-
+      On the due date itself, is a loan already due, or still lent?
+      1. Due on the date: A loan due today shows as due.
+      2. Due the day after: A loan due today still shows as lent.
+    about:
+      - R-3
+    affects:
+      - domain
+      - feature
+      - LoanLifecycle
+    options:
+      - "Due on the date: A loan due today shows as due."
+      - "Due the day after: A loan due today still shows as lent."
+  - n: 58
+    by: irWriter
+    kind: question
+    text: |-
+      Can the due date of a loan change after it is lent?
+      1. Yes, it can be pushed later: The lifecycle gets a move back to lent.
+      2. No, it never changes: The due date is fixed when lending.
+    about:
+      - R-2
+      - R-5
+    affects:
+      - domain
+      - LoanLifecycle
+    options:
+      - "Yes, it can be pushed later: The lifecycle gets a move back to lent."
+      - "No, it never changes: The due date is fixed when lending."
+  - n: 59
+    by: developer
+    kind: answer
+    text: On the due date itself it's due.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:00:00Z
+  - n: 60
+    by: developer
+    kind: answer
+    text: "Yes: I can push the due date later on a lent or due loan, and then it's lent again."
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:00:00Z
+  - n: 61
+    by: harmonise
+    kind: question
+    text: |-
+      After the latest change, these two parts of the brief no longer fit together: the latest change leaves open something the other needs settled.
+
+      "The user can push the due date later on a lent or due loan, and the loan is then lent again."
+
+      "The due date is not before the lent date and at most 365 days after it."
+
+      A reviewer of the brief says: Pushing the date later does not say whether the year limit holds for the new date.
+
+      Which one holds? Choose one, or say it in your own words.
+    about:
+      - R-15
+      - G-4
+    options:
+      - The user can push the due date later on a lent or due loan, and the loan is then lent again.
+      - The due date is not before the lent date and at most 365 days after it.
+  - n: 62
+    by: developer
+    kind: answer
+    text: No. The year limit holds for a new date too.
+    author: Lend Developer <developer@lend.example>
+    at: 2027-01-04T09:00:00Z

@@ -1,0 +1,215 @@
+record: findings
+gate: G2
+subject: EV-CH-01a2dfed-4a80-7000-8000-01458c107ed2
+subjectHash: sha256:40b245e8576fd9b5340e733b868e2949a5a5b15b550bf1d02dc51276cfb094b7
+findings:
+  - id: F-01a2dfed-4a80-7000-8000-055418247e0b
+    title: A condition the shadow policy could not confirm
+    finding:
+      key: gate.policy:lend.clock:P6
+      elements:
+        - P6
+      evidence:
+        program: policy P6 fails
+      verified: true
+      severity: question
+      raised: 1/1
+      merged: 0
+      about:
+        - lend.clock
+      options:
+        - yes
+        - no
+      proposed: yes
+    state: kept
+    elementHash: sha256:f34b1864c821e5d05187efc1845325235307c0c5d4f12117a7aca4adf586f52e
+    answers:
+      - chose: yes
+        elementHash: sha256:f34b1864c821e5d05187efc1845325235307c0c5d4f12117a7aca4adf586f52e
+        reason: It is intended.
+        author: Lend Developer <developer@lend.example>
+        id: A-01a2dfed-4a80-7000-8000-0be95ed920ef
+    flow: CH-01a2dfed-4a80-7000-8000-01458c107ed2
+    question: |
+      The shadow policy could not confirm that nothing calls for an exception: no major version, no high or lowered risk, no port at the last rung, no new variance for the specification of "Clock". Is it intended?
+
+      References
+      - finding: gate.policy:lend.clock:P6
+      - about: lend.clock
+      - condition: P6
+      - options: yes, no; proposed: yes
+  - id: F-01a2dfed-4a80-7000-8000-064e56edbbc9
+    title: A condition the shadow policy could not confirm
+    finding:
+      key: gate.policy:lend.contacts:P6
+      elements:
+        - P6
+      evidence:
+        program: policy P6 fails
+      verified: true
+      severity: question
+      raised: 1/1
+      merged: 0
+      about:
+        - lend.contacts
+      options:
+        - yes
+        - no
+      proposed: yes
+    state: kept
+    elementHash: sha256:49f19223557bcd9c52d53a8535980e011e5382abe8d0b3fd4525d01f2e89fbcb
+    answers:
+      - chose: yes
+        elementHash: sha256:49f19223557bcd9c52d53a8535980e011e5382abe8d0b3fd4525d01f2e89fbcb
+        reason: It is intended.
+        author: Lend Developer <developer@lend.example>
+        id: A-01a2dfed-4a80-7000-8000-0cd9a073bfbe
+    flow: CH-01a2dfed-4a80-7000-8000-01458c107ed2
+    question: |
+      The shadow policy could not confirm that nothing calls for an exception: no major version, no high or lowered risk, no port at the last rung, no new variance for the specification of "Contacts". Is it intended?
+
+      References
+      - finding: gate.policy:lend.contacts:P6
+      - about: lend.contacts
+      - condition: P6
+      - options: yes, no; proposed: yes
+  - id: F-01a2dfed-4a80-7000-8000-07f930a49ad9
+    title: A condition the shadow policy could not confirm
+    finding:
+      key: gate.policy:lend.loan-store:P6
+      elements:
+        - P6
+      evidence:
+        program: policy P6 fails
+      verified: true
+      severity: question
+      raised: 1/1
+      merged: 0
+      about:
+        - lend.loan-store
+      options:
+        - yes
+        - no
+      proposed: yes
+    state: kept
+    elementHash: sha256:6a5b7bbc893ef17120be24ec19d1865c38ce8c5080fd30bc37258f8ed59ac015
+    answers:
+      - chose: yes
+        elementHash: sha256:6a5b7bbc893ef17120be24ec19d1865c38ce8c5080fd30bc37258f8ed59ac015
+        reason: It is intended.
+        author: Lend Developer <developer@lend.example>
+        id: A-01a2dfed-4a80-7000-8000-0d5200b55cec
+    flow: CH-01a2dfed-4a80-7000-8000-01458c107ed2
+    question: |
+      The shadow policy could not confirm that nothing calls for an exception: no major version, no high or lowered risk, no port at the last rung, no new variance for the specification of "Loan store". Is it intended?
+
+      References
+      - finding: gate.policy:lend.loan-store:P6
+      - about: lend.loan-store
+      - condition: P6
+      - options: yes, no; proposed: yes
+  - id: F-01a2dfed-4a80-7000-8000-08692cf2f907
+    title: A condition the shadow policy could not confirm
+    finding:
+      key: gate.policy:lend.friends:P2
+      elements:
+        - P2
+      evidence:
+        program: policy P2 fails
+      verified: true
+      severity: question
+      raised: 1/1
+      merged: 0
+      about:
+        - lend.friends
+      options:
+        - yes
+        - no
+      proposed: yes
+    state: kept
+    elementHash: sha256:f22509eb18540c460018989aa910e94ae9f98d53c4d18d164a1cc091bdf456d3
+    answers:
+      - chose: yes
+        elementHash: sha256:f22509eb18540c460018989aa910e94ae9f98d53c4d18d164a1cc091bdf456d3
+        reason: It is intended.
+        author: Lend Developer <developer@lend.example>
+        id: A-01a2dfed-4a80-7000-8000-0e7c300b0beb
+    flow: CH-01a2dfed-4a80-7000-8000-01458c107ed2
+    question: |
+      The shadow policy could not confirm that every scenario was shown to a person or is unchanged since the last frozen version for the specification of "Friends". Is it intended?
+
+      References
+      - finding: gate.policy:lend.friends:P2
+      - about: lend.friends
+      - condition: P2
+      - options: yes, no; proposed: yes
+  - id: F-01a2dfed-4a80-7000-8000-0933d4f30569
+    title: A condition the shadow policy could not confirm
+    finding:
+      key: gate.policy:lend.loans:P2
+      elements:
+        - P2
+      evidence:
+        program: policy P2 fails
+      verified: true
+      severity: question
+      raised: 1/1
+      merged: 0
+      about:
+        - lend.loans
+      options:
+        - yes
+        - no
+      proposed: yes
+    state: kept
+    elementHash: sha256:6ac2e95dce95dc7d0de9128ee53fc72fed7d4a5b353e453d55c3bdefc6b5ff3a
+    answers:
+      - chose: yes
+        elementHash: sha256:6ac2e95dce95dc7d0de9128ee53fc72fed7d4a5b353e453d55c3bdefc6b5ff3a
+        reason: It is intended.
+        author: Lend Developer <developer@lend.example>
+        id: A-01a2dfed-4a80-7000-8000-0fa2eaf9175c
+    flow: CH-01a2dfed-4a80-7000-8000-01458c107ed2
+    question: |
+      The shadow policy could not confirm that every scenario was shown to a person or is unchanged since the last frozen version for the specification of "Loans". Is it intended?
+
+      References
+      - finding: gate.policy:lend.loans:P2
+      - about: lend.loans
+      - condition: P2
+      - options: yes, no; proposed: yes
+  - id: F-01a2dfed-4a80-7000-8000-0a7c1a83b3a6
+    title: A condition the shadow policy could not confirm
+    finding:
+      key: gate.policy:lend.app:P2
+      elements:
+        - P2
+      evidence:
+        program: policy P2 fails
+      verified: true
+      severity: question
+      raised: 1/1
+      merged: 0
+      about:
+        - lend.app
+      options:
+        - yes
+        - no
+      proposed: yes
+    state: kept
+    elementHash: sha256:a59955a8179c726d6682ee81ebd80a516db5febd38bf0cf2e3807c660bcb60bb
+    answers:
+      - chose: yes
+        elementHash: sha256:a59955a8179c726d6682ee81ebd80a516db5febd38bf0cf2e3807c660bcb60bb
+        reason: It is intended.
+        author: Lend Developer <developer@lend.example>
+        id: A-01a2dfed-4a80-7000-8000-10a9c3a0deac
+    flow: CH-01a2dfed-4a80-7000-8000-01458c107ed2
+    question: |
+      The shadow policy could not confirm that every scenario was shown to a person or is unchanged since the last frozen version for the specification of "Lend". Is it intended?
+
+      References
+      - finding: gate.policy:lend.app:P2
+      - about: lend.app
+      - condition: P2
+      - options: yes, no; proposed: yes

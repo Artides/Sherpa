@@ -1,0 +1,5 @@
+record: findings
+gate: G3
+subject: lend.domain@android
+subjectHash: sha256:2af0f1a72c9d0d9c68c67b5fdb307566cf38415b86bfb490aab37544c8ae7d0d
+findings: []

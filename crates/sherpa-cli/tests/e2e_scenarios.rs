@@ -1309,3 +1309,522 @@ fn fs_proto_42_e14_e06_under_failpoints() {
     // FS-PROTO-39 on this scenario's own end.
     ran.gc_agrees();
 }
+
+// ---------------------------------------------------------------------------------------------
+// E06 in a worktree, driven through the main tree's server (08-flows.md FS-FLOW-61, FS-FLOW-62).
+// ---------------------------------------------------------------------------------------------
+
+/// Drives flow `id` from its waits alone, through `front`, as E06's person: the proposed answer
+/// to each question, the neutral intent, the tests' answers to G2's and the evaluator's
+/// questions, each packet confirmed and the green light given; then to `done`. `tree` is where
+/// the flow's own records are read (the worktree).
+fn drive_e06(front: &mut dyn Front, id: &RecordId, tree: &Path) -> Value {
+    for _ in 0..400 {
+        let (exit, v) = front.call("flow.status", json!({"id": id}));
+        assert_eq!(exit, 0, "flow.status: {v}");
+        let Some(w) = v.get("waiting").filter(|w| !w.is_null()) else {
+            if v["next"].is_null() {
+                return v;
+            }
+            let (exit, out) = front.call("flow.next", json!({"id": id}));
+            assert!(exit == 0 || exit == 3, "flow.next: {out}");
+            continue;
+        };
+        let acts: Vec<&str> = w["acts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| a.as_str().unwrap())
+            .collect();
+        let (method, params) = if acts.contains(&"greenLight") {
+            ("flow.greenLight", json!({"id": id, "packet": w["packet"]}))
+        } else if acts.contains(&"confirm") {
+            ("flow.confirm", json!({"id": id, "packet": w["packet"]}))
+        } else if let Some(q) = w["flowQuestion"].as_str() {
+            let record = flow::read(tree, id).unwrap();
+            let q = record
+                .questions
+                .iter()
+                .find(|x| x.id.to_string() == q)
+                .unwrap();
+            (
+                "flow.answer",
+                json!({"id": id, "question": q.id.to_string(), "text": proposed(q)}),
+            )
+        } else if acts == ["decide"] {
+            let finding = w["finding"].as_str().unwrap();
+            let open = evaluator::open(tree, id).unwrap();
+            let (chose, reason) = if open.iter().any(|e| e.id.to_string() == finding) {
+                (evaluator::YES.to_owned(), "It is intended.".to_owned())
+            } else {
+                ("change".to_owned(), keyed_judge_answer())
+            };
+            (
+                "finding.decide",
+                json!({"flow": id, "finding": finding, "chose": chose, "reason": reason}),
+            )
+        } else if acts.contains(&"intent") {
+            (
+                "flow.intent",
+                json!({"id": id, "text": E06_INTENT, "neutral": true}),
+            )
+        } else {
+            panic!("a wait E06's person does not answer: {w}");
+        };
+        let (exit, out) = front.call(method, params);
+        assert!(exit == 0 || exit == 3, "{method}: exit {exit}: {out}");
+    }
+    panic!("E06 in the worktree did not end");
+}
+
+// spec: FS-FLOW-62, FS-FLOW-61
+#[test]
+fn fs_flow_62_one_server_drives_the_worktree_flow() {
+    let host = Arc::new(FlowHost(Flow::after_e01(e06_over())));
+    let root = host.root().to_owned();
+    flow_support::committed(&root);
+    let diff = edit(&host.0, "ios", LOAN_LIST);
+    let name = format!("{}-e06", root.file_name().unwrap().to_string_lossy());
+    let folder = format!("../{name}");
+    let wt = root.parent().unwrap().join(&name);
+
+    let server = sherpa_server::listen(
+        Arc::clone(&host) as Arc<dyn sherpa_protocol::dispatch::Host>,
+        e2e_support::options(),
+    )
+    .unwrap();
+    let mut wire = Wire(support::Client::hello(&server.socket));
+    let mut start = code_start("ios", &diff);
+    start["worktree"] = json!(folder);
+    let (exit, v) = wire.call("flow.start", start);
+    assert!(exit == 0 || exit == 3, "{v}");
+    let id: RecordId = produced(exit, &v)["id"].as_str().unwrap().parse().unwrap();
+    let main_before = project_files(&root);
+
+    let end = drive_e06(&mut wire, &id, &wt);
+    assert_eq!(end["phase"], "done", "{end}");
+    // Every write landed in the worktree: its record is done, `lend.loans` 0.2.0 froze there, its
+    // Android code was regenerated; the main tree changed in nothing.
+    let record = flow::read(&wt, &id).unwrap();
+    assert_eq!(record.state, State::Done);
+    let v2: sherpa_ir::version::Version = "0.2.0".parse().unwrap();
+    let theirs = Snapshot::read(&wt).unwrap();
+    let ours = Snapshot::read(&root).unwrap();
+    assert!(theirs.frozen["lend.loans"].contains_key(&v2));
+    assert!(!ours.frozen["lend.loans"].contains_key(&v2));
+    let android = |t: &Path| std::fs::read(t.join("generated/android").join(LOAN_LIST)).unwrap();
+    assert_ne!(android(&wt), android(&root));
+    let mut after = project_files(&root);
+    let mut before = main_before;
+    for m in [&mut after, &mut before] {
+        m.retain(|k, _| !k.starts_with(".sherpa/run/") && k != ".sherpa/.gitignore");
+    }
+    assert_eq!(after, before, "the main tree changed beyond its stub");
+    let stub = flow::read(&root, &id).unwrap();
+    assert_eq!(stub.state, State::Elsewhere);
+    // `ir.read {flow}` returns the worktree's file.
+    let (exit, v) = wire.call("ir.read", json!({"id": "lend.loans", "flow": id}));
+    assert_eq!(exit, 0, "{v}");
+    assert_ne!(
+        theirs.working["lend.loans"].data, ours.working["lend.loans"].data,
+        "E06 changed nothing in the worktree's lend.loans"
+    );
+    let text = std::fs::read_to_string(wt.join(".sherpa/ir/lend.loans.yaml")).unwrap();
+    assert_eq!(v["text"].as_str(), Some(text.as_str()), "{v}");
+    server.stop();
+    std::fs::remove_dir_all(&wt).unwrap();
+}
+
+// ---------------------------------------------------------------------------------------------
+// E11: signed acts on a copy, over both fronts (16-reference-app.md FS-APP-53).
+// ---------------------------------------------------------------------------------------------
+
+/// A copy whose host names its own settings folder, made to sign by `approvers.simulate` through
+/// `front`; the simulated key's path.
+fn simulate(front: &mut dyn Front, f: &Flow, home: &Path) -> String {
+    f.vars
+        .lock()
+        .unwrap()
+        .insert("SHERPA_HOME".to_owned(), home.display().to_string());
+    let (exit, v) = front.call("approvers.simulate", json!({}));
+    assert_eq!(exit, 0, "{v}");
+    assert_eq!(v["person"], "simulated-owner");
+    v["key"].as_str().unwrap().to_owned()
+}
+
+/// Runs `check` with the project's release context: its settings folder and environment.
+fn with_release<T>(f: &Flow, check: impl FnOnce(&sherpa_engine::release::Release<'_>) -> T) -> T {
+    let vars = f.vars.lock().unwrap().clone();
+    let home = sherpa_engine::release::Home::from_env(&vars);
+    let packs = BTreeMap::new();
+    let tools = sherpa_tools::ProcessRunner::new(f.root());
+    let clock = sherpa_base::FixedClock::new(sherpa_base::Clock::now(&f.w.clock));
+    let cancel = sherpa_base::Cancel::new();
+    let ctx = sherpa_engine::release::Release {
+        root: f.root(),
+        home: home.as_ref(),
+        env: &vars,
+        packs: &packs,
+        tools: &tools,
+        local: &tools,
+        clock: &clock,
+        ids: &sherpa_base::SystemIds,
+        cancel: &cancel,
+        allow_env: false,
+        key: None,
+    };
+    check(&ctx)
+}
+
+/// Every act E04 gave on `f` is sealed, and each seal and the green light verify under the
+/// trusted chain, whose one person is `simulated-owner`.
+fn every_act_verifies(f: &Flow) {
+    let record = flow::read(f.root(), &f.id()).unwrap();
+    let mut given = flow::seal::entries(&record);
+    given.extend(flow::seal::decisions(f.root(), &record));
+    assert!(given.len() >= 3, "{given:?}");
+    let kinds: BTreeSet<&str> = given
+        .iter()
+        .map(|e| {
+            e.about
+                .split('#')
+                .nth(1)
+                .unwrap()
+                .split(':')
+                .next()
+                .unwrap()
+        })
+        .collect();
+    assert!(
+        kinds.contains("intent") && kinds.contains("confirmation") && kinds.contains("decision"),
+        "{kinds:?}"
+    );
+    with_release(f, |ctx| {
+        let chain = sherpa_engine::release::acts::chain(ctx).unwrap();
+        let v1 = std::fs::read_to_string(f.root().join(".sherpa/approvers/0001.yaml")).unwrap();
+        assert!(v1.contains("simulated-owner"), "{v1}");
+        for e in &given {
+            let seal = record
+                .acts
+                .iter()
+                .rev()
+                .find(|a| a.about == e.about)
+                .unwrap_or_else(|| panic!("{} has no seal", e.about));
+            assert_eq!(seal.hash, e.hash, "{}", e.about);
+            assert_eq!(format!("{:?}", seal.kind), "Answer");
+            // FS-REL-17, FS-REL-18: under the answer's namespace, the key given with the act.
+            let signature = seal.signature.as_ref().unwrap();
+            assert_eq!(signature.namespace, "sherpa-answer");
+            assert_eq!(serde_json::to_value(signature.key_source).unwrap(), "given");
+            chain
+                .verify(seal)
+                .unwrap_or_else(|d| panic!("{}: {d:?}", e.about));
+        }
+        let gl = record.attempts.last().unwrap().approval.unwrap();
+        let approval = flow::green::read(f.root(), &gl).unwrap();
+        assert_eq!(format!("{:?}", approval.act.kind), "GreenLight");
+        assert_eq!(
+            approval.act.signature.as_ref().unwrap().namespace,
+            "sherpa-approval"
+        );
+        chain.verify(&approval.act).unwrap();
+    });
+}
+
+/// E06's reader question answered with the key, then the answer altered on disk: the flow waits
+/// for it again. A key given as key material is refused and writes nothing.
+fn altered_answer_waits_again(front: &mut dyn Front, f: &Flow, key: &str) {
+    let diff = edit(f, "ios", LOAN_LIST);
+    let mut start = code_start("ios", &diff);
+    start["key"] = json!(key);
+    let (exit, v) = front.call("flow.start", start);
+    assert!(exit == 0 || exit == 3, "{v}");
+    let id: RecordId = produced(exit, &v)["id"].as_str().unwrap().parse().unwrap();
+    let question = loop {
+        let (exit, st) = front.call("flow.status", json!({"id": id}));
+        assert_eq!(exit, 0, "{st}");
+        if let Some(q) = st["waiting"]["flowQuestion"].as_str() {
+            break q.to_owned();
+        }
+        assert!(st["next"].is_object(), "no question: {st}");
+        let (exit, out) = front.call("flow.next", json!({"id": id}));
+        assert!(exit == 0 || exit == 3, "{out}");
+    };
+    // FS-PROTO-04: key material in `key` is refused before anything runs.
+    let before = project_files(f.root());
+    let (exit, v) = front.call(
+        "flow.answer",
+        json!({"id": id, "question": question, "text": "A light tap under the finger",
+               "key": "-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\n-----END OPENSSH PRIVATE KEY-----"}),
+    );
+    assert_eq!(exit, 2, "{v}");
+    assert_eq!(project_files(f.root()), before, "key material wrote");
+    let (exit, v) = front.call(
+        "flow.answer",
+        json!({"id": id, "question": question, "text": "A light tap under the finger", "key": key}),
+    );
+    assert!(exit == 0 || exit == 3, "{v}");
+    let (_, st) = front.call("flow.status", json!({"id": id}));
+    assert_ne!(
+        st["waiting"]["flowQuestion"].as_str(),
+        Some(question.as_str()),
+        "{st}"
+    );
+    // The answer altered on disk after it was signed counts as absent.
+    let path = f.root().join(flow::record_path(&id));
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(text.contains("A light tap under the finger"));
+    std::fs::write(
+        &path,
+        text.replace("A light tap under the finger", "Nothing new"),
+    )
+    .unwrap();
+    let (exit, st) = front.call("flow.status", json!({"id": id}));
+    assert_eq!(exit, 0, "{st}");
+    assert_eq!(
+        st["waiting"]["flowQuestion"].as_str(),
+        Some(question.as_str()),
+        "the altered answer still counts: {st}"
+    );
+}
+
+// spec: FS-APP-53, FS-REL-17, FS-REL-18, FS-REL-19, FS-REL-22, FS-PROTO-04
+#[test]
+fn fs_app_53_e11_signed_on_both_fronts() {
+    // E04 with every act signed by the simulated key given as a path, on each front.
+    let line_host = Arc::new(FlowHost(Flow::after_e01(flow_support::e04_over())));
+    let wire_host = Arc::new(FlowHost(Flow::after_e01(flow_support::e04_over())));
+    let homes = [tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap()];
+    let mut line = Line {
+        host: Arc::clone(&line_host),
+    };
+    let server = sherpa_server::listen(
+        Arc::clone(&wire_host) as Arc<dyn sherpa_protocol::dispatch::Host>,
+        e2e_support::options(),
+    )
+    .unwrap();
+    let mut wire = Wire(support::Client::hello(&server.socket));
+    let fronts: [(&mut dyn Front, &Arc<FlowHost>); 2] =
+        [(&mut line, &line_host), (&mut wire, &wire_host)];
+    for ((front, host), home) in fronts.into_iter().zip(&homes) {
+        let key = simulate(front, &host.0, home.path());
+        let mut d = Dev::new(front, &host.0);
+        d.key = Some(key);
+        d.start(e04_start()).unwrap();
+        d.run();
+        d.confirm();
+        d.reach_done();
+        assert_eq!(host.0.record().state, State::Done);
+        every_act_verifies(&host.0);
+    }
+    server.stop();
+
+    // One answer altered on disk after it was signed, and key material refused, on each front.
+    let line_host = Arc::new(FlowHost(Flow::after_e01(e06_over())));
+    let wire_host = Arc::new(FlowHost(Flow::after_e01(e06_over())));
+    let homes = [tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap()];
+    let mut line = Line {
+        host: Arc::clone(&line_host),
+    };
+    let server = sherpa_server::listen(
+        Arc::clone(&wire_host) as Arc<dyn sherpa_protocol::dispatch::Host>,
+        e2e_support::options(),
+    )
+    .unwrap();
+    let mut wire = Wire(support::Client::hello(&server.socket));
+    let fronts: [(&mut dyn Front, &Arc<FlowHost>); 2] =
+        [(&mut line, &line_host), (&mut wire, &wire_host)];
+    for ((front, host), home) in fronts.into_iter().zip(&homes) {
+        let key = simulate(front, &host.0, home.path());
+        altered_answer_waits_again(front, &host.0, &key);
+    }
+    server.stop();
+}
+
+// spec: FS-REL-19
+#[test]
+fn fs_rel_19_tampered_act_counts_as_absent() {
+    let host = Arc::new(FlowHost(Flow::after_e01(flow_support::e04_over())));
+    let home = tempfile::tempdir().unwrap();
+    let mut line = Line {
+        host: Arc::clone(&host),
+    };
+    let key = simulate(&mut line, &host.0, home.path());
+    let mut d = Dev::new(&mut line, &host.0);
+    d.key = Some(key);
+    d.start(e04_start()).unwrap();
+    d.run();
+    d.confirm();
+    let packet = d.reach_packet();
+    d.green_light(&packet);
+    let id = d.id();
+    // The approval record's packet hash changed on disk after the green light was signed.
+    let record = flow::read(host.root(), &host.0.id()).unwrap();
+    let gl = record.attempts.last().unwrap().green_light.unwrap();
+    let path = host.root().join(flow::green::path(&gl));
+    let text = std::fs::read_to_string(&path).unwrap();
+    let other = Hash::of_bytes(b"another packet").to_string();
+    let tampered = text.replacen(&packet.to_string(), &other, 1);
+    assert_ne!(tampered, text);
+    std::fs::write(&path, tampered).unwrap();
+    let before = project_files(host.root());
+    // The flow waits for a green light, and no apply is offered.
+    let (exit, st) = line.call("flow.status", json!({"id": id}));
+    assert_eq!(exit, 0, "{st}");
+    let acts = st["waiting"]["acts"].as_array().unwrap();
+    assert!(acts.contains(&json!("greenLight")), "{st}");
+    assert!(st["next"].is_null(), "{st}");
+    let generated = |p: &BTreeMap<String, Vec<u8>>| {
+        p.iter()
+            .filter(|(k, _)| k.starts_with("generated/") || k.starts_with(".sherpa/ir/"))
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect::<Vec<_>>()
+    };
+    let (_, _) = line.call("flow.next", json!({"id": id}));
+    assert_eq!(
+        generated(&project_files(host.root())),
+        generated(&before),
+        "an apply ran"
+    );
+}
+
+// spec: FS-REL-15, FS-REL-19
+#[test]
+fn fs_rel_19_link_turns_are_sealed_and_a_tampered_one_stops_the_interview() {
+    // E03's functional phase in a project that signs: every person's turn is sealed in the flow.
+    let host = Arc::new(FlowHost(e03_lend()));
+    let home = tempfile::tempdir().unwrap();
+    let mut line = Line {
+        host: Arc::clone(&host),
+    };
+    let key = simulate(&mut line, &host.0, home.path());
+    let mut d = Dev::new(&mut line, &host.0);
+    d.key = Some(key);
+    d.f.w.clock.turn(57);
+    let id = d
+        .start(json!({
+            "kind": "spec",
+            "brief": "lend",
+            "request": "Let me lend one thing to a group of friends.",
+        }))
+        .unwrap()
+        .to_string();
+    d.act("flow.next", json!({"id": id}));
+    d.f.w.clock.turn(59);
+    d.act("flow.review", json!({"id": id}));
+    let record = flow::read(host.root(), &host.0.id()).unwrap();
+    let turns = flow::seal::turns(host.root(), &record);
+    assert_eq!(turns.len(), 2, "the request and the review: {turns:?}");
+    with_release(&host.0, |ctx| {
+        let chain = sherpa_engine::release::acts::chain(ctx).unwrap();
+        for t in &turns {
+            let seal = record.acts.iter().rev().find(|a| a.about == t.about);
+            let seal = seal.unwrap_or_else(|| panic!("no seal for {}", t.about));
+            assert_eq!(seal.hash, t.hash);
+            assert!(chain.verify(seal).is_ok(), "{} does not verify", t.about);
+        }
+    });
+    // The request's words altered in the link after they were signed: every read and act of the
+    // flow is refused, naming the turn, and nothing is written.
+    let files = sherpa_brief::load::link_files(host.root(), "lend").unwrap();
+    let (path, text) = files
+        .iter()
+        .map(|(link, kind)| {
+            host.root()
+                .join(sherpa_brief::write::link_path(link, *kind))
+        })
+        .map(|p| (p.clone(), std::fs::read_to_string(&p).unwrap()))
+        .find(|(_, t)| t.contains("Let me lend one thing to a group of friends."))
+        .unwrap();
+    let tampered = text.replacen("a group of friends", "a group of strangers", 1);
+    assert_ne!(tampered, text);
+    std::fs::write(&path, tampered).unwrap();
+    let before = project_files(host.root());
+    let (exit, st) = line.call("flow.status", json!({"id": id}));
+    assert_eq!(exit, 5, "{st}");
+    assert!(st.to_string().contains("signing/invalid"), "{st}");
+    assert!(st.to_string().contains("#turn:"), "{st}");
+    let (exit, out) = line.call("flow.next", json!({"id": id}));
+    assert_eq!(exit, 5, "{out}");
+    assert_eq!(project_files(host.root()), before, "a refused flow wrote");
+}
+
+// spec: FS-REL-19, FS-GATE-14
+#[test]
+fn fs_rel_19_a_tampered_decision_is_not_read_by_the_gates() {
+    // E04 signed to done: its decisions on findings are sealed in the flow record.
+    let host = Arc::new(FlowHost(Flow::after_e01(flow_support::e04_over())));
+    let home = tempfile::tempdir().unwrap();
+    let mut line = Line {
+        host: Arc::clone(&host),
+    };
+    let key = simulate(&mut line, &host.0, home.path());
+    let mut d = Dev::new(&mut line, &host.0);
+    d.key = Some(key);
+    d.start(e04_start()).unwrap();
+    d.run();
+    d.confirm();
+    d.reach_done();
+    let flow = host.0.id();
+    let decided = |root: &Path| -> Vec<(String, usize, String)> {
+        let mut out = Vec::new();
+        for entry in std::fs::read_dir(root.join(".sherpa/findings")).unwrap() {
+            let name = entry.unwrap().file_name().to_string_lossy().into_owned();
+            let Some(stem) = name.strip_suffix(".yaml") else {
+                continue;
+            };
+            let (gate, subject) = stem.split_once('-').unwrap();
+            let gate = match gate {
+                "G2" => sherpa_model::Gate::G2,
+                "G3" => sherpa_model::Gate::G3,
+                _ => continue,
+            };
+            let Some(r) = sherpa_engine::gate::records::read_findings(root, gate, subject).unwrap()
+            else {
+                continue;
+            };
+            for e in r.findings.iter().filter(|e| e.flow == Some(flow)) {
+                out.push((name.clone(), e.answers.len(), format!("{:?}", e.state)));
+            }
+        }
+        out
+    };
+    let read = decided(host.root());
+    // Sealed, the flow's decisions are read.
+    let (file, _, _) = read
+        .iter()
+        .find(|(_, n, _)| *n > 0)
+        .cloned()
+        .expect("a decision of the flow");
+    // The decision's reason altered on disk after it was sealed: the gates read no answer, and
+    // the finding stands as it did before it.
+    let path = host.root().join(".sherpa/findings").join(&file);
+    let text = std::fs::read_to_string(&path).unwrap();
+    let raw: Value =
+        serde_json::to_value(sherpa_text::read(&text, &file).root.unwrap().to_json()).unwrap();
+    let given = raw["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|e| e["flow"] == json!(flow.to_string()))
+        .flat_map(|e| e["answers"].as_array().cloned().unwrap_or_default())
+        .find(|a| a["turn"].is_null())
+        .unwrap();
+    let chose = given["chose"].as_str().unwrap();
+    let tampered = text.replacen(&format!("chose: {chose}"), "chose: other", 1);
+    assert_ne!(tampered, text, "{text}");
+    std::fs::write(&path, tampered).unwrap();
+    let after = decided(host.root());
+    let in_file = |all: &[(String, usize, String)]| -> Vec<(usize, String)> {
+        all.iter()
+            .filter(|(f, _, _)| *f == file)
+            .map(|(_, n, s)| (*n, s.clone()))
+            .collect()
+    };
+    let (was, now) = (in_file(&read), in_file(&after));
+    let changed: Vec<_> = was.iter().zip(&now).filter(|(a, b)| a != b).collect();
+    assert_eq!(changed.len(), 1, "{was:?} {now:?}");
+    let ((n_was, _), (n_now, state)) = changed[0];
+    assert_eq!(*n_now, n_was - 1, "{now:?}");
+    assert!(*n_now > 0 || state == "Asked" || state == "Open", "{now:?}");
+}

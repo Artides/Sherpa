@@ -1,0 +1,13 @@
+ir: lend.loan-store
+version: 0.1.0
+hash: sha256:0cd22b08c1655ca31373643265b83ae7d74ed6fbbd509e19392161ee1fc2dd90
+conditions:
+  P1: holds
+  P2: holds
+  P3: holds
+  P4: holds
+  P5: holds
+  P6: fails
+  P7: unmeasured
+  P8: holds
+verdict: not-confident

@@ -74,7 +74,30 @@ pub fn brief_answer(host: &dyn Host, params: &Params, cancel: &Cancel) -> Outcom
         return Outcome::rule(&catalogue::PARAMS);
     };
     let author = host.author();
+    let home = super::release::home_of(host);
+    let vars = host.env_vars();
+    let key = params.text("key");
     let mut run = |env: &Env<'_>| -> Outcome {
+        // 13 FS-REL-17, FS-REL-19: the decision is signed on this machine when the project signs.
+        let local = sherpa_tools::ProcessRunner::new(host.root());
+        let ctx = sherpa_engine::release::Release {
+            root: host.root(),
+            home: home.as_ref(),
+            env: &vars,
+            packs: host.packs().unwrap_or(&super::release::NO_PACKS),
+            tools: &local,
+            local: &local,
+            clock: env.clock,
+            ids: env.ids,
+            cancel,
+            allow_env: host.allow_env(),
+            key,
+        };
+        let signer = sherpa_engine::release::acts::Signer { ctx: &ctx };
+        let env = &Env {
+            acts: Some(&signer),
+            ..*env
+        };
         match acts::answer_outside(env, brief, question, answer, &author) {
             Ok((did, id)) => Outcome::ok(json!({
                 "decision": id.to_string(),

@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "calls": [
+        {
+          "operation": "pick",
+          "with": {}
+        }
+      ],
+      "id": "pick-1"
+    }
+  ],
+  "ir": "lend.contacts",
+  "oracle": "1.0.0"
+}

@@ -4,7 +4,7 @@
 //! Models answer from `SHERPA_RECORDING` when it is set, otherwise from the configured providers,
 //! bound by G0's accepted baseline (12-eval.md FS-EVAL-01). Tools answer from `SHERPA_TOOLS` when
 //! it is set (a tool recording, 00-principles.md FS-PRIN-19), otherwise by running the pack's
-//! programs. The code side of a flow is composed from the installed packs (10-packs.md
+//! programs, each call recorded when `SHERPA_TOOLS_RECORD` names a file (a shadow run). The code side of a flow is composed from the installed packs (10-packs.md
 //! FS-PACK-02), the configuration's repair bounds and the implementer on the model layer
 //! (09-generation.md FS-GEN-27, FS-GEN-31). Each call gets its own runner, bound to the call's own
 //! cancel signal, so `rpc.cancel` and an interrupt stop the call's model calls (FS-PROTO-09).
@@ -150,20 +150,120 @@ fn g0_bind(root: &Path, config: &ModelConfig) -> Box<dyn G0Bind> {
     }
 }
 
-/// The tools: a recording when `SHERPA_TOOLS` names one, otherwise the programs themselves.
-fn tools(root: &Path, env: &BTreeMap<String, String>) -> Result<Box<dyn ToolRunner>, String> {
-    match env.get("SHERPA_TOOLS").filter(|t| !t.is_empty()) {
-        Some(path) if !Path::new(path).is_file() => {
+/// The environment variables whose values are SDK and tool paths of this machine, written as
+/// `{env:<NAME>}` in a tool recording.
+const TOOL_PATHS: [&str; 5] = [
+    "DEVELOPER_DIR",
+    "ANDROID_HOME",
+    "ANDROID_SDK_ROOT",
+    "JAVA_HOME",
+    "GRADLE_USER_HOME",
+];
+
+/// The shortest machine setting written as a placeholder: shorter values are too likely to stand
+/// for something else in a program's output.
+const SHORTEST_VALUE: usize = 3;
+
+/// This machine's values, each with its placeholder, for a tool recording (10-packs.md FS-PACK-37's
+/// reading of 2026-12-18): the project's root `{root}`, the home folder `{home}`, the settings
+/// folder `{settings}`, every text value of this machine's settings (`machine.yaml`, then the
+/// project's machine file) as `{machine:<target>.<field>}`, and the SDK and tool paths of
+/// [`TOOL_PATHS`] as `{env:<NAME>}`.
+#[must_use]
+pub fn machine_places(
+    root: &Path,
+    home: Option<&Home>,
+    env: &BTreeMap<String, String>,
+) -> sherpa_tools::Places {
+    use sherpa_tools::Places;
+    let mut places = Places::default().with(Places::ROOT, root);
+    if let Some(h) = env.get("HOME").filter(|h| !h.is_empty()) {
+        places = places.with("{home}", Path::new(h));
+    }
+    if let Some(home) = home {
+        places = places.with("{settings}", &home.dir);
+        for file in [
+            sherpa_engine::release::home::MACHINE.to_owned(),
+            Home::project_file(root),
+        ] {
+            let doc = home.read(&file);
+            let Some(targets) = doc.get("targets").and_then(serde_json::Value::as_object) else {
+                continue;
+            };
+            for (target, fields) in targets {
+                let Some(fields) = fields.as_object() else {
+                    continue;
+                };
+                for (field, value) in fields {
+                    if let Some(v) = value.as_str().filter(|v| v.len() >= SHORTEST_VALUE) {
+                        places = places.with_value(format!("{{machine:{target}.{field}}}"), v);
+                    }
+                }
+            }
+        }
+    }
+    for name in TOOL_PATHS {
+        if let Some(v) = env.get(name).filter(|v| !v.is_empty()) {
+            places = places.with(format!("{{env:{name}}}"), Path::new(v));
+        }
+    }
+    places
+}
+
+/// The tools: a recording when `SHERPA_TOOLS` names one; the programs themselves, each call and
+/// outcome recorded, when `SHERPA_TOOLS_RECORD` names a file; otherwise the programs themselves.
+/// A recording made or replayed here writes this machine's values as placeholders
+/// ([`machine_places`]).
+fn tools(
+    root: &Path,
+    home: Option<&Home>,
+    env: &BTreeMap<String, String>,
+) -> Result<Box<dyn ToolRunner>, String> {
+    let given = |name: &str| env.get(name).filter(|t| !t.is_empty());
+    match (given("SHERPA_TOOLS"), given("SHERPA_TOOLS_RECORD")) {
+        (Some(_), Some(_)) => {
+            Err("SHERPA_TOOLS and SHERPA_TOOLS_RECORD: replay or record, not both".to_owned())
+        }
+        (Some(path), None) if !Path::new(path).is_file() => {
             Err(format!("SHERPA_TOOLS: no tool recording at {path}"))
         }
-        Some(path) => sherpa_tools::Replay::from_file(Path::new(path))
-            .map(|r| Box::new(r) as Box<dyn ToolRunner>)
+        (Some(path), None) => sherpa_tools::Replay::from_file(Path::new(path))
+            .map(|r| Box::new(r.on_machine(machine_places(root, home, env))) as Box<dyn ToolRunner>)
             .map_err(|e| format!("SHERPA_TOOLS: {e}")),
-        None => Ok(Box::new(sherpa_tools::ProcessRunner::new(root))),
+        (None, Some(path)) => Ok(Box::new(
+            sherpa_tools::Recorder::new(sherpa_tools::ProcessRunner::new(root), path)
+                .on_machine(machine_places(root, home, env)),
+        )),
+        (None, None) => Ok(Box::new(sherpa_tools::ProcessRunner::new(root))),
     }
 }
 
 impl ProcessHost {
+    /// The values the code flow's recipes read, by target: this machine's settings
+    /// (`machine.yaml`, then the project's machine file), then each setting's `from` places
+    /// (13 FS-REL-04, reading of 2026-12-18 (M10)). Resolving them runs no tool.
+    fn recipe_settings(
+        &self,
+        clock: &dyn Clock,
+        cancel: &Cancel,
+    ) -> BTreeMap<String, BTreeMap<String, String>> {
+        let home = self.home.as_deref().map(Home::at);
+        let ctx = sherpa_engine::release::Release {
+            root: &self.root,
+            home: home.as_ref(),
+            env: &self.env,
+            packs: &self.packs,
+            tools: self.tools.as_ref(),
+            local: self.tools.as_ref(),
+            clock,
+            ids: self.ids.as_ref(),
+            cancel,
+            allow_env: self.allow_env,
+            key: None,
+        };
+        sherpa_engine::release::settings::code_values(&ctx)
+    }
+
     /// The host for `root` with the global options given and the process's environment.
     ///
     /// # Errors
@@ -195,7 +295,8 @@ impl ProcessHost {
         let config_value = sherpa_text::read(&config_text, ".sherpa/config.yaml")
             .root
             .map_or(serde_json::Value::Null, |n| n.to_json());
-        let home = Home::from_env(&env).map(|h| h.dir);
+        let home_folder = Home::from_env(&env);
+        let home = home_folder.as_ref().map(|h| h.dir.clone());
         let models = models(&config_value, &env);
         let ids: Box<dyn IdSource + Send + Sync> = match env.get("SHERPA_SEED") {
             Some(seed) => {
@@ -218,7 +319,7 @@ impl ProcessHost {
                 .map(|p| &p.manifest.platform)
                 .collect::<Vec<_>>(),
         );
-        let tools = tools(root, &env)?;
+        let tools = tools(root, home_folder.as_ref(), &env)?;
         let person_units = sherpa_engine::release::config::ProjectConfig::read(root).person_units;
         Ok(Self {
             root: root.to_path_buf(),
@@ -339,10 +440,11 @@ impl Host for ProcessHost {
         let implementer = ModelImplementer::new(&runner, &models.config, Role::Implementer);
         let escalation =
             ModelImplementer::new(&runner, &models.config, Role::EscalationImplementer);
+        let clock = clock_of(self.now);
         let code = Code {
             packs: &self.packs,
             plan: &self.plan,
-            recipe_settings: BTreeMap::new(),
+            recipe_settings: self.recipe_settings(clock.as_ref(), cancel),
             tools: self.tools.as_ref(),
             implementer: &implementer,
             escalation: &escalation,
@@ -350,7 +452,6 @@ impl Host for ProcessHost {
             cancel,
             person_units: self.person_units,
         };
-        let clock = clock_of(self.now);
         let env = Env {
             root: &self.root,
             runner: &runner,
@@ -362,6 +463,7 @@ impl Host for ProcessHost {
             vocabulary: &self.vocabulary,
             failpoints: &NoFailpoints,
             code: Some(&code),
+            acts: None,
         };
         f(&env)
     }

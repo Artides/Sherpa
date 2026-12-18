@@ -283,6 +283,7 @@ fn answer(program: &str, args: &[&str], cwd: &str, minutes: u64, stdout: &str) -
             stderr: String::new(),
             files: BTreeMap::new(),
         },
+        skipped: Vec::new(),
     }
 }
 

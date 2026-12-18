@@ -1,0 +1,13 @@
+ir: lend.app
+version: 0.1.0
+hash: sha256:3fe84995a10e401551265323163158191014ab6621d3e014c34ccf475e6d7aac
+conditions:
+  P1: holds
+  P2: fails
+  P3: holds
+  P4: holds
+  P5: holds
+  P6: holds
+  P7: unmeasured
+  P8: holds
+verdict: not-confident

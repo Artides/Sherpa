@@ -327,32 +327,69 @@ impl G2<'_> {
     ///
     /// [`GateError`] when the project or a record does not read, a call stops, a question fails
     /// the language rule (nothing is written then) or a record cannot be written.
+    pub fn run(&self, subject: &Subject<'_>) -> Result<Outcome, GateError> {
+        self.run_as(subject, super::Records::All)
+    }
+
+    /// Runs G2 on `subject` outside any flow (a person's `gate.run`): the same layers, nothing
+    /// asked, no findings record written, and a verdict record only when a judge check was called
+    /// ([`super::Records::Called`]).
+    ///
+    /// # Errors
+    ///
+    /// As [`G2::run`].
+    pub fn check(&self, subject: &Subject<'_>) -> Result<Outcome, GateError> {
+        self.run_as(subject, super::Records::Called)
+    }
+
     #[expect(
         clippy::too_many_lines,
         reason = "the layers in order, then the settling, asking and recording of their findings"
     )]
-    pub fn run(&self, subject: &Subject<'_>) -> Result<Outcome, GateError> {
-        let snapshot = Snapshot::read(self.root)?;
-        let Some(entry) = snapshot.working.get(subject.ir) else {
-            return Err(GateError::Record(Box::new(
+    fn run_as(
+        &self,
+        subject: &Subject<'_>,
+        records_mode: super::Records,
+    ) -> Result<Outcome, GateError> {
+        // The project as it is, for the program layer; as G2 reviewed it, for the judges and
+        // the result, outside a flow on a frozen file ([`as_reviewed`]).
+        let held = Snapshot::read(self.root)?;
+        let reviewed = (records_mode == super::Records::Called)
+            .then(|| as_reviewed(&held, subject.ir))
+            .flatten();
+        let snapshot = reviewed.as_ref().unwrap_or(&held);
+        let no_subject = || {
+            GateError::Record(Box::new(
                 Diagnostic::error(NO_SUBJECT).with("ir", subject.ir),
-            )));
+            ))
         };
+        let entry = snapshot.working.get(subject.ir).ok_or_else(no_subject)?;
+        let held_entry = held.working.get(subject.ir).ok_or_else(no_subject)?;
         let hash = sherpa_ir::hash::data_hash(&entry.data)?;
         let ctx = Ctx {
-            snapshot: &snapshot,
+            snapshot,
             entry,
             ir: subject.ir,
             brief: subject.brief,
             hash,
             targets: &self.targets,
         };
+        let held_ctx = Ctx {
+            snapshot: &held,
+            entry: held_entry,
+            ir: subject.ir,
+            brief: subject.brief,
+            hash: sherpa_ir::hash::data_hash(&held_entry.data)?,
+            targets: &self.targets,
+        };
+        let mut held_sink = Vec::new();
+        let held_links = sherpa_ir::link::link(&held, &mut held_sink);
         let mut record = records::read_findings(self.root, Gate::G2, subject.ir)?
             .unwrap_or_else(|| FindingsRecord::new(Gate::G2, subject.ir, hash));
         let previous = records::verdicts(self.root, Gate::G2, subject.ir);
         let replay = |k: &Hash| records::find_check(&previous, k);
         let mut sink = Vec::new();
-        let links = sherpa_ir::link::link(&snapshot, &mut sink);
+        let links = sherpa_ir::link::link(snapshot, &mut sink);
         let applicable = layers_for(entry.ir.kind());
         let has = |name: &str| self.judges && applicable.iter().any(|(n, _)| *n == name);
         let mut layers = Layers::new();
@@ -360,7 +397,7 @@ impl G2<'_> {
         let mut dropped = Drops::new();
         let mut evidence = ProgramEvidence::default();
         layers.run::<GateError>("program", LayerKind::Program, || {
-            let l1 = program::run(self.root, &ctx, &links, subject, &self.limits);
+            let l1 = program::run(self.root, &held_ctx, &held_links, subject, &self.limits);
             evidence = l1.evidence;
             Ok(gate_result::Ran {
                 findings: l1.findings,
@@ -513,8 +550,12 @@ impl G2<'_> {
             layers: layer_results,
         };
         evidence.brief = Some(subject.brief.hash()?);
-        records::write_findings(self.root, &record)?;
-        self.write_verdict(&result, entries, evidence)?;
+        if records_mode.findings() {
+            records::write_findings(self.root, &record)?;
+        }
+        if records_mode.verdict(&result) {
+            self.write_verdict(&result, entries, evidence)?;
+        }
         Ok(Outcome {
             result,
             dropped,
@@ -787,4 +828,58 @@ fn layer_of(check: &str) -> usize {
         "g2.risk" => 5,
         _ => 0,
     }
+}
+
+/// The project as G2 reviewed frozen file `ir` (reading of 2026-12-18 (M10)): G2 runs on drafts,
+/// and freezing changes only `status` and `frozen` (the content hash is equal, 04 FS-IR-71). A
+/// check of a frozen file outside a flow therefore shows the judges the draft it froze from, and
+/// every working file frozen on the same act as the drafts they were beside, so the checks keep
+/// their verdict keys and replay (FS-GATE-21). `None` when `ir` is not frozen; a file that does not
+/// load back as a draft is left as it is.
+fn as_reviewed(held: &Snapshot, ir: &str) -> Option<Snapshot> {
+    let act = held
+        .working
+        .get(ir)?
+        .ir
+        .header()
+        .frozen
+        .as_ref()?
+        .act
+        .clone();
+    let mut snapshot = held.clone();
+    for (id, entry) in &held.working {
+        let header = entry.ir.header();
+        if header.status != sherpa_ir::model::Status::Frozen
+            || header.frozen.as_ref().is_none_or(|f| f.act != act)
+        {
+            continue;
+        }
+        if let Some(draft) = as_draft(entry) {
+            snapshot.working.insert(id.clone(), draft);
+        }
+    }
+    Some(snapshot)
+}
+
+/// Frozen working file `entry` as the draft it froze from.
+fn as_draft(entry: &sherpa_ir::project::Entry) -> Option<sherpa_ir::project::Entry> {
+    let mut data = entry.data.clone();
+    if let serde_json::Value::Object(map) = &mut data {
+        map.insert(
+            "status".to_owned(),
+            serde_json::Value::String("draft".to_owned()),
+        );
+        map.remove("frozen");
+    }
+    let text = sherpa_text::to_yaml(&data).ok()?;
+    let loaded = sherpa_ir::load::load(&text, &entry.path);
+    let file = loaded.file?;
+    let data = file.to_json().ok()?;
+    Some(sherpa_ir::project::Entry {
+        path: entry.path.clone(),
+        text,
+        tree: loaded.tree,
+        ir: file,
+        data,
+    })
 }

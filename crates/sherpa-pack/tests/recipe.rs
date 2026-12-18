@@ -96,6 +96,7 @@ fn answer(program: &str, args: &[&str], exit: i32, stdout: &str) -> Recording {
             stderr: String::new(),
             files: BTreeMap::new(),
         },
+        skipped: Vec::new(),
     }
 }
 

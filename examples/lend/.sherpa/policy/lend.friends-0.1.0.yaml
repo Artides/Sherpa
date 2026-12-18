@@ -1,0 +1,13 @@
+ir: lend.friends
+version: 0.1.0
+hash: sha256:43842bd367a7655d86a960921f3206b70d80755630085c861e5845f9e97491c5
+conditions:
+  P1: holds
+  P2: fails
+  P3: holds
+  P4: holds
+  P5: holds
+  P6: holds
+  P7: unmeasured
+  P8: holds
+verdict: not-confident

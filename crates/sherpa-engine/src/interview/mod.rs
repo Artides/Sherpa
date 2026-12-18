@@ -79,6 +79,9 @@ pub struct Env<'a> {
     /// What the steps after Verify need: packs, tools, implementers (08 FS-FLOW-28). Without it
     /// the flow stops before staging its green-light packet.
     pub code: Option<&'a crate::flow::Code<'a>>,
+    /// What signs and verifies the person's acts in a project that signs; `None` reads every act
+    /// as given and signs none (13 FS-REL-15…21, [`crate::flow::seal`]).
+    pub acts: Option<&'a dyn crate::flow::seal::Acts>,
 }
 
 impl Env<'_> {
@@ -93,7 +96,8 @@ impl Env<'_> {
 
     /// The flow record of `id`.
     pub(crate) fn record(&self, id: &RecordId) -> Result<FlowRecord, InterviewError> {
-        flow::read(self.root, id).map_err(InterviewError::from)
+        let record = flow::read(self.root, id).map_err(InterviewError::from)?;
+        Ok(flow::seal::counted(self.root, self.acts, record))
     }
 }
 

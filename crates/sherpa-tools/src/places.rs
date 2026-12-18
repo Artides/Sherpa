@@ -1,17 +1,19 @@
-//! Machine paths written as placeholders, so one recording answers in any copy of a project
-//! (FS-PACK-37).
+//! Machine paths and values written as placeholders, so one recording answers in any copy of a
+//! project (FS-PACK-37) and on any machine (the record mode of a host, 10-packs.md FS-PACK-37's
+//! reading of 2026-12-18).
 
 use std::path::Path;
 
 use crate::ToolCall;
 
 /// The machine paths a portable call names by placeholder: the project's root (`{root}`), the work
-/// folder (`{work}`) and the person's cache (`{cache}`).
-#[derive(Debug, Clone, Default)]
+/// folder (`{work}`) and the person's cache (`{cache}`); for a recording made on a machine, also
+/// that machine's values (`{home}`, `{settings}`, `{machine:<target>.<field>}`, `{env:<NAME>}`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Places {
     /// `(placeholder, path)`, the longest path first, so a path inside another is named by its own
     /// placeholder.
-    places: Vec<(&'static str, String)>,
+    places: Vec<(String, String)>,
 }
 
 impl Places {
@@ -24,15 +26,45 @@ impl Places {
 
     /// The same places with `placeholder` standing for `path`.
     #[must_use]
-    pub fn with(mut self, placeholder: &'static str, path: &Path) -> Self {
+    pub fn with(self, placeholder: impl Into<String>, path: &Path) -> Self {
         let path = path.to_string_lossy().trim_end_matches('/').to_owned();
+        self.with_value(placeholder, &path)
+    }
+
+    /// The same places with `placeholder` standing for the text `value` (a machine's value, such
+    /// as a simulator's name). An empty value stands for nothing.
+    #[must_use]
+    pub fn with_value(mut self, placeholder: impl Into<String>, value: &str) -> Self {
+        let placeholder = placeholder.into();
         self.places.retain(|(p, _)| *p != placeholder);
-        if !path.is_empty() {
-            self.places.push((placeholder, path));
+        if !value.is_empty() {
+            self.places.push((placeholder, value.to_owned()));
             self.places
-                .sort_by(|a, b| b.1.len().cmp(&a.1.len()).then(a.0.cmp(b.0)));
+                .sort_by(|a, b| b.1.len().cmp(&a.1.len()).then(a.0.cmp(&b.0)));
         }
         self
+    }
+
+    /// These places and `other`'s; where both name a placeholder, `other`'s value wins.
+    #[must_use]
+    pub fn merged(&self, other: &Self) -> Self {
+        other
+            .places
+            .iter()
+            .fold(self.clone(), |acc, (name, value)| {
+                acc.with_value(name.clone(), value)
+            })
+    }
+
+    /// Whether no placeholder is known.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.places.is_empty()
+    }
+
+    /// The placeholders known, each with its value.
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.places.iter().map(|(n, v)| (n.as_str(), v.as_str()))
     }
 
     /// `text` with every place's path written as its placeholder. A path is replaced only where it
@@ -49,7 +81,7 @@ impl Places {
                         .next()
                         .is_none_or(|n| !(n.is_alphanumeric() || matches!(n, '_' | '-' | '.')))
                 {
-                    out.push_str(name);
+                    out.push_str(name.as_str());
                     rest = after;
                     continue 'next;
                 }
@@ -63,33 +95,59 @@ impl Places {
     /// `text` with every placeholder written as its path.
     #[must_use]
     pub fn expand(&self, text: &str) -> String {
-        self.places
-            .iter()
-            .fold(text.to_owned(), |t, (name, path)| t.replace(name, path))
+        self.places.iter().fold(text.to_owned(), |t, (name, path)| {
+            t.replace(name.as_str(), path)
+        })
     }
 
-    /// The portable form of `call`: its program, arguments, folder and environment.
+    /// The portable form of `call`: its program, arguments, folder and environment. The call
+    /// carries these places, so a runner of real programs writes them back as paths before
+    /// starting it.
     #[must_use]
     pub fn portable_call(&self, call: &ToolCall) -> ToolCall {
-        self.map_call(call, |t| self.portable(t))
+        let mut out = map_call(call, |t| self.portable(t));
+        out.places = Placed(call.places.0.merged(self));
+        out
     }
 
     /// `call` with its placeholders written as paths.
     #[must_use]
     pub fn expand_call(&self, call: &ToolCall) -> ToolCall {
-        self.map_call(call, |t| self.expand(t))
+        map_call(call, |t| self.expand(t))
     }
+}
 
-    fn map_call(&self, call: &ToolCall, f: impl Fn(&str) -> String) -> ToolCall {
-        let _ = self;
-        ToolCall {
-            program: f(&call.program),
-            args: call.args.iter().map(|a| f(a)).collect(),
-            cwd: f(&call.cwd),
-            env: call.env.iter().map(|(k, v)| (k.clone(), f(v))).collect(),
-            secrets: call.secrets.clone(),
-            timeout: call.timeout,
-        }
+/// `call` with `f` applied to its program, arguments, folder and environment values.
+fn map_call(call: &ToolCall, f: impl Fn(&str) -> String) -> ToolCall {
+    ToolCall {
+        program: f(&call.program),
+        args: call.args.iter().map(|a| f(a)).collect(),
+        cwd: f(&call.cwd),
+        env: call.env.iter().map(|(k, v)| (k.clone(), f(v))).collect(),
+        secrets: call.secrets.clone(),
+        places: call.places.clone(),
+        timeout: call.timeout,
+    }
+}
+
+/// The places a portable call was written with. Like a call's secrets, they are not serialized
+/// and take no part in comparing calls: a recording holds the placeholders only.
+#[derive(Debug, Clone, Default)]
+pub struct Placed(pub Places);
+
+impl PartialEq for Placed {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for Placed {}
+
+impl Places {
+    /// The places `call` carries with it: those it was made portable with, if any.
+    #[must_use]
+    pub fn of_call(call: &ToolCall) -> &Self {
+        &call.places.0
     }
 }
 

@@ -1,0 +1,72 @@
+record: verdict
+gate: G1
+subject: lend
+subjectHash: sha256:a4b880c1634cb8346661b287f43432e2a445b03dcc703864088f145c49b17257
+results:
+  harmonise:
+    gate: G1
+    mode: harmonise
+    subject: lend
+    subjectHash: sha256:a4b880c1634cb8346661b287f43432e2a445b03dcc703864088f145c49b17257
+    status: pass
+    layers:
+      - name: references
+        kind: program
+        status: pass
+        provenance: deterministic
+      - name: criteria
+        kind: program
+        status: pass
+        provenance: deterministic
+      - name: terms
+        kind: program
+        status: pass
+        provenance: deterministic
+      - name: reach
+        kind: program
+        status: pass
+        provenance: deterministic
+      - name: contradictions
+        kind: judge
+        status: pass
+        provenance: sampled (0/3)
+      - name: cross-reference
+        kind: judge
+        status: pass
+        provenance: sampled (0/3)
+harmonise: clean
+checks:
+  - check: g1.contradictions
+    part: lend
+    key: sha256:b9bd69ce27588452abac75f53fd1b651508fd54c1fac24adfbc208ede4e61405
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g1.contradictions:lend:a4b880c1#s1
+        callKey: sha256:ebad473b213ad770568009d13fa3751a4ee0a7207effebc0d7524afec4dc9065
+        reports: []
+      - label: g1.contradictions:lend:a4b880c1#s2
+        callKey: sha256:e8612e8e345f61cf975f258f3dd1e9feeb29a6c9898d50bad55f92c3fbd26e05
+        reports: []
+      - label: g1.contradictions:lend:a4b880c1#s3
+        callKey: sha256:6270529c9392e80a6b3de42f207feb3f0af02db5b2ea1ff10cb9f8b07fceafae
+        reports: []
+    findings: []
+    provenance: sampled (0/3)
+  - check: g1.harmonise
+    part: lend
+    key: sha256:adb110d5411c3ba3e28ee2778f062a3e62af379ed4895d324a26b866d85cad3d
+    role: harmoniseJudge
+    aggregate: any
+    samples:
+      - label: g1.harmonise:lend:a4b880c1#s1
+        callKey: sha256:e6bdfc970f735bed358c0ddd10d7fa827907dc3f577ec77d8652f2701e08ce24
+        reports: []
+      - label: g1.harmonise:lend:a4b880c1#s2
+        callKey: sha256:f408e38b8e4619121b7e48b46b9090a270ab45f9f20498896ed66f2d69c817c7
+        reports: []
+      - label: g1.harmonise:lend:a4b880c1#s3
+        callKey: sha256:7b699af19ee1805b7e0ca29950839ff8c3f490caa1b22ebb1deff00512a01a5e
+        reports: []
+    findings: []
+    provenance: sampled (0/3)

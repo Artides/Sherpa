@@ -1,0 +1,8 @@
+record: findings
+gate: G2
+subject: lend.app
+subjectHash: sha256:3fe84995a10e401551265323163158191014ab6621d3e014c34ccf475e6d7aac
+findings: []
+reviews:
+  - version: 0.1.0
+    hash: sha256:3fe84995a10e401551265323163158191014ab6621d3e014c34ccf475e6d7aac

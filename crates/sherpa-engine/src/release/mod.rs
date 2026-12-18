@@ -117,6 +117,10 @@ pub struct Release<'a> {
     pub packs: &'a BTreeMap<String, Pack>,
     /// The tools.
     pub tools: &'a dyn ToolRunner,
+    /// The local programs an act runs: `git` for its author, `ssh-keygen` for keys and
+    /// signatures. Never a tool recording: they reach no network and read no machine setting
+    /// (13 FS-REL-19, reading of 2026-12-18 (M10)).
+    pub local: &'a dyn ToolRunner,
     /// The engine's clock.
     pub clock: &'a dyn Clock,
     /// Where record IDs are drawn.

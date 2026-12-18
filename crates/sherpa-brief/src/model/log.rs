@@ -21,6 +21,12 @@ pub struct DecisionLog {
     pub brief: String,
     /// The decisions, oldest first.
     pub entries: Vec<Decision>,
+    /// In a project that signs, the seal of each decision taken outside a flow
+    /// (13-targets-release.md FS-REL-19; reading of 2026-12-18 (M10)): an act about
+    /// `<brief>#decision:<D-id>` on the hash of the decision. Append-only like the decisions;
+    /// empty, and not written, when the project does not sign.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub acts: Vec<sherpa_sign::Act>,
 }
 
 /// Where a decision was taken.
@@ -111,6 +117,7 @@ impl DecisionLog {
             record: DecisionsRecord::Marker,
             brief: brief.into(),
             entries: Vec::new(),
+            acts: Vec::new(),
         }
     }
 

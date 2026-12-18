@@ -1,4 +1,4 @@
-// Generated lend.loans/contracts from lend.loans@0.1.0 key 5c63bef50fd8 by android@1.0.0. Do not edit.
+// Generated lend.loans/contracts from lend.loans@0.1.0 key 00155bc132d1 by android@1.0.0. Do not edit.
 package lend.loans
 
 import kotlinx.serialization.json.JsonElement
@@ -13,7 +13,7 @@ import app.runtime.*
 /** Where lend.loans can go. A screen asks for a route; the flow makes the move. */
 public sealed interface LendLoansRoute {
     /** Pushes the loan's detail over the list. */
-    public data class OpenLoan(public val loan: Loan) : LendLoansRoute
+    public data class OpenLoan(public val loan: lend.domain.Loan) : LendLoansRoute
 
     /** Presents the lend form over the list. */
     public data object OpenNew : LendLoansRoute
@@ -49,7 +49,7 @@ public enum class LoanListPhase(public val id: String) {
 /** The events of the screen LoanList. */
 public sealed interface LoanListEvent {
     /** The loans were read. */
-    public data class Loaded(public val result: List<Loan>) : LoanListEvent
+    public data class Loaded(public val result: List<lend.domain.Loan>) : LoanListEvent
 
     /** The loans could not be read. */
     public data class LoadFailed(public val error: String) : LoanListEvent
@@ -58,7 +58,7 @@ public sealed interface LoanListEvent {
     public data object Refreshed : LoanListEvent
 
     /** The user opens a loan. */
-    public data class OpenTapped(public val loan: Loan) : LoanListEvent
+    public data class OpenTapped(public val loan: lend.domain.Loan) : LoanListEvent
 
     /** The user starts a new loan. */
     public data object NewTapped : LoanListEvent
@@ -78,7 +78,7 @@ public sealed interface LoanListEvent {
             return when (name) {
                 "loaded" ->
                     Loaded(
-                        result = Wire.decode<List<Loan>>(with.at("result")) { return null },
+                        result = Wire.decode<List<lend.domain.Loan>>(with.at("result")) { return null },
                     )
                 "loadFailed" ->
                     LoadFailed(
@@ -87,7 +87,7 @@ public sealed interface LoanListEvent {
                 "refreshed" -> Refreshed
                 "openTapped" ->
                     OpenTapped(
-                        loan = Wire.decode<Loan>(with.at("loan")) { return null },
+                        loan = Wire.decode<lend.domain.Loan>(with.at("loan")) { return null },
                     )
                 "newTapped" -> NewTapped
                 "retryTapped" -> RetryTapped
@@ -187,7 +187,7 @@ public sealed interface LoanDetailEvent {
     public data object LostTapped : LoanDetailEvent
 
     /** The change was stored. */
-    public data class Done(public val result: Loan) : LoanDetailEvent
+    public data class Done(public val result: lend.domain.Loan) : LoanDetailEvent
 
     /** The change ended with an error. */
     public data class ChangeFailed(public val error: String) : LoanDetailEvent
@@ -206,7 +206,7 @@ public sealed interface LoanDetailEvent {
                 "lostTapped" -> LostTapped
                 "done" ->
                     Done(
-                        result = Wire.decode<Loan>(with.at("result")) { return null },
+                        result = Wire.decode<lend.domain.Loan>(with.at("result")) { return null },
                     )
                 "changeFailed" ->
                     ChangeFailed(
@@ -312,7 +312,7 @@ public enum class AddLoanPhase(public val id: String) {
 /** The events of the screen AddLoan. */
 public sealed interface AddLoanEvent {
     /** The friends were read. */
-    public data class FriendsLoaded(public val result: List<Friend>) : AddLoanEvent
+    public data class FriendsLoaded(public val result: List<lend.domain.Friend>) : AddLoanEvent
 
     /** The friends could not be read. */
     public data class FriendsFailed(public val error: String) : AddLoanEvent
@@ -321,7 +321,7 @@ public sealed interface AddLoanEvent {
     public data class ThingChanged(public val value: String) : AddLoanEvent
 
     /** The user picks a friend. */
-    public data class FriendPicked(public val picked: Friend) : AddLoanEvent
+    public data class FriendPicked(public val picked: lend.domain.Friend) : AddLoanEvent
 
     /** The due date moves a week earlier. */
     public data object SoonerTapped : AddLoanEvent
@@ -333,7 +333,7 @@ public sealed interface AddLoanEvent {
     public data object SaveTapped : AddLoanEvent
 
     /** The loan was stored. */
-    public data class Saved(public val result: Loan) : AddLoanEvent
+    public data class Saved(public val result: lend.domain.Loan) : AddLoanEvent
 
     /** The save ended with an error. */
     public data class SaveFailed(public val error: String) : AddLoanEvent
@@ -350,7 +350,7 @@ public sealed interface AddLoanEvent {
             return when (name) {
                 "friendsLoaded" ->
                     FriendsLoaded(
-                        result = Wire.decode<List<Friend>>(with.at("result")) { return null },
+                        result = Wire.decode<List<lend.domain.Friend>>(with.at("result")) { return null },
                     )
                 "friendsFailed" ->
                     FriendsFailed(
@@ -362,14 +362,14 @@ public sealed interface AddLoanEvent {
                     )
                 "friendPicked" ->
                     FriendPicked(
-                        picked = Wire.decode<Friend>(with.at("picked")) { return null },
+                        picked = Wire.decode<lend.domain.Friend>(with.at("picked")) { return null },
                     )
                 "soonerTapped" -> SoonerTapped
                 "laterTapped" -> LaterTapped
                 "saveTapped" -> SaveTapped
                 "saved" ->
                     Saved(
-                        result = Wire.decode<Loan>(with.at("result")) { return null },
+                        result = Wire.decode<lend.domain.Loan>(with.at("result")) { return null },
                     )
                 "saveFailed" ->
                     SaveFailed(

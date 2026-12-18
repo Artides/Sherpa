@@ -1,4 +1,4 @@
-// Generated lend.loans/flow from lend.loans@0.1.0 key 8d885be6efd6 by android@1.0.0. Do not edit.
+// Generated lend.loans/flow from lend.loans@0.1.0 key 62b1a9041988 by android@1.0.0. Do not edit.
 package lend.loans
 
 import androidx.compose.runtime.Composable
@@ -9,6 +9,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import lend.clock.*
 import lend.domain.*
@@ -159,7 +161,16 @@ public class LendLoansFlow(
     override fun testObserved(): Map<String, JsonElement> {
         val screens = JsonArray(entries.map { JsonPrimitive(it.screen.id) })
         val observed = mutableMapOf<String, JsonElement>("stack" to screens)
-        val top = entries.lastOrNull()?.screen ?: return observed
+        // With no screen open, the flow shows nothing: the vectors record no screen, no state and
+        // empty members.
+        val top =
+            entries.lastOrNull()?.screen ?: return observed.apply {
+                put("screen", JsonNull)
+                put("state", JsonNull)
+                put("fields", JsonObject(emptyMap()))
+                put("derived", JsonObject(emptyMap()))
+                put("visible", JsonObject(emptyMap()))
+            }
         observed +=
             when (top) {
                 is Screen.LoanList -> top.model.testObserved()

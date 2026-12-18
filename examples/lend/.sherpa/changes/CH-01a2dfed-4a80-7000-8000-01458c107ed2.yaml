@@ -1,0 +1,198 @@
+sherpa: "1.0"
+record: flow
+id: CH-01a2dfed-4a80-7000-8000-01458c107ed2
+title: "I want a small app to keep track of the things I lend to friends: what I lent, to whom, and when it should come back. Remind me when something is due, and let me pick the friend from my phone's contacts. It's for iPhone and Android."
+kind: create
+entry: interview
+opened: 2027-01-04T09:00:00Z
+author: Lend Developer <developer@lend.example>
+state: done
+brief: lend
+confirmed:
+  brief: sha256:4e95c73d046ea4854fd83baf9a969dd4823f7eb5b0057d25d4f9d55ca6c96b65
+  packet: sha256:0c3372a911f46d78aace0e5df6883fb3e2ba11221aac2fb19d75cd8c503d60cc
+  turn: 56
+  link: lend.2
+  carried:
+    - from: sha256:4e95c73d046ea4854fd83baf9a969dd4823f7eb5b0057d25d4f9d55ca6c96b65
+      to: sha256:a4b880c1634cb8346661b287f43432e2a445b03dcc703864088f145c49b17257
+      link: lend.3
+      changed:
+        - R-3
+        - R-15
+        - G-4
+irStarted: true
+writing:
+  cleared:
+    - sha256:a4b880c1634cb8346661b287f43432e2a445b03dcc703864088f145c49b17257
+  kinds:
+    - kind: domain
+      brief: sha256:a4b880c1634cb8346661b287f43432e2a445b03dcc703864088f145c49b17257
+      files:
+        - lend.domain
+    - kind: port
+      brief: sha256:a4b880c1634cb8346661b287f43432e2a445b03dcc703864088f145c49b17257
+      files:
+        - lend.clock
+        - lend.contacts
+        - lend.loan-store
+        - lend.reminders
+    - kind: feature
+      brief: sha256:a4b880c1634cb8346661b287f43432e2a445b03dcc703864088f145c49b17257
+      files:
+        - lend.friends
+        - lend.loans
+    - kind: composition
+      brief: sha256:a4b880c1634cb8346661b287f43432e2a445b03dcc703864088f145c49b17257
+      files:
+        - lend.app
+  scenarios:
+    - lend.app
+    - lend.friends
+    - lend.loans
+staged:
+  - sha256:cb5cff58330396544cd753e37053c02bebc805f3c32cf9b4ec47a23a0c260cda
+attempts:
+  - n: 1
+    packet: sha256:cb5cff58330396544cd753e37053c02bebc805f3c32cf9b4ec47a23a0c260cda
+    inputs: sha256:af80f7c19bd3d43758df518aabf6bbb40f9e18f87945d0952206cc6a2421461a
+    approval: GL-01a2dfed-4a80-7000-8000-1170fae1aaa7
+    greenLight: GL-01a2dfed-4a80-7000-8000-1170fae1aaa7
+    outcome: applied
+    froze:
+      - ir: lend.app
+        version: 0.1.0
+        hash: sha256:c3e923f0b48818dbf193e9b58b8f55ab81fc3fc34702b658434d90c1171d2ffc
+      - ir: lend.clock
+        version: 0.1.0
+        hash: sha256:8cb53b6fa715bd2bbe4a907fdfcf961efb6b1264279850cad17b6833ab4d986a
+      - ir: lend.contacts
+        version: 0.1.0
+        hash: sha256:6ebf7def43983e1515cc8b1dff887431af8bb7980e62fa073a8fc73d6af1b0ab
+      - ir: lend.domain
+        version: 0.1.0
+        hash: sha256:9c7553963b2bf3e317bd5e0b0b28f1f2ddabd69a8582e85350162619eef8b84e
+      - ir: lend.friends
+        version: 0.1.0
+        hash: sha256:290783e3b0add0fbc163dbd9859cde0aa74b77c996b7d1c57c5ecf92e0bdce09
+      - ir: lend.loan-store
+        version: 0.1.0
+        hash: sha256:078e56c622cf3c0b7287127efa502502a8f9c9edb717fe5ab4013ff007f0a7d0
+      - ir: lend.loans
+        version: 0.1.0
+        hash: sha256:15eed2b728325af27bf90d11425205d6de9fd440cd32d113eaf27a1b8b2f41f1
+      - ir: lend.reminders
+        version: 0.1.0
+        hash: sha256:ac0afe5b11563a71a706d1073185157a8751cff2648cd1ef24852490e760a30a
+steps:
+  - phase: interview
+    step: ask:lend.1:2
+  - phase: interview
+    step: ask:lend.1:4
+  - phase: interview
+    step: ask:lend.1:6
+  - phase: interview
+    step: ask:lend.1:8
+  - phase: interview
+    step: ask:lend.1:10
+  - phase: interview
+    step: ask:lend.1:12
+  - phase: interview
+    step: ask:lend.1:14
+  - phase: interview
+    step: ask:lend.1:16
+  - phase: interview
+    step: ask:lend.1:18
+  - phase: interview
+    step: ask:lend.1:20
+  - phase: interview
+    step: ask:lend.1:22
+  - phase: interview
+    step: ask:lend.1:24
+  - phase: interview
+    step: ask:lend.1:26
+  - phase: interview
+    step: ask:lend.1:28
+  - phase: interview
+    step: ask:lend.1:30
+  - phase: interview
+    step: ask:lend.1:32
+  - phase: interview
+    step: ask:lend.1:34
+  - phase: interview
+    step: ask:lend.1:36
+  - phase: interview
+    step: ask:lend.1:38
+  - phase: interview
+    step: ask:lend.1:40
+  - phase: interview
+    step: ask:lend.1:42
+  - phase: interview
+    step: ask:lend.1:44
+  - phase: interview
+    step: ask:lend.1:46
+  - phase: interview
+    step: ask:lend.1:48
+  - phase: interview
+    step: ask:lend.1:50
+  - phase: interview
+    step: ask:lend.1:52
+  - phase: interview
+    step: review:lend.1
+  - phase: interview
+    step: propose:lend.2
+  - phase: interview
+    step: review:lend.2
+  - phase: ir
+    step: clarify
+  - phase: ir
+    step: merge:lend.3
+  - phase: ir
+    step: harmonise:lend.3
+  - phase: ir
+    step: merge:lend.3
+  - phase: ir
+    step: harmonise:lend.3
+  - phase: ir
+    step: clarify
+  - phase: ir
+    step: write:domain
+  - phase: ir
+    step: write:port
+  - phase: ir
+    step: write:feature
+  - phase: ir
+    step: scenarios:lend.friends
+  - phase: ir
+    step: scenarios:lend.loans
+  - phase: ir
+    step: write:composition
+  - phase: ir
+    step: scenarios:lend.app
+  - phase: g2
+    step: verify:lend.domain
+  - phase: g2
+    step: verify:lend.clock
+  - phase: g2
+    step: verify:lend.contacts
+  - phase: g2
+    step: verify:lend.loan-store
+  - phase: g2
+    step: verify:lend.reminders
+  - phase: g2
+    step: verify:lend.friends
+  - phase: g2
+    step: verify:lend.loans
+  - phase: g2
+    step: verify:lend.app
+  - phase: g2
+    step: revise:lend.loans
+  - phase: green-light
+    step: evaluate
+  - phase: green-light
+    step: stage
+  - phase: green-light
+    step: stage
+  - phase: apply
+    step: apply
+outcome: "Applied: 8 file(s) frozen and 16 code part(s) generated."

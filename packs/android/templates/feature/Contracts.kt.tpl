@@ -1,7 +1,10 @@
 {% import "templates/macros.tpl" as m %}
 {% set name = file.id | pascal %}
 {% set nav = file.data.navigation %}
-{% macro props(list) %}{% for p in list %}public val {{ p.id | escape }}: {{ p.type | native }}{% if not loop.last %}, {% endif %}{% endfor %}{% endmacro %}
+{# A type of a case's parameter. A named type of a required file is written with its package: a
+   case of the same name would hide it inside the sealed interface. #}
+{% macro kt(t) %}{% set ns = namespace(out=t | native) %}{% set inner = t[5:-1] if t[:5] == "list<" else t %}{% if "<" not in inner and "." in inner %}{% set parts = inner | split(".") | list %}{% for r in file.requires | default([]) if r.alias == parts[0] %}{% set q = (r.ir | segments(".")) ~ "." ~ (parts[1] | pascal) %}{% set ns.out = ("List<" ~ q ~ ">") if t[:5] == "list<" else q %}{% endfor %}{% endif %}{{ ns.out }}{% endmacro %}
+{% macro props(list) %}{% for p in list %}public val {{ p.id | escape }}: {{ kt(p.type) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endmacro %}
 {# A case of a sealed interface: a data class with the parameters, or a data object. #}
 {% macro case(id, params, parent) %}
 {% if params %}
@@ -77,7 +80,7 @@ public sealed interface {{ sn }}Event {
                 {{ e.id | literal }} ->
                     {{ e.id | pascal | escape }}(
 {% for p in e.params %}
-                        {{ p.id | escape }} = Wire.decode<{{ p.type | native }}>(with.at({{ p.id | literal }})) { return null },
+                        {{ p.id | escape }} = Wire.decode<{{ kt(p.type) }}>(with.at({{ p.id | literal }})) { return null },
 {% endfor %}
                     )
 {% else %}

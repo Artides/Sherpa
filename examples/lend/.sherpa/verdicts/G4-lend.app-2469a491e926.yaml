@@ -1,0 +1,32 @@
+record: verdict
+gate: G4
+subject: lend.app
+subjectHash: sha256:2469a491e926c718a9cfca8db7464a877e6d00ef642e61f24b589055bfa62811
+results:
+  run:
+    gate: G4
+    subject: lend.app
+    subjectHash: sha256:2469a491e926c718a9cfca8db7464a877e6d00ef642e61f24b589055bfa62811
+    status: pass
+    layers:
+      - name: drift
+        kind: program
+        status: pass
+        provenance: deterministic
+      - name: integrated
+        kind: tool
+        status: pass
+        provenance: tool
+      - name: parity
+        kind: program
+        status: pass
+        provenance: deterministic
+      - name: pipeline
+        kind: program
+        status: pass
+        provenance: deterministic
+      - name: project
+        kind: tool
+        status: pass
+        provenance: tool
+checks: []

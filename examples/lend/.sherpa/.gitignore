@@ -1,0 +1,12 @@
+/lock
+/apply/
+/cache/calls/
+/cache/checks/
+/cache/units/
+/cache/slices/
+/cache/build/
+/cache/staging/
+/cache/eval/
+/runs/
+/run/
+*.sherpa-tmp

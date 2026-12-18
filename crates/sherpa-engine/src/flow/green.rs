@@ -131,7 +131,11 @@ pub fn give(
         && a.green_light.is_none()
         && let Some(gl) = a.approval
         && a.packet.as_ref() == Some(packet)
-        && read(env.root, &gl).is_some()
+        && read(env.root, &gl).is_some_and(|approval| {
+            // 13 FS-REL-19: an approval record that does not verify is written anew.
+            env.acts
+                .is_none_or(|acts| super::seal::approval_counts(acts, id, &approval))
+        })
     {
         record_given(env, id, gl)?;
         return Ok(Acted::Written);
@@ -183,20 +187,28 @@ pub fn give(
         return Err(refused(NOT_WAITING));
     };
     let approval = approval_of(&record, gl, &shown, packet, &person, env);
-    let text = sherpa_text::to_yaml(&serde_json::to_value(&approval).map_err(|e| {
-        InterviewError::Record(Box::new(
-            Diagnostic::error(RuleId::new("record/encode")).with("reason", e.to_string()),
-        ))
-    })?)
-    .map_err(|e| {
-        InterviewError::Record(Box::new(
-            Diagnostic::error(RuleId::new("record/encode")).with("reason", e.to_string()),
-        ))
-    })?;
-    sherpa_store::write_atomic(&env.root.join(path(&gl)), text.as_bytes())?;
+    rewrite(env.root, &approval)?;
     env.fail("green.approval")?;
     record_given(env, id, gl)?;
     Ok(Acted::Written)
+}
+
+/// Writes approval record `approval` at its path: the green light's, or its act signed in place
+/// (13 FS-REL-17, [`super::seal`]).
+///
+/// # Errors
+///
+/// `record/encode` when it has no YAML form; a write error.
+pub fn rewrite(root: &Path, approval: &Approval) -> Result<(), InterviewError> {
+    let encode = |reason: String| {
+        InterviewError::Record(Box::new(
+            Diagnostic::error(RuleId::new("record/encode")).with("reason", reason),
+        ))
+    };
+    let value = serde_json::to_value(approval).map_err(|e| encode(e.to_string()))?;
+    let text = sherpa_text::to_yaml(&value).map_err(|e| encode(e.to_string()))?;
+    sherpa_store::write_atomic(&root.join(path(&approval.id)), text.as_bytes())?;
+    Ok(())
 }
 
 fn approval_of(

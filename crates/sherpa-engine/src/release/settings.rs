@@ -130,6 +130,25 @@ pub fn recipe_values(
     }
 }
 
+/// The values a code flow's recipes read, for every installed target: each non-secret value
+/// the target resolves without an app, for debug (13 FS-REL-04, reading of 2026-12-18 (M10)).
+/// A missing value is left out: the recipe that reads it fails at staging, naming it.
+#[must_use]
+pub fn code_values(ctx: &Release<'_>) -> BTreeMap<String, BTreeMap<String, String>> {
+    ctx.packs
+        .keys()
+        .filter_map(|target| {
+            let all = resolve_all(ctx, target, None, Environment::Debug).ok()?;
+            let values: BTreeMap<String, String> = all
+                .into_iter()
+                .filter(|r| r.scope != SettingScope::Secret)
+                .filter_map(|r| r.text().map(|v| (r.field, v)))
+                .collect();
+            Some((target.clone(), values))
+        })
+        .collect()
+}
+
 /// The values a recipe reads, and the references of the secrets it names, by field.
 pub type RecipeValues = (BTreeMap<String, String>, BTreeMap<String, String>);
 
@@ -407,6 +426,39 @@ pub fn unlink(
     Ok(out)
 }
 
+/// The checks of `target.secret` on its target and field, before any value is asked
+/// (FS-REL-12): the target is the project's, the field a declared secret, and there is a settings
+/// folder to record it in.
+///
+/// # Errors
+///
+/// `settings/unknown` or `settings/out-of-scope` for a field that is not a declared secret; the
+/// target's or the folder's refusal.
+pub fn secret_field(ctx: &Release<'_>, target: &str, field: &str) -> Result<(), ReleaseError> {
+    let scope = scope_of(ctx, target, field)?;
+    secret_scope(scope, field)?;
+    home(ctx).map(|_| ())
+}
+
+/// The scope of `target`'s declared `field`.
+fn scope_of(ctx: &Release<'_>, target: &str, field: &str) -> Result<SettingScope, ReleaseError> {
+    ctx.config().target(target).map_err(ReleaseError::Usage)?;
+    let fields = declared(ctx, target)?;
+    fields.get(field).map(|s| s.scope).ok_or_else(|| {
+        ReleaseError::refused(Diagnostic::error(settings::UNKNOWN).with("field", field))
+    })
+}
+
+fn secret_scope(scope: SettingScope, field: &str) -> Result<(), ReleaseError> {
+    if scope == SettingScope::Secret {
+        Ok(())
+    } else {
+        Err(ReleaseError::refused(
+            Diagnostic::error(settings::OUT_OF_SCOPE).with("field", field),
+        ))
+    }
+}
+
 /// `target.secret {target, field, ref}` (FS-REL-12): records a reference in the settings folder
 /// after checking its form; a value is never accepted.
 ///
@@ -420,19 +472,11 @@ pub fn secret(
     field: &str,
     reference: &str,
 ) -> Result<(), ReleaseError> {
-    ctx.config().target(target).map_err(ReleaseError::Usage)?;
-    let fields = declared(ctx, target)?;
-    let setting = fields.get(field).ok_or_else(|| {
-        ReleaseError::refused(Diagnostic::error(settings::UNKNOWN).with("field", field))
-    })?;
+    let scope = scope_of(ctx, target, field)?;
     reference
         .parse::<SecretRef>()
         .map_err(ReleaseError::Refused)?;
-    if setting.scope != SettingScope::Secret {
-        return Err(ReleaseError::refused(
-            Diagnostic::error(settings::OUT_OF_SCOPE).with("field", field),
-        ));
-    }
+    secret_scope(scope, field)?;
     home(ctx)?.set(
         PERSON,
         &["secrets", target, field],

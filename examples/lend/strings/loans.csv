@@ -1,0 +1,33 @@
+key,en,it
+addFriendFirst,"Add a friend first, then lend them something.","Aggiungi prima un amico, poi prestagli qualcosa."
+alreadyClosed,This loan was already returned or lost.,Questo prestito è già stato restituito o perso.
+close,Close,Chiudi
+dueBadge,Due,Scaduto
+dueIn,Due in {days} days,Scade tra {days} giorni
+dueOn,Due on {date},Scade il {date}
+friends,Friends,Amici
+later,A week later,Una settimana dopo
+lentOn,Lent on {date},Prestato il {date}
+loadFailed,The loans could not be read.,Non è stato possibile leggere i prestiti.
+loading,Loading,Caricamento
+loanRow,"{thing}, with {friend}","{thing}, a {friend}"
+loanTitle,Loan,Prestito
+loansTitle,Loans,Prestiti
+markLost,Mark lost,Segna come perso
+markReturned,Mark returned,Segna come restituito
+newLoan,Lend something,Presta qualcosa
+newLoanTitle,Lend,Presta
+noLoans,Nothing is lent.,Nessun prestito in corso.
+open,Open,Apri
+pickFriend,Lend to this friend,Presta a questo amico
+pickFriendLabel,Lend to {name},Presta a {name}
+reminderFailed,"Saved, but the reminder could not be changed.","Salvato, ma non è stato possibile cambiare il promemoria."
+retry,Try again,Riprova
+save,Save,Salva
+saveFailed,Not saved. Try again.,Non salvato. Riprova.
+saveUncertain,It may not have been saved. The list will reload.,Potrebbe non essere stato salvato. L'elenco verrà ricaricato.
+saving,Saving,Salvataggio
+sooner,A week sooner,Una settimana prima
+status,Status: {status},Stato: {status}
+thingLabel,What are you lending?,Cosa stai prestando?
+thingMissing,"Say what you are lending, in at most 80 characters.","Scrivi cosa presti, in al massimo 80 caratteri."

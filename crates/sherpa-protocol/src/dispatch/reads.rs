@@ -112,6 +112,7 @@ pub fn check(host: &dyn Host) -> Outcome {
             env: &env,
             packs,
             tools: &tools,
+            local: &tools,
             clock: &sherpa_base::SystemClock,
             ids: &sherpa_base::SystemIds,
             cancel: &cancel,

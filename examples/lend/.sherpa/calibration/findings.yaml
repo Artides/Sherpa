@@ -1,0 +1,66 @@
+- gate: G2
+  check: gate.policy
+  key: gate.policy:lend.clock:P6
+  elementHash: sha256:f34b1864c821e5d05187efc1845325235307c0c5d4f12117a7aca4adf586f52e
+  raised: 1/1
+  verified: true
+  proposed: yes
+  answer: yes
+  reason: It is intended.
+  author: Lend Developer <developer@lend.example>
+  id: A-01a2dfed-4a80-7000-8000-0be95ed920ef
+- gate: G2
+  check: gate.policy
+  key: gate.policy:lend.contacts:P6
+  elementHash: sha256:49f19223557bcd9c52d53a8535980e011e5382abe8d0b3fd4525d01f2e89fbcb
+  raised: 1/1
+  verified: true
+  proposed: yes
+  answer: yes
+  reason: It is intended.
+  author: Lend Developer <developer@lend.example>
+  id: A-01a2dfed-4a80-7000-8000-0cd9a073bfbe
+- gate: G2
+  check: gate.policy
+  key: gate.policy:lend.loan-store:P6
+  elementHash: sha256:6a5b7bbc893ef17120be24ec19d1865c38ce8c5080fd30bc37258f8ed59ac015
+  raised: 1/1
+  verified: true
+  proposed: yes
+  answer: yes
+  reason: It is intended.
+  author: Lend Developer <developer@lend.example>
+  id: A-01a2dfed-4a80-7000-8000-0d5200b55cec
+- gate: G2
+  check: gate.policy
+  key: gate.policy:lend.friends:P2
+  elementHash: sha256:f22509eb18540c460018989aa910e94ae9f98d53c4d18d164a1cc091bdf456d3
+  raised: 1/1
+  verified: true
+  proposed: yes
+  answer: yes
+  reason: It is intended.
+  author: Lend Developer <developer@lend.example>
+  id: A-01a2dfed-4a80-7000-8000-0e7c300b0beb
+- gate: G2
+  check: gate.policy
+  key: gate.policy:lend.loans:P2
+  elementHash: sha256:6ac2e95dce95dc7d0de9128ee53fc72fed7d4a5b353e453d55c3bdefc6b5ff3a
+  raised: 1/1
+  verified: true
+  proposed: yes
+  answer: yes
+  reason: It is intended.
+  author: Lend Developer <developer@lend.example>
+  id: A-01a2dfed-4a80-7000-8000-0fa2eaf9175c
+- gate: G2
+  check: gate.policy
+  key: gate.policy:lend.app:P2
+  elementHash: sha256:a59955a8179c726d6682ee81ebd80a516db5febd38bf0cf2e3807c660bcb60bb
+  raised: 1/1
+  verified: true
+  proposed: yes
+  answer: yes
+  reason: It is intended.
+  author: Lend Developer <developer@lend.example>
+  id: A-01a2dfed-4a80-7000-8000-10a9c3a0deac

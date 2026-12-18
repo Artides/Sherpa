@@ -1,0 +1,664 @@
+record: verdict
+gate: G2
+subject: lend.loans
+subjectHash: sha256:3a17df5cc4a2f19a432db2caa758c6a4ebfed301349be1c1cd42fbc50650fed0
+results:
+  run:
+    gate: G2
+    subject: lend.loans
+    subjectHash: sha256:3a17df5cc4a2f19a432db2caa758c6a4ebfed301349be1c1cd42fbc50650fed0
+    status: pass
+    layers:
+      - name: program
+        kind: program
+        status: pass
+        provenance: deterministic
+      - name: verifier
+        kind: judge
+        status: pass
+        provenance: sampled (0/47)
+      - name: probe
+        kind: judge
+        status: pass
+        provenance: sampled (4/4)
+      - name: blind
+        kind: judge
+        status: pass
+        provenance: sampled (3/3)
+      - name: intent
+        kind: judge
+        status: pass
+        provenance: sampled (0/1)
+      - name: risk
+        kind: judge
+        status: pass
+        provenance: deterministic
+checks:
+  - check: g2.trace
+    part: loadLoans
+    key: sha256:8e43dbf95f46fdc217b9d1e5ced057eced81943ccd8038212f7ec85df51056ae
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:loadLoans:a4dee3bc
+        callKey: sha256:379593652aa023efc868e6a421885b742aacc670ccdd371815ed40c57366ad4f
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: loadFriends
+    key: sha256:4cecfb56d4a07c2497892a99a2e9adc2c062f816285f6a7223cb6e0cca5fb9d9
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:loadFriends:15737ba5
+        callKey: sha256:6bcdf9eda54f0683d88a7255f67b663580f9e7d4a0c73040a64cd82309a825b7
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: lendThing
+    key: sha256:ffa13b9c646c7c690e9e0d2ad9580fedf3abaa5eddec869daf1313c3a90daffe
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:lendThing:4836a327
+        callKey: sha256:0fb4ad797e4fee4874dbc75aef39ee5defc1d4f41cf6a7a44bc7ecbf86f1cb44
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: returnLoan
+    key: sha256:38366cad0421e64c4f9c142b0e34f7f635aa7c732a1b1b8d2dc16809b2d1ee02
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:returnLoan:c02030f6
+        callKey: sha256:478da5806af91d392ffe725c24cd655c68866f8f9389c7d5064ea525cb7dac6e
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: loseLoan
+    key: sha256:9d6b5a8d7fb34b34ccc4acd078066be3045b08fd14974dc6c4fb406c53e0c20e
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:loseLoan:3819a1de
+        callKey: sha256:5e2da0b82ecf47315344e47507a9d22f248d687fe412ad52b07657cfc6c5cde5
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: LoadFailed
+    key: sha256:e5bbe67a075963f519f0fb7ea6dee1a6fcf998b4f05d4fc57a246808e78754c8
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:LoadFailed:f021eb12
+        callKey: sha256:33aa8b6fbd9767c8e199543e339e6bd4c0cae064dbe74935dfc7bd1f893b7d88
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: InvalidLoan
+    key: sha256:cc3e786da28e20df11cb95947a85b9a049027b39bb1516e91e8d4d8de24ac638
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:InvalidLoan:b28773c1
+        callKey: sha256:6502e39bf41006c8fea1ffa5138afc1026281a8da399c4eaa3d3da4cdba208a1
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: SaveFailed
+    key: sha256:c514e721d5f6b60f5565dae975d50479bedf6a36b4fa9996c22d0998ba034f7d
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:SaveFailed:92b5e876
+        callKey: sha256:035926f4b72b36b129ee786fed8a25aa9f66e107cf82ab1f8024c86f876090e3
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: SaveUncertain
+    key: sha256:433570497a09d8f05529cedce927ecf7aaf6044c9fb2d18e76c4dd242a98c0e0
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:SaveUncertain:e5250b3b
+        callKey: sha256:d5126aec2874e127264dec716f098f080410dde5b4608b4f9f1e6318e50548c2
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: NotOnLoan
+    key: sha256:20e10616fa9863b9e8514acfbc90150d4c44d2b201e8796f355e981d6242e293
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:NotOnLoan:88b9e1a6
+        callKey: sha256:2305eec2182a21dd688bc9878fd8bb2da46e3dac2fa859172e4c1cc3c7e3eee9
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: ReminderFailed
+    key: sha256:26c27708824dbb4fb2c8c3527d812ee6157af98248f5a317f6cbd6e733dd67eb
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:ReminderFailed:3664f0f4
+        callKey: sha256:f6cd91049152108be490453a4db5f2def0c0e5f742cef3abdf04d7ee4c9a15a5
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: LoanList
+    key: sha256:7a7b12f9b9adaa3c898ab31744dd2d5d4126b853149a617c13f1975692249ebf
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:LoanList:3d85a842
+        callKey: sha256:63a529da1e0a2a0719d2c7f2aba5f8c60a36f6e4ec225b4935ffeac27282f333
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: LoanDetail
+    key: sha256:09cdef1d2f6911d550df4a3f1a8f4da1a66f9e0161847429eb5df6ff478ada7b
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:LoanDetail:4e9852aa
+        callKey: sha256:6d8cb02e7a2efd92269111402f1ca320a88028df7ab9ea19967c32b2402fb060
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: AddLoan
+    key: sha256:a4778d07910e80a2b7c8804a6b9704c37d647372c56e89db05e2b88c7692baf6
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:AddLoan:8ee85584
+        callKey: sha256:729b23e309671931d7ec7bafec4293fa1d1d0195078a89b67bdfe072059a3199
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: main
+    key: sha256:adb8816c41ac8f5c11280c96d68df153fc391caba111a1f51e89fa7e36246679
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:main:6ab0b1c1
+        callKey: sha256:b280488ee78734ec47bc239b2b438ad39b5d016b6d280945d7d2cc315451adde
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: openLoan
+    key: sha256:91ab6b4d251a137a9b71b2459287e78e3497b596aae9b4a8cba8de1b72b47afc
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:openLoan:fdff4fe5
+        callKey: sha256:da0ff19a753b890dac3fb933118170eb89f459340ff02d7b83dd5e8d13037d8a
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: openNew
+    key: sha256:3196f81f618efb873f27eb9968823fea27610d8bf9a4ef9f153704277da48eea
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:openNew:b3f8654e
+        callKey: sha256:ccb65a4ba419ec662daa8c98d8a3fb6f044692f4442ba33a7e104c33a26d9db6
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: backToList
+    key: sha256:eabcce9bdbfbdfcfd2e7953568c5d5232cb888099bf18c815a8ea7e5d9ab9339
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:backToList:81912579
+        callKey: sha256:1ef9dde6d5c6ac4c3655781fb0826a3ec0ef9f0def4754f2ff626dc0d029a3ec
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: closeNew
+    key: sha256:76bcff1a482c6d64b3b89ff087f0016485fb02dcd495bf9aae1f758e72023b15
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:closeNew:fc214f15
+        callKey: sha256:cbaf385764a7ef5c7046b20b3ccfd30c1a8f3cd2e36a7a0f92fa1709fb1a1da0
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.trace
+    part: openFriends
+    key: sha256:6dcf2525469b19caee3dffd626241183134ee564d3906d16c7961de44e9a4e12
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.trace:lend.loans:openFriends:c32533c0
+        callKey: sha256:9b849bd9a2c67fa534049def8d18b58e64071b47d3421e17c10a3d61a19f3c1a
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.rule
+    part: TR-1
+    key: sha256:695056d2a45c73e29cba377b31f4731af9bc3c69ce8e3e84e4dc11b4db01fa81
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.rule:lend.loans:TR-1:d7d97560
+        callKey: sha256:07719a4c7506bb3a58439dc70091bffbecc8253fd1e7b1947b8a786f5609ee94
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.rule
+    part: X-1
+    key: sha256:ae87f3fef59c7ab0c865567058953083405800e7ebf3a4cb83eb64b3f6051893
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.rule:lend.loans:X-1:49a39ec4
+        callKey: sha256:eb97b577a0ce65b3d67036b08d385c8dbc144f08496187f0562fbadf096e1d87
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.rule
+    part: X-2
+    key: sha256:2a52ed65dc42af85bfc93c80e5bca237a21f9fd83006ce7fbc5badbd705bee4a
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.rule:lend.loans:X-2:b273a9e6
+        callKey: sha256:3cf7d01b79da33a878a2a9f28bbce4441fc142e410f3d32999df7aa5906ed284
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.rule
+    part: X-3
+    key: sha256:799cfafb4d10134b1f82da29269887da0edbd7577368747d6802cbe2d2c6527f
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.rule:lend.loans:X-3:5aa71080
+        callKey: sha256:68970e719e73d679e63a382c381b7f1186266bfc1cbc40ca82bc8c15e32d13c6
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.rule
+    part: X-4
+    key: sha256:466e192df0ecf5c050c681e216ddc70af0c2de205417a56be006eef27071bab5
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.rule:lend.loans:X-4:5a199269
+        callKey: sha256:fb964886cb092cbf7191ddc3469ff41f3c4deda3896a53b96b80effccd6bc1ad
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.rule
+    part: X-5
+    key: sha256:e0d5548a04e0b26d125946aa2e2ac0b0f498d39f18d1455ef674d834d6d5d8da
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.rule:lend.loans:X-5:8073ad40
+        callKey: sha256:843ba4d2b45a878d25a6b50793571b84035543fec56a39b469b51190fb7aa754
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: R-1
+    key: sha256:115fe84cdea2ebc1f2214f43a26e9e7befbda1f137bac3df35489cf988e9fe26
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:R-1:aa69e24b
+        callKey: sha256:91f1194d67fd4ad85870a4a677410607128ff6052603ee9d3a8dc7a356e6472a
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: R-2
+    key: sha256:fa1b21aa5f8df74d5d29ec595d37d56fb6f311c3a7d18ccc00bf3a0ebeb43db3
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:R-2:965108e9
+        callKey: sha256:f5246bad74ad78cbec30a48f2e520d905ccf9a857cd41c989e2a04b6d01cf296
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: R-4
+    key: sha256:93368c687d95e66f2c0d773bc0e45cc0ff1d7462a3b254dfd13d1e4b7c0174fa
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:R-4:0df3b2e3
+        callKey: sha256:3f0c3af8cfae097051498f50b49fc87d1fc67af3ccd7b1373fedc19ff101422b
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: R-5
+    key: sha256:6ad2f436b8feea139517cba1b619e97a466d0e525766ec67a23a25b98559ba4d
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:R-5:32cb7bf6
+        callKey: sha256:bfde44e4fdf2e24f7f468bbd81141fbdd4bdd9f9894fbc4fdf41e96f90afb581
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: R-6
+    key: sha256:78152954665ab8fdb139078e49c4db246f9ad48b830c3deefa2a2ffbe9e7d917
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:R-6:2d82ffda
+        callKey: sha256:675f541d78d77b975163c0dafe73e1bbfb689c32c10a467d19400a5c2ce268bc
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: R-7
+    key: sha256:6278698d5dfc844204e3042e01bad0572d13cfe76cb8f0d512419dd0a8d81f31
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:R-7:df768a0c
+        callKey: sha256:c72be1342fea00e5c3157dfb8fc8f2dfbfe8b8ff4c5937177b4092eb59b79aa6
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: R-10
+    key: sha256:52ed2f7215646e4e092e994fffd5503550b221df3360f488c9d7bcf920405ae5
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:R-10:0dad9f97
+        callKey: sha256:3a0a20b87afdcc44298d303c8c4b6f1280789aeaa9edea93d51c0e2c1b72a086
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: R-11
+    key: sha256:08b59700e3206be636de7862ba98608470cd15da2f51567a58f622b00d612d03
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:R-11:2d51fb1b
+        callKey: sha256:72766442634d21cc8f76131624af528fb8eb40974346fd18f6341ae1c9a47bac
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: R-13
+    key: sha256:1c747aa9a9a181d2b3a8d38252c527ba5e5de324556801187bea7782bccaebb3
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:R-13:d5ac26d5
+        callKey: sha256:4c1165c90ec354a2b03428d7c28e0c290eeb16c0884783ff468eead47a8e79c9
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: G-5
+    key: sha256:a34aefcfaf3993fafd8ca05c259a65acff5e0f6387b554c9494b39af2817634b
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:G-5:d9846729
+        callKey: sha256:aa0e123843e95cb3798fc7ba0b8c33d3853d0e3068d30aaabe01cc4af0052b1a
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: N-1
+    key: sha256:ae5fd8ef3c0e72f415e9c6994063ca96c8cdbf16ffa89d77a000c9e2e606e836
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:N-1:8fff6995
+        callKey: sha256:7251c58ded60ff4f0bcc5036e044f032cee5437c5bb0bc2c4785fc8a1f097e4e
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: N-2
+    key: sha256:b1e9563968f8295cddf2bfebd0e0896d72dc012218ac7a3e60fb0798c03129a0
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:N-2:3387fbca
+        callKey: sha256:09b7416ca3c81d5f5f441d0756d80e169647279b7368baba66308aca648b6b60
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: N-3
+    key: sha256:741e77755647bb940004d8b814a956deb77f21ad0b1c763e41c67ae43544be55
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:N-3:8ce5608d
+        callKey: sha256:dd7f60c1bd27f3c3fbc93801cef0946991bd73a1bcc1189049036ff2faa46137
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: N-4
+    key: sha256:b474af770f49f2c784183f4f75d5b513d3159971f91fe0c9e4e8a7c0b1eda945
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:N-4:7f5a52a5
+        callKey: sha256:098d7e9f4c9afec9c193aca174ca64e811d533199f2bc077a635e23d7524ac4b
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: N-5
+    key: sha256:a66c126de242df92823cf08643dc3d1efe5baa68c334904cf3d0bfe8ff3c0198
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:N-5:c60445b4
+        callKey: sha256:12e45fd70b7670858d0c91fc97a847c3b95d7bc12c1a4292edef66a02709a6ef
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: A-1
+    key: sha256:f57ea246e171cd0192a33bae2028106abd3f6d1bc066ab4ab1d467988911115f
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:A-1:e7462a2a
+        callKey: sha256:6fbf6f82eef37cddc903caeeb5dffb498248a92bf7bdf106bbcd035836b86dae
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: A-4
+    key: sha256:03a8f4b940009c69974f2a7925f3237f897973719b38e477fc9850aa9307861d
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:A-4:2fa5331a
+        callKey: sha256:04c18e3444a981cc55a37fafb438dd7cf205196849f45f2b9ba3513296d96281
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: A-5
+    key: sha256:2541d327d5cabfe8bb39f8d9cd137683db4ef4540f1de210a19b3983001fea47
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:A-5:675e8f01
+        callKey: sha256:d18a5a496e18fb337ae37f4f39b0547e07067906fa0b0623a51ef8f8f132276d
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: A-8
+    key: sha256:7b740a535b9f05199336b82205df0ea4ae81e2e8b3f781f85d0a867e06225363
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:A-8:545d58ed
+        callKey: sha256:c66bbc2c017edb644a8afcf140b78b7df41abff0ca686da05eeb08f10e9c6a32
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: A-9
+    key: sha256:e87e0648f7cbe54f7221c826c54dd3f8bcd40628e6da175a88aab4553f5a5b7a
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:A-9:891f16da
+        callKey: sha256:4759e26dc84dab557ee5e4cdccc77a9b9f06e3dfc0b7317688d7b2785bf70875
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.coverage
+    part: Q-1
+    key: sha256:6c874fe2ee4ec49a3bc1edb3d1351ace4f25f236fcd7a463519a0ad015bb6688
+    role: verifier
+    aggregate: any
+    samples:
+      - label: g2.coverage:lend.loans:Q-1:2be3d2ad
+        callKey: sha256:0aa6dd965581d8dfd547fb30a0552aef50b1df7cbdeaf903e152fd4a112e315b
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+  - check: g2.probe
+    part: android.yaml
+    key: sha256:8fcfe0329e13b03286e656d0e09517c66149446b134ec4c25404eae07a0001de
+    role: probe
+    aggregate: any
+    samples:
+      - label: g2.probe:lend.loans:android:yaml
+        callKey: sha256:ee3f1597511f00ed7694f38cf6483d13d6d7cee0b217fe5a72f63c9f8f7f65ec
+        reports:
+          - key: g2.prediction:lend.loans
+            elements: []
+            evidence:
+              program: "{}"
+            mayBlock: false
+    findings: []
+    provenance: sampled (1/1)
+  - check: g2.probe
+    part: android.markdown
+    key: sha256:6cc8fcd4a5c83c1546b85f11856f87015f443f82f0b448764d07169513b102e2
+    role: probe
+    aggregate: any
+    samples:
+      - label: g2.probe:lend.loans:android:markdown
+        callKey: sha256:a01aa2992cce89477431053cc07ad0305191aad23a8685fcdb51372aa4bad604
+        reports:
+          - key: g2.prediction:lend.loans
+            elements: []
+            evidence:
+              program: "{}"
+            mayBlock: false
+    findings: []
+    provenance: sampled (1/1)
+  - check: g2.probe
+    part: ios.yaml
+    key: sha256:25da4c02aa18a8e1ccb97b9f03ccc9dd4e87e8bf06e6b9b4e97ad6ee7829c47e
+    role: probe
+    aggregate: any
+    samples:
+      - label: g2.probe:lend.loans:ios:yaml
+        callKey: sha256:f9519ebd4dd09bc62122a6247c6311c359f26b2b67e4e444f47eeecd3b923041
+        reports:
+          - key: g2.prediction:lend.loans
+            elements: []
+            evidence:
+              program: "{}"
+            mayBlock: false
+    findings: []
+    provenance: sampled (1/1)
+  - check: g2.probe
+    part: ios.markdown
+    key: sha256:831712054f6749c1eef3baa3f8d861daddf49d36798ea298ec2a6af0af98d360
+    role: probe
+    aggregate: any
+    samples:
+      - label: g2.probe:lend.loans:ios:markdown
+        callKey: sha256:c0e9c4e227645aa4817595c1206d0edfa9769dc96f3c684d5917a18cf24d76e1
+        reports:
+          - key: g2.prediction:lend.loans
+            elements: []
+            evidence:
+              program: "{}"
+            mayBlock: false
+    findings: []
+    provenance: sampled (1/1)
+  - check: g2.blind
+    part: lend.loans
+    key: sha256:2e893d86c66f0c78a2b9280018d709457fd9e680c023a97ce3f7984f64846fea
+    role: blindScenarioJudge
+    aggregate: any
+    samples:
+      - label: g2.blind:lend.loans:c92920fb#s1
+        callKey: sha256:4ac532a0cb921a58ad5c9cfbf2f15f0f3b0cfd342c6a5ad7fb1d26b53ab59413
+        reports:
+          - key: g2.blind-ran:lend.loans
+            elements: []
+            evidence:
+              program: "{\"ran\":[],\"invalid\":0}"
+            mayBlock: false
+      - label: g2.blind:lend.loans:c92920fb#s2
+        callKey: sha256:5841c1cc8cdac49ec589842b4978710c63c7c55e78a321345c3d3f375803ef92
+        reports:
+          - key: g2.blind-ran:lend.loans
+            elements: []
+            evidence:
+              program: "{\"ran\":[],\"invalid\":0}"
+            mayBlock: false
+      - label: g2.blind:lend.loans:c92920fb#s3
+        callKey: sha256:10687e7fbb8059275888d512183639adae1cb960054e6982e42b3f440bc1d214
+        reports:
+          - key: g2.blind-ran:lend.loans
+            elements: []
+            evidence:
+              program: "{\"ran\":[],\"invalid\":0}"
+            mayBlock: false
+    findings: []
+    provenance: sampled (3/3)
+  - check: g2.intent
+    part: lend.loans
+    key: sha256:f1df9ba293a1fcf2bee008672c935a18dd6086b62b8930e6ca5bc5c7cff629b2
+    role: intentJudge
+    aggregate: any
+    samples:
+      - label: g2.intent:lend.loans:1f5c3aa3
+        callKey: sha256:a8f1b863c1da9ea3700f14c28bd7fe1ef43b0d31e20764e05ea49f7aa941121b
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+program:
+  killed: 139
+  countable: 139
+  brief: sha256:a4b880c1634cb8346661b287f43432e2a445b03dcc703864088f145c49b17257

@@ -520,6 +520,11 @@ pub const METHODS: &[Method] = &[
             ),
             opt("path", Ty::Path, "The person unit's path (unit)."),
             flag("branch", "Starts a branch `flow/<id>` in git."),
+            opt(
+                "worktree",
+                Ty::Path,
+                "A code flow lives in a git worktree at this folder, on `flow/<id>` from `HEAD`.",
+            ),
             KEY,
         ],
         "the new flow's ID and status",
@@ -1387,14 +1392,18 @@ pub const METHODS: &[Method] = &[
         &[
             TARGET_REQ,
             operand("field", Ty::Text, "The secret's field."),
-            req(
+            opt(
                 "ref",
                 Ty::Text,
                 "Where the secret's value is kept, never the value.",
             ),
+            flag(
+                "prompt",
+                "Reads the value from the terminal without echo into the credential store (command line only).",
+            ),
         ],
         "the secret reference recorded",
-        &[1, 2, 4, 5],
+        &[1, 2, 3, 4, 5],
         "FS-REL-12",
         "Records where a target's secret is kept.",
     ),

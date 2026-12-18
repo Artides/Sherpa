@@ -1,0 +1,411 @@
+# The engine's iOS pack: Swift 6 packages, one per IR file, with SwiftUI screens and XCTest.
+sherpa: "1.0"
+target: ios
+version: 1.0.0
+title: iOS
+language: Swift
+# The largest build number the store accepts (FS-PACK-01, FS-REL-26).
+release:
+  buildMax: 2147483647
+platform:
+  words: [ios, ipados, swift, swiftui, uikit, xcode, xctest, xcodebuild, cocoapods, testflight]
+  names: ['^UI[A-Z][A-Za-z]+$', '^NS[A-Z][A-Za-z]+$', '^CG[A-Z][A-Za-z]+$', '^XC[A-Z][A-Za-z]+$']
+  os: "17.0"
+  swiftTools: "6.0"
+header: "// Generated {{ stamp.unit }} from {{ stamp.ir }}{% if stamp.version is defined %}@{{ stamp.version }}{% endif %} key {{ stamp.key }} by {{ stamp.pack }}. Do not edit."
+types:
+  string: String
+  int: Int
+  double: Double
+  bool: Bool
+  bytes: Data
+  timestamp: Date
+  duration: TimeSpan
+  unit: Void
+  list: "[{0}]"
+  optional: "{0}?"
+  map: "[{0}: {1}]"
+  named: "{Module}.{Name}"
+reserved: [associatedtype, class, deinit, enum, extension, fileprivate, func, import, init, inout, internal, let, open, operator, private, precedencegroup, protocol, public, rethrows, static, struct, subscript, typealias, var, break, case, catch, continue, default, defer, do, else, fallthrough, for, guard, if, in, repeat, return, throw, switch, where, while, as, Any, "false", is, nil, self, Self, super, throws, "true", try, await, async, some, any]
+escape: "`{0}`"
+quoting:
+  open: '"'
+  close: '"'
+  escapes: {'"': '\"', '\': '\\', "\n": '\n', "\r": '\r', "\t": '\t'}
+placeholder: "%{n}$@"
+stubMarker: "not implemented: generated stub"
+
+units:
+  # The runtime every package uses: the wire format, and the scripted ports and observations of tests.
+  - {id: runtimePackage, kind: project, from: project, path: "AppRuntime/Package.swift", writer: template, template: templates/runtime/Package.swift.tpl}
+  - {id: runtimeWire, kind: project, from: project, path: "AppRuntime/Sources/AppRuntime/Wire.swift", writer: template, template: templates/runtime/Wire.swift.tpl}
+  - {id: runtimeTesting, kind: project, from: project, path: "AppRuntime/Sources/AppTesting/Script.swift", writer: template, template: templates/runtime/Script.swift.tpl}
+
+  # A domain file: its types, errors, invariants and lifecycles, with tests over its vectors.
+  - {id: domainPackage, kind: domain, from: file, path: "{{ file.id | pascal }}/Package.swift", writer: template, template: templates/domain/Package.swift.tpl}
+  - {id: type, kind: domain, from: types, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/{{ element.id | pascal }}.swift", writer: template, template: templates/domain/Type.swift.tpl}
+  - {id: domainError, kind: domain, from: errors, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/{{ element.id | pascal }}.swift", writer: template, template: templates/domain/Error.swift.tpl}
+  - {id: invariants, kind: domain, from: invariants, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/{{ element.id | pascal }}+Invariants.swift", writer: model, stub: templates/stubs/Invariants.swift.tpl, cold: true}
+  - {id: lifecycle, kind: domain, from: lifecycles, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/{{ element.id | pascal }}.swift", writer: model, stub: templates/stubs/Lifecycle.swift.tpl, cold: true}
+  - {id: domainTests, kind: domain, from: file, path: "{{ file.id | pascal }}/Tests/{{ file.id | pascal }}Tests/DomainTests.swift", writer: template, template: templates/domain/DomainTests.swift.tpl, test: true}
+  - {id: domainVectors, kind: domain, from: file, path: "{{ file.id | pascal }}/Tests/{{ file.id | pascal }}Tests/vectors.json", writer: data, data: vectors, test: true}
+
+  # A port: the protocol code calls, a scripted fake for tests, and the contract kit an implementation passes.
+  - {id: portPackage, kind: port, from: file, path: "{{ file.id | pascal }}/Package.swift", writer: template, template: templates/port/Package.swift.tpl}
+  - {id: port, kind: port, from: file, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/{{ file.id | pascal }}Port.swift", writer: template, template: templates/port/Port.swift.tpl}
+  - {id: portType, kind: port, from: types, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/{{ element.id | pascal }}.swift", writer: template, template: templates/domain/Type.swift.tpl}
+  - {id: portDefault, kind: port, from: file, when: unit.optional, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/Default{{ file.id | pascal }}Port.swift", writer: template, template: templates/port/Default.swift.tpl}
+  - {id: timed, kind: port, from: file, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/Timed{{ file.id | pascal }}Port.swift", writer: template, template: templates/port/Timed.swift.tpl}
+  - {id: fake, kind: port, from: file, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}Testing/Fake{{ file.id | pascal }}Port.swift", writer: template, template: templates/port/Fake.swift.tpl, test: true}
+  - {id: contract, kind: port, from: file, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}Contract/{{ file.id | pascal }}Contract.swift", writer: template, template: templates/port/Contract.swift.tpl, test: true}
+  - {id: contractCases, kind: port, from: file, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}Contract/cases.json", writer: data, data: contractCases, test: true}
+  - {id: conformancePackage, kind: port, from: file, path: "{{ file.id | pascal }}Conformance/Package.swift", writer: template, template: templates/conformance/Package.swift.tpl, test: true}
+  - {id: conformanceTests, kind: port, from: file, path: "{{ file.id | pascal }}Conformance/Tests/{{ file.id | pascal }}ConformanceTests/ConformanceTests.swift", writer: template, template: templates/conformance/ConformanceTests.swift.tpl, test: true}
+
+  # A feature: contracts, navigation, strings and errors written by the engine; use cases and screens by the implementer.
+  - {id: featurePackage, kind: feature, from: file, path: "{{ file.id | pascal }}/Package.swift", writer: template, template: templates/feature/Package.swift.tpl}
+  - {id: featureErrors, kind: feature, from: file, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/{{ file.id | pascal }}Error.swift", writer: template, template: templates/feature/Errors.swift.tpl}
+  - {id: contracts, kind: feature, from: file, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/Contracts.swift", writer: template, template: templates/feature/Contracts.swift.tpl}
+  - {id: flow, kind: feature, from: file, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/Flow.swift", writer: template, template: templates/feature/Flow.swift.tpl}
+  - {id: strings, kind: feature, from: file, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/Strings.swift", writer: template, template: templates/feature/Strings.swift.tpl}
+  - {id: stringTable, kind: feature, from: languages, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/Resources/{{ item.language }}.lproj/Localizable.strings", writer: template, template: templates/feature/Localizable.strings.tpl}
+  - {id: hooks, kind: feature, from: file, when: unit.hasHooks, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/Hooks.swift", writer: template, template: templates/feature/Hooks.swift.tpl}
+  - {id: useCase, kind: feature, from: useCases, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/{{ element.id | pascal }}.swift", writer: model, stub: templates/stubs/UseCase.swift.tpl, cold: true}
+  - {id: screenModel, kind: feature, from: screens, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/{{ element.id | pascal }}Model.swift", writer: model, stub: templates/stubs/ScreenModel.swift.tpl, cold: true}
+  - {id: screenView, kind: feature, from: screens, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/{{ element.id | pascal }}View.swift", writer: model, stub: templates/stubs/ScreenView.swift.tpl}
+  - {id: scenarioTests, kind: feature, from: file, path: "{{ file.id | pascal }}/Tests/{{ file.id | pascal }}Tests/ScenarioTests.swift", writer: template, template: templates/feature/ScenarioTests.swift.tpl, test: true}
+  - {id: featureVectors, kind: feature, from: file, path: "{{ file.id | pascal }}/Tests/{{ file.id | pascal }}Tests/vectors.json", writer: data, data: vectors, test: true}
+
+  # The app: the root that wires features and ports, and the features' scenarios replayed through it.
+  - {id: appPackage, kind: composition, from: file, path: "{{ file.id | pascal }}/Package.swift", writer: template, template: templates/app/Package.swift.tpl}
+  - {id: root, kind: composition, from: file, path: "{{ file.id | pascal }}/Sources/{{ file.id | pascal }}/Root.swift", writer: template, template: templates/app/Root.swift.tpl}
+  - {id: endToEndTests, kind: composition, from: features, path: "{{ file.id | pascal }}/Tests/{{ file.id | pascal }}Tests/{{ item.alias | pascal }}EndToEndTests.swift", writer: template, template: templates/app/EndToEndTests.swift.tpl, test: true}
+  - {id: endToEndVectors, kind: composition, from: features, path: "{{ file.id | pascal }}/Tests/{{ file.id | pascal }}Tests/{{ item.alias }}.vectors.json", writer: data, data: featureVectors, test: true}
+
+settings:
+  destination:
+    scope: machine
+    type: string
+    group: build
+    description: "The simulator builds and tests run on, as xcodebuild names a destination, such as platform=iOS Simulator,name=iPhone 16."
+
+# Each recipe that builds or tests one package first asks xcodebuild for the package's schemes:
+# a package with one product names its scheme after it, one with several adds `<name>-Package`,
+# which builds every product and runs every test.
+recipes:
+  build:
+    role: build
+    steps:
+      - id: schemes
+        run:
+          program: xcodebuild
+          args: [-list, -json]
+          cwd: "{{ root }}/generated/ios/{{ subject.id | pascal }}"
+          capture: {from: stdout, as: listing, parse: json}
+      - id: scheme
+        let: {scheme: 'listing.workspace.schemes.exists(s, s.endsWith("-Package")) ? listing.workspace.schemes.filter(s, s.endsWith("-Package"))[0] : listing.workspace.schemes[0]'}
+      - id: build
+        run:
+          program: xcodebuild
+          args: [build, -scheme, "{{ scheme }}", -destination, "{{ settings.destination }}", -derivedDataPath, "{{ work }}/derived"]
+          cwd: "{{ root }}/generated/ios/{{ subject.id | pascal }}"
+          timeoutSeconds: 1800
+  test:
+    role: test
+    steps:
+      - id: schemes
+        run:
+          program: xcodebuild
+          args: [-list, -json]
+          cwd: "{{ root }}/generated/ios/{{ subject.id | pascal }}"
+          capture: {from: stdout, as: listing, parse: json}
+      - id: scheme
+        let: {scheme: 'listing.workspace.schemes.exists(s, s.endsWith("-Package")) ? listing.workspace.schemes.filter(s, s.endsWith("-Package"))[0] : listing.workspace.schemes[0]'}
+      - id: test
+        run:
+          program: xcodebuild
+          args: [test, -scheme, "{{ scheme }}", -destination, "{{ settings.destination }}", -derivedDataPath, "{{ work }}/derived"]
+          cwd: "{{ root }}/generated/ios/{{ subject.id | pascal }}"
+          timeoutSeconds: 3600
+  contract:
+    role: contract
+    steps:
+      - id: schemes
+        run:
+          program: xcodebuild
+          args: [-list, -json]
+          cwd: "{{ root }}/generated/ios/{{ subject.id | pascal }}Conformance"
+          capture: {from: stdout, as: listing, parse: json}
+      - id: test
+        run:
+          program: xcodebuild
+          args: [test, -scheme, "{{ listing.workspace.schemes[0] }}", -destination, "{{ settings.destination }}", -derivedDataPath, "{{ work }}/derived"]
+          cwd: "{{ root }}/generated/ios/{{ subject.id | pascal }}Conformance"
+          timeoutSeconds: 1800
+  format:
+    role: format
+    steps:
+      - id: format
+        when: size(files) > 0
+        run:
+          program: xcrun
+          args: [swift-format, format, --in-place, {spread: files}]
+  lint:
+    role: lint
+    steps:
+      - id: lint
+        when: size(files) > 0
+        run:
+          program: xcrun
+          args: [swift-format, lint, --strict, {spread: files}]
+
+hooks:
+  dir: "native/{{ pack.target }}/hooks/{{ file.id | pascal }}"
+  imports: ['^SwiftUI$', '^UIKit$', '^Foundation$', '^CoreHaptics$', '^QuartzCore$', '^os$']
+  stateHolder: ['\b\w+Model\b', '\.send\(', '@Bindable', '@Binding']
+
+read:
+  sources: '/(Sources|Tests)/.+\.swift$'
+  problems:
+    - '^(?<file>[^:\s]+\.swift):(?<line>\d+):(?<column>\d+): error: (?<message>.+)$'
+    - '^error: (?<message>.+)$'
+  test: "^Test Case '-\\[\\w+\\.(?<suite>\\w+) (?<name>\\w+)\\]' (?<result>passed|failed)"
+  passed: passed
+  testName: "test_{{ scenario }}"
+  public: '^\s*public\s+(?:final\s+)?(?<kind>func|struct|class|enum|protocol|var|let|typealias|init)\b\s*(?<name>\w+)?'
+  import: '^\s*(?:@testable\s+)?import\s+(?<module>\w+)'
+  moduleImport: "{{ file.id | pascal }}"
+  dependency: '\.package\(\s*path:\s*"(?<name>[^"]+)"'
+  dependencyFiles: '(^|/)Package\.swift$'
+  factory: 'public\s+func\s+make{{ port | pascal | regex_escape }}\s*\(\s*environment:'
+  mark: '^\s*// trace:(?<id>\S+)'
+  comments:
+    line: '//'
+    blockStart: '/*'
+    blockEnd: '*/'
+
+ignore: ["**/.build/**", "**/.swiftpm/**", "**/xcuserdata/**", "**/DerivedData/**", "**/*.xcresult/**"]
+
+# Delivery (FS-PACK-38…40). What each neutral capability and data kind becomes, as the values a
+# built app must declare by kind: `usage` (an Info.plist usage key), `background` (a background
+# mode), `entitlement`, `privacy` (a collected-data category of the privacy manifest). The
+# engine compares these with the facts of `app.declared` by kind and value only.
+deliver:
+  capabilities:
+    motion: {declares: {usage: [NSMotionUsageDescription]}, apis: ['\bCMMotionActivityManager\b', '\bCMPedometer\b', '\bCMMotionManager\b']}
+    location: {declares: {usage: [NSLocationWhenInUseUsageDescription]}, apis: ['\bCLLocationManager\b']}
+    camera: {declares: {usage: [NSCameraUsageDescription]}, apis: ['\bAVCaptureDevice\b', '\bAVCaptureSession\b']}
+    microphone: {declares: {usage: [NSMicrophoneUsageDescription]}, apis: ['\bAVAudioRecorder\b', '\brequestRecordPermission\b', '\bAVAudioApplication\b']}
+    photos: {declares: {usage: [NSPhotoLibraryUsageDescription]}, apis: ['\bPHPhotoLibrary\b']}
+    contacts: {declares: {usage: [NSContactsUsageDescription]}, apis: ['\bCNContactStore\b']}
+    calendar: {declares: {usage: [NSCalendarsFullAccessUsageDescription]}, apis: ['\bEKEventStore\b']}
+    health: {declares: {usage: [NSHealthShareUsageDescription, NSHealthUpdateUsageDescription], entitlement: [com.apple.developer.healthkit]}, apis: ['\bHKHealthStore\b']}
+    notifications: {apis: ['\bUNUserNotificationCenter\b']}
+    network: {apis: ['\bURLSession\b', '\bNWConnection\b']}
+    local-network: {declares: {usage: [NSLocalNetworkUsageDescription]}, apis: ['\bNWBrowser\b', '\bNetServiceBrowser\b']}
+    bluetooth: {declares: {usage: [NSBluetoothAlwaysUsageDescription]}, apis: ['\bCBCentralManager\b', '\bCBPeripheralManager\b']}
+    biometrics: {declares: {usage: [NSFaceIDUsageDescription]}, apis: ['\bLAContext\b']}
+    speech: {declares: {usage: [NSSpeechRecognitionUsageDescription]}, apis: ['\bSFSpeechRecognizer\b']}
+    background.fetch: {declares: {background: [fetch]}, apis: ['\bBGAppRefreshTask\b']}
+    background.processing: {declares: {background: [processing]}, apis: ['\bBGProcessingTask\b']}
+    background.location: {declares: {usage: [NSLocationAlwaysAndWhenInUseUsageDescription], background: [location]}, apis: ['allowsBackgroundLocationUpdates']}
+    background.audio: {declares: {background: [audio]}}
+    background.after-restart: {}
+  data:
+    name: {declares: {privacy: [NSPrivacyCollectedDataTypeName]}}
+    email: {declares: {privacy: [NSPrivacyCollectedDataTypeEmailAddress]}}
+    phone: {declares: {privacy: [NSPrivacyCollectedDataTypePhoneNumber]}}
+    address: {declares: {privacy: [NSPrivacyCollectedDataTypePhysicalAddress]}}
+    location.precise: {declares: {privacy: [NSPrivacyCollectedDataTypePreciseLocation]}}
+    location.coarse: {declares: {privacy: [NSPrivacyCollectedDataTypeCoarseLocation]}}
+    health: {declares: {privacy: [NSPrivacyCollectedDataTypeHealth]}}
+    fitness: {declares: {privacy: [NSPrivacyCollectedDataTypeFitness]}}
+    financial: {declares: {privacy: [NSPrivacyCollectedDataTypeOtherFinancialInfo]}}
+    contacts: {declares: {privacy: [NSPrivacyCollectedDataTypeContacts]}}
+    user-content: {declares: {privacy: [NSPrivacyCollectedDataTypeOtherUserContent]}}
+    photos: {declares: {privacy: [NSPrivacyCollectedDataTypePhotosorVideos]}}
+    audio: {declares: {privacy: [NSPrivacyCollectedDataTypeAudioData]}}
+    browsing: {declares: {privacy: [NSPrivacyCollectedDataTypeBrowsingHistory]}}
+    search: {declares: {privacy: [NSPrivacyCollectedDataTypeSearchHistory]}}
+    identifiers.user: {declares: {privacy: [NSPrivacyCollectedDataTypeUserID]}}
+    identifiers.device: {declares: {privacy: [NSPrivacyCollectedDataTypeDeviceID]}}
+    purchases: {declares: {privacy: [NSPrivacyCollectedDataTypePurchaseHistory]}}
+    usage: {declares: {privacy: [NSPrivacyCollectedDataTypeProductInteraction]}}
+    diagnostics: {declares: {privacy: [NSPrivacyCollectedDataTypeOtherDiagnosticData]}}
+    other: {declares: {privacy: [NSPrivacyCollectedDataTypeOtherDataTypes]}}
+  # Code that calls one of these needs a mark of its port giving the reason.
+  reasons:
+    userDefaults: {type: NSPrivacyAccessedAPICategoryUserDefaults, apis: ['\bUserDefaults\b'], codes: [CA92.1, 1C8F.1, C56D.1, AC6B.1]}
+    fileTimestamp: {type: NSPrivacyAccessedAPICategoryFileTimestamp, apis: ['\.creationDate\b', '\.modificationDate\b', '\bcontentModificationDateKey\b', '\bcreationDateKey\b', '\bgetattrlist\b'], codes: [DDA9.1, C617.1, 3B52.1, 0A2A.1]}
+    systemBootTime: {type: NSPrivacyAccessedAPICategorySystemBootTime, apis: ['\bsystemUptime\b', '\bmach_absolute_time\b'], codes: [35F9.1, 8FFB.1, 3D61.1]}
+    diskSpace: {type: NSPrivacyAccessedAPICategoryDiskSpace, apis: ['\bvolumeAvailableCapacity', '\bsystemFreeSize\b', '\bstatfs\b'], codes: [85F4.1, E174.1, 7D9E.1, B728.1]}
+    activeKeyboards: {type: NSPrivacyAccessedAPICategoryActiveKeyboards, apis: ['\bactiveInputModes\b'], codes: [3EC4.1, 54BD.1]}
+  marks: marks.schema.json
+  icons:
+    flat: {size: 1024, opaque: true}
+
+  # The app form. Its project units (the Xcode project, Info.plist, entitlements, export options)
+  # come with the release records of 13-targets-release.md; these recipes read the products the
+  # form's build leaves in the work folder: the release archive under `release/`, the debug app
+  # under `derived-app/`.
+  app:
+    check: project
+    checks: [signing]
+    floors:
+      - {id: sdk-27, after: "2027-04-01", description: "App Store uploads are built with the iOS 27 SDK or later", platform: xcode, atLeast: "27.0"}
+      - {id: min-ios-13, after: "2026-01-01", description: "App Store apps run on iOS 13 or later", platform: os, atLeast: "13.0"}
+    settings:
+      team:
+        scope: identity
+        type: string
+        group: release
+        description: "The Apple developer team that signs the app, as its ten-character team ID."
+      signing:
+        scope: project
+        type: enum
+        values: [automatic, manual]
+        group: release
+        description: "Whether Xcode manages the signing identity and profiles (automatic) or the project names them (manual)."
+    recipes:
+      # What a built app declares: one fact per value, read from the archived app's property
+      # lists; never a model, never a guess.
+      declared:
+        role: app.declared
+        steps:
+          - id: product
+            files: {in: "{{ work }}/release", glob: "*.xcarchive/Products/Applications/*.app/Info.plist", as: plists}
+          - require: {that: 'size(plists) == 1', message: "the release archive holds no app, or more than one: build the release first"}
+          - let: {plist: 'plists[0]'}
+          - let: {app: 'plist.substring(0, plist.lastIndexOf("/"))'}
+          - read: {path: "{{ plist }}", parse: plist, as: info}
+          - emit: {kind: '"name"', value: 'has(info.CFBundleDisplayName) ? info.CFBundleDisplayName : info.CFBundleName'}
+          - emit: {kind: '"id"', value: info.CFBundleIdentifier}
+          - emit: {kind: '"version"', value: info.CFBundleShortVersionString}
+          - emit: {kind: '"build"', value: info.CFBundleVersion}
+          - each:
+              in: 'info.filter(k, k.matches("^NS[A-Za-z]+UsageDescription$"))'
+              as: key
+              steps:
+                - emit: {kind: '"usage"', value: key}
+          - each:
+              in: 'has(info.UIBackgroundModes) ? info.UIBackgroundModes : []'
+              as: mode
+              steps:
+                - emit: {kind: '"background"', value: mode}
+          - files: {in: "{{ app }}", glob: "PrivacyInfo.xcprivacy", as: manifests}
+          - each:
+              in: manifests
+              as: path
+              steps:
+                - read: {path: "{{ path }}", parse: plist, as: privacy}
+                - emit: {kind: '"privacy-manifest"', value: '"present"'}
+                - each:
+                    in: 'has(privacy.NSPrivacyCollectedDataTypes) ? privacy.NSPrivacyCollectedDataTypes : []'
+                    as: collected
+                    steps:
+                      - emit: {kind: '"privacy"', value: collected.NSPrivacyCollectedDataType}
+                - each:
+                    in: 'has(privacy.NSPrivacyAccessedAPITypes) ? privacy.NSPrivacyAccessedAPITypes : []'
+                    as: api
+                    steps:
+                      - each:
+                          in: 'has(api.NSPrivacyAccessedAPITypeReasons) ? api.NSPrivacyAccessedAPITypeReasons : []'
+                          as: code
+                          steps:
+                            - emit: {kind: '"reason"', value: 'string(api.NSPrivacyAccessedAPIType) + ":" + string(code)'}
+          - scan: {in: "{{ app }}", for: hostOnly, as: hosted}
+          - each:
+              in: hosted
+              as: name
+              steps:
+                - emit: {kind: '"host-only"', value: name}
+          - files: {in: "{{ app }}", glob: "AppIcon*.png", as: icons}
+          - files: {in: "{{ app }}", glob: "Assets.car", as: catalogs}
+          - when: 'size(icons) == 0 && size(catalogs) == 0'
+            emit: {kind: '"icon"', value: '"placeholder"'}
+      # Whether this Mac can sign for the team: the identity's certificate fingerprint, never
+      # the key.
+      signing:
+        role: check
+        steps:
+          - id: identities
+            run:
+              program: security
+              args: [find-identity, -v, -p, codesigning]
+              ok: [0, 1]
+              capture: {from: stdout, as: found, parse: regex, pattern: '\d+\)\s+(?<sha>[0-9A-F]{40})\s+"(?<name>[^"]+)"'}
+          - let: {mine: 'found.filter(i, i.name.contains("(" + settings.team + ")") || (settings.signing == "automatic" && (i.name.startsWith("Apple Development") || i.name.startsWith("Apple Distribution"))))'}
+          - when: 'size(mine) == 0'
+            emit: {ok: 'false', message: '"no code-signing identity for the team " + settings.team + " is in this Mac''s keychain: sign in to Xcode with an account of the team, or install its certificate"'}
+          - when: 'size(mine) > 0'
+            emit: {ok: 'true', value: 'mine[0].name', fingerprint: '"sha1:" + mine[0].sha'}
+      # Installs and starts the debug app on a simulator, for a person to look at. Never a gate.
+      launch:
+        role: app.launch
+        steps:
+          - id: product
+            files: {in: "{{ work }}/derived-app", glob: "Build/Products/Debug-iphonesimulator/*.app/Info.plist", as: plists}
+          - require: {that: 'size(plists) == 1', message: "there is no debug build of the app: build it first"}
+          - let: {plist: 'plists[0]'}
+          - let: {app: 'plist.substring(0, plist.lastIndexOf("/"))'}
+          - read: {path: "{{ plist }}", parse: plist, as: info}
+          - let: {simulator: 'settings.destination.split(",").filter(p, p.trim().startsWith("name=")).map(p, p.trim().substring(5))'}
+          - require: {that: 'size(simulator) == 1', message: "the destination names no simulator: set it as platform=iOS Simulator,name=<device>"}
+          - id: boot
+            run: {program: xcrun, args: [simctl, boot, "{{ simulator[0] }}"], ok: [0, 149]}
+          - id: install
+            run: {program: xcrun, args: [simctl, install, "{{ simulator[0] }}", "{{ app }}"]}
+          - id: start
+            run: {program: xcrun, args: [simctl, launch, "{{ simulator[0] }}", "{{ info.CFBundleIdentifier }}"]}
+      # The signed package: the release archive exported with the project's export options.
+      package:
+        role: app.package
+        steps:
+          - id: archives
+            files: {in: "{{ work }}/release", glob: "*.xcarchive/Info.plist", as: archives}
+          - require: {that: 'size(archives) == 1', message: "there is no release archive: build the release first"}
+          - let: {archive: 'archives[0].substring(0, archives[0].lastIndexOf("/"))'}
+          - id: export
+            run:
+              program: xcodebuild
+              args: [-exportArchive, -archivePath, "{{ archive }}", -exportPath, "{{ work }}/dist", -exportOptionsPlist, "{{ root }}/generated/ios/App/ExportOptions.plist", -allowProvisioningUpdates]
+              timeoutSeconds: 1800
+          - files: {in: "{{ work }}/dist", glob: "*.ipa", as: packages}
+          - require: {that: 'size(packages) == 1', message: "the export left no .ipa, or more than one"}
+          - emit: {artifact: {path: 'packages[0]', kind: '"ipa"'}}
+
+  # The library form. Its units, build, staging and consumer recipes come with
+  # 13-targets-release.md; the registry check is here.
+  library:
+    checks: [registry]
+    settings:
+      registry:
+        scope: project
+        type: string
+        group: publish
+        description: "The URL of the registry the library is published to."
+      registryToken:
+        scope: secret
+        type: secret
+        group: publish
+        description: "The registry's token. It reaches curl only through its environment and is never printed."
+    recipes:
+      registry:
+        role: check
+        steps:
+          - id: answer
+            run:
+              program: curl
+              args: [--silent, --head, --output, /dev/null, --write-out, "%{http_code}", --max-time, "30", --variable, "%SHERPA_REGISTRY_TOKEN", --expand-header, "Authorization: Bearer {{ '{{' }}SHERPA_REGISTRY_TOKEN{{ '}}' }}", "{{ settings.registry }}"]
+              env: {SHERPA_REGISTRY_TOKEN: {secret: registryToken}}
+              ok: [0, 6, 7, 28]
+              capture: {from: stdout, as: status, parse: text}
+          - let: {code: 'status.trim()'}
+          - when: 'code == "000"'
+            emit: {ok: 'false', message: '"the registry " + settings.registry + " could not be reached"'}
+          - when: 'code == "401" || code == "403"'
+            emit: {ok: 'false', message: '"the registry " + settings.registry + " refused the token (" + code + "): set it again"'}
+          - when: 'code.startsWith("5")'
+            emit: {ok: 'false', message: '"the registry " + settings.registry + " answered " + code'}
+          - when: 'code != "000" && code != "401" && code != "403" && !code.startsWith("5")'
+            emit: {ok: 'true', value: settings.registry}

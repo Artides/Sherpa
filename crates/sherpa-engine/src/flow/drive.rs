@@ -103,7 +103,8 @@ pub fn brief_questions(root: &Path, record: &FlowRecord) -> Result<Vec<Asked>, I
     let path = sherpa_brief::write::decisions_path(&brief.id);
     let log = std::fs::read_to_string(root.join(&path))
         .ok()
-        .and_then(|t| sherpa_brief::load::read_decisions(&t, &path).value);
+        .and_then(|t| sherpa_brief::load::read_decisions(&t, &path).value)
+        .map(|l| crate::flow::seal::log_counted(root, l));
     Ok(brief
         .open_questions
         .iter()
@@ -206,7 +207,17 @@ pub fn status(
             st.waiting = Some(wait(vec![Act::Resume], why));
             st
         }
-        State::Open | State::Elsewhere => {
+        State::Elsewhere => {
+            // FS-FLOW-08, FS-FLOW-61: a stub waits for the worktree, where the flow goes on.
+            let mut st = empty(Phase::Diff);
+            let folder = record.worktree.as_deref().unwrap_or_default();
+            st.waiting = Some(wait(
+                Vec::new(),
+                format!("The flow lives in the worktree {folder}; it goes on there."),
+            ));
+            st
+        }
+        State::Open => {
             let behind = super::life::behind(root, record)?;
             if behind.is_empty() {
                 open_status(root, record, settings)?

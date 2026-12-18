@@ -54,6 +54,8 @@ pub struct Request {
     pub path: Option<String>,
     /// A branch `flow/<id>` (FS-FLOW-60).
     pub branch: bool,
+    /// A code flow's worktree folder, read from the project's root when relative (FS-FLOW-61).
+    pub worktree: Option<String>,
     /// The person.
     pub author: String,
 }
@@ -291,6 +293,8 @@ fn new_record(env: &Env<'_>, entry: Entry, title: &str, brief: &str, author: &st
         code: None,
         worktree: None,
         decided: Vec::new(),
+        acts: Vec::new(),
+        uncounted: Vec::new(),
     }
 }
 
@@ -312,6 +316,12 @@ pub fn start(env: &Env<'_>, r: &Request) -> Result<RecordId, InterviewError> {
     // FS-FLOW-60: a branch outside a git repository is refused.
     if r.branch && git_dir(env.root).is_none() {
         return Err(InterviewError::refused(Diagnostic::error(NO_GIT)));
+    }
+    // FS-FLOW-61: a worktree is a code flow's.
+    if r.worktree.is_some() && !matches!(entry, Entry::Diff | Entry::Unit) {
+        return Err(InterviewError::Usage(Box::new(
+            Diagnostic::error(super::ENTRY).with("given", "worktree"),
+        )));
     }
     if sherpa_sign::Author::parse(&r.author).is_none() {
         return Err(InterviewError::refused(Diagnostic::error(

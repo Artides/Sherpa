@@ -1,7 +1,7 @@
 //! The scripted developer (16-reference-app.md FS-APP-16…24, FS-APP-28): its answers are a
 //! function of the script, the link before the question and the question's labels (`topic`,
 //! `options`, `about`) only; never of the question's wording or of anything else a model wrote.
-//! The script is data (`data/lend/script.yaml`).
+//! The script is data, one of the sample's three inputs (`examples/lend-inputs/script.yaml`).
 
 use std::collections::BTreeMap;
 
@@ -17,7 +17,7 @@ pub const DONT_KNOW: &str = "I don't know.";
 pub const CONFIRM: &str = "Yes, that's right.";
 
 /// Lend's script, as committed.
-pub const LEND: &str = include_str!("../data/lend/script.yaml");
+pub const LEND: &str = include_str!("../../../examples/lend-inputs/script.yaml");
 
 /// What the script says about one topic.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
@@ -221,7 +221,7 @@ impl Script {
     ///
     /// [`Unscripted::Script`] when it does not read.
     pub fn lend() -> Result<Self, Unscripted> {
-        Self::parse(LEND, "data/lend/script.yaml")
+        Self::parse(LEND, "examples/lend-inputs/script.yaml")
     }
 
     fn phase(&self, phase: Phase) -> &BTreeMap<Topic, TopicScript> {

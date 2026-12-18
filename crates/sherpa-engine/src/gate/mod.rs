@@ -47,6 +47,39 @@ pub const VERDICTS_DIR: &str = ".sherpa/verdicts";
 /// The folder of flow records, relative to the project.
 pub const CHANGES_DIR: &str = ".sherpa/changes";
 
+/// What a run of a gate records (FS-GATE-05; reading of 2026-12-18 (M10)). A flow's step records
+/// everything. A person's `gate.run` on G1 to G4 outside a flow is a check of committed state:
+/// it asks nothing, writes no findings record, and writes a verdict record only when a judge
+/// check had to be called (none replayed in its place), so a run that replays every judge layer
+/// changes no byte (FS-GATE-21, 16 FS-APP-57).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Records {
+    /// A flow's step: findings, questions and verdicts.
+    All,
+    /// A check outside a flow: a verdict only for checks that were called.
+    Called,
+}
+
+impl Records {
+    /// Whether the findings record is written.
+    #[must_use]
+    pub const fn findings(self) -> bool {
+        matches!(self, Self::All)
+    }
+
+    /// Whether the verdict record of `result` is written.
+    #[must_use]
+    pub fn verdict(self, result: &GateResult) -> bool {
+        match self {
+            Self::All => true,
+            Self::Called => result
+                .layers
+                .iter()
+                .any(|l| matches!(l.provenance, Some(Provenance::Sampled { .. }))),
+        }
+    }
+}
+
 /// `gate approve` on a gate other than G5 (FS-GATE-06, exit 5).
 pub const FLOW_ONLY: sherpa_base::RuleId = sherpa_base::RuleId::new("gate/flow-only");
 

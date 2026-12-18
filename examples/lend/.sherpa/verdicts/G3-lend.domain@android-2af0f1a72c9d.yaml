@@ -1,0 +1,32 @@
+record: verdict
+gate: G3
+subject: lend.domain@android
+subjectHash: sha256:2af0f1a72c9d0d9c68c67b5fdb307566cf38415b86bfb490aab37544c8ae7d0d
+results:
+  run:
+    gate: G3
+    subject: lend.domain@android
+    subjectHash: sha256:2af0f1a72c9d0d9c68c67b5fdb307566cf38415b86bfb490aab37544c8ae7d0d
+    status: pass
+    layers:
+      - name: check
+        kind: tool
+        status: pass
+        provenance: tool
+      - name: skill
+        kind: judge
+        status: pass
+        provenance: sampled (0/0)
+      - name: risk
+        kind: judge
+        status: pass
+        provenance: deterministic
+checks: []
+code:
+  ir: lend.domain
+  target: android
+  code: sha256:2af0f1a72c9d0d9c68c67b5fdb307566cf38415b86bfb490aab37544c8ae7d0d
+  version: 0.1.0
+  dataHash: sha256:c80212c602c04e8af099dc8e1e9e235594e0004c7fc3d203e180539a7b34127e
+  greenLight: GL-01a2dfed-4a80-7000-8000-1170fae1aaa7
+  packet: sha256:cb5cff58330396544cd753e37053c02bebc805f3c32cf9b4ec47a23a0c260cda

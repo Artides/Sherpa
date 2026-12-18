@@ -282,6 +282,7 @@ impl World {
             vocabulary: &self.vocabulary,
             failpoints: &self.kill,
             code: None,
+            acts: None,
         }
     }
 

@@ -1,0 +1,43 @@
+record: verdict
+gate: G3
+subject: lend.clock@ios
+subjectHash: sha256:3d273398644f2a710f88432f4bc86bc5e71774e5406ff81c45299844cd69b01e
+results:
+  run:
+    gate: G3
+    subject: lend.clock@ios
+    subjectHash: sha256:3d273398644f2a710f88432f4bc86bc5e71774e5406ff81c45299844cd69b01e
+    status: pass
+    layers:
+      - name: check
+        kind: tool
+        status: pass
+        provenance: tool
+      - name: skill
+        kind: judge
+        status: pass
+        provenance: sampled (0/0)
+      - name: risk
+        kind: judge
+        status: pass
+        provenance: sampled (0/1)
+checks:
+  - check: g3.risk
+    part: lend.clock@ios
+    key: sha256:7c937e0841736dd3c6134662f9781324e3ab2bd97b3d9f4fd8199c600c1d6247
+    role: highRiskReviewer
+    aggregate: any
+    samples:
+      - label: g3.risk:lend.clock:ios:3d273398
+        callKey: sha256:96d5b8c0bb138627b3aec3a559cf229d1275a19bf35672d25435f3f3defe767e
+        reports: []
+    findings: []
+    provenance: sampled (0/1)
+code:
+  ir: lend.clock
+  target: ios
+  code: sha256:3d273398644f2a710f88432f4bc86bc5e71774e5406ff81c45299844cd69b01e
+  version: 0.1.0
+  dataHash: sha256:98278e12ddaa0c8d3b7d5809601f012dda14986434f9d670972a5766864203a1
+  greenLight: GL-01a2dfed-4a80-7000-8000-1170fae1aaa7
+  packet: sha256:cb5cff58330396544cd753e37053c02bebc805f3c32cf9b4ec47a23a0c260cda

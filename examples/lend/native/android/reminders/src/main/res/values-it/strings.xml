@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The words of the loan reminders, in Italian. -->
+<resources>
+    <string name="lend_device_reminders_channel">Prestiti in scadenza</string>
+    <string name="lend_device_reminders_title">%1$s va restituito oggi</string>
+    <string name="lend_device_reminders_text">Ce l\'ha %1$s.</string>
+</resources>

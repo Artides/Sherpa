@@ -1489,3 +1489,110 @@ fn fs_flow_65_kill_at_every_failpoint_escalation() {
     let units = person_units(&f, "ios");
     assert!(units.retired.iter().any(|r| r.path == LOAN_LIST));
 }
+
+/// A worktree folder beside the project, named after it so parallel tests do not meet; given
+/// relative to the project's root, as a person gives it.
+fn beside(f: &Flow) -> (String, std::path::PathBuf) {
+    let name = format!("{}-e06", f.root().file_name().unwrap().to_string_lossy());
+    let folder = format!("../{name}");
+    let path = f.root().parent().unwrap().join(&name);
+    (folder, path)
+}
+
+// spec: FS-FLOW-61
+#[test]
+fn fs_flow_61_worktree_from_head_with_a_stub() {
+    let f = Flow::after_e01(e06_over());
+    let head = flow_support::committed(f.root());
+    let diff = edit(&f, "ios", LOAN_LIST);
+    let person = std::fs::read(f.root().join("generated/ios").join(LOAN_LIST)).unwrap();
+    let (folder, wt) = beside(&f);
+    let id = f
+        .start(flow::start::Request {
+            worktree: Some(folder.clone()),
+            ..request("ios", diff.clone())
+        })
+        .unwrap();
+    // The worktree on `flow/<id>` from `HEAD`, the edit applied under the target's root.
+    let branch = flow_support::git(&wt, &["rev-parse", "--abbrev-ref", "HEAD"]);
+    assert_eq!(branch.trim(), format!("flow/{id}"));
+    let base = flow_support::git(&wt, &["rev-parse", "HEAD"]);
+    assert_eq!(base.trim(), head);
+    assert_eq!(
+        std::fs::read(wt.join("generated/ios").join(LOAN_LIST)).unwrap(),
+        person
+    );
+    // Its `.sherpa/changes/` holds the flow, open, with the applied patch beside it.
+    let record = flow::read(&wt, &id).unwrap();
+    assert_eq!(record.state, State::Open);
+    assert_eq!(record.base.commit.as_deref(), Some(head.as_str()));
+    let patch = wt
+        .join(flow::record_path(&id))
+        .with_extension("")
+        .join("diff.patch");
+    assert_eq!(std::fs::read_to_string(patch).unwrap(), diff);
+    // The main tree holds the stub `elsewhere` naming the folder, holding the flow's files.
+    let stub = flow::read(f.root(), &id).unwrap();
+    assert_eq!(stub.state, State::Elsewhere);
+    assert_eq!(stub.worktree.as_deref(), Some(folder.as_str()));
+    assert_eq!(stub.title, record.title);
+    assert!(stub.questions.is_empty() && stub.steps.is_empty());
+    assert!(
+        !f.root()
+            .join(flow::record_path(&id))
+            .with_extension("")
+            .exists(),
+        "the main tree holds more than the stub"
+    );
+    let holder = flow::start::holder(f.root(), "lend.loans").unwrap();
+    assert_eq!(holder.id, id);
+    // FS-FLOW-08: the stub waits for the worktree.
+    let st = flow::drive::status(f.root(), &stub, &f.w.settings).unwrap();
+    assert!(st.next.is_none());
+    assert!(st.waiting.unwrap().why.contains(&folder));
+    std::fs::remove_dir_all(&wt).unwrap();
+}
+
+// spec: FS-FLOW-61, FS-FLOW-01
+#[test]
+fn fs_flow_61_uncommitted_work_is_refused() {
+    let f = Flow::after_e01(e06_over());
+    flow_support::committed(f.root());
+    // This project's settings are not in a file: a new one, not committed, is the change.
+    let config = f.root().join(".sherpa/config.yaml");
+    assert!(!config.exists());
+    std::fs::write(&config, "# a change not committed\n").unwrap();
+    let diff = edit(&f, "ios", LOAN_LIST);
+    let (folder, wt) = beside(&f);
+    let before = project_files(f.root());
+    let Err(e) = f.start(flow::start::Request {
+        worktree: Some(folder.clone()),
+        ..request("ios", diff.clone())
+    }) else {
+        panic!("a worktree from uncommitted work started");
+    };
+    assert_eq!(e.exit(), 5, "{e}");
+    let InterviewError::Refused(d) = &e else {
+        panic!("{e}");
+    };
+    assert_eq!(d.rule.as_str(), "worktree/uncommitted");
+    assert_eq!(d.params["files"], ".sherpa/config.yaml", "{d:?}");
+    assert!(!wt.exists(), "a worktree was created");
+    assert_eq!(project_files(f.root()), before, "a refused start wrote");
+    let worktrees = flow_support::git(f.root(), &["worktree", "list"]);
+    assert_eq!(worktrees.lines().count(), 1, "{worktrees}");
+    // The folder that exists is refused too, and the worktree outside a code flow.
+    std::fs::create_dir_all(&wt).unwrap();
+    std::fs::remove_file(&config).unwrap();
+    let Err(e) = f.start(flow::start::Request {
+        worktree: Some(folder),
+        ..request("ios", diff)
+    }) else {
+        panic!("a worktree over an existing folder started");
+    };
+    let InterviewError::Refused(d) = &e else {
+        panic!("{e}");
+    };
+    assert_eq!(d.rule.as_str(), "worktree/exists");
+    std::fs::remove_dir_all(&wt).unwrap();
+}

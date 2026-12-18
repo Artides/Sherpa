@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of lend.loans in en. A key with no text here shows its text in en. -->
+<resources>
+    <string name="lend_loans_addFriendFirst">Add a friend first, then lend them something.</string>
+    <string name="lend_loans_alreadyClosed">This loan was already returned or lost.</string>
+    <string name="lend_loans_close">Close</string>
+    <string name="lend_loans_dueBadge">Due</string>
+    <string name="lend_loans_dueIn">Due in %1$s days</string>
+    <string name="lend_loans_dueOn">Due on %1$s</string>
+    <string name="lend_loans_friends">Friends</string>
+    <string name="lend_loans_later">A week later</string>
+    <string name="lend_loans_lentOn">Lent on %1$s</string>
+    <string name="lend_loans_loadFailed">The loans could not be read.</string>
+    <string name="lend_loans_loading">Loading</string>
+    <string name="lend_loans_loanRow">%1$s, with %2$s</string>
+    <string name="lend_loans_loansTitle">Loans</string>
+    <string name="lend_loans_loanTitle">Loan</string>
+    <string name="lend_loans_markLost">Mark lost</string>
+    <string name="lend_loans_markReturned">Mark returned</string>
+    <string name="lend_loans_newLoan">Lend something</string>
+    <string name="lend_loans_newLoanTitle">Lend</string>
+    <string name="lend_loans_noLoans">Nothing is lent.</string>
+    <string name="lend_loans_open">Open</string>
+    <string name="lend_loans_pickFriend">Lend to this friend</string>
+    <string name="lend_loans_pickFriendLabel">Lend to %1$s</string>
+    <string name="lend_loans_reminderFailed">Saved, but the reminder could not be changed.</string>
+    <string name="lend_loans_retry">Try again</string>
+    <string name="lend_loans_save">Save</string>
+    <string name="lend_loans_saveFailed">Not saved. Try again.</string>
+    <string name="lend_loans_saveUncertain">It may not have been saved. The list will reload.</string>
+    <string name="lend_loans_saving">Saving</string>
+    <string name="lend_loans_sooner">A week sooner</string>
+    <string name="lend_loans_status">Status: %1$s</string>
+    <string name="lend_loans_thingLabel">What are you lending?</string>
+    <string name="lend_loans_thingMissing">Say what you are lending, in at most 80 characters.</string>
+</resources>

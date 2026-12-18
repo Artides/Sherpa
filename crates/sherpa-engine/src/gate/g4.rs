@@ -370,11 +370,29 @@ impl G4<'_> {
     /// # Errors
     ///
     /// [`GateError`] when the project or a record does not read or cannot be written.
+    pub fn run(&self, composition: &str) -> Result<Outcome, GateError> {
+        self.run_as(composition, super::Records::All)
+    }
+
+    /// Runs G4 on `composition` outside any flow (a person's `gate.run`): the same layers; G4 has
+    /// no judge, so nothing is recorded ([`super::Records::Called`]).
+    ///
+    /// # Errors
+    ///
+    /// As [`G4::run`].
+    pub fn check(&self, composition: &str) -> Result<Outcome, GateError> {
+        self.run_as(composition, super::Records::Called)
+    }
+
     #[expect(
         clippy::too_many_lines,
         reason = "the five layers in order, each a short loop over the targets"
     )]
-    pub fn run(&self, composition: &str) -> Result<Outcome, GateError> {
+    fn run_as(
+        &self,
+        composition: &str,
+        records_mode: super::Records,
+    ) -> Result<Outcome, GateError> {
         let snapshot = Snapshot::read(self.root)?;
         let targets = targets_of(&snapshot, composition);
         let ids = closure(&snapshot, composition);
@@ -536,8 +554,14 @@ impl G4<'_> {
                 .filter(|d| d.variance.is_none())
                 .map(difference_key)
                 .collect();
-            let text = sherpa_text::to_yaml(&serde_json::to_value(&report)?)?;
-            sherpa_store::write_atomic(&self.root.join(parity_path(composition)), text.as_bytes())?;
+            // A check outside a flow returns the report and writes it nowhere.
+            if records_mode.findings() {
+                let text = sherpa_text::to_yaml(&serde_json::to_value(&report)?)?;
+                sherpa_store::write_atomic(
+                    &self.root.join(parity_path(composition)),
+                    text.as_bytes(),
+                )?;
+            }
             // An unused variance is a warning: it is in the report and fails nothing.
             findings.sort_by(|a, b| a.key.as_str().cmp(b.key.as_str()));
             Ok(Ran {
@@ -640,7 +664,9 @@ impl G4<'_> {
             program: None,
             code: None,
         };
-        records::write_verdict(self.root, &record, &BTreeSet::new())?;
+        if records_mode.verdict(&result) {
+            records::write_verdict(self.root, &record, &BTreeSet::new())?;
+        }
         Ok(Outcome {
             complete: status == Status::Pass,
             result,

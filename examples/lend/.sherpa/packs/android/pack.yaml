@@ -1,0 +1,420 @@
+# The engine's Android pack: one Gradle build of Kotlin modules, one per IR file, with Jetpack
+# Compose screens and JUnit tests that run on the JVM.
+sherpa: "1.0"
+target: android
+version: 1.0.0
+title: Android
+language: Kotlin
+# The largest build number the store accepts (FS-PACK-01, FS-REL-26).
+release:
+  buildMax: 2100000000
+platform:
+  words: [android, androidx, kotlin, kotlinx, compose, jetpack, gradle, ktlint, robolectric, dalvik, logcat]
+  names: ['^(Android|Compose|Jetpack)[A-Z][A-Za-z]*$', '^[A-Za-z]*ViewModel$', '^(Mutable)?(StateFlow|SharedFlow|LiveData)$', '^SharedPreferences$', '^Composable$']
+  # The tool chain every build file names; `dependencies` lists the same versions for G3.
+  gradle: "9.8.1"
+  agp: "9.5.3"
+  kotlin: "2.5.0"
+  jvm: "17"
+  minSdk: "26"
+  compileSdk: "37"
+  targetSdk: "37"
+  composeBom: "2026.09.00"
+  serialization: "1.11.0"
+  coroutines: "1.11.0"
+  junit: "4.13.2"
+header: "// Generated {{ stamp.unit }} from {{ stamp.ir }}{% if stamp.version is defined %}@{{ stamp.version }}{% endif %} key {{ stamp.key }} by {{ stamp.pack }}. Do not edit."
+types:
+  string: String
+  int: Long
+  double: Double
+  bool: Boolean
+  bytes: Bytes
+  timestamp: Timestamp
+  duration: TimeSpan
+  unit: Unit
+  list: "List<{0}>"
+  optional: "{0}?"
+  map: "Map<{0}, {1}>"
+  # Each Kotlin file imports the packages of the IR files its own requires, so a type is its name.
+  named: "{Name}"
+reserved: [as, break, class, continue, do, else, "false", for, fun, if, in, interface, is, "null", object, package, return, super, this, throw, "true", try, typealias, typeof, val, var, when, while]
+escape: "`{0}`"
+quoting:
+  open: '"'
+  close: '"'
+  escapes: {'"': '\"', '\': '\\', '$': '\$', "\n": '\n', "\r": '\r', "\t": '\t'}
+placeholder: "%{n}$s"
+stubMarker: "not implemented: generated stub"
+
+# Paths: each IR file is the Gradle module `{{ file.id | kebab }}`, and its Kotlin package is
+# `{{ file.id | segments(".") }}`, in the folder `{{ file.id | segments("/") }}`.
+units:
+  # The build, and the runtime every module uses: the wire format, and the scripted ports and
+  # observation lines of tests (in its test fixtures).
+  # The path is written through an expression because the pack check reads `settings.gradle` in
+  # any text as a reference to a setting named `gradle`.
+  - {id: settings, kind: project, from: project, path: settings.gradle.kts, writer: template, template: templates/project/settings.gradle.kts.tpl}
+  - {id: rootBuild, kind: project, from: project, path: build.gradle.kts, writer: template, template: templates/project/build.gradle.kts.tpl}
+  - {id: properties, kind: project, from: project, path: gradle.properties, writer: template, template: templates/project/gradle.properties.tpl}
+  - {id: editorconfig, kind: project, from: project, path: .editorconfig, writer: template, template: templates/project/editorconfig.tpl}
+  - {id: runtimeBuild, kind: project, from: project, path: app-runtime/build.gradle.kts, writer: template, template: templates/runtime/build.gradle.kts.tpl}
+  - {id: runtimeWire, kind: project, from: project, path: app-runtime/src/main/kotlin/app/runtime/Wire.kt, writer: template, template: templates/runtime/Wire.kt.tpl}
+  - {id: runtimeTesting, kind: project, from: project, path: app-runtime/src/testFixtures/kotlin/app/runtime/testing/Script.kt, writer: template, template: templates/runtime/Script.kt.tpl}
+
+  # A domain file: its types, errors, invariants and lifecycles, with tests over its vectors.
+  - {id: domainBuild, kind: domain, from: file, path: "{{ file.id | kebab }}/build.gradle.kts", writer: template, template: templates/domain/build.gradle.kts.tpl}
+  - {id: type, kind: domain, from: types, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ element.id | pascal }}.kt", writer: template, template: templates/domain/Type.kt.tpl}
+  - {id: domainError, kind: domain, from: errors, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ element.id | pascal }}.kt", writer: template, template: templates/domain/Error.kt.tpl}
+  - {id: invariants, kind: domain, from: invariants, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ element.id | pascal }}Invariants.kt", writer: model, stub: templates/stubs/Invariants.kt.tpl, cold: true}
+  - {id: lifecycle, kind: domain, from: lifecycles, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ element.id | pascal }}.kt", writer: model, stub: templates/stubs/Lifecycle.kt.tpl, cold: true}
+  - {id: domainTests, kind: domain, from: file, path: "{{ file.id | kebab }}/src/test/kotlin/{{ file.id | segments('/') }}/DomainTests.kt", writer: template, template: templates/domain/DomainTests.kt.tpl, test: true}
+  - {id: domainVectors, kind: domain, from: file, path: "{{ file.id | kebab }}/src/test/resources/vectors.json", writer: data, data: vectors, test: true}
+
+  # A port: the interface code calls, its own types, a scripted fake and the contract kit an
+  # implementation passes (both in the module's test fixtures), and the conformance module that
+  # runs the kit against the module people wrote.
+  - {id: portBuild, kind: port, from: file, path: "{{ file.id | kebab }}/build.gradle.kts", writer: template, template: templates/port/build.gradle.kts.tpl}
+  - {id: portType, kind: port, from: types, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ element.id | pascal }}.kt", writer: template, template: templates/domain/Type.kt.tpl}
+  - {id: port, kind: port, from: file, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ file.id | pascal }}Port.kt", writer: template, template: templates/port/Port.kt.tpl}
+  - {id: portDefault, kind: port, from: file, when: unit.optional, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/Default{{ file.id | pascal }}Port.kt", writer: template, template: templates/port/Default.kt.tpl}
+  - {id: timed, kind: port, from: file, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/Timed{{ file.id | pascal }}Port.kt", writer: template, template: templates/port/Timed.kt.tpl}
+  - {id: fake, kind: port, from: file, path: "{{ file.id | kebab }}/src/testFixtures/kotlin/{{ file.id | segments('/') }}/Fake{{ file.id | pascal }}Port.kt", writer: template, template: templates/port/Fake.kt.tpl, test: true}
+  - {id: contract, kind: port, from: file, path: "{{ file.id | kebab }}/src/testFixtures/kotlin/{{ file.id | segments('/') }}/{{ file.id | pascal }}Contract.kt", writer: template, template: templates/port/Contract.kt.tpl, test: true}
+  - {id: contractCases, kind: port, from: file, path: "{{ file.id | kebab }}/src/testFixtures/resources/{{ file.id | segments('/') }}/cases.json", writer: data, data: contractCases, test: true}
+  - {id: conformanceBuild, kind: port, from: file, path: "{{ file.id | kebab }}-conformance/build.gradle.kts", writer: template, template: templates/conformance/build.gradle.kts.tpl, test: true}
+  - {id: conformanceTests, kind: port, from: file, path: "{{ file.id | kebab }}-conformance/src/test/kotlin/{{ file.id | segments('/') }}/conformance/ConformanceTests.kt", writer: template, template: templates/conformance/ConformanceTests.kt.tpl, test: true}
+
+  # A feature: contracts, navigation, strings and errors written by the engine; use cases and
+  # screens by the implementer.
+  - {id: featureBuild, kind: feature, from: file, path: "{{ file.id | kebab }}/build.gradle.kts", writer: template, template: templates/feature/build.gradle.kts.tpl}
+  - {id: featureErrors, kind: feature, from: file, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ file.id | pascal }}Error.kt", writer: template, template: templates/feature/Errors.kt.tpl}
+  - {id: contracts, kind: feature, from: file, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/Contracts.kt", writer: template, template: templates/feature/Contracts.kt.tpl}
+  - {id: flow, kind: feature, from: file, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/Flow.kt", writer: template, template: templates/feature/Flow.kt.tpl}
+  - {id: strings, kind: feature, from: file, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/Strings.kt", writer: template, template: templates/feature/Strings.kt.tpl}
+  # The catalog's own language is the default resource folder; another language takes its Android
+  # qualifier: `it`, `it-rIT` for a two-letter region, the `b+` form for anything else.
+  - {id: stringTable, kind: feature, from: languages, path: "{{ file.id | kebab }}/src/main/res/values{% if item.language != file.data.strings.language %}{% set p = item.language | split('-') | list %}-{% if p | length == 1 %}{{ p[0] }}{% elif p | length == 2 and p[1] | length == 2 %}{{ p[0] }}-r{{ p[1] | upper }}{% else %}b+{{ p | join('+') }}{% endif %}{% endif %}/strings.xml", writer: template, template: templates/feature/strings.xml.tpl}
+  - {id: hooks, kind: feature, from: file, when: unit.hasHooks, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/Hooks.kt", writer: template, template: templates/feature/Hooks.kt.tpl}
+  - {id: useCase, kind: feature, from: useCases, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ element.id | pascal }}.kt", writer: model, stub: templates/stubs/UseCase.kt.tpl, cold: true}
+  - {id: screenModel, kind: feature, from: screens, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ element.id | pascal }}Model.kt", writer: model, stub: templates/stubs/ScreenModel.kt.tpl, cold: true}
+  - {id: screenView, kind: feature, from: screens, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ element.id | pascal }}View.kt", writer: model, stub: templates/stubs/ScreenView.kt.tpl}
+  - {id: scenarioTests, kind: feature, from: file, path: "{{ file.id | kebab }}/src/test/kotlin/{{ file.id | segments('/') }}/ScenarioTests.kt", writer: template, template: templates/feature/ScenarioTests.kt.tpl, test: true}
+  - {id: featureVectors, kind: feature, from: file, path: "{{ file.id | kebab }}/src/test/resources/vectors.json", writer: data, data: vectors, test: true}
+
+  # The app: the root that wires features and ports, and the features' scenarios replayed through it.
+  - {id: appBuild, kind: composition, from: file, path: "{{ file.id | kebab }}/build.gradle.kts", writer: template, template: templates/app/build.gradle.kts.tpl}
+  - {id: root, kind: composition, from: file, path: "{{ file.id | kebab }}/src/main/kotlin/{{ file.id | segments('/') }}/{{ file.id | pascal }}Root.kt", writer: template, template: templates/app/Root.kt.tpl}
+  - {id: endToEndTests, kind: composition, from: features, path: "{{ file.id | kebab }}/src/test/kotlin/{{ file.id | segments('/') }}/{{ item.alias | pascal }}EndToEndTests.kt", writer: template, template: templates/app/EndToEndTests.kt.tpl, test: true}
+  - {id: endToEndVectors, kind: composition, from: features, path: "{{ file.id | kebab }}/src/test/resources/{{ item.alias }}.vectors.json", writer: data, data: featureVectors, test: true}
+
+settings:
+  sdk:
+    scope: machine
+    type: path
+    group: build
+    from: ["env:ANDROID_HOME", "env:ANDROID_SDK_ROOT", "~/Library/Android/sdk", "~/Android/Sdk"]
+    description: "The Android SDK on this machine, which Gradle reads as ANDROID_HOME."
+
+# Every recipe runs `gradle` from the PATH (the Gradle version of `platform.gradle` or later; the build checks
+# it) in the generated build, against one module's tasks: `verifyBuild` compiles a module with its
+# tests, `verifyTests` runs its tests. Tests run on the JVM; no device or emulator.
+recipes:
+  build:
+    role: build
+    steps:
+      - id: build
+        run:
+          program: gradle
+          args: [--console=plain, --project-cache-dir, "{{ work }}/gradle-project", ":{{ subject.id | kebab }}:verifyBuild"]
+          cwd: "{{ root }}/generated/android"
+          env: {ANDROID_HOME: "{{ settings.sdk }}"}
+          timeoutSeconds: 1800
+  test:
+    role: test
+    steps:
+      - id: test
+        run:
+          program: gradle
+          args: [--console=plain, --project-cache-dir, "{{ work }}/gradle-project", ":{{ subject.id | kebab }}:verifyTests"]
+          cwd: "{{ root }}/generated/android"
+          env: {ANDROID_HOME: "{{ settings.sdk }}"}
+          timeoutSeconds: 3600
+  contract:
+    role: contract
+    steps:
+      - id: test
+        run:
+          program: gradle
+          args: [--console=plain, --project-cache-dir, "{{ work }}/gradle-project", ":{{ subject.id | kebab }}-conformance:verifyTests"]
+          cwd: "{{ root }}/generated/android"
+          env: {ANDROID_HOME: "{{ settings.sdk }}"}
+          timeoutSeconds: 1800
+  format:
+    role: format
+    steps:
+      - id: format
+        when: size(files) > 0
+        run:
+          program: ktlint
+          args: [--format, {spread: files}]
+  lint:
+    role: lint
+    steps:
+      - id: lint
+        when: size(files) > 0
+        run:
+          program: ktlint
+          args: [{spread: files}]
+
+hooks:
+  dir: "native/{{ pack.target }}/hooks/{{ file.id | kebab }}"
+  imports: ['^androidx\.compose\.(ui|animation|foundation)(\..+)?$', '^android\.view(\..+)?$', '^kotlin(\..+)?$']
+  stateHolder: ['\b\w+Model\b', '\.send\(', '\bmutableStateOf\b', '\bMutableState(Flow)?\b']
+
+# The modules compile in explicit API mode, so everything another file can use says `public`.
+read:
+  sources: '(^|/)src/\w+/kotlin/.+\.kt$|(^|/)(build|settings)\.gradle\.kts$'
+  problems:
+    - '^e: file://(?<file>[^:]+\.kts?):(?<line>\d+):(?<column>\d+) (?<message>.+)$'
+    - '^e: (?<file>/[^:]+\.kts?):(?<line>\d+):(?<column>\d+) (?<message>.+)$'
+    - '^(?<file>[^:\s]+\.kts?):(?<line>\d+):(?<column>\d+): (?<message>.+)$'
+    - '^ERROR: ?(?<file>[^:\s]+\.xml):(?<line>\d+): (?<message>.+)$'
+    - '^\s+(?<message>(?:java\.lang\.)?(?:AssertionError|IllegalStateException)\b.*)$'
+    - "^(?<message>Execution failed for task '.+)$"
+    - '^e: (?<message>.+)$'
+  test: '^(?<suite>[\w.$]+) > (?<name>\w+)(?:\(\))? (?<result>PASSED|FAILED|SKIPPED)$'
+  passed: PASSED
+  testName: "test_{{ scenario }}"
+  public: '^\s*(?:@[\w.]+(?:\([^)]*\))?\s+)*public\s+(?:(?:data|sealed|enum|abstract|open|suspend|operator|const|inline|value|annotation|inner|infix|fun)\s+)*(?<kind>fun|val|var|class|object|interface|typealias|constructor)\b\s*(?:<[^>]*>\s*)?(?:[\w.]+\.)?(?<name>\w+)?'
+  import: '^\s*import\s+(?<module>[\w.]+)'
+  moduleImport: "{{ file.id | segments('.') }}"
+  dependency: '^\s*(?:id\(|(?:api|implementation|testImplementation|testFixturesApi|testFixturesImplementation)\((?:platform\()?)"(?<name>[\w.-]+(?::[\w.-]+)?)'
+  dependencyFiles: '(^|/)build\.gradle\.kts$'
+  # The factory a module people own exports, in the package of the port it implements.
+  factory: 'public\s+fun\s+make{{ port | pascal | regex_escape }}\s*\(\s*environment\s*:'
+  mark: '^\s*// trace:(?<id>\S+)'
+  comments:
+    line: '//'
+    blockStart: '/*'
+    blockEnd: '*/'
+
+dependencies:
+  - {name: com.android.library, version: "9.5.3"}
+  - {name: org.jetbrains.kotlin.jvm, version: "2.5.0"}
+  - {name: org.jetbrains.kotlin.plugin.serialization, version: "2.5.0"}
+  - {name: org.jetbrains.kotlin.plugin.compose, version: "2.5.0"}
+  - {name: "org.jetbrains.kotlinx:kotlinx-serialization-json", version: "1.11.0"}
+  - {name: "org.jetbrains.kotlinx:kotlinx-coroutines-core", version: "1.11.0"}
+  - {name: "org.jetbrains.kotlinx:kotlinx-coroutines-test", version: "1.11.0"}
+  - {name: "junit:junit", version: "4.13.2"}
+  - {name: "androidx.compose:compose-bom", version: "2026.09.00"}
+  - {name: "androidx.compose.runtime:runtime", version: "2026.09.00"}
+  - {name: "androidx.compose.ui:ui", version: "2026.09.00"}
+  - {name: "androidx.compose.foundation:foundation", version: "2026.09.00"}
+  - {name: "androidx.compose.material3:material3", version: "2026.09.00"}
+
+ignore: ["**/build/**", "**/.gradle/**", "**/.kotlin/**", "**/.idea/**", "**/*.iml", "**/local.properties"]
+
+# Delivery (FS-PACK-38…40). What each neutral capability and data kind becomes, as the values a
+# built app must declare by kind: `permission` (a manifest permission) and `dataSafety` (the
+# category of Google Play's data safety form, which is filled in the console, not in the app).
+# The engine compares these with the facts of `app.declared` by kind and value only.
+deliver:
+  capabilities:
+    motion: {declares: {permission: [android.permission.ACTIVITY_RECOGNITION]}, apis: ['\bActivityRecognition\b', '\bTYPE_STEP_COUNTER\b', '\bTYPE_STEP_DETECTOR\b']}
+    location: {declares: {permission: [android.permission.ACCESS_COARSE_LOCATION, android.permission.ACCESS_FINE_LOCATION]}, apis: ['\bLocationManager\b', '\bFusedLocationProviderClient\b']}
+    camera: {declares: {permission: [android.permission.CAMERA]}, apis: ['\bCameraManager\b', '\bandroidx\.camera\b']}
+    microphone: {declares: {permission: [android.permission.RECORD_AUDIO]}, apis: ['\bAudioRecord\b', '\bMediaRecorder\b']}
+    photos: {declares: {permission: [android.permission.READ_MEDIA_IMAGES]}, apis: ['\bMediaStore\.Images\b']}
+    contacts: {declares: {permission: [android.permission.READ_CONTACTS]}, apis: ['\bContactsContract\b']}
+    calendar: {declares: {permission: [android.permission.READ_CALENDAR, android.permission.WRITE_CALENDAR]}, apis: ['\bCalendarContract\b']}
+    health: {declares: {permission: [android.permission.health.READ_STEPS]}, apis: ['\bHealthConnectClient\b']}
+    notifications: {declares: {permission: [android.permission.POST_NOTIFICATIONS]}, apis: ['\bNotificationManagerCompat\b', '\bNotificationManager\b']}
+    network: {declares: {permission: [android.permission.INTERNET]}, apis: ['\bHttpURLConnection\b', '\bOkHttpClient\b', '\bjava\.net\.URL\b']}
+    local-network: {declares: {permission: [android.permission.INTERNET, android.permission.ACCESS_WIFI_STATE]}, apis: ['\bNsdManager\b']}
+    bluetooth: {declares: {permission: [android.permission.BLUETOOTH_CONNECT, android.permission.BLUETOOTH_SCAN]}, apis: ['\bBluetoothAdapter\b', '\bBluetoothLeScanner\b']}
+    biometrics: {declares: {permission: [android.permission.USE_BIOMETRIC]}, apis: ['\bBiometricPrompt\b']}
+    speech: {declares: {permission: [android.permission.RECORD_AUDIO]}, apis: ['\bSpeechRecognizer\b']}
+    background.fetch: {}
+    background.processing: {declares: {permission: [android.permission.FOREGROUND_SERVICE]}, apis: ['\bstartForeground\b']}
+    background.location: {declares: {permission: [android.permission.ACCESS_BACKGROUND_LOCATION]}}
+    background.audio: {declares: {permission: [android.permission.FOREGROUND_SERVICE, android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK]}}
+    background.after-restart: {declares: {permission: [android.permission.RECEIVE_BOOT_COMPLETED]}, apis: ['\bACTION_BOOT_COMPLETED\b']}
+  data:
+    name: {declares: {dataSafety: [personal.name]}}
+    email: {declares: {dataSafety: [personal.email]}}
+    phone: {declares: {dataSafety: [personal.phone]}}
+    address: {declares: {dataSafety: [personal.address]}}
+    location.precise: {declares: {dataSafety: [location.precise]}}
+    location.coarse: {declares: {dataSafety: [location.approximate]}}
+    health: {declares: {dataSafety: [health.health]}}
+    fitness: {declares: {dataSafety: [health.fitness]}}
+    financial: {declares: {dataSafety: [financial.other]}}
+    contacts: {declares: {dataSafety: [contacts.contacts]}}
+    user-content: {declares: {dataSafety: [messages.other]}}
+    photos: {declares: {dataSafety: [photos.photos]}}
+    audio: {declares: {dataSafety: [audio.other]}}
+    browsing: {declares: {dataSafety: [activity.browsing]}}
+    search: {declares: {dataSafety: [activity.search]}}
+    identifiers.user: {declares: {dataSafety: [personal.userIds]}}
+    identifiers.device: {declares: {dataSafety: [device.ids]}}
+    purchases: {declares: {dataSafety: [financial.purchases]}}
+    usage: {declares: {dataSafety: [activity.interactions]}}
+    diagnostics: {declares: {dataSafety: [performance.diagnostics]}}
+    other: {declares: {dataSafety: [other.other]}}
+  icons:
+    flat: {size: 1024, opaque: true}
+    foreground: {size: 432}
+    monochrome: {size: 432}
+
+  # The app form. Its project units (the app module, its manifest, the signing configuration)
+  # come with the release records of 13-targets-release.md; these recipes read what the form's
+  # Gradle build leaves in the work folder.
+  app:
+    check: project
+    checks: [keystore]
+    # What AndroidX adds to every product on its own: never an extra declaration.
+    implicit:
+      - {kind: permission, value: "*.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
+    floors:
+      - {id: target-api-36, after: "2026-08-31", description: "Google Play takes new apps and updates that target API 36", platform: targetSdk, atLeast: "36"}
+      - {id: target-api-37, after: "2027-08-31", description: "Google Play takes new apps and updates that target API 37", platform: targetSdk, atLeast: "37"}
+    settings:
+      keystore:
+        scope: machine
+        type: file
+        group: release
+        description: "The keystore that holds the upload key on this machine."
+      keyAlias:
+        scope: project
+        type: string
+        group: release
+        description: "The alias of the upload key in the keystore."
+      storePassword:
+        scope: secret
+        type: secret
+        group: release
+        description: "The keystore's password. It reaches keytool and jarsigner only through their environment."
+      keyPassword:
+        scope: secret
+        type: secret
+        group: release
+        description: "The upload key's password. It reaches jarsigner only through its environment."
+    recipes:
+      # What a built app declares, from the merged release manifest; never a model, never a guess.
+      declared:
+        role: app.declared
+        steps:
+          - id: manifest
+            files: {in: "{{ work }}/gradle", glob: "**/intermediates/merged_manifest/release/**/AndroidManifest.xml", as: manifests}
+          - require: {that: 'size(manifests) == 1', message: "there is no merged release manifest, or more than one: build the release first"}
+          - read: {path: "{{ manifests[0] }}", parse: xml, elements: manifest, as: roots}
+          - each:
+              in: roots
+              as: element
+              steps:
+                - emit: {kind: '"id"', value: 'element.attributes.package'}
+                - emit: {kind: '"version"', value: 'element.attributes["android:versionName"]'}
+                - emit: {kind: '"build"', value: 'element.attributes["android:versionCode"]'}
+          - read: {path: "{{ manifests[0] }}", parse: xml, elements: uses-sdk, as: sdks}
+          - each:
+              in: 'sdks.filter(e, "android:targetSdkVersion" in e.attributes)'
+              as: sdk
+              steps:
+                - emit: {kind: '"targetSdk"', value: 'sdk.attributes["android:targetSdkVersion"]'}
+          - read: {path: "{{ manifests[0] }}", parse: xml, elements: uses-permission, as: permissions}
+          - read: {path: "{{ manifests[0] }}", parse: xml, elements: uses-permission-sdk-23, as: permissions23}
+          - each:
+              in: 'permissions + permissions23'
+              as: permission
+              steps:
+                - emit: {kind: '"permission"', value: 'permission.attributes["android:name"]'}
+      # Whether this machine holds the upload key the store knows: its certificate's SHA-256 and
+      # expiry. keytool's locale is fixed to English so the expiry's month names are known.
+      keystore:
+        role: check
+        steps:
+          - id: key
+            run:
+              program: keytool
+              args: [-J-Duser.language=en, -J-Duser.country=US, -list, -v, -keystore, "{{ settings.keystore }}", -alias, "{{ settings.keyAlias }}", "-storepass:env", SHERPA_STORE_PASSWORD]
+              env: {SHERPA_STORE_PASSWORD: {secret: storePassword}}
+              ok: [0, 1]
+              capture: {from: both, as: found, parse: regex, pattern: '(?s)until:\s*\w+ (?<month>\w+) (?<day>\d+) [\d:]+ \S+ (?<year>\d{4}).*?SHA256:\s*(?<sha>[0-9A-F:]+)'}
+          - when: 'size(found) == 0'
+            emit: {ok: 'false', message: '"keytool could not read the key " + settings.keyAlias + " in " + settings.keystore'}
+          - when: 'size(found) > 0'
+            let:
+              digest: '"sha256:" + found[0].sha.replace(":", "").lowerAscii()'
+              months: '{"Jan": "01", "Feb": "02", "Mar": "03", "Apr": "04", "May": "05", "Jun": "06", "Jul": "07", "Aug": "08", "Sep": "09", "Oct": "10", "Nov": "11", "Dec": "12"}'
+          - when: 'size(found) > 0'
+            emit:
+              ok: 'true'
+              value: digest
+              fingerprint: digest
+              expires: 'found[0].year + "-" + months[found[0].month] + "-" + (size(found[0].day) == 1 ? "0" + found[0].day : found[0].day)'
+      # Installs and starts the debug app on a running emulator or device, for a person to look at.
+      # Never a gate.
+      launch:
+        role: app.launch
+        steps:
+          - id: product
+            files: {in: "{{ work }}/gradle", glob: "**/outputs/apk/debug/output-metadata.json", as: metadata}
+          - require: {that: 'size(metadata) == 1', message: "there is no debug build of the app: build it first"}
+          - read: {path: "{{ metadata[0] }}", parse: json, as: built}
+          - let: {folder: 'metadata[0].substring(0, metadata[0].lastIndexOf("/"))'}
+          - id: install
+            run: {program: "{{ settings.sdk }}/platform-tools/adb", args: [install, -r, "{{ folder }}/{{ built.elements[0].outputFile }}"]}
+          - id: start
+            run: {program: "{{ settings.sdk }}/platform-tools/adb", args: [shell, monkey, -p, "{{ built.applicationId }}", -c, android.intent.category.LAUNCHER, "1"]}
+      # The signed package: the release bundle, signed with the upload key.
+      package:
+        role: app.package
+        steps:
+          - id: bundle
+            files: {in: "{{ work }}/gradle", glob: "**/outputs/bundle/release/*.aab", as: bundles}
+          - require: {that: 'size(bundles) == 1', message: "there is no release bundle: build the release first"}
+          - copy: {from: "{{ bundles[0] }}", to: "{{ work }}/dist/app-release.aab"}
+          - id: sign
+            run:
+              program: jarsigner
+              args: [-keystore, "{{ settings.keystore }}", "-storepass:env", SHERPA_STORE_PASSWORD, "-keypass:env", SHERPA_KEY_PASSWORD, "{{ work }}/dist/app-release.aab", "{{ settings.keyAlias }}"]
+              env: {SHERPA_STORE_PASSWORD: {secret: storePassword}, SHERPA_KEY_PASSWORD: {secret: keyPassword}}
+          - emit: {artifact: {path: 'work + "/dist/app-release.aab"', kind: '"aab"'}}
+
+  # The library form. Its units, build, staging and consumer recipes come with
+  # 13-targets-release.md; the registry check is here.
+  library:
+    checks: [registry]
+    settings:
+      registry:
+        scope: project
+        type: string
+        group: publish
+        description: "The URL of the Maven repository the library is published to."
+      registryToken:
+        scope: secret
+        type: secret
+        group: publish
+        description: "The repository's token. It reaches curl only through its environment and is never printed."
+    recipes:
+      registry:
+        role: check
+        steps:
+          - id: answer
+            run:
+              program: curl
+              args: [--silent, --head, --output, /dev/null, --write-out, "%{http_code}", --max-time, "30", --variable, "%SHERPA_REGISTRY_TOKEN", --expand-header, "Authorization: Bearer {{ '{{' }}SHERPA_REGISTRY_TOKEN{{ '}}' }}", "{{ settings.registry }}"]
+              env: {SHERPA_REGISTRY_TOKEN: {secret: registryToken}}
+              ok: [0, 6, 7, 28]
+              capture: {from: stdout, as: status, parse: text}
+          - let: {code: 'status.trim()'}
+          - when: 'code == "000"'
+            emit: {ok: 'false', message: '"the registry " + settings.registry + " could not be reached"'}
+          - when: 'code == "401" || code == "403"'
+            emit: {ok: 'false', message: '"the registry " + settings.registry + " refused the token (" + code + "): set it again"'}
+          - when: 'code.startsWith("5")'
+            emit: {ok: 'false', message: '"the registry " + settings.registry + " answered " + code'}
+          - when: 'code != "000" && code != "401" && code != "403" && !code.startsWith("5")'
+            emit: {ok: 'true', value: settings.registry}

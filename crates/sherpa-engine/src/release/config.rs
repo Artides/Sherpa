@@ -15,6 +15,8 @@ pub const CONFIG: &str = ".sherpa/config.yaml";
 pub const SETTINGS: &str = ".sherpa/settings.yaml";
 /// A key set in both the configuration and `.sherpa/settings.yaml` (FS-REC-04).
 pub const DUPLICATE: RuleId = RuleId::new("settings/duplicate");
+/// `targets` written as anything but a list of names (FS-REL-01, reading of 2026-12-18 (M10)).
+pub const TARGETS: RuleId = RuleId::new("config/targets");
 /// A target the project does not name (exit 2).
 pub const UNKNOWN_TARGET: RuleId = RuleId::new("target/unknown");
 /// The default cap on person units per IR and target (FS-GATE-46).
@@ -56,7 +58,7 @@ pub struct ProjectConfig {
     pub config: Value,
     /// The raw `.sherpa/settings.yaml`.
     pub settings: Value,
-    /// What reading found: `settings/duplicate`.
+    /// What reading found: `settings/duplicate`, `config/targets`.
     pub diagnostics: Vec<Diagnostic>,
 }
 
@@ -84,15 +86,10 @@ impl ProjectConfig {
             (Some(a), None) | (None, Some(a)) => a,
             (None, None) => Mode::None,
         };
-        let targets = config
-            .get("targets")
-            .and_then(Value::as_array)
-            .map_or_default(|a| {
-                a.iter()
-                    .filter_map(Value::as_str)
-                    .map(str::to_owned)
-                    .collect()
-            });
+        let targets = crate::generate::installed::targets(&config);
+        if config.get("targets").is_some_and(|t| !t.is_array()) {
+            diagnostics.push(Diagnostic::error(TARGETS).at(CONFIG, None));
+        }
         let delivery = config
             .get("delivery")
             .and_then(Value::as_object)

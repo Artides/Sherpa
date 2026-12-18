@@ -1,0 +1,8 @@
+record: findings
+gate: G2
+subject: lend.friends
+subjectHash: sha256:43842bd367a7655d86a960921f3206b70d80755630085c861e5845f9e97491c5
+findings: []
+reviews:
+  - version: 0.1.0
+    hash: sha256:43842bd367a7655d86a960921f3206b70d80755630085c861e5845f9e97491c5

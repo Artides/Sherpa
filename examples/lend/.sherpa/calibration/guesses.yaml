@@ -1,0 +1,18 @@
+- gate: G2
+  check: g2.guess
+  role: probe
+  tier: low
+  model: claude-haiku-5-5
+  key: g2.guess:LoanDetail
+  elementHash: sha256:05f297c1031dd7a031acaea867bdbc7d40e32542d3d23d25c2908d6ee16cbebb
+  raised: 1/4
+  verified: false
+  proposed: keep
+  answer: change
+  reason: "No: while it's saving, both buttons are off."
+  author: Lend Developer <developer@lend.example>
+  id: A-01a2dfed-4a80-7000-8000-043880a3f30f
+  counts:
+    calls: 4
+    raised: 1
+    blocking: 0

@@ -1,0 +1,59 @@
+id: GL-01a2dfed-4a80-7000-8000-1170fae1aaa7
+title: "Green light for I want a small app to keep track of the things I lend to friends: what I lent, to whom, and when it should come back. Remind me when something is due, and let me pick the friend from my phone's contacts. It's for iPhone and Android."
+flow: CH-01a2dfed-4a80-7000-8000-01458c107ed2
+flowTitle: "I want a small app to keep track of the things I lend to friends: what I lent, to whom, and when it should come back. Remind me when something is due, and let me pick the friend from my phone's contacts. It's for iPhone and Android."
+attempt: 1
+packet: sha256:cb5cff58330396544cd753e37053c02bebc805f3c32cf9b4ec47a23a0c260cda
+irs:
+  - ir: lend.domain
+    version: 0.1.0
+    hash: sha256:9c7553963b2bf3e317bd5e0b0b28f1f2ddabd69a8582e85350162619eef8b84e
+  - ir: lend.clock
+    version: 0.1.0
+    hash: sha256:8cb53b6fa715bd2bbe4a907fdfcf961efb6b1264279850cad17b6833ab4d986a
+  - ir: lend.contacts
+    version: 0.1.0
+    hash: sha256:6ebf7def43983e1515cc8b1dff887431af8bb7980e62fa073a8fc73d6af1b0ab
+  - ir: lend.loan-store
+    version: 0.1.0
+    hash: sha256:078e56c622cf3c0b7287127efa502502a8f9c9edb717fe5ab4013ff007f0a7d0
+  - ir: lend.reminders
+    version: 0.1.0
+    hash: sha256:ac0afe5b11563a71a706d1073185157a8751cff2648cd1ef24852490e760a30a
+  - ir: lend.friends
+    version: 0.1.0
+    hash: sha256:290783e3b0add0fbc163dbd9859cde0aa74b77c996b7d1c57c5ecf92e0bdce09
+  - ir: lend.loans
+    version: 0.1.0
+    hash: sha256:15eed2b728325af27bf90d11425205d6de9fd440cd32d113eaf27a1b8b2f41f1
+  - ir: lend.app
+    version: 0.1.0
+    hash: sha256:c3e923f0b48818dbf193e9b58b8f55ab81fc3fc34702b658434d90c1171d2ffc
+code:
+  lend.app@android: sha256:0abd766fe68a20d274973ea22179134a58d8f2691422cbd9d47eaf97e1af50fc
+  lend.app@ios: sha256:1d49a353ee83c6410cd49621a92e63bd8754d6811c41bca4607196724a1b33e9
+  lend.clock@android: sha256:97d17a0326f465e99754695e6e997374c69999046c4da90c830ee3ecaec84868
+  lend.clock@ios: sha256:3d273398644f2a710f88432f4bc86bc5e71774e5406ff81c45299844cd69b01e
+  lend.contacts@android: sha256:d7b0a2ffd10362e4b0f0d8350cfca261d653d77294b8d182ba59e75e84c7eae7
+  lend.contacts@ios: sha256:2543c14d6533dc215da12aa3b5fa31e79d9bb7e102d3573f8af1f5ffe5482735
+  lend.domain@android: sha256:2af0f1a72c9d0d9c68c67b5fdb307566cf38415b86bfb490aab37544c8ae7d0d
+  lend.domain@ios: sha256:ea418dea6ad07d4b8577decbaded257d544e45a26dfb3569e5718b9e52809e46
+  lend.friends@android: sha256:78497004c4a1a36d32c25017e3bf3aaaf13a7cae8de8fdcd2cd7813e3b0819db
+  lend.friends@ios: sha256:103cc292ad91ddfb6bce9257d7661f11bee78d14c59bee2939203873911fd8fd
+  lend.loan-store@android: sha256:5763c2ca6f1978cf568f5352bc7a50205c5d362f0d5c9a8103849073cbcb9e75
+  lend.loan-store@ios: sha256:8a913387e619b57108302f27be26d2760e46a24644231218290108b16f247d48
+  lend.loans@android: sha256:cda30a740726fea8eadc26a736a9d94ff3880331a125f7f6e86274b36251f479
+  lend.loans@ios: sha256:b8b2462b9e1fe8293916ae83863f60d0a22c5f1e6669a2389e522a8c2fc99da7
+  lend.reminders@android: sha256:7a233ce86638e994c607d24897e2b11ee7998b0fcfa8b0369b39074b1639870d
+  lend.reminders@ios: sha256:b59bf3a768687a98fb3f1809f13d6d7a31cdadb0da620f7a0cd452298bbd5e3e
+targets:
+  - ios
+  - android
+brief: sha256:a4b880c1634cb8346661b287f43432e2a445b03dcc703864088f145c49b17257
+act:
+  kind: green-light
+  about: CH-01a2dfed-4a80-7000-8000-01458c107ed2
+  hash: sha256:cb5cff58330396544cd753e37053c02bebc805f3c32cf9b4ec47a23a0c260cda
+  person: Lend Developer
+  author: Lend Developer <developer@lend.example>
+  at: 2027-01-04T09:00:00Z

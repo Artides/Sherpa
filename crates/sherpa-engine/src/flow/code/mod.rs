@@ -454,6 +454,13 @@ pub fn start(env: &Env<'_>, r: &Request, entry: Entry) -> Result<RecordId, Inter
     } else {
         format!("A change of the generated code of {target}")
     };
+    // FS-FLOW-61: the edit's own files, relative to the project, are the only uncommitted work a
+    // worktree may start from.
+    let own: Vec<String> = files
+        .keys()
+        .map(|p| format!("generated/{target}/{p}"))
+        .collect();
+    super::worktree::check(env, r, &target, &own)?;
     let mut record = open_record(env, entry, &title, &brief, params, r)?;
     // FS-FLOW-48: code of no feature, or of several, goes at once to the exception packet.
     let exception = (entry == Entry::Diff && irs.len() != 1).then(|| exception::Exception {
@@ -476,6 +483,12 @@ pub fn start(env: &Env<'_>, r: &Request, entry: Entry) -> Result<RecordId, Inter
         exception,
         ..CodeState::default()
     });
+    if let Some(folder) = r.worktree.as_deref() {
+        let diff = (entry == Entry::Diff).then_some(diff.as_str());
+        let record = super::worktree::open(env, record, folder, &own, diff)?;
+        env.fail("start.record")?;
+        return Ok(record.id);
+    }
     if entry == Entry::Diff {
         let dir = env.root.join(super::record_path(&record.id));
         let dir = dir.with_extension("");

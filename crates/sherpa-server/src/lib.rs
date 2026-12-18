@@ -251,10 +251,24 @@ impl Core {
             let tree_before = worktree
                 .as_ref()
                 .map(|w| Picture::take(w, &Picture::default()));
-            let out = self.tailed(&job, flow.as_deref(), &before);
+            // FS-PROTO-26: findings and approvals are sent as the call records them, in the tree
+            // it runs on; the events after it leave out what was sent.
+            let (call_root, start) = match (&worktree, &tree_before) {
+                (Some(w), Some(tb)) => (w.root.clone(), picture::Raised::from_picture(tb)),
+                _ => (
+                    self.host.root().to_owned(),
+                    picture::Raised::from_picture(&before),
+                ),
+            };
+            let (out, raised) = self.tailed(&job, flow.as_deref(), &before, &call_root, start);
+            let (tree_raised, main_raised) = if worktree.is_some() {
+                (raised, picture::Raised::from_picture(&before))
+            } else {
+                (picture::Raised::default(), raised)
+            };
             if let (Some(w), Some(tb)) = (&worktree, &tree_before) {
                 let ta = Picture::take(w, tb);
-                for mut e in tb.events(&ta, &job.call) {
+                for mut e in tb.events_after(&ta, &job.call, &tree_raised) {
                     if let Some(f) = &flow {
                         e.members.insert("flow".to_owned(), json!(f));
                     }
@@ -262,7 +276,7 @@ impl Core {
                 }
             }
             let after = Picture::take(self.host.as_ref(), &before);
-            for e in before.events(&after, &job.call) {
+            for e in before.events_after(&after, &job.call, &main_raised) {
                 self.emit(e);
             }
             *lock(&self.picture) = after;
@@ -298,48 +312,70 @@ impl Core {
     }
 
     /// Runs `job`'s call while its run log is tailed (FS-PROTO-26): every entry appended is sent
-    /// as `log`, and as `progress` with the meter's figures so far (FS-MODEL-38). The tail is
-    /// read again once the call has returned, so no entry is missed.
-    fn tailed(&self, job: &Job, flow: Option<&str>, before: &Picture) -> Outcome {
-        let Some(path) = self.host.run_log() else {
-            return dispatch::call(self.host.as_ref(), job.method, &job.params, &job.cancel);
-        };
+    /// as `log`, and as `progress` with the meter's figures so far (FS-MODEL-38); every finding
+    /// and approval recorded under `call_root` is sent as `finding` and `approval` when it is
+    /// recorded (flagged with the flow of a scoped call). The tail and the records are read again
+    /// once the call has returned, so nothing is missed. Returns the answer and what was sent.
+    fn tailed(
+        &self,
+        job: &Job,
+        flow: Option<&str>,
+        before: &Picture,
+        call_root: &std::path::Path,
+        raised: picture::Raised,
+    ) -> (Outcome, picture::Raised) {
         let step = flow
             .and_then(|f| before.step_of(f))
             .unwrap_or_else(|| json!(job.method.name));
-        let mut tail = tail::Tail::at_end(path);
-        let mut meter = tail::Meter::default();
+        let scoped = call_root != self.host.root();
+        let fallback = raised.clone();
+        let tail = self.host.run_log().map(tail::Tail::at_end);
+        let mut watched = (tail, tail::Meter::default(), raised);
         let done = AtomicBool::new(false);
-        let send = |tail: &mut tail::Tail, meter: &mut tail::Meter| {
-            for entry in tail.drain() {
-                meter.count(&entry);
-                self.emit(Event::new("log", json!({"entry": entry})));
-                let mut members = json!({
-                    "call": job.call, "method": job.method.name, "flow": flow, "step": step,
-                });
-                if let (Value::Object(m), Value::Object(fig)) = (&mut members, meter.members()) {
-                    m.extend(fig);
+        let send = |watched: &mut (Option<tail::Tail>, tail::Meter, picture::Raised)| {
+            let (tail, meter, raised) = watched;
+            if let Some(tail) = tail.as_mut() {
+                for entry in tail.drain() {
+                    meter.count(&entry);
+                    self.emit(Event::new("log", json!({"entry": entry})));
+                    let mut members = json!({
+                        "call": job.call, "method": job.method.name, "flow": flow, "step": step,
+                    });
+                    if let (Value::Object(m), Value::Object(fig)) = (&mut members, meter.members())
+                    {
+                        m.extend(fig);
+                    }
+                    self.emit(Event::new("progress", members));
                 }
-                self.emit(Event::new("progress", members));
+            }
+            for mut e in raised.poll(call_root, &job.call) {
+                if let (true, Some(f)) = (scoped, flow) {
+                    e.members.insert("flow".to_owned(), json!(f));
+                }
+                self.emit(e);
             }
         };
-        let out = std::thread::scope(|s| {
-            let watcher = s.spawn(|| {
+        let (out, joined) = std::thread::scope(|s| {
+            let poller = s.spawn(|| {
                 while !done.load(Ordering::SeqCst) {
                     std::thread::sleep(TAIL_EVERY);
-                    send(&mut tail, &mut meter);
+                    send(&mut watched);
                 }
-                (tail, meter)
+                watched
             });
             let out = dispatch::call(self.host.as_ref(), job.method, &job.params, &job.cancel);
             done.store(true, Ordering::SeqCst);
-            (out, watcher.join())
+            (out, poller.join())
         });
-        let (out, joined) = out;
-        if let Ok((mut tail, mut meter)) = joined {
-            send(&mut tail, &mut meter);
-        }
-        out
+        let raised = match joined {
+            Ok(mut watched) => {
+                send(&mut watched);
+                watched.2
+            }
+            // The watcher cannot panic; were it to, the events after the call send everything.
+            Err(_) => fallback,
+        };
+        (out, raised)
     }
 
     /// Marks `job` done and hands its answer to the connection that sent it.

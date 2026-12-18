@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The words of the loan reminders, in English. -->
+<resources>
+    <string name="lend_device_reminders_channel">Loans due</string>
+    <string name="lend_device_reminders_title">%1$s is due back today</string>
+    <string name="lend_device_reminders_text">%1$s has it.</string>
+</resources>

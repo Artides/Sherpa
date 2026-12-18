@@ -312,6 +312,7 @@ Starts a flow.
 | `diff` | string | no | no | The unified diff of generated code (diff). |
 | `path` | path | no | no | The person unit's path (unit). |
 | `branch` | boolean | no | no | Starts a branch `flow/<id>` in git. |
+| `worktree` | path | no | no | A code flow lives in a git worktree at this folder, on `flow/<id>` from `HEAD`. |
 | `key` | key-path | no | no | The path of the signing key, when the project signs. |
 
 ### `flow.status`
@@ -1369,14 +1370,15 @@ Records where a target's secret is kept.
 - **Kind:** write (`W`)
 - **Command:** `sherpa target secret`
 - **Result:** the secret reference recorded
-- **Exits:** 0, 1, 2, 4, 5
+- **Exits:** 0, 1, 2, 3, 4, 5
 - **Defined by:** FS-REL-12
 
 | Parameter | Type | Required | Operand | What |
 |---|---|---|---|---|
 | `target` | string | yes | yes | The target. |
 | `field` | string | yes | yes | The secret's field. |
-| `ref` | string | yes | no | Where the secret's value is kept, never the value. |
+| `ref` | string | no | no | Where the secret's value is kept, never the value. |
+| `prompt` | boolean | no | no | Reads the value from the terminal without echo into the credential store (command line only). |
 | `flow` | flow-id | no | no | Runs the call on the worktree where this flow lives. |
 
 ### `approvers.simulate`
@@ -1948,7 +1950,7 @@ Parameters:
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa flow start [--kind <create|spec|code>] [--brief <string>] [--request <string>] [--ir <string>] [--intent <string>] [--element <string>] [--to <string>] [--derived <string-list>] [--asset <path>] [--target <string>] [--diff <string>] [--path <path>] [--branch] [--key <key-path>]
+usage: sherpa flow start [--kind <create|spec|code>] [--brief <string>] [--request <string>] [--ir <string>] [--intent <string>] [--element <string>] [--to <string>] [--derived <string-list>] [--asset <path>] [--target <string>] [--diff <string>] [--path <path>] [--branch] [--worktree <path>] [--key <key-path>]
 
 Starts a flow.
 
@@ -1969,6 +1971,7 @@ Parameters:
   --diff                 The unified diff of generated code (diff). (string)
   --path                 The person unit's path (unit). (path)
   --branch               Starts a branch `flow/<id>` in git. (boolean)
+  --worktree             A code flow lives in a git worktree at this folder, on `flow/<id>` from `HEAD`. (path)
   --key                  The path of the signing key, when the project signs. (key-path)
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
@@ -2889,17 +2892,18 @@ Parameters:
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.
 
-usage: sherpa target secret <target> <field> --ref <string> [--flow <flow-id>]
+usage: sherpa target secret <target> <field> [--ref <string>] [--prompt] [--flow <flow-id>]
 
 Records where a target's secret is kept.
 
 Method target.secret, a write.
-Exits: 0, 1, 2, 4, 5.
+Exits: 0, 1, 2, 3, 4, 5.
 
 Parameters:
   <target>               The target. (string)
   <field>                The secret's field. (string)
   --ref                  Where the secret's value is kept, never the value. (string)
+  --prompt               Reads the value from the terminal without echo into the credential store (command line only). (boolean)
   --flow                 Runs the call on the worktree where this flow lives. (flow-id)
 
 Global options: --root <folder>, --json, --now <time>, --flow <id>, --allow-env, --help.

@@ -1,0 +1,13 @@
+ir: lend.domain
+version: 0.1.0
+hash: sha256:b55678799a1f00a6023bfdf62842ffe8ebfae2cf176b5cb1e8ddda25767fadd2
+conditions:
+  P1: holds
+  P2: holds
+  P3: holds
+  P4: holds
+  P5: holds
+  P6: holds
+  P7: unmeasured
+  P8: holds
+verdict: unmeasured

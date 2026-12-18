@@ -1,0 +1,118 @@
+sherpa: "1.0"
+kind: port
+id: lend.contacts
+version: 0.1.0
+status: frozen
+title: Contacts
+description: Lets the user pick one contact and gives its name.
+origin:
+  - brief: R-8
+  - brief: A-2
+requires: []
+provides:
+  - pick
+  - Picked
+  - Denied
+  - Cancelled
+ladder:
+  - rung: L4
+    origin:
+      - brief: A-6
+    rejected:
+      - rung: L0
+        reason: The core IR describes behaviour and cannot read the phone's contacts.
+      - rung: L1
+        reason: No profile for contacts exists.
+      - rung: L2
+        reason: Contacts are not an asset made in a tool.
+      - rung: L3
+        reason: A mark chooses how a declared behaviour is done and cannot add one.
+risk:
+  level: high
+  reasons:
+    - l4-port
+    - personal-data
+frozen:
+  hash: sha256:6ebf7def43983e1515cc8b1dff887431af8bb7980e62fa073a8fc73d6af1b0ab
+  act: GL-01a2dfed-4a80-7000-8000-1170fae1aaa7
+  at: 2027-01-04T09:00:00Z
+owner:
+  party: platform
+  name: The phone's contact picker
+implementations:
+  android:
+    module: native/android/contacts
+  ios:
+    module: native/ios/DeviceContacts
+types:
+  - value:
+      id: Picked
+      title: Picked contact
+      description: The one contact the user picked.
+      origin:
+        - brief: A-2
+      fields:
+        - id: name
+          title: Name
+          description: The contact's display name.
+          type: string
+        - id: reference
+          title: Reference
+          description: An opaque reference to the contact; it says nothing about the person.
+          type: string
+operations:
+  - id: pick
+    title: Pick a contact
+    description: Shows the phone's picker and gives the one contact chosen.
+    origin:
+      - brief: R-8
+    input: []
+    output: Picked
+    raises:
+      - error: Denied
+        effect: none
+      - error: Cancelled
+        effect: none
+    timing:
+      mode: suspending
+      timeoutMs: 600000
+      onTimeout: Cancelled
+    threading:
+      call: main
+      completion: main
+errors:
+  - id: Denied
+    title: Access refused
+    description: The user refused access to contacts.
+    origin:
+      - brief: R-9
+  - id: Cancelled
+    title: Cancelled
+    description: The user closed the picker without choosing.
+    origin:
+      - brief: R-8
+protocol:
+  initial: idle
+  states:
+    - id: idle
+      title: Idle
+      description: No picker is shown.
+  transitions:
+    - id: pickWhenIdle
+      title: Pick when idle
+      description: The picker can be shown when none is shown.
+      from:
+        - idle
+      event: pick
+      to: idle
+capabilities:
+  - capability: contacts
+    purpose:
+      en: To add a friend from your contacts. Only the name is kept.
+      it: Per aggiungere un amico dai tuoi contatti. Viene tenuto solo il nome.
+    required: false
+data:
+  - kind: name
+    leaves: false
+    linked: false
+    tracking: false

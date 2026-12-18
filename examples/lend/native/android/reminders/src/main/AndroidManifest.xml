@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The reminders of lend.reminders: the permission to notify, and the receiver the alarm wakes
+     on a loan's due date to show its reminder. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <receiver
+            android:name="lend.reminders.DueReminderReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

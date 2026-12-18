@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A mark of an element on iOS",
+  "description": "What the iOS pack reads from annotations.marks.ios: the reasons a module uses a required-reason API (deliver.reasons).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "reasons": {
+      "description": "By required-reason API, the codes the module's use falls under.",
+      "type": "object",
+      "propertyNames": { "enum": ["userDefaults", "fileTimestamp", "systemBootTime", "diskSpace", "activeKeyboards"] },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": { "type": "string", "pattern": "^[0-9A-F]{4}\\.[0-9]$" }
+      }
+    }
+  }
+}

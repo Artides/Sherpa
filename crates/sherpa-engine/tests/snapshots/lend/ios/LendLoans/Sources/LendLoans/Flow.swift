@@ -1,4 +1,4 @@
-// Generated lend.loans/flow from lend.loans@0.1.0 key ddd6b543b1a3 by ios@1.0.0. Do not edit.
+// Generated lend.loans/flow from lend.loans@0.1.0 key 481133a26470 by ios@1.0.0. Do not edit.
 import Observation
 import SwiftUI
 import AppRuntime
@@ -160,7 +160,13 @@ public final class LendLoansFlow {
       observed.merge(model.testObserved()) { a, _ in a }
       observed["screen"] = .string("AddLoan")
     case nil:
-      break
+      // With no screen open, the flow shows nothing: the vectors record no screen, no state and
+      // empty members.
+      observed["screen"] = .null
+      observed["state"] = .null
+      observed["fields"] = .object([:])
+      observed["derived"] = .object([:])
+      observed["visible"] = .object([:])
     }
     return observed
   }

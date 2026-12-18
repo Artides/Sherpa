@@ -1,0 +1,13 @@
+ir: lend.contacts
+version: 0.1.0
+hash: sha256:5593fddd0c534167866cae74e54834e524585eafec803fffb12f708de5b7a34c
+conditions:
+  P1: holds
+  P2: holds
+  P3: holds
+  P4: holds
+  P5: holds
+  P6: fails
+  P7: unmeasured
+  P8: holds
+verdict: not-confident
