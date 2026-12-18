@@ -117,6 +117,8 @@ Every file the engine creates, changes or removes under a project is at a path o
 
 Each path of the map is committed, machine or human, never two. The engine keeps `.sherpa/.gitignore` listing exactly the machine paths of the map, and rewrites it when it differs. Deleting every machine file changes no committed record and no result a gate computes.
 
+> **Note 2026-12-18 (M9):** `.sherpa/.gitignore` lists each machine path relative to `.sherpa/` with a leading `/` (folders end with `/`) and `*.sherpa-tmp`. `init` writes it; every bound write rewrites it when it differs. `init`'s `config.yaml` is `targets: {}`.
+
 - **Source:** P-C; S5-05; old repository `.gitignore` (cache, runs, lock, temporary files, apply folders, written by hand); new (plan §3.10).
 - **Acceptance:**
   - `fs_rec_02_gitignore_lists_machine_paths`: *Given* a new project, *when* `init` runs, *then* `.sherpa/.gitignore` lists exactly the machine paths of the map.

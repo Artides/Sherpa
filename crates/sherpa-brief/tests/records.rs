@@ -457,7 +457,7 @@ fn decision(
         requirements: vec![EntryId::new(Section::Results, 5)],
         closes: closes.map(str::to_owned),
         supersedes,
-        flow: "CH-0193a4f2-7c1e-7d3a-9b2f-4e6c8a1d2b3f".parse().unwrap(),
+        flow: Some("CH-0193a4f2-7c1e-7d3a-9b2f-4e6c8a1d2b3f".parse().unwrap()),
         author: "Lend Developer <developer@lend.example>".into(),
         at: at("2027-02-01T10:00:00Z"),
     }

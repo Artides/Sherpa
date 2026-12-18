@@ -1,9 +1,13 @@
 //! The host the binary runs the engine on: built from the project's configuration, the settings
 //! folder and the process's environment (FS-PROTO-23, FS-PROTO-31).
 //!
-//! Models answer from `SHERPA_RECORDING` when it is set, otherwise from the configured providers.
-//! The code side of a flow (packs, tools, implementers) is not composed here yet, so a flow run
-//! by the binary stops before its green-light packet (08 FS-FLOW-28, `code: None`).
+//! Models answer from `SHERPA_RECORDING` when it is set, otherwise from the configured providers,
+//! bound by G0's accepted baseline (12-eval.md FS-EVAL-01). Tools answer from `SHERPA_TOOLS` when
+//! it is set (a tool recording, 00-principles.md FS-PRIN-19), otherwise by running the pack's
+//! programs. The code side of a flow is composed from the installed packs (10-packs.md
+//! FS-PACK-02), the configuration's repair bounds and the implementer on the model layer
+//! (09-generation.md FS-GEN-27, FS-GEN-31). Each call gets its own runner, bound to the call's own
+//! cancel signal, so `rpc.cancel` and an interrupt stop the call's model calls (FS-PROTO-09).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -15,28 +19,49 @@ use sherpa_base::{
 use sherpa_brief::check::Context as BriefContext;
 use sherpa_brief::proposal::Vocabulary;
 use sherpa_brief::question::PlatformWords;
+use sherpa_engine::flow::Code;
+use sherpa_engine::generate::{installed, model::ModelImplementer, plan, run::Limits};
 use sherpa_engine::interview::{Env, NoFailpoints, Settings};
 use sherpa_engine::release::home::Home;
-use sherpa_model::{CallCache, ModelConfig, Providers, Recording, RunLog, Runner};
+use sherpa_model::{
+    CallCache, G0Bind, ModelConfig, Providers, Recording, Role, RunLog, Runner, Unbound,
+};
+use sherpa_pack::load::Pack;
 use sherpa_protocol::cli::Globals;
 use sherpa_protocol::dispatch::Host;
 use sherpa_protocol::outcome::Outcome;
+use sherpa_tools::ToolRunner;
+
+/// The model side: the configuration and the providers, or why they do not resolve.
+struct Models {
+    config: ModelConfig,
+    providers: Providers,
+    /// Whether every call is answered by a recording (G0 then does not bind).
+    recorded: bool,
+    secrets: Vec<String>,
+}
 
 /// The process's host.
 pub struct ProcessHost {
     root: PathBuf,
     home: Option<PathBuf>,
+    env: BTreeMap<String, String>,
+    allow_env: bool,
     settings: Settings,
     now: Option<Timestamp>,
-    /// The model runner; a read needs none, so a configuration that does not load fails only
-    /// the writes.
-    runner: Result<Runner, String>,
+    /// The models; a read needs none, so a configuration that does not load fails only the
+    /// writes.
+    models: Result<Models, String>,
     ids: Box<dyn IdSource + Send + Sync>,
     context: BriefContext,
     platform: PlatformWords,
     vocabulary: Vocabulary,
     author: String,
-    secrets: Vec<String>,
+    packs: BTreeMap<String, Pack>,
+    plan: plan::Settings,
+    limits: Limits,
+    person_units: u32,
+    tools: Box<dyn ToolRunner>,
 }
 
 impl std::fmt::Debug for ProcessHost {
@@ -54,54 +79,88 @@ fn clock_of(now: Option<Timestamp>) -> Box<dyn Clock + Send + Sync> {
     }
 }
 
-/// The person running the process, as git names them (`git var GIT_AUTHOR_IDENT`).
+/// The person running the process, as git names them: `Name <email>` of
+/// `git var GIT_AUTHOR_IDENT`, without the time git appends (13-targets-release.md FS-REL-16).
 fn author(root: &Path) -> String {
-    std::process::Command::new("git")
+    let ident = std::process::Command::new("git")
         .args(["var", "GIT_AUTHOR_IDENT"])
         .current_dir(root)
         .output()
         .ok()
         .filter(|o| o.status.success())
-        .map_or_default(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned())
+        .map_or_default(|o| String::from_utf8_lossy(&o.stdout).trim().to_owned());
+    ident
+        .find('>')
+        .map_or(ident.clone(), |end| ident[..=end].to_owned())
 }
 
-/// The model runner of the project: answers from `SHERPA_RECORDING` when set, otherwise the
+/// The models of the project: answers from `SHERPA_RECORDING` when set, otherwise the
 /// configured providers.
-fn runner(
-    root: &Path,
+fn models(
     config_value: &serde_json::Value,
     env: &BTreeMap<String, String>,
-    now: Option<Timestamp>,
-    cancel: &Cancel,
-) -> Result<Runner, String> {
+) -> Result<Models, String> {
     let (config, found) = ModelConfig::load(config_value, ".sherpa/config.yaml");
     let config = config.ok_or_else(|| {
         let rules: Vec<String> = found.iter().map(|d| d.rule.to_string()).collect();
         format!(".sherpa/config.yaml does not load: {}", rules.join(", "))
     })?;
-    let (providers, secrets) = match env.get("SHERPA_RECORDING").filter(|r| !r.is_empty()) {
-        Some(path) => {
-            let recording = Recording::load(Path::new(path)).map_err(|e| e.to_string())?;
-            (Providers::Every(Arc::new(recording)), Vec::new())
-        }
-        None => Providers::from_config(&config, &BTreeMap::new())?,
-    };
-    let run = format!("R-{}", std::process::id());
-    let runner = Runner::new(
+    if let Some(path) = env.get("SHERPA_RECORDING").filter(|r| !r.is_empty()) {
+        let recording = Recording::load(Path::new(path)).map_err(|e| e.to_string())?;
+        return Ok(Models {
+            config,
+            providers: Providers::Every(Arc::new(recording)),
+            recorded: true,
+            secrets: Vec::new(),
+        });
+    }
+    let (providers, secrets) = Providers::from_config(&config, &BTreeMap::new())?;
+    Ok(Models {
         config,
         providers,
-        CallCache::new(root.join(".sherpa/cache/calls")),
-        RunLog::open(
-            root.join(format!(".sherpa/runs/{run}.jsonl")),
-            run,
-            clock_of(now),
-        ),
-    )
-    .with_cancel(cancel.clone());
-    for s in &secrets {
-        runner.register_secret(s);
+        recorded: false,
+        secrets,
+    })
+}
+
+fn same_providers(p: &Providers) -> Providers {
+    match p {
+        Providers::Named(m) => Providers::Named(m.clone()),
+        Providers::Every(one) => Providers::Every(Arc::clone(one)),
     }
-    Ok(runner)
+}
+
+/// G0's bind on this project: its accepted baseline against the fingerprint of the configuration
+/// (12-eval.md FS-EVAL-01); a project whose suite or baseline does not read binds every role.
+fn g0_bind(root: &Path, config: &ModelConfig) -> Box<dyn G0Bind> {
+    use sherpa_engine::eval::{group, suite};
+    let measured = || -> Option<group::Measured> {
+        let suite = suite::with_project(root).ok()?;
+        let fingerprint =
+            group::fingerprint(config, &sherpa_model::prompts::ENGINE, &suite).ok()?;
+        let baseline = group::read_baseline(root).ok()?;
+        Some(group::Measured::new(&group::check(
+            &fingerprint,
+            baseline.as_ref(),
+        )))
+    };
+    match measured() {
+        Some(m) => Box::new(m),
+        None => Box::new(sherpa_model::Unmeasured),
+    }
+}
+
+/// The tools: a recording when `SHERPA_TOOLS` names one, otherwise the programs themselves.
+fn tools(root: &Path, env: &BTreeMap<String, String>) -> Result<Box<dyn ToolRunner>, String> {
+    match env.get("SHERPA_TOOLS").filter(|t| !t.is_empty()) {
+        Some(path) if !Path::new(path).is_file() => {
+            Err(format!("SHERPA_TOOLS: no tool recording at {path}"))
+        }
+        Some(path) => sherpa_tools::Replay::from_file(Path::new(path))
+            .map(|r| Box::new(r) as Box<dyn ToolRunner>)
+            .map_err(|e| format!("SHERPA_TOOLS: {e}")),
+        None => Ok(Box::new(sherpa_tools::ProcessRunner::new(root))),
+    }
 }
 
 impl ProcessHost {
@@ -109,9 +168,22 @@ impl ProcessHost {
     ///
     /// # Errors
     ///
-    /// A message when the clock, the configuration or a provider does not resolve.
-    pub fn new(root: &Path, globals: &Globals, cancel: &Cancel) -> Result<Self, String> {
+    /// A message when the clock, the seed or the tool recording does not resolve.
+    pub fn new(root: &Path, globals: &Globals) -> Result<Self, String> {
         let env: BTreeMap<String, String> = std::env::vars().collect();
+        Self::with_vars(root, globals, env)
+    }
+
+    /// The host for `root` with the global options given and the environment `env`.
+    ///
+    /// # Errors
+    ///
+    /// A message when the clock, the seed or the tool recording does not resolve.
+    pub fn with_vars(
+        root: &Path,
+        globals: &Globals,
+        env: BTreeMap<String, String>,
+    ) -> Result<Self, String> {
         let now = globals
             .now
             .clone()
@@ -124,7 +196,7 @@ impl ProcessHost {
             .root
             .map_or(serde_json::Value::Null, |n| n.to_json());
         let home = Home::from_env(&env).map(|h| h.dir);
-        let runner = runner(root, &config_value, &env, now, cancel);
+        let models = models(&config_value, &env);
         let ids: Box<dyn IdSource + Send + Sync> = match env.get("SHERPA_SEED") {
             Some(seed) => {
                 let seed = seed
@@ -137,22 +209,65 @@ impl ProcessHost {
             }
             None => Box::new(SystemIds),
         };
-        let targets = config_value["targets"]
+        let targets: Vec<String> = config_value["targets"]
             .as_object()
-            .map(|t| t.keys().cloned().collect());
+            .map_or_default(|t| t.keys().cloned().collect());
+        let (packs, _) = installed::packs(root, &targets);
+        let plan = installed::settings(&config_value, models.as_ref().ok().map(|m| &m.config));
+        let platform = sherpa_engine::interview::platform_words(
+            &packs
+                .values()
+                .map(|p| &p.manifest.platform)
+                .collect::<Vec<_>>(),
+        );
+        let tools = tools(root, &env)?;
+        let person_units = sherpa_engine::release::config::ProjectConfig::read(root).person_units;
         Ok(Self {
             root: root.to_path_buf(),
             home,
+            allow_env: globals.allow_env,
             settings: Settings::default(),
             now,
-            runner,
+            models,
             ids,
-            context: BriefContext { targets },
-            platform: PlatformWords::default(),
+            context: BriefContext {
+                targets: Some(targets.iter().cloned().collect()),
+            },
+            platform,
             vocabulary: Vocabulary::all(),
             author: author(root),
-            secrets: Vec::new(),
+            packs,
+            limits: installed::limits(&config_value),
+            plan,
+            person_units,
+            tools,
+            env,
         })
+    }
+
+    fn runner(&self, models: &Models, cancel: &Cancel) -> Runner {
+        let run = format!("R-{}", std::process::id());
+        let g0: Box<dyn G0Bind> = if models.recorded {
+            Box::new(Unbound)
+        } else {
+            g0_bind(&self.root, &models.config)
+        };
+        let runner = Runner::new(
+            models.config.clone(),
+            same_providers(&models.providers),
+            CallCache::new(self.root.join(".sherpa/cache/calls")),
+            RunLog::open(
+                self.root.join(format!(".sherpa/runs/{run}.jsonl")),
+                run,
+                clock_of(self.now),
+            ),
+        )
+        .with_g0(g0)
+        .with_cancel(cancel.clone());
+        for s in &models.secrets {
+            runner.register_secret(s);
+        }
+        runner
     }
 }
 
@@ -177,23 +292,50 @@ impl Host for ProcessHost {
         self.home.as_deref()
     }
 
-    fn secrets(&self) -> Vec<String> {
-        let mut all = self.secrets.clone();
-        if let Ok(r) = &self.runner {
-            all.extend(r.secrets());
-        }
-        all
+    fn env_vars(&self) -> BTreeMap<String, String> {
+        self.env.clone()
     }
 
-    fn with_env(&self, _cancel: &Cancel, f: &mut dyn FnMut(&Env<'_>) -> Outcome) -> Outcome {
-        let runner = match &self.runner {
-            Ok(r) => r,
+    fn allow_env(&self) -> bool {
+        self.allow_env
+    }
+
+    fn packs(&self) -> Option<&BTreeMap<String, Pack>> {
+        Some(&self.packs)
+    }
+
+    fn plan_settings(&self) -> Option<&plan::Settings> {
+        Some(&self.plan)
+    }
+
+    fn secrets(&self) -> Vec<String> {
+        self.models.as_ref().map_or_default(|m| m.secrets.clone())
+    }
+
+    fn with_env(&self, cancel: &Cancel, f: &mut dyn FnMut(&Env<'_>) -> Outcome) -> Outcome {
+        let models = match &self.models {
+            Ok(m) => m,
             Err(why) => return Outcome::failed(2, "settings/invalid").with("why", why.as_str()),
+        };
+        let runner = self.runner(models, cancel);
+        let implementer = ModelImplementer::new(&runner, &models.config, Role::Implementer);
+        let escalation =
+            ModelImplementer::new(&runner, &models.config, Role::EscalationImplementer);
+        let code = Code {
+            packs: &self.packs,
+            plan: &self.plan,
+            recipe_settings: BTreeMap::new(),
+            tools: self.tools.as_ref(),
+            implementer: &implementer,
+            escalation: &escalation,
+            limits: self.limits,
+            cancel,
+            person_units: self.person_units,
         };
         let clock = clock_of(self.now);
         let env = Env {
             root: &self.root,
-            runner,
+            runner: &runner,
             ids: self.ids.as_ref(),
             clock: clock.as_ref(),
             settings: &self.settings,
@@ -201,7 +343,7 @@ impl Host for ProcessHost {
             platform: &self.platform,
             vocabulary: &self.vocabulary,
             failpoints: &NoFailpoints,
-            code: None,
+            code: Some(&code),
         };
         f(&env)
     }

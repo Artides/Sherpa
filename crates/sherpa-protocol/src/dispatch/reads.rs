@@ -96,6 +96,28 @@ pub fn check(host: &dyn Host) -> Outcome {
     };
     let mut found = ir_diagnostics(host, &s, None);
     found.extend(crate::dispatch::uml::view_diagnostics(host, &s));
+    // 01 FS-REC-01, FS-REC-07: files outside the map, records not in canonical layout.
+    found.extend(sherpa_engine::records::check(host.root()));
+    // 13 FS-REL-06: settings in a wrong place, read against the installed packs.
+    if let Some(packs) = host.packs() {
+        let env = host.env_vars();
+        let home = host.home().map(sherpa_engine::release::home::Home::at);
+        let tools = sherpa_tools::ProcessRunner::new(host.root());
+        let cancel = sherpa_base::Cancel::new();
+        let ctx = sherpa_engine::release::Release {
+            root: host.root(),
+            home: home.as_ref(),
+            env: &env,
+            packs,
+            tools: &tools,
+            clock: &sherpa_base::SystemClock,
+            ids: &sherpa_base::SystemIds,
+            cancel: &cancel,
+            allow_env: host.allow_env(),
+            key: None,
+        };
+        found.extend(sherpa_engine::release::settings::check(&ctx));
+    }
     report(found)
 }
 

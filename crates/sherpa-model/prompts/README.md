@@ -36,3 +36,5 @@ call names the file of its check.
 | `evaluator.md` | `evaluator` | `gate.evaluate:<flow>:<hash8>` (07 FS-GATE-37) |
 | `diff-reader.md` | `diffReader` | `flow.read:<flow>:<n>` (08 FS-FLOW-42) |
 | `cross-platform.md` | `diffReader` | `flow.crossPlatform:<flow>` (08 FS-FLOW-46) |
+| `implementer.md` | `implementer`, `escalationImplementer` | `gen.write:<unit>:<hash8>` (09 FS-GEN-27) |
+| `implementer-repair.md` | `implementer`, `escalationImplementer` | `gen.repair:<ir>:<hash8>:<attempt>` and its turns (09 FS-GEN-31) |

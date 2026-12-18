@@ -252,6 +252,22 @@ fn after_e01_reads(wire: &mut Wire, root: &Path) {
     );
     assert_eq!(exit, 0, "{v}");
     assert!(!v["verdicts"].as_array().unwrap().is_empty(), "{v}");
+    // FS-PROTO-37: R-2 reaches `lendThing`, and each target's units generated from its file.
+    let (exit, m) = wire.call("trace.matrix", json!({"brief": "lend"}));
+    assert_eq!(exit, 0, "{m}");
+    let lend = &m["briefs"]["lend"];
+    let r2 = lend["entries"]["R-2"].as_array().unwrap();
+    let thing = r2
+        .iter()
+        .find(|e| {
+            e["title"] == "Lend a thing" && e["path"].as_str().unwrap().starts_with("/useCases/")
+        })
+        .unwrap_or_else(|| panic!("R-2 does not reach lendThing: {r2:?}"));
+    let ir = thing["ir"].as_str().unwrap();
+    for target in ["android", "ios"] {
+        let units = lend["units"][ir][target].as_array().unwrap();
+        assert!(!units.is_empty(), "{ir} on {target}: {m}");
+    }
     assert_eq!(project_files(root), before, "a read wrote");
     // FS-UML-28: a view edited by hand is reported stale by `check`, at the view.
     let view = root.join(".sherpa/views/lend.domain.md");

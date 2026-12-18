@@ -849,7 +849,7 @@ fn fs_brief_44_closing_q1_appends_a_decision() {
     assert_eq!(d.closes.as_deref(), Some("Q-1"));
     assert_eq!(d.decision, "Kept on the phone for a year, not shown.");
     assert_eq!(d.author, AUTHOR);
-    assert_eq!(d.flow, f.id());
+    assert_eq!(d.flow, Some(f.id()));
     // Given again, it changes nothing.
     answer(
         &f,

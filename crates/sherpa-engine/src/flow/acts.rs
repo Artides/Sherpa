@@ -311,7 +311,7 @@ fn answer_brief(
         requirements: open.about.clone(),
         closes: Some(q.to_owned()),
         supersedes: None,
-        flow: record.id,
+        flow: Some(record.id),
         author: act.author.clone(),
         at: env.clock.now(),
     };
@@ -330,4 +330,115 @@ pub fn subject_of(q: &Question) -> String {
         Subject::Link(l) => l.to_string(),
         Subject::Ir(n) => n.clone(),
     }
+}
+
+/// `brief/busy`: an open flow holds the brief; its `flow.answer` answers the question.
+pub const BRIEF_BUSY: sherpa_base::RuleId = sherpa_base::RuleId::new("brief/busy");
+/// `question/closed`: the brief has no such open question, or a decision closed it.
+pub const QUESTION_CLOSED: sherpa_base::RuleId = sherpa_base::RuleId::new("question/closed");
+/// `question/high-risk-proposed`: a high-risk question is closed only in the person's own words.
+pub const HIGH_RISK_PROPOSED: sherpa_base::RuleId =
+    sherpa_base::RuleId::new("question/high-risk-proposed");
+
+/// `brief.answer` (14-protocol.md FS-PROTO-38): answers the open question `q` of `brief` outside
+/// any flow, as one decision of the brief's log that closes it (`source: gate`, no flow;
+/// 05 FS-BRIEF-44); no brief entry changes. Given again with the same words by the same person,
+/// it changes nothing.
+///
+/// # Errors
+///
+/// `brief/busy` (exit 5) when a flow that is not done or closed holds the brief;
+/// `question/closed` (exit 5) for an unknown or closed question;
+/// `question/high-risk-proposed` (exit 5) when a high-risk question is given its proposed answer
+/// (05 FS-BRIEF-07); the person's text refusals; `write/locked`.
+// spec: FS-PROTO-38
+pub fn answer_outside(
+    env: &Env<'_>,
+    brief: &str,
+    q: &str,
+    text: &str,
+    author: &str,
+) -> Result<(Acted, RecordId), InterviewError> {
+    let _held = crate::flow::lock::hold(env, format!("brief.answer {brief} {q}"))?;
+    if text.trim().is_empty() {
+        return Err(InterviewError::usage(crate::interview::acts::EMPTY));
+    }
+    if sherpa_sign::Author::parse(author).is_none() {
+        return Err(InterviewError::refused(Diagnostic::error(
+            sherpa_sign::NO_AUTHOR,
+        )));
+    }
+    if sherpa_store::secrets::holds_secret(text.as_bytes()) {
+        return Err(InterviewError::refused(Diagnostic::error(SECRET_IN_RECORD)));
+    }
+    if let Some(holder) = crate::flow::all(env.root).into_iter().find(|f| {
+        f.brief == brief
+            && !matches!(
+                f.state,
+                crate::flow::State::Done | crate::flow::State::Closed
+            )
+    }) {
+        return Err(InterviewError::refused(
+            Diagnostic::error(BRIEF_BUSY)
+                .with("brief", brief)
+                .with("flow", holder.id.to_string()),
+        ));
+    }
+    let loaded =
+        sherpa_brief::load::load(env.root, brief, &sherpa_brief::check::Context::default());
+    let closed = || {
+        InterviewError::refused(
+            Diagnostic::error(QUESTION_CLOSED)
+                .with("brief", brief)
+                .with("question", q),
+        )
+    };
+    let found = loaded.brief.ok_or_else(closed)?;
+    let open = found
+        .open_questions
+        .iter()
+        .find(|x| x.id.to_string() == q)
+        .ok_or_else(closed)?;
+    let path = decisions_path(&found.id);
+    let mut log = std::fs::read_to_string(env.root.join(&path))
+        .ok()
+        .and_then(|t| sherpa_brief::load::read_decisions(&t, &path).value)
+        .unwrap_or_else(|| DecisionLog::new(found.id.clone()));
+    if let Some(d) = log.closing(q) {
+        if d.decision == text && d.author == author && d.flow.is_none() {
+            return Ok((Acted::Repeated, d.id));
+        }
+        return Err(closed());
+    }
+    if open.high_risk
+        && open
+            .proposed
+            .as_deref()
+            .is_some_and(|p| p.trim().eq_ignore_ascii_case(text.trim()))
+    {
+        return Err(InterviewError::refused(
+            Diagnostic::error(HIGH_RISK_PROPOSED).with("question", q),
+        ));
+    }
+    crate::interview::acts::person_text(env, text)?;
+    let id = RecordId::draw(RecordKind::Decision, env.ids);
+    log.append(Decision {
+        id,
+        title: open.question.clone(),
+        decision: text.to_owned(),
+        source: DecisionSource::Gate,
+        side: Side::Spec,
+        touches: Vec::new(),
+        requirements: open.about.clone(),
+        closes: Some(q.to_owned()),
+        supersedes: None,
+        flow: None,
+        author: author.to_owned(),
+        at: env.clock.now(),
+    })
+    .map_err(|e| {
+        InterviewError::refused(Diagnostic::error(QUESTION_CLOSED).with("reason", e.to_string()))
+    })?;
+    sherpa_brief::write::write_decisions(env.root, &log)?;
+    Ok((Acted::Written, id))
 }

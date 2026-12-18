@@ -2001,6 +2001,7 @@ dependencies = [
  "sherpa-brief",
  "sherpa-engine",
  "sherpa-ir",
+ "sherpa-pack",
  "sherpa-sem",
  "sherpa-store",
  "sherpa-text",

@@ -109,7 +109,19 @@ pub fn run(
             params: given,
             globals,
         } => {
-            let Some(root) = root_of(&globals, cwd) else {
+            // FS-PROTO-31: no project above is `project/none`, except for `init`, which makes
+            // the folder given (or the current one) a project.
+            let found = if method.name == "init" {
+                Some(
+                    globals
+                        .root
+                        .as_ref()
+                        .map_or_else(|| cwd.to_path_buf(), |r| cwd.join(r)),
+                )
+            } else {
+                root_of(&globals, cwd)
+            };
+            let Some(root) = found else {
                 let o = Outcome::rule(&catalogue::NO_PROJECT);
                 print(&o, globals.json, out);
                 return o.exit;

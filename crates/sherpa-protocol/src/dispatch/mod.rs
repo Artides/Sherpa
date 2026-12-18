@@ -7,6 +7,7 @@
 mod files;
 mod flows;
 mod gc;
+mod more;
 mod reads;
 mod uml;
 
@@ -37,6 +38,22 @@ pub trait Host: Send + Sync {
     fn home(&self) -> Option<&Path>;
     /// Runs `f` with the engine's environment for one call, cancelled by `cancel`.
     fn with_env(&self, cancel: &Cancel, f: &mut dyn FnMut(&Env<'_>) -> Outcome) -> Outcome;
+    /// The process's environment, read once (13-targets-release.md FS-REL-05).
+    fn env_vars(&self) -> std::collections::BTreeMap<String, String> {
+        std::collections::BTreeMap::new()
+    }
+    /// `--allow-env` (FS-REL-05).
+    fn allow_env(&self) -> bool {
+        false
+    }
+    /// The installed packs, by target (10-packs.md FS-PACK-02), when the host composes them.
+    fn packs(&self) -> Option<&std::collections::BTreeMap<String, sherpa_pack::load::Pack>> {
+        None
+    }
+    /// What generation's plan needs (09-generation.md FS-GEN-12), when the host composes it.
+    fn plan_settings(&self) -> Option<&sherpa_engine::generate::plan::Settings> {
+        None
+    }
     /// The secrets known in the process, never to be sent (FS-PROTO-29).
     fn secrets(&self) -> Vec<String> {
         Vec::new()
@@ -118,6 +135,13 @@ pub fn call(host: &dyn Host, method: &Method, params: &Params, cancel: &Cancel) 
         "file.provenance" => files::provenance(host, params),
         "gc.plan" => gc::plan(host),
         "gc" => gc::run(host),
+        "trace.matrix" => more::trace_matrix(host, params),
+        "drift" => more::drift(host, params),
+        "pack.list" => more::pack_list(host),
+        "init" => more::init(host, cancel),
+        "brief.answer" => more::brief_answer(host, params, cancel),
+        "records.normalize" => more::records_normalize(host, params, cancel),
+        "hook.install" => more::hook_install(host, cancel),
         "ir.outline" | "ir.diagrams" | "ir.diagram" | "ir.diagramText" | "ir.storyboard"
         | "diagram.positions" | "diagram.layout" => uml::call(host, method.name, params),
         name if method.kind == Kind::Write
@@ -157,15 +181,10 @@ fn refresh_check_cache(host: &dyn Host, method: &Method) {
 pub fn bound(name: &str) -> bool {
     !matches!(
         name,
-        "init"
-            | "brief.answer"
-            | "records.normalize"
-            | "hook.install"
-            | "flow.briefDiff"
+        "flow.briefDiff"
             | "gate.run"
             | "gate.approve"
             | "ir.views"
-            | "trace.matrix"
             | "vectors.write"
             | "walks.write"
             | "generate"
@@ -174,11 +193,9 @@ pub fn bound(name: &str) -> bool {
             | "generate.reuse"
             | "drift.restore"
             | "generate.plan"
-            | "drift"
             | "hand.list"
             | "file.engine"
             | "replay"
-            | "pack.list"
             | "pack.check"
             | "library.surface"
             | "pack.install"

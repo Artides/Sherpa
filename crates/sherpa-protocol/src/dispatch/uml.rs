@@ -290,3 +290,54 @@ pub fn write_views(root: &std::path::Path) -> Result<Vec<String>, String> {
     }
     Ok(changed)
 }
+
+/// 15 FS-UML-24: for a rename of `element` to `to` in `ir`, each node ID of the file's diagrams
+/// that names the element as one segment of its ID path, before and after; the engine moves no
+/// position itself.
+pub fn renamed_nodes(
+    root: &std::path::Path,
+    ir: &str,
+    element: &str,
+    to: &str,
+) -> Vec<(String, String)> {
+    let Ok(snapshot) = Snapshot::read(root) else {
+        return Vec::new();
+    };
+    let mut found = Vec::new();
+    let links = sherpa_ir::link::link(&snapshot, &mut found);
+    let project = Project::new(&snapshot, &links, Some(root));
+    let Ok(entry) = project.entry(ir, None) else {
+        return Vec::new();
+    };
+    let separators = |c: char| matches!(c, ':' | '/' | '.' | '#' | '@');
+    let mut out: Vec<(String, String)> = Vec::new();
+    for d in project.diagrams_of_entry(entry) {
+        for n in d.nodes {
+            let mut after = String::new();
+            let mut hit = false;
+            let mut seg = String::new();
+            for c in n.id.chars().chain(std::iter::once('\u{0}')) {
+                if c == '\u{0}' || separators(c) {
+                    if seg == element {
+                        after.push_str(to);
+                        hit = true;
+                    } else {
+                        after.push_str(&seg);
+                    }
+                    seg.clear();
+                    if c != '\u{0}' {
+                        after.push(c);
+                    }
+                } else {
+                    seg.push(c);
+                }
+            }
+            if hit {
+                out.push((n.id, after));
+            }
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}

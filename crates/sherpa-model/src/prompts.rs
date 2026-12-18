@@ -155,6 +155,14 @@ pub const ENGINE: Registry = Registry {
             name: "cross-platform.md",
             text: include_str!("../prompts/cross-platform.md"),
         },
+        PromptFile {
+            name: "implementer.md",
+            text: include_str!("../prompts/implementer.md"),
+        },
+        PromptFile {
+            name: "implementer-repair.md",
+            text: include_str!("../prompts/implementer-repair.md"),
+        },
     ],
     roles: &[
         (
@@ -200,6 +208,14 @@ pub const ENGINE: Registry = Registry {
         (
             Role::ScenarioWriter,
             &["scenario-writer.md", "ir-semantics.md"],
+        ),
+        (
+            Role::Implementer,
+            &["implementer.md", "implementer-repair.md"],
+        ),
+        (
+            Role::EscalationImplementer,
+            &["implementer.md", "implementer-repair.md"],
         ),
     ],
 };

@@ -20,9 +20,11 @@ sherpa-base = { path = "../sherpa-base" }
 sherpa-brief = { path = "../sherpa-brief" }
 sherpa-engine = { path = "../sherpa-engine" }
 sherpa-model = { path = "../sherpa-model" }
+sherpa-pack = { path = "../sherpa-pack" }
 sherpa-protocol = { path = "../sherpa-protocol" }
 sherpa-server = { path = "../sherpa-server" }
 sherpa-text = { path = "../sherpa-text" }
+sherpa-tools = { path = "../sherpa-tools" }
 signal-hook.workspace = true
 
 [dev-dependencies]

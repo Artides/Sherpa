@@ -177,7 +177,7 @@ pub fn answer(
         requirements: Vec::new(),
         closes: Some(q.id.to_string()),
         supersedes: None,
-        flow: record.id,
+        flow: Some(record.id),
         author: author.to_owned(),
         at: env.clock.now(),
     };

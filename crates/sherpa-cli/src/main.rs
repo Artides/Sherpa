@@ -29,7 +29,7 @@ fn main() -> ExitCode {
         }
     }
     let make = |root: &std::path::Path, globals: &sherpa_protocol::cli::Globals| {
-        ProcessHost::new(root, globals, &cancel).map(|h| Arc::new(h) as Arc<dyn Host>)
+        ProcessHost::new(root, globals).map(|h| Arc::new(h) as Arc<dyn Host>)
     };
     let exit = sherpa_cli::run(
         &args,

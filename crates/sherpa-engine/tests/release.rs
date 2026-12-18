@@ -288,7 +288,7 @@ impl World {
             requirements: Vec::new(),
             closes: Some("Q-1".into()),
             supersedes: None,
-            flow: RecordId::draw(RecordKind::Flow, &self.ids),
+            flow: Some(RecordId::draw(RecordKind::Flow, &self.ids)),
             author: "Test Person <test@example.org>".into(),
             at: self.clock_now(),
         })

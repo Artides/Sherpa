@@ -5,5 +5,6 @@ pub mod flow;
 pub mod gate;
 pub mod generate;
 pub mod interview;
+pub mod records;
 pub mod release;
 pub mod write;

@@ -78,9 +78,11 @@ pub struct Decision {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(with = "Option<String>", regex(pattern = r"^D-[0-9a-f-]{36}$"))]
     pub supersedes: Option<RecordId>,
-    /// The flow it was taken in.
-    #[schemars(with = "String", regex(pattern = r"^CH-[0-9a-f-]{36}$"))]
-    pub flow: RecordId,
+    /// The flow it was taken in; none for a brief's question answered outside a flow
+    /// (14-protocol.md FS-PROTO-38, `source: gate`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(with = "Option<String>", regex(pattern = r"^CH-[0-9a-f-]{36}$"))]
+    pub flow: Option<RecordId>,
     /// The person who took it.
     #[schemars(length(min = 1))]
     pub author: String,

@@ -142,7 +142,20 @@ pub fn preview(host: &dyn Host, params: &Params) -> Outcome {
         return Outcome::rule(&catalogue::PARAMS);
     };
     match flow::spec::preview(host.root(), None, ir, element, to) {
-        Ok(p) => to_value(&p).map_or_else(|o| *o, Outcome::ok),
+        Ok(p) => match to_value(&p) {
+            Ok(mut v) => {
+                // 15 FS-UML-24: how the diagrams' node IDs move, for a client's positions.
+                let nodes: Vec<Value> = super::uml::renamed_nodes(host.root(), ir, element, to)
+                    .into_iter()
+                    .map(|(before, after)| json!({"before": before, "after": after}))
+                    .collect();
+                if let Value::Object(o) = &mut v {
+                    o.insert("nodes".to_owned(), Value::Array(nodes));
+                }
+                Outcome::ok(v)
+            }
+            Err(o) => *o,
+        },
         Err(e) => from_error(&e),
     }
 }
@@ -168,9 +181,14 @@ pub fn write(host: &dyn Host, method: &Method, params: &Params, cancel: &Cancel)
         // refused call (2) and a stopped or locked one (4) leave the project as it was.
         if !matches!(out.exit, 2 | 4)
             && let Ok(_held) = flow::lock::hold(env, format!("{} views", method.name))
-            && let Err(why) = super::uml::write_views(host.root())
         {
-            return Outcome::failed(1, "write/failed").with("why", why);
+            if let Err(why) = super::uml::write_views(host.root()) {
+                return Outcome::failed(1, "write/failed").with("why", why);
+            }
+            // 01 FS-REC-02: the engine keeps `.sherpa/.gitignore` and rewrites it when it differs.
+            if let Err(e) = sherpa_engine::records::write_gitignore(host.root()) {
+                return Outcome::failed(1, "write/failed").with("why", e.to_string());
+            }
         }
         out
     };

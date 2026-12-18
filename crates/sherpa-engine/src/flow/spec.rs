@@ -129,7 +129,7 @@ pub fn settle(env: &Env<'_>, id: &RecordId) -> Result<(), InterviewError> {
             requirements: Vec::new(),
             closes: None,
             supersedes: None,
-            flow: record.id,
+            flow: Some(record.id),
             author: i.author.clone(),
             at: i.at,
         })

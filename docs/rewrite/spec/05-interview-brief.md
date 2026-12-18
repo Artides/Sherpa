@@ -456,6 +456,8 @@ Running a review again on an unchanged link, or re-staging an unchanged packet, 
 
 Each brief has one decision log, `.sherpa/decisions/<brief>.yaml`, append-only. An entry holds `id` (`D-<uuid>`, [01-records.md](01-records.md) FS-REC-10), `title`, `decision` (the words), `source` (`brief`, `spec`, `gate` or `code`), `side` (`spec` or `code`), `touches` (IR elements, for `code`), `requirements` (statement IDs it serves), `closes` (a `Q-n` or a question's record ID), `supersedes` (an earlier `D-…`), `flow`, `author` and `at`, and the signing fields of [13-targets-release.md](13-targets-release.md) when the project signs. An entry is never changed; a later one supersedes it. The writer, the reviser and the scenario writer read the `spec` side, and a `code` entry only when it touches an element they write; the implementer and the probe never read the log ([06-ir-writing.md](06-ir-writing.md)).
 
+> **Note 2026-12-18 (M9, FS-PROTO-38):** `flow` is absent on a decision recorded outside any flow (`brief.answer`, `source: gate`); every decision taken in a flow names it.
+
 - **Source:** old schema `docs/rewrite/inputs/schemas/decisions.schema.json` (fields, append-only, supersedes); decision 0052 (sides, `touches`); S6-08 (UUID IDs); [01-records.md](01-records.md) (the map).
 - **Acceptance:**
   - `fs_brief_44_closing_q1_appends_a_decision`: *Given* E10 closing Q-1 with an answer, *when* the decision log is read, *then* it gained one entry with `closes: Q-1`, the answer, the author, and every earlier entry is byte for byte unchanged.

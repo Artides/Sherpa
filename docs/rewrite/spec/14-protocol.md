@@ -408,6 +408,8 @@ A command runs the engine in its own process on the project: it neither needs no
 
 `check` is a long read that runs, on the project as it is: the IR check ([02-ir.md](02-ir.md) FS-IR-83) with the brief, decisions, team rules, packs and configuration it reads; the brief checks ([05-interview-brief.md](05-interview-brief.md) FS-BRIEF-08); the records' checks ([01-records.md](01-records.md) FS-REC-01, FS-REC-04, FS-REC-07); the settings' scopes ([13-targets-release.md](13-targets-release.md) FS-REL-06); the packs' ([10-packs.md](10-packs.md) FS-PACK-03); and the Markdown views' ([15-diagrams.md](15-diagrams.md)). It returns the diagnostics sorted by file, position and rule, and exits 1 when any is an error. `ir.check {id?}` runs the IR part only.
 
+> **Note 2026-12-18 (M9):** `check` runs the IR check, the views' check, the records' checks (`record/unknown` for a file outside the map, `record/not-canonical` for a committed YAML record outside `ir/` whose bytes differ from its data written by the canonical writer, keys in the order read) and, when the host has installed packs, the settings' scopes. The brief checks and the packs' own diagnostics are not run by `check` yet.
+
 - **Source:** [01-records.md](01-records.md) (`check` reports `record/unknown`, `record/not-canonical`, `settings/duplicate`); M2 report ("M9: `ir check` reads its whole context").
 - **Acceptance:**
   - `fs_proto_35_check_reports_every_area`: *Given* Lend with one unknown file under `.sherpa/`, one re-indented finding record and one simulator name in `config.yaml`, *when* `check` runs, *then* it reports `record/unknown`, `record/not-canonical` and `settings/out-of-scope`, exits 1, and writes nothing.
@@ -432,6 +434,8 @@ A command runs the engine in its own process on the project: it neither needs no
 
 `trace.matrix {brief?}` is a read returning [02-ir.md](02-ir.md) FS-IR-85's matrix, with, per element, the scenarios that cover it ([04-semantics.md](04-semantics.md)) and, per target, the units and tests generated from it ([09-generation.md](09-generation.md)), sorted as FS-IR-85 says. `verdict.read {gate, subject}` returns the verdict records of a gate on a subject ([07-gates.md](07-gates.md) FS-GATE-20) as data, newest first.
 
+> **Note 2026-12-18 (M9):** `trace.matrix` returns, per brief, FS-IR-85's matrix and `units`: per IR file and per target with a lock, the units its lock generated from that file (a lock entry names its IR file, not an element). The scenario column waits for 04's definition of which scenario covers which element; it is not built yet.
+
 - **Source:** [02-ir.md](02-ir.md) FS-IR-85 ("the method is in 14-protocol.md"); S5-04; plan §7.6 (`trace.matrix`, `verdict.read`).
 - **Acceptance:**
   - `fs_proto_37_matrix_reaches_units`: *Given* Lend after E01, *when* `trace.matrix` is read, *then* R-2 lists `lendThing`, the scenarios covering it and, for each target, the units generated from it.
@@ -440,6 +444,8 @@ A command runs the engine in its own process on the project: it neither needs no
 #### FS-PROTO-38 `brief.answer` closes a brief's open question outside a flow
 
 `brief.answer {brief, question, answer}` is an act that answers an open question `Q-n` of a brief when no open flow holds that brief: the question a gate asked as `question/overdue:<Q-n>` ([07-gates.md](07-gates.md) FS-GATE-02), typically at G5. It appends one decision to the brief's decision log closing the question ([05-interview-brief.md](05-interview-brief.md) FS-BRIEF-44, `source: gate`), with the person's words, author and act; it follows FS-BRIEF-07 for a high-risk question (`question/high-risk-proposed`, exit 5); it changes no brief entry. A brief held by an open flow is refused (`brief/busy`, exit 5): the flow's `flow.answer` answers it. An unknown or closed question is refused (`question/closed`, exit 5).
+
+> **Note 2026-12-18 (M9):** a brief is held while a flow on it is not `done` or `closed` (open, parked or elsewhere). "Its proposed answer" for a high-risk question is the proposed text given as the answer (compared trimmed, case ignored). The same words by the same person given again change nothing (`repeated: true`).
 
 - **Source:** [07-gates.md](07-gates.md) FS-GATE-02 (G5 asks Q-1; its answer is the decision that closes it); [05-interview-brief.md](05-interview-brief.md) FS-BRIEF-44 (`fs_brief_44_closing_q1_appends_a_decision`: "E10 closing Q-1"); M7 report (answering Q-1 by an act was left open); old docs `docs/protocol.md` (`question.close`); Q-PROTO-10.
 - **Acceptance:**
@@ -461,6 +467,8 @@ A command runs the engine in its own process on the project: it neither needs no
 #### FS-PROTO-40 `records.normalize` rewrites layout only
 
 `records.normalize {paths?}` is a write that rewrites in canonical form ([01-records.md](01-records.md) FS-REC-05, FS-REC-08) each committed record whose data is valid and whose bytes are not canonical (`record/not-canonical`), and each Markdown view record that is stale or orphaned ([15-diagrams.md](15-diagrams.md) FS-UML-28, rewritten from its IR file or removed), and returns each path it rewrote or removed. It never changes a record's data, never touches an IR draft (`ir/hand-edited` stays a check's finding, [06-ir-writing.md](06-ir-writing.md)), a human file, or a record whose data is invalid (listed, left as it is, exit 1).
+
+> **Note 2026-12-18 (M9):** nothing under `.sherpa/ir/` is normalized (drafts, current and frozen IR files alike); the canonical form is the canonical writer's output for the record's data with its keys in the order read. A record that does not read is listed under `invalid` and the call exits 1 (`record/invalid`).
 
 - **Source:** [01-records.md](01-records.md) Q-REC-2 ("a `records normalize` write that changes only layout and logs what it changed; never a silent rewrite").
 - **Acceptance:**
