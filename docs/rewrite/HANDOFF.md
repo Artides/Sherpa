@@ -1,7 +1,7 @@
 # Handoff: resuming the sherpa rewrite
 
 **Written:** 2026-12-18, at the end of M9, for the teammate who continues the work with Claude Code on Opus 5.5.
-**Branch:** `sherpa/rewrite`. It is pushed to `origin`, and that is the only branch this work changes.
+**Branch:** `sherpa/rewrite` on https://github.com/Artides/Sherpa (pushed 2026-12-18). It is pushed to `origin`, and that is the only branch this work changes.
 **State:** M0–M9 done (see the M9 report for what M9 left open). Next: M10, then M10R, then M11. After that comes the IDE rewrite.
 
 Read this file first, then `CLAUDE.md`, then `docs/rewrite/plan.md` §0 and §5.
@@ -117,7 +117,35 @@ The trace line at M9's end is in `reports/M9.md`; `cargo xtask trace --list` giv
 - **Watch the CI log yourself.** Agents sometimes miss the completion notice of a background CI run and sit idle; one lost 2.5 hours that way. Use a background `until grep -q "^exit " ci.log; do sleep 30; done` rather than a loop that polls the process list.
 - **Stops:** the plan's "Stop" column says where the owner reviews. Respect it unless the owner waives it in writing (see 0210).
 
-## 7. Useful pointers
+## 7. Your first day
+
+1. **Get the code.** `git clone https://github.com/Artides/Sherpa.git && cd Sherpa && git checkout sherpa/rewrite && git fetch --tags`. The tags `ts-oracle-2` (the old TypeScript engine, read-only reference) and `legacy-final` (the abandoned port) are on GitHub.
+2. **Build and test once.** Run `cargo xtask ci`. On a fresh clone it takes about 25 minutes and needs about 30 GB free while building. It must end with `ci: all checks passed`. If it doesn't, stop and fix that before anything else. The branch passed from a clean build on 2026-12-18 at d2b6d07, and GitHub Actions runs the same check on every push.
+3. **Read, in order:**
+   - `CLAUDE.md`;
+   - this file;
+   - `docs/rewrite/reports/M9.md` ("Still open" is your first work list);
+   - plan §4.4 and §5 (M10, M10R, M11);
+   - decisions 0206, 0210 and 0211.
+4. **Start Claude Code** (Opus 5.5) in the repository root. Tell it the task, for example: "Continue the sherpa rewrite from `docs/rewrite/HANDOFF.md`: first close M9's open items that don't belong to M10, then start M10. Follow the rules in `CLAUDE.md` and the handoff; ask me before anything that needs the owner's go-ahead."
+5. **Ask the owner before:**
+   - shadow run 2 (real Xcode and Gradle);
+   - any real model call;
+   - pushing to anything other than `sherpa/rewrite`;
+   - any reversal of a decision.
+
+### What is not in the repository
+
+- **The owner's held-out G0 suite** is at `~/Projects/sherpa-blind/` on the owner's machine. It is written in the old IR format on Notes, so it can't run on this engine (plan §6.2). It has to be commissioned anew for IR 1.0. Never read, quote or classify held-out cases; only their count may be used.
+- **Secrets and machine values** never go in the repository: signing keys, store credentials, Xcode team IDs, device names. They live in the machine settings folder that spec 01 describes.
+- **The previous session's notes** were private to its Claude Code session. Everything that matters from them is in this file, the reports and the decisions.
+
+### GitHub specifics
+
+- The test data of the old port, in commit 0e54d0e, contains **fake** Stripe and Slack keys used to test secret redaction. GitHub's push protection flagged them, and the owner allowed them as "used in tests" on 2026-12-18. If a new fake key in a test ever trips push protection, ask the owner. Never paste a real key into a test.
+- `gh` isn't needed. If it isn't signed in, the public API (`https://api.github.com/repos/Artides/Sherpa/actions/runs?branch=sherpa/rewrite`) shows the CI runs.
+
+## 8. Useful pointers
 
 - Spec trace: `cargo xtask trace --list`.
 - Protocol reference, generated: `docs/rewrite/protocol.md` (`cargo xtask protocol` regenerates it).
