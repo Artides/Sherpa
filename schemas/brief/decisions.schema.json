@@ -24,7 +24,7 @@
           "type": "string"
         },
         "flow": {
-          "description": "The flow it was taken in.",
+          "description": "The flow it was taken in; none for a brief's question answered outside a flow\n(14-protocol.md FS-PROTO-38, `source: gate`).",
           "pattern": "^CH-[0-9a-f-]{36}$",
           "type": "string"
         },
@@ -72,7 +72,6 @@
         "decision",
         "source",
         "side",
-        "flow",
         "author",
         "at"
       ],
